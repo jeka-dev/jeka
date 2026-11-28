@@ -430,6 +430,7 @@ public class JkDockerBuild {
         while (importedFiles.contains(candidateFileName)) {
             candidateFileName = "_" + candidateFileName;
         }
+        importedFiles.add(candidateFileName);
         return candidateFileName;
     }
 
