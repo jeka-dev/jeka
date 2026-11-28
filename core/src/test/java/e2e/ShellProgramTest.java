@@ -38,6 +38,25 @@ class ShellProgramTest {
     }
 
     @Test
+    void program_withShadeOriginalAndPlainJars_runsMainJar() throws Exception {
+        Path baseDir = Files.createTempDirectory("jk-shell-program-shade");
+        Files.writeString(baseDir.resolve("jeka.properties"), "");
+        Path output = Files.createDirectories(baseDir.resolve("jeka-output"));
+        Path coreJar = executor.getJekaShellPath().resolveSibling("dev.jeka.jeka-core.jar");
+        Files.copy(coreJar, output.resolve("zapp.jar"));
+
+        // Left by 'maven: wrapPackage' with maven-shade-plugin, and 'gradle: wrapPackage' with Spring Boot.
+        // Both sort before 'zapp.jar'.
+        Files.writeString(output.resolve("original-zapp.jar"), "not a jar");
+        Files.writeString(output.resolve("zapp-plain.jar"), "not a jar");
+
+        String stdout = executor.prepareJeka(false, baseDir, "-p --version").exec().getStdoutAsString();
+
+        Assertions.assertFalse(stdout.isBlank());
+        JkPathTree.of(baseDir).deleteRoot();
+    }
+
+    @Test
     void program_withJarWithoutMainClass_failsWithMessage() throws Exception {
         Path baseDir = Files.createTempDirectory("jk-shell-program-lib");
         Files.writeString(baseDir.resolve("jeka.properties"), "");

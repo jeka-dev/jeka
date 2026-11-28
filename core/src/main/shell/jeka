@@ -1290,9 +1290,11 @@ execute_and_exit_java_if_present() {
   local jar_file;
   for file in "$BASE_DIR"/jeka-output/*; do
 
-      # Sources and javadoc jars, created when publishing, are not runnable
+      # Sources and javadoc jars, created when publishing, are not runnable, nor are the jars left
+      # by maven-shade-plugin (original-*.jar) and Spring Boot Gradle plugin (*-plain.jar)
       if [ -f "$file" ] && [[ "$file" == *".jar" ]] && [[ "$file" != *"-sources.jar" ]] \
-          && [[ "$file" != *"-javadoc.jar" ]]; then
+          && [[ "$file" != *"-javadoc.jar" ]] && [[ "$file" != *"-plain.jar" ]] \
+          && [[ "${file##*/}" != "original-"* ]]; then
         jar_file="$file"
         break
       fi

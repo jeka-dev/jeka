@@ -17,21 +17,14 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## KBeans
 
-### `jeka -p` may run the wrong jar after `wrapPackage`
-- **Symptom:** possibly runs `app-plain.jar` instead of the Spring Boot `app.jar`, or a jar of a previous version. Not reproduced.
-- **Cause:** `maven: wrapPackage` and `gradle: wrapBuild` copy every file of `target/` or `build/libs/` to `jeka-output/`, which isn't emptied first, and `AppBuilder` runs the first `.jar` it finds there. A Spring Boot Gradle build writes both `app.jar` and `app-plain.jar`.
-- **Where:** `core/src/main/java/dev/jeka/core/tool/builtins/app/AppBuilder.java` (`findFirst(buildDir, ".jar")`), `MavenKBean.wrapPackage`, `plugins/plugins.gradle/src/dev/jeka/plugins/gradle/GradleKBean.java`.
-- **Workaround:** `jeka-output` cleaned before the build, and a Gradle build producing one jar (e.g. `jar { enabled = false }` for Spring Boot).
-- **Evidence:** from source, plugin-developer agent (2026-11-28).
+### `jeka -p` runs the jar of a previous version after `wrapPackage`
+- **Symptom:** after a version change, `jeka maven: wrapPackage` (or `gradle: wrapPackage`) then `jeka -p` silently runs the jar of the previous version: `jeka-output` holds `zapp-1.0.jar` and `zapp-1.1.jar`, and `zapp-1.0.jar` is run.
+- **Cause:** `wrapPackage` copies the files of `target/` or `build/libs/` to `jeka-output/` without emptying it first, and the `jeka` scripts run the first jar they find there (glob order). `jeka -p` alone doesn't rebuild when a jar is present, and `jeka -c -p` deletes `jeka-output` first, so only a `wrapPackage` run by hand leaves the stale jar.
+- **Where:** `MavenKBean.wrapPackage` (`core/src/main/java/dev/jeka/core/tool/builtins/tooling/maven/MavenKBean.java:116`), `GradleKBean.wrapPackage` (`plugins/plugins.gradle/src/dev/jeka/plugins/gradle/GradleKBean.java:52`), `execute_and_exit_java_if_present` in `core/src/main/shell/jeka`, `FindProg` in `jeka.ps1`.
+- **Workaround:** `jeka -c -p`, or delete `jeka-output` before `wrapPackage`.
+- **Evidence:** reproduced on master 72e7819f5 (2026-11-28) with a Maven project, version 1.0 then 1.1. The jars left by `maven-shade-plugin` (`original-*.jar`) and the Spring Boot Gradle plugin (`*-plain.jar`), once run instead of the application, are now skipped.
 
 ## Tests and CI
-
-### `JkTestProcessorNoMatchTest.noTestMatchesIncludePattern_warn` fails when run alone
-- **Symptom:** `jeka project: test test.includePatterns='.*JkTestProcessorNoMatchTest'` in `core/` fails with `expected: <true> but was: <false>`: the captured log lacks "No test matches the include patterns". The full core test run, as in CI, passes it.
-- **Cause:** not investigated. The test redirects `JkLog` and runs an in-process `JkTestProcessor`; the outer include pattern or the log state of the forked test JVM may differ when run alone.
-- **Where:** `core/src/test/java/dev/jeka/core/api/testing/JkTestProcessorNoMatchTest.java`.
-- **Workaround:** run it with the whole test suite.
-- **Evidence:** reproduced on master 4ea37d789 (2026-11-28), alone and with the `JkTestProcessor*` tests.
 
 
 ## Not bugs, but to plan

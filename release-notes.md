@@ -29,6 +29,7 @@
 - **FAT jar on Windows:** entries copied from a class directory were named with the Windows separator (`dev\jeka\Foo.class`), so the JVM could not load them. Jar entry names now always use `/`.
 - **Scaffolded plugins keep their JeKa compatibility range:** the jar of a plugin created with `base: scaffold scaffold.kind=PLUGIN` or `project: scaffold scaffold.kind=PLUGIN` had no `Jeka-Lowest-Compatible-Version` nor `Jeka-Breaking-Change-Url` in its manifest: the templates added them to a copy of the manifest. The base plugin scaffold also writes `@custom=on`, so its `Custom` class now runs and sets the module id and version. Plugins already scaffolded: replace `setCompatibilityRange(xxx.getManifest(), ...)` with `baseKBean.manifestCustomizers.append(JkJekaVersionRanges.manifestCustomizer(...))` (or `project.packaging.manifestCustomizer`).
 - **`@JkCompileOption({"--release", "17"})` in `jeka-src`** was ignored without warning, as was a fully qualified `@dev.jeka.core.tool.JkCompileOption(...)`: only the single-string form was read. Both forms now work; each array element is one option, not split on spaces. The annotation must still hold on one line.
+- **`jeka -p` with `maven-shade-plugin` or a Spring Boot Gradle build:** after `maven: wrapPackage` or `gradle: wrapPackage`, `jeka-output` also holds `original-<name>.jar` (shade) or `<name>-plain.jar` (Spring Boot), and `jeka -p` could run it instead of the application, failing with `has no Main-Class` (e.g. `original-zapp-1.0.jar` sorts before `zapp-1.0.jar`). The `jeka` and `jeka.ps1` scripts now skip them, as they skip `-sources.jar` and `-javadoc.jar`, and `app: install` no longer names its launcher after them. `jar { enabled = false }` is no longer needed for Spring Boot Gradle builds.
 
 ## Documentation
 
@@ -45,6 +46,7 @@ All additions:
 ## Contributing
 
 - Tests building Docker images name them `jk-test-...` and remove them, even when they fail. They no longer replace an image of the user, such as `samples.baseapp:latest` or the demo-cowsay one.
+- `JkTestProcessorNoMatchTest` passes when run alone: it relied on another test to set a `JkLog` decorator, so its captured log was empty.
 
 # 0.11.71
 
