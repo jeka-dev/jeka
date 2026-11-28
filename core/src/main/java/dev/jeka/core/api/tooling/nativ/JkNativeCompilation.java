@@ -431,6 +431,9 @@ public class JkNativeCompilation {
             return this;
         }
 
+        /**
+         * Sets the directory where the metadata repository is extracted. Its content is deleted at each extraction.
+         */
         public ReachabilityMetadata setExtractDir(Path extractDir) {
             this.extractDir = extractDir;
             return this;
@@ -482,6 +485,9 @@ public class JkNativeCompilation {
 
         private void extractReachabilityMetadata() {
             Path zip = reachabilityMetadataZipRepoPath();
+
+            // Otherwise, the folders of a previously extracted version would be used
+            JkPathTree.of(extractDir).deleteRootIfExist();
             try (JkZipTree zipTree = JkZipTree.of(zip)) {
                 zipTree.copyTo(extractDir, StandardCopyOption.REPLACE_EXISTING);
             }

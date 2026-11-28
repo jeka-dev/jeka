@@ -36,6 +36,7 @@ class JkNativeCompilationReachabilityMetadataTest {
 
     private static final String HIBERNATE_DIR = "org.hibernate.orm/hibernate-core/";
 
+    // Versions not used by the real repository, and distinct per test: downloaded files are cached by coordinate
     @TempDir
     Path tempDir;
 
@@ -61,6 +62,33 @@ class JkNativeCompilationReachabilityMetadataTest {
         List<Path> paths = nativeCompilation.getAotMetadataRepoPaths();
 
         assertEquals(Collections.singletonList(extractDir.resolve(HIBERNATE_DIR + "7.3.0.Final")), paths);
+    }
+
+    @Test
+    void getAotMetadataRepoPaths_ignoresFoldersOfAPreviouslyExtractedVersion() throws IOException {
+        Path repoDir = tempDir.resolve("repo");
+        writeMetadataRepoZip(repoDir, "9.9.2",
+                HIBERNATE_DIR + "7.3.0.Final/reflect-config.json", "[]",
+                HIBERNATE_DIR + "9.0.0.Final/reflect-config.json", "[]");
+        writeMetadataRepoZip(repoDir, "9.9.3",
+                HIBERNATE_DIR + "7.3.0.Final/reflect-config.json", "[]");
+        Path extractDir = tempDir.resolve("extract");
+        JkCoordinate hibernate = JkCoordinate.of("org.hibernate.orm:hibernate-core:7.4.15.Final");
+
+        JkNativeCompilation nativeCompilation = JkNativeCompilation.ofClasspath(Collections.emptyList());
+        nativeCompilation.reachabilityMetadata
+                .setDownloadRepos(JkRepo.of(repoDir).toSet())
+                .setRepoVersion("9.9.2")
+                .setExtractDir(extractDir)
+                .setDependencies(Collections.singletonList(hibernate));
+        assertEquals(Collections.singletonList(extractDir.resolve(HIBERNATE_DIR + "9.0.0.Final")),
+                nativeCompilation.getAotMetadataRepoPaths());
+
+        nativeCompilation.reachabilityMetadata.setRepoVersion("9.9.3");
+
+        assertEquals(Collections.singletonList(extractDir.resolve(HIBERNATE_DIR + "7.3.0.Final")),
+                nativeCompilation.getAotMetadataRepoPaths());
+        assertFalse(Files.exists(extractDir.resolve(HIBERNATE_DIR + "9.0.0.Final")));
     }
 
     // Writes the zip as a Maven artifact org.graalvm.buildtools:graalvm-reachability-metadata:repository:zip
