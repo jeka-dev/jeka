@@ -1,10 +1,22 @@
 # Next release
 
+## Upgrade notes
+
+Some changes may need action when upgrading from 0.11.71:
+
+- **Docker image name of a module ID without group:** with `@project.moduleId=demo-consumer` (or `@base.moduleId`), the image is now `demo-consumer:<tag>` instead of `demo-consumer-demo-consumer:<tag>`. If you push this image, set `@docker.jvmImageName` (and `@docker.nativeImageName`) to keep the old name.
+- **`maven: wrapPackage` and `gradle: wrapPackage` empty `jeka-output/`** before copying the built files, so that `jeka -p` doesn't run the jar of a previous version. Don't keep files of your own in `jeka-output/` of a project built this way. When the build produces nothing, `jeka-output/` is left as it was.
+- **`jeka -p` never runs `original-*.jar` nor `*-plain.jar`**, even when no other jar is there: they are the jars that `maven-shade-plugin` and the Spring Boot Gradle plugin leave beside the runnable one. Rename a runnable jar named that way. A `jar { enabled = false }` added to a Spring Boot Gradle build for `jeka -p` is no longer needed.
+- **`gradle: wrapBuild` is deprecated:** replace it with `gradle: wrapPackage`, e.g. in `jeka.program.build=gradle: wrapPackage`. With JeKa 0.11.71 or older, keep `wrapBuild`: `wrapPackage` doesn't exist there.
+- **`@JkCompileOption({"...", "..."})` and `@dev.jeka.core.tool.JkCompileOption("...")` in `jeka-src` now take effect.** They were ignored, so options written this way may now change how `jeka-src` compiles, or make it fail if they are wrong.
+- **Plugins may now log compatibility warnings:** when a plugin declares a lowest JeKa version above the running one, or lists the running JeKa in its `breaking_versions.txt`. A warning means upgrading JeKa or the plugin; it doesn't fail the build.
+- **Forked tests of a Java target below 21 now run**, on the JDK running JeKa. If you set `@project.test.fork=false` only to get around the previous failure, you can remove it.
+
 ## Changes
 
 - **`jeka --doc-plugins`** lists the official plugins, with their KBean name, Maven coordinate, a one-line description and their documentation URL. Plugins already on the classpath are marked. `jeka --doc` only shows the KBeans on the classpath, so plugins such as jacoco or sonarqube didn't appear: its footer now points to `--doc-plugins`. The list lives in `core/src/main/java/dev/jeka/core/tool/official-plugins.properties`.
 - **`jeka --doc`:** the "Other KBeans" heading is magenta, as the other headings.
-- **Gradle plugin: `gradle: wrapPackage`**, as `maven: wrapPackage`: runs `clean build -x test` and copies the files of `build/libs/` (or `<appModule>/build/libs/`) to `jeka-output/`, for `jeka.program.build=gradle: wrapPackage`. It replaces `wrapBuild`, which does the same, still works, and is deprecated.
+- **Gradle plugin: `gradle: wrapPackage`**, as `maven: wrapPackage`: runs `clean build -x test`, empties `jeka-output/` and copies the files of `build/libs/` (or `<appModule>/build/libs/`) there, for `jeka.program.build=gradle: wrapPackage`. It replaces `wrapBuild`, which does the same, still works, and is deprecated.
 - **Forked tests of a Java target below 21 run on the JDK running JeKa**, instead of failing with a message asking for `@project.test.fork=false`: the forked test launcher needs Java 21 or higher. Classes are still compiled for the target version.
 - **`JkSpringModules.Boot.STARTER_WEBMVC` and `STARTER_WEBMVC_TEST`:** constants for the Spring Boot 4 starters `spring-boot-starter-webmvc` and `spring-boot-starter-webmvc-test`.
 - **`JkDockerAppTester` removes the image it built** for the test once the application is stopped. E2e tests run with it, as those created by `DockerKBean.createJvmAppTester`, used to leave a `<image>-e2e-test` image after each run. Use `setRemoveImage(false)` to keep it.
