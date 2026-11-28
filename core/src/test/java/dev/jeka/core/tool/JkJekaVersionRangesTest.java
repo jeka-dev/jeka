@@ -126,6 +126,32 @@ class JkJekaVersionRangesTest {
     }
 
     @Test
+    void unreachableUrl_notTriedAgainBeforeExpiry(@TempDir Path cache) {
+        JkManifest manifest = manifest("0.11.59-0", null, URL);
+        AtomicInteger reads = new AtomicInteger();
+        Function<String, InputStream> failing = url -> {
+            reads.incrementAndGet();
+            throw new UncheckedIOException(new java.io.FileNotFoundException(url));
+        };
+
+        assertTrue(warnings(manifest, "0.11.72", cache, failing).isEmpty());
+        assertTrue(warnings(manifest, "0.11.72", cache, failing).isEmpty());
+
+        assertEquals(1, reads.get());
+    }
+
+    @Test
+    void nullValues_notWrittenAndNullStringIgnored(@TempDir Path cache) {
+        JkManifest manifest = JkManifest.of();
+        JkJekaVersionRanges.setCompatibilityRange(manifest, "0.11.59", null);
+        assertNull(manifest.getMainAttribute(JkJekaVersionRanges.MANIFEST_BREAKING_CHANGE_URL_ENTRY));
+
+        // As published by plugins built before this fix
+        JkManifest published = manifest("0.11.59-0", "null", "null");
+        assertTrue(warnings(published, "0.11.72", cache, url -> fail("no URL to read")).isEmpty());
+    }
+
+    @Test
     void unreachableUrl_staleCacheStillUsed(@TempDir Path cache) throws Exception {
         JkManifest manifest = manifest("0.11.59-0", null, URL);
         warnings(manifest, "0.11.72", cache, url -> stream("0.11.59-0 : 0.11.72"));

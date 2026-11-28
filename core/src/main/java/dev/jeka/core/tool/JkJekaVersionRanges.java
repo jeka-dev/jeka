@@ -58,7 +58,8 @@ public final class JkJekaVersionRanges {
      * When a KBean of the plugin is instantiated, JeKa reads this file, caches the answer for one day in
      * <code>[JeKa cache]/plugins-compatibility</code>, and logs a warning if the running JeKa version breaks the
      * plugin version. Lines starting with <code>#</code> are comments. Nothing is checked when the plugin or the
-     * running JeKa is a SNAPSHOT, nor when the file can't be read (timeout of 3 seconds).
+     * running JeKa is a SNAPSHOT, nor when the file can't be read (timeout of 3 seconds): it is tried again once the
+     * cache expires.
      * <p>
      * The example below means that :<ul>
      *     <li>Every plugin version equal or lower than 1.2.1.RELEASE is incompatible with any version of jeka equals or greater than 0.9.1.RELEASE</li>
@@ -82,6 +83,9 @@ public final class JkJekaVersionRanges {
     private static final Set<String> CHECKED_CLASSES = ConcurrentHashMap.newKeySet();
 
     private static final int URL_TIMEOUT_MILLIS = 3000;
+
+    // Cache content when the breaking change file could not be read
+    private static final String UNKNOWN = "?";
 
     // The breaking change file of a plugin may get new lines: the answer is read again after this delay
     private static final Duration CACHE_DURATION = Duration.ofDays(1);
@@ -132,14 +136,14 @@ public final class JkJekaVersionRanges {
             return warnings;  // a development build: its version tells nothing
         }
         String lowestVersion = manifest.getMainAttribute(MANIFEST_LOWEST_JEKA_COMPATIBLE_VERSION_ENTRY);
-        if (!JkUtilsString.isBlank(lowestVersion) && jekaVersion.compareTo(JkVersion.of(lowestVersion.trim())) < 0) {
+        if (!isBlankOrNull(lowestVersion) && jekaVersion.compareTo(JkVersion.of(lowestVersion.trim())) < 0) {
             warnings.add(String.format("Plugin %s needs JeKa %s or higher, but JeKa %s is running. " +
                     "It may not work properly: upgrade JeKa (jeka.version property).",
                     pluginClassName, lowestVersion.trim(), jekaVersion));
         }
         String breakingChangeUrl = manifest.getMainAttribute(MANIFEST_BREAKING_CHANGE_URL_ENTRY);
         JkVersion pluginVersion = JkVersion.of(manifest.getMainAttribute(JkManifest.IMPLEMENTATION_VERSION));
-        if (JkUtilsString.isBlank(breakingChangeUrl) || pluginVersion.isUnspecified() || pluginVersion.isSnapshot()) {
+        if (isBlankOrNull(breakingChangeUrl) || pluginVersion.isUnspecified() || pluginVersion.isSnapshot()) {
             return warnings;
         }
         PluginAndJekaVersion effectiveVersions = new PluginAndJekaVersion(pluginVersion, jekaVersion);
@@ -170,13 +174,24 @@ public final class JkJekaVersionRanges {
         } catch (IOException | RuntimeException e) {
             JkLog.verbose("Can't read %s, so the compatibility of %s with the running JeKa is not checked: %s",
                     breakingChangeUrl, pluginClassName, e);
-            return isCached(cacheFile) ? readCache(cacheFile) : null;
+            if (isCached(cacheFile)) {
+                return readCache(cacheFile);
+            }
+            // Not tried again before the cache expires: a placeholder or unreachable URL costs one attempt a day
+            JkUtilsPath.createDirectories(cacheDir);
+            JkUtilsPath.write(cacheFile, UNKNOWN.getBytes(StandardCharsets.UTF_8));
+            return null;
         }
         PluginAndJekaVersion result = compatibilityBreak.getBreakingJekaVersion(effectiveVersions);
         String content = result == null ? "" : result.pluginVersion + " : " + result.jekaVersion;
         JkUtilsPath.createDirectories(cacheDir);
         JkUtilsPath.write(cacheFile, content.getBytes(StandardCharsets.UTF_8));
         return result;
+    }
+
+    // Plugins published with setCompatibilityRange(manifest, x, null) have the 'null' string as value
+    private static boolean isBlankOrNull(String value) {
+        return JkUtilsString.isBlank(value) || "null".equals(value.trim());
     }
 
     private static boolean isCached(Path cacheFile) {
@@ -197,7 +212,7 @@ public final class JkJekaVersionRanges {
 
     private static PluginAndJekaVersion readCache(Path cacheFile) {
         String content = new String(JkUtilsPath.readAllBytes(cacheFile), StandardCharsets.UTF_8).trim();
-        if (content.isEmpty()) {
+        if (content.isEmpty() || content.equals(UNKNOWN)) {
             return null;
         }
         String[] items = content.split(":");
@@ -226,9 +241,13 @@ public final class JkJekaVersionRanges {
      * @See JkBean#MANIFEST_BREAKING_CHANGE_URL_ENTRY
      */
     public static void setCompatibilityRange(JkManifest manifest, String lowestVersion, String breakingChangeUrl) {
-        manifest
-                .addMainAttribute(MANIFEST_LOWEST_JEKA_COMPATIBLE_VERSION_ENTRY, lowestVersion)
-                .addMainAttribute(MANIFEST_BREAKING_CHANGE_URL_ENTRY, breakingChangeUrl);
+        // A null value would be written as the 'null' string
+        if (!JkUtilsString.isBlank(lowestVersion)) {
+            manifest.addMainAttribute(MANIFEST_LOWEST_JEKA_COMPATIBLE_VERSION_ENTRY, lowestVersion);
+        }
+        if (!JkUtilsString.isBlank(breakingChangeUrl)) {
+            manifest.addMainAttribute(MANIFEST_BREAKING_CHANGE_URL_ENTRY, breakingChangeUrl);
+        }
     }
 
     /**
