@@ -13,6 +13,8 @@ import java.nio.file.Paths;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -23,6 +25,12 @@ class OfficialPluginsTest {
     // Tests run from the 'core' dir, or from the repo root in CI
     private static final Path PLUGINS_DIR = Files.isDirectory(Paths.get("plugins"))
             ? Paths.get("plugins") : Paths.get("../plugins");
+
+    // Its 'Official Plugins' section lists the plugins in tables, as "| [`jacoco`](url) | `dev.jeka:jacoco-plugin` | ..."
+    private static final Path KBEANS_DOC = PLUGINS_DIR.resolveSibling("docs/reference/kbeans.md");
+
+    private static final Pattern DOC_TABLE_ROW =
+            Pattern.compile("^\\| \\[`([^`]+)`]\\(([^)]+)\\) \\| `(dev\\.jeka:[^`]+)` \\|", Pattern.MULTILINE);
 
     @Test
     void load_everyPluginDirOfTheRepo_hasAnEntry() throws IOException {
@@ -53,6 +61,26 @@ class OfficialPluginsTest {
                         "KBean name '" + plugin.kbeanName() + "' doesn't match a " + kbeanFileName + " in " + pluginDir);
             }
         }
+    }
+
+    @Test
+    void kbeansDoc_listsTheSamePlugins() throws IOException {
+        assertTrue(Files.exists(KBEANS_DOC), KBEANS_DOC.toAbsolutePath() + " not found");
+        Map<String, OfficialPlugins.Plugin> expected = OfficialPlugins.load().stream()
+                .collect(Collectors.toMap(OfficialPlugins.Plugin::coordinate, Function.identity()));
+        Map<String, String[]> documented = new java.util.HashMap<>();
+        Matcher matcher = DOC_TABLE_ROW.matcher(Files.readString(KBEANS_DOC));
+        while (matcher.find()) {
+            documented.put(matcher.group(3), new String[] {matcher.group(1), matcher.group(2)});
+        }
+
+        assertEquals(expected.keySet(), documented.keySet(), "The 'Official Plugins' tables of " + KBEANS_DOC
+                + " must list the coordinates of " + OfficialPlugins.RESOURCE_NAME);
+        expected.forEach((coordinate, plugin) -> {
+            String[] row = documented.get(coordinate);
+            assertEquals(plugin.kbeanName(), row[0], "KBean name of " + coordinate + " in " + KBEANS_DOC);
+            assertEquals(plugin.url(), row[1], "Link of " + coordinate + " in " + KBEANS_DOC);
+        });
     }
 
     @Test

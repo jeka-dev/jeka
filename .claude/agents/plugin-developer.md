@@ -42,7 +42,8 @@ mention the difference in the report. What they share today:
 - `README.md`: what it does, how to add it (`jeka.classpath`, `@<name>=on`), its properties and commands, an example.
 - Picked up automatically by the root build (`_jeka.child-bases=core, plugins/*`), its tests, the BOM and the publication.
 - To add an internal plugin, also update:
-  - `official-plugins.properties` (`OfficialPluginsTest` fails otherwise);
+  - `official-plugins.properties`, and its row in the "Official Plugins" tables of `docs/reference/kbeans.md`
+    (`OfficialPluginsTest` fails otherwise);
   - the "External Plugins" list of the root `README.md`;
   - `release-notes.md`;
   - a doc page if one lists similar plugins (e.g. `docs/reference/kbeans-project.md` "Extending with Plugins"),
