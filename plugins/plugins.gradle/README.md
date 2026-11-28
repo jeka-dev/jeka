@@ -39,8 +39,8 @@ Then run:
 jeka -p
 ```
 
-JeKa invokes `wrapPackage`, which runs `gradle clean build -x test`, copies the produced JAR from
-`build/libs/` (or `<appModule>/build/libs/`) to `jeka-output/`, and runs it.
+JeKa invokes `wrapPackage`, which runs `gradle clean build -x test`, empties `jeka-output/`, copies the produced JAR
+from `build/libs/` (or `<appModule>/build/libs/`) there, and runs it.
 
 > **Requirement:** The Gradle build must produce an executable fat JAR (with `Main-Class` set in the manifest).
 > See [sample/app/build.gradle](sample/app/build.gradle) for an example.
@@ -68,7 +68,7 @@ See [sample/](sample/) for a complete working example.
 | Task          | Description                                                                                                                                   |
 |---------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
 | `wrap`        | Runs Gradle using the arguments defined in `args`.                                                                                            |
-| `wrapPackage` | Runs `clean build -x test` and copies produced artifacts from `build/libs/` (or `<appModule>/build/libs/`) to `jeka-output/`.                |
+| `wrapPackage` | Runs `clean build -x test`, empties `jeka-output/`, and copies produced artifacts from `build/libs/` (or `<appModule>/build/libs/`) there. |
 | `wrapBuild`   | Deprecated: use `wrapPackage`, which does the same.                                                                                           |
 | `wrapNative`  | Runs `nativeCompile -x test` and copies the native executable from `build/native/nativeCompile/` to `jeka-output/`. Requires GraalVM and `org.graalvm.buildtools.native`. |
 

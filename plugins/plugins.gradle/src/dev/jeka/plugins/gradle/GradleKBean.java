@@ -47,10 +47,11 @@ public class GradleKBean extends KBean {
         doWrap(JkGradleProject.of(getBaseDir()));
     }
 
-    @JkDoc("Calls Gradle 'clean build' (skipping tests) from JeKa and copies produced artifacts from " +
-            "build/libs/ (or <appModule>/build/libs/) to jeka-output, where 'jeka -p' finds the jar to run.")
+    @JkDoc("Calls Gradle 'clean build' (skipping tests) from JeKa, empties jeka-output, then copies produced " +
+            "artifacts from build/libs/ (or <appModule>/build/libs/) there, where 'jeka -p' finds the jar to run.")
     public void wrapPackage() {
-        wrapAndCopy(JkGradleProject::getBuildLibsDir, "Check Gradle configuration.",
+        // As 'clean' does for build/: a jar of a previous version must not be run by 'jeka -p'
+        wrapAndCopy(JkGradleProject::getBuildLibsDir, true, "Check Gradle configuration.",
                 "clean", "build", "-x", "test");
     }
 
@@ -67,13 +68,14 @@ public class GradleKBean extends KBean {
             "build/native/nativeCompile/ to jeka-output. Requires GraalVM as the current JDK and the " +
             "org.graalvm.buildtools.native plugin.")
     public void wrapNative() {
-        wrapAndCopy(JkGradleProject::getNativeCompileDir,
+        wrapAndCopy(JkGradleProject::getNativeCompileDir, false,
                 "Check GraalVM and org.graalvm.buildtools.native configuration.",
                 "nativeCompile", "-x", "test");
     }
 
     // Runs Gradle on the root module, then copies the files of the app module output dir to jeka-output
-    private void wrapAndCopy(Function<JkGradleProject, Path> outputDirOf, String hint, String... arguments) {
+    private void wrapAndCopy(Function<JkGradleProject, Path> outputDirOf, boolean emptyOutputFirst, String hint,
+                             String... arguments) {
         JkGradleProject gradleRootModule = JkGradleProject.of(getBaseDir());
         JkGradleProject gradleAppModule = gradleRootModule;
         if (!JkUtilsString.isBlank(appModule)) {
@@ -85,6 +87,9 @@ public class GradleKBean extends KBean {
         if (!outputFilesTree.containFiles()) {
             throw new IllegalStateException("No output files found in " + gradleOutputDir +
                     " after Gradle execution. " + hint);
+        }
+        if (emptyOutputFirst) {
+            cleanOutput();
         }
         outputFilesTree.getFiles().stream()
                 .filter(Files::isRegularFile)

@@ -2,6 +2,7 @@ package dev.jeka.core.tool.builtins.tooling.maven;
 
 import dev.jeka.core.api.depmanagement.JkModuleId;
 import dev.jeka.core.api.depmanagement.JkVersion;
+import dev.jeka.core.api.utils.JkUtilsSystem;
 import dev.jeka.core.tool.JkException;
 import dev.jeka.core.tool.KBeanTestLoader;
 import org.junit.jupiter.api.Test;
@@ -11,9 +12,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 class MavenKBeanTest {
 
@@ -42,6 +46,40 @@ class MavenKBeanTest {
 
         JkException e = assertThrows(JkException.class, mavenKBean::getPublication);
         assertTrue(e.getMessage().contains("@maven.pub.moduleId"), e.getMessage());
+    }
+
+    // A fake 'mvnw' writes the jar of version 1.1 in target/
+    @Test
+    void wrapPackage_jarOfPreviousVersionInOutput_removed() throws Exception {
+        assumeFalse(JkUtilsSystem.IS_WINDOWS, "The fake mvnw is a shell script");
+        Path dir = tempDir.toRealPath();
+        writeFakeMvnw(dir, "mkdir -p target && echo new > target/app-1.1.jar");
+        write(dir.resolve("jeka-output/app-1.0.jar"), "old");
+        MavenKBean mavenKBean = KBeanTestLoader.load(dir, MavenKBean.class);
+
+        mavenKBean.wrapPackage();
+
+        assertFalse(Files.exists(dir.resolve("jeka-output/app-1.0.jar")), "jar of the previous version kept");
+        assertEquals("new\n", Files.readString(dir.resolve("jeka-output/app-1.1.jar")));
+    }
+
+    @Test
+    void wrapPackage_nothingProduced_failsAndKeepsOutput() throws Exception {
+        assumeFalse(JkUtilsSystem.IS_WINDOWS, "The fake mvnw is a shell script");
+        Path dir = tempDir.toRealPath();
+        writeFakeMvnw(dir, "exit 0");
+        write(dir.resolve("jeka-output/app-1.0.jar"), "old");
+        MavenKBean mavenKBean = KBeanTestLoader.load(dir, MavenKBean.class);
+
+        assertThrows(IllegalStateException.class, mavenKBean::wrapPackage);
+        assertTrue(Files.exists(dir.resolve("jeka-output/app-1.0.jar")), "output emptied although nothing was built");
+    }
+
+    private static void writeFakeMvnw(Path dir, String script) throws Exception {
+        Path mvnw = dir.resolve("mvnw");
+        write(mvnw, "#!/bin/sh\n" + script + "\n");
+        assertTrue(mvnw.toFile().setExecutable(true));
+        write(dir.resolve("pom.xml"), "<project/>");
     }
 
     private static void write(Path file, String content) throws Exception {

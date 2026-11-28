@@ -94,6 +94,30 @@ class GradleKBeanE2eTest {
     }
 
     @Test
+    void wrapPackage_previousOutput_removed() throws IOException {
+        Path staleJar = baseDir.resolve("jeka-output/app-0.9.jar");
+        Files.createDirectories(staleJar.getParent());
+        Files.writeString(staleJar, "old");
+
+        runJeka("gradle: wrapPackage appModule=app");
+
+        assertFalse(Files.exists(staleJar), "jar of a previous build left in jeka-output");
+        assertTrue(Files.exists(baseDir.resolve("jeka-output/app-1.0.jar")));
+    }
+
+    @Test
+    void wrapPackage_noProducedFile_keepsPreviousOutput() throws IOException {
+        Path previousJar = baseDir.resolve("jeka-output/app-0.9.jar");
+        Files.createDirectories(previousJar.getParent());
+        Files.writeString(previousJar, "old");
+        Files.writeString(baseDir.resolve("no-output"), "");
+
+        jeka("gradle: wrapPackage appModule=app");
+
+        assertTrue(Files.exists(previousJar), "jeka-output emptied although the build produced nothing");
+    }
+
+    @Test
     void wrapBuild_deprecated_stillPackages() throws IOException {
         runJeka("gradle: wrapBuild appModule=app");
 
