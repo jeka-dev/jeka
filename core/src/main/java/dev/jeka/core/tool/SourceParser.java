@@ -31,12 +31,19 @@ import java.util.stream.Stream;
 
 final class SourceParser {
 
-    // '@JkDep("value")' or '@JkDep(value = "value")', for the annotations read before compilation
-    private static final Pattern ANNOTATION = Pattern.compile("@(" + Stream.of(JkDep.class, JkInjectClasspath.class,
+    private static final String STRING_LITERAL = "\"([^\"]*)\"";
+
+    // '@JkDep("value")', '@JkDep(value = "value")' or '@JkCompileOption({"a", "b"})', possibly fully qualified,
+    // for the annotations read before compilation
+    private static final Pattern ANNOTATION = Pattern.compile("@(?:dev\\.jeka\\.core\\.tool\\.)?("
+            + Stream.of(JkDep.class, JkInjectClasspath.class,
                     JkInjectRunbase.class, JkInjectCompileOption.class, JkCompileOption.class)
             .map(Class::getSimpleName)
             .collect(Collectors.joining("|"))
-            + ")\\(\\s*(?:value\\s*=\\s*)?\"([^\"]*)\"");
+            + ")\\(\\s*(?:value\\s*=\\s*)?(?:" + STRING_LITERAL
+            + "|\\{\\s*((?:\"[^\"]*\"\\s*(?:,\\s*\"[^\"]*\"\\s*)*,?)?)\\s*})");
+
+    private static final Pattern STRING_LITERAL_PATTERN = Pattern.compile(STRING_LITERAL);
 
 
     private final JkPathTree sources;
@@ -98,8 +105,32 @@ final class SourceParser {
         // A line may hold several annotations, e.g. '@JkDep("a:b:1") @JkDep("c:d:2")'
         Matcher matcher = ANNOTATION.matcher(line);
         while (matcher.find()) {
-            handleAnnotation(info, matcher.group(1), matcher.group(2), baseDir, privateFolder);
+            String annotationName = matcher.group(1);
+            if (matcher.group(2) != null) {
+                handleAnnotation(info, annotationName, matcher.group(2), baseDir, privateFolder);
+            } else {
+                handleArrayAnnotation(info, annotationName, matcher.group(3), baseDir, privateFolder);
+            }
         }
+    }
+
+    // Each element of '{"--release", "17"}' is one value, not split on spaces
+    private static void handleArrayAnnotation(ParsedSourceInfo info, String annotationName, String elements,
+                                              Path baseDir, boolean privateFolder) {
+        Matcher matcher = STRING_LITERAL_PATTERN.matcher(elements);
+        while (matcher.find()) {
+            String value = matcher.group(1);
+            if (isCompileOption(annotationName)) {
+                info.compileOptions.add(value);
+            } else {
+                handleAnnotation(info, annotationName, value, baseDir, privateFolder);
+            }
+        }
+    }
+
+    private static boolean isCompileOption(String annotationName) {
+        return annotationName.equals(JkCompileOption.class.getSimpleName())
+                || annotationName.equals(JkInjectCompileOption.class.getSimpleName());
     }
 
     private static void handleAnnotation(ParsedSourceInfo info, String annotationName, String value, Path baseDir,
