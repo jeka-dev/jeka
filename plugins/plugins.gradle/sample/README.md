@@ -46,7 +46,7 @@ jeka gradle: wrap args="build"
 jeka gradle: wrap args=":app:run"
 
 # Build (skipping tests) and copy app artifacts to jeka-output/
-jeka gradle: wrapBuild appModule=app
+jeka gradle: wrapPackage appModule=app
 ```
 
 ## Run from Source
@@ -58,7 +58,7 @@ Build and run in one step from this `sample/` directory:
 jeka -p
 ```
 
-JeKa will invoke `gradle: wrapBuild appModule=app`, which:
+JeKa will invoke `gradle: wrapPackage appModule=app`, which:
 1. Runs `gradle clean build -x test` from the project root
 2. Copies the fat JAR from `app/build/libs/` to `jeka-output/`
 3. Runs the resulting JAR
