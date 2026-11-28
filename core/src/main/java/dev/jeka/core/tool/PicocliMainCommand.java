@@ -182,6 +182,10 @@ public class PicocliMainCommand {
             description = "Display markdown formatted documentation on default KBean, or a specific KBean if mentioned as 'aKBean: --doc-md'.")
     private boolean fakeDocMd;  // Handled at upper level
 
+    @Option(names = {"--doc-plugins"},
+            description = "List official plugins, with their KBean name, Maven coordinate and documentation URL.")
+    private boolean fakeDocPlugins;  // Handled at upper level
+
     @Option(names = {"-cb", "--child-base"},
             description = "Run uniquely the specified child base.")
     private String childBase;

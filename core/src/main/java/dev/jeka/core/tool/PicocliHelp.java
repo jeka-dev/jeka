@@ -68,6 +68,12 @@ class PicocliHelp {
                 .usage(printStream, colorScheme());
     }
 
+    static void printPluginsHelp(List<String> kbeanClassNames, PrintStream printStream) {
+        String text = OfficialPlugins.docText(OfficialPlugins.load(), kbeanClassNames);
+        printStream.print(colorScheme().ansi().string(text));
+        printStream.flush();
+    }
+
     // return false if kbeanName does not math any KBean
     static boolean printKBeanHelp(JkPathSequence classpath,
                                  List<String> kbeanClassNames,
@@ -163,7 +169,7 @@ class PicocliHelp {
                 kbeans.put(String.format("@|yellow %s:|@", entry.getKey()), description.synopsisHeader);
             }
             commandLine.getHelpSectionMap().put(SECTION_OTHER_KBEANS_HEADING,
-                    help -> help.createHeading("\nOther KBeans\n"));
+                    help -> help.createHeading(JkAnsi.magenta("\nOther KBeans\n")));
             commandLine.getHelpSectionMap().put(SECTION_OTHER_KBEANS_DETAILS,
                     help -> help.createTextTable(kbeans).toString());
             index = keys.indexOf(dev.jeka.core.tool.CommandLine.Model.UsageMessageSpec.SECTION_KEY_FOOTER_HEADING);
@@ -188,8 +194,10 @@ class PicocliHelp {
         // Picocli markup, not ANSI codes: picocli would count them in the line width, and wrap the line inside one
         String msg = "@|magenta Execute|@ @|yellow jeka <kbean>: --doc|@ (as @|italic jeka docker: --doc|@)"
                 + " to get details on specific KBean.";
+        String pluginMsg = "@|magenta Execute|@ @|yellow jeka --doc-plugins|@"
+                + " to list official plugins (coverage, Sonar, Spring Boot, Kotlin...).";
         main.usageMessage()
-                .footer("", msg);
+                .footer("", msg, pluginMsg);
 
         return commandLine;
 

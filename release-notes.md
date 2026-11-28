@@ -2,6 +2,8 @@
 
 ## Changes
 
+- **`jeka --doc-plugins`** lists the official plugins, with their KBean name, Maven coordinate, a one-line description and their documentation URL. Plugins already on the classpath are marked. `jeka --doc` only shows the KBeans on the classpath, so plugins such as jacoco or sonarqube didn't appear: its footer now points to `--doc-plugins`. The list lives in `core/src/main/java/dev/jeka/core/tool/official-plugins.properties`.
+- **`jeka --doc`:** the "Other KBeans" heading is magenta, as the other headings.
 - **Forked tests of a Java target below 21 run on the JDK running JeKa**, instead of failing with a message asking for `@project.test.fork=false`: the forked test launcher needs Java 21 or higher. Classes are still compiled for the target version.
 - **`JkSpringModules.Boot.STARTER_WEBMVC` and `STARTER_WEBMVC_TEST`:** constants for the Spring Boot 4 starters `spring-boot-starter-webmvc` and `spring-boot-starter-webmvc-test`.
 - **`JkDockerAppTester` removes the image it built** for the test once the application is stopped. E2e tests run with it, as those created by `DockerKBean.createJvmAppTester`, used to leave a `<image>-e2e-test` image after each run. Use `setRemoveImage(false)` to keep it.
