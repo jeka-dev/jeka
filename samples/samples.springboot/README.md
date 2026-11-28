@@ -7,7 +7,7 @@ This springboot project is highly used in integration test. Modify it with cauti
 ## Play with native
 
 ```shell
-jeka native: make "-Djeka.java.version=23" "-Djeka.java.distrib=graalvm"
+jeka native: compile
 ```
 
 ## Maven setup

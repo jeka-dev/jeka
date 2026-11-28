@@ -76,6 +76,16 @@ class SamplesTest {
     }
 
     @Test
+    void projectApi_cleanPack_ok() {
+        run("samples.project-api", "cleanPack");
+    }
+
+    @Test
+    void projectFlatFacadeApi_cleanPack_ok() {
+        run("samples.project-flat-facade-api", "cleanPack");
+    }
+
+    @Test
     void springboot_ok() {
         run("samples.springboot",
                 "-c -cw project: pack runJar run.programArgs=auto-close -Djeka.java.version=25");
