@@ -142,6 +142,17 @@ class JkJekaVersionRangesTest {
     }
 
     @Test
+    void corruptedCache_readAsCompatible(@TempDir Path cache) throws Exception {
+        JkManifest manifest = manifest("0.11.59-0", null, URL);
+        warnings(manifest, "0.11.72", cache, url -> stream("0.11.59-0 : 0.11.72"));
+        try (var files = Files.list(cache)) {
+            Files.writeString(files.findFirst().orElseThrow(), "garbage");
+        }
+
+        assertTrue(warnings(manifest, "0.11.72", cache, url -> fail("cache is fresh")).isEmpty());
+    }
+
+    @Test
     void pluginSnapshotOrWithoutVersion_noBreakingCheck(@TempDir Path cache) {
         Function<String, InputStream> opener = url -> fail("no URL to read");
 

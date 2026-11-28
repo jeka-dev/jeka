@@ -201,6 +201,9 @@ public final class JkJekaVersionRanges {
             return null;
         }
         String[] items = content.split(":");
+        if (items.length != 2) {
+            return null;  // corrupted: read as compatible
+        }
         return new PluginAndJekaVersion(items[0].trim(), items[1].trim());
     }
 
