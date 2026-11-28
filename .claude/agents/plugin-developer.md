@@ -54,8 +54,9 @@ mention the difference in the report. What they share today:
   `JkJekaVersionRanges.setCompatibilityRange(manifest, "<lowest JeKa version>", "<raw URL of breaking_versions.txt>")`.
 - `jeka.properties`: `jeka.version`, `jeka.java.version`, `@base.moduleId`, `@base.gitVersioning.enable=true`, `@maven.pub.metadata.*`.
 - `breaking_versions.txt`: lines `<pluginVersion> : <jekaVersion>`, meaning that plugin versions up to `<pluginVersion>`
-  don't work with JeKa `<jekaVersion>` and above. JeKa is meant to read it at run time to warn users, but doesn't today:
-  see "Plugin compatibility with the running JeKa is never checked" in `KNOWN_BUGS.md`. Keep it up to date anyway.
+  don't work with JeKa `<jekaVersion>` and above. When a plugin KBean is loaded, JeKa reads it (cached one day in
+  `~/.jeka/cache/plugins-compatibility`) and warns when the running JeKa is listed; it also warns when the running JeKa is
+  lower than `Jeka-Lowest-Compatible-Version`. Release JeKa versions only: a SNAPSHOT JeKa or plugin is not checked.
 - Add the compatibility range with `baseKBean.manifestCustomizers.append(JkJekaVersionRanges.manifestCustomizer(...))`,
   not `setCompatibilityRange(baseKBean.getManifest(), ...)`, which is lost: `getManifest()` returns a new manifest on
   each call. Check the built jar's `META-INF/MANIFEST.MF`.
