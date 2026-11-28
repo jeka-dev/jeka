@@ -8,12 +8,10 @@ JeKa is a Java build tool that **builds itself**. The repo is a monorepo contain
 
 ## Build Commands
 
-JeKa must be bootstrapped from scratch via ANT (since it needs itself to build):
+JeKa must be bootstrapped from scratch with `bootstrap.sh` (since it needs itself to build):
 
 ```shell
-# Bootstrap and build core (from repo root)
-ant -f bootstrap/build.xml
-# Or with the bash script (pass any jeka arguments directly):
+# Bootstrap and build core, from the repo root (pass any jeka arguments directly):
 bash bootstrap.sh project: pack --clean --inspect --stacktrace
 
 # After that, the local JeKa distrib is at core/jeka-output/distrib/bin
@@ -168,4 +166,4 @@ The `PackageCyclicDependencyTest` enforces that the `api/` packages don't have c
 
 ## Releasing
 
-Releases are created via GitHub Releases UI, which triggers the CI workflow to tag, build, and publish to Maven Central (via Central Portal). The local `ant` bootstrap + CI pipeline handles everything; there is no manual publish step.
+Releases are created via GitHub Releases UI, which triggers the CI workflow to tag, build, and publish to Maven Central (via Central Portal). The local `bootstrap.sh` + CI pipeline handles everything; there is no manual publish step.
