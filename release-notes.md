@@ -44,6 +44,7 @@ All additions:
 ## Contributing
 
 - Tests building Docker images name them `jk-test-...` and remove them, even when they fail. They no longer replace an image of the user, such as `samples.baseapp:latest` or the demo-cowsay one.
+- `JkTestProcessorNoMatchTest` passes when run alone: it relied on another test to set a `JkLog` decorator, so its captured log was empty.
 
 # 0.11.71
 
