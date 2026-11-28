@@ -1,26 +1,56 @@
 package dev.jeka.core.api.testing;
 
+import dev.jeka.core.api.depmanagement.JkRepo;
+import dev.jeka.core.api.file.JkPathSequence;
+import dev.jeka.core.api.java.JkJavaCompilerToolChain;
 import dev.jeka.core.api.java.JkJavaVersion;
+import dev.jeka.core.api.system.JkLog;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 class JkTestProcessorForkTest {
 
     @Test
-    void checkForkedJavaVersion_below21_failsWithClearMessage() {
-        IllegalStateException e = assertThrows(IllegalStateException.class,
-                () -> JkTestProcessor.checkForkedJavaVersion(JkJavaVersion.V17));
-        assertTrue(e.getMessage().contains("@project.test.fork=false"), e.getMessage());
+    void canForkOnTargetJvm_below21_false() {
+        assertFalse(JkTestProcessor.canForkOnTargetJvm(JkJavaVersion.V8));
+        assertFalse(JkTestProcessor.canForkOnTargetJvm(JkJavaVersion.V17));
     }
 
     @Test
-    void checkForkedJavaVersion_21orUnknown_passes() {
-        assertDoesNotThrow(() -> JkTestProcessor.checkForkedJavaVersion(JkJavaVersion.V21));
-        assertDoesNotThrow(() -> JkTestProcessor.checkForkedJavaVersion(JkJavaVersion.of("25")));
-        assertDoesNotThrow(() -> JkTestProcessor.checkForkedJavaVersion(null));
+    void canForkOnTargetJvm_21orUnknown_true() {
+        assertTrue(JkTestProcessor.canForkOnTargetJvm(JkJavaVersion.V21));
+        assertTrue(JkTestProcessor.canForkOnTargetJvm(JkJavaVersion.of("25")));
+        assertTrue(JkTestProcessor.canForkOnTargetJvm(null));
+    }
+
+    @Test
+    void run_forkedWithTargetBelow21_runsOnCurrentJdk() throws Exception {
+        Path testClasses = Paths.get(getClass().getProtectionDomain().getCodeSource().getLocation().toURI());
+        JkTestProcessor processor = JkTestProcessor.of(
+                () -> JkPathSequence.of(testClasses), () -> testClasses)
+                .setForkingProcess(true)
+                .setToolChain(JkJavaCompilerToolChain.JkJdks.of(), JkJavaVersion.V8, null)
+                .setRepoSetSupplier(() -> JkRepo.ofMavenCentral().toSet());
+        processor.engineBehavior.setProgressDisplayer(JkTestProcessor.JkProgressStyle.MUTE);
+        ByteArrayOutputStream log = new ByteArrayOutputStream();
+        PrintStream initialOut = JkLog.getOutPrintStream();
+        PrintStream initialErr = JkLog.getErrPrintStream();
+        PrintStream stream = new PrintStream(log, true);
+        JkLog.redirect(stream, stream);
+        final JkTestResult result;
+        try {
+            result = processor.run(JkTestSelection.of().addIncludePatterns(".*JkModuleIdTest"));
+        } finally {
+            JkLog.redirect(initialOut, initialErr);
+        }
+        assertTrue(result.getTestCount().getFound() > 0, log.toString());
+        assertTrue(result.getFailures().isEmpty(), log.toString());
     }
 
 }

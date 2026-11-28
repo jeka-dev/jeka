@@ -327,7 +327,6 @@ public final class JkTestProcessor {
     }
 
     private JkTestResult launchInForkedProcess(JkTestSelection testSelection) {
-        checkForkedJavaVersion(jvmHints.javaVersion);
         Path serializedResultPath = JkUtilsPath.createTempFile("testResult-", ".ser");
         Args args = new Args();
         args.resultFile = serializedResultPath.toAbsolutePath().toString();
@@ -355,7 +354,13 @@ public final class JkTestProcessor {
                 .setLogCommand(JkLog.isVerbose())
                 .setClasspath(classpath)
                 .addParams(arg);
-        Path specificJdkHome = this.jvmHints.javaHome();
+        Path specificJdkHome = null;
+        if (canForkOnTargetJvm(jvmHints.javaVersion)) {
+            specificJdkHome = this.jvmHints.javaHome();
+        } else {
+            JkLog.info("Tests run on Java %s, the JDK running JeKa: its test launcher needs Java 21 or higher, "
+                    + "and the target is Java %s.", JkJavaVersion.ofCurrent(), jvmHints.javaVersion);
+        }
         if (specificJdkHome != null) {
             JkLog.verbose("Run tests on JVM %s", specificJdkHome);
             clonedProcess.setParamAt(0, specificJdkHome.resolve("bin/java").toString());
@@ -449,13 +454,10 @@ public final class JkTestProcessor {
 
     }
 
-    // The test launcher runs in the forked JVM, and is compiled for the Java version JeKa needs. Non-private for testing.
-    static void checkForkedJavaVersion(JkJavaVersion javaVersion) {
-        if (javaVersion != null && !javaVersion.isEqualOrGreaterThan(JkJavaVersion.V21)) {
-            throw new IllegalStateException(String.format("Forked tests run on Java %s, the target version, "
-                    + "but JeKa needs Java 21 or higher to run them. Run them in the JeKa JVM with "
-                    + "'@project.test.fork=false', or target Java 21 or higher.", javaVersion));
-        }
+    // The test launcher runs in the forked JVM, and is compiled for the Java version JeKa needs. Below, tests,
+    // compiled for the target version, run on the JDK running JeKa, as with 'fork=false'. Non-private for testing.
+    static boolean canForkOnTargetJvm(JkJavaVersion javaVersion) {
+        return javaVersion == null || javaVersion.isEqualOrGreaterThan(JkJavaVersion.V21);
     }
 
     private static class JvmHints {

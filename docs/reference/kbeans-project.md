@@ -39,14 +39,14 @@ These properties can be set via command line (e.g., `project: javaVersion=21`) o
 | :--- |:-------------------------------------------| :--- |
 | `javaVersion` | Target JVM version (e.g., `21`, `25`).     | Same as JeKa runtime |
 | `test.skip` | If `true`, tests are not executed.         | `false` |
-| `test.fork` | If `true`, tests run in a forked process, on a JDK of the target version. | `true` |
+| `test.fork` | If `true`, tests run in a forked process, on a JDK of the target version (on the JDK running JeKa for a target below 21). | `true` |
 | `test.includePatterns` | Space-separated regular expressions selecting the test classes to run. | All classes |
 | `pack.jarType` | Type of JAR to produce (`REGULAR`, `FAT`, `SHADE`). | `REGULAR` (scaffolded projects set `FAT`) |
 | `version` | Hardcode the project version.              | Not set. Inferred from Git if `gitVersioning.enable=true` |
 | `moduleId` | Maven coordinates (`group:name`).          | `null` |
 
 !!! note
-    Forked tests need Java 21 or higher. For a lower `javaVersion`, set `@project.test.fork=false` to run tests on the JDK running JeKa.
+    The forked process needs Java 21 or higher. For a lower `javaVersion`, forked tests run on the JDK running JeKa.
 
 See [Run Tests](../tutorials/build-projects.md#run-tests) to run a single test class.
 
