@@ -34,6 +34,12 @@ class JkTestProcessorNoMatchTest {
                 .setRepoSetSupplier(() -> JkRepo.ofMavenCentral().toSet());
         processor.engineBehavior.setProgressDisplayer(JkTestProcessor.JkProgressStyle.MUTE);
         ByteArrayOutputStream log = new ByteArrayOutputStream();
+
+        // Run alone, the test JVM has the no-op decorator of JkLog, which logs nothing even when redirected
+        JkLog.JkState.save();
+        PrintStream systemOut = System.out;
+        PrintStream systemErr = System.err;
+        JkLog.setDecorator(JkLog.Style.INDENT);
         PrintStream initialOut = JkLog.getOutPrintStream();
         PrintStream initialErr = JkLog.getErrPrintStream();
         PrintStream stream = new PrintStream(log, true);
@@ -43,6 +49,9 @@ class JkTestProcessorNoMatchTest {
             result = processor.run(JkTestSelection.of().addIncludePatterns(pattern));
         } finally {
             JkLog.redirect(initialOut, initialErr);
+            JkLog.JkState.restore();
+            System.setOut(systemOut);
+            System.setErr(systemErr);
         }
         if (expectedCount >= 0) {
             assertEquals(expectedCount, result.getTestCount().getFound());
