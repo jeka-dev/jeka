@@ -19,3 +19,5 @@
 # Personal files: IntelliJ database connections, notes of Claude sessions
 /.idea/dataSources/
 /Claude outputs/
+# IntelliJ compiler settings, local to each developer
+**/.idea/compiler.xml
