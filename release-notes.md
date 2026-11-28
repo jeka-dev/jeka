@@ -7,6 +7,7 @@
 
 ## Fixes
 
+- **FAT jar of a Spring Boot 4 app started without its web server:** only one copy of each `META-INF/spring/*.imports` file of the dependencies was kept. The FAT jar now merges the copies of `META-INF/services/*` and `META-INF/spring/*.imports` (lines, without duplicates), `META-INF/spring.factories` (values merged key by key), `META-INF/spring.handlers` and `META-INF/spring.schemas` (appended). Other duplicate entries still keep the first copy.
 - **Scaffolded README title:** `base: scaffold scaffold.kind=APP` and `project: scaffold` write a `README.md` titled with the name of the base dir, instead of a bare `#` line.
 - **Scaffolded files end with a newline:** `.gitignore`, the Java sources and the other files written by `base: scaffold` and `project: scaffold` lacked a final newline, so a line appended to `.gitignore` joined the last one.
 - **`docker:` on a `base` project without `jeka-src`:** `docker: info` and the image builds failed with `NoSuchFileException: .../.jeka-work/jeka-src-classes`.

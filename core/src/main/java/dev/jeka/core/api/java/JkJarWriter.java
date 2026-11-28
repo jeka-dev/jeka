@@ -21,13 +21,11 @@ import dev.jeka.core.api.utils.JkUtilsIO;
 import dev.jeka.core.api.utils.JkUtilsPath;
 
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.PathMatcher;
-import java.util.Arrays;
-import java.util.Enumeration;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.*;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.jar.JarOutputStream;
@@ -37,7 +35,13 @@ import java.util.zip.ZipEntry;
 
 /**
  * Writes JAR content, ensuring valid directory entries are always created and
- * duplicated items are ignored.
+ * duplicated items are ignored, except service-like files, whose copies are merged:
+ * <ul>
+ *     <li>{@code META-INF/services/*} and {@code META-INF/spring/*.imports}: lines are merged, without duplicates.</li>
+ *     <li>{@code META-INF/spring.factories}: values are merged key by key.</li>
+ *     <li>{@code META-INF/spring.handlers} and {@code META-INF/spring.schemas}: contents are appended.</li>
+ * </ul>
+ * Merged files are written when the writer is closed.
  *
  * @author Phillip Webb
  * @author Andy Wilkinson
@@ -51,6 +55,8 @@ import java.util.zip.ZipEntry;
 
     private final Set<String> writtenEntries = new HashSet<>();
 
+    // Contents of the service-like files, written on close
+    private final Map<String, List<byte[]>> mergedEntries = new LinkedHashMap<>();
 
     private JkJarWriter(Path target) {
         try {
@@ -167,6 +173,14 @@ import java.util.zip.ZipEntry;
      */
     public void close() {
         try {
+            for (Map.Entry<String, List<byte[]>> mergedEntry : mergedEntries.entrySet()) {
+                byte[] content = merge(mergedEntry.getKey(), mergedEntry.getValue());
+                this.writtenEntries.add(mergedEntry.getKey());
+                this.jarOutput.putNextEntry(new JarEntry(mergedEntry.getKey()));
+                this.jarOutput.write(content);
+                this.jarOutput.closeEntry();
+            }
+            mergedEntries.clear();
             this.jarOutput.close();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -196,6 +210,12 @@ import java.util.zip.ZipEntry;
             }
         }
 
+        if (entryWriter != null && mergeKind(entry.getName()) != MergeKind.NONE) {
+            ByteArrayOutputStream content = new ByteArrayOutputStream();
+            entryWriter.write(content);
+            mergedEntries.computeIfAbsent(entry.getName(), key -> new ArrayList<>()).add(content.toByteArray());
+            return;
+        }
         if (this.writtenEntries.add(entry.getName())) {
             this.jarOutput.putNextEntry(entry);
             if (entryWriter != null) {
@@ -203,6 +223,69 @@ import java.util.zip.ZipEntry;
             }
             this.jarOutput.closeEntry();
         }
+    }
+
+    private enum MergeKind {
+        NONE, LINES, PROPERTIES, APPEND
+    }
+
+    private static MergeKind mergeKind(String entryName) {
+        String name = entryName.replace('\\', '/');
+        if (name.startsWith("META-INF/services/") && !name.endsWith("/")
+                && name.indexOf('/', "META-INF/services/".length()) == -1) {
+            return MergeKind.LINES;
+        }
+        if (name.startsWith("META-INF/spring/") && name.endsWith(".imports")) {
+            return MergeKind.LINES;
+        }
+        if (name.equals("META-INF/spring.factories")) {
+            return MergeKind.PROPERTIES;
+        }
+        if (name.equals("META-INF/spring.handlers") || name.equals("META-INF/spring.schemas")) {
+            return MergeKind.APPEND;
+        }
+        return MergeKind.NONE;
+    }
+
+    private static byte[] merge(String entryName, List<byte[]> contents) throws IOException {
+        if (contents.size() == 1) {
+            return contents.get(0);
+        }
+        StringBuilder result = new StringBuilder();
+        MergeKind mergeKind = mergeKind(entryName);
+        if (mergeKind == MergeKind.LINES) {
+            Set<String> lines = new LinkedHashSet<>();
+            for (byte[] content : contents) {
+                new String(content, StandardCharsets.UTF_8).lines()
+                        .map(String::trim)
+                        .filter(line -> !line.isEmpty() && !line.startsWith("#"))
+                        .forEach(lines::add);
+            }
+            lines.forEach(line -> result.append(line).append('\n'));
+        } else if (mergeKind == MergeKind.PROPERTIES) {
+            Map<String, Set<String>> values = new LinkedHashMap<>();
+            for (byte[] content : contents) {
+                Properties properties = new Properties();
+                properties.load(new InputStreamReader(new ByteArrayInputStream(content), StandardCharsets.ISO_8859_1));
+                new TreeSet<>(properties.stringPropertyNames()).forEach(key ->
+                        Arrays.stream(properties.getProperty(key).split(","))
+                                .map(String::trim)
+                                .filter(value -> !value.isEmpty())
+                                .forEach(value -> values.computeIfAbsent(key, k -> new LinkedHashSet<>()).add(value)));
+            }
+            values.forEach((key, keyValues) ->
+                    result.append(key).append('=').append(String.join(",", keyValues)).append('\n'));
+        } else {
+            ByteArrayOutputStream appended = new ByteArrayOutputStream();
+            for (byte[] content : contents) {
+                appended.write(content);
+                if (content.length > 0 && content[content.length - 1] != '\n') {
+                    appended.write('\n');
+                }
+            }
+            return appended.toByteArray();
+        }
+        return result.toString().getBytes(StandardCharsets.UTF_8);
     }
 
     /**
