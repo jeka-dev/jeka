@@ -9,13 +9,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Build and packaging
 
-### FAT jar keeps only one copy of duplicate `META-INF` files
-- **Symptom:** a FAT jar of a Spring Boot 4 app starts without its web server: only one `META-INF/spring/...AutoConfiguration.imports` is kept. `META-INF/services` files of several jars would be lost the same way.
-- **Cause:** `JkJarWriter` ignores an entry already written instead of merging service-like files.
-- **Where:** `core/src/main/java/dev/jeka/core/api/java/JkJarPacker.java` (`makeFatJar`), `JkJarWriter`.
-- **Workaround:** use the bootable jar of the springboot plugin.
-- **Evidence:** sample-maintainer agent, reproduced on working-examples `springboot-base` before its fix.
-
 ### Native: reachability metadata version picked without `index.json`
 - **Symptom:** a native Spring/Hibernate app fails at startup, e.g. `Invalid logger interface org.hibernate.boot.archive.scan.internal.ScannerLogger (implementation not found)`.
 - **Cause:** with no exact version match, `findDirForVersion` takes the highest directory, pre-releases included: Hibernate 7.4.15 gets `8.0.0.Beta1` instead of `7.3.0.Final`, the one `index.json` names (`"default-for": "7\\.[34]\\..*"`).
