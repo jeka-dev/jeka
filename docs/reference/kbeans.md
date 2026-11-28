@@ -172,6 +172,34 @@ Jeka discovers KBeans automatically by scanning the classpath.
     KBean name, Maven coordinate and documentation URL. `jeka --doc` only lists the KBeans already on the classpath.
     The list comes from [official-plugins.properties](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/official-plugins.properties).
 
+## Official Plugins
+
+Official plugins are KBeans published on Maven Central, under the `dev.jeka` group. Add one to the classpath as shown above,
+then activate its KBean in `jeka.properties` (e.g. `@jacoco=on`) or invoke it from the command line (e.g. `jacoco: --doc`).
+
+Plugins released with JeKa take the version of the JeKa running them: no version is needed.
+
+| KBean | Coordinate | Use |
+|---|---|---|
+| [`jacoco`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.jacoco) | `dev.jeka:jacoco-plugin` | Test code coverage with JaCoCo (HTML/XML reports). |
+| [`sonarqube`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.sonarqube) | `dev.jeka:sonarqube-plugin` | Static analysis and quality gate with SonarQube. |
+| [`springboot`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.springboot) | `dev.jeka:springboot-plugin` | Build Spring Boot applications (bootable jars, scaffolding). |
+| [`kotlin`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.kotlin) | `dev.jeka:kotlin-plugin` | Compile Kotlin sources in a project. |
+| [`nodeJs`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.nodejs) | `dev.jeka:nodejs-plugin` | Build and test a Node.js application inside a project. |
+| [`protobuf`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.protobuf) | `dev.jeka:protobuf-plugin` | Compile Protocol Buffers (.proto) files. |
+| [`nexus`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.nexus) | `dev.jeka:nexus-plugin` | Close and release staging repositories on Nexus (OSSRH) after publishing. |
+| [`centralportal`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.centralportal) | `dev.jeka:centralportal-plugin` | Publish to Maven Central via Central Portal. |
+| [`gradle`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.gradle) | `dev.jeka:gradle-plugin` | Run Gradle builds from JeKa, as the `maven` KBean does for Maven. |
+
+Plugins maintained in their own repository need a version, as `dev.jeka:openapi-plugin:<version>`:
+
+| KBean | Coordinate | Use |
+|---|---|---|
+| [`openapi`](https://github.com/jeka-dev/openapi-plugin) | `dev.jeka:openapi-plugin` | Generate code from OpenAPI definitions. |
+| [`javafx`](https://github.com/jeka-dev/javafx-plugin) | `dev.jeka:javafx-plugin` | Build and run JavaFX applications. |
+
+`jeka --doc-plugins` prints the same list, and marks the plugins already on the classpath.
+
 ## KBean Methods
 
 A _KBean method_ is a specific method defined in a KBean class, designed to be executable from the command line interface. For successful recognition as a _command_, the method must adhere to the following criteria:

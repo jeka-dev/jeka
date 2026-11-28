@@ -278,6 +278,9 @@ jeka.classpath=\
 !!! note
     If you omit the version for `dev.jeka` group dependencies, JeKa uses its own version.
 
+Run `jeka --doc-plugins` to list the official plugins (coverage, SonarQube, Spring Boot, Kotlin, Gradle...), or see
+[Official Plugins](../reference/kbeans.md#official-plugins).
+
 ### Example: Running Node.js via JeKa
 
 You can even add KBeans dynamically from the CLI:

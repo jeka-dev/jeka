@@ -64,6 +64,23 @@ jeka intellij: sync
 In IntelliJ, go to `Project Settings` -> `Modules` -> `Import Module` -> choose `[project dir]/.idea/xxxx-jeka.iml`.
 
 
+### How can I run my Maven or Gradle build from JeKa?
+
+The `maven` KBean, built in, runs Maven with the JDK selected by JeKa, using the Maven wrapper (`mvnw`) when present:
+```bash
+jeka maven: wrap args="clean install"
+```
+
+For Gradle, add the [Gradle plugin](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.gradle). It runs the
+Gradle wrapper (`gradlew`) when present:
+```bash
+jeka -cp=dev.jeka:gradle-plugin gradle: wrap args="clean build"
+```
+
+Both offer `wrapPackage`, which builds the application and copies it to `jeka-output`, so that `jeka -p` can run a
+Maven or Gradle project from its sources. See [Maven Projects](tutorials/source-runnable-apps.md#maven-projects) and
+[Gradle Projects](tutorials/source-runnable-apps.md#gradle-projects).
+
 ### How can I migrate my project from Maven?
 
 Follow [Migrate a Maven Project](tutorials/migrate-from-maven.md). 

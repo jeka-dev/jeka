@@ -105,6 +105,9 @@ Generated sources are written to: `jeka-output/generated-sources/annotation-proc
 - **[Protobuf](https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.protobuf/src/dev/jeka/plugins/protobuf/ProtobufKBean.java)**: Integrates Protocol Buffers compilation.
 - **[Docker](kbeans-docker.md)**: Packages your project as a Docker image.
 
+Others build Kotlin sources (`kotlin`), a Node.js front end (`nodeJs`) or Spring Boot applications (`springboot`).
+See [Official Plugins](kbeans.md#official-plugins) for the full list, or run `jeka --doc-plugins`.
+
 ## Summary
 
 <!-- body-autogen-doc -->
