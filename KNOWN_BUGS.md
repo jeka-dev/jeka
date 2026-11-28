@@ -1,6 +1,6 @@
 # Known Bugs
 
-Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 2026-11-28, after the sample-maintainer run of that day.
+Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 2026-11-28, after fixing the bugs found by the sample-maintainer run of that day.
 
 - Read this before diagnosing a failure or documenting a feature: the problem may already be known.
 - Don't fix an entry as a side effect of another task. Report it instead.
@@ -18,8 +18,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 ## KBeans
 
 ## Tests and CI
-
-- **springboot plugin:** `JkSpringModules` has no constants for the Spring Boot 4 starters (`spring-boot-starter-webmvc`, `spring-boot-starter-webmvc-test`). *sample-maintainer agent.*
 
 
 ## Not bugs, but to plan
