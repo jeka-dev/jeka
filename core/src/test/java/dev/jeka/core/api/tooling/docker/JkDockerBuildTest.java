@@ -18,6 +18,11 @@ package dev.jeka.core.api.tooling.docker;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 class JkDockerBuildTest {
 
@@ -66,6 +71,39 @@ class JkDockerBuildTest {
         dockerBuild.setBaseImage("gcr.io/distroless/static-debian12:nonroot");
         result = getResult(dockerBuild);
         Assertions.assertFalse(result.contains("USER nonroot"));
+    }
+
+    @Test
+    void addCopy_sameFileNames_copiedToDistinctPaths(@TempDir Path tempDir) throws IOException {
+        // As the metadata folders of kotlin-stdlib/1.7.10 and kotlin-reflect/1.7.10
+        Path stdlibDir = Files.createDirectories(tempDir.resolve("kotlin-stdlib/1.7.10"));
+        Files.write(stdlibDir.resolve("reflect-config.json"), "stdlib".getBytes());
+        Path reflectDir = Files.createDirectories(tempDir.resolve("kotlin-reflect/1.7.10"));
+        Files.write(reflectDir.resolve("reflect-config.json"), "reflect".getBytes());
+        JkDockerBuild dockerBuild = JkDockerBuild.of();
+        dockerBuild.dockerfileTemplate
+                .addCopy(stdlibDir, "/metadata/kotlin-stdlib/1.7.10")
+                .addCopy(reflectDir, "/metadata/kotlin-reflect/1.7.10");
+        Path contextDir = tempDir.resolve("context");
+
+        dockerBuild.generateContextDir(contextDir);
+
+        String dockerfile = new String(Files.readAllBytes(contextDir.resolve("Dockerfile")));
+        String stdlibSource = copySource(dockerfile, "/metadata/kotlin-stdlib/1.7.10");
+        String reflectSource = copySource(dockerfile, "/metadata/kotlin-reflect/1.7.10");
+        Assertions.assertNotEquals(stdlibSource, reflectSource);
+        Assertions.assertEquals("stdlib", new String(Files.readAllBytes(
+                contextDir.resolve(stdlibSource).resolve("reflect-config.json"))));
+        Assertions.assertEquals("reflect", new String(Files.readAllBytes(
+                contextDir.resolve(reflectSource).resolve("reflect-config.json"))));
+    }
+
+    private static String copySource(String dockerfile, String containerPath) {
+        return dockerfile.lines()
+                .filter(line -> line.startsWith("COPY ") && line.endsWith(" " + containerPath))
+                .map(line -> line.split(" ")[1])
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("No COPY to " + containerPath + " in\n" + dockerfile));
     }
 
     private String getResult(JkDockerBuild dockerBuild) {

@@ -9,13 +9,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Build and packaging
 
-### `docker: buildNative`: metadata folders collide in the build context
-- **Symptom:** in the native Docker image, kotlin-reflect gets kotlin-stdlib's metadata (`KotlinReflectionNotSupportedError` at startup); about 11 spring-boot modules share one `4.0.6` folder.
-- **Cause:** each metadata folder is copied as `imported-files/<version>`. The `importedFiles` set meant to give unique names is never filled.
-- **Where:** `core/src/main/java/dev/jeka/core/api/tooling/docker/JkDockerBuild.java` (`importedFiles`), `JkDockerNativeBuild.java`.
-- **Workaround:** none; build the native image outside Docker.
-- **Evidence:** sample-maintainer agent, reproduced on working-examples `springboot-kotlin-reactjs` (the Dockerfile copies `imported-files/1.7.10` to both folders); from source: no `importedFiles.add` call.
-
 ## Publication and Maven
 
 ## Versioning (Git)
