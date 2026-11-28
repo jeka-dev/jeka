@@ -193,6 +193,9 @@ For multi-module projects, specify which module contains the application:
 jeka.program.build=maven: wrapPackage appModule=app
 ```
 
+`wrapPackage` runs `mvn clean package -Dmaven.test.skip=true`, empties `jeka-output/`, and copies the files of `target/`
+(or `<appModule>/target/`) there, where JeKa runs the JAR.
+
 For desktop applications (installed using `runtime=BUNDLE`), specify the *Maven* command and the location of the distribution:
 ```properties
 jeka.program.build.bundle=maven: wrapPackage args="-Pjpackage"
@@ -241,7 +244,7 @@ jeka.classpath=dev.jeka:gradle-plugin
 jeka.program.build=gradle: wrapPackage
 ```
 
-`wrapPackage` runs `gradle clean build -x test` and copies the files of `build/libs/` to `jeka-output/`, where JeKa runs the JAR.
+`wrapPackage` runs `gradle clean build -x test`, empties `jeka-output/`, and copies the files of `build/libs/` there, where JeKa runs the JAR.
 
 For multi-module projects, specify which sub-module contains the application:
 ```properties

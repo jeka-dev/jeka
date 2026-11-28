@@ -12,6 +12,7 @@
 
 ## Fixes
 
+- **`jeka -p` ran the jar of a previous version** after a version change and a `maven: wrapPackage` or `gradle: wrapPackage`: both copied the new jar next to the old one in `jeka-output/`, and the first one found was run. `wrapPackage` now empties `jeka-output/` before copying, as `clean` empties `target/` or `build/`. When the build produces nothing, it fails and keeps `jeka-output/` as it was. `gradle: wrapNative` doesn't empty it.
 - **Samples of the JeKa repository updated:** `samples.baseapp` and `samples.project-api` run on Java 21 (17 failed with `UnsupportedClassVersionError`); `samples.project-flat-facade-api` runs its tests in `cleanPack` and uses current dependencies; `samples.springboot/README.md` shows `jeka native: compile` instead of the nonexistent `native: make`. The root `base: test` now builds `samples.project-api` and `samples.project-flat-facade-api`.
 - **`docker: buildNative` with files of the same name:** files and folders copied in the build context with the same name, as the metadata folders `kotlin-stdlib/1.7.10` and `kotlin-reflect/1.7.10`, went to the same `imported-files/<name>`, so one library got the reachability metadata of another (`KotlinReflectionNotSupportedError` at startup). Each copy now gets its own path.
 - **Native: metadata of a previous `@native.metadataRepoVersion` still used:** the metadata repository was extracted over the folder of the previous version, so its folders (e.g. `hibernate-core/8.0.0.Beta1`) could still be picked until a clean. The extraction folder is now emptied first.

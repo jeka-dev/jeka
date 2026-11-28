@@ -24,13 +24,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## KBeans
 
-### `jeka -p` runs the jar of a previous version after `wrapPackage`
-- **Symptom:** after a version change, `jeka maven: wrapPackage` (or `gradle: wrapPackage`) then `jeka -p` silently runs the jar of the previous version: `jeka-output` holds `zapp-1.0.jar` and `zapp-1.1.jar`, and `zapp-1.0.jar` is run.
-- **Cause:** `wrapPackage` copies the files of `target/` or `build/libs/` to `jeka-output/` without emptying it first, and the `jeka` scripts run the first jar they find there (glob order). `jeka -p` alone doesn't rebuild when a jar is present, and `jeka -c -p` deletes `jeka-output` first, so only a `wrapPackage` run by hand leaves the stale jar.
-- **Where:** `MavenKBean.wrapPackage` (`core/src/main/java/dev/jeka/core/tool/builtins/tooling/maven/MavenKBean.java:116`), `GradleKBean.wrapPackage` (`plugins/plugins.gradle/src/dev/jeka/plugins/gradle/GradleKBean.java:52`), `execute_and_exit_java_if_present` in `core/src/main/shell/jeka`, `FindProg` in `jeka.ps1`.
-- **Workaround:** `jeka -c -p`, or delete `jeka-output` before `wrapPackage`.
-- **Evidence:** reproduced on master 72e7819f5 (2026-11-28) with a Maven project, version 1.0 then 1.1. The jars left by `maven-shade-plugin` (`original-*.jar`) and the Spring Boot Gradle plugin (`*-plain.jar`), once run instead of the application, are now skipped.
-
 ## Tests and CI
 
 

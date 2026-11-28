@@ -112,7 +112,8 @@ public final class MavenKBean extends KBean {
         doWrap(JkMavenProject.of(getBaseDir()));
     }
 
-    @JkDoc("Calls Maven 'package' from Jeka and copy produced artifacts to jeka-output.")
+    @JkDoc("Calls Maven 'clean package' (skipping tests) from Jeka, empties jeka-output, then copies the produced " +
+            "artifacts there, where 'jeka -p' finds the jar to run.")
     public void wrapPackage() {
         JkMavenProject mvnRootModule = JkMavenProject.of(getBaseDir());
         JkMavenProject mvnAppModule = mvnRootModule;
@@ -126,6 +127,8 @@ public final class MavenKBean extends KBean {
                     "Check Maven configuration.");
         }
 
+        // As 'clean' does for target/: a jar of a previous version must not be run by 'jeka -p'
+        cleanOutput();
         outputFilesTree.getFiles().stream()
                 .filter(Files::isRegularFile)
                 .forEach(file -> {
