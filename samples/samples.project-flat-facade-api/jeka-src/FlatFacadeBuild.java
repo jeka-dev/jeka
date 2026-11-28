@@ -44,10 +44,12 @@ class FlatFacadeBuild extends KBean implements JkIdeSupportSupplier {
                 .replaceLibByModule("dev.jeka.jeka-core.jar", "core");
     }
 
-    @JkDoc("Clean and pack")
+    @JkDoc("Clean, test and pack")
     public void cleanPack() {
-        project().clean();
-        project().pack.run();
+        JkProject project = project();
+        project.clean();
+        project.test.run();
+        project.pack.run();
     }
 
     @Override
@@ -69,6 +71,8 @@ class FlatFacadeBuild extends KBean implements JkIdeSupportSupplier {
                 // Control on produced artifacts
                 .setMainArtifactJarType(JkProjectPackaging.JarType.FAT)
 
+                // An include pattern replaces the default selection (all classes): keep the unit tests
+                .addTestMavenIncludePattern(true)
                 .addTestIncludeSuffixIf(runIT, "IT")
 
                 // Control on published artifact and versions
@@ -80,24 +84,24 @@ class FlatFacadeBuild extends KBean implements JkIdeSupportSupplier {
         project.flatFacade
                 .addCompileOnlyDeps("javax.servlet:javax.servlet-api:4.0.1");
         project.flatFacade.dependencies.compile
-                    .add("com.google.code.gson:gson:2.10.1")
-                    .add("log4j:log4j:1.2.17")
-                    .addWithExclusions("com.google.guava:guava:22.0",
+                    .add("com.google.code.gson:gson:2.15.0")
+                    .add("org.apache.logging.log4j:log4j-api:2.25.2")
+                    .addWithExclusions("com.google.guava:guava:33.8.0-jre",
                                 "com.google.j2objc:j2objc-annotations",
                                 "com.google.code.findbugs")
-                    .add("com.github.djeang:vincer-dom:1.4.0")
-                    .add("org.projectlombok:lombok:1.18.30")
+                    .add("com.github.djeang:vincer-dom:1.7.1")
+                    .add("org.projectlombok:lombok:1.18.48")
 
-                    .add("com.fasterxml.jackson:jackson-bom::pom:2.16.0")
+                    .add("com.fasterxml.jackson:jackson-bom::pom:2.23.0")
                     .add("com.fasterxml.jackson.core:jackson-core", JkTransitivity.NONE)
                     .add("com.fasterxml.jackson.core:jackson-databind", JkTransitivity.RUNTIME);
         project.flatFacade.dependencies.runtime
                     .add(Hint.before("com.github.djeang:vincer-dom"),
-                            "commons-codec:commons-codec:1.16.0")
+                            "commons-codec:commons-codec:1.23.0")
                     .remove("org.projectlombok:lombok")
                     .move("com.fasterxml.jackson.core:jackson-databind", Hint.first());
         project.flatFacade.dependencies.test
-                    .add(JkPopularLibs.JUNIT_5.toCoordinate("5.8.1"));
+                    .add(JkPopularLibs.JUNIT_5.toCoordinate("5.14.5"));
         return project;
     }
 
