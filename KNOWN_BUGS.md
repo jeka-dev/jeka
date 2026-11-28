@@ -9,13 +9,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Build and packaging
 
-### Native: reachability metadata version picked without `index.json`
-- **Symptom:** a native Spring/Hibernate app fails at startup, e.g. `Invalid logger interface org.hibernate.boot.archive.scan.internal.ScannerLogger (implementation not found)`.
-- **Cause:** with no exact version match, `findDirForVersion` takes the highest directory, pre-releases included: Hibernate 7.4.15 gets `8.0.0.Beta1` instead of `7.3.0.Final`, the one `index.json` names (`"default-for": "7\\.[34]\\..*"`).
-- **Where:** `core/src/main/java/dev/jeka/core/api/tooling/nativ/JkNativeCompilation.java`, `findDirForVersion`.
-- **Workaround:** pin an older `@native.metadataRepoVersion` (`1.0.0` or `0.10.6`).
-- **Evidence:** sample-maintainer agent, reproduced on demo-project-springboot-angular, demo-build-conventions-consumer and working-examples `springboot-kotlin-reactjs`.
-
 ### Native: metadata extraction folder not cleaned when the version changes
 - **Symptom:** after changing `@native.metadataRepoVersion`, folders of the previous version are still used.
 - **Cause:** the zip is extracted over the existing `jeka-output/aot-discovery-metadata-repo`.
