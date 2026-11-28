@@ -9,25 +9,11 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Build and packaging
 
-### Scaffolded plugins lose their JeKa compatibility range
-- **Symptom:** a plugin created from the scaffold templates publishes a jar whose manifest has no `Jeka-Lowest-Compatible-Version` nor `Jeka-Breaking-Change-Url`. The released `openapi-plugin` 0.11.38-0 and `javafx-plugin` 0.11.59-0, written the same way, lack them too.
-- **Cause:** the templates call `JkJekaVersionRanges.setCompatibilityRange(<getter>, ...)`, but `BaseKBean.getManifest()` and `JkProjectPackaging.getManifest()` build a new manifest on each call: the attributes are added to a copy that is thrown away.
-- **Where:** `core/src/main/java/dev/jeka/core/tool/builtins/base/BuildPlugin.snippet:22`, `core/src/main/java/dev/jeka/core/api/project/scaffold/custom-class-plugin.snippet:18`.
-- **Workaround:** `baseKBean.manifestCustomizers.append(JkJekaVersionRanges.manifestCustomizer(lowest, url))`, or `project.packaging.manifestCustomizer.append(...)`.
-- **Evidence:** from source (templates); reproduced in the two external plugins by the plugin-developer agent on 2026-11-28 (released manifests lack the entries, fixed builds have them: openapi-plugin#2, javafx-plugin#2, open).
-
 ## Publication and Maven
 
 ## Versioning (Git)
 
 ## Engine and command line
-
-### `@JkCompileOption` array form is ignored
-- **Symptom:** `@JkCompileOption({"--release", "17"})` in `jeka-src` has no effect, without warning: classes are compiled for the running JDK (class version 65 on Java 21). A fully qualified `@dev.jeka.core.tool.JkCompileOption("...")` is ignored too.
-- **Cause:** `jeka-src` annotations are read from source with a regex that only matches `@JkCompileOption("...")` (or `value = "..."`), although `value()` is a `String[]` and the Javadoc shows the array form.
-- **Where:** `core/src/main/java/dev/jeka/core/tool/SourceParser.java:35`; Javadoc at `core/src/main/java/dev/jeka/core/tool/JkCompileOption.java:27`.
-- **Workaround:** one string holding all the options: `@JkCompileOption("--release 17")`.
-- **Evidence:** reproduced on 0.11.71 by the plugin-developer agent (2026-11-28): class version 65 with the array form, 61 with the single string.
 
 ## KBeans
 

@@ -146,6 +146,7 @@ public final class JkBaseScaffold extends JkScaffold {
             addFileEntry(SCRIPT_CLASS_PATH, code("Script.snippet", deps, devDeps));
 
         } else if (baseScaffoldOption.kind == Kind.PLUGIN) {
+            addJekaPropValue("@custom=on");  // Custom sets the module id, version and compatibility range
             addFileEntry(JkConstants.JEKA_SRC_DIR + "/org/example/MyPlugin.java", code("PluginKBean.snippet"));
             List<String> testDeps = new LinkedList<>(junitDeps());
             testDeps.add("org.junit:junit-bom:" + JUNIT_VERSION + "@pom");

@@ -27,6 +27,8 @@
 - **`jeka --doc` footer:** the last line was wrapped inside a colour code, leaving `[m)` at the start of the next line. It is now wrapped between words, and has no colour codes when the output is not a terminal.
 - **`intellij: sync` in single-module mode** (the default) ignored the `IntellijKBean` customizers (e.g. `replaceLibByModule`) and the SDK chosen in IntelliJ: it wrote the `.iml` before applying them. `@intellij.splitModule=true` is no longer needed as a workaround.
 - **FAT jar on Windows:** entries copied from a class directory were named with the Windows separator (`dev\jeka\Foo.class`), so the JVM could not load them. Jar entry names now always use `/`.
+- **Scaffolded plugins keep their JeKa compatibility range:** the jar of a plugin created with `base: scaffold scaffold.kind=PLUGIN` or `project: scaffold scaffold.kind=PLUGIN` had no `Jeka-Lowest-Compatible-Version` nor `Jeka-Breaking-Change-Url` in its manifest: the templates added them to a copy of the manifest. The base plugin scaffold also writes `@custom=on`, so its `Custom` class now runs and sets the module id and version. Plugins already scaffolded: replace `setCompatibilityRange(xxx.getManifest(), ...)` with `baseKBean.manifestCustomizers.append(JkJekaVersionRanges.manifestCustomizer(...))` (or `project.packaging.manifestCustomizer`).
+- **`@JkCompileOption({"--release", "17"})` in `jeka-src`** was ignored without warning, as was a fully qualified `@dev.jeka.core.tool.JkCompileOption(...)`: only the single-string form was read. Both forms now work; each array element is one option, not split on spaces. The annotation must still hold on one line.
 
 ## Documentation
 
