@@ -93,7 +93,7 @@ class AppBuilder {
             // runtimeMode = JVM
         } else {
             // Create shell/bat wrapper files
-            Path jarFile = findFirst(buildDir, ".jar");
+            Path jarFile = findRunnableJar(buildDir);
             if (JkUtilsSystem.IS_WINDOWS) {
                 result = createBatFile(baseDir, jarFile);
             } else {
@@ -101,6 +101,24 @@ class AppBuilder {
             }
         }
         return result;
+    }
+
+    // As the 'jeka' scripts do: skips the jars that Maven, Gradle or a publication create besides the runnable one
+    // non-private for testing
+    static Path findRunnableJar(Path dir) {
+        return JkUtilsPath.listDirectChildren(dir).stream()
+                .filter(Files::isRegularFile)
+                .filter(path -> isRunnableJarCandidate(path.getFileName().toString()))
+                .findFirst().orElseThrow(() ->
+                        new IllegalStateException("Cannot find .jar file in directory " + dir));
+    }
+
+    private static boolean isRunnableJarCandidate(String fileName) {
+        return fileName.endsWith(".jar")
+                && !fileName.endsWith("-sources.jar")
+                && !fileName.endsWith("-javadoc.jar")
+                && !fileName.endsWith("-plain.jar")  // Spring Boot Gradle plugin
+                && !fileName.startsWith("original-");  // maven-shade-plugin
     }
 
     private static Path findFirst(Path dir, String ext) {

@@ -274,8 +274,9 @@ jar {
 }
 ```
 
-Make the build produce a single JAR in `build/libs/`: JeKa runs the first one it finds. A Spring Boot build also writes
-a `-plain.jar`; disable it with `jar { enabled = false }`.
+Make the build produce a single runnable JAR in `build/libs/`: JeKa runs the first one it finds, skipping the
+`-plain.jar` of a Spring Boot build, and `-sources.jar` or `-javadoc.jar`. With JeKa 0.11.71 or older, which doesn't skip
+`-plain.jar`, disable it with `jar { enabled = false }`.
 
 3. **Native support (optional)**: Add the GraalVM Native Build Tools plugin in the application module:
 

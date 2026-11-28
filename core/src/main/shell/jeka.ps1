@@ -755,9 +755,11 @@ class ProgramExecutor {
   }
 
   hidden [string] findFile([string]$extension) {
-    # Sources and javadoc jars, created when publishing, are not runnable
+    # Sources and javadoc jars, created when publishing, are not runnable, nor are the jars left
+    # by maven-shade-plugin (original-*.jar) and Spring Boot Gradle plugin (*-plain.jar)
     $files = Get-ChildItem -Path $this.folder -Filter "*$extension" |
-        Where-Object { $_.Name -notlike "*-sources.jar" -and $_.Name -notlike "*-javadoc.jar" }
+        Where-Object { $_.Name -notlike "*-sources.jar" -and $_.Name -notlike "*-javadoc.jar" `
+            -and $_.Name -notlike "*-plain.jar" -and $_.Name -notlike "original-*.jar" }
     if ($files) {
       $firstFile = $files | Select-Object -First 1
       return $firstFile.FullName
