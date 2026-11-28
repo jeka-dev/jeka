@@ -230,6 +230,7 @@ See a complete example at [demo-maven-multimodule](https://github.com/jeka-dev/d
 ### Gradle Projects
 
 Gradle projects can be made source-runnable using the `gradle:` KBean from the [Gradle plugin](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.gradle).
+It works as the `maven:` KBean above: same commands (`wrap`, `wrapPackage`) and properties (`args`, `appModule`).
 
 Add a `jeka.properties` file to your Gradle project root:
 
@@ -237,13 +238,19 @@ Add a `jeka.properties` file to your Gradle project root:
 jeka.java.version=21
 
 jeka.classpath=dev.jeka:gradle-plugin
-jeka.program.build=gradle: wrapBuild
+jeka.program.build=gradle: wrapPackage
 ```
+
+`wrapPackage` runs `gradle clean build -x test` and copies the files of `build/libs/` to `jeka-output/`, where JeKa runs the JAR.
 
 For multi-module projects, specify which sub-module contains the application:
 ```properties
-jeka.program.build=gradle: wrapBuild appModule=app
+jeka.program.build=gradle: wrapPackage appModule=app
 ```
+
+!!! note
+    `wrapPackage` comes with the JeKa release following 0.11.71. With JeKa 0.11.71 or older, use `gradle: wrapBuild`,
+    which does the same and is now deprecated.
 
 For native execution (requires GraalVM), add `jeka.program.build.native`:
 ```properties
@@ -266,6 +273,9 @@ jar {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 ```
+
+Make the build produce a single JAR in `build/libs/`: JeKa runs the first one it finds. A Spring Boot build also writes
+a `-plain.jar`; disable it with `jar { enabled = false }`.
 
 3. **Native support (optional)**: Add the GraalVM Native Build Tools plugin in the application module:
 

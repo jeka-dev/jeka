@@ -44,6 +44,8 @@ JeKa invokes `wrapPackage`, which runs `gradle clean build -x test`, copies the 
 
 > **Requirement:** The Gradle build must produce an executable fat JAR (with `Main-Class` set in the manifest).
 > See [sample/app/build.gradle](sample/app/build.gradle) for an example.
+> It must produce a single JAR in `build/libs/`: JeKa runs the first one it finds. A Spring Boot build also writes a
+> `-plain.jar`; disable it with `jar { enabled = false }`.
 
 For native builds (requires GraalVM and the `org.graalvm.buildtools.native` plugin):
 
