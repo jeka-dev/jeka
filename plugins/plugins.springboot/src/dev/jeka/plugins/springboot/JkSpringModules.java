@@ -180,6 +180,11 @@ public final class JkSpringModules {
 
         public static final JkModuleId STARTER_WEB = module("spring-boot-starter-web");
 
+        // Spring Boot 4 replacement of spring-boot-starter-web
+        public static final JkModuleId STARTER_WEBMVC = module("spring-boot-starter-webmvc");
+
+        public static final JkModuleId STARTER_WEBMVC_TEST = module("spring-boot-starter-webmvc-test");
+
         public static final JkModuleId STARTER_WEBSOCKET = module("spring-boot-starter-websocket");
 
         public static final JkModuleId STARTER_WS = module("spring-boot-starter-ws");
