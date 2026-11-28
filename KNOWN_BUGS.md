@@ -9,13 +9,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Build and packaging
 
-### Native: metadata extraction folder not cleaned when the version changes
-- **Symptom:** after changing `@native.metadataRepoVersion`, folders of the previous version are still used.
-- **Cause:** the zip is extracted over the existing `jeka-output/aot-discovery-metadata-repo`.
-- **Where:** `JkNativeCompilation.java` (`extractReachabilityMetadata`), `NativeKBean.java`.
-- **Workaround:** clean the output (`-c`).
-- **Evidence:** sample-maintainer agent, reproduced (`hibernate-core/8.0.0.Beta1` used with `0.10.6`, until a clean clone).
-
 ### `docker: buildNative`: metadata folders collide in the build context
 - **Symptom:** in the native Docker image, kotlin-reflect gets kotlin-stdlib's metadata (`KotlinReflectionNotSupportedError` at startup); about 11 spring-boot modules share one `4.0.6` folder.
 - **Cause:** each metadata folder is copied as `imported-files/<version>`. The `importedFiles` set meant to give unique names is never filled.

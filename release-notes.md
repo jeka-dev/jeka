@@ -7,6 +7,7 @@
 
 ## Fixes
 
+- **Native: metadata of a previous `@native.metadataRepoVersion` still used:** the metadata repository was extracted over the folder of the previous version, so its folders (e.g. `hibernate-core/8.0.0.Beta1`) could still be picked until a clean. The extraction folder is now emptied first.
 - **Native: wrong reachability metadata version for a library version not in the repository:** JeKa took the highest folder, pre-releases included, so a native Spring/Hibernate app failed at startup (Hibernate 7.4.15 got `8.0.0.Beta1` instead of `7.3.0.Final`). It now follows the `index.json` of the metadata repository, as the GraalVM build tools do: the entry testing that version, then the one whose `default-for` matches it, then the `latest` one. A pre-release is only picked for a pre-release library version.
 - **FAT jar of a Spring Boot 4 app started without its web server:** only one copy of each `META-INF/spring/*.imports` file of the dependencies was kept. The FAT jar now merges the copies of `META-INF/services/*` and `META-INF/spring/*.imports` (lines, without duplicates), `META-INF/spring.factories` (values merged key by key), `META-INF/spring.handlers` and `META-INF/spring.schemas` (appended). Other duplicate entries still keep the first copy.
 - **Scaffolded README title:** `base: scaffold scaffold.kind=APP` and `project: scaffold` write a `README.md` titled with the name of the base dir, instead of a bare `#` line.

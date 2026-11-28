@@ -114,6 +114,9 @@ public class JkNativeCompilation {
 
     private static final String DOWNLOAD_ = "DOWNLOAD_";
 
+    // Field of the index.json entries of the reachability metadata repository
+    private static final String METADATA_VERSION = "metadata-version";
+
     public enum StaticLink {
 
         /** No static linkage **/
@@ -354,16 +357,16 @@ public class JkNativeCompilation {
             entries.stream()
                     .filter(entry -> entry.get("tested-versions") instanceof List
                             && ((List<?>) entry.get("tested-versions")).contains(version))
-                    .map(entry -> (String) entry.get("metadata-version"))
+                    .map(entry -> (String) entry.get(METADATA_VERSION))
                     .forEach(candidates::add);
             entries.stream()
                     .filter(entry -> entry.get("default-for") instanceof String
                             && version.matches((String) entry.get("default-for")))
-                    .map(entry -> (String) entry.get("metadata-version"))
+                    .map(entry -> (String) entry.get(METADATA_VERSION))
                     .forEach(candidates::add);
             entries.stream()
                     .filter(entry -> Boolean.TRUE.equals(entry.get("latest")))
-                    .map(entry -> (String) entry.get("metadata-version"))
+                    .map(entry -> (String) entry.get(METADATA_VERSION))
                     .filter(metadataVersion -> acceptPreRelease || !isPreRelease(metadataVersion))
                     .forEach(candidates::add);
             Optional<String> result = candidates.stream()
@@ -431,6 +434,9 @@ public class JkNativeCompilation {
             return this;
         }
 
+        /**
+         * Sets the directory where the metadata repository is extracted. Its content is deleted at each extraction.
+         */
         public ReachabilityMetadata setExtractDir(Path extractDir) {
             this.extractDir = extractDir;
             return this;
@@ -482,6 +488,9 @@ public class JkNativeCompilation {
 
         private void extractReachabilityMetadata() {
             Path zip = reachabilityMetadataZipRepoPath();
+
+            // Otherwise, the folders of a previously extracted version would be used
+            JkPathTree.of(extractDir).deleteRootIfExist();
             try (JkZipTree zipTree = JkZipTree.of(zip)) {
                 zipTree.copyTo(extractDir, StandardCopyOption.REPLACE_EXISTING);
             }
