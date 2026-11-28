@@ -52,4 +52,12 @@ class AppBuilderTest {
         JkPathTree.of(dir).deleteRoot();
     }
 
+    @Test
+    void findRunnableJar_onlyNonRunnableJars_fails() throws Exception {
+        Path dir = Files.createTempDirectory("jk-app-builder-no-jar");
+        Files.createFile(dir.resolve("original-zapp.jar"));
+        Assertions.assertThrows(IllegalStateException.class, () -> AppBuilder.findRunnableJar(dir));
+        JkPathTree.of(dir).deleteRoot();
+    }
+
 }
