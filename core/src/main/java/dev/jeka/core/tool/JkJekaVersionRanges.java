@@ -17,27 +17,28 @@
 package dev.jeka.core.tool;
 
 import dev.jeka.core.api.depmanagement.JkVersion;
-import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
 import dev.jeka.core.api.java.JkManifest;
 import dev.jeka.core.api.system.JkInfo;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.utils.JkUtilsIO;
 import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.api.utils.JkUtilsString;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.net.URL;
+import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * A utility class to check if the Jeka related classes imported in Jeka classpath are compatible with
@@ -54,6 +55,11 @@ public final class JkJekaVersionRanges {
      * The register is expected to be a simple flat file.
      * Each row is structured as <code>pluginVersion : jekaVersion</code>.
      * <p>
+     * When a KBean of the plugin is instantiated, JeKa reads this file, caches the answer for one day in
+     * <code>[JeKa cache]/plugins-compatibility</code>, and logs a warning if the running JeKa version breaks the
+     * plugin version. Lines starting with <code>#</code> are comments. Nothing is checked when the plugin or the
+     * running JeKa is a SNAPSHOT, nor when the file can't be read (timeout of 3 seconds).
+     * <p>
      * The example below means that :<ul>
      *     <li>Every plugin version equal or lower than 1.2.1.RELEASE is incompatible with any version of jeka equals or greater than 0.9.1.RELEASE</li>
      *     <li>Every plugin version equal or lower than 1.3.0.RELEASE is incompatible with any version of jeka equals or greater than 0.9.5.M1</li>
@@ -67,77 +73,146 @@ public final class JkJekaVersionRanges {
     public static final String MANIFEST_BREAKING_CHANGE_URL_ENTRY = "Jeka-Breaking-Change-Url";
     /**
      * Manifest entry containing the lowest Jeka version which is compatible with a plugin. If value not <code>null</code>  and
-     * running Jeka version is lower then a warning log will be emitted.
+     * running Jeka version is lower then a warning log will be emitted, when a KBean of the plugin is instantiated.
      */
     public static final String MANIFEST_LOWEST_JEKA_COMPATIBLE_VERSION_ENTRY = "Jeka-Lowest-Compatible-Version";
 
     private JkJekaVersionRanges() {}
 
-    static void checkCompatibility(Class pluginClass, JkDependencyResolver resolver) {
-        JkManifest manifest = JkManifest.of().loadFromClass(pluginClass);
-        String breakingChangeUrl = manifest.getMainAttribute(MANIFEST_BREAKING_CHANGE_URL_ENTRY);
-        String lowestJekaCompatibleVersion = manifest.getMainAttribute(
-                MANIFEST_LOWEST_JEKA_COMPATIBLE_VERSION_ENTRY);
+    private static final Set<String> CHECKED_CLASSES = ConcurrentHashMap.newKeySet();
 
-        // Check Jeka version is not too low
-        JkVersion jekaVersion = JkVersion.of(JkInfo.getJekaVersion());
-        if (lowestJekaCompatibleVersion != null && !jekaVersion.isUnspecified()) {
-            JkVersion minVersion = JkVersion.of(lowestJekaCompatibleVersion);
-            if (jekaVersion.isSnapshot()) {
-                JkLog.warn("You are not running a release Jeka version. Plugin " + pluginClass +
-                        " which is compatible with Jeka version " + minVersion + " or greater may not work properly.");
-            } else if (jekaVersion.compareTo(minVersion) < 0) {
-                JkLog.warn("You are running Jeka version " + jekaVersion + " but " + pluginClass
-                        + " plugin is supposed to work with " + minVersion + " or higher. It may not work properly.");
-                printUpperJekaVersion(resolver, minVersion);
-            }
-        }
+    private static final int URL_TIMEOUT_MILLIS = 3000;
 
-        // Check Jeka version is not too high
-        if (breakingChangeUrl == null) {
+    // The breaking change file of a plugin may get new lines: the answer is read again after this delay
+    private static final Duration CACHE_DURATION = Duration.ofDays(1);
+
+    /*
+     * Warns if the plugin holding this KBean class declares, in its manifest, a range of JeKa versions that excludes the
+     * running one. Checked once per class. Never fails: a compatibility check must not break a build.
+     */
+    static void checkCompatibility(Class<?> kbeanClass) {
+        if (!CHECKED_CLASSES.add(kbeanClass.getName())) {
             return;
         }
-        JkVersion pluginVersion = JkVersion.of(
-                JkManifest.of().loadFromClass(pluginClass)
-                        .getMainAttribute(JkManifest.IMPLEMENTATION_VERSION));
-
-        // -- check only if both version are not SNAPSHOT
-        if (pluginVersion.isSnapshot() || jekaVersion.isSnapshot()) {
-            return;
-        }
-        PluginAndJekaVersion effectiveVersions = new PluginAndJekaVersion(pluginVersion, jekaVersion);
-        CompatibilityCache cache = new CompatibilityCache(pluginClass);
-        PluginAndJekaVersion cachedBreakingVersion = cache.findBreakingVersion(effectiveVersions);
-
-        // -- Not in cache, read from url then put in cache
-        if (cachedBreakingVersion == null) {
-            CompatibilityBreak compatibilityBreak;
-            try {
-                compatibilityBreak = CompatibilityBreak.of(breakingChangeUrl);
-            } catch (UncheckedIOException e) {
-                JkLog.warn("Unable to access " + breakingChangeUrl + ". No version compatibility won't be checked.");
+        try {
+            JkManifest manifest = jarManifest(kbeanClass);
+            if (manifest == null) {
                 return;
             }
-            PluginAndJekaVersion remoteBreakingVersion
-                    = compatibilityBreak.getBreakingJekaVersion(effectiveVersions);
-            if (remoteBreakingVersion != null) {
-                logJekaBreakingVersion(effectiveVersions, remoteBreakingVersion, pluginClass);
-            }
-            cache.addEntry(effectiveVersions, remoteBreakingVersion);
-
-            // -- Present in cache and cache says the two versions are not compatible
-        } else if (cachedBreakingVersion != PluginAndJekaVersion.EMPTY) {
-            logJekaBreakingVersion(effectiveVersions, cachedBreakingVersion, pluginClass);
+            compatibilityWarnings(kbeanClass.getName(), manifest, JkVersion.of(JkInfo.getJekaVersion()),
+                    JkLocator.getCacheDir().resolve("plugins-compatibility"), JkJekaVersionRanges::openUrl)
+                    .forEach(JkLog::warn);
+        } catch (RuntimeException e) {
+            JkLog.verbose("Compatibility of %s with the running JeKa not checked: %s", kbeanClass.getName(), e);
         }
     }
 
-    private static void logJekaBreakingVersion(PluginAndJekaVersion effectiveVersions,
-                                               PluginAndJekaVersion breakingVersion, Class pluginClass) {
-        JkLog.error("You are running Jeka version " + effectiveVersions.jekaVersion + " but plugin "
-                + pluginClass.getName() + " version " + effectiveVersions.pluginVersion
-                + " does not work with jeka version " + breakingVersion.jekaVersion + " or higher.");
-        JkLog.error("Please use a Jeka version lower than " + breakingVersion.jekaVersion + " or a plugin version higher than "
-                + breakingVersion.pluginVersion);
+    /*
+     * Returns the manifest of the jar holding the class, or null if the class doesn't come from a jar
+     * (e.g. jeka-src classes): another jar's manifest must not be taken for it.
+     */
+    static JkManifest jarManifest(Class<?> clazz) {
+        URL classUrl = clazz.getResource(clazz.getSimpleName() + ".class");
+        if (classUrl == null || !"jar".equals(classUrl.getProtocol())) {
+            return null;
+        }
+        String classPath = classUrl.toString();
+        String manifestUrl = classPath.substring(0, classPath.lastIndexOf('!') + 1) + "/" + JkManifest.STANDARD_LOCATION;
+        try (InputStream inputStream = new URL(manifestUrl).openStream()) {
+            return JkManifest.of().loadFromInputStream(inputStream);
+        } catch (IOException e) {
+            return null;  // jar without manifest
+        }
+    }
+
+    static List<String> compatibilityWarnings(String pluginClassName, JkManifest manifest, JkVersion jekaVersion,
+                                              Path cacheDir, Function<String, InputStream> urlOpener) {
+        List<String> warnings = new ArrayList<>();
+        if (jekaVersion.isUnspecified() || jekaVersion.isSnapshot()) {
+            return warnings;  // a development build: its version tells nothing
+        }
+        String lowestVersion = manifest.getMainAttribute(MANIFEST_LOWEST_JEKA_COMPATIBLE_VERSION_ENTRY);
+        if (!JkUtilsString.isBlank(lowestVersion) && jekaVersion.compareTo(JkVersion.of(lowestVersion.trim())) < 0) {
+            warnings.add(String.format("Plugin %s needs JeKa %s or higher, but JeKa %s is running. " +
+                    "It may not work properly: upgrade JeKa (jeka.version property).",
+                    pluginClassName, lowestVersion.trim(), jekaVersion));
+        }
+        String breakingChangeUrl = manifest.getMainAttribute(MANIFEST_BREAKING_CHANGE_URL_ENTRY);
+        JkVersion pluginVersion = JkVersion.of(manifest.getMainAttribute(JkManifest.IMPLEMENTATION_VERSION));
+        if (JkUtilsString.isBlank(breakingChangeUrl) || pluginVersion.isUnspecified() || pluginVersion.isSnapshot()) {
+            return warnings;
+        }
+        PluginAndJekaVersion effectiveVersions = new PluginAndJekaVersion(pluginVersion, jekaVersion);
+        PluginAndJekaVersion breakingVersions = breakingVersions(pluginClassName, breakingChangeUrl.trim(),
+                effectiveVersions, cacheDir, urlOpener);
+        if (breakingVersions != null) {
+            warnings.add(String.format("Plugin %s %s does not work with JeKa %s or higher, and JeKa %s is running. " +
+                    "Use a plugin version higher than %s, or a JeKa version lower than %s.",
+                    pluginClassName, pluginVersion, breakingVersions.jekaVersion, jekaVersion,
+                    breakingVersions.pluginVersion, breakingVersions.jekaVersion));
+        }
+        return warnings;
+    }
+
+    // Returns null when these versions are compatible, or when it can't be known
+    private static PluginAndJekaVersion breakingVersions(String pluginClassName, String breakingChangeUrl,
+                                                         PluginAndJekaVersion effectiveVersions, Path cacheDir,
+                                                         Function<String, InputStream> urlOpener) {
+        String fileName = (pluginClassName + "-" + effectiveVersions.pluginVersion + "-" + effectiveVersions.jekaVersion)
+                .replaceAll("[^A-Za-z0-9._-]", "_") + ".txt";
+        Path cacheFile = cacheDir.resolve(fileName);
+        if (isFresh(cacheFile)) {
+            return readCache(cacheFile);
+        }
+        CompatibilityBreak compatibilityBreak;
+        try (InputStream inputStream = urlOpener.apply(breakingChangeUrl)) {
+            compatibilityBreak = CompatibilityBreak.of(inputStream);
+        } catch (IOException | RuntimeException e) {
+            JkLog.verbose("Can't read %s, so the compatibility of %s with the running JeKa is not checked: %s",
+                    breakingChangeUrl, pluginClassName, e);
+            return isCached(cacheFile) ? readCache(cacheFile) : null;
+        }
+        PluginAndJekaVersion result = compatibilityBreak.getBreakingJekaVersion(effectiveVersions);
+        String content = result == null ? "" : result.pluginVersion + " : " + result.jekaVersion;
+        JkUtilsPath.createDirectories(cacheDir);
+        JkUtilsPath.write(cacheFile, content.getBytes(StandardCharsets.UTF_8));
+        return result;
+    }
+
+    private static boolean isCached(Path cacheFile) {
+        return Files.isRegularFile(cacheFile);
+    }
+
+    private static boolean isFresh(Path cacheFile) {
+        if (!isCached(cacheFile)) {
+            return false;
+        }
+        try {
+            Instant modified = Files.getLastModifiedTime(cacheFile).toInstant();
+            return modified.plus(CACHE_DURATION).isAfter(Instant.now());
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private static PluginAndJekaVersion readCache(Path cacheFile) {
+        String content = new String(JkUtilsPath.readAllBytes(cacheFile), StandardCharsets.UTF_8).trim();
+        if (content.isEmpty()) {
+            return null;
+        }
+        String[] items = content.split(":");
+        return new PluginAndJekaVersion(items[0].trim(), items[1].trim());
+    }
+
+    private static InputStream openUrl(String url) {
+        try {
+            URLConnection connection = new URL(url).openConnection();
+            connection.setConnectTimeout(URL_TIMEOUT_MILLIS);
+            connection.setReadTimeout(URL_TIMEOUT_MILLIS);
+            return connection.getInputStream();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /**
@@ -160,55 +235,6 @@ public final class JkJekaVersionRanges {
         return (manifest) -> setCompatibilityRange(manifest, lowestVersion, breakingChangeUrl);
     }
 
-    private static class CompatibilityCache {
-
-        private final Path cachePath;
-
-        CompatibilityCache(Class<KBean> pluginClass) {
-            cachePath = JkLocator.getJekaHomeDir().resolve("plugins-compatibility")
-                    .resolve(pluginClass.getName() + "-compatibility.txt");
-        }
-
-        boolean exist() {
-            return Files.exists(cachePath);
-        }
-
-        // Returns null if no such entry found. Return EMPTY if entry found but no breaking version detected
-       PluginAndJekaVersion findBreakingVersion(PluginAndJekaVersion effectiveVersions) {
-            if (!exist()) {
-                return null;
-            }
-            List<String> lines = JkUtilsPath.readAllLines(cachePath);
-            for (String line : lines) {
-                String[] items = line.split(":");
-                if (items.length <=2) {
-                    continue;
-                }
-                PluginAndJekaVersion cachedBreakingVersion = new PluginAndJekaVersion(items[0].trim(), items[1].trim());
-
-                // found in cache
-                if (cachedBreakingVersion.equals(effectiveVersions)) {
-                    if (items.length > 3) {
-                        return new PluginAndJekaVersion(items[2].trim(), items[3].trim());
-                    }
-                    return PluginAndJekaVersion.EMPTY; // already searched and that was ok
-                }
-            }
-            return null;
-        }
-
-        void addEntry(PluginAndJekaVersion effectiveVersions, PluginAndJekaVersion breakingVersions) {
-            if (!exist()) {
-                JkUtilsPath.createFileSafely(cachePath);
-            }
-            String line = effectiveVersions.pluginVersion + " : " + effectiveVersions.jekaVersion;
-            if (breakingVersions != null) {
-                line = line + " : " + breakingVersions.pluginVersion + " : " + breakingVersions.jekaVersion + "\n";
-            }
-            JkUtilsPath.write(cachePath, line.getBytes(StandardCharsets.UTF_8), StandardOpenOption.APPEND);
-        }
-    }
-
     static class CompatibilityBreak {
 
         private final Map<JkVersion, JkVersion> versionMap;
@@ -229,6 +255,9 @@ public final class JkJekaVersionRanges {
             List<String> lines = JkUtilsIO.readAsLines(inputStream);
             Map<JkVersion, JkVersion> versionMap = new LinkedHashMap<>();
             for (String line : lines) {
+                if (line.trim().startsWith("#")) {  // as the commented example written by the plugin scaffold
+                    continue;
+                }
                 String[] items = line.split(":");
                 if (items.length != 2) {
                     continue;
@@ -300,14 +329,5 @@ public final class JkJekaVersionRanges {
         }
     }
 
-    private static void printUpperJekaVersion(JkDependencyResolver dependencyResolver, JkVersion minVersion) {
-        JkLog.warn("Jeka version upper or equals to " + minVersion + " are ; ");
-        List<String> versions =  dependencyResolver.getRepos().findVersionsOf("dev.jeka:jeka-core");
-        versions.stream()
-                .map(JkVersion::of)
-                .filter(version -> version.compareTo(minVersion) >= 0)
-                .map(Objects::toString)
-                .forEach(JkLog::warn);
-    }
 
 }

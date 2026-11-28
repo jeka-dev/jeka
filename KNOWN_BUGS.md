@@ -22,13 +22,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Engine and command line
 
-### Plugin compatibility with the running JeKa is never checked
-- **Symptom:** JeKa never warns that a plugin needs a newer JeKa (`Jeka-Lowest-Compatible-Version`) or is broken by the running one (`breaking_versions.txt` at `Jeka-Breaking-Change-Url`). A plugin jar declaring lowest 0.11.59, run on JeKa 0.11.58, prints nothing.
-- **Cause:** `JkJekaVersionRanges.checkCompatibility` has no caller since commit 2fdf3d274 (2021-11-13, "Refactor to JkBean #159"), which removed the call made when loading plugin KBeans.
-- **Where:** `core/src/main/java/dev/jeka/core/tool/JkJekaVersionRanges.java:76`.
-- **Workaround:** none; plugin READMEs must state the JeKa versions they need.
-- **Evidence:** reproduced on 0.11.58 by the plugin-developer agent (2026-11-28); no caller on master 2ec229b30, from source.
-
 ### `@JkCompileOption` array form is ignored
 - **Symptom:** `@JkCompileOption({"--release", "17"})` in `jeka-src` has no effect, without warning: classes are compiled for the running JDK (class version 65 on Java 21). A fully qualified `@dev.jeka.core.tool.JkCompileOption("...")` is ignored too.
 - **Cause:** `jeka-src` annotations are read from source with a regex that only matches `@JkCompileOption("...")` (or `value = "..."`), although `value()` is a `String[]` and the Javadoc shows the array form.

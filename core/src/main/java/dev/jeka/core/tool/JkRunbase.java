@@ -744,6 +744,9 @@ public final class JkRunbase {
         // Record the instantiation to allow visual tracking of initialization activity.
         this.effectiveActions.add(KBeanAction.ofInitialization(beanClass));
 
+        // Warn when the plugin holding this KBean declares that it doesn't work with the running JeKa
+        JkJekaVersionRanges.checkCompatibility(beanClass);
+
         CURRENT.set(this);
         T bean = JkUtilsReflect.newInstance(beanClass);
         CURRENT.remove();
