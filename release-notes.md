@@ -21,6 +21,7 @@
 - **`app: install repo=<url>#<tag>`** failed with a bare `Process has returned with error code 128`: git rejects the `#` fragment. It now installs that tag, as `repo=<url> tag=<tag>` does.
 - **`jeka --doc` footer:** the last line was wrapped inside a colour code, leaving `[m)` at the start of the next line. It is now wrapped between words, and has no colour codes when the output is not a terminal.
 - **`intellij: sync` in single-module mode** (the default) ignored the `IntellijKBean` customizers (e.g. `replaceLibByModule`) and the SDK chosen in IntelliJ: it wrote the `.iml` before applying them. `@intellij.splitModule=true` is no longer needed as a workaround.
+- **FAT jar on Windows:** entries copied from a class directory were named with the Windows separator (`dev\jeka\Foo.class`), so the JVM could not load them. Jar entry names now always use `/`.
 
 ## Documentation
 

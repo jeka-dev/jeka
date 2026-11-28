@@ -138,11 +138,18 @@ import java.util.zip.ZipEntry;
                 .relativizeFromRoot()
                 .forEach(file -> {
                     try (InputStream is = JkUtilsPath.newInputStream(dir.resolve(file))) {
-                        this.writeEntry(file.toString(), is);
+                        this.writeEntry(entryName(file), is);
                     } catch (IOException e) {
                         throw new UncheckedIOException(e);
                     }
                 });
+    }
+
+    // Jar entry names always use '/', whatever the separator of the file system (e.g. '\\' on Windows).
+    static String entryName(Path relativePath) {
+        StringJoiner joiner = new StringJoiner("/");
+        relativePath.forEach(element -> joiner.add(element.toString()));
+        return joiner.toString();
     }
 
     /**
