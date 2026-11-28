@@ -15,3 +15,7 @@
 /bootstrap/jeka-bin/
 # Agent reports kept by the skills of .claude/skills/, for local reading
 /.claude/reports/
+
+# Personal files: IntelliJ database connections, notes of Claude sessions
+/.idea/dataSources/
+/Claude outputs/
