@@ -22,13 +22,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 - **Workaround:** none; plugin READMEs must state the JeKa versions they need.
 - **Evidence:** reproduced on 0.11.58 by the plugin-developer agent (2026-11-28); no caller on master 2ec229b30, from source.
 
-### `@JkCompileOption` array form is ignored
-- **Symptom:** `@JkCompileOption({"--release", "17"})` in `jeka-src` has no effect, without warning: classes are compiled for the running JDK (class version 65 on Java 21). A fully qualified `@dev.jeka.core.tool.JkCompileOption("...")` is ignored too.
-- **Cause:** `jeka-src` annotations are read from source with a regex that only matches `@JkCompileOption("...")` (or `value = "..."`), although `value()` is a `String[]` and the Javadoc shows the array form.
-- **Where:** `core/src/main/java/dev/jeka/core/tool/SourceParser.java:35`; Javadoc at `core/src/main/java/dev/jeka/core/tool/JkCompileOption.java:27`.
-- **Workaround:** one string holding all the options: `@JkCompileOption("--release 17")`.
-- **Evidence:** reproduced on 0.11.71 by the plugin-developer agent (2026-11-28): class version 65 with the array form, 61 with the single string.
-
 ## KBeans
 
 ### `jeka -p` may run the wrong jar after `wrapPackage`

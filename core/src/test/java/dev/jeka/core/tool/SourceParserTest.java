@@ -68,6 +68,14 @@ class SourceParserTest {
         assertEquals(List.of("-opt1"), info.compileOptions);
     }
 
+    @Test
+    void compileOptions_arrayAndFullyQualifiedForms_read() {
+        ParsedSourceInfo info = parseResource("with-compile-options-array.javasource");
+        assertEquals(List.of("--release", "17", "-processorpath", "/foo/my bar", "-deprecation"),
+                info.compileOptions);
+        assertNotNull(info.getDependencies().get("foo:bar"));
+    }
+
     private static ParsedSourceInfo parseResource(String resourceName) {
         String pathString = SourceParserTest.class.getResource(resourceName).getFile();
         if (JkUtilsSystem.IS_WINDOWS && pathString.startsWith("/")) {
