@@ -19,7 +19,8 @@ class Custom extends KBean {
         baseKBean.setVersion(JkInfo.getJekaVersion() + "-0");
 
         // Optionally, specify the compatible Jeka version range for this plugin.
-        JkJekaVersionRanges.setCompatibilityRange(baseKBean.getManifest(), fromVersion(), breakingChangeFileUrl());
+        baseKBean.manifestCustomizers.append(
+                JkJekaVersionRanges.manifestCustomizer(fromVersion(), breakingChangeFileUrl()));
     }
 
     // Specify the minimum JeKa version required for this plugin, typically the version used during development

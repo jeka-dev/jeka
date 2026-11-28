@@ -57,8 +57,8 @@ mention the difference in the report. What they share today:
   don't work with JeKa `<jekaVersion>` and above. JeKa is meant to read it at run time to warn users, but doesn't today:
   see "Plugin compatibility with the running JeKa is never checked" in `KNOWN_BUGS.md`. Keep it up to date anyway.
 - Add the compatibility range with `baseKBean.manifestCustomizers.append(JkJekaVersionRanges.manifestCustomizer(...))`,
-  not `setCompatibilityRange(baseKBean.getManifest(), ...)`, which is lost (see `KNOWN_BUGS.md`). Check the built jar's
-  `META-INF/MANIFEST.MF`.
+  not `setCompatibilityRange(baseKBean.getManifest(), ...)`, which is lost: `getManifest()` returns a new manifest on
+  each call. Check the built jar's `META-INF/MANIFEST.MF`.
 - `jeka` and `jeka.ps1` scripts, a `samples/` (or `sample-*`) directory, `README.md`.
 - CI (`.github/workflows/main.yml`) runs `./jeka -cp=dev.jeka:centralportal-plugin base: pack centralportal: publish` on each
   push. Without a tag the version is a SNAPSHOT and nothing is published; **a tag publishes that version on Maven Central.**

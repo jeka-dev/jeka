@@ -41,4 +41,22 @@ class JkBaseScaffoldTest {
         JkPathTree.of(baseDir).deleteRoot();
     }
 
+    @Test
+    void scaffold_plugin_activatesCustomKBeanSettingCompatibilityRange() {
+        Path baseDir = JkUtilsPath.createTempDirectory("jk-test-");
+        BaseKBean.BaseScaffoldOptions options = new BaseKBean.BaseScaffoldOptions();
+        options.kind = JkBaseScaffold.Kind.PLUGIN;
+        JkBaseScaffold.of(baseDir, options).run();
+
+        // Custom.java configures the module id, version and manifest: it must be activated
+        String jekaProps = JkPathFile.of(baseDir.resolve("jeka.properties")).readAsString();
+        assertTrue(jekaProps.contains("@custom=on"), jekaProps);
+
+        // getManifest() returns a new instance on each call: the range must go through manifestCustomizers
+        String custom = JkPathFile.of(baseDir.resolve("jeka-src/_dev/Custom.java")).readAsString();
+        assertTrue(custom.contains("baseKBean.manifestCustomizers.append("), custom);
+
+        JkPathTree.of(baseDir).deleteRoot();
+    }
+
 }

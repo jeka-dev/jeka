@@ -15,8 +15,8 @@ class Custom extends KBean {
         project.compilation.dependencies
                 .add(JkLocator.getJekaJarPath());
 
-        JkJekaVersionRanges.setCompatibilityRange(project.packaging.getManifest(), JkInfo.getVersion(),
-                    "https://raw.githubusercontent.com/your_org/your_repo/master/breaking_versions.txt");
+        project.packaging.manifestCustomizer.append(JkJekaVersionRanges.manifestCustomizer(JkInfo.getJekaVersion(),
+                    "https://raw.githubusercontent.com/your_org/your_repo/master/breaking_versions.txt"));
 
         // This section is necessary to publish on a public repository
         project

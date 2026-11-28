@@ -9,13 +9,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Build and packaging
 
-### Scaffolded plugins lose their JeKa compatibility range
-- **Symptom:** a plugin created from the scaffold templates publishes a jar whose manifest has no `Jeka-Lowest-Compatible-Version` nor `Jeka-Breaking-Change-Url`. The released `openapi-plugin` 0.11.38-0 and `javafx-plugin` 0.11.59-0, written the same way, lack them too.
-- **Cause:** the templates call `JkJekaVersionRanges.setCompatibilityRange(<getter>, ...)`, but `BaseKBean.getManifest()` and `JkProjectPackaging.getManifest()` build a new manifest on each call: the attributes are added to a copy that is thrown away.
-- **Where:** `core/src/main/java/dev/jeka/core/tool/builtins/base/BuildPlugin.snippet:22`, `core/src/main/java/dev/jeka/core/api/project/scaffold/custom-class-plugin.snippet:18`.
-- **Workaround:** `baseKBean.manifestCustomizers.append(JkJekaVersionRanges.manifestCustomizer(lowest, url))`, or `project.packaging.manifestCustomizer.append(...)`.
-- **Evidence:** from source (templates); reproduced in the two external plugins by the plugin-developer agent on 2026-11-28 (released manifests lack the entries, fixed builds have them: openapi-plugin#2, javafx-plugin#2, open).
-
 ## Publication and Maven
 
 ## Versioning (Git)
