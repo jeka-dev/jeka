@@ -54,7 +54,11 @@ mention the difference in the report. What they share today:
   `JkJekaVersionRanges.setCompatibilityRange(manifest, "<lowest JeKa version>", "<raw URL of breaking_versions.txt>")`.
 - `jeka.properties`: `jeka.version`, `jeka.java.version`, `@base.moduleId`, `@base.gitVersioning.enable=true`, `@maven.pub.metadata.*`.
 - `breaking_versions.txt`: lines `<pluginVersion> : <jekaVersion>`, meaning that plugin versions up to `<pluginVersion>`
-  don't work with JeKa `<jekaVersion>` and above. JeKa reads it at run time to warn users.
+  don't work with JeKa `<jekaVersion>` and above. JeKa is meant to read it at run time to warn users, but doesn't today:
+  see "Plugin compatibility with the running JeKa is never checked" in `KNOWN_BUGS.md`. Keep it up to date anyway.
+- Add the compatibility range with `baseKBean.manifestCustomizers.append(JkJekaVersionRanges.manifestCustomizer(...))`,
+  not `setCompatibilityRange(baseKBean.getManifest(), ...)`, which is lost (see `KNOWN_BUGS.md`). Check the built jar's
+  `META-INF/MANIFEST.MF`.
 - `jeka` and `jeka.ps1` scripts, a `samples/` (or `sample-*`) directory, `README.md`.
 - CI (`.github/workflows/main.yml`) runs `./jeka -cp=dev.jeka:centralportal-plugin base: pack centralportal: publish` on each
   push. Without a tag the version is a SNAPSHOT and nothing is published; **a tag publishes that version on Maven Central.**
@@ -81,10 +85,14 @@ Follow `.claude/RULES.md`:
 5. **Run it as a user**:
    - internal: from a scratch project, `jeka -cp=<clone>/plugins/plugins.<name>/jeka-output/<jar> <name>: --doc`,
      then the README example;
-   - external: `jeka -cp=<plugin dir> <name>: --doc` and its samples.
+   - external: `jeka -cp=<plugin dir>/jeka-output/<name>-plugin.jar <name>: --doc` (the plugin dir itself gives
+     "No KBean found"), and its samples. A sample nested two levels deep (e.g. `samples/sample-1`) finds no
+     `jeka.version` from the repo's `jeka` script: pass `-Djeka.version=<version>`.
    Check `jeka --doc-plugins` lists it.
 6. **Build everything it touches**:
-   - internal: from the clone root, `jeka project: test pack base: test --clean` (all child bases);
+   - internal: from the clone root, after `bash bootstrap.sh project: pack --clean`, run
+     `jeka base: test project: test pack e2eTest`, as CI does. Never add `--clean` there: it deletes
+     `core/jeka-output`, holding the `jeka` you are running, and the build then fails to compile `core/jeka-src`;
    - external: `./jeka base: test pack`.
 
 ## Update external plugins to a new JeKa release
