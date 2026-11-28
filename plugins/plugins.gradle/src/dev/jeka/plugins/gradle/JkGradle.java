@@ -17,8 +17,6 @@
 package dev.jeka.plugins.gradle;
 
 import dev.jeka.core.api.system.JkAbstractProcess;
-import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.system.JkProcess;
 import dev.jeka.core.api.utils.JkUtilsSystem;
 
 import java.nio.file.Files;
@@ -41,7 +39,7 @@ public final class JkGradle extends JkAbstractProcess<JkGradle> {
      */
     public static final Path USER_GRADLE_DIR = USER_HOME.resolve(".gradle");
 
-    private JkGradle(Path workingDir) {
+    private JkGradle() {
         super();
     }
 
@@ -54,7 +52,7 @@ public final class JkGradle extends JkAbstractProcess<JkGradle> {
      * Prefers the Gradle wrapper script if present.
      */
     public static JkGradle of(Path workingDir) {
-        return new JkGradle(workingDir).setWorkingDir(workingDir).addParams(gradleCmd(workingDir));
+        return new JkGradle().setWorkingDir(workingDir).addParams(gradleCmd(workingDir));
     }
 
     @Override
@@ -62,32 +60,12 @@ public final class JkGradle extends JkAbstractProcess<JkGradle> {
         return new JkGradle(this);
     }
 
-    private static String gradleCmd(Path workingDir) {
+    // The wrapper if present, otherwise the 'gradle' of the PATH
+    static String gradleCmd(Path workingDir) {
         if (JkUtilsSystem.IS_WINDOWS) {
-            if (Files.exists(workingDir.resolve("gradlew.bat"))) {
-                return "gradlew.bat";
-            }
-            if (exist("gradle")) {
-                return "gradle";
-            }
-            return "gradle";
+            return Files.exists(workingDir.resolve("gradlew.bat")) ? "gradlew.bat" : "gradle";
         }
-        if (Files.exists(workingDir.resolve("gradlew"))) {
-            return "./gradlew";
-        }
-        if (exist("gradle")) {
-            return "gradle";
-        }
-        return "gradle";
-    }
-
-    private static boolean exist(String cmd) {
-        try {
-            return JkProcess.of(cmd, "--version").exec().getExitCode() == 0;
-        } catch (final Exception e) {  //NOSONAR
-            JkLog.verbose("Error while executing command '%s' : %s", cmd, e.getMessage());
-            return false;
-        }
+        return Files.exists(workingDir.resolve("gradlew")) ? "./gradlew" : "gradle";
     }
 
 }
