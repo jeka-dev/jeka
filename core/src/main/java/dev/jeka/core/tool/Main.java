@@ -167,6 +167,13 @@ public class Main {
             AppendableClassloader augmentedClassloader = new AppendableClassloader(classpathSetupResult.runClasspath);
             Thread.currentThread().setContextClassLoader(augmentedClassloader);
 
+            // Handle 'jeka --doc-plugins'
+            if (cmdArgs.isDocPluginsRequested()) {
+                PicocliHelp.printPluginsHelp(kBeanResolution.allKbeanClassNames, System.out);
+                JkAnsiConsole.of().systemUninstall();
+                System.exit(0);
+            }
+
             // Handle 'jeka --doc'
             String docKbeanName = cmdArgs.kbeanDoc("--doc");
             if (docKbeanName != null && JkUtilsString.isBlank(docKbeanName)) {

@@ -73,6 +73,10 @@ class CmdLineArgs {
         return args.length > 0 && (args[0].equals("--version") || args[0].equals("-V"));
     }
 
+    boolean isDocPluginsRequested() {
+        return Arrays.asList(args).contains("--doc-plugins");
+    }
+
     boolean isNoAnsi() {
         return Arrays.stream(args).anyMatch(NO_ANSI::contains);
     }

@@ -23,6 +23,14 @@ class CmdLineArgsTest {
     }
 
     @Test
+    void docPlugins_onlyExactOption_requested() {
+        org.junit.jupiter.api.Assertions.assertTrue(new CmdLineArgs("-cp=foo", "--doc-plugins").isDocPluginsRequested());
+        org.junit.jupiter.api.Assertions.assertFalse(new CmdLineArgs("--doc").isDocPluginsRequested());
+        assertEquals("", new CmdLineArgs("--doc-plugins", "--doc").kbeanDoc("--doc"));
+        assertEquals(null, new CmdLineArgs("--doc-plugins").kbeanDoc("--doc"));
+    }
+
+    @Test
     public void filterShellArgsTest() {
 
         assertEquals(0, filtered("--remote", "/opt/dir").size());

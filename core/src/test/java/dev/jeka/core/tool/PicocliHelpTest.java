@@ -95,6 +95,8 @@ class PicocliHelpTest {
         assertFalse(help.contains("\u001B"), help);
         assertTrue(help.replaceAll("\\s+", " ").contains(
                 "Execute jeka <kbean>: --doc (as jeka docker: --doc) to get details on specific KBean."), help);
+        assertTrue(help.replaceAll("\\s+", " ").contains(
+                "Execute jeka --doc-plugins to list official plugins (coverage, Sonar, Spring Boot, Kotlin...)."), help);
     }
 
     @Test

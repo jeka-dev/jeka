@@ -167,6 +167,11 @@ jeka --classpath=dev.jeka:openapi-plugin:0.11.8-1 openapi: --doc
 
 Jeka discovers KBeans automatically by scanning the classpath.
 
+!!! tip
+    Execute `jeka --doc-plugins` to list the official plugins (coverage, SonarQube, Spring Boot, Kotlin...), with their
+    KBean name, Maven coordinate and documentation URL. `jeka --doc` only lists the KBeans already on the classpath.
+    The list comes from [official-plugins.properties](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/official-plugins.properties).
+
 ## KBean Methods
 
 A _KBean method_ is a specific method defined in a KBean class, designed to be executable from the command line interface. For successful recognition as a _command_, the method must adhere to the following criteria:

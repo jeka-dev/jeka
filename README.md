@@ -65,10 +65,13 @@ The following plugins are included in JeKa's monorepo and are released together,
 - [Protobuf Plugin](plugins/plugins.protobuf)
 - [Nexus Plugin](plugins/plugins.nexus)
 - [Central Portal Plugin](plugins/plugins.centralportal)
+- [Gradle Plugin](plugins/plugins.gradle)
 
 The following plugins are maintained in their own repository:
 - [OpenAPI Plugin](https://github.com/jeka-dev/openapi-plugin)
 - [JavaFX Plugin](https://github.com/jeka-dev/javafx-plugin)
+
+Execute `jeka --doc-plugins` to list them, with their KBean name, Maven coordinate and description.
 
 ## 📦 Installation
 Visit the [installation page](https://jeka-dev.github.io/jeka/installation/).

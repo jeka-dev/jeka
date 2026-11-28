@@ -224,6 +224,7 @@ For more details, see the [Source-Runnable Applications tutorial](tutorials/sour
 ```bash
 jeka --help          # Displays help message
 jeka --doc           # Displays documentation on available KBeans
+jeka --doc-plugins   # Lists official plugins (coverage, SonarQube, Spring Boot, Kotlin...)
 jeka --inspect       # Displays details about JeKa setup and properties
 jeka base: depTree   # Show dependency tree
 ```
