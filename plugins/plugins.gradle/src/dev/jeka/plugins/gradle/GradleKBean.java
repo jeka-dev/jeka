@@ -27,7 +27,9 @@ import dev.jeka.core.tool.KBean;
 
 import java.io.File;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.function.Function;
 
 @JkDoc("Wraps Gradle build commands from JeKa.")
 @JkDocUrl("https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.gradle")
@@ -45,41 +47,44 @@ public class GradleKBean extends KBean {
         doWrap(JkGradleProject.of(getBaseDir()));
     }
 
-    @JkDoc("Calls Gradle 'build' (skipping tests) from JeKa and copies produced artifacts from build/libs/ to jeka-output.")
+    @JkDoc("Calls Gradle 'clean build' (skipping tests) from JeKa and copies produced artifacts from " +
+            "build/libs/ (or <appModule>/build/libs/) to jeka-output, where 'jeka -p' finds the jar to run.")
+    public void wrapPackage() {
+        wrapAndCopy(JkGradleProject::getBuildLibsDir, "Check Gradle configuration.",
+                "clean", "build", "-x", "test");
+    }
+
+    /**
+     * @deprecated Use {@link #wrapPackage()} instead.
+     */
+    @JkDoc("Deprecated: use 'wrapPackage' instead.")
+    @Deprecated
     public void wrapBuild() {
-        JkGradleProject gradleRootModule = JkGradleProject.of(getBaseDir());
-        JkGradleProject gradleAppModule = gradleRootModule;
-        if (!JkUtilsString.isBlank(appModule)) {
-            gradleAppModule = JkGradleProject.of(getBaseDir().resolve(appModule));
-        }
-        doWrap(gradleRootModule, "clean", "build", "-x", "test");
-        var outputFilesTree = JkPathTree.of(gradleAppModule.getBuildLibsDir()).andMatching("*");
-        if (!outputFilesTree.containFiles()) {
-            throw new IllegalStateException("No output files found in " + gradleAppModule.getBuildLibsDir() +
-                    " after Gradle build execution. Check Gradle configuration.");
-        }
-        outputFilesTree.getFiles().stream()
-                .filter(Files::isRegularFile)
-                .forEach(file -> {
-                    JkLog.verbose("Copying file %s to %s", file, getOutputDir());
-                    JkPathFile.of(file).copyToDir(this.getOutputDir(), StandardCopyOption.REPLACE_EXISTING);
-                });
+        wrapPackage();
     }
 
     @JkDoc("Calls Gradle 'nativeCompile' (skipping tests) from JeKa and copies the native executable from " +
             "build/native/nativeCompile/ to jeka-output. Requires GraalVM as the current JDK and the " +
             "org.graalvm.buildtools.native plugin.")
     public void wrapNative() {
+        wrapAndCopy(JkGradleProject::getNativeCompileDir,
+                "Check GraalVM and org.graalvm.buildtools.native configuration.",
+                "nativeCompile", "-x", "test");
+    }
+
+    // Runs Gradle on the root module, then copies the files of the app module output dir to jeka-output
+    private void wrapAndCopy(Function<JkGradleProject, Path> outputDirOf, String hint, String... arguments) {
         JkGradleProject gradleRootModule = JkGradleProject.of(getBaseDir());
         JkGradleProject gradleAppModule = gradleRootModule;
         if (!JkUtilsString.isBlank(appModule)) {
             gradleAppModule = JkGradleProject.of(getBaseDir().resolve(appModule));
         }
-        doWrap(gradleRootModule, "nativeCompile", "-x", "test");
-        var outputFilesTree = JkPathTree.of(gradleAppModule.getNativeCompileDir()).andMatching("*");
+        doWrap(gradleRootModule, arguments);
+        Path gradleOutputDir = outputDirOf.apply(gradleAppModule);
+        var outputFilesTree = JkPathTree.of(gradleOutputDir).andMatching("*");
         if (!outputFilesTree.containFiles()) {
-            throw new IllegalStateException("No output files found in " + gradleAppModule.getNativeCompileDir() +
-                    " after Gradle nativeCompile. Check GraalVM and org.graalvm.buildtools.native configuration.");
+            throw new IllegalStateException("No output files found in " + gradleOutputDir +
+                    " after Gradle execution. " + hint);
         }
         outputFilesTree.getFiles().stream()
                 .filter(Files::isRegularFile)

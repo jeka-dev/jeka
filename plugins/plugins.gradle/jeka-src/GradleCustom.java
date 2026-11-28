@@ -1,4 +1,5 @@
 import dev.jeka.core.api.project.JkCompileLayout;
+import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.tooling.intellij.JkIntellijIml;
 import dev.jeka.core.tool.JkPostInit;
@@ -18,10 +19,17 @@ class GradleCustom extends KBean {
 
     @JkPostInit(required = true)
     private void postInit(ProjectKBean projectKBean) {
-        projectKBean.project.flatFacade
+        JkProject project = projectKBean.project;
+        project.flatFacade
                 .setModuleId("dev.jeka:gradle-plugin")
                 .setLayoutStyle(JkCompileLayout.Style.SIMPLE)
                 .dependencies.compile.add(JkLocator.getJekaJarPath());
+        project.flatFacade.dependencies.test
+                .add("org.junit.platform:junit-platform-launcher:1.12.0")
+                .add("org.junit.jupiter:junit-jupiter:5.12.0");
+
+        // Tests of the 'e2e' package run the jeka command line of the repo: they run with 'e2eTest'
+        project.e2eTest.setupBasic();
     }
 
     @JkPostInit
