@@ -17,9 +17,11 @@
 package e2e;
 
 import dev.jeka.core.api.file.JkPathFile;
+import dev.jeka.core.api.java.JkManifest;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.tool.JkJekaVersionRanges;
 import dev.jeka.core.tool.builtins.tooling.ide.IntellijKBean;
 import org.junit.jupiter.api.*;
 
@@ -89,6 +91,14 @@ class ScaffoldTest {
     void scaffoldProject_plugin_ok() {
         jeka("project: scaffold scaffold.kind=PLUGIN scaffold.jekaVersion=NO");
         jeka("test pack");
+        assertCompatibilityRangeInManifest(runDir.resolve("jeka-output/your.org.plugin-name.jar"));
+    }
+
+    @Test
+    void scaffoldBase_plugin_ok() {
+        jeka("base: scaffold scaffold.kind=PLUGIN scaffold.jekaVersion=NO");
+        jeka("base: test pack");
+        assertCompatibilityRangeInManifest(runDir.resolve("jeka-output").resolve(runDir.getFileName() + ".jar"));
     }
 
     @Test
@@ -112,6 +122,17 @@ class ScaffoldTest {
         jeka("intellij: sync  -D" + IntellijKBean.IML_SKIP_MODULE_XML_PROP + "=true");
         Assertions.assertTrue(Files.exists(runDir.resolve("src/main/java")),
                 "No source tree has been created when scaffolding Java.");
+    }
+
+    private static void assertCompatibilityRangeInManifest(Path jar) {
+        Assertions.assertTrue(Files.exists(jar), "No jar found at " + jar);
+        JkManifest manifest = JkManifest.of().loadFromJar(jar);
+        Assertions.assertNotNull(manifest.getMainAttribute(
+                JkJekaVersionRanges.MANIFEST_LOWEST_JEKA_COMPATIBLE_VERSION_ENTRY),
+                "Manifest lacks the lowest compatible JeKa version.");
+        Assertions.assertNotNull(manifest.getMainAttribute(
+                JkJekaVersionRanges.MANIFEST_BREAKING_CHANGE_URL_ENTRY),
+                "Manifest lacks the breaking change URL.");
     }
 
     private void jeka(String cmdLine) {
