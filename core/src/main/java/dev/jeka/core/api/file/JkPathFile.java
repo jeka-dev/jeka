@@ -243,7 +243,7 @@ public final class JkPathFile {
      * Returns the content of this file as a List of strings, where each element represents a line in the file.
      */
     public List<String> readAsLines() {
-        return Arrays.stream(readAsString().split("\n")).collect(Collectors.toList());
+        return Arrays.stream(readAsString().split("\r?\n")).collect(Collectors.toList());
     }
 
     /**

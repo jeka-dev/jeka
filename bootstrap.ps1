@@ -55,7 +55,8 @@ function Get-RelativePath {
 
 Push-Location -LiteralPath $PSScriptRoot
 try {
-  $bin = ".jeka-work\bootstrap"
+  # Outside .jeka-work and jeka-output: '--clean-work' and '--clean' empty them while JeKa runs from here
+  $bin = ".jeka-bootstrap\classes"
 
   # JARs needed to compile JeKa from scratch
   $compileJars = Get-Files -Paths @("core\jeka-boot", "core\libs\compile-only") -Filter "*.jar" -File

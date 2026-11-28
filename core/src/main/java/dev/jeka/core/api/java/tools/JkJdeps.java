@@ -98,7 +98,7 @@ public final class JkJdeps {
                 .exec()
                 .getStdoutAsString().split(","))
                 .toList().stream()
-                    .map(item -> item.replace("\n", ""))
+                    .map(String::strip)  // jdeps ends its output with '\r\n' on Windows
                     .toList();
     }
 

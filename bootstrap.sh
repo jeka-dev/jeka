@@ -9,10 +9,17 @@
 # Example: ./bootstrap.sh project: pack --clean --inspect --stacktrace
 set -euo pipefail
 
-BIN=".jeka-work/bootstrap"
+# Outside .jeka-work and jeka-output: '--clean-work' and '--clean' empty them while JeKa runs from here
+BIN=".jeka-bootstrap/classes"
+
+# Classpath separator: the JDK expects ';' on Windows (Git Bash, MSYS2, Cygwin), ':' elsewhere
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*) SEP=';' ;;
+    *) SEP=':' ;;
+esac
 
 # JARs needed to compile JeKa from scratch
-COMPILE_CP=$(find core/jeka-boot core/libs/compile-only -name "*.jar" | tr '\n' ':')
+COMPILE_CP=$(find core/jeka-boot core/libs/compile-only -name "*.jar" | tr '\n' "$SEP")
 
 echo "Preparing output directory $BIN..."
 mkdir -p "$(dirname "$BIN")"
@@ -35,5 +42,5 @@ find core/src/main/java -type f ! -name "*.java" | while IFS= read -r f; do
 done
 
 echo "Launching JeKa..."
-TEST_CP=$(find core/libs/test -name "*.jar" | tr '\n' ':')
-java -cp "$BIN:$COMPILE_CP:$TEST_CP" dev.jeka.core.tool.Main "$@"
+TEST_CP=$(find core/libs/test -name "*.jar" | tr '\n' "$SEP")
+java -cp "$BIN$SEP$COMPILE_CP$TEST_CP" dev.jeka.core.tool.Main "$@"

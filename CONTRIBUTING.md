@@ -59,7 +59,7 @@ cd jeka
 > `powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1 project: pack --clean --stacktrace`
 
 The script:
-1. Compiles the JeKa sources into `.jeka-work/bootstrap`, using `javac` and the jars vendored in the repository.
+1. Compiles the JeKa sources into `.jeka-bootstrap/classes`, using `javac` and the jars vendored in the repository.
 2. Launches the freshly compiled JeKa with the arguments you passed.
 
 Any JeKa arguments are accepted. From the root, commands apply to *core* and all plugins; use `-cb=core` to target *core* only:

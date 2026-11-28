@@ -31,4 +31,12 @@ class JkPathFileTest {
         System.out.println(to);
     }
 
+    @Test
+    void readAsLines_crlf_noTrailingCarriageReturn() throws Exception {
+        Path file = Files.createTempFile("test", ".txt");
+        Files.writeString(file, "first\r\nsecond\nthird\r\n");
+        Assertions.assertEquals(List.of("first", "second", "third"), JkPathFile.of(file).readAsLines());
+        Files.delete(file);
+    }
+
 }

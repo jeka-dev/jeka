@@ -19,6 +19,7 @@ package dev.jeka.core.api.system;
 import dev.jeka.core.api.text.JkColumnText;
 import dev.jeka.core.api.utils.JkUtilsIterable;
 import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.api.utils.JkUtilsSystem;
 
 import java.io.*;
 import java.net.MalformedURLException;
@@ -292,7 +293,11 @@ public final class JkProperties {
     }
 
     private static JkProperties ofEnvironmentVariables() {
-        Map<String, String> props = new HashMap<>();
+        // On Windows, env var names are case-insensitive: 'PATH' must find 'Path'. withFallback() copies this
+        // instance, so the System.getenv() lookups guarded by 'this == ENVIRONMENT_VARIABLES' can't be relied on.
+        Map<String, String> props = JkUtilsSystem.IS_WINDOWS
+                ? new TreeMap<>(String.CASE_INSENSITIVE_ORDER)
+                : new HashMap<>();
         for (String varName : System.getenv().keySet() ) {
             String value = System.getenv(varName);
             props.put(varName, value);

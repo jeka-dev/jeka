@@ -40,10 +40,27 @@ function MessageVerbose {
 
 }
 
+# Writes to stderr, as 'msg' does in the bash script, so callers collecting stderr get the message
+function Write-ErrorLine {
+  param([string]$msg)
+
+  $previousColor = $null
+  try {
+    $previousColor = [Console]::ForegroundColor
+    [Console]::ForegroundColor = 'Red'
+  } catch {
+    # No console attached: write without color
+  }
+  [Console]::Error.WriteLine($msg)
+  if ($null -ne $previousColor) {
+    [Console]::ForegroundColor = $previousColor
+  }
+}
+
 function Exit-Error {
   param([string]$msg)
 
-  Write-Host $msg -ForegroundColor Red
+  Write-ErrorLine $msg
   exit 1
 }
 
@@ -489,7 +506,7 @@ class Jdks {
     if (![string]::IsNullOrEmpty($explicitPath)) {
       $javaExeFile = $this.JavaExe($explicitPath)
       if (! [System.IO.File]::Exists($javaExeFile)) {
-        Exit-Error "Path for JDK " + $version + " does not contains java exe file: " + $javaExeFile
+        Exit-Error "Path for JDK $version does not contain java exe file: $javaExeFile"
       }
       return $explicitPath
     }
@@ -526,10 +543,10 @@ class JekaDistrib {
       $dir = $PSScriptRoot
       $jarFile = $dir + "\dev.jeka.jeka-core.jar"
       if (! [System.IO.File]::Exists($jarFile)) {
-        Write-Host "No Jeka jar file found at $jarFile" -ForegroundColor Red
-        Write-Host "This is due that neither jeka.distrib.location nor jeka.version are specified in properties, " -ForegroundColor Red
-        Write-Host "and you are probably invoking local 'jeka.ps1'" -ForegroundColor Red
-        Write-Host "Specify one the mentionned above properties or invoke 'jeka' if JeKa is installed on host machine." -ForegroundColor Red
+        Write-ErrorLine "No Jeka jar file found at $jarFile"
+        Write-ErrorLine "This is due that neither jeka.distrib.location nor jeka.version are specified in properties, "
+        Write-ErrorLine "and you are probably invoking local 'jeka.ps1'"
+        Write-ErrorLine "Specify one the mentionned above properties or invoke 'jeka' if JeKa is installed on host machine."
         exit 1
       }
       return $dir
