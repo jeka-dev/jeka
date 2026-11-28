@@ -154,13 +154,9 @@ JeKa itself needs Java 21 or higher. To target another version, set:
 ```
 
 !!! note
-    By default, tests run in a forked process, on a JDK of the target version. This does not work yet for targets below 21: `project: test` fails 
-    with `UnsupportedClassVersionError`. For such targets, run the tests in the JeKa process:
-    ```properties title="jeka.properties"
-    @project.javaVersion=17
-    @project.test.fork=false
-    ```
-    Classes are then compiled for Java 17, and tests run on the JDK running JeKa.
+    By default, tests run in a forked process, on a JDK of the target version. As this process needs Java 21 or higher, 
+    tests of a lower target, e.g. `@project.javaVersion=17`, run on the JDK running JeKa: classes are compiled for 
+    Java 17, and tested on Java 21 or higher.
 
 ## Run Tests
 
