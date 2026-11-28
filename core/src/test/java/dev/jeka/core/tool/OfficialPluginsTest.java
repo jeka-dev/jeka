@@ -20,8 +20,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class OfficialPluginsTest {
 
-    // Tests run from the 'core' dir
-    private static final Path PLUGINS_DIR = Paths.get("../plugins");
+    // Tests run from the 'core' dir, or from the repo root in CI
+    private static final Path PLUGINS_DIR = Files.isDirectory(Paths.get("plugins"))
+            ? Paths.get("plugins") : Paths.get("../plugins");
 
     @Test
     void load_everyPluginDirOfTheRepo_hasAnEntry() throws IOException {
