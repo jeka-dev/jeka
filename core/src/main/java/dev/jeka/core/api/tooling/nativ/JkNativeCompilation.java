@@ -22,6 +22,7 @@ import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.file.JkZipTree;
 import dev.jeka.core.api.java.JkJavaProcess;
+import dev.jeka.core.api.marshalling.json.JkJson;
 import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
@@ -323,6 +324,87 @@ public class JkNativeCompilation {
         return candidate;
     }
 
+    /*
+     * Returns the name of the metadata folder, in the artifact dir of the reachability metadata repo, to use
+     * for the specified version of the library, or null if none applies.
+     * Follows the index.json of the artifact dir, as the GraalVM build tools do: the entry testing this version,
+     * otherwise the one whose 'default-for' matches it, otherwise the 'latest' one. A pre-release is only picked
+     * for a pre-release version.
+     */
+    static String findMetadataVersion(Path artifactDir, String version) {
+        List<String> dirs;
+        try (Stream<Path> allVersions = Files.list(artifactDir)){
+            dirs = allVersions
+                    .filter(Files::isDirectory)
+                    .map(Path::getFileName)
+                    .map(Path::toString)
+                    .sorted(JkVersion.VERSION_COMPARATOR)
+                    .collect(Collectors.toList());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        if (dirs.contains(version)) {
+            return version;
+        }
+        boolean acceptPreRelease = isPreRelease(version);
+        Path indexFile = artifactDir.resolve("index.json");
+        if (Files.isRegularFile(indexFile)) {
+            List<Map<String, Object>> entries = parseIndex(indexFile);
+            List<String> candidates = new LinkedList<>();
+            entries.stream()
+                    .filter(entry -> entry.get("tested-versions") instanceof List
+                            && ((List<?>) entry.get("tested-versions")).contains(version))
+                    .map(entry -> (String) entry.get("metadata-version"))
+                    .forEach(candidates::add);
+            entries.stream()
+                    .filter(entry -> entry.get("default-for") instanceof String
+                            && version.matches((String) entry.get("default-for")))
+                    .map(entry -> (String) entry.get("metadata-version"))
+                    .forEach(candidates::add);
+            entries.stream()
+                    .filter(entry -> Boolean.TRUE.equals(entry.get("latest")))
+                    .map(entry -> (String) entry.get("metadata-version"))
+                    .filter(metadataVersion -> acceptPreRelease || !isPreRelease(metadataVersion))
+                    .forEach(candidates::add);
+            Optional<String> result = candidates.stream()
+                    .filter(Objects::nonNull)
+                    .filter(dirs::contains)
+                    .findFirst();
+            if (result.isPresent()) {
+                return result.get();
+            }
+        }
+        for (int i = dirs.size() - 1; i >= 0; i--) {
+            if (acceptPreRelease || !isPreRelease(dirs.get(i))) {
+                return dirs.get(i);
+            }
+        }
+        return null;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> parseIndex(Path indexFile) {
+        try {
+            List<Object> entries = JkJson.of().parse(JkPathFile.of(indexFile).readAsString(), List.class);
+            return entries.stream()
+                    .filter(Map.class::isInstance)
+                    .map(entry -> (Map<String, Object>) entry)
+                    .collect(Collectors.toList());
+        } catch (RuntimeException e) {
+            JkLog.warn("Cannot read %s: %s", indexFile, e.getMessage());
+            return Collections.emptyList();
+        }
+    }
+
+    // Alpha, beta, milestone, release candidate, preview, early access or snapshot.
+    static boolean isPreRelease(String version) {
+        String[] tokens = version.toLowerCase(Locale.ROOT)
+                .split("[.\\-_+]|(?<=\\d)(?=\\D)|(?<=\\D)(?=\\d)");
+        List<String> preReleaseQualifiers = Arrays.asList("alpha", "a", "beta", "b", "milestone", "m", "rc", "cr",
+                "preview", "ea", "snapshot");
+        return Arrays.stream(tokens).anyMatch(preReleaseQualifiers::contains);
+    }
+
     public class ReachabilityMetadata {
 
         private boolean useRepo = true;
@@ -436,29 +518,17 @@ public class JkNativeCompilation {
             }
 
             private Path findDirForVersion(Path artifactDir, JkCoordinate coordinate) {
-                List<JkVersion> versions;
-                try (Stream<Path> allVersions = Files.list(artifactDir)){
-                    versions = allVersions
-                            .filter(Files::isDirectory)
-                            .map(Path::getFileName)
-                            .map(Path::toString)
-                            .map(JkVersion::of)
-                            .sorted()
-                            .collect(Collectors.toList());
-                } catch (IOException e) {
-                    throw new UncheckedIOException(e);
-                }
-                if (versions.contains(JkVersion.of(coordinate.getVersion().getValue()))) {
-                    return artifactDir.resolve(coordinate.getVersion().getValue());
-                } else if(!versions.isEmpty()) {
-                    JkVersion lastVersion = versions.get(versions.size() - 1);
-                    JkLog.verbose("Reachability metadata could not find version for %s. Use latest version %s instead.",
-                            coordinate, lastVersion);
-                    return artifactDir.resolve(lastVersion.getValue());
-                } else {
+                String version = coordinate.getVersion().getValue();
+                String metadataVersion = JkNativeCompilation.findMetadataVersion(artifactDir, version);
+                if (metadataVersion == null) {
                     JkLog.debug("No Reachability metadata could be found for %s", coordinate.getModuleId());
                     return null;
                 }
+                if (!metadataVersion.equals(version)) {
+                    JkLog.verbose("Reachability metadata could not find version for %s. Use version %s instead.",
+                            coordinate, metadataVersion);
+                }
+                return artifactDir.resolve(metadataVersion);
             }
 
             private JkCoordinate inferCoordinateFromPath(Path jarFile) {
