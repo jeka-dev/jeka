@@ -1,0 +1,10 @@
+# Recorded with Apache Maven 3.9.9: mvn dependency:tree
+# To record again, run MavenTrees#main
+\- org.jetbrains.kotlin:kotlin-compiler-embeddable:2.1.0:compile
+   +- org.jetbrains.kotlin:kotlin-stdlib:2.1.0:runtime
+   |  \- org.jetbrains:annotations:13.0:runtime
+   +- org.jetbrains.kotlin:kotlin-script-runtime:2.1.0:runtime
+   +- org.jetbrains.kotlin:kotlin-reflect:1.6.10:runtime
+   +- org.jetbrains.kotlin:kotlin-daemon-embeddable:2.1.0:runtime
+   +- org.jetbrains.intellij.deps:trove4j:1.0.20200330:runtime
+   \- org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.6.4:runtime

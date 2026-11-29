@@ -1,0 +1,9 @@
+# Recorded with Apache Maven 3.9.9: mvn dependency:tree
+# To record again, run MavenTrees#main
+\- com.google.guava:guava:33.3.1-jre:compile
+   +- com.google.guava:failureaccess:1.0.2:compile
+   +- com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava:compile
+   +- com.google.code.findbugs:jsr305:3.0.2:compile
+   +- org.checkerframework:checker-qual:3.43.0:compile
+   +- com.google.errorprone:error_prone_annotations:2.28.0:compile
+   \- com.google.j2objc:j2objc-annotations:3.0.0:compile

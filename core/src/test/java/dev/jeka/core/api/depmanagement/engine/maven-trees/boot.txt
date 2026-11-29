@@ -1,0 +1,36 @@
+# Recorded with Apache Maven 3.9.9: mvn dependency:tree
+# To record again, run MavenTrees#main
+\- org.springframework.boot:spring-boot-starter-web:3.4.0:compile
+   +- org.springframework.boot:spring-boot-starter:3.4.0:compile
+   |  +- org.springframework.boot:spring-boot:3.4.0:compile
+   |  +- org.springframework.boot:spring-boot-autoconfigure:3.4.0:compile
+   |  +- org.springframework.boot:spring-boot-starter-logging:3.4.0:compile
+   |  |  +- ch.qos.logback:logback-classic:1.5.12:compile
+   |  |  |  +- ch.qos.logback:logback-core:1.5.12:compile
+   |  |  |  \- org.slf4j:slf4j-api:2.0.15:compile
+   |  |  +- org.apache.logging.log4j:log4j-to-slf4j:2.24.1:compile
+   |  |  |  \- org.apache.logging.log4j:log4j-api:2.24.1:compile
+   |  |  \- org.slf4j:jul-to-slf4j:2.0.16:compile
+   |  +- jakarta.annotation:jakarta.annotation-api:2.1.1:compile
+   |  +- org.springframework:spring-core:6.2.0:compile
+   |  |  \- org.springframework:spring-jcl:6.2.0:compile
+   |  \- org.yaml:snakeyaml:2.3:compile
+   +- org.springframework.boot:spring-boot-starter-json:3.4.0:compile
+   |  +- com.fasterxml.jackson.core:jackson-databind:2.18.1:compile
+   |  |  +- com.fasterxml.jackson.core:jackson-annotations:2.18.1:compile
+   |  |  \- com.fasterxml.jackson.core:jackson-core:2.18.1:compile
+   |  +- com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.18.1:compile
+   |  +- com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.18.1:compile
+   |  \- com.fasterxml.jackson.module:jackson-module-parameter-names:2.18.1:compile
+   +- org.springframework.boot:spring-boot-starter-tomcat:3.4.0:compile
+   |  +- org.apache.tomcat.embed:tomcat-embed-core:10.1.33:compile
+   |  +- org.apache.tomcat.embed:tomcat-embed-el:10.1.33:compile
+   |  \- org.apache.tomcat.embed:tomcat-embed-websocket:10.1.33:compile
+   +- org.springframework:spring-web:6.2.0:compile
+   |  +- org.springframework:spring-beans:6.2.0:compile
+   |  \- io.micrometer:micrometer-observation:1.14.0:compile
+   |     \- io.micrometer:micrometer-commons:1.14.0:compile
+   \- org.springframework:spring-webmvc:6.2.0:compile
+      +- org.springframework:spring-aop:6.2.0:compile
+      +- org.springframework:spring-context:6.2.0:compile
+      \- org.springframework:spring-expression:6.2.0:compile

@@ -1,0 +1,89 @@
+# Recorded with Apache Maven 3.9.9: mvn dependency:tree
+# To record again, run MavenTrees#main
+\- org.apache.tika:tika-parsers-standard-package:2.9.2:compile
+   +- org.apache.tika:tika-parser-apple-module:2.9.2:compile
+   |  +- org.apache.tika:tika-parser-zip-commons:2.9.2:compile
+   |  \- com.googlecode.plist:dd-plist:1.28:compile
+   +- org.apache.tika:tika-parser-audiovideo-module:2.9.2:compile
+   |  \- com.drewnoakes:metadata-extractor:2.19.0:compile
+   |     \- com.adobe.xmp:xmpcore:6.1.11:compile
+   +- org.apache.tika:tika-parser-cad-module:2.9.2:compile
+   |  +- com.fasterxml.jackson.core:jackson-core:2.17.0:compile
+   |  \- com.fasterxml.jackson.core:jackson-databind:2.17.0:compile
+   |     +- com.fasterxml.jackson.core:jackson-annotations:2.17.0:compile
+   |     \- net.bytebuddy:byte-buddy:1.14.9:compile
+   +- org.apache.tika:tika-parser-code-module:2.9.2:compile
+   |  +- org.codelibs:jhighlight:1.1.0:compile
+   |  |  \- commons-io:commons-io:2.7:compile
+   |  +- org.ccil.cowan.tagsoup:tagsoup:1.2.1:compile
+   |  +- org.ow2.asm:asm:9.7:compile
+   |  +- com.epam:parso:2.0.14:compile
+   |  \- org.tallison:jmatio:1.5:compile
+   +- org.apache.tika:tika-parser-crypto-module:2.9.2:compile
+   |  +- org.bouncycastle:bcmail-jdk18on:1.77:compile
+   |  |  +- org.bouncycastle:bcutil-jdk18on:1.77:compile
+   |  |  \- org.bouncycastle:bcpkix-jdk18on:1.77:compile
+   |  \- org.bouncycastle:bcprov-jdk18on:1.77:compile
+   +- org.apache.tika:tika-parser-digest-commons:2.9.2:compile
+   |  \- commons-codec:commons-codec:1.16.1:compile
+   +- org.apache.tika:tika-parser-font-module:2.9.2:compile
+   |  \- org.apache.pdfbox:fontbox:2.0.31:compile
+   +- org.apache.tika:tika-parser-html-module:2.9.2:compile
+   +- org.apache.tika:tika-parser-image-module:2.9.2:compile
+   |  +- com.github.jai-imageio:jai-imageio-core:1.4.0:compile
+   |  \- org.apache.pdfbox:jbig2-imageio:3.0.4:compile
+   +- org.apache.tika:tika-parser-mail-module:2.9.2:compile
+   |  \- org.apache.tika:tika-parser-mail-commons:2.9.2:compile
+   |     +- org.apache.james:apache-mime4j-core:0.8.11:compile
+   |     \- org.apache.james:apache-mime4j-dom:0.8.11:compile
+   +- org.apache.tika:tika-parser-microsoft-module:2.9.2:compile
+   |  +- com.pff:java-libpst:0.9.3:compile
+   |  +- org.apache.commons:commons-lang3:3.14.0:compile
+   |  +- org.apache.poi:poi:5.2.5:compile
+   |  |  +- org.apache.commons:commons-math3:3.6.1:compile
+   |  |  +- com.zaxxer:SparseBitSet:1.3:compile
+   |  |  \- org.apache.logging.log4j:log4j-api:2.21.1:compile
+   |  +- org.apache.poi:poi-scratchpad:5.2.5:compile
+   |  +- org.apache.poi:poi-ooxml:5.2.5:compile
+   |  |  +- org.apache.poi:poi-ooxml-lite:5.2.5:compile
+   |  |  +- org.apache.xmlbeans:xmlbeans:5.2.0:compile
+   |  |  \- com.github.virtuald:curvesapi:1.08:compile
+   |  +- commons-logging:commons-logging:1.3.1:compile
+   |  +- com.healthmarketscience.jackcess:jackcess:4.0.5:compile
+   |  \- com.healthmarketscience.jackcess:jackcess-encrypt:4.0.2:compile
+   +- org.slf4j:jcl-over-slf4j:2.0.10:compile
+   |  \- org.slf4j:slf4j-api:2.0.10:compile
+   +- org.apache.tika:tika-parser-miscoffice-module:2.9.2:compile
+   |  +- org.apache.commons:commons-collections4:4.4:compile
+   |  \- org.glassfish.jaxb:jaxb-runtime:2.3.6:compile
+   |     +- jakarta.xml.bind:jakarta.xml.bind-api:2.3.3:compile
+   |     +- org.glassfish.jaxb:txw2:2.3.6:compile
+   |     +- com.sun.istack:istack-commons-runtime:3.0.12:compile
+   |     \- com.sun.activation:jakarta.activation:1.2.2:runtime
+   +- org.apache.tika:tika-parser-news-module:2.9.2:compile
+   |  \- com.rometools:rome:2.1.0:compile
+   |     +- com.rometools:rome-utils:2.1.0:compile
+   |     \- org.jdom:jdom2:2.0.6.1:compile
+   +- org.apache.tika:tika-parser-ocr-module:2.9.2:compile
+   |  \- org.apache.commons:commons-exec:1.4.0:compile
+   +- org.apache.tika:tika-parser-pdf-module:2.9.2:compile
+   |  +- org.apache.pdfbox:pdfbox:2.0.31:compile
+   |  +- org.apache.pdfbox:pdfbox-tools:2.0.31:compile
+   |  \- org.apache.pdfbox:jempbox:1.8.17:compile
+   +- org.apache.tika:tika-parser-pkg-module:2.9.2:compile
+   |  +- org.tukaani:xz:1.9:compile
+   |  +- org.brotli:dec:0.1.2:compile
+   |  \- com.github.junrar:junrar:7.5.5:compile
+   +- org.apache.tika:tika-parser-text-module:2.9.2:compile
+   |  +- com.github.albfernandez:juniversalchardet:2.4.0:compile
+   |  \- org.apache.commons:commons-csv:1.10.0:compile
+   +- org.apache.tika:tika-parser-webarchive-module:2.9.2:compile
+   |  +- org.netpreserve:jwarc:0.29.0:compile
+   |  \- org.apache.commons:commons-compress:1.26.1:compile
+   +- org.apache.tika:tika-parser-xml-module:2.9.2:compile
+   |  \- xerces:xercesImpl:2.12.2:compile
+   |     \- xml-apis:xml-apis:1.4.01:compile
+   +- org.apache.tika:tika-parser-xmp-commons:2.9.2:compile
+   |  \- org.apache.pdfbox:xmpbox:2.0.31:compile
+   +- org.gagravarr:vorbis-java-tika:0.8:compile
+   \- org.gagravarr:vorbis-java-core:0.8:compile
