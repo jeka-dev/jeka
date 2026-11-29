@@ -54,6 +54,7 @@ class NativeDependencyResolverTest {
     @AfterEach
     void tearDown() {
         JkPathTree.of(repoDir).deleteRoot();
+        RepoClient.closeCacheLock(cacheDir);
         JkPathTree.of(cacheDir).deleteRoot();
     }
 
