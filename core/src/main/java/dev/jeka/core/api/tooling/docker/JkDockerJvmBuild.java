@@ -138,6 +138,9 @@ public class JkDockerJvmBuild extends JkDockerBuild {
         }
         String mainClass = buildable.getMainClass();
         JkUtilsAssert.state(mainClass != null, "No main class has been defined or found on this project. Please, set the @project.pack.mainClass property.");
+
+        // Agents are fetched from the repositories of the buildable, as its dependencies
+        this.repos = buildable.getDependencyResolver().getRepos();
         return this
                 .setClasses(classTree)
                 .setClasspath(buildable.getRuntimeDependenciesAsFiles())
@@ -205,8 +208,15 @@ public class JkDockerJvmBuild extends JkDockerBuild {
     }
 
     /**
+     * Returns the Maven repositories used for downloading agent jars.
+     */
+    public JkRepoSet getDownloadMavenRepos() {
+        return repos;
+    }
+
+    /**
      * Sets the Maven repository used for downloading agent jars. Initial value is
-     * Maven central.
+     * Maven central, replaced by the repositories of the buildable when {@link #adaptTo(JkBuildable)} is invoked.
      */
     public final JkDockerBuild setDownloadMavenRepos(JkRepoSet repos) {
         this.repos = repos;
