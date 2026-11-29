@@ -18,6 +18,7 @@ package dev.jeka.core.api.depmanagement.engine;
 
 import com.sun.net.httpserver.HttpServer;
 import dev.jeka.core.api.depmanagement.JkRepo;
+import dev.jeka.core.api.depmanagement.resolution.JkInternalDependencyResolver;
 import dev.jeka.core.api.file.JkPathTree;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -312,6 +313,91 @@ class RepoClientTest {
 
         assertFalse(fetch.found());
         assertTrue(fetch.failureReport().contains("unknown host"), fetch.failureReport());
+    }
+
+    @Test
+    void offline_cachedRelease_isFoundWithoutRequest() throws Exception {
+        Path cached = cacheDir.resolve(ref.path());
+        Files.createDirectories(cached.getParent());
+        Files.write(cached, CONTENT);
+
+        assertEquals(cached, offlineClient().fetch(ref).file());
+        assertEquals(0, totalRequests());
+    }
+
+    @Test
+    void offline_fileNotInCache_failsWithoutRequest() {
+        serve(path(), ok(CONTENT));
+
+        RepoClient.Fetch fetch = offlineClient().fetch(ref);
+
+        assertFalse(fetch.found());
+        assertTrue(fetch.failureReport().contains("not in cache, and offline mode is on (jeka.offline=true)"),
+                fetch.failureReport());
+        assertEquals(0, totalRequests());
+    }
+
+    @Test
+    void offline_cachedSnapshot_isUsedWithoutRefresh() throws Exception {
+        ArtifactRef snapshot = new ArtifactRef(group, "lib", "1.0-SNAPSHOT", null, "jar");
+        Path cached = cacheDir.resolve(snapshot.path());
+        Files.createDirectories(cached.getParent());
+        Files.write(cached, CONTENT);
+        serve("/repo/" + snapshot.path(), ok("newer".getBytes(StandardCharsets.UTF_8)));
+
+        RepoClient.Fetch fetch = offlineClient().fetch(snapshot);
+
+        assertEquals(cached, fetch.file());
+        assertArrayEquals(CONTENT, Files.readAllBytes(cached));
+        assertEquals(0, totalRequests());
+    }
+
+    @Test
+    void offline_listVersions_usesListSavedWhenOnline() {
+        String metadataPath = "/repo/" + group.replace('.', '/') + "/lib/maven-metadata.xml";
+        serve(metadataPath, ok(metadata("1.0", "1.1")));
+        assertEquals(Set.of("1.0", "1.1"), client().listVersions(group, "lib"));
+
+        serve(metadataPath, ok(metadata("1.0", "1.1", "1.2")));
+        assertEquals(Set.of("1.0", "1.1"), offlineClient().listVersions(group, "lib"));
+        assertEquals(1, requests(metadataPath));
+    }
+
+    @Test
+    void isOffline_readsProperty() {
+        String previous = System.getProperty(JkInternalDependencyResolver.OFFLINE_PROPERTY);
+        try {
+            System.clearProperty(JkInternalDependencyResolver.OFFLINE_PROPERTY);
+            assertFalse(JkInternalDependencyResolver.isOffline());
+            System.setProperty(JkInternalDependencyResolver.OFFLINE_PROPERTY, "true");
+            assertTrue(JkInternalDependencyResolver.isOffline());
+            System.setProperty(JkInternalDependencyResolver.OFFLINE_PROPERTY, "false");
+            assertFalse(JkInternalDependencyResolver.isOffline());
+            System.setProperty(JkInternalDependencyResolver.OFFLINE_PROPERTY, "yes");
+            assertThrows(IllegalArgumentException.class, JkInternalDependencyResolver::isOffline);
+        } finally {
+            if (previous == null) {
+                System.clearProperty(JkInternalDependencyResolver.OFFLINE_PROPERTY);
+            } else {
+                System.setProperty(JkInternalDependencyResolver.OFFLINE_PROPERTY, previous);
+            }
+        }
+    }
+
+    private RepoClient offlineClient() {
+        return new RepoClient(JkRepo.of(repoUrl()).toSet(), cacheDir, true);
+    }
+
+    private int totalRequests() {
+        return requestCounts.values().stream().mapToInt(AtomicInteger::get).sum();
+    }
+
+    private static String metadata(String... versions) {
+        StringBuilder result = new StringBuilder("<metadata><versioning><versions>");
+        for (String version : versions) {
+            result.append("<version>").append(version).append("</version>");
+        }
+        return result.append("</versions></versioning></metadata>").toString();
     }
 
     private String repoUrl() {

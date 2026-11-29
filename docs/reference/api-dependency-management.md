@@ -225,6 +225,11 @@ The native engine differs from Ivy in the following ways:
   A file needed by several of them is downloaded once, the others waiting for it, through locks on the 
   *.jeka-resolver.lock* file at the root of the cache. Files are written atomically, so a build never reads 
   a partially downloaded file.
+- **Offline mode**: with `jeka.offline=true`, set in *jeka.properties* or on the command line 
+  (`-Djeka.offline=true`), remote repositories are never contacted. Files come from the cache: snapshots are not 
+  refreshed, and dynamic versions (`1.+`, ranges, `latest.release`) choose among the versions known when last online. 
+  A file missing from the cache fails the resolution at once, saying so. File-system repositories are still read.
+  The Ivy engine ignores this property, with a warning.
 - **Repositories**: only Maven repositories are supported. Ivy repositories are ignored.
 - **Search**: groups and modules of a repository cannot be listed. Only the versions of a module can.
 

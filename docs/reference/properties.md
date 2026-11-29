@@ -52,6 +52,8 @@ See [Multi-Modules](multi-modules.md) for examples.
 * `jeka.test.skip`: If `true`, tests are skipped.
 * `jeka.dep.engine`: Engine used to resolve dependencies: `ivy` (default) or `native` (experimental). 
    See [Native Dependency Engine](api-dependency-management.md#native-dependency-engine-experimental).
+* `jeka.offline`: If `true`, dependencies are resolved from the cache only, without contacting remote repositories. 
+   Only the native engine honors it. Example: `jeka project: pack -Djeka.offline=true`.
 * `jeka.child-bases`: Comma-separated locations of the child modules. Generally declared as `_jeka.child-bases`. 
    See [Multi-Modules](multi-modules.md).
 * `jeka.program.build`, `jeka.program.build.native`, `jeka.program.build.bundle`: Commands used to build the application when running or installing it from source. 
