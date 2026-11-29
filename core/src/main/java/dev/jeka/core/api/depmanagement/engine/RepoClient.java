@@ -31,6 +31,11 @@ import java.net.UnknownHostException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.channels.ClosedByInterruptException;
+import java.nio.channels.ClosedChannelException;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.channels.OverlappingFileLockException;
 import java.nio.channels.UnresolvedAddressException;
 import java.nio.file.*;
 import java.security.DigestInputStream;
@@ -42,6 +47,8 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Supplier;
 
 /**
  * Fetches files from Maven repositories and stores the remote ones in a dedicated cache, using the Maven
@@ -65,8 +72,7 @@ final class RepoClient {
 
     private static final Set<JkRepo> WARNED_IVY_REPOS = ConcurrentHashMap.newKeySet();
 
-    // One lock per cached file, so that a file fetched by several threads is downloaded once
-    private static final Map<Path, Object> FETCH_LOCKS = new ConcurrentHashMap<>();
+    private static final Map<Path, CacheLock> CACHE_LOCKS = new ConcurrentHashMap<>();
 
     private static final int MAX_ATTEMPTS = 3;
 
@@ -115,16 +121,10 @@ final class RepoClient {
     }
 
     /**
-     * Thread-safe: concurrent fetches of the same file wait for each other, so that it is downloaded once.
+     * Thread-safe and process-safe: concurrent fetches of the same file, from this JVM or from another one sharing
+     * the cache, wait for each other, so that it is downloaded once.
      */
     Fetch fetch(ArtifactRef ref) {
-        Object lock = FETCH_LOCKS.computeIfAbsent(cacheDir.resolve(ref.path()), path -> new Object());
-        synchronized (lock) {
-            return doFetch(ref);
-        }
-    }
-
-    private Fetch doFetch(ArtifactRef ref) {
         List<String> failures = new ArrayList<>();
         for (JkRepo repo : fileRepos) {
             Path file = fileRepoDir(repo).resolve(ref.path());
@@ -134,18 +134,44 @@ final class RepoClient {
             failures.add("  " + file + " : not found");
         }
         Path cachedFile = cacheDir.resolve(ref.path());
-        if (ref.isSnapshot()) {
-            return fetchRemoteSnapshot(ref, cachedFile, failures);
-        }
-        if (Files.isRegularFile(cachedFile)) {
+
+        // Cached files are written atomically, so a release found in the cache can be read without locking
+        if (!ref.isSnapshot() && Files.isRegularFile(cachedFile)) {
             return new Fetch(cachedFile, List.of());
         }
-        for (JkRepo repo : remoteRepos) {
-            if (download(repo, ref.path(), cachedFile, true, failures)) {
-                return new Fetch(cachedFile, failures);
-            }
+        if (remoteRepos.isEmpty()) {
+            return new Fetch(Files.isRegularFile(cachedFile) ? cachedFile : null, failures);
         }
-        return new Fetch(null, failures);
+
+        // A snapshot shares its metadata file with the other files of its version, so they share a lock
+        if (ref.isSnapshot()) {
+            return cacheLock().call(ref.versionDirPath(), () -> fetchRemoteSnapshot(ref, cachedFile, failures));
+        }
+        return cacheLock().call(ref.path(), () -> {
+            if (Files.isRegularFile(cachedFile)) {  // Downloaded by another process while waiting for the lock
+                return new Fetch(cachedFile, List.of());
+            }
+            for (JkRepo repo : remoteRepos) {
+                if (download(repo, ref.path(), cachedFile, true, failures)) {
+                    return new Fetch(cachedFile, failures);
+                }
+            }
+            return new Fetch(null, failures);
+        });
+    }
+
+    private CacheLock cacheLock() {
+        return CACHE_LOCKS.computeIfAbsent(cacheDir.toAbsolutePath().normalize(), CacheLock::new);
+    }
+
+    /**
+     * Releases the lock file of the specified cache, so that it can be deleted. For tests.
+     */
+    static void closeCacheLock(Path cacheDir) {
+        CacheLock lock = CACHE_LOCKS.remove(cacheDir.toAbsolutePath().normalize());
+        if (lock != null) {
+            lock.close();
+        }
     }
 
     /**
@@ -169,9 +195,11 @@ final class RepoClient {
             }
         }
         for (JkRepo repo : remoteRepos) {
-            Path target = cacheDir.resolve(moduleDir).resolve("maven-metadata-" + repoId(repo) + ".xml");
+            String targetPath = moduleDir + "/maven-metadata-" + repoId(repo) + ".xml";
+            Path target = cacheDir.resolve(targetPath);
             List<String> failures = new ArrayList<>();
-            if (download(repo, moduleDir + "/maven-metadata.xml", target, false, failures)) {
+            if (cacheLock().call(targetPath,
+                    () -> download(repo, moduleDir + "/maven-metadata.xml", target, false, failures))) {
                 result.addAll(versionsOf(target));
             } else if (Files.isRegularFile(target)) {
                 result.addAll(versionsOf(target));  // Keep the last known metadata if the repo does not answer
@@ -220,6 +248,7 @@ final class RepoClient {
             failures.add("  " + url + " : not found");
             return false;
         }
+        deleteStaleTempFiles(target);
         Duration delay = retryDelay;
         for (int attempt = 1; ; attempt++) {
             long start = System.nanoTime();
@@ -414,6 +443,151 @@ final class RepoClient {
             }
         }
         return false;
+    }
+
+    /*
+     * Deletes the temp files left by a process killed while downloading the target. Called under the target lock, so
+     * no other process is writing them.
+     */
+    private static void deleteStaleTempFiles(Path target) {
+        Path dir = target.getParent();
+        if (!Files.isDirectory(dir)) {
+            return;
+        }
+        String prefix = target.getFileName().toString();
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir, path -> isTempFileOf(path, prefix))) {
+            for (Path stale : stream) {
+                JkLog.verbose("Deleting stale temp file %s", stale);
+                Files.deleteIfExists(stale);
+            }
+        } catch (IOException e) {
+            JkLog.verbose("Cannot delete stale temp files of %s: %s", target, e.getMessage());
+        }
+    }
+
+    // Temp files are named <target file name><random digits>.part
+    private static boolean isTempFileOf(Path path, String targetFileName) {
+        String name = path.getFileName().toString();
+        if (!name.startsWith(targetFileName) || !name.endsWith(".part")) {
+            return false;
+        }
+        String middle = name.substring(targetFileName.length(), name.length() - ".part".length());
+        return !middle.isEmpty() && middle.chars().allMatch(Character::isDigit);
+    }
+
+    /**
+     * Locks guarding the downloads to a cache directory, against the other threads of this JVM and against the other
+     * processes sharing the cache.
+     * <p>
+     * Keys are spread over {@value #STRIPES} stripes. Each stripe is a lock of this JVM, paired with a lock on one
+     * byte of a single lock file, so the cache holds no lock file per artifact. The lock file channel stays open for
+     * the life of the JVM: closing a channel releases all the locks the process holds on the file.
+     * If the lock file cannot be used (read-only cache, unsupported file system), only the JVM locks apply.
+     */
+    static final class CacheLock {
+
+        static final int STRIPES = 1024;
+
+        static final String LOCK_FILE_NAME = ".jeka-resolver.lock";
+
+        private final Path lockFile;
+
+        private final ReentrantLock[] jvmLocks = new ReentrantLock[STRIPES];
+
+        private FileChannel channel;  // guarded by this
+
+        private boolean fileLockUnavailable;  // guarded by this
+
+        CacheLock(Path cacheDir) {
+            this.lockFile = cacheDir.resolve(LOCK_FILE_NAME);
+            for (int i = 0; i < STRIPES; i++) {
+                jvmLocks[i] = new ReentrantLock();
+            }
+        }
+
+        <T> T call(String key, Supplier<T> action) {
+            int stripe = Math.floorMod(key.hashCode(), STRIPES);  // String#hashCode is the same in every JVM
+            ReentrantLock jvmLock = jvmLocks[stripe];
+            jvmLock.lock();
+            try {
+                FileLock fileLock = lockFile(stripe);
+                try {
+                    return action.get();
+                } finally {
+                    release(fileLock);
+                }
+            } finally {
+                jvmLock.unlock();
+            }
+        }
+
+        private FileLock lockFile(int stripe) {
+            for (int attempt = 0; attempt < 2; attempt++) {
+                FileChannel fileChannel = channel();
+                if (fileChannel == null) {
+                    return null;
+                }
+                try {
+                    return fileChannel.lock(stripe, 1, false);
+                } catch (ClosedByInterruptException e) {
+                    return null;  // This thread is interrupted: its work is about to be dropped anyway
+                } catch (ClosedChannelException e) {
+                    // Closed by the interruption of another thread: open it again
+                } catch (OverlappingFileLockException e) {
+                    return null;  // Already held by this thread, through a nested call
+                } catch (IOException e) {
+                    disableFileLock(e);
+                    return null;
+                }
+            }
+            return null;
+        }
+
+        private synchronized FileChannel channel() {
+            if (fileLockUnavailable) {
+                return null;
+            }
+            if (channel == null || !channel.isOpen()) {
+                try {
+                    Files.createDirectories(lockFile.getParent());
+                    channel = FileChannel.open(lockFile, StandardOpenOption.CREATE, StandardOpenOption.READ,
+                            StandardOpenOption.WRITE);
+                } catch (IOException e) {
+                    disableFileLock(e);
+                    return null;
+                }
+            }
+            return channel;
+        }
+
+        private synchronized void disableFileLock(IOException e) {
+            if (!fileLockUnavailable) {
+                fileLockUnavailable = true;
+                JkLog.warn("Cannot lock %s (%s): the cache is not protected against concurrent builds.",
+                        lockFile, e.getMessage());
+            }
+        }
+
+        private static void release(FileLock fileLock) {
+            if (fileLock == null || !fileLock.isValid()) {
+                return;
+            }
+            try {
+                fileLock.release();
+            } catch (IOException e) {
+                JkLog.verbose("Cannot release %s: %s", fileLock, e.getMessage());
+            }
+        }
+
+        synchronized void close() {
+            if (channel != null) {
+                try {
+                    channel.close();
+                } catch (IOException e) {
+                    JkLog.verbose("Cannot close %s: %s", lockFile, e.getMessage());
+                }
+            }
+        }
     }
 
     private static void moveInPlace(Path temp, Path target) throws IOException {

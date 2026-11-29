@@ -23,18 +23,23 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -59,7 +64,11 @@ class RepoClientTest {
 
     private final ArtifactRef ref = new ArtifactRef(group, "lib", "1.0", null, "jar");
 
-    private record Response(int status, byte[] body) {
+    private record Response(int status, byte[] body, long delayMillis) {
+
+        Response(int status, byte[] body) {
+            this(status, body, 0);
+        }
     }
 
     @BeforeEach
@@ -72,19 +81,108 @@ class RepoClientTest {
             Deque<Response> queue = responses.get(path);
             Response response = queue == null ? new Response(404, new byte[0])
                     : queue.size() > 1 ? queue.poll() : queue.peek();
+            if (response.delayMillis() > 0) {
+                try {
+                    Thread.sleep(response.delayMillis());
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
             exchange.sendResponseHeaders(response.status(), response.body().length == 0 ? -1
                     : response.body().length);
             try (OutputStream out = exchange.getResponseBody()) {
                 out.write(response.body());
             }
         });
+        server.setExecutor(Executors.newCachedThreadPool());  // Serves concurrent requests concurrently
         server.start();
     }
 
     @AfterEach
     void tearDown() {
         server.stop(0);
+        RepoClient.closeCacheLock(cacheDir);
         JkPathTree.of(cacheDir).createIfNotExist().deleteRoot();
+    }
+
+    @Test
+    void fetch_sameFileFromSeveralProcesses_downloadedOnce() throws Exception {
+        serve(path(), new Response(200, CONTENT, 2000));  // Slow, so that the processes overlap
+        serve(path() + ".sha1", ok(hex("SHA-1", CONTENT)));
+        String classpath = Stream.of(RepoClient.class, RepoClientFetchMain.class)
+                .map(type -> {
+                    try {
+                        return Paths.get(type.getProtectionDomain().getCodeSource().getLocation().toURI())
+                                .toString();
+                    } catch (URISyntaxException e) {
+                        throw new IllegalStateException(e);
+                    }
+                })
+                .distinct()
+                .collect(Collectors.joining(File.pathSeparator));
+        String java = Paths.get(System.getProperty("java.home"), "bin", "java").toString();
+        List<Process> processes = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            processes.add(new ProcessBuilder(java, "-cp", classpath, RepoClientFetchMain.class.getName(),
+                    repoUrl(), cacheDir.toString(), group, "lib", "1.0")
+                    .redirectErrorStream(true)
+                    .start());
+        }
+        for (Process process : processes) {
+            assertTrue(process.waitFor(60, TimeUnit.SECONDS), "process timed out");
+            String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            assertEquals(0, process.exitValue(), output);
+        }
+
+        assertEquals(1, requests(path()), "the file was downloaded by several processes");
+        assertArrayEquals(CONTENT, Files.readAllBytes(cacheDir.resolve(ref.path())));
+    }
+
+    @Test
+    void fetch_sameFileFromSeveralThreads_downloadedOnce() throws Exception {
+        serve(path(), new Response(200, CONTENT, 300));
+        serve(path() + ".sha1", ok(hex("SHA-1", CONTENT)));
+        RepoClient client = client();
+        ExecutorService executor = Executors.newFixedThreadPool(8);
+        try {
+            List<Future<RepoClient.Fetch>> futures = new ArrayList<>();
+            for (int i = 0; i < 8; i++) {
+                futures.add(executor.submit(() -> client.fetch(ref)));
+            }
+            for (Future<RepoClient.Fetch> future : futures) {
+                assertTrue(future.get().found(), future.get().failureReport());
+            }
+        } finally {
+            executor.shutdownNow();
+        }
+
+        assertEquals(1, requests(path()));
+    }
+
+    @Test
+    void fetch_leftTempFilesOfTarget_areDeleted() throws Exception {
+        serve(path(), ok(CONTENT));
+        Path versionDir = cacheDir.resolve(ref.versionDirPath());
+        Files.createDirectories(versionDir);
+        Path stale = Files.writeString(versionDir.resolve("lib-1.0.jar4242.part"), "partial");
+        Path otherTarget = Files.writeString(versionDir.resolve("lib-1.0.pom4242.part"), "partial");
+
+        assertTrue(client().fetch(ref).found());
+
+        assertFalse(Files.exists(stale));
+        assertTrue(Files.exists(otherTarget), "temp file of another target must be kept");
+    }
+
+    @Test
+    void fetch_cachedRelease_isReadWithoutLockFile() throws Exception {
+        Path cached = cacheDir.resolve(ref.path());
+        Files.createDirectories(cached.getParent());
+        Files.write(cached, CONTENT);
+
+        assertEquals(cached, client().fetch(ref).file());
+
+        assertEquals(0, requests(path()));
+        assertFalse(Files.exists(cacheDir.resolve(RepoClient.CacheLock.LOCK_FILE_NAME)));
     }
 
     @Test
@@ -216,9 +314,12 @@ class RepoClientTest {
         assertTrue(fetch.failureReport().contains("unknown host"), fetch.failureReport());
     }
 
+    private String repoUrl() {
+        return "http://localhost:" + server.getAddress().getPort() + "/repo/";
+    }
+
     private RepoClient client() {
-        String url = "http://localhost:" + server.getAddress().getPort() + "/repo/";
-        RepoClient client = new RepoClient(JkRepo.of(url).toSet(), cacheDir);
+        RepoClient client = new RepoClient(JkRepo.of(repoUrl()).toSet(), cacheDir);
         client.retryDelay = Duration.ofMillis(1);
         return client;
     }
