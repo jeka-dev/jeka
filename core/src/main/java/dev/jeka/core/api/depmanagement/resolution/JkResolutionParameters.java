@@ -55,8 +55,12 @@ public final class JkResolutionParameters  {
         LATEST_COMPATIBLE,
 
         /**
-         * Select the latest version in the resolved dependency tree.
+         * Same as {@link #DEFAULT}: the greatest version wins, unless a version is expressed explicitly in a direct
+         * dependency.
+         *
+         * @deprecated Use {@link #DEFAULT}, which behaves the same. This value will be removed in a future release.
          */
+        @Deprecated
         LATEST_VERSION;
     }
 

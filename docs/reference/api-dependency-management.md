@@ -207,8 +207,8 @@ The native engine differs from Ivy in the following ways:
     - `DEFAULT`: the greatest version wins, unless a fixed version is declared in a direct dependency.
     - `STRICT`: resolution fails when several versions of a module are met.
     - `LATEST_COMPATIBLE`: the greatest version satisfying all version constraints wins. Resolution fails if there is none.
-    - `LATEST_VERSION`: the greatest version wins, even over a version declared in a direct dependency. 
-      With Ivy, a version declared in a direct dependency still wins.
+    - `LATEST_VERSION`: deprecated alias of `DEFAULT`, which it behaves the same as, with both engines. 
+      Use `DEFAULT` instead.
 
     Otherwise, the native engine resolves as Maven does (scopes, optional dependencies, exclusions, 
     dependency management, BOM imports, ...), so the resolved dependencies may differ slightly from the Ivy ones.
