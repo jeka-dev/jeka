@@ -99,11 +99,21 @@ class NativeDependencyResolverTest {
     }
 
     @Test
-    void resolve_latestVersion_greatestWinsEvenOverDirectVersion() throws IOException {
+    void resolve_latestVersion_directVersionWinsOverGreaterTransitive() throws IOException {
         module("x", "1.0");
         module("x", "2.0");
         module("a", "1.0", dep("x", "2.0"));
         JkResolveResult result = resolve(deps("a:1.0", "x:1.0"), JkConflictResolver.LATEST_VERSION);
+        assertEquals("1.0", versionOf(result, "x"));
+    }
+
+    @Test
+    void resolve_latestVersion_greatestTransitiveVersionWins() throws IOException {
+        module("x", "1.0");
+        module("x", "2.0");
+        module("a", "1.0", dep("x", "1.0"));
+        module("c", "1.0", dep("x", "2.0"));
+        JkResolveResult result = resolve(deps("a:1.0", "c:1.0"), JkConflictResolver.LATEST_VERSION);
         assertEquals("2.0", versionOf(result, "x"));
     }
 

@@ -387,12 +387,12 @@ final class GraphBuilder {
         Map<String, String> result = new HashMap<>();
         occurrences.forEach((key, nodes) -> {
             String version = switch (conflictResolver) {
-                case DEFAULT -> nodes.stream()
+                // As on Ivy, where both use the latest-revision conflict manager, direct versions being forced
+                case DEFAULT, LATEST_VERSION -> nodes.stream()
                         .filter(node -> node.direct && !node.constraint.isDynamic())
                         .map(node -> node.requestedVersion)
                         .findFirst()
                         .orElseGet(() -> greatest(nodes));
-                case LATEST_VERSION -> greatest(nodes);
                 case LATEST_COMPATIBLE -> latestCompatible(nodes).orElseGet(() -> {
                     incompatibleKeys.add(key);
                     return greatest(nodes);
