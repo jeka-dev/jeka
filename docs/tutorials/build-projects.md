@@ -94,6 +94,37 @@ You can also include local JARs by placing them in the `libs` directory:
 │   └── test             <- JARs for test classpath only
 ```
 
+## Build the Project
+
+To build the project with its tests and its checks, run:
+
+```bash
+jeka project: build
+```
+
+This is the full build, the JeKa equivalent of `mvn verify` or `gradle build`. It runs, in this order:
+
+1. `clean`: deletes the content of `jeka-output`.
+2. `test`: compiles the code and the tests, then runs the tests.
+3. `pack`: creates the JAR.
+4. `checkQuality`: runs the registered quality checkers, such as a SonarQube analysis (see [Quality & Coverage](#quality-coverage-plugins)). 
+   When none is registered, it logs `No check-quality processor registered.` and goes on.
+5. `e2eTest`: runs the registered end-to-end tests. When none is registered, it logs `No test-end-to-end processor registered.`
+
+The build stops at the first failure, such as a failing test. Use it before pushing, and in CI.
+
+While coding, run only the steps you need:
+
+```bash
+jeka project: test        # compiles, then runs the tests
+jeka project: pack        # creates the JAR, without running the tests
+jeka project: test pack   # tests, then JAR: no clean, no quality check (as 'mvn package')
+```
+
+!!! note
+    `project: pack` alone never runs the tests. To skip them in a full build, use `jeka project: build -Djeka.test.skip=true`: 
+    end-to-end tests are skipped too.
+
 ## IDE Integration
 
 To synchronize your project with **IntelliJ IDEA**, run:
@@ -242,8 +273,8 @@ The project must be in a Git repository having at least one commit. Otherwise, c
 | :--- | :--- |
 | `jeka project: compile` | Compiles source code. |
 | `jeka project: test` | Runs unit tests (e.g., JUnit). |
-| `jeka project: pack` | Packages the project into a JAR. |
-| `jeka project: build` | Full cycle: clean, compile, test, pack, quality checks, end-to-end tests. |
+| `jeka project: pack` | Packages the project into a JAR. Does not run the tests. |
+| `jeka project: build` | Full build, as `mvn verify`: clean, compile, test, pack, quality checks, end-to-end tests. See [Build the Project](#build-the-project). |
 | `jeka project: runJar` | Executes the generated JAR. |
 | `jeka project: info` | Displays project setup and properties. |
 | `jeka project: depTree` | Prints the full dependency tree. |
@@ -264,14 +295,20 @@ jeka.classpath=dev.jeka:sonarqube-plugin dev.jeka:jacoco-plugin
 # Activate JaCoCo for the project
 @jacoco=on
 
-# Configure SonarQube
+# Activate SonarQube: registers its analysis as a quality checker of the project
+@sonarqube=on
 sonar.host.url=http://localhost:9000
 
-# Create a shortcut command for full build + quality check
-jeka.cmd.quality=project: test pack sonarqube: run
+# Optional: also check the quality gate, failing the build if it is not met
+@sonarqube.gate=true
 ```
 
-Run with: `jeka ::quality`.
+Then `jeka project: build` runs the tests with the JaCoCo agent, packs, and runs the SonarQube analysis in its `checkQuality` step.
+Without `@sonarqube=on`, the plugin is on the classpath but not registered: `checkQuality` does nothing, and 
+you run the analysis explicitly, e.g. `jeka project: test pack sonarqube: run`.
+
+See the [SonarQube](https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.sonarqube/README.md) and 
+[JaCoCo](https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.jacoco/README.md) plugin pages.
 
 ## Programmatic Customization
 

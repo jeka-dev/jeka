@@ -300,6 +300,7 @@ $javaHome = (jeka --inspect | Select-String 'Java Home').Line -replace '^.*?: ',
 
 The generated `jeka.properties` sets `jeka.kbean.default=base`, so you can leave out `base:` in this project:
 `jeka test pack runJar` does the same as the three commands above.
+`jeka build` (`base: build`) runs `test` then `pack`: `pack` alone doesn't run the tests.
 The generated `README.md` lists more commands, such as `jeka -p` to run the built JAR without checking whether the
 sources changed, and `jeka docker: build` to create a Docker image.
 
@@ -331,6 +332,13 @@ This generates a project structure as:
 ```
 
 Generated artifacts (JARs, reports) are stored in `jeka-output`, created on the first build.
+
+Build it:
+```bash
+jeka project: build   # Full build: clean, compile, test, pack, then quality checks and end-to-end tests if any
+```
+`project: build` is the JeKa equivalent of `mvn verify` or `gradle build`. While coding, `jeka project: test` runs
+the tests only, and `jeka project: pack` creates the JAR without running the tests.
 
 Follow the [tutorial](tutorials/build-projects.md) for more details.
 
@@ -401,9 +409,9 @@ These are the most useful commands for developing Spring Boot applications.
 
 ```text title="Common Commands"
 jeka project: test       # Compiles and run tests
-jeka project: pack       # Compiles and creates Bootable Jar
+jeka project: pack       # Compiles and creates Bootable Jar, without running tests
 jeka project: runJar     # Runs the bootable JAR
-jeka project: build      # All-in-one: compile, test, pack, and verification
+jeka project: build      # Full build, as 'mvn verify': clean, compile, test, pack, quality checks, e2e tests
 jeka project: depTree    # Displays the dependency tree
 
 jeka docker: build       # Creates Docker image containing the Spring Boot application

@@ -99,7 +99,7 @@ For a target lower than Java 21, see [Java Version](build-projects.md#java-versi
 ## 4. Build and Compare
 
 ```bash
-jeka project: test pack --clean
+jeka project: build     # as 'mvn verify': clean, compile, test, pack, then quality checks if any
 ```
 
 Then check that the result matches the Maven build:

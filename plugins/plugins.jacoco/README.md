@@ -38,6 +38,9 @@ jeka.classpath=dev.jeka:jacoco-plugin
 @jacoco.htmlReport=true
 ```
 
+The agent is added to the tests of `jeka project: test` and of the full build `jeka project: build`. 
+With the SonarQube plugin activated, `project: build` then sends the coverage report to SonarQube.
+
 Refer to `jeka jacoco: --doc` for additional details.
 
 ## Programmatic Usage

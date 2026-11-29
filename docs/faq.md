@@ -81,6 +81,13 @@ Both offer `wrapPackage`, which builds the application and copies it to `jeka-ou
 Maven or Gradle project from its sources. See [Maven Projects](tutorials/source-runnable-apps.md#maven-projects) and
 [Gradle Projects](tutorials/source-runnable-apps.md#gradle-projects).
 
+### What is the JeKa equivalent of `mvn verify` or `gradle build`?
+
+`jeka project: build`. It cleans, compiles, runs the tests, creates the JAR, then runs the quality checkers 
+(e.g. SonarQube, when the plugin is activated) and the end-to-end tests, if any. 
+`jeka project: pack` alone doesn't run the tests. See [Build the Project](tutorials/build-projects.md#build-the-project) 
+and the [command equivalents](comparison.md#common-commands).
+
 ### How can I migrate my project from Maven?
 
 Follow [Migrate a Maven Project](tutorials/migrate-from-maven.md). 
@@ -105,7 +112,7 @@ For this, we can use the [cache action](https://github.com/actions/cache) as fol
         key: ${{ runner.os }}
 
     - name: Run some JeKa commands
-      run: "./jeka project: pack ..."
+      run: "./jeka project: build ..."
       
     - name: Save JeKa cache
       uses: actions/cache/save@v4

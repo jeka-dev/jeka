@@ -54,6 +54,21 @@ sonar.projectDescription=A demo project for showcasing JeKa.
 All properties in `jeka.properties` starting with `sonar.` are taken in account by the Sonar scanner.
 It is also possible to pass system props as `jeka sonarqube: run -Dsonar.token=Xxxxxxxx`.
 
+## Run the Analysis in the Project Build
+
+Activate the KBean to register the analysis as a quality checker of the project:
+
+```properties
+jeka.classpath=dev.jeka:sonarqube-plugin
+@sonarqube=on
+
+# Optional: also check the quality gate, and fail the build if it is not met
+@sonarqube.gate=true
+```
+
+Then `jeka project: build` (clean, compile, test, pack) runs the analysis in its `checkQuality` step, as `mvn verify sonar:sonar` would.
+Without `@sonarqube=on`, `project: build` doesn't run the analysis: run it explicitly with `jeka project: test pack sonarqube: run`.
+
 ## Token
 
 The sonar token can be passed using properties `sonar.token` or via the `SONAR_TOKEN` environment variable.

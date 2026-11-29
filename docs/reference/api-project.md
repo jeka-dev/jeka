@@ -218,7 +218,7 @@ The phases of the build can be invoked using the following methods:
 - `project.pack.run()`: Creates the main JAR and any additional artifacts configured. Production code is compiled first, if not done yet. Tests are not run.
 - `project.qualityCheck.run()`: Runs the registered quality checkers.
 - `project.e2eTest.run()`: Runs the registered end-to-end tests.
-- `project.fullBuild()`: Runs clean, test, pack and end-to-end tests.
+- `project.fullBuild()`: Runs clean, test, pack and end-to-end tests. Unlike `jeka project: build`, it doesn't run the quality checkers.
 
 In the next sections, we detail some classes involved in the build process.
 

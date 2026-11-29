@@ -7,6 +7,7 @@
 ## Documentation
 
 - **`jeka --doc`:** `project: pack` and `base: pack` say that they don't run the tests, and point to `test pack` or `build`.
+- **`jeka project: build` is put forward as the full-build command**, the equivalent of `mvn verify` or `gradle build`: quick start, *Building Java Projects* (new *Build the Project* section), Project KBean reference, comparison, FAQ, cheat sheet, Maven migration tutorial, and the SonarQube and JaCoCo plugin READMEs, which now show `@sonarqube=on` to run the analysis in its `checkQuality` step.
 
 # 0.11.72
 

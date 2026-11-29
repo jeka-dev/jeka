@@ -17,6 +17,17 @@ wrapping a [`JkProject`](api-project.md) instance to provide high-level build au
 
 ## Core Methods
 
+To build a project with its tests and checks, run the full build, the equivalent of `mvn verify` or `gradle build`:
+
+```bash
+jeka project: build
+```
+
+It runs `clean`, `test` (which compiles first), `pack`, `checkQuality` and `e2eTest`, and stops at the first failure.
+`checkQuality` and `e2eTest` only log a line when nothing is registered in them: plugins such as SonarQube register 
+quality checkers (see [Quality & Coverage](../tutorials/build-projects.md#quality-coverage-plugins)).
+For a faster loop, run single steps, e.g. `jeka project: test` or `jeka project: pack` (no tests).
+
 `ProjectKBean` exposes several methods to automate your build process from the command line:
 
 | Method | Description |
@@ -26,7 +37,9 @@ wrapping a [`JkProject`](api-project.md) instance to provide high-level build au
 | `compile` | Compiles source code and processes resources. |
 | `test` | Compiles and executes unit tests (e.g., JUnit 5). |
 | `pack` | Creates the project's JAR artifacts. Does not run tests: use `test pack` or `build` for that. |
-| `build` | Complete cycle: `clean` -> `compile` -> `test` -> `pack` -> `checkQuality` -> `e2eTest`. |
+| `build` | Full build: `clean` -> `compile` -> `test` -> `pack` -> `checkQuality` -> `e2eTest`. |
+| `checkQuality` | Runs the registered quality checkers (e.g. SonarQube analysis). |
+| `e2eTest` | Runs the registered end-to-end tests. Skipped when tests are skipped. |
 | `info` | Displays project metadata (version, module ID, layout, etc.). |
 | `depTree` | Prints the resolved dependency tree to the console. |
 | `runJar` | Executes the generated JAR file. |

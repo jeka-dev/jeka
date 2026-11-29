@@ -9,7 +9,8 @@
 | `intellij: initProject` | Initializes IntelliJ IDEA Project.                             |
 | `eclipse: sync`         | Same purpose as above to generate metadata files for Eclipse.  |
 | `project: scaffold`     | Generates files to create a basic JeKa project from scratch.   |
-| `project: pack`         | Build JARs and other optional artifacts from a project.        |
+| `project: build`        | Full build (as `mvn verify`): clean, test, pack, quality checks, end-to-end tests. |
+| `project: pack`         | Build JARs and other optional artifacts from a project, without running tests. |
 | `base: scaffold`        | Creates files for a base workspace without a project.          |
 
 ## Standard Properties
