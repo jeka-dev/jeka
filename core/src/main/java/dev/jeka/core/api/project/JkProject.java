@@ -475,13 +475,17 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     }
 
     /**
-     * Executes the full build process by executing clean, test, pack and test end-to-end.
+     * Executes the full build, as <code>jeka project: build</code> does: clean, test, pack, quality checks and
+     * end-to-end tests. End-to-end tests are not run when tests are skipped.
      */
     public void fullBuild() {
         clean();
         test.run();
         pack.run();
-        e2eTest.run();
+        qualityCheck.run();
+        if (!test.isSkipped()) {
+            e2eTest.run();
+        }
     }
 
     public void fullBuildTask() {

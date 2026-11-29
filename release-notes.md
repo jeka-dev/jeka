@@ -1,7 +1,12 @@
 # Next release
 
+## Upgrade notes
+
+- **`JkProject.fullBuild()` now runs the quality checkers** (`project.qualityCheck`, e.g. the SonarQube analysis when `@sonarqube=on`), and no longer runs the end-to-end tests when tests are skipped, as `jeka project: build` does. If your build code calls `fullBuild()` and must not run the analysis, call `clean()`, `test.run()`, `pack.run()` and `e2eTest.run()` instead.
+
 ## Changes
 
+- **`JkProject.fullBuild()` does the same as `jeka project: build`:** clean, test, pack, quality checks, then end-to-end tests unless tests are skipped. `project: build` now calls it.
 - **`base: depTreeAsXml`**, as `project: depTreeAsXml`: writes the resolved dependency trees of a base as xml, on the console or in `outputFile`. Purposes are `exported` (the dependencies of the application, as shown by `base: depTree`) and `full` (the `jeka-src` classpath, including the private dependencies declared in packages starting with `_`). The IntelliJ plugin uses it to show the dependencies of base modules.
 
 ## Documentation

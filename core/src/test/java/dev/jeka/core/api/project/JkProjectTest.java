@@ -19,6 +19,8 @@ import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -186,6 +188,40 @@ class JkProjectTest {
         Assertions.assertTrue(project.asBuildable().compile(spec));
         Assertions.assertTrue(Files.exists(classDir.resolve("A.class")));
         JkPathTree.of(base).deleteRoot();
+    }
+
+    @Test
+    void fullBuild_runsQualityCheckThenE2eTest() throws Exception {
+        Path base = Files.createTempDirectory("jk-full-build");
+        List<String> steps = new ArrayList<>();
+        JkProject project = fullBuildProject(base, steps);
+
+        project.fullBuild();
+
+        assertEquals(List.of("test", "pack", "quality", "e2e"), steps);
+        JkPathTree.of(base).deleteRoot();
+    }
+
+    @Test
+    void fullBuild_testsSkipped_runsQualityCheckButNotE2eTest() throws Exception {
+        Path base = Files.createTempDirectory("jk-full-build-skip");
+        List<String> steps = new ArrayList<>();
+        JkProject project = fullBuildProject(base, steps);
+        project.test.setSkipped(true);
+
+        project.fullBuild();
+
+        assertEquals(List.of("pack", "quality"), steps);
+        JkPathTree.of(base).deleteRoot();
+    }
+
+    private static JkProject fullBuildProject(Path base, List<String> steps) {
+        JkProject project = JkProject.of().setBaseDir(base);
+        project.test.postActions.append("record-test", () -> steps.add("test"));
+        project.pack.actions.append("record-pack", () -> steps.add("pack"));
+        project.qualityCheck.add("record-quality", () -> steps.add("quality"));
+        project.e2eTest.add("record-e2e", () -> steps.add("e2e"));
+        return project;
     }
 
     @Test

@@ -212,11 +212,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
 
     @JkDoc("Runs a full build: cleans, compiles, tests, packs, checks quality and runs end-to-end tests")
     public void build() {
-        clean();
-        test();
-        pack();
-        checkQuality();
-        e2eTest();
+        project.fullBuild();
     }
 
     @Override
