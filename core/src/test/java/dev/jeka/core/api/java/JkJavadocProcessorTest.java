@@ -16,6 +16,8 @@
 
 package dev.jeka.core.api.java;
 
+import dev.jeka.core.api.file.JkPathMatcher;
+import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.file.JkPathTreeSet;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -28,6 +30,7 @@ import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -86,6 +89,23 @@ class JkJavadocProcessorTest {
                 .setFailOnError(true).make(List.of(), JkPathTreeSet.ofRoots(srcDir), outputDir));
 
         assertTrue(e.getMessage().contains("missing reference label"), e.getMessage());
+    }
+
+    @Test
+    void make_excludedPackage_notDocumented(@TempDir Path tempDir) throws Exception {
+        Path srcDir = writeSource(tempDir, "/** An app. */ public class App { }");
+
+        // As base: excludes its private '_' packages, here a test that javadoc could not compile
+        Path testDir = Files.createDirectories(srcDir.resolve("_dev/test"));
+        Files.writeString(testDir.resolve("MyTest.java"),
+                "package _dev.test;\nimport org.junit.jupiter.api.Test;\npublic class MyTest { @Test void run() {} }\n");
+        JkPathTreeSet sources = JkPathTreeSet.of(JkPathTree.of(srcDir)
+                .withMatcher(JkPathMatcher.of("_*", "_*/**").negate()));
+        Path outputDir = tempDir.resolve("javadoc");
+
+        assertDoesNotThrow(() -> JkJavadocProcessor.of().setFailOnError(true).make(List.of(), sources, outputDir));
+        assertTrue(Files.exists(outputDir.resolve("app/App.html")));
+        assertFalse(Files.exists(outputDir.resolve("_dev")));
     }
 
     @Test
