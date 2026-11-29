@@ -16,8 +16,8 @@
 
 package dev.jeka.core.integrationtest.javaproject;
 
-import dev.jeka.core.api.file.JkPathTree;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import javax.tools.DocumentationTool;
 import javax.tools.ToolProvider;
@@ -45,7 +45,7 @@ class CoreJavadocIT {
     private static final Path COMPILE_ONLY_LIBS = Paths.get("libs/compile-only");
 
     @Test
-    void coreJavadoc_hasNoError() throws IOException {
+    void coreJavadoc_hasNoError(@TempDir Path outputDir) throws IOException {
         assumeTrue(Files.isDirectory(SOURCE_DIR.resolve("dev/jeka/core")), "Must run from the core directory");
         DocumentationTool tool = ToolProvider.getSystemDocumentationTool();
         String classpath;
@@ -53,20 +53,15 @@ class CoreJavadocIT {
             classpath = jars.filter(jar -> jar.toString().endsWith(".jar")).map(Path::toString)
                     .collect(Collectors.joining(File.pathSeparator));
         }
-        Path outputDir = Files.createTempDirectory("jeka-core-javadoc");
-        try {
-            StringWriter output = new StringWriter();
-            List<String> options = List.of("-Xdoclint:none", "-quiet",
-                    "-sourcepath", SOURCE_DIR.toString(),
-                    "-classpath", classpath,
-                    "-d", outputDir.toString(),
-                    "-subpackages", "dev.jeka");
-            Boolean success = tool.getTask(output, null, null, null, options, null).call();
+        StringWriter output = new StringWriter();
+        List<String> options = List.of("-Xdoclint:none", "-quiet",
+                "-sourcepath", SOURCE_DIR.toString(),
+                "-classpath", classpath,
+                "-d", outputDir.toString(),
+                "-subpackages", "dev.jeka");
+        Boolean success = tool.getTask(output, null, null, null, options, null).call();
 
-            assertEquals(Boolean.TRUE, success, "javadoc reported errors:\n" + output);
-        } finally {
-            JkPathTree.of(outputDir).deleteRoot();
-        }
+        assertEquals(Boolean.TRUE, success, "javadoc reported errors:\n" + output);
     }
 
 }
