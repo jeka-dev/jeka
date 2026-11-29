@@ -19,6 +19,7 @@ package dev.jeka.core.api.depmanagement.engine;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.resolution.JkInternalDependencyResolver;
 import dev.jeka.core.api.depmanagement.resolution.JkResolutionParameters;
+import dev.jeka.core.api.depmanagement.resolution.JkResolutionParameters.JkConflictResolver;
 import dev.jeka.core.api.depmanagement.resolution.JkResolveResult;
 import dev.jeka.core.api.depmanagement.resolution.JkResolvedDependencyNode;
 import dev.jeka.core.api.file.JkPathTree;
@@ -56,35 +57,111 @@ class NativeDependencyResolverTest {
         JkPathTree.of(cacheDir).deleteRoot();
     }
 
-    @Test
-    void resolve_conflict_nearestWins() throws IOException {
+    // ------------------------------- Conflict strategies -------------------------------------------
+
+    // x:2.0 is deeper than x:1.0
+    private void writeDeepGreaterConflict() throws IOException {
         module("x", "1.0");
         module("x", "2.0");
-        module("b", "1.0", dep("x", "1.0"));
+        module("b", "1.0", dep("x", "2.0"));
         module("a", "1.0", dep("b", "1.0"));
-        module("c", "1.0", dep("x", "2.0"));
+        module("c", "1.0", dep("x", "1.0"));
+    }
+
+    @Test
+    void resolve_default_greatestVersionWins() throws IOException {
+        writeDeepGreaterConflict();
         JkResolveResult result = resolve(deps("a:1.0", "c:1.0"));
+        assertFalse(result.getErrorReport().hasErrors());
         assertEquals("2.0", versionOf(result, "x"));
         assertEquals(List.of("a-1.0.jar", "b-1.0.jar", "c-1.0.jar", "x-2.0.jar"), fileNames(result));
     }
 
     @Test
-    void resolve_conflictAtSameDepth_firstDeclarationWins() throws IOException {
-        module("x", "1.0");
-        module("x", "2.0");
-        module("a", "1.0", dep("x", "1.0"));
-        module("c", "1.0", dep("x", "2.0"));
-        assertEquals("1.0", versionOf(resolve(deps("a:1.0", "c:1.0")), "x"));
-        assertEquals("2.0", versionOf(resolve(deps("c:1.0", "a:1.0")), "x"));
-    }
-
-    @Test
-    void resolve_directVersion_winsOverTransitive() throws IOException {
+    void resolve_default_directVersionWinsOverGreaterTransitive() throws IOException {
         module("x", "1.0");
         module("x", "2.0");
         module("a", "1.0", dep("x", "2.0"));
         assertEquals("1.0", versionOf(resolve(deps("a:1.0", "x:1.0")), "x"));
     }
+
+    @Test
+    void resolve_default_dependenciesOfEvictedVersionsAreDropped() throws IOException {
+        module("y", "1.0");
+        module("x", "1.0", dep("y", "1.0"));
+        module("x", "2.0");
+        module("b", "1.0", dep("x", "2.0"));
+        module("a", "1.0", dep("b", "1.0"));
+        module("c", "1.0", dep("x", "1.0"));
+        JkResolveResult result = resolve(deps("c:1.0", "a:1.0"));
+        assertEquals(List.of("a-1.0.jar", "b-1.0.jar", "c-1.0.jar", "x-2.0.jar"), fileNames(result));
+    }
+
+    @Test
+    void resolve_latestVersion_greatestWinsEvenOverDirectVersion() throws IOException {
+        module("x", "1.0");
+        module("x", "2.0");
+        module("a", "1.0", dep("x", "2.0"));
+        JkResolveResult result = resolve(deps("a:1.0", "x:1.0"), JkConflictResolver.LATEST_VERSION);
+        assertEquals("2.0", versionOf(result, "x"));
+    }
+
+    @Test
+    void resolve_strict_failsOnConflict() throws IOException {
+        writeDeepGreaterConflict();
+        JkResolveResult result = resolve(deps("a:1.0", "c:1.0"), JkConflictResolver.STRICT);
+        assertTrue(result.getErrorReport().hasErrors());
+        String report = result.getErrorReport().toString();
+        assertTrue(report.contains("STRICT"), report);
+        assertTrue(report.contains(g + ":x is required with"), report);
+    }
+
+    @Test
+    void resolve_strict_acceptsSameVersions() throws IOException {
+        module("x", "1.0");
+        module("a", "1.0", dep("x", "1.0"));
+        module("c", "1.0", dep("x", "1.0"));
+        JkResolveResult result = resolve(deps("a:1.0", "c:1.0"), JkConflictResolver.STRICT);
+        assertFalse(result.getErrorReport().hasErrors(), result.getErrorReport().toString());
+    }
+
+    @Test
+    void resolve_latestCompatible_selectsGreatestSatisfyingAllConstraints() throws IOException {
+        module("x", "1.0");
+        module("x", "1.2");
+        module("x", "1.4");
+        module("x", "2.0");
+        metadata("x", "1.0", "1.2", "1.4", "2.0");
+        module("a", "1.0", dep("x", "[1.0,2.0)"));
+        module("c", "1.0", dep("x", "[1.2,)"));
+        JkResolveResult result = resolve(deps("a:1.0", "c:1.0"), JkConflictResolver.LATEST_COMPATIBLE);
+        assertFalse(result.getErrorReport().hasErrors(), result.getErrorReport().toString());
+        assertEquals("1.4", versionOf(result, "x"));
+    }
+
+    @Test
+    void resolve_latestCompatible_failsWhenNoVersionSatisfiesAllConstraints() throws IOException {
+        module("x", "1.0");
+        module("x", "2.0");
+        metadata("x", "1.0", "2.0");
+        module("a", "1.0", dep("x", "[1.0,1.5)"));
+        module("c", "1.0", dep("x", "2.0"));
+        JkResolveResult result = resolve(deps("a:1.0", "c:1.0"), JkConflictResolver.LATEST_COMPATIBLE);
+        assertTrue(result.getErrorReport().hasErrors());
+        assertTrue(result.getErrorReport().toString().contains("LATEST_COMPATIBLE"));
+    }
+
+    // Maven behavior, used to compare with 'mvn dependency:tree'
+    @Test
+    void resolve_nearest_nearestWins_andFirstDeclarationAtSameDepth() throws IOException {
+        writeDeepGreaterConflict();
+        assertEquals("1.0", versionOf(resolveNearest(deps("a:1.0", "c:1.0")), "x"));
+        module("d", "1.0", dep("x", "2.0"));
+        assertEquals("1.0", versionOf(resolveNearest(deps("c:1.0", "d:1.0")), "x"));
+        assertEquals("2.0", versionOf(resolveNearest(deps("d:1.0", "c:1.0")), "x"));
+    }
+
+    // ------------------------------- POM handling and scopes ----------------------------------------
 
     @Test
     void resolve_parent_inheritsPropertiesManagementAndDependencies() throws IOException {
@@ -292,8 +369,20 @@ class NativeDependencyResolverTest {
     }
 
     private JkResolveResult resolve(JkQualifiedDependencySet deps) {
-        return NativeDependencyResolver.of(JkRepo.of(repoDir).toSet(), cacheDir)
-                .resolve(null, deps, JkResolutionParameters.of());
+        return resolver().resolve(null, deps, JkResolutionParameters.of());
+    }
+
+    private JkResolveResult resolve(JkDependencySet deps, JkConflictResolver conflictResolver) {
+        return resolver().resolve(null, JkQualifiedDependencySet.of(deps),
+                JkResolutionParameters.of().setConflictResolver(conflictResolver));
+    }
+
+    private JkResolveResult resolveNearest(JkDependencySet deps) {
+        return resolver().resolveAsMaven(null, JkQualifiedDependencySet.of(deps));
+    }
+
+    private NativeDependencyResolver resolver() {
+        return NativeDependencyResolver.of(JkRepo.of(repoDir).toSet(), cacheDir);
     }
 
     private JkDependencySet deps(String... artifactAndVersions) {
