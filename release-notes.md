@@ -1,6 +1,12 @@
-# Next release
+# 0.11.73
+
+Adds an experimental native dependency engine that resolves and publishes without Ivy, makes `JkProject.fullBuild()` do
+the same as `jeka project: build`, fails publication on javadoc errors, and fixes Javadoc, snapshot metadata, credentials
+and Docker bugs.
 
 ## Upgrade notes
+
+Some changes may need action when upgrading from 0.11.72:
 
 - **`JkProject.fullBuild()` now runs the quality checkers** (`project.qualityCheck`, e.g. the SonarQube analysis when `@sonarqube=on`), and no longer runs the end-to-end tests when tests are skipped, as `jeka project: build` does. If your build code calls `fullBuild()` and must not run the analysis, call `clean()`, `test.run()`, `pack.run()` and `e2eTest.run()` instead.
 - **A javadoc error now fails the Javadoc jar, so the publication**, instead of only warning: Maven Central needs a correct Javadoc jar. A module without public or protected class still only warns. To publish anyway, call `project.pack.javadocProcessor.setFailOnError(false)`. The error lines are now shown.
@@ -29,6 +35,14 @@
 
 - **`jeka --doc`:** `project: pack` and `base: pack` say that they don't run the tests, and point to `test pack` or `build`.
 - **`jeka project: build` is put forward as the full-build command**, the equivalent of `mvn verify` or `gradle build`: quick start, *Building Java Projects* (new *Build the Project* section), Project KBean reference, comparison, FAQ, cheat sheet, Maven migration tutorial, and the SonarQube and JaCoCo plugin READMEs, which now show `@sonarqube=on` to run the analysis in its `checkQuality` step.
+
+## API
+
+All additions:
+- `JkJavadocProcessor.setFailOnError(boolean)`.
+- `JkDockerJvmBuild.getDownloadMavenRepos()`.
+
+One deprecation: `JkResolutionParameters.JkConflictResolver.LATEST_VERSION`, now an alias of `DEFAULT`.
 
 # 0.11.72
 
