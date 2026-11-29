@@ -544,27 +544,28 @@ final class GraphBuilder {
         if (nodes.isEmpty()) {
             return;
         }
-        ExecutorService executor = Executors.newFixedThreadPool(Math.min(DOWNLOAD_THREADS, nodes.size()),
+        try (ExecutorService executor = Executors.newFixedThreadPool(Math.min(DOWNLOAD_THREADS, nodes.size()),
                 runnable -> {
                     Thread thread = new Thread(runnable, "jeka-artifact-download");
                     thread.setDaemon(true);
                     return thread;
-                });
-        try {
+                })) {
             List<Future<?>> futures = new ArrayList<>();
             for (Node node : nodes) {
                 futures.add(executor.submit(() -> downloadArtifact(node)));
             }
-            for (Future<?> future : futures) {
-                future.get();
+            try {
+                for (Future<?> future : futures) {
+                    future.get();
+                }
+            } catch (InterruptedException e) {
+                executor.shutdownNow();  // Stops the other downloads, before close() waits for them
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Interrupted while downloading artifacts", e);
+            } catch (ExecutionException e) {
+                executor.shutdownNow();
+                throw new IllegalStateException(e.getCause().getMessage(), e.getCause());
             }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Interrupted while downloading artifacts", e);
-        } catch (ExecutionException e) {
-            throw new IllegalStateException(e.getCause().getMessage(), e.getCause());
-        } finally {
-            executor.shutdownNow();
         }
     }
 

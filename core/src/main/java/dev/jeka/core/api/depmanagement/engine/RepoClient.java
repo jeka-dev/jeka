@@ -466,6 +466,15 @@ final class RepoClient {
         }
     }
 
+    /*
+     * SHA-1 and MD5 are the checksums Maven repositories publish for every file. They detect corrupted or truncated
+     * downloads: this is not a security use, as file authenticity is the role of signatures.
+     */
+    @SuppressWarnings("java:S4790")
+    private static MessageDigest checksumDigest(String algorithm) throws NoSuchAlgorithmException {
+        return MessageDigest.getInstance(algorithm);
+    }
+
     private Outcome tryDownload(JkRepo repo, String url, Path target, boolean verifyChecksum) {
         // The checksum is requested along with the file, so that verifying adds no latency
         CompletableFuture<Checksum> sha1 = verifyChecksum ? requestChecksum(repo, url, "SHA-1") : null;
@@ -473,8 +482,8 @@ final class RepoClient {
         try {
             HttpResponse<InputStream> response = HTTP_CLIENT.send(request(repo, url),
                     HttpResponse.BodyHandlers.ofInputStream());
-            MessageDigest sha1Digest = MessageDigest.getInstance("SHA-1");
-            MessageDigest md5Digest = MessageDigest.getInstance("MD5");
+            MessageDigest sha1Digest = checksumDigest("SHA-1");
+            MessageDigest md5Digest = checksumDigest("MD5");
             try (InputStream body = response.body()) {
                 int status = response.statusCode();
                 if (status == 404 || status == 410) {
