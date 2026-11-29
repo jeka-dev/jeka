@@ -105,7 +105,7 @@ class Build extends KBean {
 
 ## Upgrade
 
-- **After JeKa 0.11.71:** `wrapBuild` is renamed `wrapPackage`, as in the `maven` KBean. `wrapBuild` still works, does
+- **From JeKa 0.11.72:** `wrapBuild` is renamed `wrapPackage`, as in the `maven` KBean. `wrapBuild` still works, does
   the same, and is deprecated. With JeKa 0.11.71 or older, use `wrapBuild`.
 
 Source code: [GradleKBean](src/dev/jeka/plugins/gradle/GradleKBean.java)

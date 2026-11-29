@@ -1,4 +1,7 @@
-# Next release
+# 0.11.72
+
+Adds `jeka --doc-plugins` and `gradle: wrapPackage`, checks plugin compatibility with the running JeKa again, and fixes
+`jeka -p`, native, Docker, FAT jar, Windows, scaffold and IntelliJ bugs.
 
 ## Upgrade notes
 
@@ -40,6 +43,10 @@ Some changes may need action when upgrading from 0.11.71:
 - **`jeka --doc` footer:** the last line was wrapped inside a colour code, leaving `[m)` at the start of the next line. It is now wrapped between words, and has no colour codes when the output is not a terminal.
 - **`intellij: sync` in single-module mode** (the default) ignored the `IntellijKBean` customizers (e.g. `replaceLibByModule`) and the SDK chosen in IntelliJ: it wrote the `.iml` before applying them. `@intellij.splitModule=true` is no longer needed as a workaround.
 - **FAT jar on Windows:** entries copied from a class directory were named with the Windows separator (`dev\jeka\Foo.class`), so the JVM could not load them. Jar entry names now always use `/`.
+- **`jeka.ps1` writes its error messages to stderr**, as the `jeka` bash script does, so a tool reading the error output of `jeka` gets them. The `Path for JDK ... does not contain java exe file` error printed only `Path for JDK`.
+- **Environment variables on Windows** are found whatever their case, as Windows does: `PATH` finds `Path`.
+- **Files with Windows line endings:** `JkPathFile.readAsLines` left a `\r` at the end of each line.
+- **`bundle:` on Windows:** the last module computed by `jdeps` kept the `\r` of its line ending.
 - **Scaffolded plugins keep their JeKa compatibility range:** the jar of a plugin created with `base: scaffold scaffold.kind=PLUGIN` or `project: scaffold scaffold.kind=PLUGIN` had no `Jeka-Lowest-Compatible-Version` nor `Jeka-Breaking-Change-Url` in its manifest: the templates added them to a copy of the manifest. The base plugin scaffold also writes `@custom=on`, so its `Custom` class now runs and sets the module id and version. Plugins already scaffolded: replace `setCompatibilityRange(xxx.getManifest(), ...)` with `baseKBean.manifestCustomizers.append(JkJekaVersionRanges.manifestCustomizer(...))` (or `project.packaging.manifestCustomizer`).
 - **`@JkCompileOption({"--release", "17"})` in `jeka-src`** was ignored without warning, as was a fully qualified `@dev.jeka.core.tool.JkCompileOption(...)`: only the single-string form was read. Both forms now work; each array element is one option, not split on spaces. The annotation must still hold on one line.
 - **`jeka -p` with `maven-shade-plugin` or a Spring Boot Gradle build:** after `maven: wrapPackage` or `gradle: wrapPackage`, `jeka-output` also holds `original-<name>.jar` (shade) or `<name>-plain.jar` (Spring Boot), and `jeka -p` could run it instead of the application, failing with `has no Main-Class` (e.g. `original-zapp-1.0.jar` sorts before `zapp-1.0.jar`). The `jeka` and `jeka.ps1` scripts now skip them, as they skip `-sources.jar` and `-javadoc.jar`, and `app: install` no longer names its launcher after them. `jar { enabled = false }` is no longer needed for Spring Boot Gradle builds.
@@ -60,6 +67,7 @@ All additions:
 
 - Tests building Docker images name them `jk-test-...` and remove them, even when they fail. They no longer replace an image of the user, such as `samples.baseapp:latest` or the demo-cowsay one.
 - `JkTestProcessorNoMatchTest` passes when run alone: it relied on another test to set a `JkLog` decorator, so its captured log was empty.
+- `bootstrap.sh` works on Windows, in Git Bash, MSYS2 or Cygwin. `bootstrap.sh` and `bootstrap.ps1` compile into `.jeka-bootstrap/classes`, outside `.jeka-work`, which `--clean-work` empties while JeKa runs from there.
 
 # 0.11.71
 
