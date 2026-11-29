@@ -150,7 +150,8 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         project.test.run();
     }
 
-    @JkDoc("Generates artifacts based on 'pack' options. Creates a single JAR by default.")
+    @JkDoc("Generates artifacts based on 'pack' options. Creates a single JAR by default. " +
+            "Does not run tests: use 'test pack' or 'build' for that.")
     public void pack() {
         project.pack.run();
     }

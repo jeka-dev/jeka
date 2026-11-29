@@ -1,3 +1,9 @@
+# Next release
+
+## Documentation
+
+- **`jeka --doc`:** `project: pack` and `base: pack` say that they don't run the tests, and point to `test pack` or `build`.
+
 # 0.11.72
 
 Adds `jeka --doc-plugins` and `gradle: wrapPackage`, checks plugin compatibility with the running JeKa again, and fixes

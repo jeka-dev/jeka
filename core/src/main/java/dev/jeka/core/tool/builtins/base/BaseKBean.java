@@ -161,7 +161,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
         }
     }
 
-    @JkDoc("Creates runnable fat jar and optional artifacts.")
+    @JkDoc("Creates runnable fat jar and optional artifacts. Does not run tests: use 'build' for that.")
     public void pack() {
         packActions.run();
     }

@@ -25,7 +25,7 @@ wrapping a [`JkProject`](api-project.md) instance to provide high-level build au
 | `clean` | Deletes the `jeka-output` directory. |
 | `compile` | Compiles source code and processes resources. |
 | `test` | Compiles and executes unit tests (e.g., JUnit 5). |
-| `pack` | Creates the project's JAR artifacts. |
+| `pack` | Creates the project's JAR artifacts. Does not run tests: use `test pack` or `build` for that. |
 | `build` | Complete cycle: `clean` -> `compile` -> `test` -> `pack` -> `checkQuality` -> `e2eTest`. |
 | `info` | Displays project metadata (version, module ID, layout, etc.). |
 | `depTree` | Prints the resolved dependency tree to the console. |
