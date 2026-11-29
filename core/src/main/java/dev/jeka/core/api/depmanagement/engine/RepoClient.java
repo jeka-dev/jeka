@@ -21,10 +21,12 @@ import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.depmanagement.resolution.JkInternalDependencyResolver;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
+import dev.jeka.core.api.system.JkProperties;
 import org.w3c.dom.Element;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.ProxySelector;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -43,6 +45,7 @@ import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
@@ -89,6 +92,14 @@ final class RepoClient {
 
     private final boolean offline;
 
+    private final UpdatePolicy updatePolicy;
+
+    // Not final, so that tests can move time
+    Supplier<Instant> clock = Instant::now;
+
+    // Version lists already checked for this JVM
+    private static final Set<Path> CHECKED_VERSION_LISTS = ConcurrentHashMap.newKeySet();
+
     private static final AtomicBoolean OFFLINE_LOGGED = new AtomicBoolean();
 
     /**
@@ -106,16 +117,21 @@ final class RepoClient {
     }
 
     RepoClient(JkRepoSet repoSet, Path cacheDir) {
-        this(repoSet, cacheDir, JkInternalDependencyResolver.isOffline());
+        this(repoSet, cacheDir, JkInternalDependencyResolver.isOffline(),
+                UpdatePolicy.parse(JkProperties.ofStandardProperties()
+                        .get(JkInternalDependencyResolver.UPDATE_POLICY_PROPERTY),
+                        JkInternalDependencyResolver.UPDATE_POLICY_PROPERTY));
     }
 
     /**
-     * @param offline if <code>true</code>, remote repositories are never contacted: their files are taken from the
-     *                cache only, snapshots and version lists included.
+     * @param offline      if <code>true</code>, remote repositories are never contacted: their files are taken from
+     *                     the cache only, snapshots and version lists included.
+     * @param updatePolicy how often cached snapshots and version lists are checked against remote repositories
      */
-    RepoClient(JkRepoSet repoSet, Path cacheDir, boolean offline) {
+    RepoClient(JkRepoSet repoSet, Path cacheDir, boolean offline, UpdatePolicy updatePolicy) {
         this.cacheDir = cacheDir;
         this.offline = offline;
+        this.updatePolicy = updatePolicy;
         if (offline && OFFLINE_LOGGED.compareAndSet(false, true)) {
             JkLog.verbose("Offline mode: dependencies are resolved from %s only.", cacheDir);
         }
@@ -191,6 +207,15 @@ final class RepoClient {
     }
 
     /**
+     * Forgets what this JVM already checked or found missing, as a new build would. For tests.
+     */
+    static void forgetJvmChecks() {
+        MISSING_URLS.clear();
+        REFRESHED_SNAPSHOTS.clear();
+        CHECKED_VERSION_LISTS.clear();
+    }
+
+    /**
      * Releases the lock file of the specified cache, so that it can be deleted. For tests.
      */
     static void closeCacheLock(Path cacheDir) {
@@ -221,17 +246,33 @@ final class RepoClient {
             }
         }
         for (JkRepo repo : remoteRepos) {
-            String targetPath = moduleDir + "/maven-metadata-" + repoId(repo) + ".xml";
-            Path target = cacheDir.resolve(targetPath);
-            List<String> failures = new ArrayList<>();
+            String fileName = "maven-metadata-" + repoId(repo) + ".xml";
+            Path target = cacheDir.resolve(moduleDir).resolve(fileName);
+            boolean cached = Files.isRegularFile(target);
             if (offline) {
-                if (Files.isRegularFile(target)) {
+                if (cached) {
                     result.addAll(versionsOf(target));  // The list saved when last online
                 }
                 continue;
             }
-            if (cacheLock().call(targetPath,
-                    () -> download(repo, moduleDir + "/maven-metadata.xml", target, false, failures))) {
+            if (cached && (CHECKED_VERSION_LISTS.contains(target)
+                    || !updatePolicy.isCheckDue(ResolverStatus.load(target.getParent()).lastChecked(fileName),
+                    clock.get()))) {
+                result.addAll(versionsOf(target));
+                continue;
+            }
+            List<String> failures = new ArrayList<>();
+
+            // The status file of the module directory is shared by all repositories: one lock for the module
+            boolean downloaded = cacheLock().call(moduleDir, () -> {
+                if (!download(repo, moduleDir + "/maven-metadata.xml", target, false, failures)) {
+                    return false;
+                }
+                ResolverStatus.load(target.getParent()).checked(fileName, clock.get(), null).save();
+                return true;
+            });
+            if (downloaded) {
+                CHECKED_VERSION_LISTS.add(target);
                 result.addAll(versionsOf(target));
             } else if (Files.isRegularFile(target)) {
                 result.addAll(versionsOf(target));  // Keep the last known metadata if the repo does not answer
@@ -240,8 +281,18 @@ final class RepoClient {
         return result;
     }
 
+    /*
+     * Called under the lock of the version directory, which holds the status file.
+     */
     private Fetch fetchRemoteSnapshot(ArtifactRef ref, Path cachedFile, List<String> failures) {
-        if (REFRESHED_SNAPSHOTS.contains(cachedFile) && Files.isRegularFile(cachedFile)) {
+        boolean cached = Files.isRegularFile(cachedFile);
+        if (cached && REFRESHED_SNAPSHOTS.contains(cachedFile)) {
+            return new Fetch(cachedFile, List.of());
+        }
+        String cachedName = cachedFile.getFileName().toString();
+        ResolverStatus status = ResolverStatus.load(cachedFile.getParent());
+        if (cached && !updatePolicy.isCheckDue(status.lastChecked(cachedName), clock.get())) {
+            REFRESHED_SNAPSHOTS.add(cachedFile);
             return new Fetch(cachedFile, List.of());
         }
         for (JkRepo repo : remoteRepos) {
@@ -249,23 +300,102 @@ final class RepoClient {
                     .resolve("maven-metadata-" + repoId(repo) + ".xml");
             List<String> metadataFailures = new ArrayList<>();
             String fileName = ref.fileName();
+            String timestamped = null;
             if (download(repo, ref.versionDirPath() + "/maven-metadata.xml", metadataFile, false,
                     metadataFailures)) {
-                String timestamped = timestampedVersion(metadataFile, ref);
+                timestamped = timestampedVersion(metadataFile, ref);
                 if (timestamped != null) {
                     fileName = ref.fileName(timestamped);
                 }
             }
+            // Identifies the published file, to avoid downloading it again while it does not change
+            String source = timestamped == null ? null : repoId(repo) + ":" + timestamped;
+            if (cached && source != null && source.equals(status.source(cachedName))) {
+                JkLog.verbose("%s is up to date.", ref);
+                status.checked(cachedName, clock.get(), source).save();
+                REFRESHED_SNAPSHOTS.add(cachedFile);
+                return new Fetch(cachedFile, List.of());
+            }
             if (download(repo, ref.versionDirPath() + "/" + fileName, cachedFile, true, failures)) {
+                status.checked(cachedName, clock.get(), source).save();
                 REFRESHED_SNAPSHOTS.add(cachedFile);
                 return new Fetch(cachedFile, failures);
             }
         }
-        if (Files.isRegularFile(cachedFile)) {
+        if (cached) {
             JkLog.verbose("Cannot refresh %s. Using the cached file.", ref);
             return new Fetch(cachedFile, failures);
         }
         return new Fetch(null, failures);
+    }
+
+    /**
+     * When the files of a cache directory were last checked against the remote repositories, and which published
+     * file each one comes from. Stored in a properties file of the directory, read and written under its lock.
+     */
+    static final class ResolverStatus {
+
+        static final String FILE_NAME = ".jeka-resolver-status.properties";
+
+        private final Path file;
+
+        private final Properties properties = new Properties();
+
+        private ResolverStatus(Path file) {
+            this.file = file;
+        }
+
+        static ResolverStatus load(Path dir) {
+            ResolverStatus status = new ResolverStatus(dir.resolve(FILE_NAME));
+            if (Files.isRegularFile(status.file)) {
+                try (InputStream in = Files.newInputStream(status.file)) {
+                    status.properties.load(in);
+                } catch (IOException | IllegalArgumentException e) {
+                    JkLog.verbose("Cannot read %s: %s", status.file, e.getMessage());
+                }
+            }
+            return status;
+        }
+
+        Instant lastChecked(String fileName) {
+            String value = properties.getProperty(fileName + ".lastChecked");
+            try {
+                return value == null ? null : Instant.ofEpochMilli(Long.parseLong(value.trim()));
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+
+        String source(String fileName) {
+            return properties.getProperty(fileName + ".source");
+        }
+
+        ResolverStatus checked(String fileName, Instant time, String source) {
+            properties.setProperty(fileName + ".lastChecked", Long.toString(time.toEpochMilli()));
+            if (source == null) {
+                properties.remove(fileName + ".source");
+            } else {
+                properties.setProperty(fileName + ".source", source);
+            }
+            return this;
+        }
+
+        void save() {
+            try {
+                Files.createDirectories(file.getParent());
+                Path temp = Files.createTempFile(file.getParent(), FILE_NAME, ".part");
+                try {
+                    try (OutputStream out = Files.newOutputStream(temp)) {
+                        properties.store(out, "Written by the JeKa native dependency engine");
+                    }
+                    moveInPlace(temp, file);
+                } finally {
+                    Files.deleteIfExists(temp);
+                }
+            } catch (IOException e) {
+                JkLog.verbose("Cannot write %s: %s", file, e.getMessage());
+            }
+        }
     }
 
     /**

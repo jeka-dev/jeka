@@ -225,6 +225,12 @@ The native engine differs from Ivy in the following ways:
   A file needed by several of them is downloaded once, the others waiting for it, through locks on the 
   *.jeka-resolver.lock* file at the root of the cache. Files are written atomically, so a build never reads 
   a partially downloaded file.
+- **Snapshots and dynamic versions**: snapshots, and the version lists used for dynamic versions, are checked against 
+  remote repositories once a day, at the first build of the day, as Maven does. Set `jeka.dep.updatePolicy` to 
+  `always`, `daily`, `never` or `interval:N` (N in minutes) to change it, or pass `-Djeka.dep.updatePolicy=always` 
+  to force a check, as `mvn -U`. A checked snapshot is downloaded again only if a newer one is published. 
+  Check times are kept in a *.jeka-resolver-status.properties* file of each cache directory concerned.
+  Snapshots of file-system repositories are always read as they are.
 - **Offline mode**: with `jeka.offline=true`, set in *jeka.properties* or on the command line 
   (`-Djeka.offline=true`), remote repositories are never contacted. Files come from the cache: snapshots are not 
   refreshed, and dynamic versions (`1.+`, ranges, `latest.release`) choose among the versions known when last online. 

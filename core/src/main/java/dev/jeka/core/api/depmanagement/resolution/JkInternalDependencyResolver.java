@@ -114,10 +114,16 @@ public interface JkInternalDependencyResolver {
                 + ". Expected 'true' or 'false'.");
     }
 
+    /**
+     * How often snapshots and the version lists of dynamic versions are checked against remote repositories:
+     * <code>always</code>, <code>daily</code> (default), <code>never</code> or <code>interval:N</code> (minutes).
+     * Only the native engine honors it.
+     */
+    String UPDATE_POLICY_PROPERTY = "jeka.dep.updatePolicy";
+
     static JkInternalDependencyResolver of(JkRepoSet repos) {
-        if (!isNativeEngine() && isOffline() && OfflineWarning.WARNED.compareAndSet(false, true)) {
-            JkLog.warn("Property %s is ignored by the Ivy dependency engine. Use %s=%s to resolve offline.",
-                    OFFLINE_PROPERTY, ENGINE_PROPERTY, NATIVE_ENGINE);
+        if (!isNativeEngine()) {
+            warnIfIgnoredByIvy();
         }
         if (isNativeEngine()) {
             Class<?> nativeFactoryClass = JkClassLoader.ofCurrent()
@@ -224,13 +230,23 @@ public interface JkInternalDependencyResolver {
         return JkUtilsPath.size(path) > 10000;
     }
 
-    // Warns once per JVM that the Ivy engine ignores the offline property
-    final class OfflineWarning {
+    private static void warnIfIgnoredByIvy() {
+        JkProperties properties = JkProperties.ofStandardProperties();
+        for (String name : List.of(OFFLINE_PROPERTY, UPDATE_POLICY_PROPERTY)) {
+            String value = properties.get(name);
+            if (value != null && !value.isBlank() && IgnoredPropertyWarnings.WARNED.add(name)) {
+                JkLog.warn("Property %s is ignored by the Ivy dependency engine. It needs %s=%s.",
+                        name, ENGINE_PROPERTY, NATIVE_ENGINE);
+            }
+        }
+    }
 
-        private static final java.util.concurrent.atomic.AtomicBoolean WARNED =
-                new java.util.concurrent.atomic.AtomicBoolean();
+    // Warns once per JVM for each property ignored by the Ivy engine
+    final class IgnoredPropertyWarnings {
 
-        private OfflineWarning() {
+        private static final java.util.Set<String> WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+        private IgnoredPropertyWarnings() {
         }
     }
 
