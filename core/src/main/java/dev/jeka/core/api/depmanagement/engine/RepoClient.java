@@ -57,6 +57,9 @@ final class RepoClient {
 
     private static final Set<JkRepo> WARNED_IVY_REPOS = ConcurrentHashMap.newKeySet();
 
+    // One lock per cached file, so that a file fetched by several threads is downloaded once
+    private static final Map<Path, Object> FETCH_LOCKS = new ConcurrentHashMap<>();
+
     private final List<JkRepo> fileRepos = new ArrayList<>();
 
     private final List<JkRepo> remoteRepos = new ArrayList<>();
@@ -98,7 +101,17 @@ final class RepoClient {
         return JkLocator.getCacheDir().resolve("maven-repo");
     }
 
+    /**
+     * Thread-safe: concurrent fetches of the same file wait for each other, so that it is downloaded once.
+     */
     Fetch fetch(ArtifactRef ref) {
+        Object lock = FETCH_LOCKS.computeIfAbsent(cacheDir.resolve(ref.path()), path -> new Object());
+        synchronized (lock) {
+            return doFetch(ref);
+        }
+    }
+
+    private Fetch doFetch(ArtifactRef ref) {
         List<String> failures = new ArrayList<>();
         for (JkRepo repo : fileRepos) {
             Path file = fileRepoDir(repo).resolve(ref.path());
