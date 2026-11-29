@@ -9,6 +9,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -39,6 +40,26 @@ class DockerKBeanTest {
         JkDockerJvmBuild dockerBuild = dockerKBean.jvmDockerBuild(dockerKBean.getRunbase().getBuildable());
 
         assertEquals("eclipse-temurin:21-jre", dockerBuild.getBaseImage());
+    }
+
+    @Test
+    void jvmDockerBuild_downloadReposSet_agentsFetchedFromThem(@TempDir Path tempDir) throws Exception {
+        Path baseDir = tempDir.toRealPath();
+        Files.write(baseDir.resolve("jeka.properties"), ("@project=on\n@project.pack.mainClass=app.Main\n"
+                + "@docker=on\njeka.repos.download=https://repo.example.com/maven\n").getBytes());
+        Path srcDir = Files.createDirectories(baseDir.resolve("src/main/java/app"));
+        Files.writeString(srcDir.resolve("Main.java"),
+                "package app; public class Main { public static void main(String[] args) {} }");
+        DockerKBean dockerKBean = KBeanTestLoader.load(baseDir, DockerKBean.class);
+
+        JkDockerJvmBuild dockerBuild = dockerKBean.jvmDockerBuild(dockerKBean.getRunbase().getBuildable());
+
+        List<String> repoUrls = dockerBuild.getDownloadMavenRepos().getRepos().stream()
+                .map(repo -> repo.getUrl().toString())
+                .toList();
+        assertTrue(repoUrls.stream().anyMatch(url -> url.startsWith("https://repo.example.com/maven")),
+                repoUrls.toString());
+        assertTrue(repoUrls.stream().noneMatch(url -> url.contains("repo.maven.apache.org")), repoUrls.toString());
     }
 
     @Test

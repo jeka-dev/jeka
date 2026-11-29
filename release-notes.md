@@ -18,6 +18,7 @@
 ## Fixes
 
 - **The Javadoc of `jeka-core` was incomplete:** a broken `@see` link in `JkResourceProcessor` made the javadoc tool fail, and the published `-javadoc.jar` was built from that failed run. When javadoc fails, JeKa now shows its error lines, instead of a warning suggesting there is no public class to document.
+- **`docker: build` fetched the JVM agents from Maven Central**, ignoring `jeka.repos.download`, so on a network reaching only a company repository the agent jars could not be downloaded. Agents now come from the repositories of the project or base, as its dependencies. `JkDockerJvmBuild.adaptTo()` sets them; `getDownloadMavenRepos()` returns them.
 
 ## Documentation
 
