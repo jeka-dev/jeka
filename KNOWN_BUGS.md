@@ -11,6 +11,8 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Publication and Maven
 
+- **Unique-snapshot metadata uses `<getExtension>` instead of `<extension>`.** `JkMavenMetadata` writes and reads each `snapshotVersion`'s extension under the element name `getExtension`, so the `maven-metadata.xml` of a unique snapshot (`publishConfig.setUniqueSnapshot(true)`) carries no `<extension>` for Maven clients. Maven 3.9.9 then finds the snapshot jar but not its POM ("The POM for ...:1.0-SNAPSHOT is missing, no dependency information available"): consumers get none of its dependencies. Renaming the element to `extension` in the published file fixes it. Both publishers write it, as they share this class. Location: `core/.../depmanagement/publication/JkMavenMetadata.java:337` (read) and `:351` (write), since 2025-03-03. Workaround: publishing snapshots with `setUniqueSnapshot(false)` probably avoids it (not checked). Evidence: reproduced with `mvn dependency:tree` on snapshots published by each engine (2026-11-29).
+
 ## Versioning (Git)
 
 ## Engine and command line
