@@ -123,6 +123,37 @@ class Engine {
                 !BehaviorSettings.INSTANCE.forceMode);
     }
 
+    /*
+     * Dependencies declared in jeka.properties ('jeka.classpath' or 'jeka.inject.classpath') and in jeka-src
+     * (@JkDep), including private ones.
+     */
+    static JkDependencySet fullDependencies(Path baseDir, JkProperties properties,
+                                            ParsedSourceInfo parsedSourceInfo) {
+        String classpathProp = properties.get(JkConstants.CLASSPATH_PROP, "");
+        if (JkUtilsString.isBlank(classpathProp)) {
+            classpathProp = properties.get(JkConstants.CLASSPATH_INJECT_PROP, "");
+        }
+        List<JkDependency> jekaPropsDeps = Arrays.stream(classpathProp.split(" "))
+                .flatMap(desc -> Arrays.stream(desc.split(",")))     // handle ' ' or ',' separators
+                .map(String::trim)
+                .filter(desc -> !desc.isEmpty())
+                .map(desc -> JkDependency.of(baseDir, desc))
+                .collect(Collectors.toList());
+        return JkDependencySet.of(jekaPropsDeps)
+                .and(parsedSourceInfo.getSanitizedDeps()) // TODO we should include dependencies of sub-runbases when declared as @JKDep("subBaseDir")
+                .andVersionProvider(JkConstants.JEKA_VERSION_PROVIDER);
+    }
+
+    /*
+     * Dependencies of the application hosted in jeka-src: all of them, unless private ones are declared.
+     */
+    static JkDependencySet exportedDependencies(ParsedSourceInfo parsedSourceInfo) {
+        JkDependencySet deps = parsedSourceInfo.hasPrivateDependencies()
+                ? parsedSourceInfo.getExportedDependencies()
+                : parsedSourceInfo.getDependencies();
+        return deps.andVersionProvider(JkConstants.JEKA_VERSION_PROVIDER);
+    }
+
     static Engine of(boolean isMaster, Path baseDir, JkRepoSet downloadRepos,
                      JkDependencySet commandLineDependencies) {
 
@@ -201,20 +232,8 @@ class Engine {
                 .reduce(JkPathSequence.of(), JkPathSequence::and);
 
         // compute classpath to look in for finding KBeans
-        String classpathProp = properties.get(JkConstants.CLASSPATH_PROP, "");
-        if (JkUtilsString.isBlank(classpathProp)) {
-            classpathProp = properties.get(JkConstants.CLASSPATH_INJECT_PROP, "");
-        }
-        List<JkDependency> jekaPropsDeps = Arrays.stream(classpathProp.split(" "))
-                .flatMap(desc -> Arrays.stream(desc.split(",")))     // handle ' ' or ',' separators
-                .map(String::trim)
-                .filter(desc -> !desc.isEmpty())
-                .map(desc -> JkDependency.of(baseDir, desc))
-                .collect(Collectors.toList());
         JkDependencySet dependencies = commandLineDependencies
-                .and(jekaPropsDeps)
-                .and(parsedSourceInfo.getSanitizedDeps()) // TODO we should include dependencies of sub-runbases when declared as @JKDep("subBaseDir")
-                .andVersionProvider(JkConstants.JEKA_VERSION_PROVIDER);
+                .and(fullDependencies(baseDir, properties, parsedSourceInfo));
 
         JkPathSequence kbeanClasspath = JkPathSequence.of(dependencyResolver.resolveFiles(dependencies))
                 .and(JkLocator.getJekaJarPath());

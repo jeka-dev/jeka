@@ -17,7 +17,9 @@
 package dev.jeka.core.tool;
 
 import dev.jeka.core.api.depmanagement.JkRepoProperties;
+import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
+import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.java.JkJavaVersion;
@@ -28,6 +30,9 @@ import dev.jeka.core.api.tooling.intellij.*;
 import dev.jeka.core.api.utils.JkUtilsJdk;
 import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.api.utils.JkUtilsXml;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -301,6 +306,36 @@ public final class JkExternalToolApi {
     public static List<Path> getChildPaths(Path baseDir) {
         JkProperties props = getProperties(baseDir);
         return RunbaseGraph.getChildBaseProps(baseDir, props);
+    }
+
+    /**
+     * Resolves the dependencies declared for jeka-src of the specified base directory, as <code>base: depTreeAsXml</code>
+     * does, without compiling nor running anything: dependencies are read from <code>@JkDep</code> annotations
+     * and <code>jeka.classpath</code> property.
+     * <p>
+     * The document root is <code>dependencies</code>, containing a <code>rootDependency</code> element for each
+     * purpose: <code>exported</code> (dependencies of the application hosted in jeka-src) and <code>full</code>
+     * (classpath of jeka-src, including private dependencies declared in packages starting with '_').
+     */
+    public static Document depsAsXml(Path baseDir) {
+        ParsedSourceInfo parsedSourceInfo = SourceParser.of(baseDir).parse();
+        JkProperties properties = PropertiesHandler.constructRunbaseProperties(baseDir);
+        JkDependencyResolver resolver = JkDependencyResolver.of(JkRepoProperties.of(properties).getDownloadRepos());
+        Document document = JkUtilsXml.createDocument();
+        Element root = document.createElement("dependencies");
+        document.appendChild(root);
+        root.appendChild(dependenciesElement(document, resolver, "exported",
+                Engine.exportedDependencies(parsedSourceInfo)));
+        root.appendChild(dependenciesElement(document, resolver, "full",
+                Engine.fullDependencies(baseDir, properties, parsedSourceInfo)));
+        return document;
+    }
+
+    private static Element dependenciesElement(Document document, JkDependencyResolver resolver, String purpose,
+                                               JkDependencySet dependencies) {
+        Element element = resolver.resolve(purpose, dependencies).getDependencyTree().toDomElement(document, true);
+        element.setAttribute("purpose", purpose);
+        return element;
     }
 
     public static List<String> getKbeansDeclaredInJekaProperties(Path baseDir) {
