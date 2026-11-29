@@ -38,11 +38,9 @@ import java.security.NoSuchAlgorithmException;
 import java.util.*;
 
 /**
- * Publishes to Maven repositories without Ivy, with the same files as the Ivy publisher, apart from the
- * <code>maven-metadata.xml</code> of the module, which is also updated for releases, as Maven does.
- * <p>
- * File-system repositories are published natively. Remote repositories are still handed to the Ivy publisher,
- * as is publication to Ivy repositories.
+ * Publishes to Maven repositories without Ivy, on the file system or over HTTP, with the same files as the Ivy
+ * publisher, apart from the <code>maven-metadata.xml</code> of the module, which is also updated for releases, as
+ * Maven does. Publication to Ivy repositories is still handed to the Ivy publisher.
  */
 final class NativeMavenPublisher implements JkInternalPublisher {
 
@@ -72,30 +70,21 @@ final class NativeMavenPublisher implements JkInternalPublisher {
                              JkPomMetadata pomMetadata, JkDependencySet dependencies,
                              Map<JkModuleId, JkVersion> managedDependencies) {
         int count = 0;
-        List<JkRepo> remoteRepos = new ArrayList<>();
         for (JkRepo repo : publishRepos.getRepos()) {
             if (repo.isIvyRepo() || !repo.publishConfig.getVersionFilter().test(coordinate.getVersion())) {
                 continue;
             }
-            if (!"file".equals(repo.getUrl().getProtocol())) {
-                remoteRepos.add(repo);
-                continue;
-            }
             JkLog.startTask("publish-artifact-on-maven-repo");
             JkLog.info("Publish artifact %s to repo %s", coordinate, repo.getUrl());
-            publish(repo, PublishTarget.ofFileRepo(repo), coordinate, artifactPublisher, pomMetadata,
-                    dependencies, managedDependencies);
+            publish(repo, PublishTarget.of(repo), coordinate, artifactPublisher, pomMetadata, dependencies,
+                    managedDependencies);
             JkLog.endTask();
             count++;
         }
-        if (!remoteRepos.isEmpty()) {
-            JkInternalPublisher.ofIvy(JkRepoSet.of(remoteRepos), descriptorOutputDir)
-                    .publishMaven(coordinate, artifactPublisher, pomMetadata, dependencies, managedDependencies);
-        } else if (count == 0) {
+        if (count == 0) {
             JkLog.warn("No repository has been configured for Maven publication of %s. Nothing has been published",
                     coordinate);
-        }
-        if (count > 0) {
+        } else {
             JkLog.info("Module published in %s.", JkUtilsString.pluralize(count, "repository", "repositories"));
         }
     }

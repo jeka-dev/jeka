@@ -598,13 +598,25 @@ final class RepoClient {
     }
 
     private static HttpRequest request(JkRepo repo, String url) {
-        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(url)).timeout(REQUEST_TIMEOUT).GET();
+        return newRequest(repo, url).GET().build();
+    }
+
+    /**
+     * Returns a request to the repository, with its credentials and headers, the method left to set.
+     * Shared with the publisher, so that downloads and uploads authenticate the same way.
+     */
+    static HttpRequest.Builder newRequest(JkRepo repo, String url) {
+        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(url)).timeout(REQUEST_TIMEOUT);
         JkRepo.JkRepoCredentials credentials = repo.getCredentials();
         if (credentials != null && credentials.toAuthorizationHeader() != null) {
             builder.header("Authorization", credentials.toAuthorizationHeader());
         }
         repo.getHttpHeaders().forEach(builder::header);
-        return builder.build();
+        return builder;
+    }
+
+    static HttpClient httpClient() {
+        return HTTP_CLIENT;
     }
 
     private static boolean isUnknownHost(Throwable e) {
