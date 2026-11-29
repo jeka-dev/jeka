@@ -115,9 +115,10 @@ public class Main {
             props = PropertiesHandler.constructProperties(baseDir, cmdArgs.containsAdminKBeans());
             interpolatedArgs = cmdArgs.interpolated(props).withoutShellArgs();
 
-            // Let the dependency engine and offline mode declared in jeka.properties apply to the whole run
+            // Let the dependency engine settings declared in jeka.properties apply to the whole run
             for (String name : List.of(JkInternalDependencyResolver.ENGINE_PROPERTY,
-                    JkInternalDependencyResolver.OFFLINE_PROPERTY)) {
+                    JkInternalDependencyResolver.OFFLINE_PROPERTY,
+                    JkInternalDependencyResolver.UPDATE_POLICY_PROPERTY)) {
                 String value = props.get(name);
                 if (value != null && System.getProperty(name) == null) {
                     System.setProperty(name, value);

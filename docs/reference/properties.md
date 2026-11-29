@@ -54,6 +54,9 @@ See [Multi-Modules](multi-modules.md) for examples.
    See [Native Dependency Engine](api-dependency-management.md#native-dependency-engine-experimental).
 * `jeka.offline`: If `true`, dependencies are resolved from the cache only, without contacting remote repositories. 
    Only the native engine honors it. Example: `jeka project: pack -Djeka.offline=true`.
+* `jeka.dep.updatePolicy`: How often snapshots, and the version lists used for dynamic versions, are checked 
+   against remote repositories: `always`, `daily` (default), `never` or `interval:N` (N in minutes), as Maven's 
+   `updatePolicy`. Use `-Djeka.dep.updatePolicy=always` to force a check, as `mvn -U`. Only the native engine honors it.
 * `jeka.child-bases`: Comma-separated locations of the child modules. Generally declared as `_jeka.child-bases`. 
    See [Multi-Modules](multi-modules.md).
 * `jeka.program.build`, `jeka.program.build.native`, `jeka.program.build.bundle`: Commands used to build the application when running or installing it from source. 

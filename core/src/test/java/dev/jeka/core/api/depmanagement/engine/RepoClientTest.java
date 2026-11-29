@@ -36,6 +36,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.MessageDigest;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -384,8 +385,129 @@ class RepoClientTest {
         }
     }
 
+    // ---- Update policy
+
+    private static final String TIMESTAMP_1 = "20261129.101010-1";
+
+    private static final String TIMESTAMP_2 = "20261130.090000-2";
+
+    private final ArtifactRef snapshot = new ArtifactRef(group, "lib", "1.0-SNAPSHOT", null, "jar");
+
+    @Test
+    void snapshot_daily_notCheckedAgainTheSameDay() throws Exception {
+        publishSnapshot(TIMESTAMP_1, CONTENT);
+        assertTrue(client(UpdatePolicy.DEFAULT).fetch(snapshot).found());
+
+        RepoClient.forgetJvmChecks();  // A new build
+        RepoClient.Fetch fetch = client(UpdatePolicy.DEFAULT).fetch(snapshot);
+
+        assertArrayEquals(CONTENT, Files.readAllBytes(fetch.file()));
+        assertEquals(1, requests(snapshotMetadataPath()));
+        assertEquals(1, requests(snapshotFilePath(TIMESTAMP_1)));
+    }
+
+    @Test
+    void snapshot_daily_checkedTheNextDay_butNotDownloadedAgainIfUnchanged() throws Exception {
+        publishSnapshot(TIMESTAMP_1, CONTENT);
+        assertTrue(client(UpdatePolicy.DEFAULT).fetch(snapshot).found());
+
+        RepoClient.forgetJvmChecks();
+        RepoClient tomorrow = client(UpdatePolicy.DEFAULT);
+        tomorrow.clock = () -> Instant.now().plus(Duration.ofDays(1));
+        assertTrue(tomorrow.fetch(snapshot).found());
+
+        assertEquals(2, requests(snapshotMetadataPath()));
+        assertEquals(1, requests(snapshotFilePath(TIMESTAMP_1)));
+    }
+
+    @Test
+    void snapshot_daily_downloadedAgainTheNextDayIfChanged() throws Exception {
+        publishSnapshot(TIMESTAMP_1, CONTENT);
+        assertTrue(client(UpdatePolicy.DEFAULT).fetch(snapshot).found());
+
+        byte[] newContent = "new snapshot content".getBytes(StandardCharsets.UTF_8);
+        publishSnapshot(TIMESTAMP_2, newContent);
+        RepoClient.forgetJvmChecks();
+        RepoClient tomorrow = client(UpdatePolicy.DEFAULT);
+        tomorrow.clock = () -> Instant.now().plus(Duration.ofDays(1));
+        RepoClient.Fetch fetch = tomorrow.fetch(snapshot);
+
+        assertArrayEquals(newContent, Files.readAllBytes(fetch.file()));
+        assertEquals(1, requests(snapshotFilePath(TIMESTAMP_2)));
+    }
+
+    @Test
+    void snapshot_always_checkedAtEachBuild() throws Exception {
+        UpdatePolicy always = UpdatePolicy.parse("always", "test");
+        publishSnapshot(TIMESTAMP_1, CONTENT);
+        assertTrue(client(always).fetch(snapshot).found());
+        assertTrue(client(always).fetch(snapshot).found());  // Same build: not checked again
+        assertEquals(1, requests(snapshotMetadataPath()));
+
+        RepoClient.forgetJvmChecks();
+        assertTrue(client(always).fetch(snapshot).found());
+
+        assertEquals(2, requests(snapshotMetadataPath()));
+        assertEquals(1, requests(snapshotFilePath(TIMESTAMP_1)));
+    }
+
+    @Test
+    void snapshot_never_notCheckedOnceCached() throws Exception {
+        UpdatePolicy never = UpdatePolicy.parse("never", "test");
+        publishSnapshot(TIMESTAMP_1, CONTENT);
+        assertTrue(client(never).fetch(snapshot).found());
+
+        publishSnapshot(TIMESTAMP_2, "new".getBytes(StandardCharsets.UTF_8));
+        RepoClient.forgetJvmChecks();
+        RepoClient later = client(never);
+        later.clock = () -> Instant.now().plus(Duration.ofDays(30));
+        RepoClient.Fetch fetch = later.fetch(snapshot);
+
+        assertArrayEquals(CONTENT, Files.readAllBytes(fetch.file()));
+        assertEquals(1, requests(snapshotMetadataPath()));
+    }
+
+    @Test
+    void versionList_daily_checkedAgainTheNextDayOnly() {
+        String metadataPath = "/repo/" + group.replace('.', '/') + "/lib/maven-metadata.xml";
+        serve(metadataPath, ok(metadata("1.0")));
+        assertEquals(Set.of("1.0"), client(UpdatePolicy.DEFAULT).listVersions(group, "lib"));
+
+        serve(metadataPath, ok(metadata("1.0", "1.1")));
+        RepoClient.forgetJvmChecks();
+        assertEquals(Set.of("1.0"), client(UpdatePolicy.DEFAULT).listVersions(group, "lib"));
+        assertEquals(1, requests(metadataPath));
+
+        RepoClient.forgetJvmChecks();
+        RepoClient tomorrow = client(UpdatePolicy.DEFAULT);
+        tomorrow.clock = () -> Instant.now().plus(Duration.ofDays(1));
+        assertEquals(Set.of("1.0", "1.1"), tomorrow.listVersions(group, "lib"));
+        assertEquals(2, requests(metadataPath));
+    }
+
+    private void publishSnapshot(String timestamp, byte[] content) {
+        String[] items = timestamp.split("-");
+        serve(snapshotMetadataPath(), ok("<metadata><versioning><snapshot><timestamp>" + items[0]
+                + "</timestamp><buildNumber>" + items[1] + "</buildNumber></snapshot></versioning></metadata>"));
+        serve(snapshotFilePath(timestamp), ok(content));
+    }
+
+    private String snapshotMetadataPath() {
+        return "/repo/" + snapshot.versionDirPath() + "/maven-metadata.xml";
+    }
+
+    private String snapshotFilePath(String timestamp) {
+        return "/repo/" + snapshot.versionDirPath() + "/lib-1.0-" + timestamp + ".jar";
+    }
+
+    private RepoClient client(UpdatePolicy updatePolicy) {
+        RepoClient client = new RepoClient(JkRepo.of(repoUrl()).toSet(), cacheDir, false, updatePolicy);
+        client.retryDelay = Duration.ofMillis(1);
+        return client;
+    }
+
     private RepoClient offlineClient() {
-        return new RepoClient(JkRepo.of(repoUrl()).toSet(), cacheDir, true);
+        return new RepoClient(JkRepo.of(repoUrl()).toSet(), cacheDir, true, UpdatePolicy.DEFAULT);
     }
 
     private int totalRequests() {
@@ -405,9 +527,7 @@ class RepoClientTest {
     }
 
     private RepoClient client() {
-        RepoClient client = new RepoClient(JkRepo.of(repoUrl()).toSet(), cacheDir);
-        client.retryDelay = Duration.ofMillis(1);
-        return client;
+        return client(UpdatePolicy.DEFAULT);
     }
 
     private String path() {
