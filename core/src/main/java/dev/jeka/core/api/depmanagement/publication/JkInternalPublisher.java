@@ -51,7 +51,24 @@ public interface JkInternalPublisher {
                       JkDependencySet dependencySet,
                       Map<JkModuleId, JkVersion> managedDependencies);
 
+    String NATIVE_FACTORY_CLASS_NAME = "dev.jeka.core.api.depmanagement.engine.NativeInternalPublisherFactory";
+
+    /**
+     * Returns the publisher of the dependency engine selected by the property
+     * {@value JkInternalDependencyResolver#ENGINE_PROPERTY}: Ivy by default, or the native one.
+     */
     static JkInternalPublisher of(JkRepoSet publishRepos, Path artifactDir) {
+        if (JkInternalDependencyResolver.isNativeEngine()) {
+            Class<?> nativeFactoryClass = JkClassLoader.ofCurrent().load(NATIVE_FACTORY_CLASS_NAME);
+            return JkUtilsReflect.invokeStaticMethod(nativeFactoryClass, "of", publishRepos, artifactDir);
+        }
+        return ofIvy(publishRepos, artifactDir);
+    }
+
+    /**
+     * Returns the Ivy publisher, whatever the selected engine.
+     */
+    static JkInternalPublisher ofIvy(JkRepoSet publishRepos, Path artifactDir) {
         Class<?> factoryClass = JkClassLoader.ofCurrent().loadIfExist(FACTORY_CLASS_NAME);
         if (factoryClass != null) {
             return JkUtilsReflect.invokeStaticMethod(factoryClass, "of", publishRepos, artifactDir);
