@@ -16,12 +16,19 @@
 
 package dev.jeka.core.api.java;
 
+import dev.jeka.core.api.file.JkPathTreeSet;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JkJavadocProcessorTest {
 
@@ -48,6 +55,32 @@ class JkJavadocProcessorTest {
         assertEquals(20, summary.lines().count());
         assertEquals("line 11", summary.lines().findFirst().orElseThrow());
         assertEquals("line 30", summary.lines().reduce((first, second) -> second).orElseThrow());
+    }
+
+    @Test
+    void make_validSources_generatesJavadoc(@TempDir Path tempDir) throws Exception {
+        Path srcDir = writeSource(tempDir, "/** A class. @see #run() */ public class App { public void run() {} }");
+        Path outputDir = tempDir.resolve("javadoc");
+
+        JkJavadocProcessor.of().make(List.of(), JkPathTreeSet.ofRoots(srcDir), outputDir);
+
+        assertTrue(Files.exists(outputDir.resolve("app/App.html")));
+    }
+
+    @Test
+    void make_javadocError_doesNotFail(@TempDir Path tempDir) throws Exception {
+        // The broken reference that made the core Javadoc fail
+        Path srcDir = writeSource(tempDir, "/** @see App##run() */ public class App { public void run() {} }");
+        Path outputDir = tempDir.resolve("javadoc");
+
+        assertDoesNotThrow(() -> JkJavadocProcessor.of().make(List.of(), JkPathTreeSet.ofRoots(srcDir), outputDir));
+    }
+
+    private static Path writeSource(Path baseDir, String classCode) throws Exception {
+        Path srcDir = baseDir.resolve("src");
+        Path packageDir = Files.createDirectories(srcDir.resolve("app"));
+        Files.writeString(packageDir.resolve("App.java"), "package app;\n" + classCode + "\n");
+        return srcDir;
     }
 
     @Test
