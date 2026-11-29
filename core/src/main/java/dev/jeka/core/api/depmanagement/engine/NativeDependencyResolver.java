@@ -30,14 +30,12 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Dependency resolver relying on the JDK only, resolving as Maven does.
+ * Dependency resolver relying on the JDK only. It resolves as Maven does, except for version conflicts, which
+ * are resolved according to the conflict resolver of the resolution parameters.
  */
 final class NativeDependencyResolver implements JkInternalDependencyResolver {
-
-    private static final AtomicBoolean CONFLICT_RESOLVER_WARNED = new AtomicBoolean();
 
     private final RepoClient repoClient;
 
@@ -59,13 +57,25 @@ final class NativeDependencyResolver implements JkInternalDependencyResolver {
     @Override
     public JkResolveResult resolve(JkCoordinate coordinate, JkQualifiedDependencySet deps,
                                    JkResolutionParameters parameters) {
-        if (parameters != null && parameters.getConflictResolver() != JkResolutionParameters.JkConflictResolver.DEFAULT
-                && CONFLICT_RESOLVER_WARNED.compareAndSet(false, true)) {
-            JkLog.warn("Native dependency engine ignores conflict resolver %s: the nearest version wins.",
-                    parameters.getConflictResolver());
-        }
+        JkResolutionParameters.JkConflictResolver conflictResolver = parameters == null ? null
+                : parameters.getConflictResolver();
+        return resolve(coordinate, deps, conflictResolver, false);
+    }
+
+    /**
+     * Resolves the conflicts as Maven does (the nearest version wins), whatever the conflict resolver.
+     * The public API cannot select this: it is used to compare resolved trees with Maven ones.
+     */
+    JkResolveResult resolveAsMaven(JkCoordinate coordinate, JkQualifiedDependencySet deps) {
+        return resolve(coordinate, deps, null, true);
+    }
+
+    private JkResolveResult resolve(JkCoordinate coordinate, JkQualifiedDependencySet deps,
+                                    JkResolutionParameters.JkConflictResolver conflictResolver,
+                                    boolean nearestWins) {
         long start = System.nanoTime();
-        JkResolveResult result = new GraphBuilder(repoClient, pomLoader, deps).resolve(coordinate, deps);
+        JkResolveResult result = new GraphBuilder(repoClient, pomLoader, deps, conflictResolver, nearestWins)
+                .resolve(coordinate, deps);
         JkLog.verbose("Native engine resolved dependencies in %s ms.", (System.nanoTime() - start) / 1_000_000);
         return result;
     }

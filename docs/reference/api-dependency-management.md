@@ -202,8 +202,18 @@ jeka project: pack -Djeka.dep.engine=native
 
 The native engine differs from Ivy in the following ways:
 
-- **Version conflicts**: the *nearest* version in the dependency tree wins, and the first declared wins at equal 
-  depth, as in Maven. Ivy selects the greatest version. The resolved versions may then differ from the Ivy ones.
+- **Version conflicts**: as with Ivy, they are resolved according to the conflict resolver set with 
+  `JkResolutionParameters#setConflictResolver`, not as in Maven (where the nearest version wins):
+    - `DEFAULT`: the greatest version wins, unless a fixed version is declared in a direct dependency.
+    - `STRICT`: resolution fails when several versions of a module are met.
+    - `LATEST_COMPATIBLE`: the greatest version satisfying all version constraints wins. Resolution fails if there is none.
+    - `LATEST_VERSION`: the greatest version wins, even over a version declared in a direct dependency. 
+      With Ivy, a version declared in a direct dependency still wins.
+
+    Otherwise, the native engine resolves as Maven does (scopes, optional dependencies, exclusions, 
+    dependency management, BOM imports, ...), so the resolved dependencies may differ slightly from the Ivy ones.
+    For example, the `dependencyManagement` section of a dependency POM applies only to the dependencies declared
+    in this POM, as in Maven, while Ivy applies it to all its transitive dependencies.
 - **Cache**: downloaded files are stored in *[JEKA CACHE]/maven-repo*, using the Maven repository layout. 
   This cache is not shared with the Ivy cache, nor with *~/.m2/repository*.
 - **Repositories**: only Maven repositories are supported. Ivy repositories are ignored.

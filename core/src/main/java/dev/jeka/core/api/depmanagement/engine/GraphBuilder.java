@@ -18,6 +18,7 @@ package dev.jeka.core.api.depmanagement.engine;
 
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.resolution.JkModuleDepProblem;
+import dev.jeka.core.api.depmanagement.resolution.JkResolutionParameters.JkConflictResolver;
 import dev.jeka.core.api.depmanagement.resolution.JkResolveResult;
 import dev.jeka.core.api.depmanagement.resolution.JkResolvedDependencyNode;
 import dev.jeka.core.api.depmanagement.resolution.JkResolvedDependencyNode.JkModuleNodeInfo;
@@ -28,9 +29,10 @@ import java.util.*;
 import java.util.concurrent.*;
 
 /**
- * Collects the dependency graph as Maven does:
+ * Collects the dependency graph as Maven does, except for version conflicts, which are resolved according
+ * to the {@link JkConflictResolver}:
  * <ul>
- *     <li>the nearest version wins, and the first declared wins at equal depth,</li>
+ *     <li>each module appears once in the tree, at its nearest position, with its selected version,</li>
  *     <li>test, provided and optional dependencies of dependencies are not transitive,</li>
  *     <li>scopes are derived along the path, and a winner takes the widest scope of all its occurrences,</li>
  *     <li>the version provider of the resolved dependency set overrides the versions of transitive dependencies,
@@ -48,6 +50,7 @@ final class GraphBuilder {
     private static final String DEFAULT_CONF = "default";
     private static final int MAX_RELOCATIONS = 5;
     private static final int DOWNLOAD_THREADS = 8;
+    private static final int MAX_SELECTION_ROUNDS = 30;
 
     private final RepoClient repoClient;
 
@@ -57,13 +60,27 @@ final class GraphBuilder {
 
     private final Set<JkDependencyExclusion> globalExclusions;
 
-    private final List<JkModuleDepProblem> problems = Collections.synchronizedList(new ArrayList<>());
+    private final JkConflictResolver conflictResolver;
 
-    private final Map<String, Node> selected = new HashMap<>();
-
-    private final List<Node> bfsOrder = new ArrayList<>();
+    // Maven behavior: the nearest version wins, and the first declared at equal depth. The conflict resolver
+    // is then ignored. Not selectable from the public API: used to compare resolved trees with Maven ones.
+    private final boolean nearestWins;
 
     private final Map<String, Set<String>> versionListCache = new HashMap<>();
+
+    // State of the current collection round
+
+    private List<JkModuleDepProblem> problems;
+
+    private Map<String, Node> selected;
+
+    private List<Node> bfsOrder;
+
+    // All occurrences of each module met in the graph, keyed as Node#key()
+    private Map<String, List<Node>> occurrences;
+
+    // Versions selected by the previous round, keyed as Node#key()
+    private Map<String, String> selection = new HashMap<>();
 
     private static final class Node {
         Node parent;
@@ -72,7 +89,9 @@ final class GraphBuilder {
         String classifier;   // null for the main artifact
         String extension;
         String declaredVersion;
-        String version;
+        VersionConstraint constraint;  // parsed from declaredVersion
+        String requestedVersion;  // the concrete version the declaration leads to, before conflict resolution
+        String version;           // the selected version
         String declaredScope;  // the scope declared in the parent POM, or the scope of the direct dependency
         String scope;          // effective scope
         boolean direct;
@@ -103,16 +122,44 @@ final class GraphBuilder {
         }
     }
 
-    GraphBuilder(RepoClient repoClient, PomLoader pomLoader, JkQualifiedDependencySet dependencies) {
+    GraphBuilder(RepoClient repoClient, PomLoader pomLoader, JkQualifiedDependencySet dependencies,
+                 JkConflictResolver conflictResolver, boolean nearestWins) {
         this.repoClient = repoClient;
         this.pomLoader = pomLoader;
+        this.conflictResolver = conflictResolver == null ? JkConflictResolver.DEFAULT : conflictResolver;
+        this.nearestWins = nearestWins;
         this.versionProvider = dependencies.getVersionProvider();
         this.globalExclusions = dependencies.getGlobalExclusions();
     }
 
     JkResolveResult resolve(JkCoordinate rootCoordinate, JkQualifiedDependencySet dependencies) {
-        List<Node> roots = directNodes(dependencies);
-        collect(roots);
+
+        // Collect the graph with the selected versions, until the selection is stable
+        List<Node> roots;
+        Set<String> incompatibleKeys = new LinkedHashSet<>();
+        int round = 0;
+        while (true) {
+            roots = collectRound(dependencies);
+            if (!isIterative()) {
+                break;
+            }
+            incompatibleKeys.clear();
+            Map<String, String> newSelection = selectVersions(incompatibleKeys);
+            if (newSelection.equals(selection)) {
+                break;
+            }
+            if (++round >= MAX_SELECTION_ROUNDS) {
+                JkLog.warn("Version selection does not converge after %s rounds. Keep the last one.", round);
+                break;
+            }
+            selection = newSelection;
+        }
+        JkLog.verbose("Dependency graph collected in %s round(s).", round + 1);
+        if (!nearestWins && conflictResolver == JkConflictResolver.STRICT) {
+            reportStrictConflicts();
+        }
+        incompatibleKeys.forEach(this::reportIncompatibleConflict);
+
         computeEffectiveScopes();
         downloadArtifacts();
         List<JkResolvedDependencyNode> children = roots.stream().map(GraphBuilder::toTree).toList();
@@ -127,6 +174,23 @@ final class GraphBuilder {
     }
 
     // ------------------------------- Graph collection --------------------------------------------------
+
+    private List<Node> collectRound(JkQualifiedDependencySet dependencies) {
+        problems = Collections.synchronizedList(new ArrayList<>());
+        selected = new HashMap<>();
+        bfsOrder = new ArrayList<>();
+        occurrences = new LinkedHashMap<>();
+        List<Node> roots = directNodes(dependencies);
+        collect(roots);
+        return roots;
+    }
+
+    // Records an occurrence of the module and sets its selected version.
+    private void register(Node node) {
+        occurrences.computeIfAbsent(node.key(), key -> new ArrayList<>()).add(node);
+        String selectedVersion = isIterative() ? selection.get(node.key()) : null;
+        node.version = selectedVersion != null ? selectedVersion : node.requestedVersion;
+    }
 
     private List<Node> directNodes(JkQualifiedDependencySet dependencies) {
         List<Node> result = new ArrayList<>();
@@ -168,6 +232,7 @@ final class GraphBuilder {
                 if (!selectVersion(node, null)) {
                     continue;
                 }
+                register(node);
                 selected.put(node.key(), node);
                 result.add(node);
             }
@@ -189,12 +254,13 @@ final class GraphBuilder {
                 if (child == null) {
                     continue;
                 }
+                if (!selectVersion(child, pom)) {
+                    continue;
+                }
+                register(child);
                 Node winner = selected.get(child.key());
                 if (winner != null) {
                     winner.losers.add(child);
-                    continue;
-                }
-                if (!selectVersion(child, pom)) {
                     continue;
                 }
                 selected.put(child.key(), child);
@@ -281,20 +347,101 @@ final class GraphBuilder {
             addProblem(node.coordinate(), e.getMessage());
             return false;
         }
+        node.constraint = constraint;
         if (!constraint.isDynamic()) {
-            node.version = declared;
+            node.requestedVersion = declared;
             return true;
         }
-        Set<String> versions = versionListCache.computeIfAbsent(node.groupId + ":" + node.artifactId,
-                key -> repoClient.listVersions(node.groupId, node.artifactId));
+        Set<String> versions = availableVersions(node.groupId, node.artifactId);
         Optional<String> version = constraint.select(versions);
         if (version.isEmpty()) {
             addProblem(node.coordinate(), "No version matching " + declared + " found for "
                     + node.groupId + ":" + node.artifactId + " among " + versions);
             return false;
         }
-        node.version = version.get();
+        node.requestedVersion = version.get();
         return true;
+    }
+
+    private Set<String> availableVersions(String groupId, String artifactId) {
+        return versionListCache.computeIfAbsent(groupId + ":" + artifactId,
+                key -> repoClient.listVersions(groupId, artifactId));
+    }
+
+    // ------------------------------- Conflict resolution --------------------------------------------------
+
+    // The selected versions may differ from the nearest ones: the graph is collected again after selecting
+    private boolean isIterative() {
+        return !nearestWins && conflictResolver != JkConflictResolver.STRICT;
+    }
+
+    private Map<String, String> selectVersions(Set<String> incompatibleKeys) {
+        Map<String, String> result = new HashMap<>();
+        occurrences.forEach((key, nodes) -> {
+            String version = switch (conflictResolver) {
+                case DEFAULT -> nodes.stream()
+                        .filter(node -> node.direct && !node.constraint.isDynamic())
+                        .map(node -> node.requestedVersion)
+                        .findFirst()
+                        .orElseGet(() -> greatest(nodes));
+                case LATEST_VERSION -> greatest(nodes);
+                case LATEST_COMPATIBLE -> latestCompatible(nodes).orElseGet(() -> {
+                    incompatibleKeys.add(key);
+                    return greatest(nodes);
+                });
+                case STRICT -> throw new IllegalStateException("STRICT does not select versions");
+            };
+            result.put(key, version);
+        });
+        return result;
+    }
+
+    private static String greatest(List<Node> nodes) {
+        return nodes.stream().map(node -> node.requestedVersion).max(JkVersion.VERSION_COMPARATOR).orElseThrow();
+    }
+
+    // The greatest version satisfying all constraints, among the requested ones and the available ones.
+    private Optional<String> latestCompatible(List<Node> nodes) {
+        Set<String> pool = new HashSet<>();
+        nodes.forEach(node -> pool.add(node.requestedVersion));
+        if (nodes.stream().anyMatch(node -> node.constraint.isDynamic())) {
+            Node first = nodes.getFirst();
+            pool.addAll(availableVersions(first.groupId, first.artifactId));
+        }
+        return pool.stream()
+                .filter(version -> nodes.stream().allMatch(node -> node.constraint.matches(version)))
+                .max(JkVersion.VERSION_COMPARATOR);
+    }
+
+    private void reportStrictConflicts() {
+        occurrences.forEach((key, nodes) -> {
+            if (nodes.stream().map(node -> node.requestedVersion).distinct().count() > 1) {
+                addProblem(nodes.getFirst().coordinate(), "Version conflict (STRICT conflict resolver): "
+                        + describeOccurrences(nodes));
+            }
+        });
+    }
+
+    private void reportIncompatibleConflict(String key) {
+        List<Node> nodes = occurrences.get(key);
+        if (nodes != null) {
+            addProblem(nodes.getFirst().coordinate(), "No version satisfies all constraints "
+                    + "(LATEST_COMPATIBLE conflict resolver): " + describeOccurrences(nodes));
+        }
+    }
+
+    private static String describeOccurrences(List<Node> nodes) {
+        StringBuilder sb = new StringBuilder();
+        Node first = nodes.getFirst();
+        sb.append(first.groupId).append(":").append(first.artifactId).append(" is required with:");
+        for (Node node : nodes) {
+            sb.append(System.lineSeparator()).append("    ").append(node.declaredVersion);
+            if (!node.declaredVersion.equals(node.requestedVersion)) {
+                sb.append(" (-> ").append(node.requestedVersion).append(")");
+            }
+            sb.append(node.parent == null ? " as direct dependency" : path(node));
+        }
+        return sb.toString();
     }
 
     // Returns null if the POM is missing: the node then has no dependencies, as in Maven.
