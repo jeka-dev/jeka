@@ -88,7 +88,8 @@ public class JkProjectPackaging {
     public final JkConsumers<JkManifest> manifestCustomizer = JkConsumers.of();
 
     /**
-     * Provides fluent interface for producing Javadoc.
+     * Provides fluent interface for producing Javadoc. It fails on javadoc errors, so that a Javadoc jar is never
+     * built from a failed run: call <code>setFailOnError(false)</code> to only warn.
      */
     public final JkJavadocProcessor javadocProcessor;
 
@@ -114,7 +115,7 @@ public class JkProjectPackaging {
 
     JkProjectPackaging(JkProject project) {
         this.project = project;
-        this.javadocProcessor = JkJavadocProcessor.of();
+        this.javadocProcessor = JkJavadocProcessor.of().setFailOnError(true);
         this.mainClassFinder = this::findMainClass;
         actions.append(CREATE_JAR_ACTION, () -> {
             writeJavaOptions();

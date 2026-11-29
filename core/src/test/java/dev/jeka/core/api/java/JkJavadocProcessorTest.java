@@ -28,6 +28,7 @@ import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JkJavadocProcessorTest {
@@ -74,6 +75,33 @@ class JkJavadocProcessorTest {
         Path outputDir = tempDir.resolve("javadoc");
 
         assertDoesNotThrow(() -> JkJavadocProcessor.of().make(List.of(), JkPathTreeSet.ofRoots(srcDir), outputDir));
+    }
+
+    @Test
+    void make_javadocErrorAndFailOnError_failsWithTheError(@TempDir Path tempDir) throws Exception {
+        Path srcDir = writeSource(tempDir, "/** @see App##run() */ public class App { public void run() {} }");
+        Path outputDir = tempDir.resolve("javadoc");
+
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> JkJavadocProcessor.of()
+                .setFailOnError(true).make(List.of(), JkPathTreeSet.ofRoots(srcDir), outputDir));
+
+        assertTrue(e.getMessage().contains("missing reference label"), e.getMessage());
+    }
+
+    @Test
+    void make_noPublicClassAndFailOnError_onlyWarns(@TempDir Path tempDir) throws Exception {
+        Path srcDir = writeSource(tempDir, "class App {}");
+        Path outputDir = tempDir.resolve("javadoc");
+
+        assertDoesNotThrow(() -> JkJavadocProcessor.of()
+                .setFailOnError(true).make(List.of(), JkPathTreeSet.ofRoots(srcDir), outputDir));
+    }
+
+    @Test
+    void errorSummary_capitalizedError_isKept() {
+        String output = "Error: No public or protected classes found to document.\n1 error";
+
+        assertEquals(output, JkJavadocProcessor.errorSummary("Loading source files...\n" + output));
     }
 
     private static Path writeSource(Path baseDir, String classCode) throws Exception {
