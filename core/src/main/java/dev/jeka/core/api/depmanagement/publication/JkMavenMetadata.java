@@ -334,7 +334,10 @@ public final class JkMavenMetadata {
 
             SnapshotVersion(Element element) {
                 this.classifier = subValue(element, "classifier");
-                this.extension = subValue(element, "getExtension");
+                String extensionValue = subValue(element, "extension");
+
+                // JeKa wrote 'getExtension' from 2025-03 to 2026-11: still read it from repositories
+                this.extension = extensionValue != null ? extensionValue : subValue(element, "getExtension");
                 this.updated = subValue(element, "updated");
                 this.value = subValue(element, "value");
             }
@@ -348,7 +351,7 @@ public final class JkMavenMetadata {
                 }
                 ln(writer);
                 indent(writer, 8);
-                writeElement(writer, "getExtension", extension);
+                writeElement(writer, "extension", extension);
                 ln(writer);
                 indent(writer, 8);
                 writeElement(writer, "updated", updated);
