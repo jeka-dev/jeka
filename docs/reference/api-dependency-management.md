@@ -216,6 +216,11 @@ The native engine differs from Ivy in the following ways:
     in this POM, as in Maven, while Ivy applies it to all its transitive dependencies.
 - **Cache**: downloaded files are stored in *[JEKA CACHE]/maven-repo*, using the Maven repository layout. 
   This cache is not shared with the Ivy cache, nor with *~/.m2/repository*.
+- **Checksums**: each downloaded jar or POM is checked against the SHA-1 checksum published next to it, or the MD5 one 
+  if there is no SHA-1. A file that does not match is downloaded again, then rejected: it never enters the cache. 
+  Files published without checksum are accepted. Unlike Maven, which only warns by default, a mismatch fails the resolution.
+- **Retries**: a download failing on a timeout, a lost connection, an HTTP 429 or 5xx response, or a checksum mismatch 
+  is retried, up to 3 attempts in all. Missing files, other HTTP errors and unknown hosts fail at once.
 - **Repositories**: only Maven repositories are supported. Ivy repositories are ignored.
 - **Search**: groups and modules of a repository cannot be listed. Only the versions of a module can.
 
