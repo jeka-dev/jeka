@@ -403,6 +403,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
         JkUtilsPath.deleteIfExists(target);
         Path tempFolder = JkUtilsPath.createTempDirectory("jk-self-sources");
         JkJavadocProcessor.of()
+                .setFailOnError(true)  // A Javadoc jar must not be built from a failed run
                 .make(getAppLibs(), getAppSources().toSet(), tempFolder);
         JkPathTree.of(tempFolder).zipTo(target);
         JkPathTree.of(tempFolder).deleteRoot();

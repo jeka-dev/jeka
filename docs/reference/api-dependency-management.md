@@ -239,7 +239,11 @@ The native engine differs from Ivy in the following ways:
 - **Repositories**: only Maven repositories are supported. Ivy repositories are ignored.
 - **Search**: groups and modules of a repository cannot be listed. Only the versions of a module can.
 
-Publication still relies on Ivy, whatever the engine.
+With the native engine, publication to Maven repositories doesn't use Ivy either, on the file system or over HTTP. 
+It publishes the same files as with Ivy: artifacts, POM, checksums, signatures and `maven-metadata.xml`. 
+The one difference: as Maven does, it also lists releases in the module's `maven-metadata.xml`. 
+Uploads use the repository's credentials and headers, and are retried on transient failures, as downloads are. 
+Publication to Ivy repositories still relies on Ivy.
 
 ## Publication
 

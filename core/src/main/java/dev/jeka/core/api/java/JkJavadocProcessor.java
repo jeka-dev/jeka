@@ -44,7 +44,7 @@ public final class JkJavadocProcessor {
 
     private final List<String> options = new LinkedList<>();
 
-    //private Boolean displayOutput;
+    private boolean failOnError;
 
 
     /**
@@ -76,7 +76,19 @@ public final class JkJavadocProcessor {
         return this;
     }
     /**
+     * Sets whether an error of the javadoc tool fails {@link #make(Iterable, JkPathTreeSet, Path)}, instead of
+     * logging a warning. A module without public or protected class only warns either way.
+     * Initial value is <code>false</code>.
+     */
+    public JkJavadocProcessor setFailOnError(boolean failOnError) {
+        this.failOnError = failOnError;
+        return this;
+    }
+
+    /**
      * Actually processes and creates the javadoc files.
+     *
+     * @throws IllegalStateException if the javadoc tool reports errors and fail-on-error is set
      */
     public void make(Iterable<Path> classpath, JkPathTreeSet srcDirs, Path outputDir) {
         JkLog.startTask("generate-javadoc");
@@ -85,8 +97,11 @@ public final class JkJavadocProcessor {
             JkLog.endTask();
             return;
         }
-        executeCommandLine(classpath, srcDirs, outputDir);
+        String failure = executeCommandLine(classpath, srcDirs, outputDir);
         JkLog.endTask("Javadoc generated in %d mills.");
+        if (failure != null) {
+            throw new IllegalStateException(failure);
+        }
     }
 
     // https://www.programcreek.com/java-api-examples/index.php?api=javax.tools.DocumentationTool
@@ -105,7 +120,8 @@ public final class JkJavadocProcessor {
         }
     }
 
-    private void executeCommandLine(Iterable<Path> classpath, JkPathTreeSet srcDirs, Path outputDir) {
+    // Returns the failure message when the javadoc tool fails and that must fail the build, null otherwise
+    private String executeCommandLine(Iterable<Path> classpath, JkPathTreeSet srcDirs, Path outputDir) {
         String exeName = JkUtilsSystem.IS_WINDOWS ? "javadoc.exe" : "javadoc";
         Path javadocExe = JkUtilsJdk.javaHome().resolve("bin/" + exeName);
         if (!Files.exists(javadocExe)) {
@@ -115,7 +131,7 @@ public final class JkJavadocProcessor {
         List<String> packages = computePackages(srcDirs);
         if (packages.isEmpty()) {
             JkLog.warn("No package detected. Skip Javadoc.");
-            return;
+            return null;
         }
         JkProcess process = JkProcess.of(javadocExe.toString())
                 .addParams(computeOptions(classpath, srcDirs, outputDir))
@@ -125,12 +141,25 @@ public final class JkJavadocProcessor {
                 .setLogCommand(verbose)
                 .setFailOnError(false);
         JkProcResult result = process.exec();
-        if (!result.hasSucceed()) {
-            String errors = errorSummary(result.getStderrAsString());
-            JkLog.warn("Javadoc generation failed (exit code %s)%s", result.getExitCode(), errors.isEmpty()
-                    ? ". Relaunch with --debug to see the javadoc output."
-                    : ":\n" + errors);
+        if (result.hasSucceed()) {
+            return null;
         }
+        String errors = errorSummary(result.getStderrAsString());
+        String message = "Javadoc generation failed (exit code " + result.getExitCode() + ")" + (errors.isEmpty()
+                ? ". Relaunch with --debug to see the javadoc output."
+                : ":\n" + errors);
+        if (failOnError && !isOnlyNoPublicClass(errors)) {
+            return message;
+        }
+        JkLog.warn(message);
+        return null;
+    }
+
+    // A module without public or protected class has nothing to document: not an error in its sources
+    private static boolean isOnlyNoPublicClass(String errors) {
+        return errors.lines()
+                .filter(line -> line.toLowerCase(Locale.ROOT).contains("error:"))
+                .allMatch(line -> line.contains("No public or protected classes found to document"));
     }
 
     private static final int MAX_SUMMARY_LINES = 20;
@@ -145,7 +174,8 @@ public final class JkJavadocProcessor {
         }
         List<String> lines = output.lines().filter(line -> !line.isBlank()).collect(Collectors.toList());
         List<String> errorLines = lines.stream()
-                .filter(line -> line.contains("error:") || line.matches("\\s*\\d+ errors?\\s*"))
+                .filter(line -> line.toLowerCase(Locale.ROOT).contains("error:")
+                        || line.matches("\\s*\\d+ errors?\\s*"))
                 .collect(Collectors.toList());
         List<String> selected = errorLines.isEmpty() ? lines : errorLines;
         if (selected.size() > MAX_SUMMARY_LINES) {

@@ -30,6 +30,7 @@ jeka maven: info
 ```
 
 The JAR, sources, javadoc and POM are published. The JAR must exist, so run `pack` in the same command.
+A javadoc error fails the publication, so that no incomplete Javadoc jar is published.
 
 ### Publish Locally
 
