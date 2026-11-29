@@ -22,6 +22,8 @@ import org.w3c.dom.Element;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -43,9 +45,22 @@ final class PomLoader {
 
     private static final Map<String, RawModel> RAW_RELEASE_CACHE = new ConcurrentHashMap<>();
 
+    private static final int PREFETCH_THREADS = 16;
+
+    // Loads POMs in the background, ahead of the graph traversal. Nobody waits for these tasks: a POM still
+    // loading when needed is loaded again by the caller, which then waits for its download to complete.
+    private static final ExecutorService PREFETCH_EXECUTOR = Executors.newFixedThreadPool(PREFETCH_THREADS,
+            runnable -> {
+                Thread thread = new Thread(runnable, "jeka-pom-prefetch");
+                thread.setDaemon(true);
+                return thread;
+            });
+
     private final RepoClient repoClient;
 
-    private final Map<String, EffectivePom> snapshotCache = new HashMap<>();
+    private final Map<String, EffectivePom> snapshotCache = new ConcurrentHashMap<>();
+
+    private final Set<String> prefetched = ConcurrentHashMap.newKeySet();
 
     /**
      * Thrown when a POM, or one of its parents or imported BOMs, cannot be found.
@@ -62,8 +77,33 @@ final class PomLoader {
         this.repoClient = repoClient;
     }
 
+    /**
+     * Thread-safe.
+     */
     EffectivePom load(String groupId, String artifactId, String version) {
         return load(ArtifactRef.pom(groupId, artifactId, version), new LinkedHashSet<>());
+    }
+
+    /**
+     * Starts loading the specified POM in the background, so that a later {@link #load} finds it ready.
+     * Failures are ignored: they are reported by the later {@link #load}.
+     */
+    void prefetch(String groupId, String artifactId, String version) {
+        if (groupId == null || artifactId == null || version == null || version.contains("${")
+                || VersionConstraint.parse(version).isDynamic()) {
+            return;
+        }
+        String key = groupId + ":" + artifactId + ":" + version;
+        if (EFFECTIVE_RELEASE_CACHE.containsKey(key) || snapshotCache.containsKey(key) || !prefetched.add(key)) {
+            return;
+        }
+        PREFETCH_EXECUTOR.execute(() -> {
+            try {
+                load(groupId, artifactId, version);
+            } catch (RuntimeException e) {
+                // Reported when loaded for real
+            }
+        });
     }
 
     private EffectivePom load(ArtifactRef ref, Set<String> importChain) {
@@ -119,6 +159,7 @@ final class PomLoader {
                 managedMap.putIfAbsent(dep.managementKey(), dep);
             }
         }
+        imports.forEach(bomDep -> prefetch(bomDep.groupId(), bomDep.artifactId(), bomDep.version()));
         for (PomDependency bomDep : imports) {
             ArtifactRef bomRef = ArtifactRef.pom(bomDep.groupId(), bomDep.artifactId(), bomDep.version());
             EffectivePom bom;

@@ -240,8 +240,11 @@ final class GraphBuilder {
         return result;
     }
 
+    // Each queued node has its POM fetched in the background, so that POMs are downloaded in parallel while the
+    // traversal stays sequential, and thus deterministic.
     private void collect(List<Node> roots) {
         Deque<Node> queue = new ArrayDeque<>(roots);
+        roots.forEach(this::prefetchPom);
         while (!queue.isEmpty()) {
             Node node = queue.poll();
             bfsOrder.add(node);
@@ -266,8 +269,13 @@ final class GraphBuilder {
                 selected.put(child.key(), child);
                 node.children.add(child);
                 queue.add(child);
+                prefetchPom(child);
             }
         }
+    }
+
+    private void prefetchPom(Node node) {
+        pomLoader.prefetch(node.groupId, node.artifactId, node.version);
     }
 
     // Returns null if the dependency is not part of the graph
