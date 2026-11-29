@@ -54,6 +54,18 @@ public final class JkPomTemplateGenerator {
         return result;
     }
 
+    /**
+     * Returns the XML elements describing the project in a POM (name, description, url, licenses, developers,
+     * scm), indented to sit directly under <code>&lt;project&gt;</code>. For JeKa internal use.
+     */
+    public static String pomInfoXml(JkPomMetadata publicationInfo) {
+        try {
+            return extraXml(publicationInfo);
+        } catch (final XMLStreamException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     private static String extraXml(JkPomMetadata publicationInfo)
             throws XMLStreamException, FactoryConfigurationError {
         final StringWriter stringWriter = new StringWriter();
