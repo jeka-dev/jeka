@@ -121,13 +121,37 @@ public final class JkJavadocProcessor {
                 .addParams(computeOptions(classpath, srcDirs, outputDir))
                 .addParams(computePackages(srcDirs))
                 .setLogWithJekaDecorator(JkLog.isDebug())
+                .setCollectStderr(true)  // To report the errors, even when the output is not logged
                 .setLogCommand(verbose)
                 .setFailOnError(false);
         JkProcResult result = process.exec();
         if (!result.hasSucceed()) {
-            JkLog.warn("An error occurred when generating Javadoc (status error = " + result.getExitCode() + "). Maybe there is no public class to document." +
-                    " Relaunch the process with --verbose option to see details");
+            String errors = errorSummary(result.getStderrAsString());
+            JkLog.warn("Javadoc generation failed (exit code %s)%s", result.getExitCode(), errors.isEmpty()
+                    ? ". Relaunch with --debug to see the javadoc output."
+                    : ":\n" + errors);
         }
+    }
+
+    private static final int MAX_SUMMARY_LINES = 20;
+
+    /**
+     * Returns the error lines of the javadoc tool output, with the line telling the error count, or the last
+     * lines of the output if none is recognized. Returns an empty string for an empty output.
+     */
+    static String errorSummary(String output) {
+        if (output == null || output.isBlank()) {
+            return "";
+        }
+        List<String> lines = output.lines().filter(line -> !line.isBlank()).collect(Collectors.toList());
+        List<String> errorLines = lines.stream()
+                .filter(line -> line.contains("error:") || line.matches("\\s*\\d+ errors?\\s*"))
+                .collect(Collectors.toList());
+        List<String> selected = errorLines.isEmpty() ? lines : errorLines;
+        if (selected.size() > MAX_SUMMARY_LINES) {
+            selected = selected.subList(selected.size() - MAX_SUMMARY_LINES, selected.size());
+        }
+        return String.join("\n", selected);
     }
 
     private List<String> computePackages(JkPathTreeSet srcDirs) {

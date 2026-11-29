@@ -97,7 +97,7 @@ public final class JkResourceProcessor {
     }
 
     /**
-     * @see JkPathMatcher##addInterpolator(PathMatcher, Map)
+     * @see #addInterpolator(PathMatcher, Map)
      */
     public JkResourceProcessor addInterpolator(Map<String, String> keyValues) {
         return addInterpolator(JkPathMatcher.ACCEPT_ALL,  keyValues);

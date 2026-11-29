@@ -9,8 +9,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Build and packaging
 
-- **Core Javadoc generation fails, silently.** `javadoc` exits with status 1 on `@see JkPathMatcher##addInterpolator(PathMatcher, Map)` ("missing reference label": `##` instead of `#`, and the method belongs to `JkResourceProcessor`). JeKa only warns "An error occurred when generating Javadoc ... Maybe there is no public class to document", even with `-v`: the tool's own error message is not shown. The publication goes on with a `-javadoc.jar` built from that failed run. Seen in every `maven: publishLocal` of core, whatever the dependency engine. Location: `core/src/main/java/dev/jeka/core/api/file/JkResourceProcessor.java:100`; the hidden message in `core/.../api/java/JkJavadocProcessor.java`. Workaround: none needed to build; run `javadoc` by hand to see the error. Evidence: reproduced (2026-11-29).
-
 ## Publication and Maven
 
 ## Versioning (Git)
