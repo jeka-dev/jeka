@@ -1,4 +1,5 @@
 # Recorded with Apache Maven 3.9.9: mvn dependency:tree
+# Platform: windows-x86_64 (POM profiles activated by the OS change this tree)
 # To record again, run MavenTrees#main
 \- io.quarkus:quarkus-rest:3.17.2:compile
    +- io.quarkus:quarkus-rest-common:3.17.2:compile

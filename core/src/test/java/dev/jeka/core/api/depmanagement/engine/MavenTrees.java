@@ -28,6 +28,11 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.stream.Stream;
 
 /**
@@ -37,11 +42,17 @@ import java.util.stream.Stream;
  * Each file of <code>maven-trees/</code> holds one tree, in the format <code>group:artifact:version:scope</code>
  * with Maven's indentation. Its top-level entries are the dependencies to resolve.
  * <p>
+ * A tree that depends on the platform, through POM profiles activated by the OS, is recorded once per platform:
+ * <code>name@linux-x86_64.txt</code>, <code>name@windows-x86_64.txt</code>... A set without a tree for the current
+ * platform is skipped.
+ * <p>
  * The <code>main</code> method records trees with the Maven found on the PATH. Run it from the <code>core</code>
  * directory, with the test classpath:
  * <ul>
- *     <li>no argument: records again every tree, from its top-level entries;</li>
- *     <li><code>name group:artifact:version...</code>: records a new tree, <code>maven-trees/name.txt</code>.</li>
+ *     <li>no argument: records again every tree of all platforms or of the current one, from its top-level
+ *     entries;</li>
+ *     <li><code>name group:artifact:version...</code>: records a new tree, <code>maven-trees/name.txt</code>.
+ *     Use <code>name@platform</code>, the current platform, for a tree depending on the platform.</li>
  * </ul>
  */
 final class MavenTrees {
@@ -50,16 +61,35 @@ final class MavenTrees {
 
     private static final String HEADER_PREFIX = "#";
 
+    private static final String PLATFORM_SEPARATOR = "@";
+
     private MavenTrees() {
+    }
+
+    /**
+     * A dependency set to compare, with the tree recorded for the current platform, or <code>null</code> if there
+     * is none.
+     */
+    record TreeCase(String name, Path file) {
     }
 
     public static void main(String[] args) throws Exception {
         if (args.length == 0) {
             for (Path file : list(SOURCE_DIR)) {
-                record(file, directDependencies(read(file)));
+                String platform = platformOf(file);
+                if (platform == null || platform.equals(currentPlatform())) {
+                    record(file, directDependencies(read(file)));
+                } else {
+                    System.out.println("Skipped " + file + ": it must be recorded on " + platform);
+                }
             }
         } else {
-            record(SOURCE_DIR.resolve(args[0] + ".txt"), List.of(args).subList(1, args.length));
+            String fileName = args[0];
+            if (fileName.contains(PLATFORM_SEPARATOR)
+                    && !fileName.endsWith(PLATFORM_SEPARATOR + currentPlatform())) {
+                throw new IllegalArgumentException(fileName + " cannot be recorded on " + currentPlatform());
+            }
+            record(SOURCE_DIR.resolve(fileName + ".txt"), List.of(args).subList(1, args.length));
         }
     }
 
@@ -67,6 +97,58 @@ final class MavenTrees {
         try (Stream<Path> files = Files.list(dir)) {
             return files.filter(file -> file.toString().endsWith(".txt")).sorted().toList();
         }
+    }
+
+    /**
+     * Returns one case per dependency set, with the tree of the current platform: its platform-specific tree if
+     * any, otherwise its tree for all platforms.
+     */
+    static List<TreeCase> casesForCurrentPlatform(Path dir) throws IOException {
+        Map<String, Path> generic = new TreeMap<>();
+        Map<String, Path> forCurrentPlatform = new TreeMap<>();
+        Set<String> names = new TreeSet<>();
+        for (Path file : list(dir)) {
+            String baseName = file.getFileName().toString().replaceFirst("\\.txt$", "");
+            String name = baseName.split(PLATFORM_SEPARATOR)[0];
+            names.add(name);
+            String platform = platformOf(file);
+            if (platform == null) {
+                generic.put(name, file);
+            } else if (platform.equals(currentPlatform())) {
+                forCurrentPlatform.put(name, file);
+            }
+        }
+        return names.stream()
+                .map(name -> new TreeCase(name, forCurrentPlatform.getOrDefault(name, generic.get(name))))
+                .toList();
+    }
+
+    /**
+     * Returns the platform of a platform-specific tree file, or <code>null</code> for a tree of all platforms.
+     */
+    static String platformOf(Path file) {
+        String baseName = file.getFileName().toString().replaceFirst("\\.txt$", "");
+        int index = baseName.indexOf(PLATFORM_SEPARATOR);
+        return index < 0 ? null : baseName.substring(index + 1);
+    }
+
+    /**
+     * Returns the current platform, as <code>os-arch</code>: <code>linux-x86_64</code>,
+     * <code>windows-x86_64</code>, <code>mac-aarch64</code>...
+     */
+    static String currentPlatform() {
+        String osName = System.getProperty("os.name").toLowerCase(Locale.ROOT);
+        String os = osName.contains("win") ? "windows"
+                : osName.contains("mac") || osName.contains("darwin") ? "mac"
+                : osName.contains("linux") ? "linux"
+                : osName.replaceAll("\\W", "");
+        String archName = System.getProperty("os.arch").toLowerCase(Locale.ROOT);
+        String arch = switch (archName) {
+            case "amd64", "x86_64", "x64" -> "x86_64";
+            case "aarch64", "arm64" -> "aarch64";
+            default -> archName.replaceAll("\\W", "");
+        };
+        return os + "-" + arch;
     }
 
     /**
@@ -148,6 +230,10 @@ final class MavenTrees {
         }
         List<String> lines = new ArrayList<>();
         lines.add(HEADER_PREFIX + " Recorded with " + mavenVersion(windows) + ": mvn dependency:tree");
+        if (platformOf(file) != null) {
+            lines.add(HEADER_PREFIX + " Platform: " + platformOf(file)
+                    + " (POM profiles activated by the OS change this tree)");
+        }
         lines.add(HEADER_PREFIX + " To record again, run MavenTrees#main");
         Files.readAllLines(treeFile).stream().skip(1).map(MavenTrees::toTreeLine).forEach(lines::add);
         Files.writeString(file, String.join("\n", lines) + "\n", StandardCharsets.UTF_8);

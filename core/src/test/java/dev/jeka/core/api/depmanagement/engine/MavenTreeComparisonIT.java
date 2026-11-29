@@ -27,10 +27,12 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Checks that the native engine, in Maven mode, resolves the same trees as <code>mvn dependency:tree</code>.
  * The Maven trees are recorded in <code>maven-trees/</code> (see {@link MavenTrees}), so Maven is not needed here.
+ * A tree depending on the platform is compared only on the platforms it is recorded for.
  * The dependencies are fetched from Maven Central.
  */
 class MavenTreeComparisonIT {
@@ -38,17 +40,16 @@ class MavenTreeComparisonIT {
     @TestFactory
     Stream<DynamicTest> nativeTree_sameAsMaven() throws IOException, URISyntaxException {
         Path dir = Paths.get(MavenTreeComparisonIT.class.getResource("maven-trees").toURI());
-        return MavenTrees.list(dir).stream().map(file -> DynamicTest.dynamicTest(name(file), () -> {
-            List<String> mavenTree = MavenTrees.read(file);
-            List<String> nativeTree = MavenTrees.nativeTree(MavenTrees.directDependencies(mavenTree));
-            assertEquals(String.join("\n", mavenTree), String.join("\n", nativeTree),
-                    "Native tree differs from Maven's one for " + file.getFileName());
-        }));
-    }
-
-    private static String name(Path file) {
-        String fileName = file.getFileName().toString();
-        return fileName.substring(0, fileName.length() - ".txt".length());
+        return MavenTrees.casesForCurrentPlatform(dir).stream().map(treeCase ->
+                DynamicTest.dynamicTest(treeCase.name(), () -> {
+                    Path file = treeCase.file();
+                    assumeTrue(file != null, () -> "No Maven tree of " + treeCase.name() + " recorded for "
+                            + MavenTrees.currentPlatform() + ". Record one with MavenTrees#main.");
+                    List<String> mavenTree = MavenTrees.read(file);
+                    List<String> nativeTree = MavenTrees.nativeTree(MavenTrees.directDependencies(mavenTree));
+                    assertEquals(String.join("\n", mavenTree), String.join("\n", nativeTree),
+                            "Native tree differs from Maven's one for " + file.getFileName());
+                }));
     }
 
 }
