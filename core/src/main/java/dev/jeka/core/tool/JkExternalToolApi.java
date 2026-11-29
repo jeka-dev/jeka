@@ -19,6 +19,7 @@ package dev.jeka.core.tool;
 import dev.jeka.core.api.depmanagement.JkRepoProperties;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
+import dev.jeka.core.api.depmanagement.JkVersionProvider;
 import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathSequence;
@@ -318,16 +319,30 @@ public final class JkExternalToolApi {
      * (classpath of jeka-src, including private dependencies declared in packages starting with '_').
      */
     public static Document depsAsXml(Path baseDir) {
+        return depsAsXml(baseDir, null);
+    }
+
+    /**
+     * Same as {@link #depsAsXml(Path)}, but versionless dependencies of 'dev.jeka' group (as plugins)
+     * are resolved with the specified JeKa version, instead of the one running this code.
+     *
+     * @param jekaVersion the JeKa version of the base, as mentioned in 'jeka.version' property.
+     *                    If null, the running JeKa version is used.
+     */
+    public static Document depsAsXml(Path baseDir, String jekaVersion) {
         ParsedSourceInfo parsedSourceInfo = SourceParser.of(baseDir).parse();
         JkProperties properties = PropertiesHandler.constructRunbaseProperties(baseDir);
         JkDependencyResolver resolver = JkDependencyResolver.of(JkRepoProperties.of(properties).getDownloadRepos());
         Document document = JkUtilsXml.createDocument();
         Element root = document.createElement("dependencies");
         document.appendChild(root);
+        JkVersionProvider jekaVersionProvider = JkUtilsString.isBlank(jekaVersion)
+                ? JkVersionProvider.of()
+                : JkVersionProvider.of("dev.jeka:*", jekaVersion.trim());
         root.appendChild(dependenciesElement(document, resolver, "exported",
-                Engine.exportedDependencies(parsedSourceInfo)));
+                Engine.exportedDependencies(parsedSourceInfo).andVersionProvider(jekaVersionProvider)));
         root.appendChild(dependenciesElement(document, resolver, "full",
-                Engine.fullDependencies(baseDir, properties, parsedSourceInfo)));
+                Engine.fullDependencies(baseDir, properties, parsedSourceInfo).andVersionProvider(jekaVersionProvider)));
         return document;
     }
 
