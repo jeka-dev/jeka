@@ -27,13 +27,21 @@ import java.io.InputStream;
 import java.net.ProxySelector;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.net.UnknownHostException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.channels.UnresolvedAddressException;
 import java.nio.file.*;
+import java.security.DigestInputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
 
 /**
  * Fetches files from Maven repositories and stores the remote ones in a dedicated cache, using the Maven
@@ -59,6 +67,11 @@ final class RepoClient {
 
     // One lock per cached file, so that a file fetched by several threads is downloaded once
     private static final Map<Path, Object> FETCH_LOCKS = new ConcurrentHashMap<>();
+
+    private static final int MAX_ATTEMPTS = 3;
+
+    // Delay before the first retry, doubled at each retry. Not final, so that tests can shorten it.
+    Duration retryDelay = Duration.ofMillis(500);
 
     private final List<JkRepo> fileRepos = new ArrayList<>();
 
@@ -128,7 +141,7 @@ final class RepoClient {
             return new Fetch(cachedFile, List.of());
         }
         for (JkRepo repo : remoteRepos) {
-            if (download(repo, ref.path(), cachedFile, failures)) {
+            if (download(repo, ref.path(), cachedFile, true, failures)) {
                 return new Fetch(cachedFile, failures);
             }
         }
@@ -158,7 +171,7 @@ final class RepoClient {
         for (JkRepo repo : remoteRepos) {
             Path target = cacheDir.resolve(moduleDir).resolve("maven-metadata-" + repoId(repo) + ".xml");
             List<String> failures = new ArrayList<>();
-            if (download(repo, moduleDir + "/maven-metadata.xml", target, failures)) {
+            if (download(repo, moduleDir + "/maven-metadata.xml", target, false, failures)) {
                 result.addAll(versionsOf(target));
             } else if (Files.isRegularFile(target)) {
                 result.addAll(versionsOf(target));  // Keep the last known metadata if the repo does not answer
@@ -176,13 +189,14 @@ final class RepoClient {
                     .resolve("maven-metadata-" + repoId(repo) + ".xml");
             List<String> metadataFailures = new ArrayList<>();
             String fileName = ref.fileName();
-            if (download(repo, ref.versionDirPath() + "/maven-metadata.xml", metadataFile, metadataFailures)) {
+            if (download(repo, ref.versionDirPath() + "/maven-metadata.xml", metadataFile, false,
+                    metadataFailures)) {
                 String timestamped = timestampedVersion(metadataFile, ref);
                 if (timestamped != null) {
                     fileName = ref.fileName(timestamped);
                 }
             }
-            if (download(repo, ref.versionDirPath() + "/" + fileName, cachedFile, failures)) {
+            if (download(repo, ref.versionDirPath() + "/" + fileName, cachedFile, true, failures)) {
                 REFRESHED_SNAPSHOTS.add(cachedFile);
                 return new Fetch(cachedFile, failures);
             }
@@ -194,64 +208,224 @@ final class RepoClient {
         return new Fetch(null, failures);
     }
 
-    private boolean download(JkRepo repo, String relativePath, Path target, List<String> failures) {
+    /**
+     * Downloads the file into <code>target</code>, retrying on transient failures. When <code>verifyChecksum</code>
+     * is set, the file is checked against the SHA-1 (or MD5) checksum published next to it, and is never written to
+     * <code>target</code> if it does not match. A file published without checksum is accepted.
+     */
+    private boolean download(JkRepo repo, String relativePath, Path target, boolean verifyChecksum,
+                             List<String> failures) {
         String url = baseUrl(repo) + relativePath;
         if (MISSING_URLS.contains(url)) {
             failures.add("  " + url + " : not found");
             return false;
         }
+        Duration delay = retryDelay;
+        for (int attempt = 1; ; attempt++) {
+            long start = System.nanoTime();
+            Outcome outcome = tryDownload(repo, url, target, verifyChecksum);
+            switch (outcome.status()) {
+                case OK -> {
+                    JkLog.verbose("Downloaded %s in %s ms", url, (System.nanoTime() - start) / 1_000_000);
+                    return true;
+                }
+                case MISSING -> {
+                    MISSING_URLS.add(url);
+                    failures.add("  " + url + " : not found");
+                    return false;
+                }
+                case FAILED -> {
+                    failures.add("  " + url + " : " + outcome.message());
+                    return false;
+                }
+                case RETRYABLE -> {
+                    if (attempt >= MAX_ATTEMPTS) {
+                        failures.add("  " + url + " : " + outcome.message() + " (" + attempt + " attempts)");
+                        return false;
+                    }
+                    JkLog.verbose("Downloading %s failed: %s. Retrying in %s ms.", url, outcome.message(),
+                            delay.toMillis());
+                    try {
+                        Thread.sleep(delay.toMillis());
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        failures.add("  " + url + " : interrupted");
+                        return false;
+                    }
+                    delay = delay.multipliedBy(2);
+                }
+            }
+        }
+    }
+
+    private enum Status { OK, MISSING, FAILED, RETRYABLE }
+
+    private record Outcome(Status status, String message) {
+
+        static final Outcome OK = new Outcome(Status.OK, null);
+
+        static final Outcome MISSING = new Outcome(Status.MISSING, "not found");
+
+        static Outcome failed(String message) {
+            return new Outcome(Status.FAILED, message);
+        }
+
+        static Outcome retryable(String message) {
+            return new Outcome(Status.RETRYABLE, message);
+        }
+    }
+
+    private Outcome tryDownload(JkRepo repo, String url, Path target, boolean verifyChecksum) {
+        // The checksum is requested along with the file, so that verifying adds no latency
+        CompletableFuture<Checksum> sha1 = verifyChecksum ? requestChecksum(repo, url, "SHA-1") : null;
+        Path temp = null;
+        try {
+            HttpResponse<InputStream> response = HTTP_CLIENT.send(request(repo, url),
+                    HttpResponse.BodyHandlers.ofInputStream());
+            MessageDigest sha1Digest = MessageDigest.getInstance("SHA-1");
+            MessageDigest md5Digest = MessageDigest.getInstance("MD5");
+            try (InputStream body = response.body()) {
+                int status = response.statusCode();
+                if (status == 404 || status == 410) {
+                    return Outcome.MISSING;
+                }
+                if (status == 429 || status >= 500) {
+                    return Outcome.retryable("HTTP " + status);
+                }
+                if (status != 200) {
+                    return Outcome.failed("HTTP " + status);
+                }
+                Files.createDirectories(target.getParent());
+                temp = Files.createTempFile(target.getParent(), target.getFileName().toString(), ".part");
+                Files.copy(new DigestInputStream(new DigestInputStream(body, sha1Digest), md5Digest), temp,
+                        StandardCopyOption.REPLACE_EXISTING);
+            }
+            if (verifyChecksum) {
+                Outcome checksumOutcome = verifyChecksum(repo, url, sha1, sha1Digest, md5Digest);
+                if (checksumOutcome != Outcome.OK) {
+                    return checksumOutcome;
+                }
+            }
+            moveInPlace(temp, target);
+            return Outcome.OK;
+        } catch (IOException e) {
+            return isUnknownHost(e) ? Outcome.failed("unknown host") : Outcome.retryable(e.toString());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return Outcome.failed("interrupted");
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        } finally {
+            if (sha1 != null) {
+                sha1.cancel(true);
+            }
+            if (temp != null) {
+                try {
+                    Files.deleteIfExists(temp);
+                } catch (IOException e) {
+                    JkLog.verbose("Cannot delete %s: %s", temp, e.getMessage());
+                }
+            }
+        }
+    }
+
+    private Outcome verifyChecksum(JkRepo repo, String url, CompletableFuture<Checksum> sha1Request,
+                                   MessageDigest sha1Digest, MessageDigest md5Digest) throws InterruptedException {
+        Checksum checksum = join(sha1Request);
+        MessageDigest digest = sha1Digest;
+        if (checksum.absent()) {
+            checksum = join(requestChecksum(repo, url, "MD5"));
+            digest = md5Digest;
+        }
+        if (checksum.error() != null) {
+            return Outcome.retryable("cannot fetch checksum: " + checksum.error());
+        }
+        if (checksum.absent()) {
+            JkLog.verbose("No checksum published for %s.", url);
+            return Outcome.OK;
+        }
+        String actual = HexFormat.of().formatHex(digest.digest());
+        if (!actual.equalsIgnoreCase(checksum.value())) {
+            JkLog.warn("Checksum mismatch for %s: expected %s %s, got %s.", url, digest.getAlgorithm(),
+                    checksum.value(), actual);
+            return Outcome.retryable(digest.getAlgorithm() + " checksum mismatch, expected " + checksum.value()
+                    + " but got " + actual);
+        }
+        return Outcome.OK;
+    }
+
+    /**
+     * A published checksum: its value, or absent when the repository has none, or the error met fetching it.
+     */
+    private record Checksum(String value, String error) {
+
+        static final Checksum ABSENT = new Checksum(null, null);
+
+        boolean absent() {
+            return value == null && error == null;
+        }
+    }
+
+    private static CompletableFuture<Checksum> requestChecksum(JkRepo repo, String url, String algorithm) {
+        String extension = algorithm.equals("SHA-1") ? ".sha1" : ".md5";
+        int hexLength = algorithm.equals("SHA-1") ? 40 : 32;
+        return HTTP_CLIENT.sendAsync(request(repo, url + extension), HttpResponse.BodyHandlers.ofString())
+                .thenApply(response -> {
+                    int status = response.statusCode();
+                    if (status == 404 || status == 410) {
+                        return Checksum.ABSENT;
+                    }
+                    if (status != 200) {
+                        return new Checksum(null, "HTTP " + status);
+                    }
+                    // Content is the hex value, possibly followed by the file name
+                    String value = response.body().trim().split("\\s+")[0];
+                    if (value.length() != hexLength || !value.chars().allMatch(c -> Character.digit(c, 16) >= 0)) {
+                        JkLog.verbose("Ignoring malformed checksum %s%s : %s", url, extension, response.body());
+                        return Checksum.ABSENT;
+                    }
+                    return new Checksum(value, null);
+                })
+                .exceptionally(e -> new Checksum(null, String.valueOf(e.getCause() == null ? e : e.getCause())));
+    }
+
+    private static Checksum join(CompletableFuture<Checksum> future) throws InterruptedException {
+        try {
+            return future.get();
+        } catch (ExecutionException | CancellationException e) {
+            return new Checksum(null, e.toString());
+        }
+    }
+
+    private static HttpRequest request(JkRepo repo, String url) {
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(url)).timeout(REQUEST_TIMEOUT).GET();
         JkRepo.JkRepoCredentials credentials = repo.getCredentials();
         if (credentials != null && credentials.toAuthorizationHeader() != null) {
             builder.header("Authorization", credentials.toAuthorizationHeader());
         }
         repo.getHttpHeaders().forEach(builder::header);
-        long start = System.nanoTime();
-        try {
-            HttpResponse<InputStream> response = HTTP_CLIENT.send(builder.build(),
-                    HttpResponse.BodyHandlers.ofInputStream());
-            try (InputStream body = response.body()) {
-                int status = response.statusCode();
-                if (status == 404 || status == 410) {
-                    MISSING_URLS.add(url);
-                    failures.add("  " + url + " : not found");
-                    return false;
-                }
-                if (status != 200) {
-                    failures.add("  " + url + " : HTTP " + status);
-                    return false;
-                }
-                writeAtomically(body, target);
-            }
-        } catch (IOException e) {
-            failures.add("  " + url + " : " + e);
-            return false;
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            failures.add("  " + url + " : interrupted");
-            return false;
-        }
-        JkLog.verbose("Downloaded %s in %s ms", url, (System.nanoTime() - start) / 1_000_000);
-        return true;
+        return builder.build();
     }
 
-    private static void writeAtomically(InputStream content, Path target) throws IOException {
-        Files.createDirectories(target.getParent());
-        Path temp = Files.createTempFile(target.getParent(), target.getFileName().toString(), ".part");
-        try {
-            Files.copy(content, temp, StandardCopyOption.REPLACE_EXISTING);
-            try {
-                Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException e) {
-                Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AccessDeniedException e) {
-                // On Windows, another process may hold the target open: keep its copy
-                if (!Files.exists(target)) {
-                    throw e;
-                }
+    private static boolean isUnknownHost(Throwable e) {
+        for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+            if (cause instanceof UnknownHostException || cause instanceof UnresolvedAddressException) {
+                return true;
             }
-        } finally {
-            Files.deleteIfExists(temp);
+        }
+        return false;
+    }
+
+    private static void moveInPlace(Path temp, Path target) throws IOException {
+        try {
+            Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AccessDeniedException e) {
+            // On Windows, another process may hold the target open: keep its copy
+            if (!Files.exists(target)) {
+                throw e;
+            }
         }
     }
 
