@@ -96,7 +96,7 @@ public interface JkInternalDependencyResolver {
                 + ". Expected '" + IVY_ENGINE + "' or '" + NATIVE_ENGINE + "'.");
     }
 
-    String OFFLINE_PROPERTY = "jeka.offline";
+    String OFFLINE_PROPERTY = "jeka.dep.offline";
 
     /**
      * Returns <code>true</code> if the property {@value #OFFLINE_PROPERTY} is <code>true</code>: dependencies are
