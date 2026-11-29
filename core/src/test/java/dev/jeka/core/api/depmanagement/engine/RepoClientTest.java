@@ -333,7 +333,7 @@ class RepoClientTest {
         RepoClient.Fetch fetch = offlineClient().fetch(ref);
 
         assertFalse(fetch.found());
-        assertTrue(fetch.failureReport().contains("not in cache, and offline mode is on (jeka.offline=true)"),
+        assertTrue(fetch.failureReport().contains("not in cache, and offline mode is on (jeka.dep.offline=true)"),
                 fetch.failureReport());
         assertEquals(0, totalRequests());
     }

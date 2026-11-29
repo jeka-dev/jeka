@@ -231,8 +231,8 @@ The native engine differs from Ivy in the following ways:
   to force a check, as `mvn -U`. A checked snapshot is downloaded again only if a newer one is published. 
   Check times are kept in a *.jeka-resolver-status.properties* file of each cache directory concerned.
   Snapshots of file-system repositories are always read as they are.
-- **Offline mode**: with `jeka.offline=true`, set in *jeka.properties* or on the command line 
-  (`-Djeka.offline=true`), remote repositories are never contacted. Files come from the cache: snapshots are not 
+- **Offline mode**: with `jeka.dep.offline=true`, set in *jeka.properties* or on the command line 
+  (`-Djeka.dep.offline=true`), remote repositories are never contacted. Files come from the cache: snapshots are not 
   refreshed, and dynamic versions (`1.+`, ranges, `latest.release`) choose among the versions known when last online. 
   A file missing from the cache fails the resolution at once, saying so. File-system repositories are still read.
   The Ivy engine ignores this property, with a warning.
