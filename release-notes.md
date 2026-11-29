@@ -12,9 +12,12 @@
     - **`jeka.dep.offline=true`** resolves from the cache only, without contacting remote repositories.
     - **`jeka.dep.updatePolicy`** sets how often snapshots, and the version lists of dynamic versions, are checked against remote repositories: `always`, `daily` (default, as Maven), `never` or `interval:N` minutes. `-Djeka.dep.updatePolicy=always` forces a check, as `mvn -U`.
     - Ivy repositories are ignored, and dependency search (`searchGroups`, `searchModules`) is not supported yet.
-
 - **`JkProject.fullBuild()` does the same as `jeka project: build`:** clean, test, pack, quality checks, then end-to-end tests unless tests are skipped. `project: build` now calls it.
 - **`base: depTreeAsXml`**, as `project: depTreeAsXml`: writes the resolved dependency trees of a base as xml, on the console or in `outputFile`. Purposes are `exported` (the dependencies of the application, as shown by `base: depTree`) and `full` (the `jeka-src` classpath, including the private dependencies declared in packages starting with `_`). The IntelliJ plugin uses it to show the dependencies of base modules.
+
+## Fixes
+
+- **The Javadoc of `jeka-core` was incomplete:** a broken `@see` link in `JkResourceProcessor` made the javadoc tool fail, and the published `-javadoc.jar` was built from that failed run. When javadoc fails, JeKa now shows its error lines, instead of a warning suggesting there is no public class to document.
 
 ## Documentation
 
