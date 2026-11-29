@@ -1,0 +1,386 @@
+/*
+ * Copyright 2014-2026  the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *       https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+package dev.jeka.core.api.depmanagement.engine;
+
+import dev.jeka.core.api.depmanagement.*;
+import dev.jeka.core.api.depmanagement.resolution.JkInternalDependencyResolver;
+import dev.jeka.core.api.depmanagement.resolution.JkResolutionParameters;
+import dev.jeka.core.api.depmanagement.resolution.JkResolveResult;
+import dev.jeka.core.api.depmanagement.resolution.JkResolvedDependencyNode;
+import dev.jeka.core.api.file.JkPathTree;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class NativeDependencyResolverTest {
+
+    private Path repoDir;
+
+    private Path cacheDir;
+
+    // Effective POMs are cached for the whole JVM: each test uses its own group
+    private String g;
+
+    @BeforeEach
+    void setUp() throws IOException {
+        repoDir = Files.createTempDirectory("jk-native-repo");
+        cacheDir = Files.createTempDirectory("jk-native-cache");
+        g = "org.example.n" + System.nanoTime();
+    }
+
+    @AfterEach
+    void tearDown() {
+        JkPathTree.of(repoDir).deleteRoot();
+        JkPathTree.of(cacheDir).deleteRoot();
+    }
+
+    @Test
+    void resolve_conflict_nearestWins() throws IOException {
+        module("x", "1.0");
+        module("x", "2.0");
+        module("b", "1.0", dep("x", "1.0"));
+        module("a", "1.0", dep("b", "1.0"));
+        module("c", "1.0", dep("x", "2.0"));
+        JkResolveResult result = resolve(deps("a:1.0", "c:1.0"));
+        assertEquals("2.0", versionOf(result, "x"));
+        assertEquals(List.of("a-1.0.jar", "b-1.0.jar", "c-1.0.jar", "x-2.0.jar"), fileNames(result));
+    }
+
+    @Test
+    void resolve_conflictAtSameDepth_firstDeclarationWins() throws IOException {
+        module("x", "1.0");
+        module("x", "2.0");
+        module("a", "1.0", dep("x", "1.0"));
+        module("c", "1.0", dep("x", "2.0"));
+        assertEquals("1.0", versionOf(resolve(deps("a:1.0", "c:1.0")), "x"));
+        assertEquals("2.0", versionOf(resolve(deps("c:1.0", "a:1.0")), "x"));
+    }
+
+    @Test
+    void resolve_directVersion_winsOverTransitive() throws IOException {
+        module("x", "1.0");
+        module("x", "2.0");
+        module("a", "1.0", dep("x", "2.0"));
+        assertEquals("1.0", versionOf(resolve(deps("a:1.0", "x:1.0")), "x"));
+    }
+
+    @Test
+    void resolve_parent_inheritsPropertiesManagementAndDependencies() throws IOException {
+        module("lib", "3.0");
+        module("common", "1.0");
+        pom("parent", "5", "<packaging>pom</packaging>"
+                + "<properties><lib.version>3.0</lib.version></properties>"
+                + "<dependencyManagement><dependencies>" + dep("lib", "${lib.version}")
+                + "</dependencies></dependencyManagement>"
+                + "<dependencies>" + dep("common", "1.0") + "</dependencies>");
+        pom("a", null, parent("parent", "5") + "<dependencies>" + dep("lib", null) + "</dependencies>");
+        jar("a", "5");
+        JkResolveResult result = resolve(deps("a:5"));
+        assertEquals("3.0", versionOf(result, "lib"));
+        assertEquals("1.0", versionOf(result, "common"));
+    }
+
+    @Test
+    void resolve_projectVersionExpression_isInterpolatedWithChildVersion() throws IOException {
+        module("sibling", "7.1");
+        pom("parent", "1", "<packaging>pom</packaging><dependencyManagement><dependencies>"
+                + dep("sibling", "${project.version}") + "</dependencies></dependencyManagement>");
+        pom("a", "7.1", parent("parent", "1") + "<dependencies>" + dep("sibling", null) + "</dependencies>");
+        jar("a", "7.1");
+        assertEquals("7.1", versionOf(resolve(deps("a:7.1")), "sibling"));
+    }
+
+    @Test
+    void resolve_importedBom_providesVersions_butOwnManagementWins() throws IOException {
+        module("x", "1.0");
+        module("y", "1.0");
+        module("y", "2.0");
+        pom("bom", "1", "<packaging>pom</packaging><dependencyManagement><dependencies>"
+                + dep("x", "1.0") + dep("y", "1.0") + "</dependencies></dependencyManagement>");
+        module("a", "1.0", "<dependencyManagement><dependencies>"
+                + "<dependency><groupId>" + g + "</groupId><artifactId>bom</artifactId><version>1</version>"
+                + "<type>pom</type><scope>import</scope></dependency>"
+                + dep("y", "2.0") + "</dependencies></dependencyManagement>",
+                dep("x", null), dep("y", null));
+        JkResolveResult result = resolve(deps("a:1.0"));
+        assertEquals("1.0", versionOf(result, "x"));
+        assertEquals("2.0", versionOf(result, "y"));
+    }
+
+    @Test
+    void resolve_testProvidedOptionalDependencies_areNotTransitive() throws IOException {
+        module("t", "1.0");
+        module("p", "1.0");
+        module("o", "1.0");
+        module("r", "1.0");
+        module("a", "1.0", scoped("t", "1.0", "test"), scoped("p", "1.0", "provided"),
+                "<dependency><groupId>" + g + "</groupId><artifactId>o</artifactId><version>1.0</version>"
+                        + "<optional>true</optional></dependency>",
+                scoped("r", "1.0", "runtime"));
+        JkResolveResult result = resolve(JkQualifiedDependencySet.of().and("compile", g + ":a:1.0"));
+        assertEquals(List.of("a-1.0.jar", "r-1.0.jar"), fileNames(result));
+        assertEquals("runtime", confOf(result, "r"));
+    }
+
+    @Test
+    void resolve_scope_isWidestOfAllOccurrences() throws IOException {
+        module("x", "1.0");
+        module("b", "1.0", dep("x", "1.0"));
+        module("a", "1.0", scoped("x", "1.0", "runtime"), dep("b", "1.0"));
+        JkResolveResult result = resolve(JkQualifiedDependencySet.of().and("compile", g + ":a:1.0"));
+        assertEquals("compile", confOf(result, "x"));
+    }
+
+    @Test
+    void resolve_exclusions_applyToDescendantsOnly() throws IOException {
+        module("x", "1.0");
+        module("y", "1.0");
+        module("z", "1.0");
+        module("b", "1.0", dep("x", "1.0"), dep("y", "1.0"));
+        module("a", "1.0", "<dependency><groupId>" + g + "</groupId><artifactId>b</artifactId>"
+                + "<version>1.0</version><exclusions><exclusion><groupId>" + g + "</groupId>"
+                + "<artifactId>y</artifactId></exclusion></exclusions></dependency>", dep("z", "1.0"));
+        JkDependencySet deps = JkDependencySet.of()
+                .and(JkCoordinateDependency.of(g + ":a:1.0").andExclusion(g + ":x"))
+                .and(g + ":z:1.0");
+        JkResolveResult result = resolve(deps);
+        assertEquals(List.of("a-1.0.jar", "b-1.0.jar", "z-1.0.jar"), fileNames(result));
+    }
+
+    @Test
+    void resolve_wildcardExclusion() throws IOException {
+        module("x", "1.0");
+        module("b", "1.0", dep("x", "1.0"));
+        module("a", "1.0", "<dependency><groupId>" + g + "</groupId><artifactId>b</artifactId>"
+                + "<version>1.0</version><exclusions><exclusion><groupId>*</groupId>"
+                + "<artifactId>*</artifactId></exclusion></exclusions></dependency>");
+        assertEquals(List.of("a-1.0.jar", "b-1.0.jar"), fileNames(resolve(deps("a:1.0"))));
+    }
+
+    // As hadoop-client 3.4.1 for hadoop-common
+    @Test
+    void resolve_managedExclusions_ignoredWhenDependencyDeclaresExclusions() throws IOException {
+        module("x", "1.0");
+        module("y", "1.0");
+        module("b", "1.0", dep("x", "1.0"), dep("y", "1.0"));
+        String managedB = "<dependencyManagement><dependencies><dependency><groupId>" + g + "</groupId>"
+                + "<artifactId>b</artifactId><version>1.0</version><exclusions><exclusion><groupId>" + g
+                + "</groupId><artifactId>x</artifactId></exclusion></exclusions></dependency>"
+                + "</dependencies></dependencyManagement>";
+        module("a", "1.0", managedB, "<dependency><groupId>" + g + "</groupId><artifactId>b</artifactId>"
+                + "<exclusions><exclusion><groupId>" + g + "</groupId><artifactId>y</artifactId></exclusion>"
+                + "</exclusions></dependency>");
+        module("c", "1.0", managedB, dep("b", null));
+        assertEquals(List.of("a-1.0.jar", "b-1.0.jar", "x-1.0.jar"), fileNames(resolve(deps("a:1.0"))));
+        assertEquals(List.of("b-1.0.jar", "c-1.0.jar", "y-1.0.jar"), fileNames(resolve(deps("c:1.0"))));
+    }
+
+    @Test
+    void resolve_versionProvider_overridesTransitiveVersions() throws IOException {
+        module("x", "1.0");
+        module("x", "3.0");
+        module("a", "1.0", dep("x", "1.0"));
+        JkDependencySet deps = deps("a:1.0").withVersionProvider(JkVersionProvider.of(g + ":x", "3.0"));
+        assertEquals("3.0", versionOf(resolve(deps), "x"));
+    }
+
+    @Test
+    void resolve_versionRange_selectsHighestMatching() throws IOException {
+        module("x", "1.0");
+        module("x", "1.5");
+        module("x", "2.0");
+        metadata("x", "1.0", "1.5", "2.0");
+        module("a", "1.0", dep("x", "[1.0,2.0)"));
+        assertEquals("1.5", versionOf(resolve(deps("a:1.0")), "x"));
+        assertEquals("1.5", versionOf(resolve(deps("x:1.+")), "x"));
+        assertEquals("2.0", versionOf(resolve(deps("x:+")), "x"));
+    }
+
+    @Test
+    void resolve_relocation_isFollowed() throws IOException {
+        module("new-name", "2.0");
+        pom("old-name", "2.0", "<distributionManagement><relocation><artifactId>new-name</artifactId>"
+                + "</relocation></distributionManagement>");
+        module("a", "1.0", dep("old-name", "2.0"));
+        assertEquals(List.of("a-1.0.jar", "new-name-2.0.jar"), fileNames(resolve(deps("a:1.0"))));
+    }
+
+    @Test
+    void resolve_pomPackaging_withoutJar_isFine() throws IOException {
+        module("x", "1.0");
+        pom("aggregate", "1.0", "<packaging>pom</packaging><dependencies>" + dep("x", "1.0") + "</dependencies>");
+        JkResolveResult result = resolve(deps("aggregate:1.0"));
+        assertFalse(result.getErrorReport().hasErrors(), result.getErrorReport().toString());
+        assertEquals(List.of("x-1.0.jar"), fileNames(result));
+    }
+
+    @Test
+    void resolve_missingArtifact_reportsTriedRepositories() throws IOException {
+        pom("a", "1.0", "");
+        JkResolveResult result = resolve(deps("a:1.0"));
+        assertTrue(result.getErrorReport().hasErrors());
+        String report = result.getErrorReport().toString();
+        assertTrue(report.contains("a-1.0.jar"), report);
+        assertTrue(report.contains("not found"), report);
+    }
+
+    @Test
+    void resolve_classifierAndNonTransitiveDependency() throws IOException {
+        module("x", "1.0");
+        module("a", "1.0", dep("x", "1.0"));
+        Files.writeString(versionDir("a", "1.0").resolve("a-1.0-linux.jar"), "fake");
+        JkResolveResult result = resolve(deps("a:linux:1.0"));
+        assertEquals(List.of("a-1.0-linux.jar"), fileNames(result));
+        JkDependencySet transitive = JkDependencySet.of()
+                .and(JkCoordinateDependency.of(g + ":a:linux:1.0").withTransitivity(JkTransitivity.RUNTIME));
+        assertEquals(List.of("a-1.0-linux.jar", "x-1.0.jar"), fileNames(resolve(transitive)));
+    }
+
+    @Test
+    void resolve_compileTransitivity_skipsRuntimeDependencies() throws IOException {
+        module("c", "1.0");
+        module("r", "1.0");
+        module("a", "1.0", dep("c", "1.0"), scoped("r", "1.0", "runtime"));
+        JkDependencySet deps = JkDependencySet.of()
+                .and(JkCoordinateDependency.of(g + ":a:1.0").withTransitivity(JkTransitivity.COMPILE));
+        assertEquals(List.of("a-1.0.jar", "c-1.0.jar"), fileNames(resolve(deps)));
+    }
+
+    @Test
+    void of_withEngineProperty_returnsNativeResolver() {
+        String previous = System.getProperty(JkInternalDependencyResolver.ENGINE_PROPERTY);
+        try {
+            System.setProperty(JkInternalDependencyResolver.ENGINE_PROPERTY, "native");
+            assertInstanceOf(NativeDependencyResolver.class, JkInternalDependencyResolver.of(JkRepoSet.of()));
+            System.setProperty(JkInternalDependencyResolver.ENGINE_PROPERTY, "foo");
+            assertThrows(IllegalArgumentException.class, JkInternalDependencyResolver::isNativeEngine);
+        } finally {
+            if (previous == null) {
+                System.clearProperty(JkInternalDependencyResolver.ENGINE_PROPERTY);
+            } else {
+                System.setProperty(JkInternalDependencyResolver.ENGINE_PROPERTY, previous);
+            }
+        }
+    }
+
+    // ---------------------------------------- helpers ---------------------------------------------
+
+    private JkResolveResult resolve(JkDependencySet deps) {
+        return resolve(JkQualifiedDependencySet.of(deps));
+    }
+
+    private JkResolveResult resolve(JkQualifiedDependencySet deps) {
+        return NativeDependencyResolver.of(JkRepo.of(repoDir).toSet(), cacheDir)
+                .resolve(null, deps, JkResolutionParameters.of());
+    }
+
+    private JkDependencySet deps(String... artifactAndVersions) {
+        JkDependencySet result = JkDependencySet.of();
+        for (String item : artifactAndVersions) {
+            result = result.and(g + ":" + item);
+        }
+        return result;
+    }
+
+    private static List<String> fileNames(JkResolveResult result) {
+        return result.getFiles().getEntries().stream()
+                .map(path -> path.getFileName().toString())
+                .sorted()
+                .collect(Collectors.toList());
+    }
+
+    private String versionOf(JkResolveResult result, String artifactId) {
+        JkResolvedDependencyNode node = result.getDependencyTree().getFirst(JkModuleId.of(g, artifactId));
+        assertNotNull(node, artifactId + " not found in " + result.getDependencyTree().toStringTree());
+        return node.getModuleInfo().getResolvedVersion().getValue();
+    }
+
+    private String confOf(JkResolveResult result, String artifactId) {
+        JkResolvedDependencyNode node = result.getDependencyTree().getFirst(JkModuleId.of(g, artifactId));
+        return node.getModuleInfo().getRootConfigurations().iterator().next();
+    }
+
+    private String dep(String artifactId, String version) {
+        String versionEl = version == null ? "" : "<version>" + version + "</version>";
+        return "<dependency><groupId>" + g + "</groupId><artifactId>" + artifactId + "</artifactId>"
+                + versionEl + "</dependency>";
+    }
+
+    private String scoped(String artifactId, String version, String scope) {
+        return "<dependency><groupId>" + g + "</groupId><artifactId>" + artifactId + "</artifactId>"
+                + "<version>" + version + "</version><scope>" + scope + "</scope></dependency>";
+    }
+
+    private String parent(String artifactId, String version) {
+        return "<parent><groupId>" + g + "</groupId><artifactId>" + artifactId + "</artifactId><version>"
+                + version + "</version></parent>";
+    }
+
+    // Writes a POM and a jar. Items starting with '<dependencyManagement>' go outside <dependencies>.
+    private void module(String artifactId, String version, String... items) throws IOException {
+        StringBuilder outside = new StringBuilder();
+        StringBuilder deps = new StringBuilder();
+        for (String item : items) {
+            if (item.startsWith("<dependencyManagement>")) {
+                outside.append(item);
+            } else {
+                deps.append(item);
+            }
+        }
+        pom(artifactId, version, outside + "<dependencies>" + deps + "</dependencies>");
+        jar(artifactId, version);
+    }
+
+    private void pom(String artifactId, String version, String content) throws IOException {
+        String effectiveVersion = version == null ? "5" : version;
+        String versionEl = version == null ? "" : "<version>" + version + "</version>";
+        String groupEl = content.contains("<parent>") ? "" : "<groupId>" + g + "</groupId>";
+        String pom = "<project><modelVersion>4.0.0</modelVersion>" + groupEl + "<artifactId>" + artifactId
+                + "</artifactId>" + versionEl + content + "</project>";
+        Files.writeString(versionDir(artifactId, effectiveVersion).resolve(artifactId + "-" + effectiveVersion
+                + ".pom"), pom);
+    }
+
+    private void jar(String artifactId, String version) throws IOException {
+        Files.writeString(versionDir(artifactId, version).resolve(artifactId + "-" + version + ".jar"), "fake");
+    }
+
+    private void metadata(String artifactId, String... versions) throws IOException {
+        StringBuilder sb = new StringBuilder("<metadata><versioning><versions>");
+        for (String version : versions) {
+            sb.append("<version>").append(version).append("</version>");
+        }
+        sb.append("</versions></versioning></metadata>");
+        Files.writeString(versionDir(artifactId, versions[0]).getParent().resolve("maven-metadata.xml"),
+                sb.toString());
+    }
+
+    private Path versionDir(String artifactId, String version) throws IOException {
+        Path dir = repoDir.resolve(g.replace('.', '/')).resolve(artifactId).resolve(version);
+        Files.createDirectories(dir);
+        return dir;
+    }
+
+}

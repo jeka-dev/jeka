@@ -1,0 +1,365 @@
+/*
+ * Copyright 2014-2026  the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *       https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+package dev.jeka.core.api.depmanagement.engine;
+
+import dev.jeka.core.api.system.JkLog;
+import org.w3c.dom.Element;
+
+import java.nio.file.Path;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.UnaryOperator;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Builds effective POMs as Maven does: parent inheritance, profile activation, property interpolation,
+ * BOM imports and injection of the dependency management into the declared dependencies.
+ */
+final class PomLoader {
+
+    private static final Pattern EXPRESSION = Pattern.compile("\\$\\{([^}]+)}");
+
+    private static final int MAX_INTERPOLATION_DEPTH = 10;
+
+    private static final int MAX_PARENT_DEPTH = 30;
+
+    // Release POMs never change, so they are cached for the whole JVM
+    private static final Map<String, EffectivePom> EFFECTIVE_RELEASE_CACHE = new ConcurrentHashMap<>();
+
+    private static final Map<String, RawModel> RAW_RELEASE_CACHE = new ConcurrentHashMap<>();
+
+    private final RepoClient repoClient;
+
+    private final Map<String, EffectivePom> snapshotCache = new HashMap<>();
+
+    /**
+     * Thrown when a POM, or one of its parents or imported BOMs, cannot be found.
+     */
+    static final class PomNotFoundException extends RuntimeException {
+
+        PomNotFoundException(ArtifactRef ref, String report, ArtifactRef requester) {
+            super("POM " + ref + " not found" + (requester == null ? "" : " (required by " + requester + ")")
+                    + ". Tried:\n" + report);
+        }
+    }
+
+    PomLoader(RepoClient repoClient) {
+        this.repoClient = repoClient;
+    }
+
+    EffectivePom load(String groupId, String artifactId, String version) {
+        return load(ArtifactRef.pom(groupId, artifactId, version), new LinkedHashSet<>());
+    }
+
+    private EffectivePom load(ArtifactRef ref, Set<String> importChain) {
+        String key = ref.groupId() + ":" + ref.artifactId() + ":" + ref.version();
+        Map<String, EffectivePom> cache = ref.isSnapshot() ? snapshotCache : EFFECTIVE_RELEASE_CACHE;
+        EffectivePom cached = cache.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        if (!importChain.add(key)) {
+            throw new IllegalStateException("Cycle in BOM imports: " + String.join(" -> ", importChain) + " -> " + key);
+        }
+        try {
+            EffectivePom result = build(ref, importChain);
+            cache.put(key, result);
+            return result;
+        } finally {
+            importChain.remove(key);
+        }
+    }
+
+    private EffectivePom build(ArtifactRef ref, Set<String> importChain) {
+
+        // Merge the lineage, from the farthest parent to the POM itself
+        List<RawModel> lineage = lineage(ref);
+        RawModel model = lineage.getLast().copy();
+        for (int i = lineage.size() - 2; i >= 0; i--) {
+            model = lineage.get(i).copy().inheritFrom(model);
+        }
+        RawModel pom = lineage.getFirst();
+        model.relocationGroupId = pom.relocationGroupId;
+        model.relocationArtifactId = pom.relocationArtifactId;
+        model.relocationVersion = pom.relocationVersion;
+        model.hasRelocation = pom.hasRelocation;
+
+        // Interpolate
+        UnaryOperator<String> interpolator = interpolator(model);
+        String groupId = interpolator.apply(model.groupId);
+        String artifactId = interpolator.apply(model.artifactId);
+        String version = interpolator.apply(model.version);
+        List<PomDependency> managed = model.managedDependencies.values().stream()
+                .map(dep -> dep.interpolate(interpolator)).toList();
+        List<PomDependency> dependencies = model.dependencies.values().stream()
+                .map(dep -> dep.interpolate(interpolator)).toList();
+
+        // Import BOMs. Versions managed by this POM win over imported ones, and first imported BOM wins.
+        Map<String, PomDependency> managedMap = new LinkedHashMap<>();
+        List<PomDependency> imports = new ArrayList<>();
+        for (PomDependency dep : managed) {
+            if ("import".equals(dep.scope()) && "pom".equals(dep.effectiveType())) {
+                imports.add(dep);
+            } else {
+                managedMap.putIfAbsent(dep.managementKey(), dep);
+            }
+        }
+        for (PomDependency bomDep : imports) {
+            ArtifactRef bomRef = ArtifactRef.pom(bomDep.groupId(), bomDep.artifactId(), bomDep.version());
+            EffectivePom bom;
+            try {
+                bom = load(bomRef, importChain);
+            } catch (PomNotFoundException e) {
+                JkLog.warn("BOM %s imported by %s cannot be found. Ignored.", bomRef, ref);
+                continue;
+            }
+            bom.managedDependencies().forEach(dep -> managedMap.putIfAbsent(dep.managementKey(), dep));
+        }
+
+        // Inject dependency management into declared dependencies
+        List<PomDependency> managedDependencies = dependencies.stream()
+                .map(dep -> {
+                    PomDependency managedDep = managedMap.get(dep.managementKey());
+                    return managedDep == null ? dep : dep.withManagement(managedDep);
+                })
+                .toList();
+
+        ArtifactRef relocation = null;
+        if (model.hasRelocation) {
+            relocation = ArtifactRef.pom(
+                    Objects.requireNonNullElse(interpolator.apply(model.relocationGroupId), groupId),
+                    Objects.requireNonNullElse(interpolator.apply(model.relocationArtifactId), artifactId),
+                    Objects.requireNonNullElse(interpolator.apply(model.relocationVersion), version));
+        }
+        return new EffectivePom(groupId, artifactId, version,
+                Objects.requireNonNullElse(interpolator.apply(model.packaging), "jar"),
+                managedDependencies, List.copyOf(managedMap.values()), relocation);
+    }
+
+    // The POM itself first, then its parent, grand-parent, ...
+    private List<RawModel> lineage(ArtifactRef ref) {
+        List<RawModel> result = new ArrayList<>();
+        Set<String> visited = new HashSet<>();
+        ArtifactRef current = ref;
+        ArtifactRef requester = null;
+        while (current != null) {
+            if (!visited.add(current.toString()) || result.size() > MAX_PARENT_DEPTH) {
+                throw new IllegalStateException("Cycle in parents of POM " + ref);
+            }
+            RawModel model = raw(current, requester);
+            result.add(model);
+            requester = current;
+            current = model.parentGroupId == null ? null
+                    : ArtifactRef.pom(model.parentGroupId, model.parentArtifactId, model.parentVersion);
+        }
+        return result;
+    }
+
+    private RawModel raw(ArtifactRef ref, ArtifactRef requester) {
+        String key = ref.toString();
+        if (!ref.isSnapshot()) {
+            RawModel cached = RAW_RELEASE_CACHE.get(key);
+            if (cached != null) {
+                return cached;
+            }
+        }
+        RepoClient.Fetch fetch = repoClient.fetch(ref);
+        if (!fetch.found()) {
+            throw new PomNotFoundException(ref, fetch.failureReport(), requester);
+        }
+        RawModel result = RawModel.parse(fetch.file());
+        if (!ref.isSnapshot()) {
+            RAW_RELEASE_CACHE.put(key, result);
+        }
+        return result;
+    }
+
+    private static UnaryOperator<String> interpolator(RawModel model) {
+        Map<String, String> values = new HashMap<>();
+        for (String prefix : List.of("project.", "pom.", "")) {
+            putIfNotNull(values, prefix + "groupId", model.groupId);
+            putIfNotNull(values, prefix + "artifactId", model.artifactId);
+            putIfNotNull(values, prefix + "version", model.version);
+            putIfNotNull(values, prefix + "packaging", model.packaging);
+            putIfNotNull(values, prefix + "parent.groupId", model.parentGroupId);
+            putIfNotNull(values, prefix + "parent.artifactId", model.parentArtifactId);
+            putIfNotNull(values, prefix + "parent.version", model.parentVersion);
+        }
+        Map<String, String> properties = model.properties;
+        return text -> interpolate(text, name -> {
+            if (name.startsWith("project.") || name.startsWith("pom.")) {
+                String value = values.get(name);
+                if (value != null) {
+                    return value;
+                }
+            }
+            String value = properties.get(name);
+            if (value != null) {
+                return value;
+            }
+            if (name.startsWith("env.")) {
+                return System.getenv(name.substring(4));
+            }
+            value = System.getProperty(name);
+            return value != null ? value : values.get(name);
+        }, 0);
+    }
+
+    private static String interpolate(String text, UnaryOperator<String> lookup, int depth) {
+        if (text == null || !text.contains("${") || depth > MAX_INTERPOLATION_DEPTH) {
+            return text;
+        }
+        Matcher matcher = EXPRESSION.matcher(text);
+        StringBuilder sb = new StringBuilder();
+        boolean changed = false;
+        while (matcher.find()) {
+            String value = lookup.apply(matcher.group(1));
+            if (value == null) {
+                matcher.appendReplacement(sb, Matcher.quoteReplacement(matcher.group()));
+            } else {
+                changed = true;
+                matcher.appendReplacement(sb, Matcher.quoteReplacement(value));
+            }
+        }
+        matcher.appendTail(sb);
+        String result = sb.toString().trim();
+        return changed ? interpolate(result, lookup, depth + 1) : result;
+    }
+
+    private static void putIfNotNull(Map<String, String> map, String key, String value) {
+        if (value != null) {
+            map.put(key, value);
+        }
+    }
+
+    /**
+     * A POM as written, with its active profiles applied.
+     */
+    private static final class RawModel {
+
+        String groupId;
+        String artifactId;
+        String version;
+        String packaging;
+        String parentGroupId;
+        String parentArtifactId;
+        String parentVersion;
+        boolean hasRelocation;
+        String relocationGroupId;
+        String relocationArtifactId;
+        String relocationVersion;
+        Map<String, String> properties = new LinkedHashMap<>();
+        LinkedHashMap<String, PomDependency> dependencies = new LinkedHashMap<>();
+        LinkedHashMap<String, PomDependency> managedDependencies = new LinkedHashMap<>();
+
+        static RawModel parse(Path file) {
+            Element project = Xml.parse(file);
+            RawModel result = new RawModel();
+            result.groupId = Xml.text(project, "groupId");
+            result.artifactId = Xml.text(project, "artifactId");
+            result.version = Xml.text(project, "version");
+            result.packaging = Xml.text(project, "packaging");
+            Element parent = Xml.child(project, "parent");
+            if (parent != null) {
+                result.parentGroupId = Xml.text(parent, "groupId");
+                result.parentArtifactId = Xml.text(parent, "artifactId");
+                result.parentVersion = Xml.text(parent, "version");
+                result.groupId = result.groupId == null ? result.parentGroupId : result.groupId;
+                result.version = result.version == null ? result.parentVersion : result.version;
+            }
+            Element relocation = Xml.child(Xml.child(project, "distributionManagement"), "relocation");
+            if (relocation != null) {
+                result.hasRelocation = true;
+                result.relocationGroupId = Xml.text(relocation, "groupId");
+                result.relocationArtifactId = Xml.text(relocation, "artifactId");
+                result.relocationVersion = Xml.text(relocation, "version");
+            }
+            result.addContent(project);
+            List<Element> profiles = Xml.children(Xml.child(project, "profiles"), "profile");
+            List<Element> activeProfiles = profiles.stream()
+                    .filter(profile -> ProfileActivation.isActive(Xml.child(profile, "activation")))
+                    .toList();
+            if (activeProfiles.isEmpty()) {
+                activeProfiles = profiles.stream()
+                        .filter(profile -> "true".equals(Xml.text(profile, "activation", "activeByDefault")))
+                        .toList();
+            }
+            activeProfiles.forEach(result::addContent);
+            return result;
+        }
+
+        // Adds properties, dependencies and managed dependencies of a project or profile element.
+        // Content added later wins.
+        private void addContent(Element element) {
+            for (Element property : Xml.children(Xml.child(element, "properties"), null)) {
+                properties.put(property.getTagName(), property.getTextContent().trim());
+            }
+            for (PomDependency dep : dependencies(Xml.child(element, "dependencies"))) {
+                dependencies.put(dep.managementKey(), dep);
+            }
+            Element management = Xml.child(element, "dependencyManagement");
+            for (PomDependency dep : dependencies(Xml.child(management, "dependencies"))) {
+                managedDependencies.put(dep.managementKey(), dep);
+            }
+        }
+
+        private static List<PomDependency> dependencies(Element dependenciesEl) {
+            List<PomDependency> result = new ArrayList<>();
+            for (Element dep : Xml.children(dependenciesEl, "dependency")) {
+                List<PomDependency.Exclusion> exclusions = new ArrayList<>();
+                for (Element exclusion : Xml.children(Xml.child(dep, "exclusions"), "exclusion")) {
+                    exclusions.add(new PomDependency.Exclusion(
+                            Objects.requireNonNullElse(Xml.text(exclusion, "groupId"), "*"),
+                            Objects.requireNonNullElse(Xml.text(exclusion, "artifactId"), "*")));
+                }
+                result.add(new PomDependency(Xml.text(dep, "groupId"), Xml.text(dep, "artifactId"),
+                        Xml.text(dep, "version"), Xml.text(dep, "type"), Xml.text(dep, "classifier"),
+                        Xml.text(dep, "scope"), Xml.text(dep, "optional"), exclusions));
+            }
+            return result;
+        }
+
+        RawModel copy() {
+            RawModel result = new RawModel();
+            result.groupId = groupId;
+            result.artifactId = artifactId;
+            result.version = version;
+            result.packaging = packaging;
+            result.parentGroupId = parentGroupId;
+            result.parentArtifactId = parentArtifactId;
+            result.parentVersion = parentVersion;
+            result.properties = new LinkedHashMap<>(properties);
+            result.dependencies = new LinkedHashMap<>(dependencies);
+            result.managedDependencies = new LinkedHashMap<>(managedDependencies);
+            return result;
+        }
+
+        // Child values win. Child dependencies come first, then the ones inherited from the parent.
+        RawModel inheritFrom(RawModel parent) {
+            Map<String, String> mergedProperties = new LinkedHashMap<>(parent.properties);
+            mergedProperties.putAll(properties);
+            properties = mergedProperties;
+            parent.dependencies.forEach(dependencies::putIfAbsent);
+            parent.managedDependencies.forEach(managedDependencies::putIfAbsent);
+            groupId = groupId == null ? parent.groupId : groupId;
+            version = version == null ? parent.version : version;
+            return this;
+        }
+    }
+
+}

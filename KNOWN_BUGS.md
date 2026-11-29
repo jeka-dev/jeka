@@ -15,6 +15,8 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Engine and command line
 
+- **Ivy resolves a dependency that Maven does not.** Resolving `io.dropwizard:dropwizard-core:4.0.10` on Maven Central with the default (Ivy) engine includes `com.google.code.findbugs:jsr305:3.0.2`, absent from `mvn dependency:tree` (Maven 3.9.9) and from the native engine (`-Djeka.dep.engine=native`). Cause not analyzed (likely an exclusion or an optional dependency that Ivy does not honor on some path). Location: `core/.../depmanagement/embedded/ivy/`. Workaround: exclude it, or use the native engine. Evidence: reproduced (2026-11-29).
+
 ## KBeans
 
 ## Tests and CI
