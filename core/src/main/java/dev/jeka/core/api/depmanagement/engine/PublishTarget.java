@@ -52,6 +52,13 @@ interface PublishTarget {
     String location(String path);
 
     /**
+     * Returns the target of the repository: on the file system, or over HTTP.
+     */
+    static PublishTarget of(JkRepo repo) {
+        return "file".equals(repo.getUrl().getProtocol()) ? ofFileRepo(repo) : new HttpPublishTarget(repo);
+    }
+
+    /**
      * Returns the target of a file-system repository.
      */
     static PublishTarget ofFileRepo(JkRepo repo) {
