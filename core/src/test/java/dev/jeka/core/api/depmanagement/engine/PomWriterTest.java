@@ -1,0 +1,174 @@
+/*
+ * Copyright 2014-2026  the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *       https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+package dev.jeka.core.api.depmanagement.engine;
+
+import dev.jeka.core.api.depmanagement.*;
+import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+
+import javax.xml.parsers.DocumentBuilderFactory;
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Checks that {@link PomWriter} writes the same POM as the Ivy publisher. Each case publishes a POM with Ivy to a
+ * temporary file repository, then compares it with the native one, element by element, comments and whitespace
+ * aside.
+ */
+class PomWriterTest {
+
+    private static final String MODULE = "org.example:lib";
+
+    private static final String VERSION = "1.0";
+
+    @TempDir
+    Path tempDir;
+
+    @Test
+    void sameAsIvy_compileAndRuntimeScopes() throws Exception {
+        assertSameAsIvy(JkDependencySet.of()
+                .and("com.google.code.gson:gson:2.11.0", JkTransitivity.COMPILE)
+                .and("org.postgresql:postgresql:42.7.4", JkTransitivity.RUNTIME), publication -> {});
+    }
+
+    @Test
+    void sameAsIvy_exclusions() throws Exception {
+        assertSameAsIvy(JkDependencySet.of()
+                .and("com.google.guava:guava:33.3.1-jre", JkTransitivity.COMPILE)
+                .withLocalExclusionsOn("com.google.guava:guava", "com.google.code.findbugs:jsr305",
+                        "org.checkerframework:checker-qual"), publication -> {});
+    }
+
+    @Test
+    void sameAsIvy_nonTransitive() throws Exception {
+        assertSameAsIvy(JkDependencySet.of()
+                .and("com.google.guava:guava:33.3.1-jre", JkTransitivity.NONE)
+                .and("com.google.code.gson:gson:2.11.0", JkTransitivity.COMPILE), publication -> {});
+    }
+
+    @Test
+    void sameAsIvy_classifiersAndTypes() throws Exception {
+        assertSameAsIvy(JkDependencySet.of()
+                .and("org.lwjgl:lwjgl:3.3.6", JkTransitivity.COMPILE)
+                .and("com.google.code.gson:gson:2.11.0", JkTransitivity.RUNTIME)
+                .and("org.lwjgl:lwjgl:natives-linux:3.3.6", JkTransitivity.RUNTIME)
+                .and("org.example:archive::zip:2.0", JkTransitivity.RUNTIME)
+                .and("org.example:tests:tests:test-jar:1.0", JkTransitivity.COMPILE), publication -> {});
+    }
+
+    @Test
+    void sameAsIvy_globalExclusionsAreNotWritten() throws Exception {
+        assertSameAsIvy(JkDependencySet.of()
+                .and("com.google.code.gson:gson:2.11.0", JkTransitivity.COMPILE)
+                .andGlobalExclusion("commons-logging:commons-logging"), publication -> {});
+    }
+
+    @Test
+    void sameAsIvy_managedDependenciesAndMetadata() throws Exception {
+        assertSameAsIvy(JkDependencySet.of()
+                .and("com.google.code.gson:gson:2.11.0", JkTransitivity.COMPILE), publication -> {
+            publication.addManagedDependenciesInPom("org.slf4j:slf4j-api", "2.0.16");
+            publication.addManagedDependenciesInPom("com.fasterxml.jackson.core:jackson-core", "2.18.2");
+            publication.pomMetadata
+                    .setProjectName("My <lib> & co")
+                    .setProjectDescription("A library")
+                    .setProjectUrl("https://example.org/lib")
+                    .addApache2License()
+                    .addGithubDeveloper("someone", "someone@example.org")
+                    .setScmUrl("https://github.com/example/lib")
+                    .setScmConnection("scm:git:https://github.com/example/lib.git");
+        });
+    }
+
+    @Test
+    void sameAsIvy_noDependency() throws Exception {
+        assertSameAsIvy(JkDependencySet.of(), publication -> {});
+    }
+
+    @Test
+    void write_declaresXmlAndJeka_notIvy() {
+        String pom = PomWriter.write(JkCoordinate.of(MODULE + ":" + VERSION), "jar", null, JkDependencySet.of(),
+                java.util.Map.of());
+
+        assertTrue(pom.startsWith("<?xml version=\"1.0\" encoding=\"UTF-8\"?>"), pom);
+        assertTrue(pom.contains("generated by JeKa"), pom);
+        assertTrue(!pom.contains("Ivy"), pom);
+        assertTrue(pom.contains("<packaging>jar</packaging>"), pom);
+    }
+
+    private void assertSameAsIvy(JkDependencySet dependencies, Consumer<JkMavenPublication> customizer)
+            throws Exception {
+        Path repo = tempDir.resolve("repo");
+        JkMavenPublication publication = JkMavenPublication.ofPomOnly()
+                .setModuleId(MODULE)
+                .setVersion(VERSION)
+                .customizeDependencies(deps -> dependencies)
+                .setRepos(JkRepo.of(repo).toSet());
+        customizer.accept(publication);
+        publication.publish();
+        String ivyPom = Files.readString(repo.resolve("org/example/lib/1.0/lib-1.0.pom"));
+
+        // As JkMavenPublication passes them to the publisher, without BOMs
+        JkDependencySet publishedDependencies = publication.getDependencies().toResolvedModuleVersions();
+        String nativePom = PomWriter.write(JkCoordinate.of(MODULE + ":" + VERSION), "pom",
+                publication.pomMetadata, publishedDependencies, publication.getManagedDependencies());
+
+        assertEquals(String.join("\n", elements(ivyPom)), String.join("\n", elements(nativePom)),
+                "Native POM differs from Ivy's one. Native POM:\n" + nativePom);
+    }
+
+    // One line per element holding text: its path and its text, in document order
+    private static List<String> elements(String xml) throws Exception {
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        factory.setIgnoringComments(true);
+        Document document = factory.newDocumentBuilder()
+                .parse(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)));
+        List<String> result = new ArrayList<>();
+        collect(document.getDocumentElement(), "", result);
+        return result;
+    }
+
+    private static void collect(Element element, String parentPath, List<String> result) {
+        String path = parentPath + "/" + element.getTagName();
+        boolean hasChildElement = false;
+        StringBuilder text = new StringBuilder();
+        for (Node child = element.getFirstChild(); child != null; child = child.getNextSibling()) {
+            if (child instanceof Element childElement) {
+                hasChildElement = true;
+                collect(childElement, path, result);
+            } else if (child.getNodeType() == Node.TEXT_NODE) {
+                text.append(child.getNodeValue());
+            }
+        }
+        if (!hasChildElement) {
+            result.add(path + " = " + text.toString().trim());
+        }
+    }
+
+}
