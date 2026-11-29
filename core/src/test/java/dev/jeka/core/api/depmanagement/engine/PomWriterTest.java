@@ -20,17 +20,9 @@ import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.w3c.dom.Document;
-import org.w3c.dom.Element;
-import org.w3c.dom.Node;
 
-import javax.xml.parsers.DocumentBuilderFactory;
-import java.io.ByteArrayInputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -131,7 +123,7 @@ class PomWriterTest {
                 .customizeDependencies(deps -> dependencies)
                 .setRepos(JkRepo.of(repo).toSet());
         customizer.accept(publication);
-        publication.publish();
+        NativeMavenPublisherTest.withEngine("ivy", publication::publish);
         String ivyPom = Files.readString(repo.resolve("org/example/lib/1.0/lib-1.0.pom"));
 
         // As JkMavenPublication passes them to the publisher, without BOMs
@@ -139,36 +131,8 @@ class PomWriterTest {
         String nativePom = PomWriter.write(JkCoordinate.of(MODULE + ":" + VERSION), "pom",
                 publication.pomMetadata, publishedDependencies, publication.getManagedDependencies());
 
-        assertEquals(String.join("\n", elements(ivyPom)), String.join("\n", elements(nativePom)),
+        assertEquals(XmlElements.of(ivyPom), XmlElements.of(nativePom),
                 "Native POM differs from Ivy's one. Native POM:\n" + nativePom);
-    }
-
-    // One line per element holding text: its path and its text, in document order
-    private static List<String> elements(String xml) throws Exception {
-        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-        factory.setIgnoringComments(true);
-        Document document = factory.newDocumentBuilder()
-                .parse(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)));
-        List<String> result = new ArrayList<>();
-        collect(document.getDocumentElement(), "", result);
-        return result;
-    }
-
-    private static void collect(Element element, String parentPath, List<String> result) {
-        String path = parentPath + "/" + element.getTagName();
-        boolean hasChildElement = false;
-        StringBuilder text = new StringBuilder();
-        for (Node child = element.getFirstChild(); child != null; child = child.getNextSibling()) {
-            if (child instanceof Element childElement) {
-                hasChildElement = true;
-                collect(childElement, path, result);
-            } else if (child.getNodeType() == Node.TEXT_NODE) {
-                text.append(child.getNodeValue());
-            }
-        }
-        if (!hasChildElement) {
-            result.add(path + " = " + text.toString().trim());
-        }
     }
 
 }
