@@ -508,7 +508,7 @@ public final class JkRepo {
             }
             String auth = JkUtilsString.nullToEmpty(userName) + ":" + JkUtilsString.nullToEmpty(password);
             String encodedAuth = Base64.getEncoder().encodeToString(auth.getBytes(StandardCharsets.UTF_8));
-            return "Basic " + auth;
+            return "Basic " + encodedAuth;
         }
 
         @Override
