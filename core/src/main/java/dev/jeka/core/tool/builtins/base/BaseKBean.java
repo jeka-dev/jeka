@@ -20,12 +20,14 @@ import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactLocator;
 import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
 import dev.jeka.core.api.depmanagement.resolution.JkResolveResult;
+import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathMatcher;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.function.JkConsumers;
 import dev.jeka.core.api.function.JkRunnables;
 import dev.jeka.core.api.java.*;
+import dev.jeka.core.api.marshalling.xml.JkDomDocument;
 import dev.jeka.core.api.project.JkBuildable;
 import dev.jeka.core.api.project.JkProjectPackaging;
 import dev.jeka.core.api.system.JkLog;
@@ -34,9 +36,12 @@ import dev.jeka.core.api.testing.JkTestResult;
 import dev.jeka.core.api.tooling.git.JkVersionFromGit;
 import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.api.utils.JkUtilsXml;
 import dev.jeka.core.tool.*;
 import dev.jeka.core.tool.builtins.scaffold.JkScaffoldOptions;
 import dev.jeka.core.tool.builtins.tooling.git.JkGitVersioning;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -74,6 +79,9 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
 
     @JkDoc("Type of jar to produce for the main artifact.")
     public JkProjectPackaging.JarType jarType = JkProjectPackaging.JarType.FAT;
+
+    @JkDoc("The output file for the xml dependency description.")
+    public Path outputFile;
 
     public JkGitVersioning gitVersioning = JkGitVersioning.of();
 
@@ -204,6 +212,32 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
         String output = getRunbase().getDependencyResolver().resolve("base", deps)
                 .getDependencyTree().toStringTree();
         JkLog.info(output);
+    }
+
+    @JkDoc("""
+            Displays resolved dependency trees as xml, on console or in 'outputFile'.
+            Purposes are 'exported' (dependencies of the application) and 'full' (classpath of jeka-src,
+            including private dependencies declared in packages starting with '_').""")
+    public void depTreeAsXml() {
+        Document document = JkUtilsXml.createDocument();
+        Element root = document.createElement("dependencies");
+        document.appendChild(root);
+        root.appendChild(xmlDeps(document, "exported", getRunbase().getExportedDependencies()));
+        root.appendChild(xmlDeps(document, "full", getRunbase().getFullDependencies()));
+        String xml = JkDomDocument.of(document).toXml();
+        if (outputFile == null) {
+            JkLog.info(xml);
+        } else {
+            JkPathFile.of(outputFile).createIfNotExist().write(xml);
+        }
+    }
+
+    private Element xmlDeps(Document document, String purpose, JkDependencySet deps) {
+        JkDependencySet versionedDeps = deps.andVersionProvider(JkConstants.JEKA_VERSION_PROVIDER);
+        Element element = getRunbase().getDependencyResolver().resolve(purpose, versionedDeps)
+                .getDependencyTree().toDomElement(document, true);
+        element.setAttribute("purpose", purpose);
+        return element;
     }
 
     @JkDoc("Creates a skeleton in the current working directory.")

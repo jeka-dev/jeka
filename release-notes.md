@@ -1,5 +1,9 @@
 # Next release
 
+## Changes
+
+- **`base: depTreeAsXml`**, as `project: depTreeAsXml`: writes the resolved dependency trees of a base as xml, on the console or in `outputFile`. Purposes are `exported` (the dependencies of the application, as shown by `base: depTree`) and `full` (the `jeka-src` classpath, including the private dependencies declared in packages starting with `_`). The IntelliJ plugin uses it to show the dependencies of base modules.
+
 ## Documentation
 
 - **`jeka --doc`:** `project: pack` and `base: pack` say that they don't run the tests, and point to `test pack` or `build`.
