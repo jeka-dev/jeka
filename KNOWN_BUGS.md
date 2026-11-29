@@ -19,6 +19,8 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## KBeans
 
+- **The Docker KBean downloads its agents from Maven Central, ignoring `jeka.repos.download`.** `DockerKBean#jvmDockerBuild` builds a `JkDockerJvmBuild` whose download repos default to `JkRepo.ofMavenCentral()`, and `adaptTo(buildable)` does not replace them with the buildable's resolver repos. On a network reaching only a company repository, agent jars can't be fetched. Location: `core/.../tooling/docker/JkDockerJvmBuild.java` (field `repos`), `core/.../builtins/tooling/docker/DockerKBean.java`. Workaround: call `setDownloadMavenRepos(...)` in a `jvmImageCustomizer`. Evidence: from source (2026-11-29).
+
 ## Tests and CI
 
 
