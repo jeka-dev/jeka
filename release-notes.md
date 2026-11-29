@@ -3,8 +3,15 @@
 ## Upgrade notes
 
 - **`JkProject.fullBuild()` now runs the quality checkers** (`project.qualityCheck`, e.g. the SonarQube analysis when `@sonarqube=on`), and no longer runs the end-to-end tests when tests are skipped, as `jeka project: build` does. If your build code calls `fullBuild()` and must not run the analysis, call `clean()`, `test.run()`, `pack.run()` and `e2eTest.run()` instead.
+- **`JkResolutionParameters.JkConflictResolver.LATEST_VERSION` is deprecated:** it behaves the same as `DEFAULT`, as it already did with Ivy. Replace it with `DEFAULT`; it will be removed in a future release.
 
 ## Changes
+
+- **Native dependency engine (experimental, opt-in):** with `jeka.dep.engine=native`, in *jeka.properties* or on the command line, dependencies are resolved without Ivy, as Maven does: scopes, optional dependencies, exclusions, parent POMs, `dependencyManagement`, BOM imports, profiles, relocations and version ranges. Version conflicts still follow JeKa's conflict resolvers (`DEFAULT`, `STRICT`, `LATEST_COMPATIBLE`). On 25 real dependency sets, it resolves the same trees as `mvn dependency:tree`, and in our benchmark, a cold build of a Spring Boot app took 18 s instead of 67 s with Ivy. Ivy stays the default engine, and publication still relies on Ivy. See [Native Dependency Engine](https://jeka-dev.github.io/jeka/reference/api-dependency-management/#native-dependency-engine-experimental).
+    - Its files are cached in *[JEKA CACHE]/maven-repo*, with the Maven repository layout. Downloads are verified against the published SHA-1 or MD5 checksums, retried on transient failures, and shared safely by builds running at the same time.
+    - **`jeka.dep.offline=true`** resolves from the cache only, without contacting remote repositories.
+    - **`jeka.dep.updatePolicy`** sets how often snapshots, and the version lists of dynamic versions, are checked against remote repositories: `always`, `daily` (default, as Maven), `never` or `interval:N` minutes. `-Djeka.dep.updatePolicy=always` forces a check, as `mvn -U`.
+    - Ivy repositories are ignored, and dependency search (`searchGroups`, `searchModules`) is not supported yet.
 
 - **`JkProject.fullBuild()` does the same as `jeka project: build`:** clean, test, pack, quality checks, then end-to-end tests unless tests are skipped. `project: build` now calls it.
 - **`base: depTreeAsXml`**, as `project: depTreeAsXml`: writes the resolved dependency trees of a base as xml, on the console or in `outputFile`. Purposes are `exported` (the dependencies of the application, as shown by `base: depTree`) and `full` (the `jeka-src` classpath, including the private dependencies declared in packages starting with `_`). The IntelliJ plugin uses it to show the dependencies of base modules.
