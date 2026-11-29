@@ -18,6 +18,7 @@ package dev.jeka.core.api.depmanagement.engine;
 
 import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
+import dev.jeka.core.api.depmanagement.resolution.JkInternalDependencyResolver;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import org.w3c.dom.Element;
@@ -47,6 +48,7 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
 
@@ -85,6 +87,10 @@ final class RepoClient {
 
     private final Path cacheDir;
 
+    private final boolean offline;
+
+    private static final AtomicBoolean OFFLINE_LOGGED = new AtomicBoolean();
+
     /**
      * Result of a fetch: the file, or <code>null</code> along with the reason of each failed attempt.
      */
@@ -100,7 +106,19 @@ final class RepoClient {
     }
 
     RepoClient(JkRepoSet repoSet, Path cacheDir) {
+        this(repoSet, cacheDir, JkInternalDependencyResolver.isOffline());
+    }
+
+    /**
+     * @param offline if <code>true</code>, remote repositories are never contacted: their files are taken from the
+     *                cache only, snapshots and version lists included.
+     */
+    RepoClient(JkRepoSet repoSet, Path cacheDir, boolean offline) {
         this.cacheDir = cacheDir;
+        this.offline = offline;
+        if (offline && OFFLINE_LOGGED.compareAndSet(false, true)) {
+            JkLog.verbose("Offline mode: dependencies are resolved from %s only.", cacheDir);
+        }
         for (JkRepo repo : repoSet.getRepos()) {
             if (repo.isIvyRepo()) {
                 if (WARNED_IVY_REPOS.add(repo)) {
@@ -141,6 +159,14 @@ final class RepoClient {
         }
         if (remoteRepos.isEmpty()) {
             return new Fetch(Files.isRegularFile(cachedFile) ? cachedFile : null, failures);
+        }
+        if (offline) {
+            if (Files.isRegularFile(cachedFile)) {  // A snapshot, not refreshed
+                return new Fetch(cachedFile, List.of());
+            }
+            failures.add("  " + cachedFile + " : not in cache, and offline mode is on ("
+                    + JkInternalDependencyResolver.OFFLINE_PROPERTY + "=true)");
+            return new Fetch(null, failures);
         }
 
         // A snapshot shares its metadata file with the other files of its version, so they share a lock
@@ -198,6 +224,12 @@ final class RepoClient {
             String targetPath = moduleDir + "/maven-metadata-" + repoId(repo) + ".xml";
             Path target = cacheDir.resolve(targetPath);
             List<String> failures = new ArrayList<>();
+            if (offline) {
+                if (Files.isRegularFile(target)) {
+                    result.addAll(versionsOf(target));  // The list saved when last online
+                }
+                continue;
+            }
             if (cacheLock().call(targetPath,
                     () -> download(repo, moduleDir + "/maven-metadata.xml", target, false, failures))) {
                 result.addAll(versionsOf(target));

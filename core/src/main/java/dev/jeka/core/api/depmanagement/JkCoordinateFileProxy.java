@@ -55,7 +55,9 @@ public final class JkCoordinateFileProxy {
         if (JkInternalDependencyResolver.isNativeEngine()) {
             // The native engine has its own cache, using the Maven repository layout
             Path downloadPath = repoSet.get(coordinate);
-            JkUtilsAssert.state(downloadPath != null, "Dependency %s not resolved", coordinate);
+            JkUtilsAssert.state(downloadPath != null, "Dependency %s not resolved%s", coordinate,
+                    JkInternalDependencyResolver.isOffline() ? ": it is not in the cache, and offline mode is on ("
+                            + JkInternalDependencyResolver.OFFLINE_PROPERTY + "=true)" : "");
             return downloadPath;
         }
         Path result = coordinate.cachePath();

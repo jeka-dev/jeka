@@ -96,7 +96,29 @@ public interface JkInternalDependencyResolver {
                 + ". Expected '" + IVY_ENGINE + "' or '" + NATIVE_ENGINE + "'.");
     }
 
+    String OFFLINE_PROPERTY = "jeka.offline";
+
+    /**
+     * Returns <code>true</code> if the property {@value #OFFLINE_PROPERTY} is <code>true</code>: dependencies are
+     * then resolved from the cache only, without contacting remote repositories. Only the native engine honors it.
+     */
+    static boolean isOffline() {
+        String offline = JkProperties.ofStandardProperties().get(OFFLINE_PROPERTY);
+        if (offline == null || offline.isBlank() || "false".equalsIgnoreCase(offline.trim())) {
+            return false;
+        }
+        if ("true".equalsIgnoreCase(offline.trim())) {
+            return true;
+        }
+        throw new IllegalArgumentException("Invalid value '" + offline + "' for property " + OFFLINE_PROPERTY
+                + ". Expected 'true' or 'false'.");
+    }
+
     static JkInternalDependencyResolver of(JkRepoSet repos) {
+        if (!isNativeEngine() && isOffline() && OfflineWarning.WARNED.compareAndSet(false, true)) {
+            JkLog.warn("Property %s is ignored by the Ivy dependency engine. Use %s=%s to resolve offline.",
+                    OFFLINE_PROPERTY, ENGINE_PROPERTY, NATIVE_ENGINE);
+        }
         if (isNativeEngine()) {
             Class<?> nativeFactoryClass = JkClassLoader.ofCurrent()
                     .load("dev.jeka.core.api.depmanagement.engine.NativeInternalDepResolverFactory");
@@ -200,6 +222,16 @@ public interface JkInternalDependencyResolver {
     // May be improved by checking checksum
     static boolean ivyJarValid(Path path) {
         return JkUtilsPath.size(path) > 10000;
+    }
+
+    // Warns once per JVM that the Ivy engine ignores the offline property
+    final class OfflineWarning {
+
+        private static final java.util.concurrent.atomic.AtomicBoolean WARNED =
+                new java.util.concurrent.atomic.AtomicBoolean();
+
+        private OfflineWarning() {
+        }
     }
 
 }
