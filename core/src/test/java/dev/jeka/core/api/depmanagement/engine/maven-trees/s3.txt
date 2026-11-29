@@ -1,0 +1,48 @@
+# Recorded with Apache Maven 3.9.9: mvn dependency:tree
+# To record again, run MavenTrees#main
+\- software.amazon.awssdk:s3:2.29.20:compile
+   +- software.amazon.awssdk:aws-xml-protocol:2.29.20:compile
+   |  \- software.amazon.awssdk:aws-query-protocol:2.29.20:compile
+   +- software.amazon.awssdk:protocol-core:2.29.20:compile
+   +- software.amazon.awssdk:arns:2.29.20:compile
+   +- software.amazon.awssdk:profiles:2.29.20:compile
+   +- software.amazon.awssdk:crt-core:2.29.20:compile
+   +- software.amazon.awssdk:http-auth:2.29.20:compile
+   +- software.amazon.awssdk:identity-spi:2.29.20:compile
+   +- software.amazon.awssdk:http-auth-spi:2.29.20:compile
+   |  \- org.reactivestreams:reactive-streams:1.0.4:compile
+   +- software.amazon.awssdk:http-auth-aws:2.29.20:compile
+   +- software.amazon.awssdk:checksums:2.29.20:compile
+   +- software.amazon.awssdk:checksums-spi:2.29.20:compile
+   +- software.amazon.awssdk:retries-spi:2.29.20:compile
+   +- software.amazon.awssdk:sdk-core:2.29.20:compile
+   |  +- software.amazon.awssdk:retries:2.29.20:compile
+   |  \- org.slf4j:slf4j-api:1.7.36:compile
+   +- software.amazon.awssdk:auth:2.29.20:compile
+   |  +- software.amazon.awssdk:http-auth-aws-eventstream:2.29.20:compile
+   |  \- software.amazon.eventstream:eventstream:1.0.1:compile
+   +- software.amazon.awssdk:http-client-spi:2.29.20:compile
+   +- software.amazon.awssdk:regions:2.29.20:compile
+   +- software.amazon.awssdk:annotations:2.29.20:compile
+   +- software.amazon.awssdk:utils:2.29.20:compile
+   +- software.amazon.awssdk:aws-core:2.29.20:compile
+   +- software.amazon.awssdk:metrics-spi:2.29.20:compile
+   +- software.amazon.awssdk:json-utils:2.29.20:compile
+   |  \- software.amazon.awssdk:third-party-jackson-core:2.29.20:compile
+   +- software.amazon.awssdk:endpoints-spi:2.29.20:compile
+   +- software.amazon.awssdk:apache-client:2.29.20:runtime
+   |  +- org.apache.httpcomponents:httpclient:4.5.13:runtime
+   |  |  \- commons-logging:commons-logging:1.2:runtime
+   |  +- org.apache.httpcomponents:httpcore:4.4.16:runtime
+   |  \- commons-codec:commons-codec:1.17.1:runtime
+   \- software.amazon.awssdk:netty-nio-client:2.29.20:runtime
+      +- io.netty:netty-codec-http:4.1.115.Final:runtime
+      +- io.netty:netty-codec-http2:4.1.115.Final:runtime
+      +- io.netty:netty-codec:4.1.115.Final:runtime
+      +- io.netty:netty-transport:4.1.115.Final:runtime
+      +- io.netty:netty-common:4.1.115.Final:runtime
+      +- io.netty:netty-buffer:4.1.115.Final:runtime
+      +- io.netty:netty-handler:4.1.115.Final:runtime
+      |  \- io.netty:netty-transport-native-unix-common:4.1.115.Final:runtime
+      +- io.netty:netty-transport-classes-epoll:4.1.115.Final:runtime
+      \- io.netty:netty-resolver:4.1.115.Final:runtime

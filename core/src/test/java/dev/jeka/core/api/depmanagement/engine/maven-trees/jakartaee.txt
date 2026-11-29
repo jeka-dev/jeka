@@ -1,0 +1,31 @@
+# Recorded with Apache Maven 3.9.9: mvn dependency:tree
+# To record again, run MavenTrees#main
+\- jakarta.platform:jakarta.jakartaee-api:10.0.0:compile
+   +- jakarta.platform:jakarta.jakartaee-web-api:10.0.0:compile
+   |  +- jakarta.servlet:jakarta.servlet-api:6.0.0:compile
+   |  +- jakarta.servlet.jsp:jakarta.servlet.jsp-api:3.1.0:compile
+   |  +- jakarta.el:jakarta.el-api:5.0.1:compile
+   |  +- jakarta.servlet.jsp.jstl:jakarta.servlet.jsp.jstl-api:3.0.0:compile
+   |  +- jakarta.faces:jakarta.faces-api:4.0.1:compile
+   |  +- jakarta.ws.rs:jakarta.ws.rs-api:3.1.0:compile
+   |  +- jakarta.websocket:jakarta.websocket-api:2.1.0:compile
+   |  +- jakarta.websocket:jakarta.websocket-client-api:2.1.0:compile
+   |  +- jakarta.json:jakarta.json-api:2.1.0:compile
+   |  +- jakarta.json.bind:jakarta.json.bind-api:3.0.0:compile
+   |  +- jakarta.annotation:jakarta.annotation-api:2.1.1:compile
+   |  +- jakarta.ejb:jakarta.ejb-api:4.0.1:compile
+   |  +- jakarta.transaction:jakarta.transaction-api:2.0.1:compile
+   |  +- jakarta.persistence:jakarta.persistence-api:3.1.0:compile
+   |  +- jakarta.validation:jakarta.validation-api:3.0.2:compile
+   |  +- jakarta.interceptor:jakarta.interceptor-api:2.1.0:compile
+   |  +- jakarta.enterprise:jakarta.enterprise.cdi-api:4.0.1:compile
+   |  +- jakarta.enterprise:jakarta.enterprise.lang-model:4.0.1:compile
+   |  +- jakarta.inject:jakarta.inject-api:2.0.1:compile
+   |  +- jakarta.authentication:jakarta.authentication-api:3.0.0:compile
+   |  \- jakarta.security.enterprise:jakarta.security.enterprise-api:3.0.0:compile
+   +- jakarta.jms:jakarta.jms-api:3.1.0:compile
+   +- jakarta.activation:jakarta.activation-api:2.1.0:compile
+   +- jakarta.mail:jakarta.mail-api:2.1.0:compile
+   +- jakarta.resource:jakarta.resource-api:2.1.0:compile
+   +- jakarta.authorization:jakarta.authorization-api:2.1.0:compile
+   \- jakarta.batch:jakarta.batch-api:2.1.1:compile

@@ -1,0 +1,59 @@
+# Recorded with Apache Maven 3.9.9: mvn dependency:tree
+# To record again, run MavenTrees#main
+\- org.apache.camel:camel-core:4.8.1:compile
+   +- org.apache.camel:camel-core-engine:4.8.1:compile
+   |  +- org.apache.camel:camel-api:4.8.1:compile
+   |  +- org.apache.camel:camel-base-engine:4.8.1:compile
+   |  |  \- org.apache.camel:camel-base:4.8.1:compile
+   |  +- org.apache.camel:camel-core-reifier:4.8.1:compile
+   |  |  \- org.apache.camel:camel-core-processor:4.8.1:compile
+   |  +- org.apache.camel:camel-management-api:4.8.1:compile
+   |  +- org.apache.camel:camel-support:4.8.1:compile
+   |  \- org.apache.camel:camel-util:4.8.1:compile
+   +- org.apache.camel:camel-core-languages:4.8.1:compile
+   |  +- org.apache.camel:camel-core-model:4.8.1:compile
+   |  \- org.apache.camel:camel-xml-jaxp-util:4.8.1:compile
+   +- org.apache.camel:camel-bean:4.8.1:compile
+   +- org.apache.camel:camel-browse:4.8.1:compile
+   +- org.apache.camel:camel-cluster:4.8.1:compile
+   +- org.apache.camel:camel-controlbus:4.8.1:compile
+   +- org.apache.camel:camel-dataformat:4.8.1:compile
+   +- org.apache.camel:camel-dataset:4.8.1:compile
+   +- org.apache.camel:camel-direct:4.8.1:compile
+   +- org.apache.camel:camel-file:4.8.1:compile
+   |  \- commons-codec:commons-codec:1.17.1:compile
+   +- org.apache.camel:camel-health:4.8.1:compile
+   +- org.apache.camel:camel-language:4.8.1:compile
+   +- org.apache.camel:camel-log:4.8.1:compile
+   +- org.apache.camel:camel-mock:4.8.1:compile
+   +- org.apache.camel:camel-ref:4.8.1:compile
+   +- org.apache.camel:camel-rest:4.8.1:compile
+   |  \- org.apache.camel:camel-tooling-model:4.8.1:compile
+   +- org.apache.camel:camel-saga:4.8.1:compile
+   +- org.apache.camel:camel-scheduler:4.8.1:compile
+   +- org.apache.camel:camel-seda:4.8.1:compile
+   +- org.apache.camel:camel-stub:4.8.1:compile
+   +- org.apache.camel:camel-timer:4.8.1:compile
+   +- org.apache.camel:camel-validator:4.8.1:compile
+   +- org.apache.camel:camel-xpath:4.8.1:compile
+   +- org.apache.camel:camel-xslt:4.8.1:compile
+   +- org.apache.camel:camel-xml-io:4.8.1:compile
+   |  \- org.apache.camel:camel-xml-io-util:4.8.1:compile
+   +- org.apache.camel:camel-xml-jaxb:4.8.1:compile
+   |  +- jakarta.xml.bind:jakarta.xml.bind-api:4.0.2:compile
+   |  |  \- jakarta.activation:jakarta.activation-api:2.1.3:compile
+   |  \- org.glassfish.jaxb:jaxb-runtime:4.0.5:compile
+   |     \- org.glassfish.jaxb:jaxb-core:4.0.5:compile
+   |        +- org.eclipse.angus:angus-activation:2.0.2:runtime
+   |        +- org.glassfish.jaxb:txw2:4.0.5:compile
+   |        \- com.sun.istack:istack-commons-runtime:4.1.2:compile
+   +- org.apache.camel:camel-xml-jaxp:4.8.1:compile
+   +- org.apache.camel:camel-yaml-io:4.8.1:compile
+   |  +- org.apache.camel:camel-core-catalog:4.8.1:compile
+   |  +- org.apache.camel:camel-util-json:4.8.1:compile
+   |  \- com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:2.17.2:compile
+   |     +- com.fasterxml.jackson.core:jackson-databind:2.17.2:compile
+   |     |  \- com.fasterxml.jackson.core:jackson-annotations:2.17.2:compile
+   |     +- org.yaml:snakeyaml:2.2:compile
+   |     \- com.fasterxml.jackson.core:jackson-core:2.17.2:compile
+   \- org.slf4j:slf4j-api:2.0.16:compile

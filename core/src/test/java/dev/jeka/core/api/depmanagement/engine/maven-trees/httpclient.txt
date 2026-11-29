@@ -1,0 +1,6 @@
+# Recorded with Apache Maven 3.9.9: mvn dependency:tree
+# To record again, run MavenTrees#main
+\- org.apache.httpcomponents:httpclient:4.5.14:compile
+   +- org.apache.httpcomponents:httpcore:4.4.16:compile
+   +- commons-logging:commons-logging:1.2:compile
+   \- commons-codec:commons-codec:1.11:compile

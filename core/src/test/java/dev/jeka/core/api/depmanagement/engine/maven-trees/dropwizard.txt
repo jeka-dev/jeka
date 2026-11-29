@@ -1,0 +1,92 @@
+# Recorded with Apache Maven 3.9.9: mvn dependency:tree
+# To record again, run MavenTrees#main
+\- io.dropwizard:dropwizard-core:4.0.10:compile
+   +- io.dropwizard:dropwizard-util:4.0.10:compile
+   +- io.dropwizard:dropwizard-jackson:4.0.10:compile
+   |  +- com.google.guava:guava:33.3.1-jre:compile
+   |  |  +- com.google.guava:failureaccess:1.0.2:compile
+   |  |  +- com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava:compile
+   |  |  \- com.google.j2objc:j2objc-annotations:3.0.0:compile
+   |  +- com.github.ben-manes.caffeine:caffeine:3.1.8:compile
+   |  +- com.fasterxml.jackson.core:jackson-core:2.17.2:compile
+   |  +- com.fasterxml.jackson.datatype:jackson-datatype-guava:2.17.2:compile
+   |  +- com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.2:compile
+   |  +- com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.17.2:compile
+   |  +- com.fasterxml.jackson.module:jackson-module-parameter-names:2.17.2:compile
+   |  \- com.fasterxml.jackson.module:jackson-module-blackbird:2.17.2:compile
+   +- io.dropwizard:dropwizard-validation:4.0.10:compile
+   |  +- com.fasterxml:classmate:1.7.0:compile
+   |  +- org.hibernate.validator:hibernate-validator:7.0.5.Final:compile
+   |  \- org.glassfish:jakarta.el:4.0.2:compile
+   |     \- jakarta.el:jakarta.el-api:4.0.0:compile
+   +- io.dropwizard:dropwizard-configuration:4.0.10:compile
+   |  +- com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:2.17.2:compile
+   |  |  \- org.yaml:snakeyaml:2.2:compile
+   |  \- org.apache.commons:commons-text:1.12.0:compile
+   |     \- org.apache.commons:commons-lang3:3.14.0:compile
+   +- io.dropwizard:dropwizard-logging:4.0.10:compile
+   |  +- io.dropwizard.metrics:metrics-logback:4.2.28:compile
+   |  +- org.slf4j:jul-to-slf4j:2.0.16:compile
+   |  +- ch.qos.logback:logback-core:1.4.14:compile
+   |  +- com.google.errorprone:error_prone_annotations:2.31.0:compile
+   |  +- io.dropwizard.logback:logback-throttling-appender:1.4.2:compile
+   |  +- org.slf4j:log4j-over-slf4j:2.0.16:runtime
+   |  \- org.slf4j:jcl-over-slf4j:2.0.16:runtime
+   +- io.dropwizard:dropwizard-metrics:4.0.10:compile
+   +- io.dropwizard:dropwizard-jersey:4.0.10:compile
+   |  +- org.glassfish.jersey.core:jersey-server:3.0.16:compile
+   |  +- org.glassfish.jersey.ext:jersey-metainf-services:3.0.16:runtime
+   |  +- org.glassfish.jersey.inject:jersey-hk2:3.0.16:runtime
+   |  |  \- org.glassfish.hk2:hk2-locator:3.0.6:runtime
+   |  +- org.javassist:javassist:3.30.2-GA:compile
+   |  +- io.dropwizard.metrics:metrics-jersey3:4.2.28:compile
+   |  +- com.fasterxml.jackson.jakarta.rs:jackson-jakarta-rs-json-provider:2.17.2:compile
+   |  |  +- com.fasterxml.jackson.jakarta.rs:jackson-jakarta-rs-base:2.17.2:compile
+   |  |  \- com.fasterxml.jackson.module:jackson-module-jakarta-xmlbind-annotations:2.17.2:compile
+   |  |     +- jakarta.xml.bind:jakarta.xml.bind-api:3.0.1:compile
+   |  |     |  \- com.sun.activation:jakarta.activation:2.0.1:compile
+   |  |     \- jakarta.activation:jakarta.activation-api:2.1.0:compile
+   |  +- jakarta.annotation:jakarta.annotation-api:2.0.0:compile
+   |  +- org.glassfish.hk2:hk2-api:3.0.6:compile
+   |  |  +- org.glassfish.hk2:hk2-utils:3.0.6:compile
+   |  |  \- org.glassfish.hk2.external:aopalliance-repackaged:3.0.6:compile
+   |  +- org.glassfish.jersey.containers:jersey-container-servlet:3.0.16:runtime
+   |  +- org.glassfish.jersey.containers:jersey-container-servlet-core:3.0.16:compile
+   |  \- org.eclipse.jetty:jetty-io:11.0.24:compile
+   +- io.dropwizard:dropwizard-servlets:4.0.10:compile
+   +- io.dropwizard:dropwizard-jetty:4.0.10:compile
+   |  +- org.eclipse.jetty:jetty-servlets:11.0.24:compile
+   |  \- org.eclipse.jetty:jetty-http:11.0.24:compile
+   +- io.dropwizard:dropwizard-lifecycle:4.0.10:compile
+   +- io.dropwizard:dropwizard-health:4.0.10:compile
+   |  \- org.glassfish.jersey.core:jersey-client:3.0.16:compile
+   +- io.dropwizard.metrics:metrics-core:4.2.28:compile
+   +- io.dropwizard.metrics:metrics-jetty11:4.2.28:compile
+   +- io.dropwizard.metrics:metrics-annotation:4.2.28:compile
+   +- io.dropwizard.metrics:metrics-jvm:4.2.28:compile
+   +- io.dropwizard.metrics:metrics-jmx:4.2.28:compile
+   +- io.dropwizard.metrics:metrics-jakarta-servlets:4.2.28:compile
+   |  +- io.dropwizard.metrics:metrics-json:4.2.28:compile
+   |  \- com.helger:profiler:1.1.1:compile
+   +- io.dropwizard.metrics:metrics-healthchecks:4.2.28:compile
+   +- io.dropwizard:dropwizard-request-logging:4.0.10:compile
+   |  \- ch.qos.logback:logback-access:1.4.14:compile
+   +- ch.qos.logback:logback-classic:1.4.14:compile
+   +- com.fasterxml.jackson.core:jackson-annotations:2.17.2:compile
+   +- com.fasterxml.jackson.core:jackson-databind:2.17.2:compile
+   +- org.checkerframework:checker-qual:3.48.1:compile
+   +- jakarta.servlet:jakarta.servlet-api:5.0.0:compile
+   +- jakarta.validation:jakarta.validation-api:3.0.2:compile
+   +- jakarta.ws.rs:jakarta.ws.rs-api:3.0.0:compile
+   +- net.sourceforge.argparse4j:argparse4j:0.9.0:compile
+   +- org.eclipse.jetty:jetty-security:11.0.24:compile
+   +- org.eclipse.jetty:jetty-server:11.0.24:compile
+   +- org.eclipse.jetty:jetty-servlet:11.0.24:compile
+   +- org.eclipse.jetty:jetty-util:11.0.24:compile
+   +- org.eclipse.jetty.toolchain.setuid:jetty-setuid-java:1.0.4:compile
+   +- jakarta.inject:jakarta.inject-api:2.0.1.MR:compile
+   +- org.glassfish.jersey.core:jersey-common:3.0.16:compile
+   |  \- org.glassfish.hk2:osgi-resource-locator:1.0.3:compile
+   +- org.glassfish.jersey.ext:jersey-bean-validation:3.0.16:compile
+   |  \- org.jboss.logging:jboss-logging:3.6.0.Final:compile
+   \- org.slf4j:slf4j-api:2.0.16:compile

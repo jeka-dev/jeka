@@ -1,0 +1,6 @@
+# Recorded with Apache Maven 3.9.9: mvn dependency:tree
+# To record again, run MavenTrees#main
+\- org.eclipse.jgit:org.eclipse.jgit:7.1.0.202411261347-r:compile
+   +- com.googlecode.javaewah:JavaEWAH:1.2.3:compile
+   +- org.slf4j:slf4j-api:1.7.36:compile
+   \- commons-codec:commons-codec:1.17.1:compile

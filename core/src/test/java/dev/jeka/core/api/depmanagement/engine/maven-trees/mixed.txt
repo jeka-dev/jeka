@@ -1,0 +1,106 @@
+# Recorded with Apache Maven 3.9.9: mvn dependency:tree
+# To record again, run MavenTrees#main
++- com.google.cloud:google-cloud-storage:2.45.0:compile
+|  +- com.google.guava:guava:33.3.1-jre:compile
+|  +- com.google.guava:failureaccess:1.0.2:compile
+|  +- com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava:compile
+|  +- com.google.errorprone:error_prone_annotations:2.35.1:compile
+|  +- com.google.j2objc:j2objc-annotations:3.0.0:compile
+|  +- com.google.http-client:google-http-client:1.45.0:compile
+|  +- io.grpc:grpc-context:1.68.1:compile
+|  +- io.opencensus:opencensus-contrib-http-util:0.31.1:compile
+|  +- com.google.http-client:google-http-client-jackson2:1.45.0:compile
+|  +- com.google.http-client:google-http-client-gson:1.45.0:compile
+|  +- com.google.api-client:google-api-client:2.7.0:compile
+|  +- commons-codec:commons-codec:1.17.1:compile
+|  +- com.google.oauth-client:google-oauth-client:1.36.0:compile
+|  +- com.google.http-client:google-http-client-apache-v2:1.45.0:compile
+|  +- com.google.apis:google-api-services-storage:v1-rev20241008-2.0.0:compile
+|  +- com.google.code.gson:gson:2.11.0:compile
+|  +- com.google.cloud:google-cloud-core:2.48.0:compile
+|  +- com.google.auto.value:auto-value-annotations:1.11.0:compile
+|  +- com.google.cloud:google-cloud-core-http:2.48.0:compile
+|  +- com.google.http-client:google-http-client-appengine:1.45.0:compile
+|  +- com.google.api:gax-httpjson:2.58.0:compile
+|  +- com.google.cloud:google-cloud-core-grpc:2.48.0:compile
+|  +- com.google.api:gax:2.58.0:compile
+|  +- com.google.api:gax-grpc:2.58.0:compile
+|  +- io.grpc:grpc-inprocess:1.68.1:compile
+|  +- io.grpc:grpc-alts:1.68.1:compile
+|  +- io.grpc:grpc-grpclb:1.68.1:compile
+|  +- org.conscrypt:conscrypt-openjdk-uber:2.5.2:compile
+|  +- io.grpc:grpc-auth:1.68.1:compile
+|  +- io.grpc:grpc-s2a:1.68.1:compile
+|  +- com.google.auth:google-auth-library-credentials:1.30.0:compile
+|  +- com.google.auth:google-auth-library-oauth2-http:1.30.0:compile
+|  +- com.google.api:api-common:2.41.0:compile
+|  +- javax.annotation:javax.annotation-api:1.3.2:compile
+|  +- io.opencensus:opencensus-api:0.31.1:compile
+|  +- com.google.api.grpc:proto-google-iam-v1:1.44.0:compile
+|  +- com.google.protobuf:protobuf-java:3.25.5:compile
+|  +- com.google.protobuf:protobuf-java-util:3.25.5:compile
+|  +- io.grpc:grpc-core:1.68.1:compile
+|  +- com.google.android:annotations:4.1.1.4:runtime
+|  +- org.codehaus.mojo:animal-sniffer-annotations:1.24:runtime
+|  +- io.perfmark:perfmark-api:0.27.0:runtime
+|  +- io.grpc:grpc-protobuf:1.68.1:compile
+|  +- io.grpc:grpc-protobuf-lite:1.68.1:compile
+|  +- com.google.api.grpc:proto-google-common-protos:2.49.0:compile
+|  +- org.threeten:threetenbp:1.7.0:compile
+|  +- com.google.api.grpc:proto-google-cloud-storage-v2:2.45.0-beta:compile
+|  +- com.google.api.grpc:grpc-google-cloud-storage-v2:2.45.0-beta:compile
+|  +- com.google.api.grpc:gapic-google-cloud-storage-v2:2.45.0-beta:compile
+|  +- io.opentelemetry:opentelemetry-sdk:1.42.1:compile
+|  +- io.opentelemetry:opentelemetry-sdk-trace:1.42.1:compile
+|  +- io.opentelemetry:opentelemetry-sdk-logs:1.42.1:compile
+|  +- io.grpc:grpc-opentelemetry:1.68.1:compile
+|  +- io.opentelemetry:opentelemetry-api:1.42.1:compile
+|  +- io.opentelemetry:opentelemetry-context:1.42.1:compile
+|  +- io.opentelemetry:opentelemetry-sdk-metrics:1.42.1:compile
+|  +- io.opentelemetry:opentelemetry-api-incubator:1.42.1-alpha:runtime
+|  +- io.opentelemetry:opentelemetry-sdk-common:1.42.1:compile
+|  +- io.opentelemetry:opentelemetry-sdk-extension-autoconfigure-spi:1.42.1:compile
+|  +- io.opentelemetry.semconv:opentelemetry-semconv:1.25.0-alpha:compile
+|  +- com.google.cloud.opentelemetry:exporter-metrics:0.31.0:compile
+|  +- org.slf4j:slf4j-api:2.0.9:compile
+|  +- com.google.cloud:google-cloud-monitoring:3.31.0:compile
+|  +- com.google.api.grpc:proto-google-cloud-monitoring-v3:3.31.0:compile
+|  +- io.opencensus:opencensus-proto:0.2.0:runtime
+|  +- commons-logging:commons-logging:1.2:compile
+|  +- com.google.cloud.opentelemetry:shared-resourcemapping:0.32.0:runtime
+|  +- io.opentelemetry.contrib:opentelemetry-gcp-resources:1.37.0-alpha:compile
+|  +- com.google.cloud.opentelemetry:detector-resources-support:0.32.0:runtime
+|  +- org.checkerframework:checker-qual:3.47.0:compile
+|  +- com.fasterxml.jackson.core:jackson-core:2.18.0:compile
+|  +- com.google.code.findbugs:jsr305:3.0.2:compile
+|  +- io.grpc:grpc-api:1.68.1:compile
+|  +- io.grpc:grpc-netty-shaded:1.68.1:runtime
+|  +- io.grpc:grpc-util:1.68.1:runtime
+|  +- io.grpc:grpc-stub:1.68.1:compile
+|  +- io.grpc:grpc-googleapis:1.68.1:runtime
+|  +- io.grpc:grpc-xds:1.68.1:runtime
+|  +- io.grpc:grpc-services:1.68.1:runtime
+|  +- com.google.re2j:re2j:1.7:runtime
+|  \- io.grpc:grpc-rls:1.68.1:runtime
++- org.apache.beam:beam-sdks-java-core:2.61.0:compile
+|  +- org.apache.beam:beam-model-pipeline:2.61.0:compile
+|  |  +- org.apache.httpcomponents:httpclient:4.5.13:compile
+|  |  \- org.apache.httpcomponents:httpcore:4.4.15:compile
+|  +- org.apache.beam:beam-model-fn-execution:2.61.0:compile
+|  +- org.apache.beam:beam-model-job-management:2.61.0:compile
+|  +- org.apache.beam:beam-sdks-java-transform-service-launcher:2.61.0:compile
+|  |  \- args4j:args4j:2.33:compile
+|  +- org.apache.beam:beam-vendor-grpc-1_60_1:0.3:compile
+|  +- org.apache.beam:beam-vendor-guava-32_1_2-jre:0.1:compile
+|  +- net.bytebuddy:byte-buddy:1.14.12:compile
+|  +- org.apache.commons:commons-compress:1.26.2:compile
+|  |  \- commons-io:commons-io:2.16.1:compile
+|  +- org.apache.commons:commons-lang3:3.14.0:compile
+|  +- io.github.classgraph:classgraph:4.8.162:compile
+|  +- com.fasterxml.jackson.core:jackson-annotations:2.15.4:compile
+|  +- com.fasterxml.jackson.core:jackson-databind:2.15.4:compile
+|  +- org.xerial.snappy:snappy-java:1.1.10.4:compile
+|  \- joda-time:joda-time:2.10.14:compile
+\- org.apache.kafka:kafka-clients:3.9.0:compile
+   +- com.github.luben:zstd-jni:1.5.6-4:runtime
+   \- org.lz4:lz4-java:1.8.0:runtime

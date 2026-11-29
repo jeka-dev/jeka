@@ -1,0 +1,33 @@
+# Recorded with Apache Maven 3.9.9: mvn dependency:tree
+# To record again, run MavenTrees#main
+\- org.apache.maven:maven-core:3.9.9:compile
+   +- org.apache.maven:maven-model:3.9.9:compile
+   +- org.apache.maven:maven-settings:3.9.9:compile
+   +- org.apache.maven:maven-settings-builder:3.9.9:compile
+   |  \- org.codehaus.plexus:plexus-sec-dispatcher:2.0:compile
+   |     \- org.codehaus.plexus:plexus-cipher:2.0:compile
+   +- org.apache.maven:maven-builder-support:3.9.9:compile
+   +- org.apache.maven:maven-repository-metadata:3.9.9:compile
+   +- org.apache.maven:maven-artifact:3.9.9:compile
+   +- org.apache.maven:maven-plugin-api:3.9.9:compile
+   +- org.apache.maven:maven-model-builder:3.9.9:compile
+   +- org.apache.maven:maven-resolver-provider:3.9.9:compile
+   +- org.apache.maven.resolver:maven-resolver-impl:1.9.22:compile
+   |  \- org.apache.maven.resolver:maven-resolver-named-locks:1.9.22:compile
+   +- org.apache.maven.resolver:maven-resolver-api:1.9.22:compile
+   +- org.apache.maven.resolver:maven-resolver-spi:1.9.22:compile
+   +- org.apache.maven.resolver:maven-resolver-util:1.9.22:compile
+   +- org.apache.maven.shared:maven-shared-utils:3.4.2:compile
+   +- org.eclipse.sisu:org.eclipse.sisu.plexus:0.9.0.M3:compile
+   |  \- org.codehaus.plexus:plexus-xml:3.0.0:compile
+   +- org.eclipse.sisu:org.eclipse.sisu.inject:0.9.0.M3:compile
+   +- com.google.inject:guice:5.1.0:compile
+   |  \- aopalliance:aopalliance:1.0:compile
+   +- com.google.guava:guava:33.2.1-jre:compile
+   +- com.google.guava:failureaccess:1.0.2:compile
+   +- javax.inject:javax.inject:1:compile
+   +- org.codehaus.plexus:plexus-utils:3.5.1:compile
+   +- org.codehaus.plexus:plexus-classworlds:2.8.0:compile
+   +- org.codehaus.plexus:plexus-interpolation:1.27:compile
+   +- org.codehaus.plexus:plexus-component-annotations:2.1.0:compile
+   \- org.slf4j:slf4j-api:1.7.36:compile

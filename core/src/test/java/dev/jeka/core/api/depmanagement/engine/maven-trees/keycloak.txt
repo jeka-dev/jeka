@@ -1,0 +1,11 @@
+# Recorded with Apache Maven 3.9.9: mvn dependency:tree
+# To record again, run MavenTrees#main
+\- org.keycloak:keycloak-core:26.0.7:compile
+   +- org.keycloak:keycloak-common:26.0.7:compile
+   |  \- jakarta.activation:jakarta.activation-api:2.1.3:compile
+   +- com.fasterxml.jackson.core:jackson-core:2.17.2:compile
+   +- com.fasterxml.jackson.core:jackson-databind:2.17.2:compile
+   |  \- com.fasterxml.jackson.core:jackson-annotations:2.17.2:compile
+   +- com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.17.2:compile
+   +- com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.17.2:compile
+   \- org.eclipse.microprofile.openapi:microprofile-openapi-api:3.1.1:compile
