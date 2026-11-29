@@ -20,12 +20,18 @@ jobs:
         java-version: 21
         distribution: temurin
 
+    # The key changes with the declared dependencies, so that the cache is saved again when they change.
+    # A cache entry is never overwritten: a fixed key would keep the first cache forever.
+    # Without an entry for the current key, the latest one is restored.
     - name: Restore JeKa cache
-      if: true
+      id: restore-jeka-cache
       uses: actions/cache/restore@v4
       with:
         path: ~/.jeka/cache
-        key: ${{ runner.os }}
+        key: ${{ runner.os }}-jeka-${{ hashFiles('**/jeka.properties', '**/jeka.project.deps', '**/jeka-src/**/*.java') }}
+        restore-keys: |
+          ${{ runner.os }}-jeka-
+          ${{ runner.os }}
 
     - name: Package JeKa (bootstrapped) and add it to PATH
       env:
@@ -119,8 +125,11 @@ jobs:
       run: |
         jeka build: publishSdkman
 
+    # Saved from master only, and only when no entry exists for the key: branches and pull requests restore the
+    # cache of master, so that their own entries don't fill the repository's 10 GB of cache.
     - name: Save JeKa cache
+      if: github.ref == 'refs/heads/master' && steps.restore-jeka-cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@v4
       with:
         path: ~/.jeka/cache
-        key: ${{ runner.os }}
+        key: ${{ steps.restore-jeka-cache.outputs.cache-primary-key }}
