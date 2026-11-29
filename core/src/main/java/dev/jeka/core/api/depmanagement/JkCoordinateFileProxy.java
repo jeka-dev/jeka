@@ -18,6 +18,7 @@ package dev.jeka.core.api.depmanagement;
 
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
+import dev.jeka.core.api.depmanagement.resolution.JkInternalDependencyResolver;
 import dev.jeka.core.api.utils.JkUtilsAssert;
 
 import java.nio.file.Files;
@@ -51,6 +52,12 @@ public final class JkCoordinateFileProxy {
     }
 
     public Path get() {
+        if (JkInternalDependencyResolver.isNativeEngine()) {
+            // The native engine has its own cache, using the Maven repository layout
+            Path downloadPath = repoSet.get(coordinate);
+            JkUtilsAssert.state(downloadPath != null, "Dependency %s not resolved", coordinate);
+            return downloadPath;
+        }
         Path result = coordinate.cachePath();
         if (!Files.exists(result)) {
             JkLog.verbose("File %s not found in cache.", result);
@@ -67,6 +74,9 @@ public final class JkCoordinateFileProxy {
     }
 
     public boolean exists() {
+        if (JkInternalDependencyResolver.isNativeEngine()) {
+            return repoSet.get(coordinate) != null;
+        }
         Path result = coordinate.cachePath();
         return Files.exists(result) || repoSet.get(coordinate) != null;
     }

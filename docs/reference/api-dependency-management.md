@@ -190,6 +190,27 @@ files.forEach(System.out::println);
 
 If you only need the files, `JkDependencyResolver#resolveFiles` returns them directly.
 
+### Native Dependency Engine (Experimental)
+
+By default, JeKa resolves dependencies with Apache Ivy. JeKa also has its own engine, relying on the JDK only, 
+which resolves as Maven does. To use it, set the `jeka.dep.engine` property to `native` (default is `ivy`), 
+in *jeka.properties*, in *[USER HOME]/.jeka/global.properties* or on the command line:
+
+```shell
+jeka project: pack -Djeka.dep.engine=native
+```
+
+The native engine differs from Ivy in the following ways:
+
+- **Version conflicts**: the *nearest* version in the dependency tree wins, and the first declared wins at equal 
+  depth, as in Maven. Ivy selects the greatest version. The resolved versions may then differ from the Ivy ones.
+- **Cache**: downloaded files are stored in *[JEKA CACHE]/maven-repo*, using the Maven repository layout. 
+  This cache is not shared with the Ivy cache, nor with *~/.m2/repository*.
+- **Repositories**: only Maven repositories are supported. Ivy repositories are ignored.
+- **Search**: groups and modules of a repository cannot be listed. Only the versions of a module can.
+
+Publication still relies on Ivy, whatever the engine.
+
 ## Publication
 
 JeKa can publish to both Maven and Ivy repositories, including [Sonatype Nexus](https://www.sonatype.com/products/sonatype-nexus-repository). 

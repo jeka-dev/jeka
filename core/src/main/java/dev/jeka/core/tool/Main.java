@@ -20,6 +20,7 @@ import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.depmanagement.JkRepoProperties;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
+import dev.jeka.core.api.depmanagement.resolution.JkInternalDependencyResolver;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.system.*;
@@ -113,6 +114,12 @@ public class Main {
         try {
             props = PropertiesHandler.constructProperties(baseDir, cmdArgs.containsAdminKBeans());
             interpolatedArgs = cmdArgs.interpolated(props).withoutShellArgs();
+
+            // Let the dependency engine declared in jeka.properties apply to the whole run
+            String depEngine = props.get(JkInternalDependencyResolver.ENGINE_PROPERTY);
+            if (depEngine != null && System.getProperty(JkInternalDependencyResolver.ENGINE_PROPERTY) == null) {
+                System.setProperty(JkInternalDependencyResolver.ENGINE_PROPERTY, depEngine);
+            }
         } catch (RuntimeException e) {  // properties may be invalid
             handleGenericThrowable(e, startTime);
             JkAnsiConsole.of().systemUninstall();

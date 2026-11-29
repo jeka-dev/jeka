@@ -72,7 +72,36 @@ public interface JkInternalDependencyResolver {
 
     List<String> search(String groupCriteria, String moduleNameCriteria, String versionCriteria);
 
+    /**
+     * Name of the property selecting the dependency engine: 'ivy' (default) or 'native'.
+     */
+    String ENGINE_PROPERTY = "jeka.dep.engine";
+
+    String IVY_ENGINE = "ivy";
+
+    String NATIVE_ENGINE = "native";
+
+    /**
+     * Returns <code>true</code> if the property {@value #ENGINE_PROPERTY} selects the native engine.
+     */
+    static boolean isNativeEngine() {
+        String engine = JkProperties.ofStandardProperties().get(ENGINE_PROPERTY);
+        if (engine == null || engine.isBlank() || IVY_ENGINE.equalsIgnoreCase(engine.trim())) {
+            return false;
+        }
+        if (NATIVE_ENGINE.equalsIgnoreCase(engine.trim())) {
+            return true;
+        }
+        throw new IllegalArgumentException("Invalid value '" + engine + "' for property " + ENGINE_PROPERTY
+                + ". Expected '" + IVY_ENGINE + "' or '" + NATIVE_ENGINE + "'.");
+    }
+
     static JkInternalDependencyResolver of(JkRepoSet repos) {
+        if (isNativeEngine()) {
+            Class<?> nativeFactoryClass = JkClassLoader.ofCurrent()
+                    .load("dev.jeka.core.api.depmanagement.engine.NativeInternalDepResolverFactory");
+            return JkUtilsReflect.invokeStaticMethod(nativeFactoryClass, "of", repos);
+        }
         final String factoryClassName = "dev.jeka.core.api.depmanagement.embedded.ivy.IvyInternalDepResolverFactory";
         Class<?> factoryClass = JkClassLoader.ofCurrent().loadIfExist(factoryClassName);
         if (factoryClass != null) {
