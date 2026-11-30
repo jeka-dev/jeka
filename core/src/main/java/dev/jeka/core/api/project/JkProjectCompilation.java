@@ -339,7 +339,7 @@ public class JkProjectCompilation {
     }
 
     private Path fingerprintFile() {
-        return layout.getOutputDir().resolve(JkConstants.JEKA_WORK_PATH)
+        return project.getBaseDir().resolve(JkConstants.JEKA_WORK_PATH)
                 .resolve("compile-fingerprint-" + purpose() + ".txt");
     }
 
