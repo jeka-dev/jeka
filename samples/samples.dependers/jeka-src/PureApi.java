@@ -12,7 +12,7 @@ public class PureApi {
         JkProject coreProject = JkProject.of().flatFacade
                 .setBaseDir("../dev.jeka.samples.basic")
                 .getProject();
-        coreProject.testing.compilation.dependencies
+        coreProject.test.compilation.dependencies
                     .add("junit:junit:4.13");
 
         // A project depending on the first project + Guava
@@ -23,7 +23,7 @@ public class PureApi {
                 .add("com.google.guava:guava:30.0-jre")
                 .add(coreProject.toDependency());
 
-        dependerProject.pack();
+        dependerProject.pack.run();
         JkMavenPublication.of(dependerProject.asBuildable()).publish();
     }
 }

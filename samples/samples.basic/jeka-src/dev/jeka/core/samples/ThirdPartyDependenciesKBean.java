@@ -48,7 +48,7 @@ public class ThirdPartyDependenciesKBean extends KBean {
                 .setVersion("1.0-SNAPSHOT")
                 .setJvmTargetVersion(JkJavaVersion.V17)
                 .compilation.layout.emptySources().addSources("src/main/javaweb");
-        project.testing.setSkipped(true);
+        project.test.setSkipped(true);
 
         project.flatFacade.dependencies.compile.modify(deps -> deps
                 .and("com.google.guava:guava:30.0-jre")
