@@ -21,9 +21,10 @@ class IntellijKBeanTest {
         Files.createDirectories(baseDir.resolve(".idea"));
         Files.writeString(baseDir.resolve(".idea/workspace.xml"), "");  // IntelliJ project root, for modules.xml
 
-        // No JDK of this distribution can be downloaded
+        // No JDK of this distribution can be downloaded.
+        // 'jeka.jdk.8=' masks a JDK 8 that the developer may define in global.properties: it would be used instead.
         Files.writeString(baseDir.resolve("jeka.properties"), "@project=on\n@project.javaVersion=8\n"
-                + "jeka.java.distrib=jk-test-unknown-distrib\n");
+                + "jeka.java.distrib=jk-test-unknown-distrib\njeka.jdk.8=\n");
         IntellijKBean intellijKBean = KBeanTestLoader.load(baseDir.toRealPath(), IntellijKBean.class);
 
         intellijKBean.sync();
