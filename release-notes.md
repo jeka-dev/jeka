@@ -1,4 +1,14 @@
-# Next release
+# 0.11.74
+
+Skips Java compilation when sources and classpath are unchanged, makes `JkPathTree.checksum()` stable across runs, and
+stops the native dependency engine from downloading Ivy at startup.
+
+## Upgrade notes
+
+Some changes may need action when upgrading from 0.11.73:
+
+- **`JkPathTree.checksum()` and `JkPathTreeSet.checksum()` return different values than in 0.11.73.** If you store
+  them to skip work, that work runs once more after upgrading; `jeka-src` is also compiled once more.
 
 ## Changes
 
