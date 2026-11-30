@@ -21,7 +21,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Tests and CI
 
-- **`IntellijKBeanTest.sync_jdkDownloadFails_imlGenerated` depends on the developer's `global.properties`.** When `~/.jeka/global.properties` defines `jeka.jdk.8`, that JDK is used, no download is attempted, and the iml gets `jdkName="jeka-8"` instead of `jeka-jk-test-unknown-distrib-8`, so the test fails. It should pass wherever `jeka.jdk.8` is not set (e.g. CI). Location: `core/src/test/java/dev/jeka/core/tool/builtins/tooling/ide/IntellijKBeanTest.java:32`. Workaround: remove `jeka.jdk.8` from `global.properties` while running the tests. Evidence: reproduced (2026-11-30), with and without the fix for #347.
 
 ## Not bugs, but to plan
 - Material for MkDocs reaches end of life on 2027-05-05.
