@@ -37,7 +37,7 @@ public class ResolveSpringIT {
         }
 
         // Does not contains test-jars
-        Assertions.assertFalse(result.getFiles().getEntries().stream().anyMatch(path -> path.getFileName().toString().endsWith("-tests.jar")));
+        Assertions.assertFalse(result.getFiles().toList().stream().anyMatch(path -> path.getFileName().toString().endsWith("-tests.jar")));
     }
 
     private JkDependencyResolver resolver() {

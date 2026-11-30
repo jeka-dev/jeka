@@ -34,16 +34,16 @@ class JavaProjectBuildIT {
         project.compilation.dependencies
                         .add("com.google.guava:guava:23.0")
                         .add("javax.servlet:javax.servlet-api:4.0.1");
-        project.packaging.runtimeDependencies
+        project.pack.runtimeDependencies
                         .add("org.postgresql:postgresql:42.2.19")
                         .modify(deps -> deps.withTransitivity("com.google.guava:guava", JkTransitivity.RUNTIME))
                         .remove("javax.servlet:javax.servlet-api");
-        project.testing.compilation.dependencies
+        project.test.compilation.dependencies
                         .add("org.mockito:mockito-core:2.10.0");
         project
                 .setModuleId("my:project").setVersion("MyVersion-snapshot")
                 .setVersion("1-SNAPSHOT");
-        project.pack();
+        project.pack.run();
         JkMavenPublication mavenPublication = JkMavenPublication.of(project.asBuildable()).publishLocal();
         mavenPublication.publishLocal();
         System.out.println(project.getInfo());
@@ -59,17 +59,17 @@ class JavaProjectBuildIT {
         project.compilation.dependencies
                 .add("com.google.guava:guava:23.0")
                 .add("javax.servlet:javax.servlet-api:4.0.1");
-        project.packaging.runtimeDependencies
+        project.pack.runtimeDependencies
                         .add("org.postgresql:postgresql:42.2.19")
                         .modify(deps -> deps.withTransitivity("com.google.guava:guava", JkTransitivity.RUNTIME))
                         .remove("javax.servlet:javax.servlet-api");
-       project.testing.compilation.dependencies
+       project.test.compilation.dependencies
                         .add("org.mockito:mockito-core:2.10.0");
 
         JkIvyPublication ivyPublication = JkProjectPublications.ivyPublication(project)
                 .setModuleId("my:module")
                 .setVersion("0.1");
-        project.pack();
+        project.pack.run();
         ivyPublication.publishLocal();
         System.out.println(project.getInfo());
     }

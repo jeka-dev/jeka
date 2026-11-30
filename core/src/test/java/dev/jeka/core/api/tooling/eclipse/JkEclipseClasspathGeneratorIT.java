@@ -41,14 +41,14 @@ public class JkEclipseClasspathGeneratorIT {
             .setBaseDir(top.resolve("core"))
             .compilation.dependencies.add(baseProject.toDependency());
         coreProject
-            .testing
+            .test
                 .compilation
                     .layout
                         .emptySources().addSources("test")
                         .setEmptyResources().addResource("res-test");
         coreProject
-            .testing
-                .testProcessor
+            .test
+                .processor
                     .setForkingProcess(true);
         final JkEclipseClasspathGenerator coreGenerator =
                 JkEclipseClasspathGenerator.of(coreProject.getJavaIdeSupport());
@@ -62,7 +62,7 @@ public class JkEclipseClasspathGeneratorIT {
             .apply(this::configureTestCompileLayout)
             .setBaseDir(top.resolve("desktop"))
             .compilation.dependencies.add(coreProject.toDependency());
-        desktopProject.pack();
+        desktopProject.pack.run();
         final JkEclipseClasspathGenerator desktopGenerator =
                 JkEclipseClasspathGenerator.of(desktopProject.getJavaIdeSupport());
         final String result2 = desktopGenerator.generate();
@@ -80,7 +80,7 @@ public class JkEclipseClasspathGeneratorIT {
 
     private void configureTestCompileLayout(JkProject javaProject) {
         javaProject
-                .testing
+                .test
                     .compilation
                         .layout
                             .emptySources()

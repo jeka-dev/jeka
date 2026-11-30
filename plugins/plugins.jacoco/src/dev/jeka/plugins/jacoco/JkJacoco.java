@@ -137,7 +137,7 @@ public final class JkJacoco {
      * project's testProcessor.
      */
     public JkJacoco configureAndApplyTo(JkProject project) {
-        configureFor(project).applyTo(project.testing.testProcessor);
+        configureFor(project).applyTo(project.test.processor);
         return this;
     }
 

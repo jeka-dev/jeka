@@ -47,7 +47,7 @@ class JkDependencyResolverConflictTest {
         JkResolveResult result = JkDependencyResolver.of(JkRepo.of(repoDir).toSet())
                 .resolve(JkDependencySet.of().and(group + ":compiler:1.0"));
 
-        List<String> fileNames = result.getFiles().getEntries().stream()
+        List<String> fileNames = result.getFiles().toList().stream()
                 .map(path -> path.getFileName().toString())
                 .collect(Collectors.toList());
         assertEquals(List.of("annotations-23.0.0.jar"), fileNames.stream()

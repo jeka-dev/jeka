@@ -14,7 +14,7 @@ class ImlGeneratorTest {
         JkProject project = JkProject.of();
         project.compilation.dependencies
                     .add("org.springframework.boot:spring-boot-starter-web:" + VERSION);
-        project.testing.compilation.dependencies.modify(deps -> deps
+        project.test.compilation.dependencies.modify(deps -> deps
                     .and("org.springframework.boot:spring-boot-starter-test:" + VERSION)
                             .withLocalExclusions("org.junit.vintage:junit-vintage-engine")
                 );

@@ -32,7 +32,7 @@ class EngineTest {
     public void defaultKBeanAsName_ok() {
         JkProject project = new EngineWrapper().run("project:", "test.skip=true", "layout.style=SIMPLE")
                 .load(ProjectKBean.class).project;
-        assertTrue(project.testing.isSkipped());
+        assertTrue(project.test.isSkipped());
         assertEquals("src", project.compilation.layout.getSources().toList().get(0).getRoot().toString());
     }
 

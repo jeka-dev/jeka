@@ -64,10 +64,10 @@ public class JkDockerJvmBuildIT {
         project.compilation.dependencies
                 .add("com.google.guava:guava:23.0", JkTransitivity.NONE)
                 .add("javax.servlet:javax.servlet-api:4.0.1");
-        project.packaging.runtimeDependencies
+        project.pack.runtimeDependencies
                 .add("org.postgresql:postgresql:42.2.19")
                 .remove("javax.servlet:javax.servlet-api");
-        project.testing.compilation.dependencies
+        project.test.compilation.dependencies
                 .add("org.mockito:mockito-core:2.10.0");
         project.flatFacade
                 .setModuleId("my:project").setVersion("MyVersion")

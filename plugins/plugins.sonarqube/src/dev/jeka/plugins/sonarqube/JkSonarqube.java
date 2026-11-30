@@ -512,7 +512,7 @@ public final class JkSonarqube {
         }
         JkVersion effectiveVersion = resolveResult.getVersionOf(coordinate.getModuleId());  // Get effective version if specified one is '+'
         JkLog.verbose("Use sonar scanner %s", effectiveVersion);
-        return resolveResult.getFiles().getEntries().get(0);
+        return resolveResult.getFiles().toList().get(0);
     }
 
 
