@@ -93,12 +93,11 @@ class JkProjectCompilationTest {
         assertNotEquals(aTime, Files.getLastModifiedTime(aClass));
     }
 
-    // Compiles main and tests, then waits so that a later compilation gives other timestamps
-    private void compile() throws InterruptedException {
+    // A later compilation rewrites class files, so changes their timestamps
+    private void compile() {
         JkProject project = project();
         project.compilation.run();
         project.test.compilation.run();
-        Thread.sleep(50);
     }
 
     private JkProject project() {

@@ -28,6 +28,7 @@ import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
@@ -45,14 +46,12 @@ final class CompilationFingerprint {
 
     private static final String ALGORITHM = "SHA-256";
 
-    private final MessageDigest digest;
+    private static final String MISSING = "<missing>";
+
+    // Digested in get(): a MessageDigest is not thread-safe, so it is not kept in a field.
+    private final List<String> parts = new ArrayList<>();
 
     private CompilationFingerprint() {
-        try {
-            digest = MessageDigest.getInstance(ALGORITHM);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     static CompilationFingerprint of() {
@@ -73,7 +72,7 @@ final class CompilationFingerprint {
         update(label);
         for (JkPathTree tree : trees.toList()) {
             update(tree.getRoot().toAbsolutePath().normalize().toString());
-            update(tree.exists() ? tree.checksum(ALGORITHM) : "<missing>");
+            update(tree.exists() ? tree.checksum(ALGORITHM) : MISSING);
         }
         return this;
     }
@@ -92,7 +91,7 @@ final class CompilationFingerprint {
             } else if (Files.exists(path)) {
                 updateAttributes(path);
             } else {
-                update("<missing>");
+                update(MISSING);
             }
         }
         return this;
@@ -104,7 +103,7 @@ final class CompilationFingerprint {
     CompilationFingerprint addTreeAttributes(String label, Path dir) {
         update(label);
         if (!Files.isDirectory(dir)) {
-            update("<missing>");
+            update(MISSING);
             return this;
         }
         JkPathTree tree = JkPathTree.of(dir);
@@ -116,6 +115,16 @@ final class CompilationFingerprint {
     }
 
     String get() {
+        MessageDigest digest;
+        try {
+            digest = MessageDigest.getInstance(ALGORITHM);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+        for (String part : parts) {
+            digest.update(part.getBytes(StandardCharsets.UTF_8));
+            digest.update((byte) 0);
+        }
         return HexFormat.of().formatHex(digest.digest());
     }
 
@@ -149,8 +158,7 @@ final class CompilationFingerprint {
     }
 
     private void update(String text) {
-        digest.update(text.getBytes(StandardCharsets.UTF_8));
-        digest.update((byte) 0);
+        parts.add(text);
     }
 
     private void updateAttributes(Path file) {
