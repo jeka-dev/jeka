@@ -19,7 +19,6 @@ package dev.jeka.core.api.tooling.docker;
 import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
 import dev.jeka.core.api.tooling.nativ.JkNativeCompilation;
-import dev.jeka.core.api.utils.JkUtilsIterable;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
@@ -49,7 +48,7 @@ class JkDockerNativeTest {
     @Test
     void distroLess() throws Exception {
 
-        List<Path> cp = JkUtilsIterable.listOf(Paths.get("lib-a"),
+        List<Path> cp = List.of(Paths.get("lib-a"),
                 Paths.get("lib-b"), Paths.get("lib-c"),  Paths.get("/toto/lib-c"));
         JkNativeCompilation nativeImage = JkNativeCompilation.ofClasspath(cp);
         JkDockerNativeBuild dockerNative = JkDockerNativeBuild.of(nativeImage);

@@ -60,8 +60,8 @@ class JkProjectScaffoldTest {
 
         // Javadoc fails when no class is public, as publishing creates a javadoc jar
         JkProject scaffoldedProject = JkProject.of().setBaseDir(baseDir);
-        scaffoldedProject.packaging.createJavadocJar();
-        assertTrue(Files.exists(scaffoldedProject.packaging.getJavadocDir().resolve("index.html")));
+        scaffoldedProject.pack.createJavadocJar();
+        assertTrue(Files.exists(scaffoldedProject.pack.getJavadocDir().resolve("index.html")));
 
         JkPathTree.of(baseDir).deleteRoot();
     }

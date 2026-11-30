@@ -405,7 +405,7 @@ class NativeDependencyResolverTest {
     }
 
     private static List<String> fileNames(JkResolveResult result) {
-        return result.getFiles().getEntries().stream()
+        return result.getFiles().toList().stream()
                 .map(path -> path.getFileName().toString())
                 .sorted()
                 .collect(Collectors.toList());

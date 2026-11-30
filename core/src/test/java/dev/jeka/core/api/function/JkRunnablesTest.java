@@ -1,6 +1,5 @@
 package dev.jeka.core.api.function;
 
-import dev.jeka.core.api.utils.JkUtilsIterable;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -57,6 +56,6 @@ class JkRunnablesTest {
                 .insertBefore("a", "b", a);
         runnables.run();
         List<String> names = runnables.getRunnableNames();
-        assertEquals(JkUtilsIterable.listOf("a", "b", "c"), names);
+        assertEquals(List.of("a", "b", "c"), names);
     }
 }

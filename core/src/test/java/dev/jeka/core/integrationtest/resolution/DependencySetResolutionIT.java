@@ -279,8 +279,8 @@ public class DependencySetResolutionIT {
                         .add("org.openjfx:javafx-controls:mac:11.0.2", JkTransitivity.NONE);
         project.setIncludeTextAndLocalDependencies(false);
         JkPathSequence paths = JkPathSequence.of(project.compilation.resolveDependenciesAsFiles());
-        paths.getEntries().forEach(path -> System.out.println(path.getFileName()));
-        assertEquals(3, paths.getEntries().size());
+        paths.toList().forEach(path -> System.out.println(path.getFileName()));
+        assertEquals(3, paths.toList().size());
     }
 
     @Test
@@ -291,8 +291,8 @@ public class DependencySetResolutionIT {
                 .add("org.openjfx:javafx-controls:win:11.0.2", JkTransitivity.NONE);
         project.setIncludeTextAndLocalDependencies(false);
         JkPathSequence paths = JkPathSequence.of(project.compilation.resolveDependenciesAsFiles());
-        paths.getEntries().forEach(path -> System.out.println(path.getFileName()));
-        assertEquals(1, paths.getEntries().size());
+        paths.toList().forEach(path -> System.out.println(path.getFileName()));
+        assertEquals(1, paths.toList().size());
         // the order Ivy resolve classifiers cannot be controlled
     }
 

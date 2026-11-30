@@ -44,14 +44,14 @@ class JkImlGeneratorIT {
                 .setBaseDir(core)
                 .compilation.dependencies.add(baseProject.toDependency());
         coreProject
-                .testing
+                .test
                     .compilation
                         .layout
                             .emptySources().addSources("test")
                             .setEmptyResources().addResource("res-test");
         coreProject
-                .testing
-                    .testProcessor
+                .test
+                    .processor
                         .setForkingProcess(true);
         final JkIntelliJImlGenerator coreGenerator = JkIntelliJImlGenerator.of()
                 .setIdeSupport(coreProject.getJavaIdeSupport());
@@ -72,7 +72,7 @@ class JkImlGeneratorIT {
         System.out.println("\ndesktop .classpath");
         System.out.println(result2);
 
-        desktopProject.pack();
+        desktopProject.pack.run();
         JkPathTree.of(top).deleteContent();
     }
 
@@ -86,7 +86,7 @@ class JkImlGeneratorIT {
 
     private void configureEmptyTestCompileLayout(JkProject javaProject) {
         javaProject
-                .testing
+                .test
                     .compilation
                         .layout
                             .emptySources()

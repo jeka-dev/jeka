@@ -12,9 +12,9 @@ class JkUtilsStringTest {
     @Test
     public void extractVariableToken() {
         assertEquals(new LinkedList(), JkUtilsString.extractVariableToken("kjlkjlkjljl"));
-        assertEquals(JkUtilsIterable.listOf("foo", "bar"),
+        assertEquals(List.of("foo", "bar"),
                 JkUtilsString.extractVariableToken("yuiy ${foo} ds${bar}"));
-        assertEquals(JkUtilsIterable.listOf("foo"),
+        assertEquals(List.of("foo"),
                 JkUtilsString.extractVariableToken("yuiy $${foo} d"));
 
     }

@@ -31,9 +31,9 @@ class JkProjectTest {
     void getTestDependencies_containsCompileDependencies() {
         JkProject javaProject = JkProject.of();
         javaProject.compilation.dependencies.add(("a:a"));
-        javaProject.testing.compilation.dependencies.add("b:b");
+        javaProject.test.compilation.dependencies.add("b:b");
         JkDependencySet compileDeps = javaProject.compilation.dependencies.get();
-        JkDependencySet testCompileDeps = javaProject.testing.compilation.dependencies.get();
+        JkDependencySet testCompileDeps = javaProject.test.compilation.dependencies.get();
         assertEquals(1, compileDeps.getEntries().stream()
                 .filter(JkCoordinateDependency.class::isInstance).count());
         assertNotNull(compileDeps.get("a:a"));
@@ -56,8 +56,8 @@ class JkProjectTest {
         project.flatFacade.dependencies.test.add("b:b");
 
         assertEquals(3, project.compilation.dependencies.get().getEntries().size());
-        assertEquals(3, project.packaging.runtimeDependencies.get().getEntries().size());
-        assertEquals(5, project.testing.compilation.dependencies.get().getEntries().size());
+        assertEquals(3, project.pack.runtimeDependencies.get().getEntries().size());
+        assertEquals(5, project.test.compilation.dependencies.get().getEntries().size());
     }
 
     @Test
@@ -73,7 +73,7 @@ class JkProjectTest {
         project.flatFacade.dependencies.test
                         .modify(deps -> deps.and(Hint.first(), "org.mockito:mockito-core:2.10.0"));
         project.setModuleId("my:project").setVersion("MyVersion");
-        JkDependencySet testDependencies = project.testing.compilation.dependencies.get();
+        JkDependencySet testDependencies = project.test.compilation.dependencies.get();
         System.out.println(project.getInfo());
         assertEquals(JkTransitivity.RUNTIME, testDependencies.get("com.google.guava:guava").getTransitivity());
         assertNotNull(testDependencies.get("javax.servlet:javax.servlet-api"));
@@ -89,7 +89,7 @@ class JkProjectTest {
         project.flatFacade.dependencies.runtime
                         .addVersionProvider(versionProvider)
                         .add("javax.servlet:javax.servlet-api");
-        JkDependencySet testDeps = project.testing.compilation.dependencies.get();
+        JkDependencySet testDeps = project.test.compilation.dependencies.get();
         assertEquals("4.0.1",
                 testDeps.getVersionProvider().getVersionOf("javax.servlet:javax.servlet-api"));
     }
@@ -100,16 +100,16 @@ class JkProjectTest {
         project.compilation.dependencies
                     .add("com.google.guava:guava:23.0", JkTransitivity.NONE)
                     .add("javax.servlet:javax.servlet-api:4.0.1");
-        project.packaging.runtimeDependencies
+        project.pack.runtimeDependencies
                     .add("org.postgresql:postgresql:42.2.19")
                     .modify(deps -> deps.withTransitivity("com.google.guava:guava", JkTransitivity.RUNTIME))
                     .remove("javax.servlet:javax.servlet-api");
-        project.testing.compilation.dependencies
+        project.test.compilation.dependencies
                     .modify(deps -> deps.and(Hint.first(), "io.rest-assured:rest-assured:4.3.3"))
                     .modify(deps -> deps.and(Hint.first(), "org.mockito:mockito-core:2.10.0"));
         project.setModuleId("my:project").setVersion("MyVersion");
 
-        JkDependencySet testDependencies = project.testing.compilation.dependencies.get();
+        JkDependencySet testDependencies = project.test.compilation.dependencies.get();
         System.out.println(project.getInfo());
         assertEquals(JkTransitivity.RUNTIME, testDependencies.get("com.google.guava:guava").getTransitivity());
         assertNotNull(testDependencies.get("javax.servlet:javax.servlet-api"));
@@ -125,11 +125,11 @@ class JkProjectTest {
         project.compilation.dependencies
                         .add("com.google.guava:guava:23.0", JkTransitivity.NONE)
                         .add("javax.servlet:javax.servlet-api:4.0.1");
-        project.packaging.runtimeDependencies
+        project.pack.runtimeDependencies
                         .add("org.postgresql:postgresql:42.2.19")
                         .modify(deps -> deps.withTransitivity("com.google.guava:guava", JkTransitivity.RUNTIME))
                         .remove("javax.servlet:javax.servlet-api");
-        project.testing.compilation.dependencies
+        project.test.compilation.dependencies
                         .modify(deps -> deps.and(Hint.first(), "org.mockito:mockito-core:2.10.0"))
                         .modify(deps -> deps.and(Hint.first(), "io.rest-assured:rest-assured:4.3.3"));
         project.setModuleId("my:project").setVersion("MyVersion");
@@ -230,7 +230,7 @@ class JkProjectTest {
         project.compilation.dependencies
                 .add("com.google.guava:guava:23.0")
                 .add("org.projectlombok:lombok:1.18.38");
-        project.packaging.runtimeDependencies
+        project.pack.runtimeDependencies
                 .remove("org.projectlombok:lombok")
                 .add("org.postgresql:postgresql:42.2.19");
 
@@ -247,7 +247,7 @@ class JkProjectTest {
         project.compilation.dependencies
                 .add("com.google.guava:guava:23.0", JkTransitivity.NONE)
                 .add("javax.servlet:javax.servlet-api:4.0.1");
-        project.packaging.runtimeDependencies
+        project.pack.runtimeDependencies
                 .add("org.postgresql:postgresql:42.2.19")
                 .modify(deps -> deps.withTransitivity("com.google.guava:guava", JkTransitivity.RUNTIME))
                 .remove("javax.servlet:javax.servlet-api");
@@ -271,7 +271,7 @@ class JkProjectTest {
         project.compilation.dependencies
                 .add("com.google.guava:guava:23.0", JkTransitivity.NONE)
                 .add("javax.servlet:javax.servlet-api:4.0.1");
-        project.packaging.runtimeDependencies
+        project.pack.runtimeDependencies
                 .add("org.postgresql:postgresql:42.2.19")
                 .modify(deps -> deps.withTransitivity("com.google.guava:guava", JkTransitivity.RUNTIME))
                 .remove("javax.servlet:javax.servlet-api");
@@ -285,7 +285,7 @@ class JkProjectTest {
     void addCompileOnlyDependency_ok() {
         JkProject project = JkProject.of();
         project.flatFacade.addCompileOnlyDeps("org.projectlombok:lombok:1.18.30");
-        Assertions.assertTrue(project.packaging.runtimeDependencies.get().getEntries().isEmpty());
+        Assertions.assertTrue(project.pack.runtimeDependencies.get().getEntries().isEmpty());
     }
 
     @Test
@@ -300,7 +300,7 @@ class JkProjectTest {
                 .emptySources().addSources("src")
                 .setEmptyResources().addResource("res")
                 .setMixResourcesAndSources();
-        baseProject.pack();
+        baseProject.pack.run();
 
         final Path core = top.resolve("core");
         final JkProject coreProject = JkProject.of();
@@ -311,7 +311,7 @@ class JkProjectTest {
                 .setSourceSimpleStyle(JkCompileLayout.Concern.PROD);
 
         //Desktop.getDesktop().open(core.toFile());
-        coreProject.pack();
+        coreProject.pack.run();
 
         final Path desktop = top.resolve("desktop");
         final JkProject desktopProject = JkProject.of();
@@ -357,9 +357,9 @@ class JkProjectTest {
 
     private static JkProject createJars(Path base) {
         JkProject project = JkProject.of().setBaseDir(base);
-        project.packaging.createBinJar(project.getOutputDir().resolve("bin.jar"));
-        project.packaging.createFatJar(project.getOutputDir().resolve("fat.jar"));
-        project.packaging.createSourceJar(project.getOutputDir().resolve("sources.jar"));
+        project.pack.createBinJar(project.getOutputDir().resolve("bin.jar"));
+        project.pack.createFatJar(project.getOutputDir().resolve("fat.jar"));
+        project.pack.createSourceJar(project.getOutputDir().resolve("sources.jar"));
         return project;
     }
 
@@ -372,7 +372,7 @@ class JkProjectTest {
         JkProject project = JkProject.of().setBaseDir(base).setJvmTargetVersion(otherVersion);
         project.compilerToolChain.setJdkHints(JkJavaCompilerToolChain.JkJdks.ofJdkHomeProps(
                 java.util.Map.of(otherVersion.toString(), jdkHome.toString())), false);
-        project.packaging.setMainClass("app.Main");
+        project.pack.setMainClass("app.Main");
         Path classDir = Files.createDirectories(project.compilation.layout.resolveClassDir());
         Files.writeString(classDir.resolve("Main.class"), "");  // avoid compilation
 
@@ -396,7 +396,7 @@ class JkProjectTest {
                     .setIncludeTextAndLocalDependencies(true);
         URL dependencyTxtUrl = JkProjectTest.class.getResource("simple-dependencies-simple.txt");
         project.setDependencyTxtUrl(dependencyTxtUrl);
-        JkDependencySet runtimeDependencies = project.packaging.runtimeDependencies.get();
+        JkDependencySet runtimeDependencies = project.pack.runtimeDependencies.get();
         JkCoordinateDependency lombokDep = runtimeDependencies.getMatching(JkCoordinateDependency.of("org.projectlombok:lombok"));
         runtimeDependencies.getEntries().forEach(System.out::println);
         Assertions.assertNull(lombokDep);  // expect lombok not included

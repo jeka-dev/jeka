@@ -2,7 +2,6 @@ package dev.jeka.core.tool;
 
 import dev.jeka.core.api.depmanagement.JkCoordinateDependency;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
-import dev.jeka.core.api.utils.JkUtilsIterable;
 import dev.jeka.core.api.utils.JkUtilsSystem;
 import org.junit.jupiter.api.Test;
 
@@ -21,7 +20,7 @@ class SourceParserTest {
     @Test
     public void withOneImport() {
         final JkDependencySet dependencies = parseResource("with-1-inject-classpath.javasource").getDependencies();
-        assertEquals(1, JkUtilsIterable.listOf(dependencies).size());
+        assertEquals(1, dependencies.getEntries().size());
     }
 
     @Test

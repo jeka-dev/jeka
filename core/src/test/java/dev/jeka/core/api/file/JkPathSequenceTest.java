@@ -18,9 +18,9 @@ class JkPathSequenceTest {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         JkUtilsIO.serialize(JkPathSequence.of(path1, path2), baos);
         JkPathSequence deser = JkUtilsIO.deserialize(new ByteArrayInputStream(baos.toByteArray()));
-        Assertions.assertEquals(path1, deser.getEntries().get(0));
-        Assertions.assertEquals(path2, deser.getEntries().get(1));
-        Assertions.assertEquals(2, deser.getEntries().size());
+        Assertions.assertEquals(path1, deser.toList().get(0));
+        Assertions.assertEquals(path2, deser.toList().get(1));
+        Assertions.assertEquals(2, deser.toList().size());
     }
 
 }

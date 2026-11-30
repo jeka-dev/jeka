@@ -67,7 +67,7 @@ class JkGitTest {
         // No branch in manifest
         JkProject project = JkProject.of().setBaseDir(dir);
         JkVersionFromGit.of(dir, "").handleVersioning(project);
-        JkManifest manifest = project.packaging.getManifest();
+        JkManifest manifest = project.pack.getManifest();
         assertNotNull(manifest.getMainAttribute("Git-commit"));
         assertFalse(manifest.asString().contains("Git-branch"), manifest.asString());
     }

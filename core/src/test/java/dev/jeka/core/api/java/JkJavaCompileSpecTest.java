@@ -20,8 +20,8 @@ class JkJavaCompileSpecTest {
         java.nio.file.Path path1 = java.nio.file.Paths.get("path1");
         java.nio.file.Path path2 = java.nio.file.Paths.get("path2");
         spec.setProcessorPath(java.util.Arrays.asList(path1, path2));
-        assertEquals(2, spec.getProcessorPath().getEntries().size());
-        assertEquals(path1, spec.getProcessorPath().getEntries().get(0));
-        assertEquals(path2, spec.getProcessorPath().getEntries().get(1));
+        assertEquals(2, spec.getProcessorPath().toList().size());
+        assertEquals(path1, spec.getProcessorPath().toList().get(0));
+        assertEquals(path2, spec.getProcessorPath().toList().get(1));
     }
 }
