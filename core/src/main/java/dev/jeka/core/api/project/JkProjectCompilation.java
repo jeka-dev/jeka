@@ -86,6 +86,11 @@ public class JkProjectCompilation {
 
     private boolean done;
 
+    private boolean skipIfUpToDate = true;
+
+    // Spec computed by the up-to-date check, reused by the compilation of the same run
+    private JkJavaCompileSpec runCompileSpec;
+
     JkProjectCompilation(JkProject project) {
         this.project = project;
         resourceProcessor = JkResourceProcessor.of();
@@ -127,17 +132,56 @@ public class JkProjectCompilation {
     }
 
     /**
-     * Performs entire compilation phase.
+     * Performs entire compilation phase. Java compilation is skipped when the classes are up to date.
+     * @see #setSkipIfUpToDate(boolean)
      */
     public void run() {
+        if (!isUpToDateCheckApplicable()) {
+            fullRun();
+            return;
+        }
+        generateSources();
+        Path fingerprintFile = fingerprintFile();
+        try {
+            runCompileSpec = compileSpec();
+            String inputDigest = inputDigest(runCompileSpec);
+            List<String> stored = CompilationFingerprint.read(fingerprintFile);
+            boolean upToDate = stored.size() == 2
+                    && stored.get(0).equals(inputDigest)
+                    && stored.get(1).equals(outputDigest())
+                    && JkPathTree.of(layout.resolveClassDir()).containFiles();
 
+            // Deleted first, so a failure leaves no fingerprint
+            CompilationFingerprint.delete(fingerprintFile);
+            if (upToDate) {
+                // Resources are processed again, as interpolated values are not part of the fingerprint.
+                preCompileActions.run();
+                JkLog.startTask(JAVA_SOURCES_COMPILE_ACTION + taskSuffix());
+                JkLog.info("Nothing to compile: classes are up to date.");
+                JkLog.endTask();
+            } else {
+                cleanAndCompile();
+            }
+            CompilationFingerprint.write(fingerprintFile, inputDigest, outputDigest());
+        } finally {
+            runCompileSpec = null;
+        }
+        done = true;
+    }
+
+    private void fullRun() {
+        CompilationFingerprint.delete(fingerprintFile());
+        generateSources();
+        cleanAndCompile();
+        done = true;
+    }
+
+    private void cleanAndCompile() {
         // Classes and resources of deleted sources must not end up in the jars
         JkPathTree.of(layout.resolveClassDir()).deleteContent();
-        generateSources();
         preCompileActions.run();
         compileActions.run();
         postCompileActions.run();
-        done = true;
     }
 
     /**
@@ -149,6 +193,27 @@ public class JkProjectCompilation {
         } else {
             run();
         }
+    }
+
+    /**
+     * Returns <code>true</code> if {@link #run()} skips Java compilation when nothing changed since the previous one.
+     * @see #setSkipIfUpToDate(boolean)
+     */
+    public boolean isSkipIfUpToDate() {
+        return skipIfUpToDate;
+    }
+
+    /**
+     * Sets whether {@link #run()} skips Java compilation when nothing changed since the previous one: the
+     * sources, resources, classpath, processor path, compiler options, Java version and compiled classes.
+     * When something changed, all sources are compiled again.
+     * <p>
+     * The check applies only when the pre-compile, compile and post-compile actions are the default ones, as
+     * the inputs of other actions are unknown. Default is <code>true</code>.
+     */
+    public JkProjectCompilation setSkipIfUpToDate(boolean skipIfUpToDate) {
+        this.skipIfUpToDate = skipIfUpToDate;
+        return this;
     }
 
     public void skipJavaCompilation() {
@@ -255,7 +320,7 @@ public class JkProjectCompilation {
         JkUtilsPath.createDirectories(getGeneratedSourcesForAnnoProcessors());
         JkJavaVersion javaVersion = project.getJvmTargetVersion() == null ? JkJavaVersion.ofCurrent()
                 : project.getJvmTargetVersion();
-        JkJavaCompileSpec compileSpec = compileSpec();
+        JkJavaCompileSpec compileSpec = runCompileSpec != null ? runCompileSpec : compileSpec();
         JkJavaCompilerToolChain.Status status = project.compilerToolChain.compile(javaVersion, compileSpec);
         if (status == JkJavaCompilerToolChain.Status.SUCCESS) {
             int count = compileSpec.getSources().count(Integer.MAX_VALUE, false);
@@ -264,6 +329,44 @@ public class JkProjectCompilation {
         if (status == JkJavaCompilerToolChain.Status.FAILED) {
             throw new IllegalStateException("Compilation of Java sources failed.");
         }
+    }
+
+    private boolean isUpToDateCheckApplicable() {
+        return skipIfUpToDate
+                && preCompileActions.getRunnableNames().equals(List.of(RESOURCES_PROCESS_ACTION))
+                && compileActions.getRunnableNames().equals(List.of(JAVA_SOURCES_COMPILE_ACTION))
+                && postCompileActions.getSize() == 0;
+    }
+
+    private Path fingerprintFile() {
+        return project.getBaseDir().resolve(JkConstants.JEKA_WORK_PATH)
+                .resolve("compile-fingerprint-" + purpose() + ".txt");
+    }
+
+    private String inputDigest(JkJavaCompileSpec compileSpec) {
+        JkJavaVersion javaVersion = project.getJvmTargetVersion() == null ? JkJavaVersion.ofCurrent()
+                : project.getJvmTargetVersion();
+        List<String> options = compileSpec.getOptions().stream()
+                .filter(option -> !"-verbose".equals(option))   // added in debug mode only
+                .collect(Collectors.toList());
+        return CompilationFingerprint.of()
+                .addText("class-dir", layout.resolveClassDir().toAbsolutePath().normalize())
+                .addText("java-version", javaVersion)
+                .addText("java-distrib", project.compilerToolChain.getJavaDistrib())
+                .addText("forked", project.compilerToolChain.isCompilationForked(javaVersion, compileSpec))
+                .addText("running-jdk", System.getProperty("java.home"))
+                .addText("options", String.join(" ", options))
+                .addTreeContents("sources", compileSpec.getSources())
+                .addTreeContents("resources", layout.resolveResources())
+                .addClasspath("classpath", compileSpec.getClasspath())
+                .addClasspath("processor-path", compileSpec.getProcessorPath())
+                .get();
+    }
+
+    private String outputDigest() {
+        return CompilationFingerprint.of()
+                .addTreeAttributes("classes", layout.resolveClassDir())
+                .get();
     }
 
     private JkJavaCompileSpec compileSpec() {

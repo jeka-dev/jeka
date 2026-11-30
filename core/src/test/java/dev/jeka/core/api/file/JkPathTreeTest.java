@@ -5,6 +5,7 @@ import dev.jeka.core.api.utils.JkUtilsPathTest;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -13,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.attribute.FileTime;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -339,6 +341,55 @@ class JkPathTreeTest {
         try (Stream<Path> stream = zipTree.withMatcher(JkPathMatcher.ofNoDirectory()).stream()) {
             stream.forEach(System.out::println);
         }
+    }
+
+    @Test
+    void checksum_dependsOnRelativePathsAndContents(@TempDir Path tempDir) throws IOException {
+        Path dir1 = writeTree(tempDir.resolve("dir1"), "a/b.txt", "hello", "c.txt", "world");
+        Path dir2 = writeTree(tempDir.resolve("dir2"), "c.txt", "world", "a/b.txt", "hello");
+        String checksum = JkPathTree.of(dir1).checksum("SHA-256");
+
+        // Same files in another root, created in another order: same checksum
+        assertEquals(checksum, JkPathTree.of(dir2).checksum("SHA-256"));
+
+        // Timestamps are ignored
+        Files.setLastModifiedTime(dir2.resolve("c.txt"), FileTime.fromMillis(0));
+        assertEquals(checksum, JkPathTree.of(dir2).checksum("SHA-256"));
+
+        // Content and paths are not
+        Files.writeString(dir2.resolve("c.txt"), "world!");
+        assertNotEquals(checksum, JkPathTree.of(dir2).checksum("SHA-256"));
+        Files.writeString(dir2.resolve("c.txt"), "world");
+        Files.move(dir2.resolve("c.txt"), dir2.resolve("d.txt"));
+        assertNotEquals(checksum, JkPathTree.of(dir2).checksum("SHA-256"));
+
+        // Files excluded by the matcher are ignored
+        Files.move(dir2.resolve("d.txt"), dir2.resolve("c.txt"));
+        Files.writeString(dir2.resolve("ignored.log"), "x");
+        assertEquals(checksum, JkPathTree.of(dir2).andMatching(false, "*.log", "**/*.log").checksum("SHA-256"));
+    }
+
+    @Test
+    void checksum_pathAndContentBoundary_givesDistinctChecksums(@TempDir Path tempDir) throws IOException {
+        Path dir1 = writeTree(tempDir.resolve("dir1"), "ab", "c");
+        Path dir2 = writeTree(tempDir.resolve("dir2"), "a", "bc");
+        assertNotEquals(JkPathTree.of(dir1).checksum("SHA-256"), JkPathTree.of(dir2).checksum("SHA-256"));
+    }
+
+    @Test
+    void checksum_missingRoot_isEmptyTreeChecksum(@TempDir Path tempDir) throws IOException {
+        Path empty = Files.createDirectories(tempDir.resolve("empty"));
+        assertEquals(JkPathTree.of(empty).checksum("SHA-256"),
+                JkPathTree.of(tempDir.resolve("missing")).checksum("SHA-256"));
+    }
+
+    private static Path writeTree(Path root, String... pathsAndContents) throws IOException {
+        for (int i = 0; i < pathsAndContents.length; i += 2) {
+            Path file = root.resolve(pathsAndContents[i]);
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, pathsAndContents[i + 1]);
+        }
+        return root;
     }
 
 }

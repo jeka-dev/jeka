@@ -197,8 +197,9 @@ public final class JkPathFile {
     }
 
     /**
-     * Returns an ASCII string representation of the checksum of this file for the specified algorithm.
-     * @param algorithm Hashing algorithm as MD5, SHA-2, ...
+     * Returns the checksum of this file content for the specified algorithm, as a hexadecimal string.
+     * Use it to skip work when an input file is unchanged; for dirs, see {@link JkPathTree#checksum(String)}.
+     * @param algorithm Hashing algorithm as MD5, SHA-256, ...
      */
     public String getChecksum(String algorithm) {
         assertExist();

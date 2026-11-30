@@ -57,9 +57,15 @@ These properties can be set via command line (e.g., `project: javaVersion=21`) o
 | `pack.jarType` | Type of JAR to produce (`REGULAR`, `FAT`, `SHADE`). | `REGULAR` (scaffolded projects set `FAT`) |
 | `version` | Hardcode the project version.              | Not set. Inferred from Git if `gitVersioning.enable=true` |
 | `moduleId` | Maven coordinates (`group:name`).          | `null` |
+| `compilation.skipIfUpToDate` | If `true`, Java compilation is skipped when nothing changed since the previous one. | `true` |
 
 !!! note
     The forked process needs Java 21 or higher. For a lower `javaVersion`, forked tests run on the JDK running JeKa.
+
+`compile` and `test` skip Java compilation when sources, resources, classpath, compiler options, Java version and
+compiled classes are unchanged since the previous run. When one of them changed, all sources are compiled again.
+The check is not applied when a plugin or the build adds its own compilation actions (e.g. Kotlin).
+Use `--clean` or `compilation.skipIfUpToDate=false` to force a full compilation.
 
 See [Run Tests](../tutorials/build-projects.md#run-tests) to run a single test class.
 

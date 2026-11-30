@@ -319,6 +319,10 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
                 "allowing for better compile plugin compatibility.")
         public boolean addCompilerModuleExportOptions = true;
 
+        @JkDoc("If true, Java compilation is skipped when sources, resources, classpath, compiler options, " +
+                "Java version and compiled classes did not change since the previous one.")
+        public boolean skipIfUpToDate = true;
+
     }
 
     public class JkRunOptions {
@@ -505,6 +509,8 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         if (test.progress != null) {
             project.test.processor.engineBehavior.setProgressDisplayer(test.progress);
         }
+        project.compilation.setSkipIfUpToDate(compilation.skipIfUpToDate);
+        project.test.compilation.setSkipIfUpToDate(compilation.skipIfUpToDate);
         if (compilation.compilerOptions != null) {
             String[] options = JkUtilsString.parseCommandline(compilation.compilerOptions);
             project.compilation.addJavaCompilerOptions(options);

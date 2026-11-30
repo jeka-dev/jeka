@@ -29,10 +29,35 @@ JkPathTree.of("build/classes").zipTo(Paths.get("mylib.jar"));
 // Traverse the tree breadth first (as opposed to depth first) 
 JkPathTree.of("build/classes").streamBreathFirst().forEach(file -> System.out.println(file));
 
-// Compute MD5
+// Checksum of file paths and contents, to tell whether the tree changed (see below)
 String md5 = JkPathTree.of("src/main/java").checksum("MD5");
 ```
 
+
+## Skip work when inputs are unchanged
+
+`JkPathTree.checksum(algorithm)` digests the relative paths and contents of the files of a tree (in path order, so the
+result is stable across runs), `JkPathTreeSet.checksum(algorithm)` does the same for several trees, and
+`JkPathFile.getChecksum(algorithm)` for a single file. Timestamps and the root location are ignored.
+
+Use them for up-to-date checks, e.g. in a plugin generating sources from a spec file, so that the generation is skipped
+when nothing changed. Store the checksum in the `.jeka-work` folder of the base dir, not in `jeka-output`, as JeKa
+does for its own checks. Include every input in the checksum, including the tool version and its options.
+
+```java title="Example"
+JkPathFile stamp = JkPathFile.of(baseDir.resolve(".jeka-work/my-generator.checksum"));
+String checksum = JkPathTree.of(specDir).checksum("SHA-256") + generatorVersion + options;
+boolean upToDate = stamp.exists() && checksum.equals(stamp.readAsString()) && Files.exists(outputDir);
+if (!upToDate) {
+    stamp.deleteIfExist();   // no stamp left if generation fails
+    generate(specDir, outputDir);
+    stamp.write(checksum);
+}
+```
+
+`JkProject` already skips Java compilation when its inputs are unchanged (see the
+[Project KBean](kbeans-project.md#common-options)): generated sources that are rewritten identically don't trigger a
+compilation.
 
 ## `JkPathSequence` 
 An Immutable sequence of `java.nio.file.Path` providing methods for filtering or appending.

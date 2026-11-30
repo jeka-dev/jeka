@@ -379,6 +379,11 @@ public final class JkPathTreeSet {
     }
 
     /**
+     * Computes the checksum of the files of these trees, as {@link JkPathTree#checksum(String)} does for one tree,
+     * in the order of the trees. Use it to skip work when its inputs, spread over several dirs, are unchanged.
+     *
+     * @param algorithm algorithm used to produce checksum, such as MD5 or SHA-256.
+     * @return the checksum, encoded in Base64.
      * @see JkPathTree#checksum(String)
      */
     public String checksum(String algorithm) {
@@ -388,7 +393,10 @@ public final class JkPathTreeSet {
         } catch (NoSuchAlgorithmException e) {
             throw new RuntimeException(e);
         }
-        this.pathTrees.forEach(pathTree -> pathTree.updateDigest(digest));
+        this.pathTrees.forEach(pathTree -> {
+            pathTree.updateDigest(digest);
+            digest.update((byte) 1);   // separates the trees
+        });
         return Base64.getEncoder().encodeToString(digest.digest());
     }
 }

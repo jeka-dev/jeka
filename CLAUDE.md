@@ -142,7 +142,8 @@ All public API classes are prefixed with `Jk`. Key packages:
 - `api/project/` — `JkProject`: central model for Java project build (compilation, testing, packaging, publishing)
 - `api/depmanagement/` — dependency resolution via Ivy (`JkDependencySet`, `JkCoordinate`, `JkRepo`)
 - `api/java/` — JVM toolchain (`JkJavaCompilerToolChain`, `JkJavaProcess`, `JkClassLoader`)
-- `api/file/` — file utilities (`JkPathTree`, `JkPathFile`, `JkZipTree`)
+- `api/file/` — file utilities (`JkPathTree`, `JkPathFile`, `JkZipTree`); `JkPathTree.checksum()` for up-to-date
+  checks (skip work when inputs are unchanged)
 - `api/system/` — logging (`JkLog`), process execution (`JkAbstractProcess`)
 - `api/tooling/` — Docker, Git, Maven, IntelliJ integrations
 
