@@ -292,15 +292,24 @@ public class Main {
 
     /*
      * Copies the dependency engine settings to system properties, so they apply to the whole run.
-     * '-Dxxx=yyy' command-line options win over jeka.properties, as for other system properties.
+     * '-Dxxx=yyy' and '-D xxx=yyy' command-line options win over jeka.properties, as for other system properties.
      * Invalid properties are ignored here: they are reported later, when the properties are fully constructed.
      */
     static void applyDependencyEngineSettings(Path baseDir, CmdLineArgs cmdArgs) {
-        for (String arg : cmdArgs.get()) {
+        String[] args = cmdArgs.get();
+        for (int i = 0; i < args.length; i++) {
+            String definition;
+            if (args[i].equals("-D") && i + 1 < args.length) {   // picocli also accepts '-D xxx=yyy'
+                definition = args[++i];
+            } else if (args[i].startsWith("-D")) {
+                definition = args[i].substring(2);
+            } else {
+                continue;
+            }
             for (String name : DEPENDENCY_ENGINE_PROPERTIES) {
-                String prefix = "-D" + name + "=";
-                if (arg.startsWith(prefix)) {
-                    System.setProperty(name, arg.substring(prefix.length()));
+                String prefix = name + "=";
+                if (definition.startsWith(prefix)) {
+                    System.setProperty(name, definition.substring(prefix.length()));
                 }
             }
         }

@@ -28,16 +28,20 @@ class MainTest {
 
     private final String initialOffline = System.getProperty(JkInternalDependencyResolver.OFFLINE_PROPERTY);
 
+    private final String initialUpdatePolicy = System.getProperty(JkInternalDependencyResolver.UPDATE_POLICY_PROPERTY);
+
     @BeforeEach
     void clearDependencyEngineProperties() {
         System.clearProperty(JkInternalDependencyResolver.ENGINE_PROPERTY);
         System.clearProperty(JkInternalDependencyResolver.OFFLINE_PROPERTY);
+        System.clearProperty(JkInternalDependencyResolver.UPDATE_POLICY_PROPERTY);
     }
 
     @AfterEach
     void restoreDependencyEngineProperties() {
         restore(JkInternalDependencyResolver.ENGINE_PROPERTY, initialEngine);
         restore(JkInternalDependencyResolver.OFFLINE_PROPERTY, initialOffline);
+        restore(JkInternalDependencyResolver.UPDATE_POLICY_PROPERTY, initialUpdatePolicy);
     }
 
     private static void restore(String name, String value) {
@@ -66,6 +70,17 @@ class MainTest {
         Main.applyDependencyEngineSettings(baseDir, new CmdLineArgs("-Djeka.dep.engine=native", "project:", "pack"));
 
         assertEquals("native", System.getProperty(JkInternalDependencyResolver.ENGINE_PROPERTY));
+    }
+
+    @Test
+    void applyDependencyEngineSettings_commandLineWithSeparateValue(@TempDir Path baseDir) throws IOException {
+        Files.writeString(baseDir.resolve("jeka.properties"), "jeka.dep.engine=ivy\n");
+
+        Main.applyDependencyEngineSettings(baseDir,
+                new CmdLineArgs("-D", "jeka.dep.engine=native", "-D", "jeka.dep.offline=true", "project:", "pack"));
+
+        assertEquals("native", System.getProperty(JkInternalDependencyResolver.ENGINE_PROPERTY));
+        assertEquals("true", System.getProperty(JkInternalDependencyResolver.OFFLINE_PROPERTY));
     }
 
 }
