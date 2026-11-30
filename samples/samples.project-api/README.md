@@ -3,5 +3,5 @@
 ## Sync intellij
 
 ```shell
-jeka intellij: iml -f
+jeka intellij: sync -f
 ```

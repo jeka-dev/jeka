@@ -37,7 +37,7 @@ public class SimpleWarKBean extends KBean {
                 .setVersion("1.0-SNAPSHOT")
                 .setJvmTargetVersion(JkJavaVersion.V8)
                 .compilation.layout.emptySources().addSources("src/main/javaweb");
-        project.testing.setSkipped(true);
+        project.test.setSkipped(true);
 
         project.flatFacade.dependencies.compile.modify(deps -> deps
                 .and("com.google.guava:guava:30.0-jre")
@@ -49,7 +49,8 @@ public class SimpleWarKBean extends KBean {
 
     public void cleanPackRun() {
         JkProject project = projectKBean.project;
-        project.clean().pack();
+        project.clean();
+        project.pack.run();
         JkMavenPublication.of(project.asBuildable()).publishLocal();
     }
 
