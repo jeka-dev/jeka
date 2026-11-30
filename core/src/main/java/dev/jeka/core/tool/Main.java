@@ -81,6 +81,10 @@ public class Main {
 
         CmdLineArgs cmdArgs = new CmdLineArgs(args);
 
+        // Must run before anything can resolve a dependency (e.g. JkAnsiConsole fetching Jansi),
+        // otherwise Ivy is downloaded even when the native engine is selected.
+        applyDependencyEngineSettings(baseDir, cmdArgs);
+
         if (cmdArgs.isNoAnsi()) {
             JkAnsiConsole.of().noAnsi();
         }
@@ -114,16 +118,6 @@ public class Main {
         try {
             props = PropertiesHandler.constructProperties(baseDir, cmdArgs.containsAdminKBeans());
             interpolatedArgs = cmdArgs.interpolated(props).withoutShellArgs();
-
-            // Let the dependency engine settings declared in jeka.properties apply to the whole run
-            for (String name : List.of(JkInternalDependencyResolver.ENGINE_PROPERTY,
-                    JkInternalDependencyResolver.OFFLINE_PROPERTY,
-                    JkInternalDependencyResolver.UPDATE_POLICY_PROPERTY)) {
-                String value = props.get(name);
-                if (value != null && System.getProperty(name) == null) {
-                    System.setProperty(name, value);
-                }
-            }
         } catch (RuntimeException e) {  // properties may be invalid
             handleGenericThrowable(e, startTime);
             JkAnsiConsole.of().systemUninstall();
@@ -289,6 +283,48 @@ public class Main {
         txt.add("Download Repos", JkRepoProperties.of(properties).getDownloadRepos().getRepos().stream()
                 .map(JkRepo::getUrl).collect(Collectors.toList()));
         JkLog.info(txt.toString());
+    }
+
+    private static final List<String> DEPENDENCY_ENGINE_PROPERTIES = List.of(
+            JkInternalDependencyResolver.ENGINE_PROPERTY,
+            JkInternalDependencyResolver.OFFLINE_PROPERTY,
+            JkInternalDependencyResolver.UPDATE_POLICY_PROPERTY);
+
+    /*
+     * Copies the dependency engine settings to system properties, so they apply to the whole run.
+     * '-Dxxx=yyy' and '-D xxx=yyy' command-line options win over jeka.properties, as for other system properties.
+     * Invalid properties are ignored here: they are reported later, when the properties are fully constructed.
+     */
+    static void applyDependencyEngineSettings(Path baseDir, CmdLineArgs cmdArgs) {
+        String[] args = cmdArgs.get();
+        for (int i = 0; i < args.length; i++) {
+            String definition;
+            if (args[i].equals("-D") && i + 1 < args.length) {   // picocli also accepts '-D xxx=yyy'
+                definition = args[++i];
+            } else if (args[i].startsWith("-D")) {
+                definition = args[i].substring(2);
+            } else {
+                continue;
+            }
+            for (String name : DEPENDENCY_ENGINE_PROPERTIES) {
+                String prefix = name + "=";
+                if (definition.startsWith(prefix)) {
+                    System.setProperty(name, definition.substring(prefix.length()));
+                }
+            }
+        }
+        JkProperties props;
+        try {
+            props = PropertiesHandler.constructProperties(baseDir, cmdArgs.containsAdminKBeans());
+        } catch (RuntimeException e) {
+            return;
+        }
+        for (String name : DEPENDENCY_ENGINE_PROPERTIES) {
+            String value = props.get(name);
+            if (value != null && System.getProperty(name) == null) {
+                System.setProperty(name, value);
+            }
+        }
     }
 
     private static boolean embedded(Path jarFolder) {
