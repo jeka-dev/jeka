@@ -1,3 +1,9 @@
+# Next release
+
+## Changes
+
+- **Java compilation is skipped when up to date** ([#349](https://github.com/jeka-dev/jeka/issues/349)): `jeka project: test`, `compile`, `pack`... no longer recompile main and test sources when sources, resources, classpath, compiler options, Java version and compiled classes did not change since the previous run (`Nothing to compile: classes are up to date.`). When one of them changed, all sources are compiled again, as Maven does. The check is not applied when the build or a plugin adds its own compilation actions (e.g. Kotlin). Disable it with `@project.compilation.skipIfUpToDate=false` or `JkProjectCompilation.setSkipIfUpToDate(false)`; `--clean` also forces a full compilation.
+
 # 0.11.73
 
 Adds an experimental native dependency engine that resolves and publishes without Ivy, makes `JkProject.fullBuild()` do
