@@ -3,6 +3,7 @@
 ## Changes
 
 - **Java compilation is skipped when up to date** ([#349](https://github.com/jeka-dev/jeka/issues/349)): `jeka project: test`, `compile`, `pack`... no longer recompile main and test sources when sources, resources, classpath, compiler options, Java version and compiled classes did not change since the previous run (`Nothing to compile: classes are up to date.`). When one of them changed, all sources are compiled again, as Maven does. The check is not applied when the build or a plugin adds its own compilation actions (e.g. Kotlin). Disable it with `@project.compilation.skipIfUpToDate=false` or `JkProjectCompilation.setSkipIfUpToDate(false)`; `--clean` also forces a full compilation.
+- **`JkPathTree.checksum()` and `JkPathTreeSet.checksum()` give the same result on every run for the same files**: files are now digested in path order, as the file system lists them in no guaranteed order, with separators between paths and contents. Values differ from those of previous versions, so `jeka-src` is compiled once more after upgrading. Their Javadoc and the [Files API](https://jeka-dev.github.io/jeka/reference/api-files/#skip-work-when-inputs-are-unchanged) page show how to use them to skip work, e.g. a code generation, when its inputs are unchanged.
 
 # 0.11.73
 

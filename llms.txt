@@ -64,7 +64,7 @@ below point to the Markdown sources of the site's pages, on the `master` branch.
 ## Reference: Build Library (Java API)
 
 - [Intro](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/api-intro.md): the `Jk*` classes behind JeKa's engine and KBeans, usable in your own build code.
-- [Files](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/api-files.md): a fluent extension of `java.nio.file`, with path trees, matchers and zip handling.
+- [Files](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/api-files.md): a fluent extension of `java.nio.file`, with path trees, matchers and zip handling, and checksums of file trees to skip work (code generation, ...) when its inputs are unchanged.
 - [Project](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/api-project.md): `JkProject`, the high-level API for building Java/JVM projects.
 - [Dependency Management](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/api-dependency-management.md): dependencies, resolution, the Ivy and native engines, and publication to Maven and Ivy repositories.
 - [Docker](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/api-docker.md): defining and building Docker images from Java, through the Docker CLI.

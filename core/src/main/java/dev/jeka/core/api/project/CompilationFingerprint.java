@@ -21,7 +21,6 @@ import dev.jeka.core.api.file.JkPathTreeSet;
 import dev.jeka.core.api.utils.JkUtilsPath;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -33,20 +32,24 @@ import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * Computes digests to tell if a compilation is up to date: one for its inputs (sources, resources,
  * classpath, options...), one for its output dir. Both are stored in a file after a compilation;
  * the next compilation can be skipped when they still match.
+ * <p>
+ * File trees are digested with {@link JkPathTree#checksum(String)}: that is the public API to use for
+ * similar checks, e.g. to skip a source generation when its inputs are unchanged.
  */
 final class CompilationFingerprint {
+
+    private static final String ALGORITHM = "SHA-256";
 
     private final MessageDigest digest;
 
     private CompilationFingerprint() {
         try {
-            digest = MessageDigest.getInstance("SHA-256");
+            digest = MessageDigest.getInstance(ALGORITHM);
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
@@ -63,21 +66,14 @@ final class CompilationFingerprint {
     }
 
     /**
-     * Adds the relative paths and the content of the files of the specified trees.
+     * Adds the location of the specified trees, and the checksum of their files (relative paths and contents).
      * Content is used, rather than timestamps, as generated files may be rewritten identically on each run.
      */
     CompilationFingerprint addTreeContents(String label, JkPathTreeSet trees) {
         update(label);
         for (JkPathTree tree : trees.toList()) {
             update(tree.getRoot().toAbsolutePath().normalize().toString());
-            if (!tree.exists()) {
-                update("<missing>");
-                continue;
-            }
-            for (Path relPath : sortedRelativeFiles(tree)) {
-                update(relPath.toString());
-                updateContent(tree.getRoot().resolve(relPath));
-            }
+            update(tree.exists() ? tree.checksum(ALGORITHM) : "<missing>");
         }
         return this;
     }
@@ -149,26 +145,11 @@ final class CompilationFingerprint {
     }
 
     private static List<Path> sortedRelativeFiles(JkPathTree tree) {
-        try (Stream<Path> stream = tree.getRelativeFiles().stream()) {
-            return stream.sorted().collect(Collectors.toList());
-        }
+        return tree.getRelativeFiles().stream().sorted().collect(Collectors.toList());
     }
 
     private void update(String text) {
         digest.update(text.getBytes(StandardCharsets.UTF_8));
-        digest.update((byte) 0);
-    }
-
-    private void updateContent(Path file) {
-        byte[] buffer = new byte[8192];
-        try (InputStream is = Files.newInputStream(file)) {
-            int read;
-            while ((read = is.read(buffer)) != -1) {
-                digest.update(buffer, 0, read);
-            }
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
         digest.update((byte) 0);
     }
 

@@ -78,7 +78,9 @@ Follow `.claude/RULES.md`:
 1. **Understand the need**: what users type, what they get. Write the `jeka.properties` lines and commands of the README
    example first; they are the spec.
 2. **Reuse JeKa**: look for an existing `Jk*` API before writing one (process launch, downloads and caching of tools as
-   `JkNodeJs` or `JkGradle` do, `JkProject` extension points, `@JkPostInit` on the KBean to configure). Don't add a
+   `JkNodeJs` or `JkGradle` do, `JkProject` extension points, `@JkPostInit` on the KBean to configure,
+   `JkPathTree.checksum` to skip a generation whose inputs are unchanged: see "Skip work when inputs are unchanged" in
+   `docs/reference/api-files.md`). Don't add a
    dependency to the plugin unless needed; never add one to core.
 3. **Keep the public surface small**: every public field, method and `Jk*` class is an API users will rely on.
 4. **Test**: unit tests for the logic, and one test running the KBean on a small project (see the existing plugin tests,

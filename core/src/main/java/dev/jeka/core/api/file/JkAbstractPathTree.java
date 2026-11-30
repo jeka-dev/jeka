@@ -563,10 +563,29 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     }
 
     /**
-     * Computes the checksum of this tree content. This includes file contents and file structure.
-     * This means that changing a file name without but keeping its content unchanged will
-     * produce distinct checksum.
-     * @param algorithm algorithm used to produce checksum, such as md5 or sha256.
+     * Computes the checksum of the files of this tree: their paths relative to the root, and their contents.
+     * Files excluded by the matcher are ignored. Renaming, adding, removing or modifying a file changes the checksum;
+     * the root location and the file timestamps don't. A non-existing root gives the checksum of an empty tree.
+     * <p>
+     * Use it to <b>skip work when its inputs are unchanged</b> (up-to-date check, incremental build, caching), e.g.
+     * a source generator in a plugin: store the checksum of the inputs in the <code>.jeka-work</code> dir of the
+     * base dir after the work, and skip the work while the checksum is the same and the outputs are present.
+     * <pre>{@code
+     * JkPathFile stamp = JkPathFile.of(baseDir.resolve(".jeka-work/my-generator.checksum"));
+     * String checksum = JkPathTree.of(specDir).checksum("SHA-256") + generatorVersion + options;
+     * boolean upToDate = stamp.exists() && checksum.equals(stamp.readAsString()) && Files.exists(outputDir);
+     * if (!upToDate) {
+     *     stamp.deleteIfExist();   // no stamp left if generation fails
+     *     generate();
+     *     stamp.write(checksum);
+     * }
+     * }</pre>
+     * Files are digested in path order, so the result is the same on every run for the same content.
+     *
+     * @param algorithm algorithm used to produce checksum, such as MD5 or SHA-256.
+     * @return the checksum, encoded in Base64.
+     * @see JkPathTreeSet#checksum(String)
+     * @see JkPathFile#getChecksum(String)
      */
     public String checksum(String algorithm) {
         MessageDigest digest;
@@ -604,11 +623,21 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
         }
     }
 
+    // Files are sorted, as the file system lists them in no guaranteed order. Paths and contents are separated
+    // by a 0 byte, so that a path suffix moved into the content, or the reverse, gives another digest.
     void updateDigest(MessageDigest messageDigest) {
-        for (Path relPath : this.getRelativeFiles()) {
-            messageDigest.update(relPath.toString().getBytes(StandardCharsets.UTF_8));
-            Path path = this.getRoot().resolve(relPath);
-            JkPathFile.of(path).updateDigest(messageDigest);
+        if (!exists()) {
+            return;
+        }
+        List<String> relPaths = this.getRelativeFiles().stream()
+                .map(relPath -> relPath.toString().replace('\\', '/'))
+                .sorted()
+                .collect(Collectors.toList());
+        for (String relPath : relPaths) {
+            messageDigest.update(relPath.getBytes(StandardCharsets.UTF_8));
+            messageDigest.update((byte) 0);
+            JkPathFile.of(this.getRoot().resolve(relPath)).updateDigest(messageDigest);
+            messageDigest.update((byte) 0);
         }
     }
 
