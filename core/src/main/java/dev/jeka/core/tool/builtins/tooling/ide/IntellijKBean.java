@@ -255,7 +255,7 @@ public final class IntellijKBean extends KBean {
 
     private void generateImlExec(Path moduleDir) {
         JkLog.startTask("Generate iml file on '%s'", moduleDir);
-        JekaExec.exec(moduleDir, "intellij:", "iml");
+        JekaExec.exec(moduleDir, "intellij:", "sync");
         JkLog.endTask();
     }
 
