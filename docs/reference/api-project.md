@@ -55,7 +55,8 @@ project
 See a detailed example [here](https://github.com/jeka-dev/jeka/blob/master/samples/samples.project-api/jeka-src/JkProjectCustom.java).
 
 !!! note
-    The `testing` and `packaging` fields, and the `pack()` method, are deprecated. Use `test`, `pack` and `pack.run()`.
+    The former `testing` and `packaging` fields and `pack()` method were removed after JeKa 0.11.74: use `test`, `pack`
+    and `pack.run()`. See the [Migration Guide](../migration-guide.md#removed-deprecated-elements-after-jeka-01174).
 
 In a KBean, get the project from the `ProjectKBean`:
 
