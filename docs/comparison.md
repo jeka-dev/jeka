@@ -101,5 +101,11 @@ org.mockito:mockito-core:5.22.0
 
 ## Benchmark
 
-See [this benchmark](https://github.com/djeang/benchmark-jeka-maven-gradle) for performance and configuration comparisons.
+The [Spring Boot Build Benchmark report](https://jeka-dev.github.io/benchmark-jeka-maven-gradle/) compares the build
+times of Maven, JeKa and Gradle on the same Spring Boot microservice: on a developer workstation, on GitHub Actions with
+and without caches, and in the fresh sandbox an AI coding agent starts from. It also shows the complete build files of
+each tool.
+
+Its scripts, workflows and raw results are in the
+[benchmark repository](https://github.com/jeka-dev/benchmark-jeka-maven-gradle), so every figure can be reproduced.
 

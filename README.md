@@ -50,7 +50,7 @@ or external DSL-based solutions for building their applications.
 | 3rd Party Tech Support    | 🟢 Almost all tech            | 🟠 Only popular tech          | 🟢 Almost all tech              |
 | Distrib Size              | 🟢 8.8 MB                     | 🟢 2.2 MB                     | 🔴 129 MB                       |
 
-**Benchmark:** Visit [this benchmark](https://github.com/djeang/benchmark-jeka-maven-gradle) for more details.
+**Benchmark:** See the [Spring Boot Build Benchmark report](https://jeka-dev.github.io/benchmark-jeka-maven-gradle/) for build times measured on a workstation, in CI and in an AI-agent sandbox.
 
 ## 🔌 External Plugins
 
