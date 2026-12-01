@@ -423,4 +423,20 @@ class JkProjectTest {
         assertTrue(project.compilation.dependencies.get().getEntries().isEmpty());
     }
 
+    @Test
+    void getDependenciesAsXml_listsCompileRuntimeAndTestScopes(@TempDir Path baseDir) {
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        org.w3c.dom.Element root = project.getDependenciesAsXml().getDocumentElement();
+        assertEquals("dependencies", root.getTagName());
+        assertEquals(3, root.getChildNodes().getLength());
+    }
+
+    @Test
+    void displayDependencyTree_eachScope_ok(@TempDir Path baseDir) {
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        for (String scope : List.of("compile", "runtime", "test", "processor")) {
+            project.displayDependencyTree(scope);
+        }
+    }
+
 }
