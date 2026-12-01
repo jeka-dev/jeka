@@ -69,7 +69,6 @@ See [sample/](sample/) for a complete working example.
 |---------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
 | `wrap`        | Runs Gradle using the arguments defined in `args`.                                                                                            |
 | `wrapPackage` | Runs `clean build -x test`, empties `jeka-output/`, and copies produced artifacts from `build/libs/` (or `<appModule>/build/libs/`) there. |
-| `wrapBuild`   | Deprecated: use `wrapPackage`, which does the same.                                                                                           |
 | `wrapNative`  | Runs `nativeCompile -x test` and copies the native executable from `build/native/nativeCompile/` to `jeka-output/`. Requires GraalVM and `org.graalvm.buildtools.native`. |
 
 ## Programmatic Usage
@@ -105,7 +104,7 @@ class Build extends KBean {
 
 ## Upgrade
 
-- **From JeKa 0.11.72:** `wrapBuild` is renamed `wrapPackage`, as in the `maven` KBean. `wrapBuild` still works, does
-  the same, and is deprecated. With JeKa 0.11.71 or older, use `wrapBuild`.
+- **From JeKa 0.11.72:** `wrapBuild` is renamed `wrapPackage`, as in the `maven` KBean. `wrapBuild` is removed after
+  JeKa 0.11.74. With JeKa 0.11.71 or older, use `wrapBuild`.
 
 Source code: [GradleKBean](src/dev/jeka/plugins/gradle/GradleKBean.java)

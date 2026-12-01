@@ -34,7 +34,7 @@ class ShellRemoteTest  {
 
     private static final String GIT_URL = "https://github.com/jeka-dev/sample-for-integration-test.git#0.0.1";
 
-    private static final String COWSAY_VERSION = "0.0.9";
+    private static final String COWSAY_VERSION = "0.11.69";
 
     private static final String COW_SAY_URL = "https://github.com/jeka-dev/demo-cowsay#" + COWSAY_VERSION;
 

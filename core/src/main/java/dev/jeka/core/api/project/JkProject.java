@@ -39,6 +39,7 @@ import dev.jeka.core.api.utils.JkUtilsJdk;
 import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsString;
 import dev.jeka.core.tool.JkConstants;
+import dev.jeka.core.tool.JkException;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
@@ -125,19 +126,10 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         }
     }
 
-    /**
-     * @deprecated Use {@link JkProjectPackaging#CREATE_JAR_ACTION} instead
-     */
-    @Deprecated
-    public static final String CREATE_JAR_ACTION = JkProjectPackaging.CREATE_JAR_ACTION;
-
     public static final String PROJECT_DEPENDENCIES_FILE = "jeka.project.deps";
 
-    /**
-     * @deprecated Use {@link #PROJECT_DEPENDENCIES_FILE} instead.
-     */
-    @Deprecated
-    public static final String DEPENDENCIES_TXT_FILE = "dependencies.txt";
+    // Replaced by PROJECT_DEPENDENCIES_FILE: still detected, to fail with a clear message
+    private static final String LEGACY_DEPENDENCIES_FILE = "dependencies.txt";
 
     public static final String PROJECT_LIBS_DIR = "libs";
 
@@ -147,12 +139,6 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
      * Provides conventional path where artifact files are supposed to be generated.
      */
     public final JkArtifactLocator artifactLocator;
-
-    /**
-     * @deprecated Use {@link JkProjectPackaging#actions} instead;
-     */
-    @Deprecated
-    public final JkRunnables packActions;
 
     /**
      * Object responsible for resolving dependencies.
@@ -170,22 +156,10 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     public final JkProjectCompilation compilation;
 
     /**
-     * @deprecated Use #pack instead
-     */
-    @Deprecated
-    public final JkProjectPackaging packaging;
-
-    /**
      * Object responsible for creating binary, fat, javadoc and sources jars.
      * It also defines the runtime dependencies of this project.
      */
     public final JkProjectPackaging pack;
-
-    /**
-     * @deprecated Use #test instead
-     */
-    @Deprecated
-    public final JkProjectTesting testing;
 
     /**
      * Object responsible for compiling and running tests.
@@ -261,10 +235,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         compilerToolChain = JkJavaCompilerToolChain.of();
         compilation = JkProjectCompilation.ofProd(this);
         test = new JkProjectTesting(this);
-        testing = test;
         pack = new JkProjectPackaging(this);
-        packActions = pack.actions;
-        packaging = pack;
         dependencyResolver = JkDependencyResolver.of(JkRepo.ofMavenCentral())
                 .setUseInMemoryCache(true);
         flatFacade = new JkProjectFlatFacade(this);
@@ -377,26 +348,17 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     // ------------------------- Run ---------------------------
 
     /**
-     * @deprecated Use {@link JkProjectPackaging#setJarMaker(Consumer)} instead
-     */
-    @Deprecated
-    public JkProject setJarMaker(Consumer<Path> jarMaker) {
-        this.pack.setJarMaker(jarMaker);
-        return this;
-    }
-
-    /**
      * Creates {@link JkProcess} to execute the main method for this project.
      */
     public JkJavaProcess prepareRunMain() {
-        String mainClass = packaging.getMainClass();
+        String mainClass = pack.getMainClass();
         JkUtilsAssert.state(mainClass != null, "No main class defined or found on this project.");
         Path classDir = compilation.layout.resolveClassDir();
         if (!JkPathTree.of(classDir).containFiles()) {
             compilation.run();
         }
         JkPathSequence classpath = JkPathSequence.of(this.compilation.layout.resolveClassDir())
-                .and(this.packaging.resolveRuntimeDependenciesAsFiles());
+                .and(this.pack.resolveRuntimeDependenciesAsFiles());
         JkJavaProcess javaProcess;
         if (this.jvmTargetVersion != null && !JkJavaVersion.ofCurrent().equals(this.jvmTargetVersion)) {
             Path jdkPath = runJdkHome();
@@ -432,7 +394,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     public JkJavaProcess prepareRunJar(RuntimeDeps runtimeDepInclusion) {
         Path artifactPath = artifactLocator.getMainArtifactPath();
         if (!Files.exists(artifactPath)) {
-            packActions.run();
+            pack.actions.run();
         }
         JkJavaProcess javaProcess;
         if (this.jvmTargetVersion != null && !JkJavaVersion.ofCurrent().equals(this.jvmTargetVersion)) {
@@ -448,7 +410,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
                 .setLogCommand(true)
                 .setInheritIO(true);
         if (runtimeDepInclusion == RuntimeDeps.INCLUDE) {
-            javaProcess.setClasspath(packaging.resolveRuntimeDependenciesAsFiles());
+            javaProcess.setClasspath(pack.resolveRuntimeDependenciesAsFiles());
         }
         return javaProcess;
     }
@@ -500,15 +462,15 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
      */
     public String getInfo() {
         JkDependencySet compileDependencies = compilation.dependencies.get();
-        JkDependencySet runtimeDependencies = packaging.runtimeDependencies.get();
-        JkDependencySet testDependencies = testing.compilation.dependencies.get();
+        JkDependencySet runtimeDependencies = pack.runtimeDependencies.get();
+        JkDependencySet testDependencies = test.compilation.dependencies.get();
         StringBuilder builder = new StringBuilder();
 
         String declaredMainClassName;
         String manifest;
         try {
-            declaredMainClassName = packaging.getMainClass();
-            manifest = packaging.getManifest().asTrimedString();
+            declaredMainClassName = pack.getMainClass();
+            manifest = pack.getManifest().asTrimedString();
         } catch (IllegalStateException e) {
             declaredMainClassName = "Cannot compute cause: " + e.getMessage();
             manifest = declaredMainClassName;
@@ -523,10 +485,10 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
                 .add("Main Class Name", Optional.ofNullable(declaredMainClassName).orElse("UNSPECIFIED"))
                 .add("Source Encoding", sourceEncoding + "\n")
                 .add("Production Sources", compilation.layout.getInfo())
-                .add("Test Sources", testing.compilation.layout.getInfo())
+                .add("Test Sources", test.compilation.layout.getInfo())
                 .add("Source File Count", compilation.layout.resolveSources()
                         .count(Integer.MAX_VALUE, false))
-                .add("Test Source file count       ", testing.compilation.layout.resolveSources()
+                .add("Test Source file count       ", test.compilation.layout.resolveSources()
                         .count(Integer.MAX_VALUE, false))
                 .add("Test Class Dirs", test.selection.getTestClassRoots())
                 .add("Test Inclusions", test.selection.getIncludePatterns())
@@ -536,7 +498,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
                 .add("Jmps add modules", jpmsModules.getAddModules())
                 .add("Download Repositories", dependencyResolver.getRepos().getRepos().stream()
                         .map(repo -> repo.getUrl()).collect(Collectors.toList()))
-                .add("Pack actions", this.packActions.getRunnableNames())
+                .add("Pack actions", this.pack.actions.getRunnableNames())
                 .add("Manifest Base", manifest); // manifest ad extra '' queuing char, this causes a extra empty line when displaying
         builder.append(columnsText.toString());
 
@@ -558,8 +520,8 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
      */
     public void displayDependencyTree() {
         displayDependencyTree("compile", compilation.dependencies.get());
-        displayDependencyTree("runtime", packaging.runtimeDependencies.get());
-        displayDependencyTree("test", testing.compilation.dependencies.get());
+        displayDependencyTree("runtime", pack.runtimeDependencies.get());
+        displayDependencyTree("test", test.compilation.dependencies.get());
         displayDependencyTree("processor", compilation.procDependencies.get());
     }
 
@@ -567,9 +529,9 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         if ("compile".equals(scope)) {
             displayDependencyTree("compile", compilation.dependencies.get());
         } else if ("runtime".equals(scope)) {
-            displayDependencyTree("runtime", packaging.runtimeDependencies.get());
+            displayDependencyTree("runtime", pack.runtimeDependencies.get());
         } else if ("test".equals(scope)) {
-            displayDependencyTree("test", testing.compilation.dependencies.get());
+            displayDependencyTree("test", test.compilation.dependencies.get());
         } else  if ("processor".equals(scope)) {
             displayDependencyTree("processor", compilation.procDependencies.get());
         } else {
@@ -586,13 +548,13 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     public JkIdeSupport getJavaIdeSupport() {
         JkQualifiedDependencySet qualifiedDependencies = JkQualifiedDependencySet.computeIdeDependencies(
                 compilation.dependencies.get(),
-                packaging.runtimeDependencies.get(),
-                testing.compilation.dependencies.get(),
+                pack.runtimeDependencies.get(),
+                test.compilation.dependencies.get(),
                 JkCoordinate.ConflictStrategy.TAKE_FIRST);
         JkIdeSupport ideSupport = JkIdeSupport.of(baseDir)
             .setSourceVersion(jvmTargetVersion)
             .setProdLayout(compilation.layout)
-            .setTestLayout(testing.compilation.layout)
+            .setTestLayout(test.compilation.layout)
             .setGeneratedSourceDirs(compilation.getGeneratedSourceDirs())
             .setDependencies(qualifiedDependencies)
             .setDependencyResolver(dependencyResolver)
@@ -616,7 +578,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
      * @see #toDependency(Runnable, Path, JkTransitivity)
      */
     public JkLocalProjectDependency toDependency(JkTransitivity transitivity) {
-        return toDependency(packaging::createBinJar, artifactLocator.getMainArtifactPath().toAbsolutePath(), transitivity)
+        return toDependency(pack::createBinJar, artifactLocator.getMainArtifactPath().toAbsolutePath(), transitivity)
                 .withCoordinate(() -> moduleId == null ? null : JkCoordinate.of(moduleId, getVersion()));
     }
 
@@ -626,7 +588,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
      */
     public JkLocalProjectDependency toDependency(Runnable artifactMaker, Path artifactPath, JkTransitivity transitivity) {
        JkDependencySet compileDependencies = compilation.dependencies.get();
-       JkDependencySet runtimeDependencies = packaging.runtimeDependencies.get();
+       JkDependencySet runtimeDependencies = pack.runtimeDependencies.get();
 
        // As in Maven, compile-only dependencies are not transitive
        List<JkDependency> compileOnlyDependencies = compileDependencies.getEntries().stream()
@@ -636,14 +598,6 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
                .minus(compileOnlyDependencies);
         return JkLocalProjectDependency.of(artifactMaker, artifactPath, this.baseDir, exportedDependencies)
                 .withTransitivity(transitivity);
-    }
-
-    /**
-     * @deprecated Use {@link JkProjectPackaging#run()} instead
-     */
-    @Deprecated
-    public void pack() {
-        this.pack.run();
     }
 
     /**
@@ -676,8 +630,8 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         Element root = document.createElement("dependencies");
         document.appendChild(root);
         root.appendChild(xmlDeps(document, "compile", compilation.dependencies.get()));
-        root.appendChild(xmlDeps(document, "runtime", packaging.runtimeDependencies.get()));
-        root.appendChild(xmlDeps(document, "test", testing.compilation.dependencies.get()));
+        root.appendChild(xmlDeps(document, "runtime", pack.runtimeDependencies.get()));
+        root.appendChild(xmlDeps(document, "test", test.compilation.dependencies.get()));
         return document;
     }
 
@@ -776,11 +730,10 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         LocalAndTxtDependencies localDeps = LocalAndTxtDependencies.ofLocal(
                 baseDir.resolve(PROJECT_LIBS_DIR));
         Path projectDepsFile = baseDir.resolve(PROJECT_DEPENDENCIES_FILE);
-        if (!Files.exists(projectDepsFile)) {
-            projectDepsFile = baseDir.resolve(DEPENDENCIES_TXT_FILE);
-            if (Files.exists(projectDepsFile)) {
-                JkLog.warn("'dependencies.txt' file name is deprecated. Please, rename it to '%s'.", PROJECT_DEPENDENCIES_FILE);
-            }
+        if (dependencyTxtUrl == null && !Files.exists(projectDepsFile)
+                && Files.exists(baseDir.resolve(LEGACY_DEPENDENCIES_FILE))) {
+            throw new JkException("'%s' file is no longer supported: rename it to '%s'.",
+                    LEGACY_DEPENDENCIES_FILE, PROJECT_DEPENDENCIES_FILE);
         }
         LocalAndTxtDependencies textDeps = dependencyTxtUrl == null
                 ? LocalAndTxtDependencies.ofOptionalTextDescription(
@@ -825,7 +778,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         String msg = "Classpath for " + purpose + " : ";
         JkLog.info(msg);
         JkLog.info(JkUtilsString.repeat("-", msg.length()));
-        resolveResult.getFiles().getEntries().forEach(path -> JkLog.info(path.getFileName().toString()));
+        resolveResult.getFiles().toList().forEach(path -> JkLog.info(path.getFileName().toString()));
         System.out.println();
     }
 
@@ -879,7 +832,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
 
             @Override
             public JkDependencySet getRuntimesDependencies() {
-                return JkProject.this.packaging.runtimeDependencies.get();
+                return JkProject.this.pack.runtimeDependencies.get();
             }
 
             @Override
@@ -889,12 +842,12 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
 
             @Override
             public void createSourceJar(Path targetFile) {
-                JkProject.this.packaging.createSourceJar(targetFile);
+                JkProject.this.pack.createSourceJar(targetFile);
             }
 
             @Override
             public void createJavadocJar(Path targetFile) {
-                JkProject.this.packaging.createJavadocJar(targetFile);
+                JkProject.this.pack.createJavadocJar(targetFile);
             }
 
             @Override
@@ -904,7 +857,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
 
             @Override
             public JkConsumers<JkManifest> getManifestCustomizers() {
-                return JkProject.this.packaging.manifestCustomizer;
+                return JkProject.this.pack.manifestCustomizer;
             }
 
             @Override
@@ -924,12 +877,12 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
 
             @Override
             public JkResolveResult resolveRuntimeDependencies() {
-                return packaging.resolveRuntimeDependencies();
+                return pack.resolveRuntimeDependencies();
             }
 
             @Override
             public List<Path> getRuntimeDependenciesAsFiles() {
-                return packaging.resolveRuntimeDependenciesAsFiles();
+                return pack.resolveRuntimeDependenciesAsFiles();
             }
 
             @Override
@@ -954,7 +907,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
 
             @Override
             public String getMainClass() {
-                return packaging.getOrFindMainClass();
+                return pack.getOrFindMainClass();
             }
 
             @Override

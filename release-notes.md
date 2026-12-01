@@ -1,3 +1,42 @@
+# Next release
+
+Removes the API, properties, commands and annotations deprecated in previous versions.
+
+## Upgrade notes
+
+Builds still using a deprecated element no longer compile or run. Replace it as follows: all replacements already exist
+in 0.11.74, so a build can switch before upgrading.
+
+- **`jeka.properties` and files**: the old names now fail with a message naming the replacement.
+    - `jeka.inject.classpath` → `jeka.classpath`
+    - `jeka.default.kbean` → `jeka.kbean.default`
+    - `dependencies.txt` file → `jeka.project.deps`
+- **Commands and KBean properties**:
+    - `intellij: iml` → `intellij: sync`, `intellij: allIml` → `intellij: syncAll`
+    - `eclipse: files` → `eclipse: sync`
+    - `gradle: wrapBuild` → `gradle: wrapPackage`
+    - `@project.compilation.javaVersion` → `@project.javaVersion`
+    - `@intellij.suggestedJdkName`: removed, it had no effect.
+- **Annotations in `jeka-src`**:
+    - `@JkInjectClasspath` → `@JkDep`
+    - `@JkInjectCompileOption` → `@JkCompileOption`
+    - `@JkInjectProperty` → `@JkPropValue`
+    - `@JkInjectRunbase` → `@JkInject`
+- **Java API**:
+    - `JkProject`: `testing` → `test`, `packaging` → `pack`, `packActions` → `pack.actions`, `pack()` → `pack.run()`,
+      `setJarMaker(...)` → `pack.setJarMaker(...)`, `CREATE_JAR_ACTION` → `JkProjectPackaging.CREATE_JAR_ACTION`,
+      `DEPENDENCIES_TXT_FILE` → `PROJECT_DEPENDENCIES_FILE`
+    - `JkProjectTesting`: `testProcessor` → `processor`, `testSelection` → `selection`
+    - `JkTestProcessor.launch()` → `run()`
+    - `JkPathSequence`: `getEntries()` → `toList()`, `getEntry(int)` → `getElement(int)`
+    - `JkAbstractPathTree.getRelativeFiles()` (so `JkPathTree` and `JkZipTree`) →
+      `stream().excludeDirectories().relativizeFromRoot()`, or `getFiles()` relativized with `getRoot()`
+    - `JkUtilsIterable.listOf(T...)` → `List.of(...)` or `Arrays.asList(...)`
+    - `JkUtilsNet.sendHttpRequest(...)`, `downloadFile(...)` and `BasicHttpResponse` → `JkHttpRequest` and
+      `JkHttpResponse`
+    - `JkResolutionParameters.JkConflictResolver.LATEST_VERSION` → `DEFAULT`
+    - `IntellijKBean`: `configureIml(...)` → `customizeIml(...)`
+
 # 0.11.74
 
 Skips Java compilation when sources and classpath are unchanged, makes `JkPathTree.checksum()` stable across runs, and

@@ -25,6 +25,9 @@ import java.util.List;
 // non-private for testing purpose
 class DefaultKBeanResolver {
 
+    // Replaced by 'jeka.kbean.default': still detected, to fail with a clear message
+    private static final String LEGACY_KBEAN_DEFAULT_PROP = "jeka.default.kbean";
+
 
     static String get(boolean isMaster, JkProperties properties,
                       List<String> kbeanClassNames,
@@ -37,8 +40,9 @@ class DefaultKBeanResolver {
         if (defaultKBeanName == null) {
             defaultKBeanName = properties.get(JkConstants.KBEAN_DEFAULT_PROP);
         }
-        if (defaultKBeanName == null) {
-            defaultKBeanName =  properties.get(JkConstants.DEFAULT_KBEAN_PROP);
+        if (properties.get(LEGACY_KBEAN_DEFAULT_PROP) != null) {
+            throw new JkException("Property '%s' is no longer supported: use '%s' instead.",
+                    LEGACY_KBEAN_DEFAULT_PROP, JkConstants.KBEAN_DEFAULT_PROP);
         }
         if (JkUtilsString.isBlank(defaultKBeanName)) {
             return localKbeanClassNames.stream().findFirst().orElse(null);

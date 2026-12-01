@@ -154,15 +154,6 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
 
     // -------------------------- iterate -----------------------------------------
 
-    /**
-     * Returns this sequence as a list.
-     * @deprecated Use {@link #toList()} instead.
-     */
-    @Deprecated
-    public List<Path> getEntries() {
-        return entries;
-    }
-
     public List<Path> toList() {
         return entries;
     }
@@ -173,14 +164,6 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
 
     public boolean isEmpty() {
         return entries.isEmpty();
-    }
-
-    /**
-     * @deprecated Use {@link #getElement(int)} instead.
-     */
-    @Deprecated
-    public Path getEntry(int index) {
-        return entries.get(index);
     }
 
     @Override

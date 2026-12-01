@@ -60,7 +60,7 @@ import java.util.stream.Collectors;
             "         (create a Spring-Boot project using Spring-Boot plugin)",
             "  @|yellow ${COMMAND-NAME} myMethod myFieldA=8 myFieldB=false |@",
             "         (set props and invoke method on the default KBean)",
-            "  @|yellow ${COMMAND-NAME} intellij: iml |@",
+            "  @|yellow ${COMMAND-NAME} intellij: sync |@",
             "         (Generate metadata iml file for Intellij)",
             "  @|yellow ${COMMAND-NAME} -r https://github.com/myorg/myscript#0.0.1 -p arg0 arg1 ... |@",
             "         (Run the app with specified args, bypassing JeKa engine if possible)",

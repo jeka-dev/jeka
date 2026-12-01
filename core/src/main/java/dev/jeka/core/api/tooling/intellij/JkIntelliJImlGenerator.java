@@ -305,7 +305,7 @@ public final class JkIntelliJImlGenerator {
     // For jeka-src, we have computed classpath from runtime
     private List<JkIntellijIml.OrderEntry> jekaSrcOrderEntries(Path dir, JkIntellijModulesXml modulesXml) {
         OrderEntries orderEntries = new OrderEntries();
-        jekaSrcClasspath.getEntries().stream()
+        jekaSrcClasspath.toList().stream()
                 .filter(path -> !excludeJekaLib || !JkLocator.getJekaJarPath().equals(path))
                 .filter(path -> !path.equals(baseDir().resolve(JkConstants.JEKA_SRC_CLASSES_DIR)))  // does not include the work jeka-src classes of this project
                 .forEach(path -> orderEntries.add(modulesXml, path, JkIntellijIml.Scope.TEST));

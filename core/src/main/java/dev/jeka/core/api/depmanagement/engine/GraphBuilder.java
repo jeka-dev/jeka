@@ -388,7 +388,7 @@ final class GraphBuilder {
         occurrences.forEach((key, nodes) -> {
             String version = switch (conflictResolver) {
                 // As on Ivy, where both use the latest-revision conflict manager, direct versions being forced
-                case DEFAULT, LATEST_VERSION -> nodes.stream()
+                case DEFAULT -> nodes.stream()
                         .filter(node -> node.direct && !node.constraint.isDynamic())
                         .map(node -> node.requestedVersion)
                         .findFirst()

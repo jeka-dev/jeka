@@ -101,9 +101,6 @@ public final class JkExternalToolApi {
         if (Files.isRegularFile(candidate.resolve(JkConstants.PROPERTIES_FILE))) {
             return true;
         }
-        if (Files.isRegularFile(candidate.resolve(JkProject.DEPENDENCIES_TXT_FILE))) {
-            return true;
-        }
         if (Files.isRegularFile(candidate.resolve(JkProject.PROJECT_DEPENDENCIES_FILE))) {
             return true;
         }

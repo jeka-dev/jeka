@@ -52,6 +52,9 @@ import java.util.stream.Collectors;
  */
 class Engine {
 
+    // Replaced by 'jeka.classpath': still detected, to fail with a clear message
+    private static final String LEGACY_CLASSPATH_PROP = "jeka.inject.classpath";
+
     private static final String[] PRIVATE_GLOB_PATTERN = new String[]{"**/_*", "_*"};
 
     private static final JkPathMatcher JAVA_JEKA_SRC_MATCHER = JkPathMatcher.of(true, "**.java")
@@ -124,15 +127,15 @@ class Engine {
     }
 
     /*
-     * Dependencies declared in jeka.properties ('jeka.classpath' or 'jeka.inject.classpath') and in jeka-src
-     * (@JkDep), including private ones.
+     * Dependencies declared in jeka.properties ('jeka.classpath') and in jeka-src (@JkDep), including private ones.
      */
     static JkDependencySet fullDependencies(Path baseDir, JkProperties properties,
                                             ParsedSourceInfo parsedSourceInfo) {
-        String classpathProp = properties.get(JkConstants.CLASSPATH_PROP, "");
-        if (JkUtilsString.isBlank(classpathProp)) {
-            classpathProp = properties.get(JkConstants.CLASSPATH_INJECT_PROP, "");
+        if (properties.get(LEGACY_CLASSPATH_PROP) != null) {
+            throw new JkException("Property '%s' is no longer supported: use '%s' instead.",
+                    LEGACY_CLASSPATH_PROP, JkConstants.CLASSPATH_PROP);
         }
+        String classpathProp = properties.get(JkConstants.CLASSPATH_PROP, "");
         List<JkDependency> jekaPropsDeps = Arrays.stream(classpathProp.split(" "))
                 .flatMap(desc -> Arrays.stream(desc.split(",")))     // handle ' ' or ',' separators
                 .map(String::trim)

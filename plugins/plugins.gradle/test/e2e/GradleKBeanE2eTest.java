@@ -118,14 +118,6 @@ class GradleKBeanE2eTest {
     }
 
     @Test
-    void wrapBuild_deprecated_stillPackages() throws IOException {
-        runJeka("gradle: wrapBuild appModule=app");
-
-        assertEquals("clean|build|-x|test|", Files.readString(baseDir.resolve("gradle-args.txt")));
-        assertTrue(Files.exists(baseDir.resolve("jeka-output/app-1.0.jar")));
-    }
-
-    @Test
     void wrapPackage_noProducedFile_fails() throws IOException {
         Files.writeString(baseDir.resolve("no-output"), "");
 

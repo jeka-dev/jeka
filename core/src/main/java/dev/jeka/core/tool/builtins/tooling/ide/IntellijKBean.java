@@ -70,10 +70,6 @@ public final class IntellijKBean extends KBean {
     @JkDoc(hide = true, value = "The path where iml file must be generated. If null, Jeka will decide for a proper place. Mostly used by external tools.")
     public Path imlFile;
 
-    @JkDoc(hide = true, value = "If mentioned, and jdkName is null, the generated iml will specify this jdkName")
-    @Deprecated
-    public String suggestedJdkName;
-
     @JkDoc("Experimental: If true, 'jeka-src' will have its own IntelliJ module.")
     private boolean splitModule;
 
@@ -97,15 +93,6 @@ public final class IntellijKBean extends KBean {
     private boolean manageRootSdk = true;
 
     private final JkConsumers<JkIntellijIml> imlCustomizers = JkConsumers.of();
-
-    /**
-     * @deprecated Use {@link #sync()} instead.
-     */
-    @JkDoc(hide = true, value = "Deprecated: Use 'sync' instead.")
-    @Deprecated
-    public void iml() {
-        sync();
-    }
 
     @JkDoc("Generates IntelliJ [my-module].iml file.")
     public void sync() {
@@ -183,15 +170,6 @@ public final class IntellijKBean extends KBean {
         intelliJProject.regenerateModulesXml();
     }
 
-    /**
-     * @deprecated Use {@link #syncAll()} instead.
-     */
-    @Deprecated
-    @JkDoc(hide = true, value = "Deprecated: Use 'syncAll' instead.")
-    public void allIml() {
-        syncAll();
-    }
-
     @JkDoc("Generates iml files on this folder and its descendant recursively.")
     public void syncAll() {
         JkPathTree.of(getBaseDir()).andMatching("**.iml").stream()
@@ -212,15 +190,6 @@ public final class IntellijKBean extends KBean {
         sync();
         IntelliJProject.of(projectRootDir(getBaseDir())).deleteWorkspaceXml();
         modulesXml();
-    }
-
-    /**
-     * Configures IML file that will be generated.
-     * @deprecated use {@link #customizeIml(Consumer)} instead
-     */
-    @Deprecated
-    public IntellijKBean configureIml(Consumer<JkIntellijIml> imlCustomizer) {
-        return customizeIml(imlCustomizer);
     }
 
     /**
@@ -248,7 +217,7 @@ public final class IntellijKBean extends KBean {
      * @see JkIntellijIml.Component#replaceLibByModule(String, String)
      */
     public IntellijKBean replaceLibByModule(String libName, String moduleName) {
-        return configureIml(iml -> iml.component.replaceLibByModule(libName, moduleName));
+        return customizeIml(iml -> iml.component.replaceLibByModule(libName, moduleName));
     }
 
     /**
@@ -259,7 +228,7 @@ public final class IntellijKBean extends KBean {
      * @return The current instance of {@link IntellijKBean} for method chaining.
      */
     public IntellijKBean addModule(String moduleName, JkIntellijIml.Scope scope) {
-        return configureIml(iml -> iml.component.addModuleOrderEntry(moduleName, scope));
+        return customizeIml(iml -> iml.component.addModuleOrderEntry(moduleName, scope));
     }
 
     /**
@@ -268,7 +237,7 @@ public final class IntellijKBean extends KBean {
      * @see JkIntellijIml.Component#setModuleAttributes(String, JkIntellijIml.Scope, Boolean)
      */
     public IntellijKBean setModuleAttributes(String moduleName, JkIntellijIml.Scope scope, Boolean exported) {
-        return configureIml(iml -> iml.component.setModuleAttributes(moduleName, scope, exported));
+        return customizeIml(iml -> iml.component.setModuleAttributes(moduleName, scope, exported));
     }
 
     private JkIntelliJImlGenerator imlGenerator() {
@@ -286,7 +255,7 @@ public final class IntellijKBean extends KBean {
 
     private void generateImlExec(Path moduleDir) {
         JkLog.startTask("Generate iml file on '%s'", moduleDir);
-        JekaExec.exec(moduleDir, "intellij:", "iml");
+        JekaExec.exec(moduleDir, "intellij:", "sync");
         JkLog.endTask();
     }
 

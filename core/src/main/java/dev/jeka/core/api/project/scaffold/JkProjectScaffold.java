@@ -128,11 +128,11 @@ public final class JkProjectScaffold extends JkScaffold {
     }
 
     public String getTestRelPath() {
-        return project.testing.compilation.layout.getSources().getRootDirsOrZipFiles().get(0).toString();
+        return project.test.compilation.layout.getSources().getRootDirsOrZipFiles().get(0).toString();
     }
 
     public String getTestResPath() {
-        return project.testing.compilation.layout.getResources().getRootDirsOrZipFiles().get(0).toString();
+        return project.test.compilation.layout.getResources().getRootDirsOrZipFiles().get(0).toString();
     }
 
     @Override

@@ -855,7 +855,7 @@ public final class JkRunbase {
                         () -> new IllegalStateException("Cannot find field " + optionSpec.longestName()
                                 + " in bean " + kbeanClass.getName()));
 
-        // from explicit ENV VAR or sys props defined with @JkInjectProperty
+        // from explicit ENV VAR or sys props defined with @JkPropValue
         if (beanField.injectedPropertyName != null) {
             if (properties.get(beanField.injectedPropertyName) != null) {
                 return System.getenv(beanField.injectedPropertyName);

@@ -36,8 +36,7 @@ final class SourceParser {
     // '@JkDep("value")', '@JkDep(value = "value")' or '@JkCompileOption({"a", "b"})', possibly fully qualified,
     // for the annotations read before compilation
     private static final Pattern ANNOTATION = Pattern.compile("@(?:dev\\.jeka\\.core\\.tool\\.)?("
-            + Stream.of(JkDep.class, JkInjectClasspath.class,
-                    JkInjectRunbase.class, JkInjectCompileOption.class, JkCompileOption.class)
+            + Stream.of(JkDep.class, JkCompileOption.class)
             .map(Class::getSimpleName)
             .collect(Collectors.joining("|"))
             + ")\\(\\s*(?:value\\s*=\\s*)?(?:" + STRING_LITERAL
@@ -129,20 +128,14 @@ final class SourceParser {
     }
 
     private static boolean isCompileOption(String annotationName) {
-        return annotationName.equals(JkCompileOption.class.getSimpleName())
-                || annotationName.equals(JkInjectCompileOption.class.getSimpleName());
+        return annotationName.equals(JkCompileOption.class.getSimpleName());
     }
 
     private static void handleAnnotation(ParsedSourceInfo info, String annotationName, String value, Path baseDir,
                                          boolean privateFolder) {
-        if (annotationName.equals(JkDep.class.getSimpleName())
-                || annotationName.equals(JkInjectClasspath.class.getSimpleName())) {
+        if (annotationName.equals(JkDep.class.getSimpleName())) {
             info.addDep(!privateFolder, JkDependency.of(baseDir, value));
-        } else if (annotationName.equals(JkInjectRunbase.class.getSimpleName())) {
-            if (!JkUtilsString.isBlank(value) && !".".equals(value)) {
-                info.importedBaseDirs.add(baseDir.resolve(value));
-            }
-        } else {  // JkCompileOption or JkInjectCompileOption
+        } else {  // JkCompileOption
             info.compileOptions.addAll(Arrays.asList(JkUtilsString.parseCommandline(value)));
         }
     }

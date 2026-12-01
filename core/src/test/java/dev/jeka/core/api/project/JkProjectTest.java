@@ -11,7 +11,9 @@ import dev.jeka.core.api.file.JkPathTreeSet;
 import dev.jeka.core.api.java.JkJavaCompileSpec;
 import dev.jeka.core.api.java.JkJavaVersion;
 import org.junit.jupiter.api.Assertions;
+import dev.jeka.core.tool.JkException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -24,6 +26,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JkProjectTest {
 
@@ -400,6 +404,39 @@ class JkProjectTest {
         JkCoordinateDependency lombokDep = runtimeDependencies.getMatching(JkCoordinateDependency.of("org.projectlombok:lombok"));
         runtimeDependencies.getEntries().forEach(System.out::println);
         Assertions.assertNull(lombokDep);  // expect lombok not included
+    }
+
+
+    @Test
+    void dependenciesTxtFile_failsNamingReplacement(@TempDir Path baseDir) throws IOException {
+        Files.writeString(baseDir.resolve("dependencies.txt"), "[compile]\n");
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        JkException e = assertThrows(JkException.class, () -> project.compilation.dependencies.get());
+        assertTrue(e.getMessage().contains("'jeka.project.deps'"), e.getMessage());
+    }
+
+    @Test
+    void dependenciesTxtFile_ignoredWhenProjectDepsFilePresent(@TempDir Path baseDir) throws IOException {
+        Files.writeString(baseDir.resolve("dependencies.txt"), "[compile]\n");
+        Files.writeString(baseDir.resolve(JkProject.PROJECT_DEPENDENCIES_FILE), "[compile]\n");
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        assertTrue(project.compilation.dependencies.get().getEntries().isEmpty());
+    }
+
+    @Test
+    void getDependenciesAsXml_listsCompileRuntimeAndTestScopes(@TempDir Path baseDir) {
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        org.w3c.dom.Element root = project.getDependenciesAsXml().getDocumentElement();
+        assertEquals("dependencies", root.getTagName());
+        assertEquals(3, root.getChildNodes().getLength());
+    }
+
+    @Test
+    void displayDependencyTree_eachScope_ok(@TempDir Path baseDir) {
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        for (String scope : List.of("compile", "runtime", "test", "processor")) {
+            project.displayDependencyTree(scope);
+        }
     }
 
 }

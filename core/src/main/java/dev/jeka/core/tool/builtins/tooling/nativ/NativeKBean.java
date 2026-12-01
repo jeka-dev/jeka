@@ -101,7 +101,7 @@ public class NativeKBean extends KBean {
         final Set<JkCoordinate> depsAsCoordinates;
         if (this.useMetadataRepo) {
             JkResolveResult resolveResult = buildable.resolveRuntimeDependencies();
-            depsAsFiles = resolveResult.getFiles().getEntries();
+            depsAsFiles = resolveResult.getFiles().toList();
             depsAsCoordinates = resolveResult.getDependencyTree().getDescendantModuleCoordinates();
         } else {
             depsAsFiles = buildable.getRuntimeDependenciesAsFiles();

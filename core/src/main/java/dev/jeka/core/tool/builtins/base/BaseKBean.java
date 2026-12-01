@@ -195,8 +195,8 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
         sb.append("JVM Options  : " + jvmOptions).append("\n");
         sb.append("Program Args : " + programArgs).append("\n");
         sb.append("Class Files  : ").append("\n");
-        this.getAppClasses().getRelativeFiles().stream()
-                .forEach(path -> sb.append("  " + path + "\n"));
+        JkPathTree appClasses = this.getAppClasses();
+        appClasses.getFiles().forEach(path -> sb.append("  " + appClasses.getRoot().relativize(path) + "\n"));
         sb.append("Classpath    : ").append("\n");
         this.getAppClasspath().forEach(path -> sb.append("  " + path + "\n"));
         sb.append("Manifest     : ").append("\n");
@@ -351,7 +351,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
      * Returns the application classpath. This contains class dir + libraries.
      */
     public List<Path> getAppClasspath() {
-        return getRunbase().getExportedClasspath().getEntries();
+        return getRunbase().getExportedClasspath().toList();
     }
 
     /**

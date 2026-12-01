@@ -138,7 +138,7 @@ public final class JkKotlinCompiler {
                     .assertNoError()
                     .getFiles();
             JkLog.endTask();
-            kotlincDir.importFiles(kotlincFiles.getEntries());
+            kotlincDir.importFiles(kotlincFiles.toList());
         }
         return new JkKotlinCompiler(null,
                 new JarsVersionAndTarget(kotlincFiles, kotlinVersion, target));
