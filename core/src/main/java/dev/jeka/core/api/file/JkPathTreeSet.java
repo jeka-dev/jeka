@@ -186,7 +186,7 @@ public final class JkPathTreeSet {
         final LinkedList<Path> result = new LinkedList<>();
         for (final JkPathTree dir : this.pathTrees) {
             if (dir.exists()) {
-                result.addAll(dir.getRelativeFiles());
+                dir.getFiles().forEach(file -> result.add(dir.getRoot().relativize(file)));
             }
         }
         return result;

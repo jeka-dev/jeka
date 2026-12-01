@@ -240,10 +240,12 @@ public class JkDockerJvmBuild extends JkDockerBuild {
         libs.stream().filter(CHANGING_LIB).forEach(item -> sb.append("  " + item + "\n"));
 
         sb.append("Resources Files   : " ).append("\n");
-        resourceFiles().getRelativeFiles().forEach(path -> sb.append("  " + path + "\n"));
+        JkPathTree resources = resourceFiles();
+        resources.getFiles().forEach(path -> sb.append("  " + resources.getRoot().relativize(path) + "\n"));
 
         sb.append("Class Files       : " ).append("\n");
-        classFiles().getRelativeFiles().forEach(path -> sb.append("  " + path + "\n"));
+        JkPathTree classes = classFiles();
+        classes.getFiles().forEach(path -> sb.append("  " + classes.getRoot().relativize(path) + "\n"));
 
         sb.append("Main class        : " + this.mainClass).append("\n");
         sb.append("Classpath         : " ).append("\n");

@@ -154,7 +154,7 @@ final class CompilationFingerprint {
     }
 
     private static List<Path> sortedRelativeFiles(JkPathTree tree) {
-        return tree.getRelativeFiles().stream().sorted().collect(Collectors.toList());
+        return tree.getFiles().stream().map(tree.getRoot()::relativize).sorted().collect(Collectors.toList());
     }
 
     private void update(String text) {

@@ -255,6 +255,6 @@ public final class JkTestSelection implements Serializable {
     }
 
     boolean hasTestClasses() {
-        return JkPathTreeSet.ofRoots(this.testClassRoots.getEntries()).containFiles();
+        return JkPathTreeSet.ofRoots(this.testClassRoots.toList()).containFiles();
     }
 }

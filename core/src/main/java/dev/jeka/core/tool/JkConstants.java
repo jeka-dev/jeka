@@ -69,9 +69,6 @@ public final class JkConstants {
 
     static final String CMD_APPEND_SUFFIX_PROP =  "_append";
 
-    @Deprecated
-    public static final String CLASSPATH_INJECT_PROP = "jeka.inject.classpath";
-
     public static final String CLASSPATH_PROP = "jeka.classpath";
 
     public static final String TEST_SKIP_PROP = "jeka.test.skip";
@@ -80,12 +77,6 @@ public final class JkConstants {
 
     // used by external tools
     public static final String JEKA_IDE_SKIP_SYNC_PROP = "jeka.ide.skip-sync";
-
-    /**
-     * @deprecated Use {@link #KBEAN_DEFAULT_PROP} instead.
-     */
-    @Deprecated
-    public static final String DEFAULT_KBEAN_PROP = "jeka.default.kbean";
 
     public static final String KBEAN_DEFAULT_PROP = "jeka.kbean.default";
 

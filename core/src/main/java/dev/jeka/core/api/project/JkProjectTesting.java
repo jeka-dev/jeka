@@ -43,12 +43,6 @@ public class JkProjectTesting {
     public final JkProjectCompilation compilation;
 
     /**
-     * @deprecated Use {@link #processor} instead
-     */
-    @Deprecated
-    public final JkTestProcessor testProcessor;
-
-    /**
      * The processor running the tests.
      */
     public final JkTestProcessor processor;
@@ -57,12 +51,6 @@ public class JkProjectTesting {
      * Tests to be run.
      */
     public final JkTestSelection selection;
-
-    /**
-     * @deprecated Use {@link #selection} instead
-     */
-    @Deprecated
-    public final JkTestSelection testSelection;
 
     public final JkRunnables postActions = JkRunnables.of().setLogTasks(true);
 
@@ -79,9 +67,7 @@ public class JkProjectTesting {
         this.project = project;
         compilation = new JkProjectTestCompilation();
         processor = createDefaultProcessor();
-        testProcessor = processor;
         selection = JkTestSelection.of();
-        testSelection = selection;
     }
 
     /**
@@ -212,7 +198,7 @@ public class JkProjectTesting {
     }
 
     private void executeWithTestProcessor() {
-        JkTestResult result = testProcessor.run(testSelection);
+        JkTestResult result = processor.run(selection);
         if (breakOnFailures) {
             result.assertSuccess();
         }

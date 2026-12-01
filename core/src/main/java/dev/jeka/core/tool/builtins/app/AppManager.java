@@ -53,7 +53,7 @@ class AppManager {
 
     static AppManager of() {
         Path appDir = JkLocator.getJekaUserHomeDir().resolve("apps").normalize();
-        if (!JkUtilsSystem.getSystemPath().getEntries().contains(appDir)) {
+        if (!JkUtilsSystem.getSystemPath().toList().contains(appDir)) {
             JkLog.warn("%s is not in the system PATH.", appDir);
             JkLog.warn("Apps will be installed directly in the Jeka distribution: %s.", JkLocator.getJekaHomeDir());
             JkLog.warn("This can cause issues when switching between multiple Jeka distributions (e.g., SDKMAN!).");

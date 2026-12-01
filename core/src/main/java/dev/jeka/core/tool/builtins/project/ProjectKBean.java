@@ -304,13 +304,6 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         @JkDoc("Specify whether to fork the compilation process.")
         public boolean fork = true;
 
-        /**
-         * @deprecated Use ProjectKBean#javaVersion instead
-         */
-        @JkDoc("Deprecated: use 'javaVersion' instead. The target JVM version for compiled files.")
-        @Deprecated
-        public String javaVersion;
-
         @JkDoc("Extra arguments to be passed to the compiler (example -Xlint:unchecked).")
         @JkDepSuggest(versionOnly = true, hint = "-Xlint,-Xlint:deprecation,-Xlint:unchecked")
         public String compilerOptions;
@@ -441,10 +434,6 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         project.dependencyResolver.setFileSystemCacheDir(getBaseDir().resolve(JkConstants.JEKA_WORK_PATH)
                 .resolve("project-dep-resolution-cache"));
         project.dependencyResolver.setUseFileSystemCache(true);
-        if (!JkUtilsString.isBlank(compilation.javaVersion)) {
-            JkJavaVersion version = JkJavaVersion.of(compilation.javaVersion);
-            project.setJvmTargetVersion(version);
-        }
         if (!JkUtilsString.isBlank(javaVersion)) {
             JkJavaVersion version = JkJavaVersion.of(javaVersion);
             project.setJvmTargetVersion(version);

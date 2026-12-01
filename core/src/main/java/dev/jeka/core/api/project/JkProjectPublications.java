@@ -33,7 +33,7 @@ public class JkProjectPublications {
                 .setModuleIdSupplier(project::getModuleId)
                 .configureDependencies(deps -> JkIvyPublication.getPublishDependencies(
                         project.compilation.dependencies.get(),
-                        project.packaging.runtimeDependencies.get(),
+                        project.pack.runtimeDependencies.get(),
                         project.getDuplicateConflictStrategy()));
     }
 

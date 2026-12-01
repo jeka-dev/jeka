@@ -244,14 +244,6 @@ public final class JkTestProcessor {
     }
 
     /**
-     * @deprecated Use #run instead
-     */
-    @Deprecated
-    public JkTestResult launch() {
-        return run();
-    }
-
-    /**
      * Launches the default test selection using the underlying JUnit Platform setup.
      * This method executes tests defined within the provided test classpath and root directories.
      *
@@ -273,7 +265,7 @@ public final class JkTestProcessor {
 
         JkUrlClassLoader ucl = JkUrlClassLoader.of(result, classloader.get());
         ucl.toJkClassLoader().load(ENGINE_SERVICE);
-        return result.getEntries();
+        return result.toList();
     }
 
     private void printTestFailure(JkTestResult testResult) {
@@ -342,7 +334,7 @@ public final class JkTestProcessor {
                 .map(path -> path.toAbsolutePath().normalize())
                 .collect(Collectors.toList());
         List<Path> classpath = JkClassLoader.ofCurrent().getClasspath()
-                .andPrepend(computeClasspath(testClasspath.get())).withoutDuplicates().getEntries().stream()
+                .andPrepend(computeClasspath(testClasspath.get())).withoutDuplicates().toList().stream()
                 .filter(path -> !embeddedLibs.contains(path.toAbsolutePath().normalize()))
                 .collect(Collectors.toList());
         if (JkLog.isDebug()) {

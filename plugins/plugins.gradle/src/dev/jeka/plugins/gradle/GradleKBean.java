@@ -55,15 +55,6 @@ public class GradleKBean extends KBean {
                 "clean", "build", "-x", "test");
     }
 
-    /**
-     * @deprecated Use {@link #wrapPackage()} instead.
-     */
-    @JkDoc("Deprecated: use 'wrapPackage' instead.")
-    @Deprecated
-    public void wrapBuild() {
-        wrapPackage();
-    }
-
     @JkDoc("Calls Gradle 'nativeCompile' (skipping tests) from JeKa and copies the native executable from " +
             "build/native/nativeCompile/ to jeka-output. Requires GraalVM as the current JDK and the " +
             "org.graalvm.buildtools.native plugin.")

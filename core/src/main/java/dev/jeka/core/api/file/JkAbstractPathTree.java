@@ -199,22 +199,6 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
 
 
     /**
-     * Same as {@link #getFiles()} but returning paths relative to this tree root.
-     *
-     * @deprecated Use {@link #stream(FileVisitOption...)} in combination with
-     * {@link JkPathTreeStream#relativizeFromRoot()} instead
-     */
-    @Deprecated
-    public List<Path> getRelativeFiles() {
-        try(Stream<Path> stream = stream()) {
-            return stream
-                    .filter(JkPathMatcher.ofNoDirectory().toPredicate())
-                    .map(relativePathFunction())
-                    .collect(Collectors.toList());
-        }
-    }
-
-    /**
      * Returns list of paths returned by {@link #stream(FileVisitOption...)} but excluding directories from the result.
      */
     public List<Path> getFiles() {
@@ -629,7 +613,8 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
         if (!exists()) {
             return;
         }
-        List<String> relPaths = this.getRelativeFiles().stream()
+        List<String> relPaths = this.getFiles().stream()
+                .map(relativePathFunction())
                 .map(relPath -> relPath.toString().replace('\\', '/'))
                 .sorted()
                 .collect(Collectors.toList());

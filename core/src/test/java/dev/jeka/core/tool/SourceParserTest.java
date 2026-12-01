@@ -7,8 +7,6 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.LinkedHashSet;
-import java.util.LinkedList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -38,16 +36,6 @@ class SourceParserTest {
     }
 
     @Test
-    public void with2ProjectImports() {
-        final LinkedHashSet<Path> projects = parseResource(("with-2-inject-projects.javasource"))
-                .importedBaseDirs;
-        List<Path> projectList = new LinkedList<>(projects);
-        assertEquals(2, projects.size());
-        assertEquals("dev.jeka.core", projectList.get(0).getFileName().toString());
-        assertEquals("src", projectList.get(1).getFileName().toString());
-    }
-
-    @Test
     public void withCompileOptions() {
         final List<String> compileOptions = parseResource(("with-compile-options.javasource"))
                 .compileOptions;
@@ -63,7 +51,6 @@ class SourceParserTest {
         assertNotNull(dependencies.get("com.google:guava"));
         assertNotNull(dependencies.get("toto:titi"));
         assertNotNull(dependencies.get("foo:bar"));
-        assertEquals(1, info.importedBaseDirs.size());
         assertEquals(List.of("-opt1"), info.compileOptions);
     }
 

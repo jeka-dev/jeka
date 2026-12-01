@@ -44,7 +44,6 @@ public class JkDependenciesTxt {
 
     static final String PROJECT_DEPENDENCIES_FILE = "jeka.project.deps";
 
-    private static final String DEPENDENCIES_TXT_FILE = "dependencies.txt";
 
     private static final String LOCAL_EXCLUDE_SYMBOL = "!";
 
@@ -61,9 +60,6 @@ public class JkDependenciesTxt {
 
     public static List<Path> getModuleDependencies(Path baseDir) {
         Path projectDepsFile = baseDir.resolve(PROJECT_DEPENDENCIES_FILE);
-        if (!Files.exists(projectDepsFile)) {
-            projectDepsFile = baseDir.resolve(DEPENDENCIES_TXT_FILE);
-        }
         if (!Files.exists(projectDepsFile)) {
             return Collections.emptyList();
         }
@@ -110,9 +106,6 @@ public class JkDependenciesTxt {
         }
 
         Path parent = dependenciesXmlPath.getParent().getParent().resolve(PROJECT_DEPENDENCIES_FILE);
-        if (!Files.exists(parent)) {
-            parent = dependenciesXmlPath.getParent().getParent().resolve(DEPENDENCIES_TXT_FILE);
-        }
         if (Files.exists(parent)) {
             JkDependenciesTxt parsedDependenciesTxt = JkDependenciesTxt.parse(parent, baseDir, projectResolver,
                     properties);

@@ -51,15 +51,6 @@ public final class JkUtilsIterable {
     /**
      * @see #listOf(Iterable)
      */
-    @SafeVarargs
-    @Deprecated
-    public static <T> List<T> listOf(T... items) {
-        return Arrays.asList(items);
-    }
-
-    /**
-     * @see #listOf(Iterable)
-     */
 
     @SafeVarargs
     public static <T> List<T> listOf2orMore(T item1, T item2, T... others) {

@@ -22,7 +22,6 @@ import org.apache.ivy.core.module.id.ModuleId;
 import org.apache.ivy.core.settings.IvySettings;
 import org.apache.ivy.plugins.conflict.AbstractConflictManager;
 import org.apache.ivy.plugins.conflict.LatestCompatibleConflictManager;
-import org.apache.ivy.plugins.conflict.LatestConflictManager;
 import org.apache.ivy.plugins.conflict.StrictConflictManager;
 import org.apache.ivy.plugins.latest.LatestRevisionStrategy;
 import org.apache.ivy.plugins.matcher.ExactPatternMatcher;
@@ -37,9 +36,6 @@ class IvyTranslatorToConflictManager {
             conflictManager = new StrictConflictManager();
         } else if (conflictResolver == JkResolutionParameters.JkConflictResolver.LATEST_COMPATIBLE) {
             conflictManager = new LatestCompatibleConflictManager("LatestCompatible",
-                    new LatestRevisionStrategy());
-        } else if (conflictResolver == JkResolutionParameters.JkConflictResolver.LATEST_VERSION) {
-            conflictManager = new LatestConflictManager("Latest",
                     new LatestRevisionStrategy());
         } else {
             return null;

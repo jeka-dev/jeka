@@ -52,16 +52,7 @@ public final class JkResolutionParameters  {
          * Select the latest version compatible with version constraints. It acts as 'strict' if
          * no version are not expressed using constraints.
          */
-        LATEST_COMPATIBLE,
-
-        /**
-         * Same as {@link #DEFAULT}: the greatest version wins, unless a version is expressed explicitly in a direct
-         * dependency.
-         *
-         * @deprecated Use {@link #DEFAULT}, which behaves the same. This value will be removed in a future release.
-         */
-        @Deprecated
-        LATEST_VERSION;
+        LATEST_COMPATIBLE;
     }
 
     private boolean refreshed = true;

@@ -253,7 +253,7 @@ jeka.program.build=gradle: wrapPackage appModule=app
 
 !!! note
     `wrapPackage` comes with JeKa 0.11.72. With JeKa 0.11.71 or older, use `gradle: wrapBuild`,
-    which does the same and is now deprecated.
+    which does the same and no longer exists in recent versions.
 
 For native execution (requires GraalVM), add `jeka.program.build.native`:
 ```properties

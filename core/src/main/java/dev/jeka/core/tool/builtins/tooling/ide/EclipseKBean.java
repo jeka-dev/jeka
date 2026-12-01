@@ -60,15 +60,6 @@ public final class EclipseKBean extends KBean {
     // ------------------------ plugin methods ----------------------
 
 
-    /**
-     * @deprecated Use {@link #sync()} instead.
-     */
-    @JkDoc(value = "Deprecated: use 'sync' instead.")
-    @Deprecated
-    public void files() {
-        sync();
-    }
-
     @JkDoc("Generates Eclipse files (.classpath and .project) in the current directory. The files reflect project " +
             "dependencies and source layout.")
     public void sync() {

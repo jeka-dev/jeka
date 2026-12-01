@@ -489,7 +489,6 @@ public final class JkBeanDescription {
             return of(beanClass,
                     field.getAnnotation(JkDoc.class),
                     field.getAnnotation(JkPropValue.class),
-                    field.getAnnotation(JkInjectProperty.class),
                     field.getType(),
                     nameAndField.name);
         }
@@ -498,18 +497,12 @@ public final class JkBeanDescription {
                 Class<? extends KBean> beanClass,
                 JkDoc jkDoc,
                 JkPropValue propValue,
-                JkInjectProperty injectProperty,
                 Class<?> type,
                 String name) {
 
 
             final String descr = getDescr(jkDoc);
-            String propertyName = null;
-            if (propValue != null) {
-                propertyName = propValue.value();
-            } else {
-                propertyName = injectProperty != null ? injectProperty.value() : null;
-            }
+            String propertyName = propValue != null ? propValue.value() : null;
             return new BeanField(
                     name,
                     descr,
