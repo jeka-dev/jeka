@@ -28,7 +28,7 @@ import java.util.List;
 class SpringbootScaffold {
 
     @JkDepSuggest(versionOnly = true, hint = "org.springframework.boot:spring-boot-dependencies:")
-    private static final String DEFAULT_SPRINGBOOT_VERSION = "4.0.1";
+    private static final String DEFAULT_SPRINGBOOT_VERSION = "4.2.0";
 
     public static void customize(JkProjectScaffold projectScaffold) {
 
