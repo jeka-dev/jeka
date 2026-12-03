@@ -60,7 +60,7 @@ jeka.classpath=dev.jeka:nodejs-plugin
 @nodeJs.buildCmd=npm install, npm run build
 
 # Optional configurations
-@nodeJs.version=22.10.0
+@nodeJs.version=26.14.0
 @nodeJs.configureProject=true
 @nodeJs.buildDir=dist
 @nodeJs.targetResourceDir=static
