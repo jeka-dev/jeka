@@ -33,7 +33,7 @@ jeka.classpath=dev.jeka:jacoco-plugin
 @jacoco=on
 
 # Optional properties
-@jacoco.jacocoVersion=0.8.14
+@jacoco.jacocoVersion=0.8.16
 @jacoco.configureProject=true
 @jacoco.htmlReport=true
 ```
@@ -49,7 +49,7 @@ Use the `JkJacoco` class to configure projects directly, as shown below:
 
 ```java
 JkProject project = myProject();
-JkJacoco.ofVersion("0.8.14")
+JkJacoco.ofVersion("0.8.16")
    .configureAndApplyTo(project);
 ```
 
