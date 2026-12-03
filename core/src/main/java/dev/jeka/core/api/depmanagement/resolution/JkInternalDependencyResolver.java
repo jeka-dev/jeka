@@ -73,7 +73,7 @@ public interface JkInternalDependencyResolver {
     List<String> search(String groupCriteria, String moduleNameCriteria, String versionCriteria);
 
     /**
-     * Name of the property selecting the dependency engine: 'ivy' (default) or 'native'.
+     * Name of the property selecting the dependency engine: 'native' (default) or 'ivy'.
      */
     String ENGINE_PROPERTY = "jeka.dep.engine";
 
@@ -82,18 +82,18 @@ public interface JkInternalDependencyResolver {
     String NATIVE_ENGINE = "native";
 
     /**
-     * Returns <code>true</code> if the property {@value #ENGINE_PROPERTY} selects the native engine.
+     * Returns <code>true</code> if the property {@value #ENGINE_PROPERTY} selects the native engine (the default).
      */
     static boolean isNativeEngine() {
         String engine = JkProperties.ofStandardProperties().get(ENGINE_PROPERTY);
-        if (engine == null || engine.isBlank() || IVY_ENGINE.equalsIgnoreCase(engine.trim())) {
-            return false;
-        }
-        if (NATIVE_ENGINE.equalsIgnoreCase(engine.trim())) {
+        if (engine == null || engine.isBlank() || NATIVE_ENGINE.equalsIgnoreCase(engine.trim())) {
             return true;
         }
+        if (IVY_ENGINE.equalsIgnoreCase(engine.trim())) {
+            return false;
+        }
         throw new IllegalArgumentException("Invalid value '" + engine + "' for property " + ENGINE_PROPERTY
-                + ". Expected '" + IVY_ENGINE + "' or '" + NATIVE_ENGINE + "'.");
+                + ". Expected '" + NATIVE_ENGINE + "' or '" + IVY_ENGINE + "'.");
     }
 
     String OFFLINE_PROPERTY = "jeka.dep.offline";

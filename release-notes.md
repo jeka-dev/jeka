@@ -6,6 +6,7 @@ Removes the API, properties, commands and annotations deprecated in previous ver
   publish snapshots with timestamped file names and upload checksum files, without code.
 - Native engine: an HTTP 409 on upload now explains that the file may already exist and how to publish snapshots
   without overwriting.
+- **The native dependency engine is now the default.** Set `jeka.dep.engine=ivy` to revert to the Ivy engine.
 
 ## Upgrade notes
 
@@ -27,6 +28,18 @@ in 0.11.74, so a build can switch before upgrading.
     - `@JkInjectCompileOption` → `@JkCompileOption`
     - `@JkInjectProperty` → `@JkPropValue`
     - `@JkInjectRunbase` → `@JkInject`
+- **Native dependency engine is now the default.** Builds that relied on Ivy-specific behaviour may resolve
+  slightly different transitive dependencies. To revert: set `jeka.dep.engine=ivy`.
+  Notable differences from the Ivy engine:
+    - Resolved versions may change. The native engine reads POMs as Maven does, where Ivy differs. For example, 
+      Ivy applies the `dependencyManagement` of an intermediate parent POM to all transitive dependencies;
+      the native engine applies it only to the dependencies declared in that POM, as Maven does.
+    - Ivy repositories are ignored, with a warning.
+    - Dependency search (`searchGroups`, `searchModules`) returns nothing; only versions of a module can be listed.
+    - Snapshots are checked once a day (`jeka.dep.updatePolicy`, default `daily`). Ivy checked them at every build.
+    - A new cache (`[JEKA CACHE]/maven-repo`), not shared with the Ivy cache: the first build after upgrading
+      re-downloads all dependencies.
+    - A checksum mismatch fails the resolution; Ivy only warned.
 - **Java API**:
     - `JkProject`: `testing` → `test`, `packaging` → `pack`, `packActions` → `pack.actions`, `pack()` → `pack.run()`,
       `setJarMaker(...)` → `pack.setJarMaker(...)`, `CREATE_JAR_ACTION` → `JkProjectPackaging.CREATE_JAR_ACTION`,
