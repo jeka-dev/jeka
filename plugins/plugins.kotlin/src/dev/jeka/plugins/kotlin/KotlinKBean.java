@@ -38,7 +38,7 @@ public class KotlinKBean extends KBean {
         SPRING
     }
 
-    private static final String DEFAULT_VERSION = "2.1.21";
+    private static final String DEFAULT_VERSION = "2.5.0";
 
     @JkDoc("Overrides the Kotlin version for compiling and running defined in 'jeka.kotlin.version' property.")
     public String kotlinVersion;

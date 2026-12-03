@@ -35,7 +35,7 @@ To configure a Spring-Boot project compiled with Kotlin, You just need to set th
 
 ```properties
 jeka.java.version=21
-jeka.kotlin.version=2.1.10
+jeka.kotlin.version=2.5.0
 
 jeka.classpath=dev.jeka:kotlin-plugin dev.jeka:springboot-plugin
 
