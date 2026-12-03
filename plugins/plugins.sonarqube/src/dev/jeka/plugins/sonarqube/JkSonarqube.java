@@ -48,7 +48,7 @@ import java.util.*;
  */
 public final class JkSonarqube {
 
-    public static final String DEFAULT_SCANNER__VERSION = "5.0.1.3006";
+    public static final String DEFAULT_SCANNER__VERSION = "8.5.0.16571";
 
     public static final String PROJECT_KEY = "projectKey";
     public static final String PROJECT_NAME = "projectName";

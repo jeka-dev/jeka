@@ -42,7 +42,7 @@ Resources:
 jeka.classpath=dev.jeka:sonarqube-plugin
 
 # Optional properties
-@sonarqube.scannerVersion=5.0.1.3006
+@sonarqube.scannerVersion=8.5.0.16571
 @sonarqube.logOutput=false
 @sonarqube.pingServer=false
 
@@ -79,7 +79,7 @@ We can ru Sonar scanner programmatically as below:
 
 ```java
 JkProject project = myProject();
-JkSonarqube.ofVersion("5.0.1.3006")
+JkSonarqube.ofVersion("8.5.0.16571")
         .setProperties(getRunbase().getProperties())  // Take Sonar properties from jeka.properties, environment variables and system properties
         .configureFor(project)
         .run();
