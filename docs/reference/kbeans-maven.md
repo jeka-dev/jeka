@@ -53,7 +53,8 @@ jeka.repos.publish.password=${MY_REPO_PASSWORD}
 jeka project: pack maven: publish
 ```
 Without `jeka.repos.publish`, `publish` publishes to the JeKa local repository. 
-See [Repositories](properties.md#repositories) for HTTP headers, aliases and multiple repositories.
+See [Repositories](properties.md#repositories) for HTTP headers, aliases, multiple repositories, checksums, and
+snapshots with timestamped file names (`jeka.repos.publish.unique-snapshot=true`).
 
 ### Publish to Maven Central
 

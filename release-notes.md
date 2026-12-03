@@ -2,6 +2,11 @@
 
 Removes the API, properties, commands and annotations deprecated in previous versions.
 
+- New properties `jeka.repos.publish.unique-snapshot` and `jeka.repos.publish.checksums` (also on named repos):
+  publish snapshots with timestamped file names and upload checksum files, without code.
+- Native engine: an HTTP 409 on upload now explains that the file may already exist and how to publish snapshots
+  without overwriting.
+
 ## Upgrade notes
 
 Builds still using a deprecated element no longer compile or run. Replace it as follows: all replacements already exist

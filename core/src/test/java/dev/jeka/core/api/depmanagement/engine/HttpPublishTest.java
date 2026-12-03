@@ -145,6 +145,18 @@ class HttpPublishTest {
     }
 
     @Test
+    void put_conflict_failsAtOnceWithHint() throws IOException {
+        Path file = Files.writeString(tempDir.resolve("a.txt"), "content");
+        nativeServer.failNext("PUT", "a/a.txt", 409);
+
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> target(nativeServer).put(file, "a/a.txt", true));
+
+        assertTrue(e.getMessage().contains("HTTP 409") && e.getMessage().contains("unique-snapshot"), e.getMessage());
+        assertEquals(1, nativeServer.requests("PUT").size());
+    }
+
+    @Test
     void put_persistentServerError_failsAfterRetries() throws IOException {
         Path file = Files.writeString(tempDir.resolve("a.txt"), "content");
         nativeServer.failNext("PUT", "a/a.txt", 500, 500, 500);

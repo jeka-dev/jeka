@@ -7,8 +7,9 @@ import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 class JkRepoPropertiesTest {
 
@@ -75,6 +76,53 @@ class JkRepoPropertiesTest {
         JkRepo repo2 = of(props).getDownloadRepos().getRepos().get(1);
         assertEquals(myRepoUrl, repo2.getUrl().toString());
         assertEquals(myRepoUsername, repo2.getCredentials().getUserName());
+    }
+
+    @Test
+    void getPublishRepository_uniqueSnapshotAndChecksums_applied() {
+        Map<String, String> props = new HashMap<>();
+        props.put("jeka.repos.publish", URL);
+        props.put("jeka.repos.publish.unique-snapshot", "true");
+        props.put("jeka.repos.publish.checksums", "sha1, MD5");
+        JkRepo repo = of(props).getPublishRepository().getRepos().get(0);
+        assertTrue(repo.publishConfig.isUniqueSnapshot());
+        assertEquals(Set.of("sha1", "md5"), repo.publishConfig.getChecksumAlgos());
+    }
+
+    @Test
+    void getPublishRepository_noPublishConfigProperty_defaultsKept() {
+        Map<String, String> props = new HashMap<>();
+        props.put("jeka.repos.publish", URL);
+        JkRepo repo = of(props).getPublishRepository().getRepos().get(0);
+        assertFalse(repo.publishConfig.isUniqueSnapshot());
+        assertTrue(repo.publishConfig.getChecksumAlgos().isEmpty());
+    }
+
+    @Test
+    void getPublishRepository_namedRepo_usesItsOwnPublishConfig() {
+        Map<String, String> props = new HashMap<>();
+        props.put("jeka.repos.publish", "myRepo");
+        props.put("jeka.repos.myRepo", URL);
+        props.put("jeka.repos.myRepo.unique-snapshot", "true");
+        props.put("jeka.repos.myRepo.checksums", "sha256");
+        JkRepo repo = of(props).getPublishRepository().getRepos().get(0);
+        assertTrue(repo.publishConfig.isUniqueSnapshot());
+        assertEquals(Set.of("sha256"), repo.publishConfig.getChecksumAlgos());
+    }
+
+    @Test
+    void getPublishRepository_invalidValues_fail() {
+        Map<String, String> props = new HashMap<>();
+        props.put("jeka.repos.publish", URL);
+        props.put("jeka.repos.publish.unique-snapshot", "yes");
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> of(props).getPublishRepository());
+        assertTrue(e.getMessage().contains("unique-snapshot"), e.getMessage());
+
+        props.put("jeka.repos.publish.unique-snapshot", "false");
+        props.put("jeka.repos.publish.checksums", "sha1, crc32");
+        e = assertThrows(IllegalArgumentException.class, () -> of(props).getPublishRepository());
+        assertTrue(e.getMessage().contains("crc32"), e.getMessage());
     }
 
     @Test
