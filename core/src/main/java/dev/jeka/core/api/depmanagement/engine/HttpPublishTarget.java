@@ -157,8 +157,15 @@ final class HttpPublishTarget implements PublishTarget {
     }
 
     private IllegalStateException failure(String action, String url, int status) {
-        String hint = status == 401 || status == 403
-                ? " Check the credentials of repository " + repo.getUrl() + "." : "";
+        String hint = "";
+        if (status == 401 || status == 403) {
+            hint = " Check the credentials of repository " + repo.getUrl() + ".";
+        } else if (status == 409) {
+            hint = " The repository refused the file: it may already exist on a repository that forbids redeployment,"
+                    + " or the repository may not accept this version (e.g. a snapshot on a release repository)."
+                    + " To publish snapshots without overwriting files, set jeka.repos.publish.unique-snapshot=true"
+                    + " (jeka.repos.<name>.unique-snapshot=true for a named repository).";
+        }
         return new IllegalStateException("Cannot " + action + " " + url + ": HTTP " + status + "." + hint);
     }
 

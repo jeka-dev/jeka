@@ -121,6 +121,15 @@ jeka.repos.publish.password=myPassword
 jeka.repos.publish.headers.Authorization=Bearer XHrU8hHKJHJ454==67g
 ```
 
+Publishing options, for any publish repo (default: off)
+```properties
+# Publish snapshots with timestamped file names, as Maven does, instead of overwriting the same files
+jeka.repos.publish.unique-snapshot=true
+# Upload a checksum file next to each published file: any of md5, sha1, sha256, sha512
+jeka.repos.publish.checksums=md5, sha1
+```
+Use `unique-snapshot` when the repository refuses to overwrite files (HTTP 409 on the second snapshot publication).
+
 For convenience, we can define multiple repositories and reference them using aliases:
 ```
 jeka.repos.myRepo1=https://my.company/repo
@@ -134,6 +143,8 @@ jeka.repos.myRepo2.password=myPassword2
 jeka.repos.download=myRepo1, myRepo2
 jeka.repos.publish=myRepo2
 ```
+When the publish repo is an alias, its options are read from the alias: `jeka.repos.myRepo2.unique-snapshot`,
+`jeka.repos.myRepo2.checksums`.
 
 Aliases are predefined for _Maven Central_ and JeKa GitHub Repos:
 ```

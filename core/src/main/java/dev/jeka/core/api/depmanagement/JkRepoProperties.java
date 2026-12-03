@@ -40,6 +40,8 @@ import java.util.stream.Collectors;
  * jeka.repos.publish.password=     (optional)
  * jeka.repos.publish.realm=     (optional)
  * jeka.repos.publish.headers.myHeaderName= (optional : any header name fits)
+ * jeka.repos.publish.unique-snapshot= (optional : true to publish snapshots with timestamped file names)
+ * jeka.repos.publish.checksums= (optional : comma-separated among md5, sha1, sha256, sha512)
  * </pre>
  *
  * <p>
@@ -65,6 +67,12 @@ public class JkRepoProperties {
     public static final String MAVEN_CENTRAL_ALIAS = "mavenCentral";
 
     public static final String JEKA_GITHUB_ALIAS = "jekaGithub";
+
+    private static final String UNIQUE_SNAPSHOT = "unique-snapshot";
+
+    private static final String CHECKSUMS = "checksums";
+
+    private static final List<String> CHECKSUM_ALGOS = List.of("md5", "sha1", "sha256", "sha512");
 
     private final JkProperties properties;
 
@@ -127,6 +135,7 @@ public class JkRepoProperties {
         }
         JkRepo.JkRepoCredentials credentials = getCredentials(property);
         result.mergeCredential(credentials);
+        applyPublishConfig(property, result);
         return result;
     }
 
@@ -161,9 +170,38 @@ public class JkRepoProperties {
             }
             repo.setCredentials(credentials);
             repo.setHttpHeaders(headers);
+            applyPublishConfig(repoNameProperty, repo);
             return repo;
         }
         return getRepoByName(nameOrUrl);
+    }
+
+    // Overrides the repo's publish config only for the properties that are set, so presets keep their defaults
+    private void applyPublishConfig(String prefix, JkRepo repo) {
+        String uniqueSnapshot = properties.getTrimmedNonBlank(prefix + "." + UNIQUE_SNAPSHOT);
+        if (uniqueSnapshot != null) {
+            if (!uniqueSnapshot.equalsIgnoreCase("true") && !uniqueSnapshot.equalsIgnoreCase("false")) {
+                throw new IllegalArgumentException("Property " + prefix + "." + UNIQUE_SNAPSHOT
+                        + " must be 'true' or 'false', was '" + uniqueSnapshot + "'.");
+            }
+            repo.publishConfig.setUniqueSnapshot(Boolean.parseBoolean(uniqueSnapshot));
+        }
+        String checksums = properties.get(prefix + "." + CHECKSUMS);
+        if (checksums != null) {
+            String[] algos = Arrays.stream(checksums.split(","))
+                    .map(String::trim)
+                    .map(algo -> algo.toLowerCase(Locale.ROOT))
+                    .filter(algo -> !algo.isEmpty())
+                    .toArray(String[]::new);
+            for (String algo : algos) {
+                if (!CHECKSUM_ALGOS.contains(algo)) {
+                    throw new IllegalArgumentException("Property " + prefix + "." + CHECKSUMS
+                            + " has an unsupported checksum algorithm '" + algo + "'. Expected some of "
+                            + CHECKSUM_ALGOS + ".");
+                }
+            }
+            repo.publishConfig.setChecksumAlgos(algos);
+        }
     }
 
     private JkRepo.JkRepoCredentials getCredentials(String prefix) {
