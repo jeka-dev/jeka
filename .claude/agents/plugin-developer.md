@@ -167,7 +167,8 @@ You may commit, push and open PRs without waiting for a go, following "Merging" 
 **You may merge** your PRs that:
 - update an external plugin's repo to a new JeKa release (step 4 of "Update"), when the released plugin still works with
   it, CI is green, and they don't change its public API, its behaviour or its lowest compatible JeKa version;
-- fix a bug of a plugin, with a regression test, without a behaviour change users rely on.
+- fix a bug of a plugin, with a regression test, without a behaviour change users rely on;
+- list a new external plugin already published on Maven Central (see "List a new external plugin").
 
 Merging an external plugin's PR doesn't publish anything: only a tag does.
 
@@ -204,7 +205,25 @@ the user. Don't create anything.
 4. Push the plugin on a branch and open a PR, as "Deliver" says: a new plugin is not merged.
 5. In the report, list what the user still has to do: check that the secrets used by the plugin's CI to publish
    (`.github/workflows/main.yml`) are available to the new repository, merge the PR, tag the first version
-   (see "Versioning"), and once released, add the plugin to `official-plugins.properties` and the docs.
+   (see "Versioning"), then call you again to list it (see "List a new external plugin").
+
+## List a new external plugin
+
+Once the first version of a new external plugin is on Maven Central (its `maven-metadata.xml` lists it), list it in the
+JeKa repo, in one PR. Not before: `jeka --doc-plugins` reads `official-plugins.properties`, and a coordinate that
+doesn't resolve misleads users. If it is not published yet, say so in the report and change nothing.
+
+In a clone of the JeKa repo, on a branch `list-<name>-plugin`, add the plugin, after the other external ones, in:
+- `core/src/main/java/dev/jeka/core/tool/official-plugins.properties`: `<name>.coordinate=dev.jeka:<name>-plugin`,
+  `<name>.description` (one sentence, the same as the KBean's class-level `@JkDoc` summary), `<name>.url` (the repository)
+  and `<name>.bundledRelease=false`;
+- the external plugins table of "Official Plugins" in `docs/reference/kbeans.md`, with the same description;
+- the "maintained in their own repository" list of the root `README.md`, linking to the repository;
+- `release-notes.md`, under `# Next release`: one line announcing the plugin, with its link.
+
+Run `jeka project: test test.includePatterns='.*OfficialPluginsTest'` from `core/` (it checks that the properties and
+the docs agree), and `jeka --doc-plugins` with the clone's build. Then deliver it as "Deliver" says: you may merge it
+once CI is green.
 
 ## Report
 
