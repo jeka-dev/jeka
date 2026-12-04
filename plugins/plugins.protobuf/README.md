@@ -33,7 +33,7 @@ jeka.classpath=dev.jeka:protobuf-plugin
 # Optional properties
 @protobuf.protoPath=src/main/protofiles
 @protobuf.protocVersion=3.11.4
-@protobuf.protobufVersion=3.21.12
+@protobuf.protobufVersion=3.25.9
 ```
 
 ## Programmatic Usage

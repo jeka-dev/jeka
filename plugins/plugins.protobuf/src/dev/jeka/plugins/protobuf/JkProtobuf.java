@@ -31,7 +31,7 @@ public final class JkProtobuf {
 
     private String extraProtocOptions = "";
 
-    private String protobufVersion = "3.21.12";
+    private String protobufVersion = "3.25.9";
 
     private JkProtobuf() {
     }
