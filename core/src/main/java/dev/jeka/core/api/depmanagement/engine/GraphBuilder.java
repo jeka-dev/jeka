@@ -162,7 +162,8 @@ final class GraphBuilder {
 
         computeEffectiveScopes();
         downloadArtifacts();
-        List<JkResolvedDependencyNode> children = roots.stream().map(GraphBuilder::toTree).toList();
+        List<JkResolvedDependencyNode> children = mergeArtifactsOfSameModule(roots).stream()
+                .map(GraphBuilder::toTree).toList();
         JkResolvedDependencyNode tree = rootCoordinate == null
                 ? JkResolvedDependencyNode.ofRoot(new ArrayList<>(children))
                 : JkResolvedDependencyNode.ofModuleDep(JkModuleNodeInfo.ofRoot(rootCoordinate),
@@ -601,17 +602,47 @@ final class GraphBuilder {
 
     // ------------------------------- Result tree --------------------------------------------------
 
+    // Artifacts of a same module declared directly (e.g. distinct classifiers) make a single node, as with Ivy
+    private static List<Node> mergeArtifactsOfSameModule(List<Node> roots) {
+        Map<String, Node> byModule = new LinkedHashMap<>();
+        for (Node root : roots) {
+            Node first = byModule.putIfAbsent(root.groupId + ":" + root.artifactId + ":" + root.version, root);
+            if (first != null) {
+                first.files.addAll(root.files);
+                first.children.addAll(root.children);
+            }
+        }
+        return new ArrayList<>(byModule.values());
+    }
+
     private static JkResolvedDependencyNode toTree(Node node) {
         String conf = node.rootQualifier == null ? DEFAULT_CONF : node.scope;
         JkModuleNodeInfo info = JkModuleNodeInfo.of(
                 JkModuleId.of(node.groupId, node.artifactId),
                 JkVersion.of(node.declaredVersion),
-                Collections.singleton(conf),
+                declaredConfigurations(node),
                 Collections.singleton(conf),
                 JkVersion.of(node.version),
                 node.files);
         List<JkResolvedDependencyNode> children = node.children.stream().map(GraphBuilder::toTree).toList();
         return JkResolvedDependencyNode.ofModuleDep(info, new ArrayList<>(children));
+    }
+
+    // The configurations of the root qualifier that need this node: a 'compile, runtime' dependency is needed by
+    // both, while its runtime dependencies are only needed by 'runtime'.
+    private static Set<String> declaredConfigurations(Node node) {
+        if (node.rootQualifier == null) {
+            return Collections.singleton(DEFAULT_CONF);
+        }
+        int scopeWidth = SCOPES_BY_WIDTH.indexOf(node.scope);
+        Set<String> result = new LinkedHashSet<>();
+        for (String item : node.rootQualifier.split("->")[0].split(",")) {
+            String conf = item.trim().toLowerCase(Locale.ROOT);
+            if (SCOPES_BY_WIDTH.indexOf(conf) >= scopeWidth) {
+                result.add(conf);
+            }
+        }
+        return result.isEmpty() ? Collections.singleton(node.scope) : result;
     }
 
 }

@@ -398,7 +398,7 @@ public class JkResolvedDependencyNode {
         static JkModuleNodeInfo ofAnonymousRoot() {
             return new JkModuleNodeInfo(JkModuleId.of("anonymousGroup:anonymousName"),
                     JkVersion.UNSPECIFIED,
-                    new HashSet<>(), new HashSet<>(), JkVersion.UNSPECIFIED, new LinkedList<>());
+                    new HashSet<>(), new HashSet<>(), JkVersion.UNSPECIFIED, new LinkedList<>(), true);
         }
 
         public static JkModuleNodeInfo ofRoot(JkCoordinate versionedCoordinate) {

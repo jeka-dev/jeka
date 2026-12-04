@@ -154,10 +154,11 @@ public class DependencySetResolutionIT {
         JkResolvedDependencyNode tree = resolveResult.getDependencyTree();
         System.out.println(tree.toStringTree());
 
+        // The transitive occurrence (declared as 4.3.14.RELEASE) loses the conflict, so it is not repeated
+        // under spring-boot-starter-web: spring-core appears once, as the direct dependency.
         JkResolvedDependencyNode bootNode = tree.getChildren().get(0);
-        JkResolvedDependencyNode.JkModuleNodeInfo springCoreTransitiveModuleNodeInfo = bootNode.getFirst(springCoreModule).getModuleInfo();
-        assertEquals("4.3.14.RELEASE", springCoreTransitiveModuleNodeInfo.getDeclaredVersion().getValue());
-        assertEquals(directCoreVersion, springCoreTransitiveModuleNodeInfo.getResolvedVersion().getValue());  // cause evicted
+        assertNull(bootNode.getFirst(springCoreModule));
+        assertEquals(directCoreVersion, tree.getResolvedVersions().getVersionOf(springCoreModule).getValue());
 
         // As the spring-core projectVersion is declared as direct dependency and the declared projectVersion is exact (not dynamic)
         // then the resolved version should the direct one.
