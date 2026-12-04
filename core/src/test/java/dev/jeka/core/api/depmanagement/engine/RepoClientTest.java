@@ -66,10 +66,14 @@ class RepoClientTest {
 
     private final ArtifactRef ref = new ArtifactRef(group, "lib", "1.0", null, "jar");
 
-    private record Response(int status, byte[] body, long delayMillis) {
+    private record Response(int status, byte[] body, long delayMillis, Map<String, String> headers) {
 
         Response(int status, byte[] body) {
-            this(status, body, 0);
+            this(status, body, 0, Map.of());
+        }
+
+        Response(int status, byte[] body, long delayMillis) {
+            this(status, body, delayMillis, Map.of());
         }
     }
 
@@ -90,6 +94,7 @@ class RepoClientTest {
                     Thread.currentThread().interrupt();
                 }
             }
+            response.headers().forEach((k, v) -> exchange.getResponseHeaders().set(k, v));
             exchange.sendResponseHeaders(response.status(), response.body().length == 0 ? -1
                     : response.body().length);
             try (OutputStream out = exchange.getResponseBody()) {
@@ -208,8 +213,8 @@ class RepoClientTest {
 
         assertFalse(fetch.found());
         assertTrue(fetch.failureReport().contains("SHA-1 checksum mismatch"), fetch.failureReport());
-        assertTrue(fetch.failureReport().contains("3 attempts"), fetch.failureReport());
-        assertEquals(3, requests(path()));
+        assertTrue(fetch.failureReport().contains("5 attempts"), fetch.failureReport());
+        assertEquals(5, requests(path()));
         assertFalse(Files.exists(cacheDir.resolve(ref.path())));
         try (var files = Files.walk(cacheDir)) {
             assertTrue(files.noneMatch(file -> file.toString().endsWith(".part")), "temp file left");
@@ -240,14 +245,42 @@ class RepoClientTest {
     }
 
     @Test
+    void fetch_persistent429_failsAfterMoreRetries() {
+        serve(path(), status(429));
+
+        RepoClient.Fetch fetch = client().fetch(ref);
+
+        assertFalse(fetch.found());
+        assertTrue(fetch.failureReport().contains("HTTP 429 (5 attempts)"), fetch.failureReport());
+        assertTrue(fetch.failureReport().contains("rate-limiting"), fetch.failureReport());
+        assertEquals(5, requests(path()));
+    }
+
+    @Test
+    void fetch_throttledWithRetryAfter_honorsHeader() throws Exception {
+        // Server says retry after 1 second; client must wait at least that long before retrying
+        serve(path(), new Response(429, new byte[0], 0, Map.of("Retry-After", "1")), ok(CONTENT));
+        serve(path() + ".sha1", ok(hex("SHA-1", CONTENT)));
+        RepoClient client = client();
+        long start = System.currentTimeMillis();
+
+        RepoClient.Fetch fetch = client.fetch(ref);
+
+        assertTrue(fetch.found(), fetch.failureReport());
+        long elapsed = System.currentTimeMillis() - start;
+        assertTrue(elapsed >= 1000, "should have waited at least 1 s for Retry-After, but only waited " + elapsed + " ms");
+        assertEquals(2, requests(path()));
+    }
+
+    @Test
     void fetch_persistentServerError_failsAfterRetries() {
         serve(path(), status(502));
 
         RepoClient.Fetch fetch = client().fetch(ref);
 
         assertFalse(fetch.found());
-        assertTrue(fetch.failureReport().contains("HTTP 502 (3 attempts)"), fetch.failureReport());
-        assertEquals(3, requests(path()));
+        assertTrue(fetch.failureReport().contains("HTTP 502 (5 attempts)"), fetch.failureReport());
+        assertEquals(5, requests(path()));
     }
 
     @Test

@@ -19,12 +19,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Publication and Maven
 
-- **Native engine gives up too fast when Maven Central throttles (HTTP 429).** `RepoClient` retries a download 3 times
-  in all, after 500 ms then 1000 ms, and ignores the `Retry-After` header; `HttpPublishTarget` does the same for uploads.
-  With 8 parallel downloads, a burst of resolutions (e.g. the e2e tests) hits 429s and fails with
-  `Dependency ... not resolved`. Location: `core/.../depmanagement/engine/RepoClient.java` (`MAX_ATTEMPTS`,
-  `retryDelay`). Workaround: rerun the build. Evidence: *reproduced* in CI on PR #367 (39 HTTP 429s in one run,
-  the same commit passing in another run); retry delays *from source*.
 - **The Ivy engine fails with `NoClassDefFoundError` in a JVM without Ivy on its classpath**, e.g. the JVM forked by
   `base: test`: any resolution fails with `NoClassDefFoundError: org/apache/ivy/util/url/URLHandler` at
   `IvyInternalDepResolverFactory.of`. Cause: `JkInternalDependencyResolver.of` finds `IvyInternalDepResolverFactory` with
