@@ -1,4 +1,4 @@
-# 0.12.0
+# 0.11.75
 
 Removes the deprecated API elements telegraphed in 0.11.x, so that builds still using them fail with a message naming
 the replacement. The native dependency engine becomes the default; builds that relied on Ivy-specific behaviour can
