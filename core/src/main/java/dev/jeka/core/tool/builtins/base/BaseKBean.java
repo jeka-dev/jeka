@@ -402,9 +402,12 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     public void createJavadocJar(Path target) {
         JkUtilsPath.deleteIfExists(target);
         Path tempFolder = JkUtilsPath.createTempDirectory("jk-self-sources");
+        // Use the full jeka-src compile classpath so javadoc can resolve JeKa API types.
+        // getAppLibs() omits the JeKa jar; getRunbase().getClasspath() includes it.
+        List<Path> javadocClasspath = getRunbase().getClasspath().toList();
         JkJavadocProcessor.of()
                 .setFailOnError(true)  // A Javadoc jar must not be built from a failed run
-                .make(getAppLibs(), getAppSources().toSet(), tempFolder);
+                .make(javadocClasspath, getAppSources().toSet(), tempFolder);
         JkPathTree.of(tempFolder).zipTo(target);
         JkPathTree.of(tempFolder).deleteRoot();
     }
