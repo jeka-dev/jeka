@@ -41,7 +41,7 @@ public class ProtobufKBean extends KBean {
             " this dependencies won't be included automatically. " +
             "The version will be resolved against coordinate 'com.google.protobuf:protobuf-java'")
     @JkDepSuggest(versionOnly = true, hint = "com.google.protobuf:protobuf-java:")
-    public String protobufVersion = "3.21.12";
+    public String protobufVersion = "3.25.9";
 
     @JkDoc("Adds Protobuf source generator")
     @JkPostInit
