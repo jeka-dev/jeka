@@ -130,17 +130,11 @@ public interface JkInternalDependencyResolver {
                     .load("dev.jeka.core.api.depmanagement.engine.NativeInternalDepResolverFactory");
             return JkUtilsReflect.invokeStaticMethod(nativeFactoryClass, "of", repos);
         }
+        // Always load via InternalIvyClassloader: the factory class lives in jeka-core so
+        // loadIfExist() always finds it, but Ivy's own classes may be absent from the current
+        // JVM (e.g. the JVM forked by `base: test`), causing NoClassDefFoundError at call time.
         final String factoryClassName = "dev.jeka.core.api.depmanagement.embedded.ivy.IvyInternalDepResolverFactory";
-        Class<?> factoryClass = JkClassLoader.ofCurrent().loadIfExist(factoryClassName);
-        if (factoryClass != null) {
-            return JkUtilsReflect.invokeStaticMethod(factoryClass, "of", repos);
-        }
-        /*
-        return InternalVvyClassloader.get().createCrossClassloaderProxy(
-                JkInternalDependencyResolver.class, factoryClassName, "of", repos);
-
-         */
-        factoryClass = JkClassLoader.of(InternalIvyClassloader.get()).load(factoryClassName);
+        Class<?> factoryClass = JkClassLoader.of(InternalIvyClassloader.get()).load(factoryClassName);
         return JkUtilsReflect.invokeStaticMethod(factoryClass, "of", repos);
     }
 

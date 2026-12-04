@@ -19,13 +19,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Publication and Maven
 
-- **The Ivy engine fails with `NoClassDefFoundError` in a JVM without Ivy on its classpath**, e.g. the JVM forked by
-  `base: test`: any resolution fails with `NoClassDefFoundError: org/apache/ivy/util/url/URLHandler` at
-  `IvyInternalDepResolverFactory.of`. Cause: `JkInternalDependencyResolver.of` finds `IvyInternalDepResolverFactory` with
-  `loadIfExist`, as it is in jeka-core, so it never falls back to the Ivy classloader (`JkInternalDependencyResolver.java`,
-  lines 133-137). Only with `jeka.dep.engine=ivy` since the native engine became the default. Workaround:
-  `jeka.dep.engine=native`. Evidence: *plugin-developer agent* (reproduced on 0.11.74, and on `master` with
-  `JEKA_DEP_ENGINE=ivy`); cause *from source*.
 
 ## Versioning (Git)
 
