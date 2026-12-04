@@ -11,6 +11,16 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Publication and Maven
 
+- **The `base` KBean fails to create the Javadoc jar of code that uses the JeKa API (every external plugin).**
+  `jeka base: pack maven: publishLocal`, from a clean `jeka-output`, fails with "Javadoc generation failed (exit code 1)"
+  and "cannot find symbol" errors on JeKa types. `centralportal: publish` builds the same jar for non-SNAPSHOT versions,
+  so tagging an external plugin built with JeKa ≥ 0.11.73 can't publish. Cause: `BaseKBean.createJavadocJar`
+  (`BaseKBean.java:402`) passes `getAppLibs()`, which lacks the JeKa jar that `jeka-src` is compiled against; since
+  0.11.73 the run uses `setFailOnError(true)` (before, it only warned and produced an empty Javadoc jar). Workaround:
+  none without changing the build. Fix: add the JeKa jar (the `jeka-src` compile classpath) to the Javadoc classpath.
+  Evidence: *plugin-developer agent* (reproduced on pitest-plugin and javafx-plugin with 0.11.74; javafx-plugin on
+  0.11.71 only warns).
+
 
 ## Versioning (Git)
 
