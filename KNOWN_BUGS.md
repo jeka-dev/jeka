@@ -9,6 +9,14 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Build and packaging
 
+- **`bootstrap.sh` run with a JDK newer than 21 builds a JeKa that can't start.** With Java 25 first on PATH,
+  `bash bootstrap.sh project: pack --clean` produces class version 69; the distrib's `jeka`, launched with Java 21
+  (`jeka.java.version=21`), then fails with `UnsupportedClassVersionError`. Cause: `bootstrap.sh` runs `project: pack`
+  with the `java` on PATH (`bootstrap.sh:46`), and `core/jeka.properties` sets no `@project.javaVersion`, so the build
+  targets the running JDK. Workaround: put a Java 21 first on PATH before `bootstrap.sh`. Fix: set
+  `@project.javaVersion=21` in `core/jeka.properties`, or run the bootstrap with the JDK of `jeka.java.version`.
+  Evidence: *plugin-developer agent* (reproduced; class version 65 with temurin-21 first on PATH).
+
 ## Publication and Maven
 
 - **Native engine gives up too fast when Maven Central throttles (HTTP 429).** `RepoClient` retries a download 3 times
@@ -17,6 +25,13 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
   `Dependency ... not resolved`. Location: `core/.../depmanagement/engine/RepoClient.java` (`MAX_ATTEMPTS`,
   `retryDelay`). Workaround: rerun the build. Evidence: *reproduced* in CI on PR #367 (39 HTTP 429s in one run,
   the same commit passing in another run); retry delays *from source*.
+- **The Ivy engine fails with `NoClassDefFoundError` in a JVM without Ivy on its classpath**, e.g. the JVM forked by
+  `base: test`: any resolution fails with `NoClassDefFoundError: org/apache/ivy/util/url/URLHandler` at
+  `IvyInternalDepResolverFactory.of`. Cause: `JkInternalDependencyResolver.of` finds `IvyInternalDepResolverFactory` with
+  `loadIfExist`, as it is in jeka-core, so it never falls back to the Ivy classloader (`JkInternalDependencyResolver.java`,
+  lines 133-137). Only with `jeka.dep.engine=ivy` since the native engine became the default. Workaround:
+  `jeka.dep.engine=native`. Evidence: *plugin-developer agent* (reproduced on 0.11.74, and on `master` with
+  `JEKA_DEP_ENGINE=ivy`); cause *from source*.
 
 ## Versioning (Git)
 
