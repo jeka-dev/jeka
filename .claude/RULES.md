@@ -93,7 +93,9 @@ What each agent may do with its changes, unless the caller explicitly asks for m
 | `tech-version-upgrader` | version constants in `plugins/` and `core/`, plugin READMEs, in its clone | yes | yes | only minor/patch bumps with no default-version change |
 
 The skills that chain agents (`.claude/skills/`) keep these rights for each agent. Besides, `/sample-cycle` records the bugs
-found in `KNOWN_BUGS.md` with a PR it merges, and `/doc-cycle` adds them to `KNOWN_BUGS.md` in the checkout, uncommitted.
+found in `KNOWN_BUGS.md` with a PR it merges, and `/doc-cycle` adds them to `KNOWN_BUGS.md` in the checkout, uncommitted. `/release-prep` records the regressions it
+finds the same way as `/sample-cycle`, merges the upgrade PRs the user chooses, and leaves the release notes PR open; it
+runs `sample-maintainer` and `plugin-developer` in a validation mode that changes nothing.
 
 The caller may ask for less (e.g. "don't merge") or more, for one run. Never tag, publish, create a release, or change
 repository settings.
