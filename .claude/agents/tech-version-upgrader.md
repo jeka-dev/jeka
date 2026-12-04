@@ -25,6 +25,8 @@ The technologies you handle, and where their versions live:
 | Protobuf compiler | default version constant in `plugins/plugins.protobuf/jeka-src/` |
 | Gradle | default version constant in `plugins/plugins.gradle/jeka-src/` |
 | Docker base image | default base image constant in the `DockerKBean` or its `Jk*` API in `core/src/main/java/dev/jeka/core/tool/builtins/docker/` |
+| GraalVM version | `DEFAULT_GRAALVM_VERSION` in `core/src/main/java/dev/jeka/core/api/tooling/nativ/JkNativeCompilation.java` (the Java version GraalVM is built on, e.g. `"25"`); check latest at `https://github.com/graalvm/graalvm-ce-builds/releases` |
+| GraalVM Reachability Metadata repo | `DEFAULT_REPO_VERSION` in `core/src/main/java/dev/jeka/core/api/tooling/nativ/JkNativeCompilation.java` (`org.graalvm.buildtools:graalvm-reachability-metadata`) |
 
 Before starting, grep for version constants across `plugins/` and `core/` to build the full list for this run:
 
@@ -55,7 +57,7 @@ Unset `JAVA_HOME` and `JEKA_HOME` besides the isolated JeKa home.
 ### 1. Find the latest stable version
 
 Read from the official source, never from memory:
-- Maven-released tools: `https://repo1.maven.org/maven2/<group>/<artifact>/maven-metadata.xml`
+- Maven-released tools (Spring Boot, JaCoCo, SonarQube, Kotlin, Protobuf, GraalVM Reachability Metadata, etc.): `https://repo1.maven.org/maven2/<group>/<artifact>/maven-metadata.xml`
 - Node.js: `https://nodejs.org/dist/index.json` (highest LTS)
 - Protobuf: GitHub releases for `protocolbuffers/protobuf`
 - Gradle: `https://services.gradle.org/versions/current`
