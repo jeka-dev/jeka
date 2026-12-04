@@ -79,7 +79,7 @@ final class RepoClient {
 
     private static final Map<Path, CacheLock> CACHE_LOCKS = new ConcurrentHashMap<>();
 
-    private static final int MAX_ATTEMPTS = 3;
+    private static final int MAX_ATTEMPTS = 5;
 
     // Delay before the first retry, doubled at each retry. Not final, so that tests can shorten it.
     Duration retryDelay = Duration.ofMillis(500);
@@ -431,13 +431,19 @@ final class RepoClient {
                 }
                 case RETRYABLE -> {
                     if (attempt >= MAX_ATTEMPTS) {
-                        failures.add("  " + url + " : " + outcome.message() + " (" + attempt + " attempts)");
+                        String failMsg = outcome.message() + " (" + attempt + " attempts)";
+                        if (outcome.message().startsWith("HTTP 429")) {
+                            failMsg += "; the server is rate-limiting requests, re-run the build to retry";
+                        }
+                        failures.add("  " + url + " : " + failMsg);
                         return false;
                     }
+                    Duration sleep = (outcome.retryAfter() != null && outcome.retryAfter().compareTo(delay) > 0)
+                            ? outcome.retryAfter() : delay;
                     JkLog.verbose("Downloading %s failed: %s. Retrying in %s ms.", url, outcome.message(),
-                            delay.toMillis());
+                            sleep.toMillis());
                     try {
-                        Thread.sleep(delay.toMillis());
+                        Thread.sleep(sleep.toMillis());
                     } catch (InterruptedException e) {
                         Thread.currentThread().interrupt();
                         failures.add("  " + url + " : interrupted");
@@ -451,18 +457,22 @@ final class RepoClient {
 
     private enum Status { OK, MISSING, FAILED, RETRYABLE }
 
-    private record Outcome(Status status, String message) {
+    private record Outcome(Status status, String message, Duration retryAfter) {
 
-        static final Outcome OK = new Outcome(Status.OK, null);
+        static final Outcome OK = new Outcome(Status.OK, null, null);
 
-        static final Outcome MISSING = new Outcome(Status.MISSING, "not found");
+        static final Outcome MISSING = new Outcome(Status.MISSING, "not found", null);
 
         static Outcome failed(String message) {
-            return new Outcome(Status.FAILED, message);
+            return new Outcome(Status.FAILED, message, null);
         }
 
         static Outcome retryable(String message) {
-            return new Outcome(Status.RETRYABLE, message);
+            return new Outcome(Status.RETRYABLE, message, null);
+        }
+
+        static Outcome retryable(String message, Duration retryAfter) {
+            return new Outcome(Status.RETRYABLE, message, retryAfter);
         }
     }
 
@@ -489,7 +499,11 @@ final class RepoClient {
                 if (status == 404 || status == 410) {
                     return Outcome.MISSING;
                 }
-                if (status == 429 || status >= 500) {
+                if (status == 429) {
+                    Duration retryAfter = parseRetryAfter(response.headers().firstValue("Retry-After").orElse(null));
+                    return Outcome.retryable("HTTP 429", retryAfter);
+                }
+                if (status >= 500) {
                     return Outcome.retryable("HTTP " + status);
                 }
                 if (status != 200) {
@@ -617,6 +631,18 @@ final class RepoClient {
 
     static HttpClient httpClient() {
         return HTTP_CLIENT;
+    }
+
+    private static Duration parseRetryAfter(String value) {
+        if (value == null) {
+            return null;
+        }
+        try {
+            long seconds = Long.parseLong(value.trim());
+            return seconds > 0 ? Duration.ofSeconds(seconds) : null;
+        } catch (NumberFormatException e) {
+            return null;  // HTTP-date format, not supported
+        }
     }
 
     private static boolean isUnknownHost(Throwable e) {
