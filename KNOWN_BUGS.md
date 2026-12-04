@@ -9,14 +9,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Build and packaging
 
-- **`bootstrap.sh` run with a JDK newer than 21 builds a JeKa that can't start.** With Java 25 first on PATH,
-  `bash bootstrap.sh project: pack --clean` produces class version 69; the distrib's `jeka`, launched with Java 21
-  (`jeka.java.version=21`), then fails with `UnsupportedClassVersionError`. Cause: `bootstrap.sh` runs `project: pack`
-  with the `java` on PATH (`bootstrap.sh:46`), and `core/jeka.properties` sets no `@project.javaVersion`, so the build
-  targets the running JDK. Workaround: put a Java 21 first on PATH before `bootstrap.sh`. Fix: set
-  `@project.javaVersion=21` in `core/jeka.properties`, or run the bootstrap with the JDK of `jeka.java.version`.
-  Evidence: *plugin-developer agent* (reproduced; class version 65 with temurin-21 first on PATH).
-
 ## Publication and Maven
 
 - **The Ivy engine fails with `NoClassDefFoundError` in a JVM without Ivy on its classpath**, e.g. the JVM forked by
