@@ -404,7 +404,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
         Path tempFolder = JkUtilsPath.createTempDirectory("jk-self-sources");
         JkJavadocProcessor.of()
                 .setFailOnError(true)  // A Javadoc jar must not be built from a failed run
-                .make(getAppLibs(), getAppSources().toSet(), tempFolder);
+                .make(javadocClasspath(), getAppSources().toSet(), tempFolder);
         JkPathTree.of(tempFolder).zipTo(target);
         JkPathTree.of(tempFolder).deleteRoot();
     }
@@ -452,6 +452,15 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
             throw new IllegalArgumentException("Jar type " + jarType + " is not handled.");
         }
         return this;
+    }
+
+    // The classpath jeka-src is compiled against, minus the class dir. Unlike getAppLibs(), it contains the
+    // JeKa jar and the private dependencies, which jeka-src code may use while they are not exported.
+    private List<Path> javadocClasspath() {
+        Path classDir = getAppClasses().getRoot().toAbsolutePath().normalize();
+        return getRunbase().getClasspath().withoutDuplicates().toList().stream()
+                .filter(entry -> !entry.toAbsolutePath().normalize().equals(classDir))
+                .collect(Collectors.toList());
     }
 
     private String findMainClass() {
