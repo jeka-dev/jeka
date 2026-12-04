@@ -1,12 +1,9 @@
-# Next release
+# 0.12.0
 
-Removes the API, properties, commands and annotations deprecated in previous versions.
-
-- New properties `jeka.repos.publish.unique-snapshot` and `jeka.repos.publish.checksums` (also on named repos):
-  publish snapshots with timestamped file names and upload checksum files, without code.
-- Native engine: an HTTP 409 on upload now explains that the file may already exist and how to publish snapshots
-  without overwriting.
-- **The native dependency engine is now the default.** Set `jeka.dep.engine=ivy` to revert to the Ivy engine.
+Removes the deprecated API elements telegraphed in 0.11.x, so that builds still using them fail with a message naming
+the replacement. The native dependency engine becomes the default; builds that relied on Ivy-specific behaviour can
+revert with `jeka.dep.engine=ivy`. Default versions for Kotlin (2.5.0), Node.js 26 LTS Lithium (26.14.0), Spring Boot
+(4.2.0), and JaCoCo (0.8.16) are updated.
 
 ## Upgrade notes
 
@@ -54,6 +51,18 @@ in 0.11.74, so a build can switch before upgrading.
       `JkHttpResponse`
     - `JkResolutionParameters.JkConflictResolver.LATEST_VERSION` → `DEFAULT`
     - `IntellijKBean`: `configureIml(...)` → `customizeIml(...)`
+
+## Changes
+
+- New properties `jeka.repos.publish.unique-snapshot` and `jeka.repos.publish.checksums` (also on named repos):
+  publish snapshots with timestamped file names and upload checksum files, without code.
+- Native engine: an HTTP 409 on upload now explains that the file may already exist and how to publish snapshots
+  without overwriting.
+- **The native dependency engine is now the default.** Set `jeka.dep.engine=ivy` to revert to the Ivy engine.
+- **Kotlin default version** updated from 2.1.21 to 2.5.0.
+- **Node.js default version** updated from 22.11.0 to 26.14.0 (LTS Lithium).
+- **Spring Boot default scaffold version** updated from 4.0.1 to 4.2.0.
+- **JaCoCo default version** updated from 0.8.14 to 0.8.16.
 
 # 0.11.74
 
