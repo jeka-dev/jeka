@@ -190,14 +190,14 @@ files.forEach(System.out::println);
 
 If you only need the files, `JkDependencyResolver#resolveFiles` returns them directly.
 
-### Native Dependency Engine (Experimental)
+### Dependency Engines
 
-By default, JeKa resolves dependencies with Apache Ivy. JeKa also has its own engine, relying on the JDK only, 
-which resolves as Maven does. To use it, set the `jeka.dep.engine` property to `native` (default is `ivy`), 
-in *jeka.properties*, in *[USER HOME]/.jeka/global.properties* or on the command line:
+By default, JeKa resolves dependencies with its own native engine, relying on the JDK only and resolving as Maven does.
+The legacy Ivy engine is still available as a fallback by setting `jeka.dep.engine=ivy` in *jeka.properties*,
+in *[USER HOME]/.jeka/global.properties* or on the command line:
 
 ```shell
-jeka project: pack -Djeka.dep.engine=native
+jeka project: pack -Djeka.dep.engine=ivy
 ```
 
 The native engine differs from Ivy in the following ways:
@@ -234,11 +234,11 @@ The native engine differs from Ivy in the following ways:
   refreshed, and dynamic versions (`1.+`, ranges, `latest.release`) choose among the versions known when last online. 
   A file missing from the cache fails the resolution at once, saying so. File-system repositories are still read.
   The Ivy engine ignores this property, with a warning.
-- **Repositories**: only Maven repositories are supported. Ivy repositories are ignored.
+- **Repositories**: only Maven repositories are supported. Ivy repositories are ignored, with a warning.
 - **Search**: groups and modules of a repository cannot be listed. Only the versions of a module can.
 
-With the native engine, publication to Maven repositories doesn't use Ivy either, on the file system or over HTTP. 
-It publishes the same files as with Ivy: artifacts, POM, checksums, signatures and `maven-metadata.xml`. 
+Publication to Maven repositories uses the native engine too, on the file system or over HTTP. 
+It publishes the same files as Ivy did: artifacts, POM, checksums, signatures and `maven-metadata.xml`. 
 The one difference: as Maven does, it also lists releases in the module's `maven-metadata.xml`. 
 Uploads use the repository's credentials and headers, and are retried on transient failures, as downloads are. 
 Publication to Ivy repositories still relies on Ivy.

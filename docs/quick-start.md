@@ -28,9 +28,7 @@ This guide covers several use cases:
 ## Create Scripts
 
 !!! note "First runs need network access"
-    The first commands print download messages before their output. The very first `jeka` command downloads the Ivy
-    library used to resolve dependencies: lines such as `Ivy jar file not found at: ...`, `Trying to download ivy from ...`
-    and `Ivy downloaded successfully` are expected, not errors. `jeka base: scaffold` writes a `jeka.properties` that pins the versions to use:
+    The first commands print download messages before their output. `jeka base: scaffold` writes a `jeka.properties` that pins the versions to use:
     `jeka.version` for JeKa, `jeka.java.version` for the JDK. Whether you run the global `jeka` or the project's `./jeka`
     script, JeKa runs with the pinned versions, so the first run in the project (`jeka hello` below) may download that
     JeKa distribution and the JDK (about 200 MB). They are cached in `~/.jeka/cache` for the next runs

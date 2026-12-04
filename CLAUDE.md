@@ -65,7 +65,8 @@ put the update in your report instead. End your report with one line: `KNOWN_BUG
 ## Agents and Skills
 
 - `.claude/agents/`: `doc-writer`, `naive` (tests the docs as a newcomer), `known-bug-fixer`, `sample-maintainer`,
-  `plugin-developer` (internal and external plugins, and updating external ones to a new JeKa release).
+  `plugin-developer` (internal and external plugins, and updating external ones to a new JeKa release),
+  `tech-version-upgrader` (bumps Java LTS, Kotlin, Spring Boot, JaCoCo, SonarQube, Node.js, Protobuf, Gradle, Docker base images).
 - `.claude/RULES.md`: rules common to all agents (workspace, isolated JeKa home, autonomy, merging, end of report).
 - `.claude/skills/`: `/doc-cycle` (naive → doc-writer → naive) and `/sample-cycle`
   (sample-maintainer → `KNOWN_BUGS.md` → known-bug-fixer) chain the agents. Agents can't launch each other: the session

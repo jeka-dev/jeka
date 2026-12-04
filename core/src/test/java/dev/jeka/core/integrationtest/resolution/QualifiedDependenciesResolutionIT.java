@@ -139,13 +139,13 @@ class QualifiedDependenciesResolutionIT {
         scopes = snakeYamlNode.getModuleInfo().getDeclaredConfigurations();
         assertTrue(scopes.contains("runtime"));
 
-        assertEquals(5, starterNode.getChildren().size());
+        assertEquals(4, starterNode.getChildren().size());
 
-        List<JkResolvedDependencyNode> springCoreNodes = starterNode.getChildren(JkModuleId.of("org.springframework:spring-core"));
-        assertEquals(1, springCoreNodes.size());
-        JkResolvedDependencyNode springCoreNode = springCoreNodes.get(0);
-        List<JkResolvedDependencyNode> commonLoggingNodes = springCoreNode.getChildren(JkModuleId.of("commons-logging:commons-logging"));
-        assertEquals(1, commonLoggingNodes.size());
+        // As in Maven, a module appears once, at its nearest position: spring-core is a direct dependency of
+        // spring-boot-starter-test, so it is not repeated under spring-boot-starter.
+        assertTrue(starterNode.getChildren(JkModuleId.of("org.springframework:spring-core")).isEmpty());
+        JkResolvedDependencyNode starterTestNode = tree.getChildren().get(1);
+        assertEquals(1, starterTestNode.getChildren(JkModuleId.of("org.springframework:spring-core")).size());
     }
 
     @Test
@@ -191,9 +191,10 @@ class QualifiedDependenciesResolutionIT {
         Set<String> confs = file0Node.getNodeInfo().getDeclaredConfigurations();
         assertEquals(Collections.singleton(JkQualifiedDependencySet.PROVIDED_SCOPE), confs);
 
-        // com.github.briandilley.jsonrpc4j:jsonrpc4j:1.5.0 is ranked at index 2
-        JkResolvedDependencyNode node2 = tree.getChildren().get(2);
-        confs = node2.getNodeInfo().getDeclaredConfigurations();
+        // Declaration order is kept: com.github.briandilley.jsonrpc4j:jsonrpc4j:1.5.0 is ranked at index 1
+        JkResolvedDependencyNode node1 = tree.getChildren().get(1);
+        assertEquals(JkModuleId.of("com.github.briandilley.jsonrpc4j:jsonrpc4j"), node1.getModuleInfo().getModuleId());
+        confs = node1.getNodeInfo().getDeclaredConfigurations();
         assertEquals(Collections.singleton(JkQualifiedDependencySet.PROVIDED_SCOPE), confs);
     }
 
