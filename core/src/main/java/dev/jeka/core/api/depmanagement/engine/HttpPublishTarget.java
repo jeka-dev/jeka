@@ -35,8 +35,8 @@ import java.util.function.Supplier;
  * A remote Maven repository to publish into, over HTTP: files are uploaded with <code>PUT</code>, with the
  * repository's credentials and headers, as the native resolver downloads them.
  * <p>
- * Requests failing on a timeout, a lost connection, an HTTP 429 or 5xx response are retried, up to 3 attempts in
- * all. Other errors fail at once.
+ * Requests failing on a timeout, a lost connection or an HTTP 5xx response are retried, up to 3 attempts in all.
+ * Requests throttled with an HTTP 429 are retried longer, about a minute, as downloads are. Other errors fail at once.
  */
 final class HttpPublishTarget implements PublishTarget {
 
@@ -126,7 +126,10 @@ final class HttpPublishTarget implements PublishTarget {
             try {
                 HttpResponse<T> response = RepoClient.httpClient().send(request.get(), bodyHandler);
                 int status = response.statusCode();
-                if ((status != 429 && status < 500) || attempt >= MAX_ATTEMPTS) {
+                if (status != 429 && status < 500) {
+                    return response;
+                }
+                if (attempt >= (status == 429 ? RepoClient.MAX_THROTTLED_ATTEMPTS : MAX_ATTEMPTS)) {
                     return response;
                 }
                 failure = "HTTP " + status;
@@ -165,6 +168,8 @@ final class HttpPublishTarget implements PublishTarget {
                     + " or the repository may not accept this version (e.g. a snapshot on a release repository)."
                     + " To publish snapshots without overwriting files, set jeka.repos.publish.unique-snapshot=true"
                     + " (jeka.repos.<name>.unique-snapshot=true for a named repository).";
+        } else if (status == 429) {
+            hint = " The repository is rate-limiting requests: publish again later.";
         }
         return new IllegalStateException("Cannot " + action + " " + url + ": HTTP " + status + "." + hint);
     }

@@ -251,9 +251,9 @@ class RepoClientTest {
         RepoClient.Fetch fetch = client().fetch(ref);
 
         assertFalse(fetch.found());
-        assertTrue(fetch.failureReport().contains("HTTP 429 (5 attempts)"), fetch.failureReport());
+        assertTrue(fetch.failureReport().contains("HTTP 429 (8 attempts)"), fetch.failureReport());
         assertTrue(fetch.failureReport().contains("rate-limiting"), fetch.failureReport());
-        assertEquals(5, requests(path()));
+        assertEquals(8, requests(path()));
     }
 
     @Test
