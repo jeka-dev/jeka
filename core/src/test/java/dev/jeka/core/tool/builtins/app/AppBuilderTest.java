@@ -93,6 +93,14 @@ class AppBuilderTest {
     }
 
     @Test
+    void findSharedLibraries_none_isEmpty() throws Exception {
+        Path dir = Files.createTempDirectory("jk-app-builder-no-shared-libs");
+        Files.createFile(dir.resolve("zapp"));
+        Assertions.assertEquals(List.of(), AppBuilder.findSharedLibraries(dir));
+        JkPathTree.of(dir).deleteRoot();
+    }
+
+    @Test
     void findRunnableJar_onlyNonRunnableJars_fails() throws Exception {
         Path dir = Files.createTempDirectory("jk-app-builder-no-jar");
         Files.createFile(dir.resolve("original-zapp.jar"));
