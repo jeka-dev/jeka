@@ -85,6 +85,7 @@ Plugins add KBeans; add them with `jeka.classpath=dev.jeka:<name>-plugin`. `jeka
 - [centralportal](https://raw.githubusercontent.com/jeka-dev/jeka/master/plugins/plugins.centralportal/README.md): publish to Maven Central via the Central Portal.
 - [nexus](https://raw.githubusercontent.com/jeka-dev/jeka/master/plugins/plugins.nexus/README.md): close and release staging repositories on Nexus after publishing.
 - [gradle](https://raw.githubusercontent.com/jeka-dev/jeka/master/plugins/plugins.gradle/README.md): run Gradle builds from JeKa.
+- [jib](https://raw.githubusercontent.com/jeka-dev/jeka/master/plugins/plugins.jib/README.md): build container images without a Docker daemon, with Jib (registry, Docker or tar file).
 - [openapi](https://github.com/jeka-dev/openapi-plugin): generate code from OpenAPI definitions (external plugin).
 - [javafx](https://github.com/jeka-dev/javafx-plugin): build and run JavaFX applications (external plugin).
 
