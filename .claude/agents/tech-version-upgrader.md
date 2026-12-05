@@ -27,6 +27,7 @@ The technologies you handle, and where their versions live:
 | Docker base image | default base image constant in the `DockerKBean` or its `Jk*` API in `core/src/main/java/dev/jeka/core/tool/builtins/docker/` |
 | GraalVM version | `DEFAULT_GRAALVM_VERSION` in `core/src/main/java/dev/jeka/core/api/tooling/nativ/JkNativeCompilation.java` (the Java version GraalVM is built on, e.g. `"25"`); check latest at `https://github.com/graalvm/graalvm-ce-builds/releases` |
 | GraalVM Reachability Metadata repo | `DEFAULT_REPO_VERSION` in `core/src/main/java/dev/jeka/core/api/tooling/nativ/JkNativeCompilation.java` (`org.graalvm.buildtools:graalvm-reachability-metadata`) |
+| JUnit | `JUNIT_VERSION` in `core/src/main/java/dev/jeka/core/api/scaffold/JkScaffold.java`, what scaffolded projects get. `JunitCompatibilityTest` (`core/src/test/java/e2e/`) runs a project's tests on it, and on the versions of its `JUNIT_VERSIONS`: on a new major, add there the last release of the previous major. Run that test (`e2eTest`) after any bump |
 
 Before starting, grep for version constants across `plugins/` and `core/` to build the full list for this run:
 
@@ -39,6 +40,10 @@ Add any you find that are not in the table above, and put them in the report.
 **Out of scope:**
 - Vendored JARs in `core/libs/` (JUnit 5, Bouncycastle, Classgraph, Ivy, Jansi, Gson): flag a stale one as a
   **Decision** item, don't replace it.
+  Exception: the JUnit Platform 1.9.3 jars of `core/libs/compile-only` and `DEFAULT_PLATFORM_VERSION` in
+  `JkTestProcessor` are not stale. JeKa's test launcher is compiled against an old Platform so that it calls only
+  APIs that every JUnit version users run still has; tests run on the Platform of the project.
+  `JunitCompatibilityTest` checks this. Don't report them.
 - External plugin repos (`jeka-dev/<name>-plugin`): handled by `plugin-developer`. When a default version you bump
   here may affect an external plugin, note it as a **Doc fix** or **Decision** item so the caller can hand it over.
 - The JeKa version itself, sample repos, and docs prose.
