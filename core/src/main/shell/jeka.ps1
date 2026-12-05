@@ -115,14 +115,32 @@ class BaseDirResolver {
   }
 
   hidden [void] GitClone([string]$path) {
-    $branchArgs = $this.SubstringAfterHash()
-    if ($branchArgs -ne '') {
-      $branchArgs = "--branch " + $branchArgs
-    }
+    $branch = $this.SubstringAfterHash()
     $repoUrl = $this.SubstringBeforeHash()
     MessageInfo "Git clone $repoUrl"
-    $gitCmd = "git clone --quiet -c advice.detachedHead=false --depth 1 $branchArgs $repoUrl $path"
-    Invoke-Expression -Command $gitCmd
+
+    # Arguments as an array, not a command string: a path with spaces stays one argument
+    $gitArgs = @('clone', '--quiet', '-c', 'advice.detachedHead=false', '--depth', '1')
+    if (-not [string]::IsNullOrEmpty($branch)) {
+      $gitArgs += @('--branch', $branch)
+    }
+    $gitArgs += @($repoUrl, $path)
+
+    # Windows PowerShell 5.1 turns what a native command writes on stderr into errors, which stop the script as
+    # $ErrorActionPreference is 'Stop': a git warning would make the clone fail. The exit code of git tells it.
+    $previousPreference = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+      & git @gitArgs 2>&1 | ForEach-Object { MessageInfo "$_" }
+      $exitCode = $LASTEXITCODE
+    } finally {
+      $ErrorActionPreference = $previousPreference
+    }
+    if ($exitCode -ne 0) {
+      # Otherwise, the next run would take the partial clone as the cached one
+      Remove-Item -Path $path -Recurse -Force -ErrorAction SilentlyContinue
+      throw "Git clone of $repoUrl failed with exit code $exitCode."
+    }
   }
 
   hidden [bool] IsGitRemote() {
