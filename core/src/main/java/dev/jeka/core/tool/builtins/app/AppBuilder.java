@@ -124,7 +124,6 @@ class AppBuilder {
 
     // The shared libraries that native-image writes besides the executable, for the JDK features that need them
     // (e.g. libawt.dylib and libjava.dylib on macOS, for AWT). The executable loads them from its own directory.
-    // non-private for testing
     static List<Path> findSharedLibraries(Path dir) {
         return JkUtilsPath.listDirectChildren(dir).stream()
                 .filter(Files::isRegularFile)

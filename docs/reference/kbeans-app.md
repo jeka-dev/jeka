@@ -41,7 +41,9 @@ Applications can be installed in different runtime modes:
 ### Runtime Modes
 
 - **JVM** (default): JVM application running on a JDK managed by Jeka. Binary is installed in `~/.jeka/apps` and available in PATH.
-- **NATIVE**: Native executable compiled ahead-of-time using GraalVM.
+- **NATIVE**: Native executable compiled ahead-of-time using GraalVM. It is installed in `~/.jeka/apps/.<app-name>`, with the 
+  shared libraries that native-image writes besides it (e.g. for AWT), and called through `~/.jeka/apps/<app-name>`: a symbolic 
+  link, or a `.cmd` launcher on Windows.
 - **BUNDLE**: Application bundled with a tailored JRE. JeKa opens the folder holding the bundle (a `.dmg` on macOS), for you to install it. macOS and Windows only.
 
 ### Using the `runtime` parameter
