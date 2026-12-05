@@ -23,12 +23,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
   `download_and_unpack`, wget branch. Workaround: install curl. Fix suggested: follow the redirections in the script,
   sending the header to the same origin only. Evidence: *reproduced* (GNU Wget 1.25, Alpine, local server redirecting
   to another host).
-- **The `jeka` script truncates long `jeka.repos.download.username` and `password` on Linux.** It builds the Basic
-  header with `echo -n "$user:$password" | base64`; GNU (and BusyBox) `base64` wraps its output at 76 characters, so
-  when `user:password` exceeds 57 bytes the header holds only the first line and the repository answers 401. macOS
-  `base64` doesn't wrap. Where: `core/src/main/shell/jeka`, `compute_JEKA_DIST_DIR` (`encoded_credentials`). Workaround: set
-  `jeka.repos.download.headers.Authorization=Basic <base64>` instead. Evidence: *reproduced* (Alpine with coreutils,
-  curl sends the first 76 characters only).
 
 ## KBeans
 
