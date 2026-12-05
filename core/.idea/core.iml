@@ -62,7 +62,18 @@
     <orderEntry type="module-library" exported="">
       <library>
         <CLASSES>
-          <root url="jar://$MODULE_DIR$/libs/compile-only/bcpg-jdk15on-1.70.jar!/" />
+          <root url="jar://$MODULE_DIR$/libs/compile-only/bcpg-jdk18on-1.87.jar!/" />
+        </CLASSES>
+        <JAVADOC />
+        <SOURCES>
+          <root url="jar://$MODULE_DIR$/libs/sources/bcpg-jdk18on-1.87-sources.jar!/" />
+        </SOURCES>
+      </library>
+    </orderEntry>
+    <orderEntry type="module-library" exported="">
+      <library>
+        <CLASSES>
+          <root url="jar://$MODULE_DIR$/libs/compile-only/bcutil-jdk18on-1.87.jar!/" />
         </CLASSES>
         <JAVADOC />
         <SOURCES />
@@ -120,7 +131,7 @@
     <orderEntry type="module-library" exported="">
       <library>
         <CLASSES>
-          <root url="jar://$MODULE_DIR$/libs/compile-only/bcprov-jdk15on-1.70.jar!/" />
+          <root url="jar://$MODULE_DIR$/libs/compile-only/bcprov-jdk18on-1.87.jar!/" />
         </CLASSES>
         <JAVADOC />
         <SOURCES />
