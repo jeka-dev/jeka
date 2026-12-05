@@ -69,7 +69,7 @@ import dev.jeka.core.tool.KBean;
 import dev.jeka.core.tool.builtins.base.BaseKBean;
 
 @JkDep("org.junit.jupiter:junit-jupiter")
-@JkDep("org.junit:junit-bom:6.0.3@pom")
+@JkDep("org.junit:junit-bom:6.1.3@pom")
 class Custom extends KBean {
 
     @JkPostInit(required = true)

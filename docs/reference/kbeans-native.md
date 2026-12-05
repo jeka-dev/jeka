@@ -35,7 +35,7 @@ Configure the KBean through `jeka.properties` or programmatically in your KBean 
 ```properties
 @native.includeAllResources=true
 @native.staticLink=MUSL
-@native.metadataRepoVersion=1.0.0
+@native.metadataRepoVersion=1.1.20
 @native.args=--verbose --no-fallback
 ```
 
