@@ -20,10 +20,12 @@ import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcHandler;
+import dev.jeka.core.api.tooling.docker.JkDocker;
 import dev.jeka.core.api.utils.JkUtilsAssert;
 import dev.jeka.core.api.utils.JkUtilsNet;
 import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsSystem;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -84,6 +86,7 @@ class ScaffoldTest {
     @Test
     @EnabledIfEnvironmentVariable(named = "JEKA_RUN_SLOW_TEST", matches = "true")
     void docker_native_image_ok() {
+        Assumptions.assumeTrue(JkDocker.of().isPresent(), "Docker is not available");
         RunChecker runChecker = new RunChecker();
         runChecker.scaffoldCmd = scaffoldArgs("project: scaffold -Djeka.version=.");
         runChecker.buildCmd = withJavaVersionArgs("docker: buildNative");
