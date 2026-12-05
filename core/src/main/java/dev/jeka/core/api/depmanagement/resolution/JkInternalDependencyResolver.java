@@ -126,7 +126,8 @@ public interface JkInternalDependencyResolver {
             warnIfIgnoredByIvy();
         }
         if (isNativeEngine()) {
-            Class<?> nativeFactoryClass = JkClassLoader.ofCurrent()
+            // The factory is in jeka-core: the context class loader may not see it when jeka-core is embedded
+            Class<?> nativeFactoryClass = JkClassLoader.ofLoaderOf(JkInternalDependencyResolver.class)
                     .load("dev.jeka.core.api.depmanagement.engine.NativeInternalDepResolverFactory");
             return JkUtilsReflect.invokeStaticMethod(nativeFactoryClass, "of", repos);
         }
