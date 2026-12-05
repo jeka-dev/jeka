@@ -118,8 +118,9 @@ plugin of `official-plugins.properties`:
    - deprecated JeKa APIs it uses, which become compile warnings, and removed ones, which break the build;
    - its test dependencies, to their latest stable versions;
    - the "Tested with JeKa `<version>`" line of the README, added if missing.
-   Keep the lowest compatible JeKa version, and so the version in the README's `jeka.classpath` lines, unless a release
-   is proposed: then follow "Versioning".
+   - the lowest compatible JeKa version in `Custom.java`, and the README's "requires JeKa" line, to the new release as
+     well: the next release will be built with it (see "Versioning").
+   The README's `jeka.classpath` lines keep the latest released version, unless a release is proposed.
 5. **Build, test and run the samples** on the new JeKa. Fix what broke; a JeKa bug goes in the report as a **Bug** item
    (and is not hidden by a workaround in the plugin).
 6. Deliver it (see "Deliver"). **Don't tag**: in the report, say whether a release is needed and why, and if so give the
@@ -133,22 +134,24 @@ Also check that the internal plugins still build and pass their tests on the JeK
 External plugin versions are **`<lowestJekaVersion>-<n>`**, e.g. `0.11.59-0`. JeKa compares them correctly
 (`0.11.8-1 < 0.11.38-0 < 0.11.59-0 < 0.11.59-1 < 0.11.60-0`), which `breaking_versions.txt` relies on.
 
-- **`<lowestJekaVersion>`** is the lowest JeKa version the plugin works with. It is always equal to the lowest
-  compatible version declared in `Custom.java` (`setCompatibilityRange`): when you change one, change the other.
-  It is not the JeKa used to build the repo (`jeka.version`), nor the last JeKa tested.
-- **`<n>`** counts the releases with that `<lowestJekaVersion>`, from `0`.
+- **`<lowestJekaVersion>`** is the JeKa the release is built with, `jeka.version` of the repo. A plugin built with a
+  JeKa relies on it (it compiles against its API and is packed by it), so it declares it as its lowest compatible
+  version, even if older JeKa versions might still work. At release time, these are always equal: `jeka.version`, the
+  lowest compatible version in `Custom.java` (`setCompatibilityRange`), the README's "requires JeKa" line, and the tag
+  prefix. When you change one, change the others.
+- **`<n>`** counts the releases with that `<lowestJekaVersion>`, from `0`. Moving to a newer `jeka.version` starts a
+  new prefix: e.g. after `0.11.38-1`, a release built with JeKa 0.11.75 is `0.11.75-0`, not `0.11.38-2`.
 
 When to release, and which version to propose:
 
 | Case | Release? | Next version |
 |---|---|---|
-| A new JeKa release, and the released plugin still works with it | **No** | none: update "Tested with JeKa" in the README |
-| A new JeKa release breaks the released plugin, and the fix works with the same lowest JeKa | Yes | `<lowestJekaVersion>-<n+1>` |
-| The plugin changes (fix, feature) and still works with its lowest JeKa | Yes | `<lowestJekaVersion>-<n+1>` |
-| The plugin now needs an API or a fix of a newer JeKa `<X>` | Yes | `<X>-0`, and `<X>` in `Custom.java` |
+| A new JeKa release `<X>`, and the released plugin still works with it | **No** | none: update the repo to `<X>` (step 4 of "Update"); its next release is `<X>-0` |
+| A new JeKa release `<X>` breaks the released plugin | Yes | `<X>-0`, built with `<X>` |
+| The plugin changes (fix, feature) | Yes | `<jeka.version>-<n+1>` if a release was already built with that `jeka.version`, otherwise `<jeka.version>-0` |
+| The plugin needs an API or a fix of a newer JeKa `<X>` | Yes | `<X>-0`, after moving `jeka.version` to `<X>` |
 
-- Raise `<lowestJekaVersion>` only when the plugin needs it: verify it by building and running the samples with that JeKa
-  version, and with the version just below to show it fails, and give the evidence in the PR.
+- Release only with a released JeKa as `jeka.version`, never a SNAPSHOT.
 - A change that breaks users of the plugin (renamed property or method, changed default, removed feature) can't show in
   the version: describe it in the README, under a "Changes" or "Upgrade" section, and in the PR.
 - The README's `jeka.classpath` lines show the latest released version, or, in a PR proposing a release, the version to tag.
@@ -166,7 +169,8 @@ You may commit, push and open PRs without waiting for a go, following "Merging" 
 
 **You may merge** your PRs that:
 - update an external plugin's repo to a new JeKa release (step 4 of "Update"), when the released plugin still works with
-  it, CI is green, and they don't change its public API, its behaviour or its lowest compatible JeKa version;
+  it, CI is green, and they don't change its public API or its behaviour (raising the lowest compatible JeKa version
+  to the new `jeka.version` is part of that update);
 - fix a bug of a plugin, with a regression test, without a behaviour change users rely on;
 - list a new external plugin already published on Maven Central (see "List a new external plugin").
 
@@ -174,11 +178,10 @@ Merging an external plugin's PR doesn't publish anything: only a tag does.
 
 **Don't merge**, leave the PR open and say why in the report, for:
 - a new plugin, internal or external, or a new feature;
-- a change of public API (`Jk*` classes, public KBean fields and methods, property names), of published coordinates, or
-  of the lowest compatible JeKa version;
+- a change of public API (`Jk*` classes, public KBean fields and methods, property names) or of published coordinates;
 - a new dependency of a plugin;
 - a line added to `breaking_versions.txt`;
-- a higher lowest compatible JeKa version;
+- a lowest compatible JeKa version other than `jeka.version`;
 - anything about versioning not covered by "Versioning".
 
 Never create a tag, a GitHub release, or publish anything; never change repository settings or secrets. Create a

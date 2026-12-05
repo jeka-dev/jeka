@@ -1,5 +1,9 @@
 package dev.jeka.core.api.tooling.nativ;
 
+import dev.jeka.core.api.java.JkJavaProcess;
+import dev.jeka.core.api.system.JkProcResult;
+import dev.jeka.core.api.system.JkProcess;
+import dev.jeka.core.api.utils.JkUtilsSystem;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -7,8 +11,10 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.List;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -69,6 +75,45 @@ class JkNativeCompilationParamsTest {
         List<String> params = JkNativeCompilation.ofClasspath(List.of(dir)).getNativeImageParams("out", "cp");
 
         assertTrue(params.stream().noneMatch(param -> param.startsWith(INCLUDE_RESOURCES)), params.toString());
+    }
+
+    // native-image reads argument files as the java launcher does
+    @Test
+    void exec_longParams_passedInArgFileAsIs() throws IOException {
+        String value = "repo#ref/my dir/C:\\new\\\"q\"" + "x".repeat(2100);
+        List<Path> argFilesBefore = argFiles();
+
+        JkProcResult result = JkNativeCompilation.exec(javaProcess(),
+                List.of("-Dkey=" + value, "-XshowSettings:properties", "-version"));
+
+        assertEquals(0, result.getExitCode(), result.getStderrAsString());
+        assertTrue(result.getStderrAsString().contains("key = " + value), result.getStderrAsString());
+        assertEquals(argFilesBefore, argFiles(), "The argument file should be deleted");
+    }
+
+    @Test
+    void exec_shortParams_passedOnCommandLineAsIs() {
+        String value = "repo#ref/my dir";
+
+        JkProcResult result = JkNativeCompilation.exec(javaProcess(),
+                List.of("-Dkey=" + value, "-XshowSettings:properties", "-version"));
+
+        assertEquals(0, result.getExitCode(), result.getStderrAsString());
+        assertTrue(result.getStderrAsString().contains("key = " + value), result.getStderrAsString());
+    }
+
+    private static JkProcess javaProcess() {
+        String java = JkJavaProcess.CURRENT_JAVA_HOME.resolve("bin")
+                .resolve(JkUtilsSystem.IS_WINDOWS ? "java.exe" : "java").toString();
+        return JkProcess.of(java).setCollectStderr(true).setFailOnError(false);
+    }
+
+    private static List<Path> argFiles() throws IOException {
+        try (Stream<Path> files = Files.list(Paths.get(System.getProperty("java.io.tmpdir")))) {
+            return files.filter(file -> file.getFileName().toString().startsWith("jeka-native-image-cp"))
+                    .sorted()
+                    .toList();
+        }
     }
 
     private static String includeResources(List<String> params) {

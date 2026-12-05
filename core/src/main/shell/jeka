@@ -184,7 +184,11 @@ download_and_unpack() {
     if [ "$IS_VERBOSE" != "" ]; then
       silent_flag=""
     fi
-    curl ${auth_header:+ -H "Authorization: $auth_header"} -"$silent_flag"Lf --fail --show-error -o "$temp_file" "$url"
+
+    # Retries the transient errors, such as HTTP 429 when the repository throttles: waits 1 s, then twice as long at
+    # each retry (or as the Retry-After header says), about a minute in all
+    curl ${auth_header:+ -H "Authorization: $auth_header"} -"$silent_flag"Lf --fail --show-error --retry 6 \
+        -o "$temp_file" "$url"
     if [ $? -ne 0 ]; then
         msg "Curl request failed $url"
         msg "Returned code: $?"
