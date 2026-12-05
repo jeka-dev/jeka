@@ -20,6 +20,7 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.project.JkProjectPackaging;
 import dev.jeka.core.api.system.JkLog;
+import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsTime;
 import dev.jeka.core.tool.JkException;
 
@@ -175,7 +176,7 @@ public class JkNodeJsProject {
         Consumer<Path> action = buildDir -> {
             Path target = project.compilation.layout.resolveClassDir().resolve(relPath);
             JkPathTree.of(buildDir).copyTo(target, StandardCopyOption.REPLACE_EXISTING);
-            JkLog.info("%s dir copied to %s", Paths.get("").toAbsolutePath().relativize(buildDir), target);
+            JkLog.info("%s dir copied to %s", JkUtilsPath.relativizeFromWorkingDir(buildDir), target);
         };
         return setPackAction(action);
     }

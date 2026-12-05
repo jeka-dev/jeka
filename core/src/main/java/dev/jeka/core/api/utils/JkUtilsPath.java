@@ -541,7 +541,19 @@ public final class JkUtilsPath {
      * if this one is already relative.
      */
     public static Path relativizeFromWorkingDir(Path path) {
-        return path.isAbsolute() ? Paths.get("").toAbsolutePath().relativize(path) : path;
+        return path.isAbsolute() ? relativizeIfPossible(Paths.get("").toAbsolutePath(), path) : path;
+    }
+
+    /**
+     * Returns <code>other</code> relative to <code>dir</code>, or <code>other</code> itself when it can't be made
+     * relative to it: when they don't have the same root, as paths on different drives on Windows.
+     * {@link Path#relativize(Path)} throws an exception in this case.
+     */
+    public static Path relativizeIfPossible(Path dir, Path other) {
+        if (!Objects.equals(dir.getRoot(), other.getRoot())) {
+            return other;
+        }
+        return dir.relativize(other);
     }
 
     /**
@@ -549,8 +561,8 @@ public final class JkUtilsPath {
      * if this one is already relative.
      */
     public static Path relativizeFromDirIfAbsolute(Path referent, Path pathToRelativize) {
-        return pathToRelativize.isAbsolute() ? Paths.get("").toAbsolutePath().relativize(pathToRelativize)
-                : pathToRelativize;
+        return pathToRelativize.isAbsolute() ?
+                relativizeIfPossible(Paths.get("").toAbsolutePath(), pathToRelativize) : pathToRelativize;
     }
 
     private static class CopyDirVisitor extends SimpleFileVisitor<Path> {

@@ -295,7 +295,7 @@ public final class IntellijKBean extends KBean {
                 .deleteIfExist()
                 .createIfNotExist()
                 .write(iml.toDoc().toXml().getBytes(StandardCharsets.UTF_8));
-        JkLog.info("Iml file generated at " + Paths.get("").toAbsolutePath().relativize(imlPath.toAbsolutePath()).normalize());
+        JkLog.info("Iml file generated at " + JkUtilsPath.relativizeFromWorkingDir(imlPath.toAbsolutePath()).normalize());
     }
 
     private void generateJekaSrcOnlyIml(Path imlFile, SdkResolver resolver, boolean applyCustomizers) {
@@ -315,7 +315,7 @@ public final class IntellijKBean extends KBean {
                 .deleteIfExist()
                 .createIfNotExist()
                 .write(iml.toDoc().toXml().getBytes(StandardCharsets.UTF_8));
-        JkLog.info("Iml file generated at " + Paths.get("").toAbsolutePath().relativize(imlFile).normalize());
+        JkLog.info("Iml file generated at " + JkUtilsPath.relativizeFromWorkingDir(imlFile).normalize());
     }
 
     private void generateProjectOnlyIml(Path imlFile, SdkResolver sdkResolver) {
@@ -337,7 +337,7 @@ public final class IntellijKBean extends KBean {
                 .deleteIfExist()
                 .createIfNotExist()
                 .write(iml.toDoc().toXml().getBytes(StandardCharsets.UTF_8));
-        JkLog.info("Iml file generated at " + Paths.get("").toAbsolutePath().relativize(imlFile).normalize());
+        JkLog.info("Iml file generated at " + JkUtilsPath.relativizeFromWorkingDir(imlFile).normalize());
     }
 
     private FocusResult getFocusResult() {

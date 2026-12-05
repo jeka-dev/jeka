@@ -7,7 +7,9 @@ import java.io.IOException;
 import java.net.URL;
 import java.nio.file.*;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 public class JkUtilsPathTest {
 
@@ -58,5 +60,21 @@ public class JkUtilsPathTest {
         JkUtilsPath.zipRoot(otherPath);
     }
 
+
+
+    @Test
+    void relativizeIfPossible_sameRoot_relative() {
+        Path dir = Paths.get("").toAbsolutePath();
+        assertEquals(Paths.get("a", "b"), JkUtilsPath.relativizeIfPossible(dir, dir.resolve("a/b")));
+    }
+
+    // Path.relativize throws "'other' has different root" for paths on different drives
+    @Test
+    void relativizeIfPossible_otherDrive_returnsPathItself() {
+        assumeTrue(JkUtilsSystem.IS_WINDOWS, "Drives exist on Windows only");
+        Path otherDrive = Paths.get("Q:\\some\\dir");
+        assertEquals(otherDrive, JkUtilsPath.relativizeIfPossible(Paths.get("C:\\work"), otherDrive));
+        assertEquals(otherDrive, JkUtilsPath.relativizeFromWorkingDir(otherDrive));
+    }
 
 }
