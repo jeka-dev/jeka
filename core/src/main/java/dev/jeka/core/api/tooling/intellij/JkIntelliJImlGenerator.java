@@ -333,7 +333,8 @@ public final class JkIntelliJImlGenerator {
     }
 
     private JkIntellijIml.OrderEntry dirAsOrderEntry(JkIntellijModulesXml modulesXml, Path dir, JkIntellijIml.Scope scope) {
-        String moduleName = modulesXml.findModuleName(dir);
+        // Null when no modules.xml is found in the dir hierarchy: the dir is then a library, not a module
+        String moduleName = modulesXml == null ? null : modulesXml.findModuleName(dir);
         if (moduleName != null) {
             return JkIntellijIml.ModuleOrderEntry.of()
                     .setModuleName(moduleName)
