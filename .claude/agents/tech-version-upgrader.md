@@ -38,12 +38,14 @@ grep -rE '(Version|VERSION)\s*=' plugins/ core/src/ core/jeka-src/ --include='*.
 Add any you find that are not in the table above, and put them in the report.
 
 **Out of scope:**
-- Vendored JARs in `core/libs/` (JUnit 5, Bouncycastle, Classgraph, Ivy, Jansi, Gson): flag a stale one as a
+- Vendored JARs in `core/libs/` (JUnit 5, Bouncycastle, Classgraph, Jansi, Gson): flag a stale one as a
   **Decision** item, don't replace it.
   Exception: the JUnit Platform 1.9.3 jars of `core/libs/compile-only` and `DEFAULT_PLATFORM_VERSION` in
   `JkTestProcessor` are not stale. JeKa's test launcher is compiled against an old Platform so that it calls only
   APIs that every JUnit version users run still has; tests run on the Platform of the project.
   `JunitCompatibilityTest` checks this. Don't report them.
+- Ivy (`core/libs/compile-only/ivy-*.jar`, `IVY_COORDINATE` in `JkInternalDependencyResolver`): JeKa will drop the
+  Ivy engine soon. Don't check its version nor report it.
 - External plugin repos (`jeka-dev/<name>-plugin`): handled by `plugin-developer`. When a default version you bump
   here may affect an external plugin, note it as a **Doc fix** or **Decision** item so the caller can hand it over.
 - The JeKa version itself, sample repos, and docs prose.
