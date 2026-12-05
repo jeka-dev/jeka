@@ -58,13 +58,17 @@ public interface JkInternalGpgDoer {
             if (clazz != null) {
                 return JkUtilsReflect.invokeStaticMethod(clazz, "of");
             }
-            String bouncyCastleVersion = "1.70";
+            // Same version as the jars of core/libs/compile-only. Downloads are not transitive:
+            // list here every dependency of bcpg-jdk18on (bcprov and bcutil).
+            String bouncyCastleVersion = "1.87";
             JkCoordinateFileProxy bcProviderJar = JkCoordinateFileProxy.ofStandardRepos(properties,
-                    "org.bouncycastle:bcprov-jdk15on:" + bouncyCastleVersion);
+                    "org.bouncycastle:bcprov-jdk18on:" + bouncyCastleVersion);
+            JkCoordinateFileProxy bcUtilJar = JkCoordinateFileProxy.ofStandardRepos(properties,
+                    "org.bouncycastle:bcutil-jdk18on:" + bouncyCastleVersion);
             JkCoordinateFileProxy bcOpenPgpApiJar = JkCoordinateFileProxy.ofStandardRepos(properties,
-                    "org.bouncycastle:bcpg-jdk15on:" + bouncyCastleVersion);
+                    "org.bouncycastle:bcpg-jdk18on:" + bouncyCastleVersion);
 
-            JkPathSequence paths = JkPathSequence.of(bcProviderJar.get(), bcOpenPgpApiJar.get());
+            JkPathSequence paths = JkPathSequence.of(bcProviderJar.get(), bcUtilJar.get(), bcOpenPgpApiJar.get());
 
             ClassLoader classLoader = JkInternalChildFirstClassLoader.of(paths, JkInternalGpgDoer.class.getClassLoader());
             clazz = JkClassLoader.of(classLoader).load(IMPL_CLASS);

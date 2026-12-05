@@ -129,7 +129,8 @@ final class BcGpgDoer implements JkInternalGpgDoer {
             final PGPPrivateKey pgpPrivKey = pgpSecretKey.extractPrivateKey(secretKeyDecryptor);
             final int secretKeyAlgo = pgpSecretKey.getPublicKey().getAlgorithm();
             final PGPContentSignerBuilder signerBuilder = new BcPGPContentSignerBuilder(secretKeyAlgo, HASH_ALGO);
-            final PGPSignatureGenerator signatureGenerator = new PGPSignatureGenerator(signerBuilder);
+            final PGPSignatureGenerator signatureGenerator = new PGPSignatureGenerator(signerBuilder,
+                    pgpSecretKey.getPublicKey());
             signatureGenerator.init(PGPSignature.BINARY_DOCUMENT, pgpPrivKey);
             final BCPGOutputStream bcpgOut = new BCPGOutputStream(out);
             final InputStream fileInputStream = new BufferedInputStream(toSign);
