@@ -33,6 +33,17 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
   Workaround: install curl or GNU Wget (`apk add curl`). Evidence: *reproduced* (BusyBox 1.38.0, Alpine: a local
   server redirecting to another port received the credentials).
 
+- **Embedded in another tool, dependency resolution fails with `Fail at loading class
+  dev.jeka.core.api.depmanagement.engine.NativeInternalDepResolverFactory`.** `JkInternalDependencyResolver.of`
+  loads the native engine factory through `JkClassLoader.ofCurrent()`, the thread context class loader, although the
+  class is in jeka-core itself. When jeka-core is used as a library from a thread whose context class loader can't see
+  it, the load fails. It happens in an IntelliJ background task: its context class loader is the IDE's, not the
+  plugin's. It breaks since the native engine became the default (#367). Fix: load it with
+  `JkInternalDependencyResolver.class.getClassLoader()`. The IntelliJ plugin works around it by setting the context
+  class loader around `JkExternalToolApi.depsAsXml`. Where:
+  `core/src/main/java/dev/jeka/core/api/depmanagement/resolution/JkInternalDependencyResolver.java`, `of`.
+  Evidence: observed in the IntelliJ plugin (dependencies of jeka-src in the explorer), and *from source*.
+
 ## KBeans
 
 ## Tests and CI
