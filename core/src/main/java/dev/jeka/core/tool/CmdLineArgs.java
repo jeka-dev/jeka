@@ -66,11 +66,25 @@ class CmdLineArgs {
     }
 
     boolean isUsageHelpRequested() {
-        return args.length == 0 || args[0].equals("--help") || args[0].equals("-h");
+        return args.length == 0 || containsJekaOption("--help", "-h");
     }
 
     boolean isVersionHelpRequested() {
-        return args.length > 0 && (args[0].equals("--version") || args[0].equals("-V"));
+        return containsJekaOption("--version", "-V");
+    }
+
+    // The args after '-p' belong to the program
+    private boolean containsJekaOption(String... names) {
+        List<String> nameList = Arrays.asList(names);
+        for (String arg : args) {
+            if (arg.equals("-p") || arg.equals("--program")) {
+                return false;
+            }
+            if (nameList.contains(arg)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     boolean isDocPluginsRequested() {
