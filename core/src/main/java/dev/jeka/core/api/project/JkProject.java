@@ -755,7 +755,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         if (workingDir.equals(baseDir)) {
             return "";
         }
-        return " [from " + workingDir.relativize(baseDir) + "]";
+        return " [from " + JkUtilsPath.relativizeIfPossible(workingDir, baseDir) + "]";
     }
 
     private Element xmlDeps(Document document, String purpose, JkDependencySet deps) {
