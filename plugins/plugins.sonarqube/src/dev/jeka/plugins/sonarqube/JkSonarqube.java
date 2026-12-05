@@ -230,7 +230,7 @@ public final class JkSonarqube {
 
     public QualityGateResponse checkQualityGate() {
         JkLog.startTask("sonar-check-quality-gates");
-        Path reportTask = JkSonarqube.workDir(projectBaseDir).resolve("report-task.txt");
+        Path reportTask = reportTaskFile();
         JkUtilsAssert.state(Files.exists(reportTask), "No sonarqube report file %s found. " +
                 "Run analysis prior checking quality gates.", reportTask);
         String taskId = JkProperties.ofFile(reportTask).get("ceTaskId");
@@ -433,6 +433,13 @@ public final class JkSonarqube {
 
     static Path workDir(Path baseDir) {
         return baseDir.resolve(JkConstants.OUTPUT_PATH + "/sonarqube-scanner");
+    }
+
+    // The scanner writes report-task.txt in its working directory, resolved from the project base dir as it does.
+    Path reportTaskFile() {
+        String workingDir = getProperty(WORKING_DIRECTORY);
+        Path dir = JkUtilsString.isBlank(workingDir) ? workDir(projectBaseDir) : projectBaseDir.resolve(workingDir);
+        return dir.resolve("report-task.txt");
     }
 
     static String extractJsonValue(String json, String propertyName) {
