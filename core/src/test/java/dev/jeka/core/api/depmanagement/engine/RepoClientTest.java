@@ -108,6 +108,7 @@ class RepoClientTest {
     @AfterEach
     void tearDown() {
         server.stop(0);
+        RepoClient.forgetJvmChecks();  // The next test may get the same port
         RepoClient.closeCacheLock(cacheDir);
         JkPathTree.of(cacheDir).createIfNotExist().deleteRoot();
     }
@@ -254,6 +255,35 @@ class RepoClientTest {
         assertTrue(fetch.failureReport().contains("HTTP 429 (8 attempts)"), fetch.failureReport());
         assertTrue(fetch.failureReport().contains("rate-limiting"), fetch.failureReport());
         assertEquals(8, requests(path()));
+    }
+
+    @Test
+    void fetch_hostThrottledThroughAWholeRetryCycle_nextFilesAreNotRetried() {
+        serve(path(), status(429));
+        serve(pathOf("sources"), status(429));
+        assertFalse(client().fetch(ref).found());
+
+        // Another client, as a new resolution of the same JVM: the host is known throttled
+        RepoClient.Fetch fetch = client().fetch(new ArtifactRef(group, "sources", "1.0", null, "jar"));
+
+        assertFalse(fetch.found());
+        assertTrue(fetch.failureReport().contains("rate-limiting"), fetch.failureReport());
+        assertEquals(1, requests(pathOf("sources")), "a host known throttled must not be retried again");
+    }
+
+    @Test
+    void fetch_throttledHostAnsweringAgain_isRetriedAgain() throws Exception {
+        serve(path(), status(429));
+        serve(pathOf("other"), ok(CONTENT));
+        serve(pathOf("later"), status(429), ok(CONTENT));
+        RepoClient client = client();
+        assertFalse(client.fetch(ref).found());
+        assertTrue(client.fetch(new ArtifactRef(group, "other", "1.0", null, "jar")).found());
+
+        RepoClient.Fetch fetch = client.fetch(new ArtifactRef(group, "later", "1.0", null, "jar"));
+
+        assertTrue(fetch.found(), fetch.failureReport());
+        assertEquals(2, requests(pathOf("later")));
     }
 
     @Test
