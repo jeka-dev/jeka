@@ -1,12 +1,8 @@
-# Next release
+# 0.11.75
 
-Removes the API, properties, commands and annotations deprecated in previous versions.
-
-- New properties `jeka.repos.publish.unique-snapshot` and `jeka.repos.publish.checksums` (also on named repos):
-  publish snapshots with timestamped file names and upload checksum files, without code.
-- Native engine: an HTTP 409 on upload now explains that the file may already exist and how to publish snapshots
-  without overwriting.
-- **The native dependency engine is now the default.** Set `jeka.dep.engine=ivy` to revert to the Ivy engine.
+Removes the API, properties, commands and annotations deprecated in previous versions, and makes the native dependency
+engine the default (`jeka.dep.engine=ivy` reverts to Ivy). Also fixes the Javadoc jar of `jeka-src` code, makes
+downloads retry longer when Maven Central throttles, and updates the default versions of several tools.
 
 ## Upgrade notes
 
@@ -54,6 +50,37 @@ in 0.11.74, so a build can switch before upgrading.
       `JkHttpResponse`
     - `JkResolutionParameters.JkConflictResolver.LATEST_VERSION` → `DEFAULT`
     - `IntellijKBean`: `configureIml(...)` → `customizeIml(...)`
+- **Default versions changed** (see Changes): Kotlin, Node.js, JaCoCo, SonarQube scanner, protobuf-java, GraalVM
+  reachability metadata, and the Spring Boot and JUnit versions written by scaffolds. To keep an old version, set it
+  explicitly, e.g. `@kotlin.kotlinVersion=...`, `@sonarqube.scannerVersion=...`, `@protobuf.protobufVersion=...`.
+- **SonarQube scanner 8.5**: against SonarQube servers 10.6 or newer, the scanner downloads a JRE (about 200 MB) and
+  its engine into `SONAR_USER_HOME` on its first run. Set `sonar.scanner.skipJreProvisioning=true` to skip the JRE
+  download.
+
+## Changes
+
+- New properties `jeka.repos.publish.unique-snapshot` and `jeka.repos.publish.checksums` (also on named repos):
+  publish snapshots with timestamped file names and upload checksum files, without code.
+- Native engine: an HTTP 409 on upload now explains that the file may already exist and how to publish snapshots
+  without overwriting.
+- **The native dependency engine is now the default.** Set `jeka.dep.engine=ivy` to revert to the Ivy engine.
+- Native engine: downloads throttled by the repository (HTTP 429) are retried 5 times instead of 3, honouring the
+  `Retry-After` header, and the final error says the repository is rate-limiting
+  ([#369](https://github.com/jeka-dev/jeka/pull/369)).
+- Ivy engine: no more `NoClassDefFoundError: org/apache/ivy/...` when it runs in a JVM without Ivy on its classpath,
+  e.g. the JVM forked by `base: test` ([#371](https://github.com/jeka-dev/jeka/pull/371)).
+- `base` KBean: the Javadoc jar of `jeka-src` code using the JeKa API (e.g. external plugins) builds again; since
+  0.11.73 the Javadoc run failed as the JeKa jar was missing from its classpath
+  ([#373](https://github.com/jeka-dev/jeka/pull/373)).
+- Default versions:
+    - Kotlin 2.1.21 → 2.5.0 ([#363](https://github.com/jeka-dev/jeka/pull/363))
+    - Node.js 22.11.0 → 26.14.0 LTS ([#362](https://github.com/jeka-dev/jeka/pull/362))
+    - JaCoCo 0.8.14 → 0.8.16 ([#360](https://github.com/jeka-dev/jeka/pull/360))
+    - SonarQube scanner 5.0.1.3006 → 8.5.0.16571 ([#374](https://github.com/jeka-dev/jeka/pull/374))
+    - protobuf-java 3.21.12 → 3.25.9 ([#375](https://github.com/jeka-dev/jeka/pull/375))
+    - GraalVM reachability metadata 1.0.0 → 1.1.20 ([#377](https://github.com/jeka-dev/jeka/pull/377))
+    - Spring Boot written by scaffolds 4.0.1 → 4.2.0 ([#364](https://github.com/jeka-dev/jeka/pull/364))
+    - JUnit written by scaffolds 6.0.3 → 6.1.3 ([#376](https://github.com/jeka-dev/jeka/pull/376))
 
 # 0.11.74
 
