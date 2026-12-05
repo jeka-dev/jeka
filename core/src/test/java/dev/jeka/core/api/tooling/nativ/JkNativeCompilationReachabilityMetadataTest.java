@@ -91,6 +91,33 @@ class JkNativeCompilationReachabilityMetadataTest {
         assertFalse(Files.exists(extractDir.resolve(HIBERNATE_DIR + "9.0.0.Final")));
     }
 
+    // The springdoc 3.0.3 metadata of repo 1.1.20 makes Spring Boot executables fail at startup on macOS
+    @Test
+    void getAotMetadataRepoPaths_skipsFaultyMetadata() throws IOException {
+        String springdocDir = "org.springdoc/springdoc-openapi-starter-webmvc-ui/";
+        Path repoDir = tempDir.resolve("repo");
+        writeMetadataRepoZip(repoDir, "9.9.4",
+                springdocDir + "index.json",
+                "[{\"latest\": true, \"metadata-version\": \"3.0.3\", \"tested-versions\": [\"3.0.3\"]}]",
+                springdocDir + "3.0.3/reachability-metadata.json", "{}",
+                HIBERNATE_DIR + "7.3.0.Final/reflect-config.json", "[]");
+        Path extractDir = tempDir.resolve("extract");
+
+        JkNativeCompilation nativeCompilation = JkNativeCompilation.ofClasspath(Collections.emptyList());
+        nativeCompilation.reachabilityMetadata
+                .setDownloadRepos(JkRepo.of(repoDir).toSet())
+                .setRepoVersion("9.9.4")
+                .setExtractDir(extractDir)
+                .setDependencies(List.of(
+                        JkCoordinate.of("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1"),
+                        JkCoordinate.of("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.3"),
+                        JkCoordinate.of("org.hibernate.orm:hibernate-core:7.3.0.Final")));
+
+        List<Path> paths = nativeCompilation.getAotMetadataRepoPaths();
+
+        assertEquals(Collections.singletonList(extractDir.resolve(HIBERNATE_DIR + "7.3.0.Final")), paths);
+    }
+
     // Writes the zip as a Maven artifact org.graalvm.buildtools:graalvm-reachability-metadata:repository:zip
     static void writeMetadataRepoZip(Path repoDir, String version, String... namesAndContents) throws IOException {
         Path dir = repoDir.resolve("org/graalvm/buildtools/graalvm-reachability-metadata/" + version);

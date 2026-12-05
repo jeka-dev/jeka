@@ -119,6 +119,16 @@ public class JkNativeCompilation {
     // Field of the index.json entries of the reachability metadata repository
     private static final String METADATA_VERSION = "metadata-version";
 
+    /*
+     * Folders of the reachability metadata repository that break native executables, as
+     * 'group:artifact:metadata-version'. They are not applied.
+     * - org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.3 (repo 1.1.x) registers the logging providers and
+     *   service files of its test environment (SLF4J, Logback, Log4j). A Spring Boot executable built on macOS
+     *   then stops at startup with 'NoClassDefFoundError: Could not initialize class org.slf4j.MarkerFactory'.
+     */
+    private static final Set<String> FAULTY_METADATA = Set.of(
+            "org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.3");
+
     public enum StaticLink {
 
         /** No static linkage **/
@@ -583,6 +593,11 @@ public class JkNativeCompilation {
                 String metadataVersion = JkNativeCompilation.findMetadataVersion(artifactDir, version);
                 if (metadataVersion == null) {
                     JkLog.debug("No Reachability metadata could be found for %s", coordinate.getModuleId());
+                    return null;
+                }
+                if (FAULTY_METADATA.contains(coordinate.getModuleId().toColonNotation() + ":" + metadataVersion)) {
+                    JkLog.verbose("Reachability metadata %s of %s is known to break native executables: not used.",
+                            metadataVersion, coordinate.getModuleId());
                     return null;
                 }
                 if (!metadataVersion.equals(version)) {
