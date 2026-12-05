@@ -70,6 +70,17 @@ class AppBuilderTest {
     }
 
     @Test
+    void findNativeExecutable_onlySharedLibraries_fails() throws Exception {
+        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Path dir = Files.createTempDirectory("jk-app-builder-native-libs");
+        for (String name : List.of("libjava.dylib", "libjava.so", "zapp.jar")) {
+            Files.createFile(dir.resolve(name)).toFile().setExecutable(true);
+        }
+        Assertions.assertThrows(IllegalStateException.class, () -> AppBuilder.findNativeExecutable(dir));
+        JkPathTree.of(dir).deleteRoot();
+    }
+
+    @Test
     void findRunnableJar_onlyNonRunnableJars_fails() throws Exception {
         Path dir = Files.createTempDirectory("jk-app-builder-no-jar");
         Files.createFile(dir.resolve("original-zapp.jar"));
