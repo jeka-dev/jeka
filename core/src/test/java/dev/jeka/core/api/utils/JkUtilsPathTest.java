@@ -68,6 +68,23 @@ public class JkUtilsPathTest {
         assertEquals(Paths.get("a", "b"), JkUtilsPath.relativizeIfPossible(dir, dir.resolve("a/b")));
     }
 
+    // A relative path has no root: on any OS, it can't be relative to an absolute dir
+    @Test
+    void relativizeIfPossible_otherRoot_returnsPathItself() {
+        Path dir = Paths.get("").toAbsolutePath();
+        Path relative = Paths.get("a", "b");
+        assertEquals(relative, JkUtilsPath.relativizeIfPossible(dir, relative));
+    }
+
+    @Test
+    void relativizeFromWorkingDir_absoluteOrRelative_ok() {
+        Path workingDir = Paths.get("").toAbsolutePath();
+        assertEquals(Paths.get("x"), JkUtilsPath.relativizeFromWorkingDir(workingDir.resolve("x")));
+        assertEquals(Paths.get("y"), JkUtilsPath.relativizeFromWorkingDir(Paths.get("y")));
+        assertEquals(Paths.get("x"), JkUtilsPath.relativizeFromDirIfAbsolute(workingDir, workingDir.resolve("x")));
+        assertEquals(Paths.get("y"), JkUtilsPath.relativizeFromDirIfAbsolute(workingDir, Paths.get("y")));
+    }
+
     // Path.relativize throws "'other' has different root" for paths on different drives
     @Test
     void relativizeIfPossible_otherDrive_returnsPathItself() {
