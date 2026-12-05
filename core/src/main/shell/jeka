@@ -160,6 +160,62 @@ get_system_prop_from_args() {
 }
 
 #######################################
+# Gets the origin of a URL: its scheme, host and port, the default port made explicit
+# Globals:
+#   none
+# Arguments:
+#   $1 : the url
+# Outputs:
+#   Write the origin to stdout (e.g. 'https://repo.example.com:443')
+#######################################
+url_origin() {
+  local scheme=${1%%://*}
+  local authority=${1#*://}
+  authority=${authority%%[/?#]*}
+  authority=${authority##*@}
+  local host=$authority
+  local port
+  if [[ "$authority" =~ ^(.*):([0-9]+)$ ]]; then
+    host=${BASH_REMATCH[1]}
+    port=${BASH_REMATCH[2]}
+  elif [ "$scheme" == "https" ]; then
+    port=443
+  else
+    port=80
+  fi
+  echo "$scheme://$host:$port"
+}
+
+#######################################
+# Resolves the location of a redirection against the URL that answered it
+# Globals:
+#   none
+# Arguments:
+#   $1 : the url requested
+#   $2 : the value of the 'Location' header
+# Outputs:
+#   Write the absolute url to stdout
+#######################################
+resolve_location() {
+  local url=$1
+  local location=$2
+  local scheme=${url%%://*}
+  local rest=${url#*://}
+  local authority=${rest%%[/?#]*}
+  local path=${rest#"$authority"}
+  path=${path%%[?#]*}
+  if [[ "$location" =~ ^[A-Za-z][A-Za-z0-9+.-]*:// ]]; then
+    echo "$location"
+  elif [[ "$location" == //* ]]; then
+    echo "$scheme:$location"
+  elif [[ "$location" == /* ]]; then
+    echo "$scheme://$authority$location"
+  else
+    echo "$scheme://$authority${path%/*}/$location"
+  fi
+}
+
+#######################################
 # Download specified zip/tgz file and unpack it to the specified dir
 # Globals:
 #   none
@@ -196,16 +252,47 @@ download_and_unpack() {
     fi
   elif [ -x "$(command -v wget)" ]; then
 
+    # wget sends the Authorization header to the host of a redirection too, unlike curl: with credentials, the
+    # redirections are followed here, and the header is sent to the origin (scheme, host and port) of the url only.
+    # BusyBox wget can't stop at a redirection.
+    if [ -n "$auth_header" ] && ! wget --help 2>&1 | grep -q -- '--max-redirect'; then
+      msg "This wget (BusyBox?) can't download with credentials without sending them to the host of a redirection."
+      msg "Install curl or GNU Wget to download $url"
+      exit 1
+    fi
+    local origin
+    origin=$(url_origin "$url")
+    local current_url=$url
+    local current_auth=$auth_header
+    local redirects=0
+    local location
+
     # Retries HTTP 408, 429 and 5xx as curl does: waits 1 s, then twice as long at each retry, 6 times
     local wget_log
     wget_log=$(mktemp)
     local delay=1
     local retry=0
     local status
-    # wget sends the Authorization header to the host of a redirection too: credentials stop the redirections
-    while ! wget ${auth_header:+ --max-redirect=0 --header "Authorization: $auth_header"} -S -O "$temp_file" "$url" \
-        2> "$wget_log"; do
+    while ! wget ${current_auth:+ --max-redirect=0 --header "Authorization: $current_auth"} -S -O "$temp_file" \
+        "$current_url" 2> "$wget_log"; do
       status=$(grep -Eo 'HTTP/[0-9.]+ [0-9]{3}' "$wget_log" | tail -n 1 | cut -d' ' -f2)
+      location=$(grep -i '^  location: ' "$wget_log" | tail -n 1)
+      location=${location#*: }
+      location=${location%$'\r'}
+      if [ -n "$current_auth" ] && [[ "$status" =~ ^30[12378]$ ]] && [ -n "$location" ]; then
+        if [ "$redirects" -ge 10 ]; then
+          rm -f "$wget_log"
+          msg "Wget request failed $url: more than $redirects redirections"
+          exit 1
+        fi
+        redirects=$((redirects + 1))
+        current_url=$(resolve_location "$current_url" "$location")
+        if [ "$(url_origin "$current_url")" != "$origin" ]; then
+          current_auth=""
+        fi
+        debug "redirected to $current_url"
+        continue
+      fi
       if [ "$retry" -ge 6 ] || ! [[ "$status" =~ ^(408|429|5[0-9][0-9])$ ]]; then
         cat "$wget_log" 1>&2
         rm -f "$wget_log"

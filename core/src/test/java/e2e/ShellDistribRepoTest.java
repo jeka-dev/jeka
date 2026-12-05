@@ -283,6 +283,87 @@ class ShellDistribRepoTest {
     }
 
     @Test
+    void download_withCredentialsAndWgetOnly_followsRedirections() throws Exception {
+
+        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Path binDir = wgetOnlyBinDir();
+        Path scriptFile = wgetOnlyDownloadScript(binDir);
+        Path targetDir = Files.createTempDirectory("jk-shell-wget-target");
+        byte[] zipBytes = helloZip();
+        String authHeader = "Basic dXNlcjpwYXNz";
+
+        // A storage service, on another host
+        List<String> otherHostAuthHeaders = new ArrayList<>();
+        HttpServer otherHost = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        otherHost.createContext("/", exchange -> {
+            otherHostAuthHeaders.add(String.valueOf(exchange.getRequestHeaders().getFirst("Authorization")));
+            exchange.sendResponseHeaders(200, zipBytes.length);
+            exchange.getResponseBody().write(zipBytes);
+            exchange.close();
+        });
+
+        // A private repository: answers 401 without the credentials. Redirects 'same/distrib.zip' to itself with a
+        // relative location, '/moved/' to the other host, and '/loop/' to itself forever.
+        AtomicInteger loopCount = new AtomicInteger();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/my-repo/", exchange -> {
+            String path = exchange.getRequestURI().getPath();
+            if (!authHeader.equals(exchange.getRequestHeaders().getFirst("Authorization"))) {
+                exchange.sendResponseHeaders(401, -1);
+            } else if (path.endsWith("/same/distrib.zip")) {
+                exchange.getResponseHeaders().add("Location", "../distrib.zip");
+                exchange.sendResponseHeaders(302, -1);
+            } else if (path.contains("/moved/")) {
+                exchange.getResponseHeaders().add("Location",
+                        "http://localhost:" + otherHost.getAddress().getPort() + "/distrib.zip");
+                exchange.sendResponseHeaders(307, -1);
+            } else if (path.contains("/loop/")) {
+                loopCount.incrementAndGet();
+                exchange.getResponseHeaders().add("Location", path);
+                exchange.sendResponseHeaders(301, -1);
+            } else {
+                exchange.sendResponseHeaders(200, zipBytes.length);
+                exchange.getResponseBody().write(zipBytes);
+            }
+            exchange.close();
+        });
+        server.start();
+        otherHost.start();
+        try {
+            String repoUrl = "http://127.0.0.1:" + server.getAddress().getPort() + "/my-repo/";
+
+            // Same origin: the credentials are sent again
+            Path sameDir = targetDir.resolve("same");
+            JkProcResult result = runWgetOnlyDownload(binDir, scriptFile, repoUrl + "same/distrib.zip", sameDir,
+                    authHeader);
+            String output = result.getStdoutAsString() + result.getStderrAsString();
+            Assertions.assertEquals(0, result.getExitCode(), output);
+            Assertions.assertEquals("hello", Files.readString(sameDir.resolve("hello.txt")), output);
+
+            // Other host: followed, without the credentials, as curl does
+            Path movedDir = targetDir.resolve("moved");
+            result = runWgetOnlyDownload(binDir, scriptFile, repoUrl + "moved/distrib.zip", movedDir, authHeader);
+            output = result.getStdoutAsString() + result.getStderrAsString();
+            Assertions.assertEquals(0, result.getExitCode(), output);
+            Assertions.assertEquals("hello", Files.readString(movedDir.resolve("hello.txt")), output);
+            Assertions.assertEquals(List.of("null"), otherHostAuthHeaders, output);
+
+            // Endless redirections: stops
+            result = runWgetOnlyDownload(binDir, scriptFile, repoUrl + "loop/distrib.zip", targetDir.resolve("loop"),
+                    authHeader);
+            output = result.getStdoutAsString() + result.getStderrAsString();
+            Assertions.assertNotEquals(0, result.getExitCode(), output);
+            Assertions.assertTrue(loopCount.get() <= 11, output);
+        } finally {
+            server.stop(0);
+            otherHost.stop(0);
+            Files.deleteIfExists(scriptFile);
+            JkPathTree.of(binDir).deleteRoot();
+            JkPathTree.of(targetDir).deleteRoot();
+        }
+    }
+
+    @Test
     void download_throttledWithPowerShell_isRetried() throws Exception {
 
         // Runs the download class of the 'jeka.ps1' script, with PowerShell 7 or, on Windows, Windows PowerShell
@@ -335,6 +416,16 @@ class ShellDistribRepoTest {
         }
     }
 
+    private static JkProcResult runWgetOnlyDownload(Path binDir, Path scriptFile, String url, Path targetDir,
+                                                    String authHeader) {
+        return JkProcess.of("/bin/bash", scriptFile.toString(), url, targetDir.toString(), authHeader)
+                .setEnv("PATH", binDir.toString())
+                .setFailOnError(false)
+                .setCollectStderr(true)
+                .setCollectStdout(true)
+                .exec();
+    }
+
     // A PATH holding wget but not curl
     private static Path wgetOnlyBinDir() throws Exception {
         Path binDir = Files.createTempDirectory("jk-shell-wget-bin");
@@ -353,7 +444,7 @@ class ShellDistribRepoTest {
     private Path wgetOnlyDownloadScript(Path binDir) throws Exception {
         String jekaScript = Files.readString(executor.getJekaShellPath());
         StringBuilder script = new StringBuilder();
-        for (String function : List.of("msg", "debug", "download_and_unpack")) {
+        for (String function : List.of("msg", "debug", "url_origin", "resolve_location", "download_and_unpack")) {
             Matcher matcher = Pattern.compile("(?ms)^" + function + "\\(\\) \\{.*?^}$").matcher(jekaScript);
             Assertions.assertTrue(matcher.find(), "Function " + function + " not found in the jeka script");
             script.append(matcher.group()).append("\n");
