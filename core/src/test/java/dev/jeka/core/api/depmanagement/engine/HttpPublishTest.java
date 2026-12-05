@@ -169,6 +169,29 @@ class HttpPublishTest {
     }
 
     @Test
+    void put_throttledSeveralTimesThenCreated_retriedLonger() throws IOException {
+        Path file = Files.writeString(tempDir.resolve("a.txt"), "content");
+        nativeServer.failNext("PUT", "a/a.txt", 429, 429, 429, 429, 429, 429, 429);
+
+        target(nativeServer).put(file, "a/a.txt", true);
+
+        assertEquals(8, nativeServer.requests("PUT").size());
+        assertArrayEquals("content".getBytes(StandardCharsets.UTF_8), nativeServer.files.get("a/a.txt"));
+    }
+
+    @Test
+    void put_persistentThrottling_failsWithHint() throws IOException {
+        Path file = Files.writeString(tempDir.resolve("a.txt"), "content");
+        nativeServer.failNext("PUT", "a/a.txt", 429, 429, 429, 429, 429, 429, 429, 429);
+
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> target(nativeServer).put(file, "a/a.txt", true));
+
+        assertTrue(e.getMessage().contains("HTTP 429") && e.getMessage().contains("rate-limiting"), e.getMessage());
+        assertEquals(8, nativeServer.requests("PUT").size());
+    }
+
+    @Test
     void exists_headNotAllowed_fallsBackToGet() {
         nativeServer.files.put("a/a.txt", "content".getBytes(StandardCharsets.UTF_8));
         nativeServer.failNext("HEAD", "a/a.txt", 405);

@@ -81,6 +81,10 @@ final class RepoClient {
 
     private static final int MAX_ATTEMPTS = 5;
 
+    // Throttling (HTTP 429) may last over a minute on a shared CI machine. From the 0.5 s first delay, doubled at each
+    // retry, 8 attempts wait about a minute in all; uploads use it too.
+    static final int MAX_THROTTLED_ATTEMPTS = 8;
+
     // Delay before the first retry, doubled at each retry. Not final, so that tests can shorten it.
     Duration retryDelay = Duration.ofMillis(500);
 
@@ -430,9 +434,10 @@ final class RepoClient {
                     return false;
                 }
                 case RETRYABLE -> {
-                    if (attempt >= MAX_ATTEMPTS) {
+                    boolean throttled = outcome.message().startsWith("HTTP 429");
+                    if (attempt >= (throttled ? MAX_THROTTLED_ATTEMPTS : MAX_ATTEMPTS)) {
                         String failMsg = outcome.message() + " (" + attempt + " attempts)";
-                        if (outcome.message().startsWith("HTTP 429")) {
+                        if (throttled) {
                             failMsg += "; the server is rate-limiting requests, re-run the build to retry";
                         }
                         failures.add("  " + url + " : " + failMsg);

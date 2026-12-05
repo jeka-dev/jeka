@@ -217,8 +217,10 @@ The native engine differs from Ivy in the following ways:
 - **Checksums**: each downloaded jar or POM is checked against the SHA-1 checksum published next to it, or the MD5 one 
   if there is no SHA-1. A file that does not match is downloaded again, then rejected: it never enters the cache. 
   Files published without checksum are accepted. Unlike Maven, which only warns by default, a mismatch fails the resolution.
-- **Retries**: a download failing on a timeout, a lost connection, an HTTP 429 or 5xx response, or a checksum mismatch 
-  is retried, up to 3 attempts in all. Missing files, other HTTP errors and unknown hosts fail at once.
+- **Retries**: a download failing on a timeout, a lost connection, an HTTP 5xx response, or a checksum mismatch 
+  is retried, up to 5 attempts in all, waiting 0.5 s then twice as long at each retry. A download throttled with an 
+  HTTP 429 is retried up to 8 times, about a minute in all, and waits at least what the `Retry-After` header asks. 
+  Missing files, other HTTP errors and unknown hosts fail at once.
 - **Concurrent builds**: builds running at the same time, like a command-line build and an IDE sync, can share the cache. 
   A file needed by several of them is downloaded once, the others waiting for it, through locks on the 
   *.jeka-resolver.lock* file at the root of the cache. Files are written atomically, so a build never reads 
@@ -240,7 +242,8 @@ The native engine differs from Ivy in the following ways:
 Publication to Maven repositories uses the native engine too, on the file system or over HTTP. 
 It publishes the same files as Ivy did: artifacts, POM, checksums, signatures and `maven-metadata.xml`. 
 The one difference: as Maven does, it also lists releases in the module's `maven-metadata.xml`. 
-Uploads use the repository's credentials and headers, and are retried on transient failures, as downloads are. 
+Uploads use the repository's credentials and headers. They are retried up to 3 attempts on a timeout, a lost 
+connection or an HTTP 5xx response, and about a minute when throttled with an HTTP 429, as downloads are. 
 Publication to Ivy repositories still relies on Ivy.
 
 ## Publication
