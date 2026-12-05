@@ -163,7 +163,7 @@ public final class JkPopularLibs {
 
     public static final JkModuleId METRICS_ANNOTATION = JkModuleId.of("io.dropwizard.metrics:metrics-annotation");
 
-    public static final JkModuleId BOUNCY_CASTLE_PROVIDER = JkModuleId.of("org.bouncycastle:bcprov-jdk16");
+    public static final JkModuleId BOUNCY_CASTLE_PROVIDER = JkModuleId.of("org.bouncycastle:bcprov-jdk18on");
 
     public static final JkModuleId MX4J = JkModuleId.of("mx4j:mx4j");
 
