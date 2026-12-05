@@ -26,6 +26,7 @@ import dev.jeka.core.api.java.JkJavaProcess;
 import dev.jeka.core.api.marshalling.json.JkJson;
 import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkLog;
+import dev.jeka.core.api.system.JkProcResult;
 import dev.jeka.core.api.system.JkProcess;
 import dev.jeka.core.api.utils.*;
 import dev.jeka.core.tool.JkConstants;
@@ -192,15 +193,6 @@ public class JkNativeCompilation {
         JkLog.verbose("Use native-image executable %s for compiling to native.", nativeImageExe);
         JkProcess process = JkProcess.of(nativeImageExe);
         List<String> params = getNativeImageParams(outputFile.toString(), JkPathSequence.of(classpath).toPath());
-        String paramsString = String.join( " ", params);
-        Path tempArgFile = null;
-        if (paramsString.length() <= 2048) {  // error thrown when cmd line is too large
-            process.addParams(params);
-        } else {
-            tempArgFile = JkUtilsPath.createTempFile("jeka-native-image-cp", ".txt");
-            JkPathFile.of(tempArgFile).write(toArgFileContent(params));
-            process.addParams("@" + tempArgFile);
-        }
 
         if (!JkLog.isVerbose()) {
             JkLog.info("Invoking nativeImage tool. This can takes several minutes. Please be patient.");
@@ -213,13 +205,7 @@ public class JkNativeCompilation {
                 .setInheritIO(false)
                 .setLogWithJekaDecorator(JkLog.isVerbose())
                 .setDestroyAtJvmShutdown(true);
-        try {
-            process.exec();
-        } finally {
-            if (tempArgFile != null) {
-                JkUtilsPath.deleteIfExistsSafely(tempArgFile);
-            }
-        }
+        exec(process, params);
         JkLog.info("Native executable generated. Run with: %s", JkAnsi.yellow(outputFile.toString()));
         JkLog.endTask();
     }
@@ -282,6 +268,23 @@ public class JkNativeCompilation {
         }
         params.addAll(this.extraParams);
         return params;
+    }
+
+    /*
+     * Runs the process with the specified params, passed in a temporary argument file when they are too long
+     * for a command line. Non-private for testing.
+     */
+    static JkProcResult exec(JkProcess process, List<String> params) {
+        if (String.join(" ", params).length() <= 2048) {  // error thrown when cmd line is too large
+            return process.addParams(params).exec();
+        }
+        Path argFile = JkUtilsPath.createTempFile("jeka-native-image-cp", ".txt");
+        try {
+            JkPathFile.of(argFile).write(toArgFileContent(params));
+            return process.addParams("@" + argFile).exec();
+        } finally {
+            JkUtilsPath.deleteIfExistsSafely(argFile);
+        }
     }
 
     /**
