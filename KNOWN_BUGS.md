@@ -33,11 +33,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
   the `WebException`s whose status is 408, 429 or 5xx, waiting 1 s then doubling, 6 times. Evidence: *plugin-developer
   agent* (reproduced on the jeka-dev/openapi-plugin CI with the curl branch, run 47496164321); the `wget` and
   PowerShell branches *from source*.
-- **`jeka -D<x>=<y> --version` prints nothing and exits 0.** It works only when `--version` (or `-V`) comes first.
-  Cause: `CmdLineArgs` only checks `args[0]`. Where: `core/src/main/java/dev/jeka/core/tool/CmdLineArgs.java:73`.
-  Workaround: put `--version` first. Evidence: *plugin-developer agent* (reproduced on 0.11.71 and 0.11.75:
-  `jeka -Dfoo=bar --version` gives empty output, `jeka --version -Dfoo=bar` prints `0.11.75`; reproduced again on
-  0.11.74 and 0.11.75 through the pitest-plugin `jeka` script).
 - **Classes of deleted or renamed `jeka-src` sources stay in `.jeka-work/jeka-src-classes`.** After renaming a test
   class in `jeka-src/_dev/test`, `jeka base: test` ran both the old and the new class, and the old one failed. Cause:
   `Engine.compileJekaSrc` compiles into `jekaSrcClassDir` without removing the classes whose sources are gone. From

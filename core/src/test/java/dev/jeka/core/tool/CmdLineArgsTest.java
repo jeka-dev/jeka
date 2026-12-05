@@ -31,6 +31,22 @@ class CmdLineArgsTest {
     }
 
     @Test
+    void versionAndHelp_afterOtherOptions_requested() {
+        org.junit.jupiter.api.Assertions.assertTrue(new CmdLineArgs("--version").isVersionHelpRequested());
+        org.junit.jupiter.api.Assertions.assertTrue(new CmdLineArgs("-Dfoo=bar", "--version").isVersionHelpRequested());
+        org.junit.jupiter.api.Assertions.assertTrue(new CmdLineArgs("-v", "-V").isVersionHelpRequested());
+        org.junit.jupiter.api.Assertions.assertFalse(new CmdLineArgs("-Dfoo=bar").isVersionHelpRequested());
+        org.junit.jupiter.api.Assertions.assertFalse(new CmdLineArgs("project:", "version=1.0").isVersionHelpRequested());
+        org.junit.jupiter.api.Assertions.assertFalse(new CmdLineArgs("-p", "--version").isVersionHelpRequested());
+
+        org.junit.jupiter.api.Assertions.assertTrue(new CmdLineArgs().isUsageHelpRequested());
+        org.junit.jupiter.api.Assertions.assertTrue(new CmdLineArgs("-Dfoo=bar", "--help").isUsageHelpRequested());
+        org.junit.jupiter.api.Assertions.assertTrue(new CmdLineArgs("-v", "-h").isUsageHelpRequested());
+        org.junit.jupiter.api.Assertions.assertFalse(new CmdLineArgs("-v").isUsageHelpRequested());
+        org.junit.jupiter.api.Assertions.assertFalse(new CmdLineArgs("--program", "-h").isUsageHelpRequested());
+    }
+
+    @Test
     public void filterShellArgsTest() {
 
         assertEquals(0, filtered("--remote", "/opt/dir").size());
