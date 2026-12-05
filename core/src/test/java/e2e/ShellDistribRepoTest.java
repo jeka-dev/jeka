@@ -482,6 +482,10 @@ class ShellDistribRepoTest {
             Assertions.assertEquals("a=b\n", Files.readString(target.resolve("jeka.properties")), output);
             Assertions.assertFalse(Files.exists(missingTarget), output);
         } finally {
+            // Git makes its object files read-only, and Windows doesn't delete read-only files
+            try (var paths = Files.walk(workDir)) {
+                paths.forEach(path -> path.toFile().setWritable(true));
+            }
             JkPathTree.of(workDir).deleteRoot();
         }
     }
