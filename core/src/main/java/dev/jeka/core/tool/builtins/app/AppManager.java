@@ -328,11 +328,12 @@ class AppManager {
         }
     }
 
-    // Only the executable is installed: the shared libraries that native-image wrote besides it are not
-    private static void warnIfSharedLibraries(String appName, Path buildDir) {
+    // Only the executable is installed: the shared libraries that native-image wrote besides it are not.
+    // Returns true if it warned. Non-private for testing.
+    static boolean warnIfSharedLibraries(String appName, Path buildDir) {
         List<Path> sharedLibraries = AppBuilder.findSharedLibraries(buildDir);
         if (sharedLibraries.isEmpty()) {
-            return;
+            return false;
         }
         String names = sharedLibraries.stream()
                 .map(path -> path.getFileName().toString())
@@ -342,6 +343,7 @@ class AppManager {
         JkLog.warn("They are not installed, so '%s' may fail (e.g. UnsatisfiedLinkError: Can't load library).",
                 appName);
         JkLog.warn("In this case, reinstall it with 'runtime=JVM', or run it with 'jeka -r <repo> -p'.");
+        return true;
     }
 
     private Optional<GitTag> getTag(Path repoDir) {
