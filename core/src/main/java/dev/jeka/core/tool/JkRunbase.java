@@ -722,7 +722,8 @@ public final class JkRunbase {
     }
 
     public String toRelPathName() {
-        return MASTER.getBaseDir().toAbsolutePath().normalize().relativize(baseDir.toAbsolutePath()).toString();
+        return JkUtilsPath.relativizeIfPossible(MASTER.getBaseDir().toAbsolutePath().normalize(),
+                baseDir.toAbsolutePath()).toString();
     }
 
     /**
@@ -801,8 +802,8 @@ public final class JkRunbase {
     }
 
     private Path relBaseDir() {
-        Path result = Paths.get("").toAbsolutePath().relativize(baseDir);
-        if (result.getFileName().toString().isEmpty()) {
+        Path result = JkUtilsPath.relativizeIfPossible(Paths.get("").toAbsolutePath(), baseDir);
+        if (result.getFileName() == null || result.getFileName().toString().isEmpty()) {
             result = Paths.get(".");
         }
         return result;
