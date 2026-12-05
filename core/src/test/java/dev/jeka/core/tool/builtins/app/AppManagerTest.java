@@ -16,6 +16,7 @@
 
 package dev.jeka.core.tool.builtins.app;
 
+import dev.jeka.core.api.tooling.git.JkGit;
 import dev.jeka.core.api.utils.JkUtilsSystem;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
@@ -151,6 +152,27 @@ class AppManagerTest {
     }
 
     // As native-image writes it: the executable, and the shared libraries it needs, e.g. for AWT
+    @Test
+    void getAppVersionsForRepo_native_isListedAsNative() throws Exception {
+        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        appManager.installExecutable("zapp", nativeBuild(), RuntimeMode.NATIVE);
+        Path repoDir = Files.createDirectories(tempDir.resolve("git-apps/zapp"));
+        String repoUrl = "https://example.invalid/zapp.git";
+        JkGit git = JkGit.of(repoDir);
+        git.execCmd("init", "-q");
+        git.execCmd("remote", "add", "origin", repoUrl);
+        git.execCmd("-c", "user.name=test", "-c", "user.email=test@example.invalid",
+                "commit", "-q", "--allow-empty", "-m", "init");
+        git.execCmd("tag", "1.0.0");
+
+        List<AppManager.AppVersion> versions = appManager.getAppVersionsForRepo(repoUrl);
+
+        Assertions.assertEquals(1, versions.size());
+        Assertions.assertEquals("zapp", versions.getFirst().appName);
+        Assertions.assertEquals("1.0.0", versions.getFirst().version);
+        Assertions.assertTrue(versions.getFirst().isNative);
+    }
+
     private Path nativeBuild() throws Exception {
         Path executable = Files.writeString(buildDir.resolve("zapp"), "native executable");
         executable.toFile().setExecutable(true);
