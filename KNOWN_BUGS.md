@@ -29,14 +29,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## KBeans
 
-- **`sonarqube: run check` can't find the report of a project analysis.** It fails with
-  `No sonarqube report file jeka-output/sonarqube-scanner/report-task.txt found` after a successful analysis. Cause:
-  for a project, the scanner's working directory is `.jeka-work/.sonarscanner`, while `checkQualityGate` reads
-  `jeka-output/sonarqube-scanner`. Where: `plugins/plugins.sonarqube/.../JkSonarqube.java` (working dir set for
-  projects vs. report path read by the gate check). Workaround: copy `.jeka-work/.sonarscanner/report-task.txt` to
-  `jeka-output/sonarqube-scanner/` before `check`. Evidence: *tech-version-upgrader agent* (reproduced with scanner
-  5.0.1.3006 and 8.5.0.16571 on `samples.sonarqube` against a local SonarQube 26.12).
-
 ## Tests and CI
 
 
