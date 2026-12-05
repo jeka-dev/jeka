@@ -198,6 +198,8 @@ Plugins maintained in their own repository need a version, as `dev.jeka:openapi-
 | [`openapi`](https://github.com/jeka-dev/openapi-plugin) | `dev.jeka:openapi-plugin` | Generate code from OpenAPI definitions. |
 | [`javafx`](https://github.com/jeka-dev/javafx-plugin) | `dev.jeka:javafx-plugin` | Build and run JavaFX applications. |
 | [`findbugs`](https://github.com/jeka-dev/findbugs-plugin) | `dev.jeka:findbugs-plugin` | Run SpotBugs static analysis on compiled bytecode. |
+| [`checkstyle`](https://github.com/jeka-dev/checkstyle-plugin) | `dev.jeka:checkstyle-plugin` | Check Java code style with Checkstyle (XML/HTML reports, violation threshold). |
+| [`pitest`](https://github.com/jeka-dev/pitest-plugin) | `dev.jeka:pitest-plugin` | Mutation testing with PIT (pitest), with mutation score and coverage thresholds. |
 
 `jeka --doc-plugins` prints the same list, and marks the plugins already on the classpath.
 
