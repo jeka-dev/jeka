@@ -118,6 +118,29 @@ class JkNativeCompilationReachabilityMetadataTest {
         assertEquals(Collections.singletonList(extractDir.resolve(HIBERNATE_DIR + "7.3.0.Final")), paths);
     }
 
+    @Test
+    void getAotMetadataRepoPaths_skipsExcludedModules() throws IOException {
+        Path repoDir = tempDir.resolve("repo");
+        writeMetadataRepoZip(repoDir, "9.9.5",
+                HIBERNATE_DIR + "7.3.0.Final/reflect-config.json", "[]",
+                "com.h2database/h2/2.2.224/reflect-config.json", "[]");
+        Path extractDir = tempDir.resolve("extract");
+
+        JkNativeCompilation nativeCompilation = JkNativeCompilation.ofClasspath(Collections.emptyList());
+        nativeCompilation.reachabilityMetadata
+                .setDownloadRepos(JkRepo.of(repoDir).toSet())
+                .setRepoVersion("9.9.5")
+                .setExtractDir(extractDir)
+                .addExcludedModules(" org.hibernate.orm:hibernate-core ", "")
+                .setDependencies(List.of(
+                        JkCoordinate.of("org.hibernate.orm:hibernate-core:7.3.0.Final"),
+                        JkCoordinate.of("com.h2database:h2:2.2.224")));
+
+        List<Path> paths = nativeCompilation.getAotMetadataRepoPaths();
+
+        assertEquals(Collections.singletonList(extractDir.resolve("com.h2database/h2/2.2.224")), paths);
+    }
+
     // Writes the zip as a Maven artifact org.graalvm.buildtools:graalvm-reachability-metadata:repository:zip
     static void writeMetadataRepoZip(Path repoDir, String version, String... namesAndContents) throws IOException {
         Path dir = repoDir.resolve("org/graalvm/buildtools/graalvm-reachability-metadata/" + version);
