@@ -202,7 +202,9 @@ download_and_unpack() {
     local delay=1
     local retry=0
     local status
-    while ! wget -S -O "$temp_file" "$url" 2> "$wget_log"; do
+    # wget sends the Authorization header to the host of a redirection too: credentials stop the redirections
+    while ! wget ${auth_header:+ --max-redirect=0 --header "Authorization: $auth_header"} -S -O "$temp_file" "$url" \
+        2> "$wget_log"; do
       status=$(grep -Eo 'HTTP/[0-9.]+ [0-9]{3}' "$wget_log" | tail -n 1 | cut -d' ' -f2)
       if [ "$retry" -ge 6 ] || ! [[ "$status" =~ ^(408|429|5[0-9][0-9])$ ]]; then
         cat "$wget_log" 1>&2
