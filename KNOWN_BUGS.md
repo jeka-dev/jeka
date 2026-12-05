@@ -11,6 +11,15 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Publication and Maven
 
+- **`JkRepo.findVersionsOf` returns an empty list on any HTTP error, not only when the module is missing.** A 429
+  (Maven Central rate limiting), 401/403 or 5xx is returned as "no versions" (5xx with a warning, 4xx silently), so
+  callers can't tell a missing module from a repository that couldn't answer. It also doesn't send the repository
+  credentials, only its HTTP headers. The IntelliJ plugin reported `Module 'org.springframework.boot:spring-boot-dependencies'
+  not found in the download repositories (https://repo.maven.apache.org/maven2)` this way; it now reads
+  `maven-metadata.xml` itself and treats only 404/410 as missing. `JkRepoSet.findVersionsOf` and `JkScaffold` (latest
+  versions of dependencies and of JeKa) still rely on it. Where: `core/src/main/java/dev/jeka/core/api/depmanagement/JkRepo.java`,
+  `findVersionsOf`. Evidence: *from source*, and observed in the IntelliJ plugin (the HTTP status was not recorded).
+
 ## Versioning (Git)
 
 ## Engine and command line
