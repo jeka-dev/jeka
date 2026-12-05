@@ -16,6 +16,7 @@
 
 package dev.jeka.core.tool;
 
+import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.tool.CommandLine.Help.Visibility;
 import dev.jeka.core.tool.CommandLine.Model.CommandSpec;
 import dev.jeka.core.tool.CommandLine.Model.OptionSpec;
@@ -51,6 +52,12 @@ class PicocliCommands {
 
             String defaultValue = beanField.defaultValue == null  ? CommandLine.Option.NULL_VALUE
                     : Objects.toString(beanField.defaultValue);
+
+            // Default values are only included for display (--doc): hide secrets, as --inspect does
+            if (beanDesc.includeDefaultValues && beanField.defaultValue != null
+                    && JkProperties.SENSITIVE_KEY_PATTERN.test(beanField.name)) {
+                defaultValue = "***";
+            }
 
             String description = beanField.description == null ?
                     "No description." : escapeVariables(beanField.description);

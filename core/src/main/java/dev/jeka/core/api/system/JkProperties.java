@@ -52,14 +52,22 @@ public final class JkProperties {
 
     /**
      * A predicate used to determine if a given string is a sensitive key.
-     * A sensitive key is determined by its ending, which could be "password", "secret", "token", or "pwd".
-     * Case-insensitive comparison is used.
+     * A sensitive key is determined by its ending, which could be "password", "secret", "token", "pwd",
+     * "passphrase", "secret-key", "private-key", "signing-key" or "sign-key".
+     * The comparison ignores case and the '-', '_' and '.' separators.
      */
-    public static final Predicate<String> SENSITIVE_KEY_PATTERN = key ->
-        key.toLowerCase().endsWith("password")
-                || key.toLowerCase().endsWith("secret")
-                || key.toLowerCase().endsWith("token")
-                || key.toLowerCase().endsWith("pwd");
+    public static final Predicate<String> SENSITIVE_KEY_PATTERN = key -> {
+        String normalized = key.toLowerCase().replace("-", "").replace("_", "").replace(".", "");
+        return normalized.endsWith("password")
+                || normalized.endsWith("secret")
+                || normalized.endsWith("token")
+                || normalized.endsWith("pwd")
+                || normalized.endsWith("passphrase")
+                || normalized.endsWith("secretkey")
+                || normalized.endsWith("privatekey")
+                || normalized.endsWith("signingkey")
+                || normalized.endsWith("signkey");
+    };
 
     /**
      * Environment variables exposed as JkProperties.<p>
