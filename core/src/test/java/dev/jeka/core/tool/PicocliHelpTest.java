@@ -70,6 +70,40 @@ class PicocliHelpTest {
     }
 
     @Test
+    void printKBeanHelp_sensitiveFields_valuesMasked(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir)
+            throws Exception {
+        JkRunbase runbase = KBeanTestLoader.load(dir.toRealPath(), SecretsKBean.class).getRunbase();
+        List<String> kbeans = List.of(SecretsKBean.class.getName());
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+        assertTrue(PicocliHelp.printKBeanHelp(JkPathSequence.of(), kbeans, SecretsKBean.class.getName(), runbase,
+                new PrintStream(out, true)));
+
+        String help = out.toString().replaceAll("\u001B\\[[;\\d]*m", "");
+        assertFalse(help.contains("pwdValue"), help);
+        assertFalse(help.contains("tokenValue"), help);
+        assertFalse(help.contains("passphraseValue"), help);
+        assertTrue(help.contains("{JK_TEST_UNDEFINED_TOKEN:-***}"), help);
+        assertTrue(help.contains("userValue"), help);  // non-sensitive values are still displayed
+    }
+
+    public static class SecretsKBean extends KBean {
+
+        @JkDoc("Password")
+        public String repoPassword = "pwdValue";
+
+        @JkPropValue("JK_TEST_UNDEFINED_TOKEN")
+        @JkDoc("Token")
+        public String apiToken = "tokenValue";
+
+        @JkDoc("Passphrase")
+        public String signingKeyPassphrase = "passphraseValue";
+
+        @JkDoc("User")
+        public String user = "userValue";
+    }
+
+    @Test
     void printCmdHelp_defaultKBeanDocWithDollarBraces_displayedAsIs() {
         KBeanResolution resolution = new KBeanResolution(List.of(DocVariablesKBean.class.getName()), List.of(),
                 DocVariablesKBean.class.getName(), true);

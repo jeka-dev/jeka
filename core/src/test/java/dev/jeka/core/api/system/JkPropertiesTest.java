@@ -7,7 +7,9 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JkPropertiesTest {
 
@@ -53,5 +55,21 @@ class JkPropertiesTest {
         assertEquals(envValue, propsDotValue);
         String propsHyphenValue = JkProperties.ofSysPropsThenEnv().get("command-mode");
         assertEquals(envValue, propsHyphenValue);
+    }
+
+    @Test
+    void sensitiveKeyPattern() {
+        assertTrue(JkProperties.SENSITIVE_KEY_PATTERN.test("@maven.repos.publish.password"));
+        assertTrue(JkProperties.SENSITIVE_KEY_PATTERN.test("sonar.token"));
+        assertTrue(JkProperties.SENSITIVE_KEY_PATTERN.test("signingKeyPassphrase"));
+        assertTrue(JkProperties.SENSITIVE_KEY_PATTERN.test("jeka.gpg.passphrase"));
+        assertTrue(JkProperties.SENSITIVE_KEY_PATTERN.test("jeka.gpg.secret-key"));
+        assertTrue(JkProperties.SENSITIVE_KEY_PATTERN.test("JEKA_CENTRAL_PORTAL_SIGN_KEY"));
+        assertTrue(JkProperties.SENSITIVE_KEY_PATTERN.test("@centralportal.signingKey"));
+        assertTrue(JkProperties.SENSITIVE_KEY_PATTERN.test("private_key"));
+        assertFalse(JkProperties.SENSITIVE_KEY_PATTERN.test("jeka.gpg.public-key"));
+        assertFalse(JkProperties.SENSITIVE_KEY_PATTERN.test("@project.moduleId"));
+        assertFalse(JkProperties.SENSITIVE_KEY_PATTERN.test("sonar.projectKey"));
+        assertFalse(JkProperties.SENSITIVE_KEY_PATTERN.test("@centralportal.username"));
     }
 }
