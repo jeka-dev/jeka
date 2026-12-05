@@ -337,7 +337,9 @@ public final class JkRepo {
     /**
      * Retrieves the list of available versions for a given module identifier.
      * This method fetches and parses the associated Maven metadata to extract the versions.
-     * If the repository responds with client or server errors, an empty list is returned.
+     * The request carries the credentials and HTTP headers of this repository.
+     * If the repository responds with client or server errors, an empty list is returned: a warning is logged,
+     * unless the module is not found (HTTP 404 or 410).
      *
      * @param moduleId a string representing the module identifier in the format group:name
      * @return a list of strings representing the available versions of the specified module in lastest first order
@@ -347,12 +349,14 @@ public final class JkRepo {
         String path = jkModuleId.getGroup().replace('.', '/') + "/" + jkModuleId.getName() + "/maven-metadata.xml";
         String fullPath = url.toString() + "/" + path;
         JkHttpResponse response = JkHttpRequest.of(fullPath)
-                .addHeaders(this.httpHeaders)
+                .customize(this::customizeUrlConnection)
                 .execute();
-        if (response.isClientError()) {
+        int status = response.getStatusCode();
+        if (status == 404 || status == 410) {
             return Collections.emptyList();
-        } else if (response.isServerError()) {
-            JkLog.warn("Error while requesting %s. %s", fullPath, response);
+        } else if (response.isError()) {
+            // A throttled (429), refused (401, 403) or failing (5xx) request does not mean the module is missing
+            JkLog.warn("Cannot list the versions of %s: HTTP %s from %s.", moduleId, status, fullPath);
             return Collections.emptyList();
         }
         JkDomDocument domDocument = JkDomDocument.parse(response.getBody());
