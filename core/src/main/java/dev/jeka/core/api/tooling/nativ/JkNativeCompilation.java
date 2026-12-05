@@ -17,6 +17,7 @@
 package dev.jeka.core.api.tooling.nativ;
 
 import dev.jeka.core.api.depmanagement.*;
+import dev.jeka.core.api.file.JkAbstractPathTree;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.file.JkPathTree;
@@ -224,8 +225,6 @@ public class JkNativeCompilation {
 
         params.add("--no-fallback");
         params.add("-H:+UnlockExperimentalVMOptions");
-        params.add("--emit");
-        params.add("build-report");
 
         if (!JkUtilsString.isBlank(classpathAsString)) {
             params.add("-classpath");
@@ -267,8 +266,10 @@ public class JkNativeCompilation {
 
         // All resources
         if (includesAllResources) {
-            String regexp = "^(?!.*\\.class$).*$";
-            params.add("-H:IncludeResources=" + regexp);
+            String regexp = classpathResourcesRegex();
+            if (!regexp.isEmpty()) {
+                params.add("-H:IncludeResources=" + regexp);
+            }
         }
 
         String reachabilityArg = reachabilityMetadata.repoDirsToIncludeAsString();
@@ -277,6 +278,39 @@ public class JkNativeCompilation {
         }
         params.addAll(this.extraParams);
         return params;
+    }
+
+    /*
+     * Matches the resources of the classpath by name. A regex matching any non-class name would also match the
+     * resources of the JDK modules, which made executables of over 200 MB. Characters other than letters, digits,
+     * '/', '_' and '-' are matched by '.': the regex then needs no escaping, in an argument file as on Docker.
+     */
+    String classpathResourcesRegex() {
+        Set<String> names = new TreeSet<>();
+        for (Path entry : classpath) {
+            if (Files.isDirectory(entry)) {
+                names.addAll(resourceNames(JkPathTree.of(entry)));
+            } else if (Files.isRegularFile(entry)) {
+                try (JkZipTree zipTree = JkZipTree.of(entry)) {
+                    names.addAll(resourceNames(zipTree));
+                }
+            }
+        }
+        if (names.isEmpty()) {
+            return "";
+        }
+        return names.stream()
+                .map(name -> name.replaceAll("[^A-Za-z0-9/_-]", "."))
+                .collect(Collectors.joining("|", "^(", ")$"));
+    }
+
+    private static List<String> resourceNames(JkAbstractPathTree<?> tree) {
+        try (Stream<Path> paths = tree.stream().excludeDirectories().relativizeFromRoot()) {
+            return paths
+                    .map(path -> path.toString().replace(path.getFileSystem().getSeparator(), "/"))
+                    .filter(name -> !name.endsWith(".class"))
+                    .toList();
+        }
     }
 
     private static Path toolPath() {
