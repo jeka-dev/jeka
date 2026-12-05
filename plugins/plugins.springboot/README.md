@@ -8,6 +8,14 @@ Adapt `project` or `base` KBean for Spring-Boot:
 - Include Spring Maven repositories for resolution
 - Adapt Docker image generator to include port exposure
 
+To build the image without a Docker daemon, use the [jib plugin](../plugins.jib). It doesn't read `exposedPorts`:
+set the ports on its side.
+
+```properties
+jeka.classpath=dev.jeka:springboot-plugin dev.jeka:jib-plugin
+@jib.ports=8080
+```
+
 **This KBean pre-initializes the following KBeans:**
 
 | Pre-initialized KBean |Description  |
