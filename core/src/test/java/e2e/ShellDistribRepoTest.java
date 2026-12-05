@@ -479,7 +479,8 @@ class ShellDistribRepoTest {
 
             String output = result.getStdoutAsString() + result.getStderrAsString();
             Assertions.assertEquals(0, result.getExitCode(), output);
-            Assertions.assertEquals("a=b\n", Files.readString(target.resolve("jeka.properties")), output);
+            // Git converts line ends on Windows
+            Assertions.assertEquals("a=b", Files.readString(target.resolve("jeka.properties")).strip(), output);
             Assertions.assertFalse(Files.exists(missingTarget), output);
         } finally {
             // Git makes its object files read-only, and Windows doesn't delete read-only files

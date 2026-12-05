@@ -130,7 +130,10 @@ class BaseDirResolver {
     # $ErrorActionPreference is 'Stop': a git warning would make the clone fail. The exit code of git tells it.
     # Assigned here, the preference applies to this method only.
     $ErrorActionPreference = 'Continue'
-    & git @gitArgs 2>&1 | ForEach-Object { MessageInfo "$_" }
+    # Lines of stderr come as error records: an empty one would print as its exception type
+    & git @gitArgs 2>&1 | ForEach-Object {
+      if ($_ -is [System.Management.Automation.ErrorRecord]) { MessageInfo $_.Exception.Message } else { MessageInfo "$_" }
+    }
     $exitCode = $LASTEXITCODE
     if ($exitCode -ne 0) {
       # Otherwise, the next run would take the partial clone as the cached one
