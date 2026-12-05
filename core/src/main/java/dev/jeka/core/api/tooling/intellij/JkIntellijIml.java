@@ -19,6 +19,7 @@ package dev.jeka.core.api.tooling.intellij;
 import dev.jeka.core.api.marshalling.xml.JkDomDocument;
 import dev.jeka.core.api.marshalling.xml.JkDomElement;
 import dev.jeka.core.api.utils.JkUtilsAssert;
+import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsString;
 
 import java.nio.file.Path;
@@ -543,8 +544,8 @@ public final class JkIntellijIml {
 
         private Path substitutedVarPath(boolean takeJekaSrcInAccount, Path original) {
             if (!original.isAbsolute()) {
-                Path moduleDirRelativePath = moduleDir.toAbsolutePath().normalize()
-                        .relativize(original.toAbsolutePath().normalize());
+                Path moduleDirRelativePath = JkUtilsPath.relativizeIfPossible(moduleDir.toAbsolutePath().normalize(),
+                        original.toAbsolutePath().normalize());
                 String rootDirString = (isForJekaSrc && takeJekaSrcInAccount) ? "$MODULE_DIR$/.." : "$MODULE_DIR$";
                 return Paths.get(rootDirString).resolve(moduleDirRelativePath);
             }

@@ -146,8 +146,7 @@ public final class JkResourceProcessor {
      * specified output directory along replacing specified tokens.
      */
     public void generate(JkPathTreeSet resourceTrees, Path outputDir) {
-        Path relativeOutputDir = outputDir.isAbsolute() ? Paths.get("").toAbsolutePath().relativize(outputDir)
-                : outputDir;
+        Path relativeOutputDir = JkUtilsPath.relativizeFromWorkingDir(outputDir);
         boolean hasResourceFiles  = resourceTrees.count(1, false) > 0;
         if (!hasResourceFiles) {
             JkLog.verbose("No resources to process");

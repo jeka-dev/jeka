@@ -18,6 +18,7 @@ package dev.jeka.core.api.system;
 
 import dev.jeka.core.api.text.JkColumnText;
 import dev.jeka.core.api.utils.JkUtilsIterable;
+import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsString;
 import dev.jeka.core.api.utils.JkUtilsSystem;
 
@@ -416,7 +417,7 @@ public final class JkProperties {
             } else {
                 Path sourcePath = Paths.get(source);
                 if (sourcePath.isAbsolute()) {
-                    Path relPath = Paths.get(".").toAbsolutePath().relativize(sourcePath);
+                    Path relPath = JkUtilsPath.relativizeIfPossible(Paths.get(".").toAbsolutePath(), sourcePath);
                     source = relPath.toString();
                 }
 
