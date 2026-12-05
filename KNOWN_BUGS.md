@@ -49,6 +49,7 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
   `JkProtoc.PROTOC_JAR_VERSION`) to the official `protoc` binaries (`com.google.protobuf:protoc`, per-platform
   classifiers) and protobuf 4.x. protoc-jar exits with 0 when it has no `protoc` for the platform, and blocks the
   `protobuf-java` default at 3.x.
-- Update the old JARs vendored in `core/libs/`: JUnit Platform 1.9.3 / Jupiter 5.9.3 and the stale `-sources` jars
+- Update the old JARs vendored in `core/libs/`: the Jupiter 5.9.3 test jars of `core/libs/test` (the Platform 1.9.3
+  jars of `core/libs/compile-only` stay old on purpose, see `JunitCompatibilityTest`) and the stale `-sources` jars
   (e.g. `classgraph-4.8.41-sources.jar` next to `classgraph-4.8.180.jar`).
 - Known limitation: core tests fail with `test.fork=false` (`IllegalAccessError` on package-private classes). In-process, `JkTestProcessor.launch` loads tests in a child of the JeKa classloader, so core main classes come from the running JeKa: two runtime packages. Only projects on the JeKa classpath, as core, are affected; `test.fork=true` (the default) avoids it. A fix would need child-first loading, which loads JeKa twice.
