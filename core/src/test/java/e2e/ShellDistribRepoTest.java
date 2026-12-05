@@ -58,7 +58,7 @@ class ShellDistribRepoTest {
     @Test
     void distribDownload_throttled_isRetried() throws Exception {
 
-        // The PowerShell script does not retry
+        // Not run with jeka.ps1: download_throttledWithPowerShell_isRetried covers its retries
         Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
         Path baseDir = Files.createTempDirectory("jk-shell-distrib-retry");
         String version = "0.0.1-retry-test-" + System.nanoTime();
@@ -215,6 +215,59 @@ class ShellDistribRepoTest {
             otherHost.stop(0);
             Files.deleteIfExists(scriptFile);
             JkPathTree.of(binDir).deleteRoot();
+            JkPathTree.of(targetDir).deleteRoot();
+        }
+    }
+
+    @Test
+    void download_throttledWithPowerShell_isRetried() throws Exception {
+
+        // Runs the download class of the 'jeka.ps1' script, with PowerShell 7 or, on Windows, Windows PowerShell
+        Optional<Path> powerShell = findOnPath(JkUtilsSystem.IS_WINDOWS ? "powershell.exe" : "pwsh");
+        Assumptions.assumeTrue(powerShell.isPresent(), "PowerShell not found on PATH");
+        String psScript = Files.readString(executor.getJekaShellPath().resolveSibling("jeka.ps1"));
+        StringBuilder script = new StringBuilder();
+        for (String function : List.of("function MessageInfo", "function MessageVerbose", "function Write-ErrorLine",
+                "function Exit-Error", "class ZipExtractor")) {
+            Matcher matcher = Pattern.compile("(?ms)^" + function + " \\{.*?^}$").matcher(psScript);
+            Assertions.assertTrue(matcher.find(), function + " not found in the jeka.ps1 script");
+            script.append(matcher.group()).append("\n");
+        }
+        script.append("$VerbosePreference = 'Continue'\n[ZipExtractor]::new($args[0], $args[1]).Extract()\n");
+        Path scriptFile = Files.createTempFile("jk-shell-ps-download", ".ps1");
+        Files.writeString(scriptFile, script);
+        Path targetDir = Files.createTempDirectory("jk-shell-ps-target");
+        byte[] zipBytes = helloZip();
+
+        // Answers 429 to the first request, as Maven Central does when it throttles
+        AtomicInteger requestCount = new AtomicInteger();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/my-repo/", exchange -> {
+            if (requestCount.incrementAndGet() == 1) {
+                exchange.sendResponseHeaders(429, -1);
+            } else {
+                exchange.sendResponseHeaders(200, zipBytes.length);
+                exchange.getResponseBody().write(zipBytes);
+            }
+            exchange.close();
+        });
+        server.start();
+        try {
+            String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/my-repo/distrib.zip";
+            JkProcResult result = JkProcess.of(powerShell.get().toString(), "-NoProfile", "-NonInteractive",
+                            "-ExecutionPolicy", "Bypass", "-File", scriptFile.toString(), url, targetDir.toString())
+                    .setFailOnError(false)
+                    .setCollectStderr(true)
+                    .setCollectStdout(true)
+                    .exec();
+
+            String output = result.getStdoutAsString() + result.getStderrAsString();
+            Assertions.assertEquals(0, result.getExitCode(), output);
+            Assertions.assertEquals(2, requestCount.get(), output);
+            Assertions.assertEquals("hello", Files.readString(targetDir.resolve("hello.txt")), output);
+        } finally {
+            server.stop(0);
+            Files.deleteIfExists(scriptFile);
             JkPathTree.of(targetDir).deleteRoot();
         }
     }
