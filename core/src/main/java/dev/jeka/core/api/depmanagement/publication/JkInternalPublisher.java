@@ -59,7 +59,9 @@ public interface JkInternalPublisher {
      */
     static JkInternalPublisher of(JkRepoSet publishRepos, Path artifactDir) {
         if (JkInternalDependencyResolver.isNativeEngine()) {
-            Class<?> nativeFactoryClass = JkClassLoader.ofCurrent().load(NATIVE_FACTORY_CLASS_NAME);
+            // The factory is in jeka-core: the context class loader may not see it when jeka-core is embedded
+            Class<?> nativeFactoryClass = JkClassLoader.ofLoaderOf(JkInternalPublisher.class)
+                    .load(NATIVE_FACTORY_CLASS_NAME);
             return JkUtilsReflect.invokeStaticMethod(nativeFactoryClass, "of", publishRepos, artifactDir);
         }
         return ofIvy(publishRepos, artifactDir);
