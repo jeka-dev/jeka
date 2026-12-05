@@ -89,7 +89,7 @@ Dependencies used only for development (like testing or custom build logic) shou
 
 ```java title="jeka-src/_dev/Custom.java"
 @JkDep("org.junit.jupiter:junit-jupiter")
-@JkDep("org.junit:junit-bom:6.0.3@pom")
+@JkDep("org.junit:junit-bom:6.1.3@pom")
 class Custom extends KBean {
     // ...
 }
