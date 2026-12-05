@@ -37,6 +37,8 @@ class JkProjectScaffoldTest {
         // check README title
         String readmeTitle = JkPathFile.of(baseDir.resolve("README.md")).readAsLines().get(0);
         assertEquals("# " + baseDir.getFileName(), readmeTitle);
+        assertTrue(JkPathFile.of(baseDir.resolve("README.md")).readAsString().contains("[AGENTS.md](AGENTS.md)"));
+        assertTrue(JkPathFile.of(baseDir.resolve("AGENTS.md")).readAsString().contains(" pack"));
 
         // Check Build class is present
         assertTrue(Files.exists(baseDir.resolve(JkConstants.JEKA_SRC_DIR).resolve("Custom.java")));

@@ -103,7 +103,7 @@ class ScaffoldTest {
 
     @Test
     void scaffoldProject_existingFilesKept_updateLocalScriptsReplacesScripts() {
-        List<String> fileNames = List.of("README.md", "jeka.properties", "jeka.project.deps", "jeka", "jeka.ps1");
+        List<String> fileNames = List.of("README.md", "AGENTS.md", "jeka.properties", "jeka.project.deps", "jeka", "jeka.ps1");
         fileNames.forEach(name -> JkPathFile.of(runDir.resolve(name)).write("# my " + name));
         jeka("project: scaffold scaffold.kind=EMPTY scaffold.jekaVersion=NO");
         fileNames.forEach(name ->

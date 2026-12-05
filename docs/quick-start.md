@@ -253,7 +253,8 @@ This creates a structure like this:
 ├── jeka.ps1             <- Optional PowerShell script to run JeKa on Windows
 ├── jeka                 <- Optional bash script to run JeKa on Linux/macOS
 ├── .gitignore           <- Ignores jeka-output and .jeka-work
-└── README.md            <- Describes available build commands
+├── AGENTS.md            <- Describes build commands and conventions, for coding agents and humans
+└── README.md            <- Points to AGENTS.md
 ```
 
 Build and run it:
@@ -299,7 +300,7 @@ $javaHome = (jeka --inspect | Select-String 'Java Home').Line -replace '^.*?: ',
 The generated `jeka.properties` sets `jeka.kbean.default=base`, so you can leave out `base:` in this project:
 `jeka test pack runJar` does the same as the three commands above.
 `jeka build` (`base: build`) runs `test` then `pack`: `pack` alone doesn't run the tests.
-The generated `README.md` lists more commands, such as `jeka -p` to run the built JAR without checking whether the
+The generated `AGENTS.md` lists more commands, such as `jeka -p` to run the built JAR without checking whether the
 sources changed, and `jeka docker: build` to create a Docker image.
 
 Follow the [tutorial](tutorials/build-base.md) for more details.
@@ -326,7 +327,8 @@ This generates a project structure as:
 ├── jeka.properties      <- Build configuration (Java and JeKa version, KBean configurations, ...)
 ├── jeka.ps1             <- Optional PowerShell script to boot JeKa on Windows
 ├── jeka                 <- Optional bash script to boot JeKa on Linux/MacOS
-└── README.md            <- Describes available build commands for building the project
+├── AGENTS.md            <- Describes build commands and conventions, for coding agents and humans
+└── README.md            <- Points to AGENTS.md
 ```
 
 Generated artifacts (JARs, reports) are stored in `jeka-output`, created on the first build.
@@ -370,7 +372,8 @@ This generates the following project structure:
 ├── jeka.properties      <- Build configuration 
 ├── jeka.ps1             
 ├── jeka                 
-└── README.md            <- Describes available build commands for building the project
+├── AGENTS.md            <- Describes build commands and conventions, for coding agents and humans
+└── README.md            <- Points to AGENTS.md
 ```
 This contains a minimal workable project with production and test code. 
 

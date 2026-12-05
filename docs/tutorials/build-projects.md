@@ -30,7 +30,8 @@ You'll get the following project structure:
 ├── jeka.properties      <- Build configuration and properties
 ├── jeka.ps1             <- PowerShell wrapper (optional)
 ├── jeka                 <- Bash wrapper (optional)
-└── README.md            <- Project overview and build instructions
+├── AGENTS.md            <- Build commands and conventions, for coding agents and humans
+└── README.md            <- Points to AGENTS.md
 ```
 
 JARs, classes and reports are generated in the `jeka-output` directory, created on the first build.

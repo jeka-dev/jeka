@@ -14,7 +14,7 @@ jeka project: scaffold scaffold.kind=EMPTY
 ```
 
 This adds *jeka.properties*, *jeka.project.deps*, and the `jeka` and `jeka.ps1` wrapper scripts. 
-`kind=EMPTY` avoids generating the sample classes. Existing files, as *README.md*, are kept.
+`kind=EMPTY` avoids generating the sample classes. Existing files, as *README.md* or *AGENTS.md*, are kept.
 
 ## 2. Convert the Dependencies
 

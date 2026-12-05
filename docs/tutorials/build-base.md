@@ -31,7 +31,8 @@ This generates the following project structure:
 ├── jeka.properties      <- Build configuration (Java and JeKa version, KBean configurations, ...)
 ├── jeka.ps1             <- PowerShell script to run JeKa on Windows
 ├── jeka                 <- Bash script to run JeKa on Linux/macOS
-└── README.md            <- Describes available build commands
+├── AGENTS.md            <- Describes build commands and conventions, for coding agents and humans
+└── README.md            <- Points to AGENTS.md
 ```
 
 JeKa generates JARs, reports and other artifacts in the `jeka-output` directory, created on the first build.

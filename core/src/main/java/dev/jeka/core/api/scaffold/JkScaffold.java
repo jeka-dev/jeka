@@ -181,12 +181,16 @@ public abstract class JkScaffold {
     }
 
     /**
-     * Returns the specified README template, with <code>${projectName}</code> replaced by the name of the base dir.
+     * Writes the specified content to <i>AGENTS.md</i>, holding the build commands and conventions for coding agents
+     * and humans, and a minimal <i>README.md</i>, titled with the name of the base dir, pointing to <i>AGENTS.md</i>.
+     * Existing files are kept untouched.
      */
-    protected String interpolateReadme(String readmeTemplate) {
+    protected void writeAgentsAndReadme(String agentsContent) {
+        writeIfAbsent(baseDir.resolve("AGENTS.md"), agentsContent);
         Path dirName = baseDir.toAbsolutePath().normalize().getFileName();
         String projectName = dirName == null ? "" : dirName.toString();
-        return readmeTemplate.replace("${projectName}", projectName);
+        String readme = readResource(JkScaffold.class, "README.md").replace("${projectName}", projectName);
+        writeIfAbsent(baseDir.resolve("README.md"), readme);
     }
 
     /**

@@ -11,25 +11,32 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Publication and Maven
 
-- **`JkRepo.findVersionsOf` returns an empty list on any HTTP error, not only when the module is missing.** A 429
-  (Maven Central rate limiting), 401/403 or 5xx is returned as "no versions" (5xx with a warning, 4xx silently), so
-  callers can't tell a missing module from a repository that couldn't answer. It also doesn't send the repository
-  credentials, only its HTTP headers. The IntelliJ plugin reported `Module 'org.springframework.boot:spring-boot-dependencies'
-  not found in the download repositories (https://repo.maven.apache.org/maven2)` this way; it now reads
-  `maven-metadata.xml` itself and treats only 404/410 as missing. `JkRepoSet.findVersionsOf` and `JkScaffold` (latest
-  versions of dependencies and of JeKa) still rely on it. Where: `core/src/main/java/dev/jeka/core/api/depmanagement/JkRepo.java`,
-  `findVersionsOf`. Evidence: *from source*, and observed in the IntelliJ plugin (the HTTP status was not recorded).
+- **`JkRepo.findVersionsOf` returns an empty list on any HTTP error, not only when the module is missing.** Since
+  #421 it sends the repository credentials and logs a warning for errors other than 404/410 (e.g. a 429 from Maven
+  Central), but it still returns an empty list, so callers can't tell a missing module from a repository that couldn't
+  answer. Throwing instead would change documented public behaviour (`JkScaffold.lastJekaVersion` and
+  `getLastJekaVersionSafely` would have to catch it): pending a decision. Where:
+  `core/src/main/java/dev/jeka/core/api/depmanagement/JkRepo.java`, `findVersionsOf`. Evidence: *from source*.
 
 - **Displaying a dependency tree downloads all the jars, although a tree only needs the POMs.** `JkProject.getDependenciesAsXml`
   (`project: depTreeAsXml`), `project: depTree`, `BaseKBean.depTreeAsXml` and `JkExternalToolApi.depsAsXml` call
   `JkDependencyResolver.resolve`, a full resolution fetching the artifacts of each purpose. Showing the trees costs as
   many requests as a build, and fails when an artifact can't be downloaded. The IntelliJ plugin, which shows the trees
   in its tool window, got: `Dependency resolution failed: .../spring-boot-starter-web-4.2.0.jar : HTTP 429 (3 attempts)`.
-  A fix would need a graph-only resolution in the engine. Where:
+  A fix would need a graph-only resolution in the engine: `GraphBuilder.resolve` downloads in a separate
+  `downloadArtifacts()` step that could be skipped, and Ivy has `ResolveOptions.setDownload(false)`; how to expose it
+  in the public API is pending a decision. Where:
   `core/src/main/java/dev/jeka/core/api/project/JkProject.java` (`xmlDeps`, `displayDependencyTree`),
   `core/src/main/java/dev/jeka/core/tool/builtins/base/BaseKBean.java` (`xmlDeps`),
   `core/src/main/java/dev/jeka/core/tool/JkExternalToolApi.java` (`dependenciesElement`). Evidence: *from source*,
   and observed in the IntelliJ plugin.
+
+- **The in-memory resolution cache never hits for a dependency set containing a BOM.** `JkDependencyResolver.resolve`
+  reads `cachedResults` with the key `qualifiedDependencies`, but `doResolve` writes it with `bomResolvedDependencies`
+  (the set after `pom` dependencies are replaced by version providers). With a BOM the two keys differ, so every
+  resolution runs again. Only costs time. Where:
+  `core/src/main/java/dev/jeka/core/api/depmanagement/resolution/JkDependencyResolver.java` (`resolve`, `doResolve`).
+  Evidence: *from source*.
 
 ## Versioning (Git)
 
@@ -43,17 +50,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
   and sends the header to the same origin only. Where: `core/src/main/shell/jeka`, `download_and_unpack`, wget branch.
   Workaround: install curl or GNU Wget (`apk add curl`). Evidence: *reproduced* (BusyBox 1.38.0, Alpine: a local
   server redirecting to another port received the credentials).
-
-- **Embedded in another tool, dependency resolution fails with `Fail at loading class
-  dev.jeka.core.api.depmanagement.engine.NativeInternalDepResolverFactory`.** `JkInternalDependencyResolver.of`
-  loads the native engine factory through `JkClassLoader.ofCurrent()`, the thread context class loader, although the
-  class is in jeka-core itself. When jeka-core is used as a library from a thread whose context class loader can't see
-  it, the load fails. It happens in an IntelliJ background task: its context class loader is the IDE's, not the
-  plugin's. It breaks since the native engine became the default (#367). Fix: load it with
-  `JkInternalDependencyResolver.class.getClassLoader()`. The IntelliJ plugin works around it by setting the context
-  class loader around `JkExternalToolApi.depsAsXml`. Where:
-  `core/src/main/java/dev/jeka/core/api/depmanagement/resolution/JkInternalDependencyResolver.java`, `of`.
-  Evidence: observed in the IntelliJ plugin (dependencies of jeka-src in the explorer), and *from source*.
 
 ## KBeans
 
