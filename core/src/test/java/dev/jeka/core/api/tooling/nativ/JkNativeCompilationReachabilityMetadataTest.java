@@ -17,6 +17,7 @@
 package dev.jeka.core.api.tooling.nativ;
 
 import dev.jeka.core.api.depmanagement.JkCoordinate;
+import dev.jeka.core.api.depmanagement.JkModuleId;
 import dev.jeka.core.api.depmanagement.JkRepo;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -116,6 +117,42 @@ class JkNativeCompilationReachabilityMetadataTest {
         List<Path> paths = nativeCompilation.getAotMetadataRepoPaths();
 
         assertEquals(Collections.singletonList(extractDir.resolve(HIBERNATE_DIR + "7.3.0.Final")), paths);
+    }
+
+    @Test
+    void getAotMetadataRepoPaths_skipsExcludedModules() throws IOException {
+        Path repoDir = tempDir.resolve("repo");
+        writeMetadataRepoZip(repoDir, "9.9.5",
+                HIBERNATE_DIR + "7.3.0.Final/reflect-config.json", "[]",
+                "com.h2database/h2/2.2.224/reflect-config.json", "[]");
+        Path extractDir = tempDir.resolve("extract");
+
+        JkNativeCompilation nativeCompilation = JkNativeCompilation.ofClasspath(Collections.emptyList());
+        nativeCompilation.reachabilityMetadata
+                .setDownloadRepos(JkRepo.of(repoDir).toSet())
+                .setRepoVersion("9.9.5")
+                .setExtractDir(extractDir)
+                .addExcludedModules(" org.hibernate.orm:hibernate-core ", "")
+                .setDependencies(List.of(
+                        JkCoordinate.of("org.hibernate.orm:hibernate-core:7.3.0.Final"),
+                        JkCoordinate.of("com.h2database:h2:2.2.224")));
+
+        List<Path> paths = nativeCompilation.getAotMetadataRepoPaths();
+
+        assertEquals(Collections.singletonList(extractDir.resolve("com.h2database/h2/2.2.224")), paths);
+    }
+
+    @Test
+    void addExcludedModules_parsesCommaSeparatedValuesAndIgnoresNullOrBlank() {
+        JkNativeCompilation nativeCompilation = JkNativeCompilation.ofClasspath(Collections.emptyList());
+
+        nativeCompilation.reachabilityMetadata
+                .addExcludedModules("org.example:a, org.example:b ,", null, " ", "org.example:c")
+                .addExcludedModules((String) null);
+
+        assertEquals(List.of(JkModuleId.of("org.example:a"), JkModuleId.of("org.example:b"),
+                        JkModuleId.of("org.example:c")),
+                List.copyOf(nativeCompilation.reachabilityMetadata.getExcludedModules()));
     }
 
     // Writes the zip as a Maven artifact org.graalvm.buildtools:graalvm-reachability-metadata:repository:zip

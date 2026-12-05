@@ -49,6 +49,8 @@ Configure the KBean through `jeka.properties` or programmatically in your KBean 
     - `GLIBC`: Static linking with GLIBC
 - **`useMetadataRepo`**: Uses predefined exploratory AOT metadata from the standard repository (default: `true`)
 - **`metadataRepoVersion`**: Version of the GraalVM reachability metadata repository to use
+- **`metadataRepoExcludedModules`**: Comma-separated modules (`group:artifact`) whose metadata of the repository is
+  not applied, whatever their version
 - **`includeMainClassArg`**: Whether to specify the main class in command line arguments (default: `true`)
 - **`includeAllResources`**: Includes all resources of the application classpath (its directories and jars) in the
   native image, but not those of the JDK (default: `false`)
@@ -80,6 +82,8 @@ The KBean automatically handles AOT (Ahead-Of-Time) metadata required for reflec
 
 - By default, it uses the GraalVM reachability metadata repository
 - The metadata repository version can be specified via `metadataRepoVersion`
+- If the metadata of a library breaks the native executable, exclude only that library:
+  `@native.metadataRepoExcludedModules=org.example:some-lib, org.example:other-lib`
 - Disable with `@native.useMetadataRepo=false` if you provide your own metadata
 
 ### Requirements

@@ -57,6 +57,10 @@ public class NativeKBean extends KBean {
     @JkDepSuggest(versionOnly = true, hint = "org.graalvm.buildtools:graalvm-reachability-metadata")
     public String metadataRepoVersion = JkNativeCompilation.DEFAULT_REPO_VERSION;
 
+    @JkDoc("Comma-separated modules (group:artifact) whose metadata of the repository is not applied, " +
+            "e.g. when it breaks the native executable.")
+    public String metadataRepoExcludedModules;
+
     @JkDoc("If false, the main class won't be specified in command line arguments. " +
             "This means that it is expected to be mentioned in aot config files.")
     public boolean includeMainClassArg = true;
@@ -121,6 +125,7 @@ public class NativeKBean extends KBean {
         nativeCompilation.reachabilityMetadata
                 .setUseRepo(useMetadataRepo)
                 .setRepoVersion(metadataRepoVersion)
+                .addExcludedModules(metadataRepoExcludedModules)
                 .setDependencies(depsAsCoordinates)
                 .setDownloadRepos(buildable.getDependencyResolver().getRepos())
                 .setExtractDir(buildable.getOutputDir().resolve("aot-discovery-metadata-repo"));

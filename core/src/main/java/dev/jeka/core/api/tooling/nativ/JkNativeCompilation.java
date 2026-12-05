@@ -486,6 +486,9 @@ public class JkNativeCompilation {
         // This should contain all transitive dependencies used at runtime
         private Collection<JkCoordinate> dependencies;
 
+        // Modules whose metadata of the repository is not applied
+        private final Set<JkModuleId> excludedModules = new LinkedHashSet<>();
+
         public ReachabilityMetadata setUseRepo(boolean useRepo) {
             this.useRepo = useRepo;
             return this;
@@ -512,6 +515,33 @@ public class JkNativeCompilation {
         public ReachabilityMetadata setDownloadRepos(JkRepoSet downloadRepos) {
             this.downloadRepos = downloadRepos;
             return this;
+        }
+
+        /**
+         * Excludes the specified modules from the reachability metadata repository: their metadata is not applied,
+         * whatever their version. Use it when the metadata of a library breaks the native executable, instead of
+         * turning the whole repository off.
+         *
+         * @param moduleIds Modules as <code>group:artifact</code>, e.g.
+         *                  <code>org.springdoc:springdoc-openapi-starter-webmvc-ui</code>. An argument can hold
+         *                  several modules separated with commas. Null and blank arguments are ignored.
+         */
+        public ReachabilityMetadata addExcludedModules(String... moduleIds) {
+            Arrays.stream(moduleIds)
+                    .filter(Objects::nonNull)
+                    .flatMap(moduleId -> Arrays.stream(moduleId.split(",")))
+                    .map(String::trim)
+                    .filter(moduleId -> !moduleId.isEmpty())
+                    .map(JkModuleId::of)
+                    .forEach(excludedModules::add);
+            return this;
+        }
+
+        /**
+         * Returns the modules excluded from the reachability metadata repository.
+         */
+        public Set<JkModuleId> getExcludedModules() {
+            return Collections.unmodifiableSet(excludedModules);
         }
 
         private String repoDirsToIncludeAsString() {
@@ -576,6 +606,10 @@ public class JkNativeCompilation {
             }
 
             Path metadataFolderFor(JkCoordinate coordinate) {
+                if (excludedModules.contains(coordinate.getModuleId())) {
+                    JkLog.verbose("Reachability metadata of %s is excluded: not used.", coordinate.getModuleId());
+                    return null;
+                }
                 String group = coordinate.getModuleId().getGroup();
                 Path groupDir = repoRoot.resolve(group);
                 if (!Files.exists(groupDir) || !Files.isDirectory(groupDir)) {
