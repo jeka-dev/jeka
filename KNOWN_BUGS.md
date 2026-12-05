@@ -20,13 +20,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
   `--emit build-report` opt-in (or skip it with `includeAllResources`), and exclude JDK resources from the regex.
   Evidence: *sample-maintainer agent* (reproduced on demo-zero-conf, demo-cowsay, micronaut-jeka-template with Oracle
   GraalVM 25.0.5.1, on 0.11.74 and the 0.11.75 candidate; native-image by hand succeeds without `--emit build-report`).
-- **`bootstrap.sh` run with a JDK newer than 21 builds plugin jars that a JeKa on JDK 21 can't load.** With JDK 25 on
-  PATH, `bash bootstrap.sh project: pack --clean` gives class version 69 in `plugins/*/jeka-output`; the built `jeka`
-  (JDK 21) then fails with `UnsupportedClassVersionError` (seen with `samples.protobuf`). Cause: `bootstrap.sh` runs
-  `dev.jeka.core.tool.Main` on the system `java`, and the plugins set no `@project.javaVersion`, so they compile
-  without `--release`; #370 only fixed core. Where: `bootstrap.sh` (last line), `plugins/jeka.properties`.
-  Workaround: bootstrap with a JDK 21 first on PATH. Fix: set `@project.javaVersion=21` for the plugins.
-  Evidence: *tech-version-upgrader agent* (reproduced; class versions checked in the jars).
 
 ## Publication and Maven
 
