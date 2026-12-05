@@ -80,14 +80,36 @@ jobs:
           distribution: temurin
 
       - name: Package JeKa (bootstrapped)
+        id: bootstrap
         shell: bash
         run: |
           bash bootstrap.sh project: pack --inspect --stacktrace
 
-      # Through jeka.bat, so through jeka.ps1 and Windows PowerShell 5.1, as Windows users run JeKa
-      - name: Run tests
+      # The test steps run through jeka.bat, so through jeka.ps1 and Windows PowerShell 5.1, as Windows users run
+      # JeKa. Each one runs even when a previous one failed, so that one failure doesn't hide the others.
+
+      - name: Samples
+        if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
         shell: cmd
         env:
           JEKA_RUN_SLOW_TEST: true
         run: |
-          core\jeka-output\distrib\bin\jeka.bat -cp=core/libs/compile-only/jansi-3.30.4.jar base: test project: test e2eTest --stacktrace
+          core\jeka-output\distrib\bin\jeka.bat -cp=core/libs/compile-only/jansi-3.30.4.jar base: test --stacktrace
+
+      - name: Unit tests of core and plugins
+        if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
+        shell: cmd
+        env:
+          JEKA_RUN_SLOW_TEST: true
+        run: |
+          core\jeka-output\distrib\bin\jeka.bat -cp=core/libs/compile-only/jansi-3.30.4.jar project: test --stacktrace
+
+      # The end-to-end tests launch the jeka command, so on Windows they test jeka.ps1 itself: distribution
+      # download, version selection, installation.
+      - name: End-to-end tests of core and plugins
+        if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
+        shell: cmd
+        env:
+          JEKA_RUN_SLOW_TEST: true
+        run: |
+          core\jeka-output\distrib\bin\jeka.bat -cp=core/libs/compile-only/jansi-3.30.4.jar project: e2eTest --stacktrace
