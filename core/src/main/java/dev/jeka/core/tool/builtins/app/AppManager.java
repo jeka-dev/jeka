@@ -210,6 +210,7 @@ class AppManager {
     List<String> installedAppNames() {
         return JkUtilsPath.listDirectChildren(appDir).stream()
                 .filter(Files::isRegularFile)
+                .filter(path -> !path.getFileName().toString().startsWith("."))  // e.g. .DS_Store
                 .filter(path -> !path.toString().endsWith(".jar"))
                 .filter(path -> !path.toString().endsWith(".ps1"))
                 .filter(path -> !systemFiles().contains(path.getFileName().toString()))

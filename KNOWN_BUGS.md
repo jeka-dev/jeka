@@ -32,13 +32,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## KBeans
 
-- **`app: list` shows hidden files of the apps dir as apps, e.g. `.DS_Store`.** On macOS, Finder writes `.DS_Store`
-  in `~/.jeka/apps` when the folder is opened; `app: list` then shows a `.DS_Store` app (repo `!!Missing`, runtime
-  `native`). Cause: `installedAppNames` keeps every regular file but a few known names. Where:
-  `core/src/main/java/dev/jeka/core/tool/builtins/app/AppManager.java` (`installedAppNames`). Workaround: delete the
-  file. Fix suggested: skip the names starting with `.` (native apps are installed in `.<name>` directories, already
-  skipped as directories). Evidence: *reproduced* (macOS, empty `.DS_Store` in the apps dir, `jeka app: list`).
-
 ## Tests and CI
 
 
