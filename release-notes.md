@@ -1,8 +1,9 @@
 # 0.11.75
 
 Removes the API, properties, commands and annotations deprecated in previous versions, and makes the native dependency
-engine the default (`jeka.dep.engine=ivy` reverts to Ivy). Also fixes the Javadoc jar of `jeka-src` code, makes
-downloads retry longer when Maven Central throttles, and updates the default versions of several tools.
+engine the default (`jeka.dep.engine=ivy` reverts to Ivy). Also fixes the Javadoc jar of `jeka-src` code, native
+executables built with all resources and `sonarqube: check`, makes downloads and uploads retry longer when a repository
+throttles, and updates the default versions of several tools.
 
 ## Upgrade notes
 
@@ -56,6 +57,8 @@ in 0.11.74, so a build can switch before upgrading.
 - **SonarQube scanner 8.5**: against SonarQube servers 10.6 or newer, the scanner downloads a JRE (about 200 MB) and
   its engine into `SONAR_USER_HOME` on its first run. Set `sonar.scanner.skipJreProvisioning=true` to skip the JRE
   download.
+- **`native: compile` no longer writes GraalVM's HTML build report.** To keep it, set
+  `@native.args=--emit build-report`.
 
 ## Changes
 
@@ -64,14 +67,20 @@ in 0.11.74, so a build can switch before upgrading.
 - Native engine: an HTTP 409 on upload now explains that the file may already exist and how to publish snapshots
   without overwriting.
 - **The native dependency engine is now the default.** Set `jeka.dep.engine=ivy` to revert to the Ivy engine.
-- Native engine: downloads throttled by the repository (HTTP 429) are retried 5 times instead of 3, honouring the
-  `Retry-After` header, and the final error says the repository is rate-limiting
-  ([#369](https://github.com/jeka-dev/jeka/pull/369)).
+- Native engine: downloads and uploads throttled by the repository (HTTP 429) are retried for about a minute (8
+  attempts) instead of 3 attempts, downloads honouring the `Retry-After` header, and the final error says the
+  repository is rate-limiting. Other transient download failures are retried 5 times instead of 3
+  ([#369](https://github.com/jeka-dev/jeka/pull/369), [#381](https://github.com/jeka-dev/jeka/pull/381)).
 - Ivy engine: no more `NoClassDefFoundError: org/apache/ivy/...` when it runs in a JVM without Ivy on its classpath,
   e.g. the JVM forked by `base: test` ([#371](https://github.com/jeka-dev/jeka/pull/371)).
 - `base` KBean: the Javadoc jar of `jeka-src` code using the JeKa API (e.g. external plugins) builds again; since
   0.11.73 the Javadoc run failed as the JeKa jar was missing from its classpath
   ([#373](https://github.com/jeka-dev/jeka/pull/373)).
+- `native: compile` with `includeAllResources=true` includes the resources of the application classpath only, no
+  longer those of the JDK (a hello world went from 227 MB to 13 MB), and no longer crashes on Oracle GraalVM when a
+  dependency jar has resources ([#384](https://github.com/jeka-dev/jeka/pull/384)).
+- `sonarqube: check` finds the report of a project analysis, instead of failing with
+  "No sonarqube report file ... found" ([#383](https://github.com/jeka-dev/jeka/pull/383)).
 - Default versions:
     - Kotlin 2.1.21 → 2.5.0 ([#363](https://github.com/jeka-dev/jeka/pull/363))
     - Node.js 22.11.0 → 26.14.0 LTS ([#362](https://github.com/jeka-dev/jeka/pull/362))
