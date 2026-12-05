@@ -117,9 +117,25 @@ class AppBuilder {
                 .filter(Files::isRegularFile)
                 .filter(Files::isExecutable)
                 .filter(path -> !path.toString().endsWith(".jar"))
-                .filter(path -> !path.toString().endsWith(".dylib") && !path.toString().endsWith(".so"))
+                .filter(path -> !isSharedLibrary(path))
                 .findFirst().orElseThrow(() -> new IllegalStateException(
                         "Cannot find executable file in " + dir));
+    }
+
+    // The shared libraries that native-image writes besides the executable, for the JDK features that need them
+    // (e.g. libawt.dylib and libjava.dylib on macOS, for AWT). The executable loads them from its own directory.
+    // non-private for testing
+    static List<Path> findSharedLibraries(Path dir) {
+        return JkUtilsPath.listDirectChildren(dir).stream()
+                .filter(Files::isRegularFile)
+                .filter(AppBuilder::isSharedLibrary)
+                .sorted()
+                .toList();
+    }
+
+    private static boolean isSharedLibrary(Path path) {
+        String fileName = path.getFileName().toString();
+        return fileName.endsWith(".dylib") || fileName.endsWith(".so") || fileName.endsWith(".dll");
     }
 
     private static boolean isRunnableJarCandidate(String fileName) {

@@ -322,7 +322,26 @@ class AppManager {
         } else {
             String fileName = (JkUtilsSystem.IS_WINDOWS && runtimeMode != RuntimeMode.NATIVE) ? appName + ".bat" : appName;
             JkUtilsPath.move(artefact, appDir.resolve(fileName), StandardCopyOption.REPLACE_EXISTING);
+            if (runtimeMode == RuntimeMode.NATIVE) {
+                warnIfSharedLibraries(appName, artefact.getParent());
+            }
         }
+    }
+
+    // Only the executable is installed: the shared libraries that native-image wrote besides it are not
+    private static void warnIfSharedLibraries(String appName, Path buildDir) {
+        List<Path> sharedLibraries = AppBuilder.findSharedLibraries(buildDir);
+        if (sharedLibraries.isEmpty()) {
+            return;
+        }
+        String names = sharedLibraries.stream()
+                .map(path -> path.getFileName().toString())
+                .collect(Collectors.joining(", "));
+        JkLog.warn("The native executable of '%s' needs shared libraries that native-image wrote besides it: %s.",
+                appName, names);
+        JkLog.warn("They are not installed, so '%s' may fail (e.g. UnsatisfiedLinkError: Can't load library).",
+                appName);
+        JkLog.warn("In this case, reinstall it with 'runtime=JVM', or run it with 'jeka -r <repo> -p'.");
     }
 
     private Optional<GitTag> getTag(Path repoDir) {

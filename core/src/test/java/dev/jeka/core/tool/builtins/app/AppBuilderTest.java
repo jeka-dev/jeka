@@ -81,6 +81,26 @@ class AppBuilderTest {
     }
 
     @Test
+    void findSharedLibraries_listsLibrariesBesidesExecutable() throws Exception {
+        Path dir = Files.createTempDirectory("jk-app-builder-shared-libs");
+        for (String name : List.of("zapp", "zapp.exe", "zapp.jar", "libjava.dylib", "libawt.so", "awt.dll")) {
+            Files.createFile(dir.resolve(name));
+        }
+        Files.createDirectories(dir.resolve("classes.so"));
+        Assertions.assertEquals(List.of(dir.resolve("awt.dll"), dir.resolve("libawt.so"), dir.resolve("libjava.dylib")),
+                AppBuilder.findSharedLibraries(dir));
+        JkPathTree.of(dir).deleteRoot();
+    }
+
+    @Test
+    void findSharedLibraries_none_isEmpty() throws Exception {
+        Path dir = Files.createTempDirectory("jk-app-builder-no-shared-libs");
+        Files.createFile(dir.resolve("zapp"));
+        Assertions.assertEquals(List.of(), AppBuilder.findSharedLibraries(dir));
+        JkPathTree.of(dir).deleteRoot();
+    }
+
+    @Test
     void findRunnableJar_onlyNonRunnableJars_fails() throws Exception {
         Path dir = Files.createTempDirectory("jk-app-builder-no-jar");
         Files.createFile(dir.resolve("original-zapp.jar"));
