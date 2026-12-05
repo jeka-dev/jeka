@@ -33,15 +33,15 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Engine and command line
 
-- **The `jeka` / `jeka.ps1` scripts don't retry a throttled download of the JeKa distribution.** When Maven Central
-  throttles, `./jeka` fails at once with `curl: (22) The requested URL returned error: 429` while downloading
-  `jeka-core-<v>-distrib.zip`. Since 0.11.75, the Java side retries 429 for about a minute, but the scripts give up on
-  the first attempt. Cause: the download call `curl ... -"$silent_flag"Lf --fail --show-error -o "$temp_file" "$url"`
-  has no `--retry`. The 0.11.71 script is the same, so this is not a regression. Where: `core/src/main/shell/jeka:187`;
-  `core/src/main/shell/jeka.ps1` should also be checked. Workaround: rerun the job. Fix suggested: add
-  `--retry 8 --retry-delay 8` to the curl call (curl counts HTTP 429 as a transient error), and a retry loop for wget
-  and PowerShell. Evidence: *plugin-developer agent* (reproduced on the jeka-dev/openapi-plugin CI, run 47496164321:
-  first attempt failed with the 429, the rerun passed).
+- **`jeka.ps1`, and `jeka` with `wget`, don't retry a throttled download of the JeKa distribution or a JDK.** When
+  Maven Central throttles, they fail at once with HTTP 429. The `jeka` script retries with `curl` (`--retry 6`, about a
+  minute), but not when only `wget` is installed: `wget -q` doesn't retry HTTP errors (`--retry-on-http-error` is
+  GNU wget 1.19.1+ only, not BusyBox). `jeka.ps1` downloads with `System.Net.WebClient.DownloadFile`, once. Where:
+  `core/src/main/shell/jeka` (`download_and_unpack`, wget branch); `core/src/main/shell/jeka.ps1`
+  (`ZipExtractor.Download`). Workaround: rerun the job; on Linux, install curl. Fix suggested: in `jeka.ps1`, retry
+  the `WebException`s whose status is 408, 429 or 5xx, waiting 1 s then doubling, 6 times. Evidence: *plugin-developer
+  agent* (reproduced on the jeka-dev/openapi-plugin CI with the curl branch, run 47496164321); the `wget` and
+  PowerShell branches *from source*.
 - **`jeka -D<x>=<y> --version` prints nothing and exits 0.** It works only when `--version` (or `-V`) comes first.
   Cause: `CmdLineArgs` only checks `args[0]`. Where: `core/src/main/java/dev/jeka/core/tool/CmdLineArgs.java:73`.
   Workaround: put `--version` first. Evidence: *plugin-developer agent* (reproduced on 0.11.71 and 0.11.75:
