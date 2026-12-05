@@ -27,11 +27,12 @@ public final class JkProtobuf {
 
     private String protoPath = "src/main/proto";
 
-    private String protocVersion = JkProtoc.PROTOC_JAR_VERSION;
+    // Blank: same as protobufVersion
+    private String protocVersion = "";
 
     private String extraProtocOptions = "";
 
-    private String protobufVersion = "3.25.9";
+    private String protobufVersion = JkProtoc.DEFAULT_VERSION;
 
     private JkProtobuf() {
     }
@@ -49,16 +50,18 @@ public final class JkProtobuf {
     }
 
     /**
-     * Version of protoc compiler. Should be a version of module 'com.github.os72:protoc-jar'.
+     * Version of protoc compiler, as a version of module 'com.google.protobuf:protoc' (e.g. 4.36.2). <p>
+     *
+     * If blank (the default), it is the protobuf-java version set with {@link #setProtobufVersion(String)},
+     * or {@link JkProtoc#DEFAULT_VERSION} if that one is blank: generated code and runtime then match.
      */
-    public JkProtobuf setProtocVersion(@JkDepSuggest(versionOnly = true, hint = "com.github.os72:protoc-jar") String protocVersion) {
+    public JkProtobuf setProtocVersion(@JkDepSuggest(versionOnly = true, hint = "com.google.protobuf:protoc:") String protocVersion) {
         this.protocVersion = protocVersion;
         return this;
     }
 
     /**
-     * Extra options to pass to protoc compiler.
-     * See <a href="https://manpages.ubuntu.com/manpages/xenial/man1/protoc.1.html">ref</a>
+     * Extra options to pass to protoc compiler (see <code>protoc --help</code>).
      */
     public JkProtobuf setExtraProtocOptions(String extraProtocOptions) {
         this.extraProtocOptions = extraProtocOptions;
@@ -70,11 +73,25 @@ public final class JkProtobuf {
      *
      * If empty or null, this dependencies won't be included.
      * The version will be resolved against coordinate 'com.google.protobuf:protobuf-java'.
+     * Default is {@link JkProtoc#DEFAULT_VERSION}.
      */
     public JkProtobuf setProtobufVersion(
             @JkDepSuggest(versionOnly = true, hint = "com.google.protobuf:protobuf-java:") String protobufVersion) {
         this.protobufVersion = protobufVersion;
         return this;
+    }
+
+    /**
+     * Returns the protoc version used: the one set, or else the protobuf-java one, or else the default one.
+     */
+    String effectiveProtocVersion() {
+        if (!JkUtilsString.isBlank(protocVersion)) {
+            return protocVersion.trim();
+        }
+        if (!JkUtilsString.isBlank(protobufVersion)) {
+            return protobufVersion.trim();
+        }
+        return JkProtoc.DEFAULT_VERSION;
     }
 
     /**
@@ -84,7 +101,7 @@ public final class JkProtobuf {
         JkProtocSourceGenerator sourceGenerator = JkProtocSourceGenerator.of(project.dependencyResolver.getRepos(),
                 protoPath)
                 .setExtraProtocOptions(extraProtocOptions)
-                .setProtocJarVersion(protocVersion);
+                .setProtocVersion(effectiveProtocVersion());
         project.compilation.addSourceGenerator(sourceGenerator);
         if (!JkUtilsString.isBlank(protobufVersion)) {
             project.compilation.dependencies

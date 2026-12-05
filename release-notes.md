@@ -4,6 +4,13 @@
 
 - New external plugin [findbugs](https://github.com/jeka-dev/findbugs-plugin): runs SpotBugs static analysis on
   compiled bytecode (`dev.jeka:findbugs-plugin:0.11.75-0`).
+- **Protobuf plugin runs the official `protoc`**, downloaded from Maven Central for the running platform
+  (`com.google.protobuf:protoc`), instead of the unmaintained `com.github.os72:protoc-jar`. A protoc failure, or a
+  platform with no protoc, now fails the build; protoc-jar could exit with 0 without generating anything.
+  Default versions: `protobuf-java` 3.25.9 → 4.36.2, protoc 3.11.4 → the `protobufVersion` (4.36.2 by default), so that
+  generated code and runtime match. To stay on 3.x, set `@protobuf.protobufVersion=3.25.9`. `-v<version>` in
+  `@protobuf.extraProtocOptions` and `setProtocJarVersion(...)` are deprecated: use `@protobuf.protocVersion` and
+  `setProtocVersion(...)`. See the [plugin README](plugins/plugins.protobuf/README.md#changes).
 
 # 0.11.75
 

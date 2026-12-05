@@ -24,14 +24,20 @@ class ProtobufCustom extends KBean {
                 .setModuleId("dev.jeka:protobuf-plugin")
                 .setLayoutStyle(JkCompileLayout.Style.SIMPLE)
                 .dependencies.compile.add(JkLocator.getJekaJarPath());
+        project.flatFacade.dependencies.test
+                .add("org.junit.platform:junit-platform-launcher:1.12.0")
+                .add("org.junit.jupiter:junit-jupiter:5.12.0");
+
+        // Tests of the 'e2e' package run the jeka command line of the repo: they run with 'e2eTest'
+        project.e2eTest.setupBasic();
     }
 
     @JkPostInit
     private void postInit(MavenKBean mavenKBean) {
         mavenKBean.getPublication()
                 .pomMetadata
-                    .setProjectName("Jeka plugin for NodeJs")
-                    .setProjectDescription("A Jeka plugin to integrate with NodeJs");
+                    .setProjectName("Jeka plugin for Protobuf")
+                    .setProjectDescription("A Jeka plugin to compile Protocol Buffers files with protoc");
     }
 
 }
