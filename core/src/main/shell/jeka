@@ -916,7 +916,7 @@ compute_JEKA_DIST_DIR() {
           repo_username=$(get_prop_value_from_base_dir "$base_dir" "jeka.repos.download.username")
           repo_password=$(get_prop_value_from_base_dir "$base_dir" "jeka.repos.download.password")
           if [[ -n "$repo_username" && -n "$repo_password" ]]; then
-            encoded_credentials=$(echo -n "$repo_username:$repo_password" | base64)
+            encoded_credentials=$(echo -n "$repo_username:$repo_password" | base64 | tr -d '\n')
             auth_header="Basic $encoded_credentials"
           fi
         fi

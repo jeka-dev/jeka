@@ -13,11 +13,13 @@ import org.junit.jupiter.api.Test;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -101,6 +103,67 @@ class ShellDistribRepoTest {
             String output = result.getStdoutAsString() + result.getStderrAsString();
             Assertions.assertEquals(0, result.getExitCode(), output);
             Assertions.assertEquals(2, requestCount.get(), output);
+        } finally {
+            server.stop(0);
+            JkPathTree.of(distribCacheDir).deleteRootIfExist();
+            JkPathTree.of(baseDir).deleteRoot();
+        }
+    }
+
+    @Test
+    void distribDownload_longCredentials_sentWhole() throws Exception {
+
+        // The PowerShell script encodes the credentials with .NET
+        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Path baseDir = Files.createTempDirectory("jk-shell-distrib-credentials");
+        String version = "0.0.1-credentials-test-" + System.nanoTime();
+        Path distribCacheDir = JkLocator.getCacheDir().resolve("distributions").resolve(version);
+
+        // A distribution holding the JeKa jar under test
+        Path coreJar = executor.getJekaShellPath().resolveSibling("dev.jeka.jeka-core.jar");
+        ByteArrayOutputStream zip = new ByteArrayOutputStream();
+        try (ZipOutputStream zipOut = new ZipOutputStream(zip)) {
+            zipOut.putNextEntry(new ZipEntry("bin/dev.jeka.jeka-core.jar"));
+            zipOut.write(Files.readAllBytes(coreJar));
+            zipOut.closeEntry();
+        }
+        byte[] zipBytes = zip.toByteArray();
+
+        // Longer than 57 bytes: GNU base64 would wrap its encoding
+        String username = "a-rather-long-user-name@example.com";
+        String password = "a-long-access-token-0123456789abcdef0123456789abcdef";
+        String expectedHeader = "Basic " + Base64.getEncoder().encodeToString(
+                (username + ":" + password).getBytes(StandardCharsets.UTF_8));
+        List<String> receivedHeaders = new ArrayList<>();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/my-repo/", exchange -> {
+            String header = exchange.getRequestHeaders().getFirst("Authorization");
+            receivedHeaders.add(header);
+            if (!expectedHeader.equals(header)) {
+                exchange.sendResponseHeaders(401, -1);
+            } else {
+                exchange.sendResponseHeaders(200, zipBytes.length);
+                exchange.getResponseBody().write(zipBytes);
+            }
+            exchange.close();
+        });
+        server.start();
+        try {
+            Files.writeString(baseDir.resolve("jeka.properties"), "jeka.version=" + version + "\n"
+                    + "jeka.distrib.repo=http://127.0.0.1:" + server.getAddress().getPort() + "/my-repo\n"
+                    + "jeka.repos.download.username=" + username + "\n"
+                    + "jeka.repos.download.password=" + password + "\n");
+
+            JkProcResult result = executor.prepareJeka(false, baseDir, "--version")
+                    .setEnv("jeka.distrib.location", "")
+                    .setFailOnError(false)
+                    .setCollectStderr(true)
+                    .setCollectStdout(true)
+                    .exec();
+
+            String output = result.getStdoutAsString() + result.getStderrAsString();
+            Assertions.assertEquals(List.of(expectedHeader), receivedHeaders, output);
+            Assertions.assertEquals(0, result.getExitCode(), output);
         } finally {
             server.stop(0);
             JkPathTree.of(distribCacheDir).deleteRootIfExist();
