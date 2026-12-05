@@ -220,7 +220,9 @@ The native engine differs from Ivy in the following ways:
 - **Retries**: a download failing on a timeout, a lost connection, an HTTP 5xx response, or a checksum mismatch 
   is retried, up to 5 attempts in all, waiting 0.5 s then twice as long at each retry. A download throttled with an 
   HTTP 429 is retried up to 8 times, about a minute in all, and waits at least what the `Retry-After` header asks. 
-  Missing files, other HTTP errors and unknown hosts fail at once.
+  Once a host has throttled a download through all its attempts, the next downloads from that host are not retried 
+  on an HTTP 429, until one of them gets an answer: a build asking for many optional files, like the sources of 
+  each dependency, fails fast instead of waiting a minute per file. Missing files, other HTTP errors and unknown hosts fail at once.
 - **Concurrent builds**: builds running at the same time, like a command-line build and an IDE sync, can share the cache. 
   A file needed by several of them is downloaded once, the others waiting for it, through locks on the 
   *.jeka-resolver.lock* file at the root of the cache. Files are written atomically, so a build never reads 

@@ -75,6 +75,10 @@ final class RepoClient {
     // Snapshot files already refreshed for this JVM.
     private static final Set<Path> REFRESHED_SNAPSHOTS = ConcurrentHashMap.newKeySet();
 
+    // Hosts that kept answering HTTP 429 through a whole retry cycle, for this JVM. Their next downloads are not
+    // retried on a 429, until one of them gets an answer: otherwise each download would wait as long again.
+    private static final Set<String> THROTTLED_HOSTS = ConcurrentHashMap.newKeySet();
+
     private static final Set<JkRepo> WARNED_IVY_REPOS = ConcurrentHashMap.newKeySet();
 
     private static final Map<Path, CacheLock> CACHE_LOCKS = new ConcurrentHashMap<>();
@@ -217,6 +221,7 @@ final class RepoClient {
         MISSING_URLS.clear();
         REFRESHED_SNAPSHOTS.clear();
         CHECKED_VERSION_LISTS.clear();
+        THROTTLED_HOSTS.clear();
     }
 
     /**
@@ -415,16 +420,19 @@ final class RepoClient {
             return false;
         }
         deleteStaleTempFiles(target);
+        String host = hostOf(url);
         Duration delay = retryDelay;
         for (int attempt = 1; ; attempt++) {
             long start = System.nanoTime();
             Outcome outcome = tryDownload(repo, url, target, verifyChecksum);
             switch (outcome.status()) {
                 case OK -> {
+                    THROTTLED_HOSTS.remove(host);
                     JkLog.verbose("Downloaded %s in %s ms", url, (System.nanoTime() - start) / 1_000_000);
                     return true;
                 }
                 case MISSING -> {
+                    THROTTLED_HOSTS.remove(host);
                     MISSING_URLS.add(url);
                     failures.add("  " + url + " : not found");
                     return false;
@@ -435,10 +443,17 @@ final class RepoClient {
                 }
                 case RETRYABLE -> {
                     boolean throttled = outcome.message().startsWith("HTTP 429");
-                    if (attempt >= (throttled ? MAX_THROTTLED_ATTEMPTS : MAX_ATTEMPTS)) {
-                        String failMsg = outcome.message() + " (" + attempt + " attempts)";
+                    boolean hostThrottled = throttled && THROTTLED_HOSTS.contains(host);
+                    int maxAttempts = !throttled ? MAX_ATTEMPTS
+                            : hostThrottled ? 1 : MAX_THROTTLED_ATTEMPTS;
+                    if (attempt >= maxAttempts) {
+                        String failMsg = outcome.message() + " (" + attempt
+                                + (attempt == 1 ? " attempt" : " attempts") + ")";
                         if (throttled) {
-                            failMsg += "; the server is rate-limiting requests, re-run the build to retry";
+                            THROTTLED_HOSTS.add(host);
+                            failMsg += hostThrottled ? "; the server has been rate-limiting requests in this run, "
+                                    + "not retried, re-run the build to retry"
+                                    : "; the server is rate-limiting requests, re-run the build to retry";
                         }
                         failures.add("  " + url + " : " + failMsg);
                         return false;
@@ -847,6 +862,11 @@ final class RepoClient {
             JkLog.verbose(e.getMessage());
             return List.of();
         }
+    }
+
+    private static String hostOf(String url) {
+        URI uri = URI.create(url);
+        return uri.getScheme() + "://" + uri.getRawAuthority();
     }
 
     private static String baseUrl(JkRepo repo) {
