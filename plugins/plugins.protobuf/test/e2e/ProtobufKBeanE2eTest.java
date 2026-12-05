@@ -19,6 +19,7 @@ package e2e;
 import dev.jeka.core.api.system.JkProcResult;
 import dev.jeka.core.api.system.JkProcess;
 import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.api.utils.JkUtilsSystem;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -75,7 +76,8 @@ class ProtobufKBeanE2eTest {
 
     @BeforeAll
     static void beforeAll() {
-        jekaCmd = findFirstExisting("core/jeka-output/distrib/bin/jeka");
+        // Windows can't run the 'jeka' shell script: jeka.bat runs jeka.ps1, as for Windows users
+        jekaCmd = findFirstExisting("core/jeka-output/distrib/bin/" + (JkUtilsSystem.IS_WINDOWS ? "jeka.bat" : "jeka"));
         pluginClasses = findFirstExisting("plugins/plugins.protobuf/jeka-output/classes");
     }
 
