@@ -63,7 +63,8 @@ public class JkIntellijModulesXml {
     }
 
     static JkIntellijModulesXml find(Path moduleBaseDir) {
-        moduleBaseDir = moduleBaseDir.toAbsolutePath();
+        // Normalized: otherwise the parents of 'a/../b' would go back through 'a'
+        moduleBaseDir = moduleBaseDir.toAbsolutePath().normalize();
         if (Files.exists(moduleBaseDir.resolve(MODULES_XML_PATH))) {
             return of(moduleBaseDir);
         }

@@ -29,6 +29,9 @@ class BaseJavadocJarTest {
 
     private ClassLoader initialClassloader;
 
+    // Holds the jars of the base open: closed after the test, so that the temp dir can be deleted on Windows
+    private AppendableClassloader runClassloader;
+
     @BeforeEach
     void setUp() {
         initialSettings = BehaviorSettings.INSTANCE;
@@ -37,9 +40,12 @@ class BaseJavadocJarTest {
     }
 
     @AfterEach
-    void tearDown() {
+    void tearDown() throws IOException {
         BehaviorSettings.INSTANCE = initialSettings;
         Thread.currentThread().setContextClassLoader(initialClassloader);
+        if (runClassloader != null) {
+            runClassloader.close();
+        }
     }
 
     @Test
@@ -78,8 +84,8 @@ class BaseJavadocJarTest {
         Engine engine = Engine.of(true, dir, JkRepoSet.ofLocal(), JkDependencySet.of());
         engine.resolveKBeans();
         Engines.registerMaster(engine);
-        Thread.currentThread().setContextClassLoader(
-                new AppendableClassloader(engine.getClasspathSetupResult().runClasspath));
+        runClassloader = new AppendableClassloader(engine.getClasspathSetupResult().runClasspath);
+        Thread.currentThread().setContextClassLoader(runClassloader);
         JkRunbase runbase = engine.getOrCreateRunbase(new KBeanAction.Container(), true);
         BaseKBean base = runbase.load(BaseKBean.class);
 
