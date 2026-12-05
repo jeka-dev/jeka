@@ -64,6 +64,11 @@ jobs:
     if: needs.decide.outputs.run == 'true'
     runs-on: windows-latest
     timeout-minutes: 120
+    env:
+      # The Docker of Windows runners only runs Windows containers, and JeKa builds Linux images: point Docker to
+      # an address nobody listens on, so that 'docker version' fails and the Docker tests are skipped
+      # (JkDocker.isPresent() is false), as on a machine without Docker. The Linux CI runs them.
+      DOCKER_HOST: tcp://127.0.0.1:1
     steps:
       - uses: actions/checkout@v4
       - run: git fetch --prune --unshallow --tags
