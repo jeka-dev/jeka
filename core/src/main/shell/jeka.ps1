@@ -128,14 +128,10 @@ class BaseDirResolver {
 
     # Windows PowerShell 5.1 turns what a native command writes on stderr into errors, which stop the script as
     # $ErrorActionPreference is 'Stop': a git warning would make the clone fail. The exit code of git tells it.
-    $previousPreference = $ErrorActionPreference
+    # Assigned here, the preference applies to this method only.
     $ErrorActionPreference = 'Continue'
-    try {
-      & git @gitArgs 2>&1 | ForEach-Object { MessageInfo "$_" }
-      $exitCode = $LASTEXITCODE
-    } finally {
-      $ErrorActionPreference = $previousPreference
-    }
+    & git @gitArgs 2>&1 | ForEach-Object { MessageInfo "$_" }
+    $exitCode = $LASTEXITCODE
     if ($exitCode -ne 0) {
       # Otherwise, the next run would take the partial clone as the cached one
       Remove-Item -Path $path -Recurse -Force -ErrorAction SilentlyContinue

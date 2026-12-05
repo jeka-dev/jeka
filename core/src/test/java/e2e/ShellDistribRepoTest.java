@@ -416,6 +416,98 @@ class ShellDistribRepoTest {
         }
     }
 
+    @Test
+    void jekaPs1_parsesWithoutError() throws Exception {
+        Optional<Path> powerShell = findPowerShell();
+        Assumptions.assumeTrue(powerShell.isPresent(), "PowerShell not found on PATH");
+        Path jekaPs1 = executor.getJekaShellPath().resolveSibling("jeka.ps1");
+
+        // The parser also checks the classes: e.g. a method reading a variable it doesn't assign
+        String script = """
+                $errors = $null
+                [void][System.Management.Automation.Language.Parser]::ParseFile($args[0], [ref]$null, [ref]$errors)
+                $errors | ForEach-Object { "line $($_.Extent.StartLineNumber): $($_.Message)" }
+                exit $errors.Count
+                """;
+        JkProcResult result = runPowerShell(powerShell.get(), script, jekaPs1.toString());
+
+        Assertions.assertEquals(0, result.getExitCode(), result.getStdoutAsString() + result.getStderrAsString());
+    }
+
+    @Test
+    void gitCloneWithPowerShell_tagIntoPathWithSpaces_okAndFailureCleansUp() throws Exception {
+        Optional<Path> powerShell = findPowerShell();
+        Assumptions.assumeTrue(powerShell.isPresent(), "PowerShell not found on PATH");
+        Assumptions.assumeTrue(findOnPath(JkUtilsSystem.IS_WINDOWS ? "git.exe" : "git").isPresent(),
+                "git not found on PATH");
+        Path workDir = Files.createTempDirectory("jk-shell-ps-git");
+        try {
+            // A local repository with a tag
+            Path repo = workDir.resolve("repo");
+            Files.createDirectories(repo);
+            Files.writeString(repo.resolve("jeka.properties"), "a=b\n");
+            for (String args : List.of("init -q", "-c user.name=t -c user.email=t@t add .",
+                    "-c user.name=t -c user.email=t@t commit -q -m init", "tag 1.0")) {
+                List<String> cmd = new ArrayList<>(List.of("git", "-C", repo.toString()));
+                cmd.addAll(Arrays.asList(args.split(" ")));
+                JkProcess.of(cmd.toArray(new String[0])).setLogCommand(false).exec();
+            }
+            String repoUrl = repo.toUri().toString();
+            Path target = workDir.resolve("with space").resolve("clone");
+            Path missingTarget = workDir.resolve("missing");
+
+            String psScript = Files.readString(executor.getJekaShellPath().resolveSibling("jeka.ps1"));
+            StringBuilder script = new StringBuilder();
+            for (String function : List.of("function MessageInfo", "class BaseDirResolver")) {
+                Matcher matcher = Pattern.compile("(?ms)^" + function + " \\{.*?^}$").matcher(psScript);
+                Assertions.assertTrue(matcher.find(), function + " not found in the jeka.ps1 script");
+                script.append(matcher.group()).append("\n");
+            }
+            // As in jeka.ps1, where a git warning on stderr stopped the script
+            script.append("""
+                    $ErrorActionPreference = 'Stop'
+                    [BaseDirResolver]::new($args[0] + '#1.0', $args[2], $false).GitClone($args[1])
+                    try {
+                      [BaseDirResolver]::new($args[0] + '-missing#1.0', $args[2], $false).GitClone($args[3])
+                      exit 3
+                    } catch {
+                      exit 0
+                    }
+                    """);
+            JkProcResult result = runPowerShell(powerShell.get(), script.toString(), repoUrl, target.toString(),
+                    workDir.toString(), missingTarget.toString());
+
+            String output = result.getStdoutAsString() + result.getStderrAsString();
+            Assertions.assertEquals(0, result.getExitCode(), output);
+            Assertions.assertEquals("a=b\n", Files.readString(target.resolve("jeka.properties")), output);
+            Assertions.assertFalse(Files.exists(missingTarget), output);
+        } finally {
+            JkPathTree.of(workDir).deleteRoot();
+        }
+    }
+
+    private static Optional<Path> findPowerShell() {
+        return findOnPath(JkUtilsSystem.IS_WINDOWS ? "powershell.exe" : "pwsh");
+    }
+
+    private static JkProcResult runPowerShell(Path powerShell, String script, String... args) throws Exception {
+        Path scriptFile = Files.createTempFile("jk-shell-ps", ".ps1");
+        try {
+            Files.writeString(scriptFile, script);
+            List<String> cmd = new ArrayList<>(List.of(powerShell.toString(), "-NoProfile", "-NonInteractive",
+                    "-ExecutionPolicy", "Bypass", "-File", scriptFile.toString()));
+            cmd.addAll(Arrays.asList(args));
+            return JkProcess.of(cmd.toArray(new String[0]))
+                    .setEnv("GIT_TERMINAL_PROMPT", "0")
+                    .setFailOnError(false)
+                    .setCollectStderr(true)
+                    .setCollectStdout(true)
+                    .exec();
+        } finally {
+            Files.deleteIfExists(scriptFile);
+        }
+    }
+
     private static JkProcResult runWgetOnlyDownload(Path binDir, Path scriptFile, String url, Path targetDir,
                                                     String authHeader) {
         return JkProcess.of("/bin/bash", scriptFile.toString(), url, targetDir.toString(), authHeader)
