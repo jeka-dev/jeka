@@ -9,27 +9,23 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Build and packaging
 
-## Publication and Maven
+- **A `SHADE` jar can't be built when JeKa runs from `bootstrap.sh`.** Packing fails with
+  `NoClassDefFoundError: org/codehaus/plexus/util/io/CachingOutputStream`, so no module of the repo can use
+  `@project.pack.jarType=SHADE`, and CI (whose first step is `bootstrap.sh`) fails on such a module (e.g.
+  `plugins.jib`, PR #422). `bootstrap.sh` (line 46) puts the compiled core classes and `core/libs/compile-only` on the
+  system classpath; that folder holds `maven-shade-plugin` and `maven-plugin-api` but not their dependencies.
+  `JkInternalChildFirstClassLoader.loadClass` asks the system loader first, so `MavenJarShader` and `DefaultShader`
+  are loaded there and can't reach plexus-utils. Where: `bootstrap.sh`,
+  `core/src/main/java/dev/jeka/core/api/utils/JkInternalChildFirstClassLoader.java`, `JkInternalJarShader.Cache`.
+  Workaround: pack with a built distribution. Evidence: *reproduced* (plugin-developer agent).
 
-- **`JkRepo.findVersionsOf` returns an empty list on any HTTP error, not only when the module is missing.** Since
-  #421 it sends the repository credentials and logs a warning for errors other than 404/410 (e.g. a 429 from Maven
-  Central), but it still returns an empty list, so callers can't tell a missing module from a repository that couldn't
-  answer. Throwing instead would change documented public behaviour (`JkScaffold.lastJekaVersion` and
-  `getLastJekaVersionSafely` would have to catch it): pending a decision. Where:
-  `core/src/main/java/dev/jeka/core/api/depmanagement/JkRepo.java`, `findVersionsOf`. Evidence: *from source*.
+- **A shade jar's manifest gets the OSGi headers of the first dependency.** With `plugins.jib`, the jar's manifest has
+  `Bundle-SymbolicName: org.objectweb.asm` and its `Export-Package`. Where: `MavenJarShader.modifyManifest`, which
+  merges the shader's manifest. Evidence: *reproduced* (plugin-developer agent).
 
-- **Displaying a dependency tree downloads all the jars, although a tree only needs the POMs.** `JkProject.getDependenciesAsXml`
-  (`project: depTreeAsXml`), `project: depTree`, `BaseKBean.depTreeAsXml` and `JkExternalToolApi.depsAsXml` call
-  `JkDependencyResolver.resolve`, a full resolution fetching the artifacts of each purpose. Showing the trees costs as
-  many requests as a build, and fails when an artifact can't be downloaded. The IntelliJ plugin, which shows the trees
-  in its tool window, got: `Dependency resolution failed: .../spring-boot-starter-web-4.2.0.jar : HTTP 429 (3 attempts)`.
-  A fix would need a graph-only resolution in the engine: `GraphBuilder.resolve` downloads in a separate
-  `downloadArtifacts()` step that could be skipped, and Ivy has `ResolveOptions.setDownload(false)`; how to expose it
-  in the public API is pending a decision. Where:
-  `core/src/main/java/dev/jeka/core/api/project/JkProject.java` (`xmlDeps`, `displayDependencyTree`),
-  `core/src/main/java/dev/jeka/core/tool/builtins/base/BaseKBean.java` (`xmlDeps`),
-  `core/src/main/java/dev/jeka/core/tool/JkExternalToolApi.java` (`dependenciesElement`). Evidence: *from source*,
-  and observed in the IntelliJ plugin.
+- **`SHADE` doesn't relocate `META-INF/versions/<n>/…` entries, nor filter `META-INF/versions/9/module-info.class`.**
+  Unrelocated Jackson internal classes stay in the `plugins.jib` jar; harmless while the jar is not `Multi-Release`.
+  Where: `MavenJarShader` relocators and filter. Evidence: *reproduced* (plugin-developer agent).
 
 ## Versioning (Git)
 
