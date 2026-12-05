@@ -63,10 +63,11 @@ in 0.11.74, so a build can switch before upgrading.
 - **Node.js default version** updated from 22.11.0 to 26.14.0 (LTS Lithium).
 - **Spring Boot default scaffold version** updated from 4.0.1 to 4.2.0.
 - **JaCoCo default version** updated from 0.8.14 to 0.8.16.
-- **The native engine copes with Maven Central throttling** ([#369](https://github.com/jeka-dev/jeka/pull/369)): a
-  download answered with HTTP 429 is now retried up to 5 times and waits as long as the `Retry-After` header asks.
-  Before, a burst of parallel downloads could fail with `Dependency ... not resolved`; the error now says the server
-  is rate-limiting.
+- **The native engine copes with Maven Central throttling** ([#369](https://github.com/jeka-dev/jeka/pull/369),
+  [#381](https://github.com/jeka-dev/jeka/pull/381)): a download or upload answered with HTTP 429 is now retried for
+  about a minute (8 attempts), and downloads wait at least as long as the `Retry-After` header asks. Other transient
+  failures are retried up to 5 times for downloads (3 before) and 3 for uploads. Before, a burst of parallel
+  downloads could fail with `Dependency ... not resolved`; the error now says the server is rate-limiting.
 - **The Ivy engine works in forked JVMs** ([#371](https://github.com/jeka-dev/jeka/pull/371)): with
   `jeka.dep.engine=ivy`, a resolution in a JVM without Ivy on its classpath, such as the one `base: test` forks, no
   longer fails with `NoClassDefFoundError`.
