@@ -29,6 +29,8 @@ import dev.jeka.core.tool.builtins.project.BundleKBean;
 
 import java.awt.*;
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.LinkOption;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -98,7 +100,7 @@ class AppManager {
         git.execCmd("pull");
         git.execCmd("checkout", tag);
 
-        RuntimeMode runtimeMode = guessRuntimeMode(appFile);
+        RuntimeMode runtimeMode = guessRuntimeMode(appName);
         JkLog.info("Re-building the app...");
         buildAndInstall(appName, repoDir, runtimeMode);
     }
@@ -116,24 +118,18 @@ class AppManager {
         git.execCmd("fetch", "origin", branch);
         git.execCmd("merge", "--ff-only", "origin/" + branch);
 
-        boolean isNative = isNative(appFile);
         JkLog.info("Re-building the app...");
 
-        RuntimeMode runtimeMode = guessRuntimeMode(appFile);
+        RuntimeMode runtimeMode = guessRuntimeMode(appName);
         buildAndInstall(appName, repoDir, runtimeMode);
 
         JkLog.endTask();
     }
 
     boolean uninstall(String appName) {
-        Path appFile = findAppFile(appName);
-        boolean found = false;
-        if (!Files.exists(appFile)) {
-            JkLog.info("[INFO] App %s not found. No executable to remove.", appFile);
-        } else {
-            JkLog.verbose("Delete app file %s.", appFile);
-            JkUtilsPath.deleteQuietly(appFile, false);
-            found = true;
+        boolean found = deleteInstalledFiles(appName);
+        if (!found) {
+            JkLog.info("[INFO] App %s not found in %s. No executable to remove.", appName, appDir);
         }
         Path repoDir = repoDir(appName);
         if (!Files.exists(repoDir)) {
@@ -148,7 +144,7 @@ class AppManager {
 
     AppInfo getAppInfo(String appName) {
         Path repoDir = repoDir(appName);
-        boolean isNative = isNative(findAppFile(appName));
+        boolean isNative = isNative(appName);
 
         JkLog.debug("Resolve app %s git local repo to: %s", appName, repoDir);
         JkGit git = JkGit.of(repoDir);
@@ -219,7 +215,7 @@ class AppManager {
                 .filter(path -> !systemFiles().contains(path.getFileName().toString()))
                 .filter(path -> !path.getFileName().toString().equals("LICENSE"))
                 .map(path -> path.getFileName().toString())
-                .map(fileName -> fileName.endsWith(".bat") ?
+                .map(fileName -> fileName.endsWith(".bat") || fileName.endsWith(".cmd") ?
                         JkUtilsString.substringBeforeLast(fileName, ".") : fileName)
                 .collect(Collectors.toList());
     }
@@ -257,7 +253,7 @@ class AppManager {
                 String remoteRepoUrl = git.getRemoteUrl();
                 if (Objects.equals(remoteRepoUrl, repoUrl)) {
                     String tag = getTag(repoDir).map(GitTag::toString).orElse("<" + git.getCurrentBranch() + ">");
-                    boolean isNative = isNative(findAppFile(appName));
+                    boolean isNative = isNative(appName);
                     result.add(new AppVersion(appName, tag, isNative));
                 }
             }
@@ -320,9 +316,68 @@ class AppManager {
                 throw new IllegalStateException("Unsupported OS for bundling");
             }
         } else {
-            String fileName = (JkUtilsSystem.IS_WINDOWS && runtimeMode != RuntimeMode.NATIVE) ? appName + ".bat" : appName;
+            installExecutable(appName, artefact, runtimeMode);
+        }
+    }
+
+    // non-private for testing
+    void installExecutable(String appName, Path artefact, RuntimeMode runtimeMode) {
+
+        // Removes the files of a previous install, whatever its runtime mode and layout
+        deleteInstalledFiles(appName);
+        if (runtimeMode == RuntimeMode.NATIVE) {
+            installNative(appName, artefact);
+        } else {
+            String fileName = JkUtilsSystem.IS_WINDOWS ? appName + ".bat" : appName;
             JkUtilsPath.move(artefact, appDir.resolve(fileName), StandardCopyOption.REPLACE_EXISTING);
         }
+    }
+
+    // The executable loads the shared libraries that native-image wrote besides it (e.g. for AWT) from its own
+    // directory. So each native app has its own directory, holding them, and the apps dir only exposes the
+    // executable: by a symlink on Unix, by a .cmd launcher on Windows.
+    private void installNative(String appName, Path executable) {
+        Path nativeAppDir = nativeAppDir(appName);
+        JkUtilsPath.createDirectories(nativeAppDir);
+        for (Path sharedLibrary : AppBuilder.findSharedLibraries(executable.getParent())) {
+            JkUtilsPath.move(sharedLibrary, nativeAppDir.resolve(sharedLibrary.getFileName()),
+                    StandardCopyOption.REPLACE_EXISTING);
+        }
+        String executableName = JkUtilsSystem.IS_WINDOWS ? appName + ".exe" : appName;
+        JkUtilsPath.move(executable, nativeAppDir.resolve(executableName), StandardCopyOption.REPLACE_EXISTING);
+        if (JkUtilsSystem.IS_WINDOWS) {
+            JkPathFile.of(appDir.resolve(appName + ".cmd")).write(windowsLauncher(appName));
+        } else {
+            Path link = appDir.resolve(appName);
+            try {
+                Files.createSymbolicLink(link, appDir.relativize(nativeAppDir.resolve(executableName)));
+            } catch (IOException e) {
+                throw new UncheckedIOException("Cannot create symbolic link " + link, e);
+            }
+        }
+    }
+
+    // non-private for testing
+    static String windowsLauncher(String appName) {
+        return "@\"%~dp0." + appName + "\\" + appName + ".exe\" %*\r\n";
+    }
+
+    // Returns true if any file was found
+    private boolean deleteInstalledFiles(String appName) {
+        boolean found = false;
+        for (Path path : List.of(appDir.resolve(appName), appDir.resolve(appName + ".bat"),
+                appDir.resolve(appName + ".cmd"), appDir.resolve(appName + ".exe"), nativeAppDir(appName))) {
+            if (Files.exists(path, LinkOption.NOFOLLOW_LINKS)) {
+                JkLog.verbose("Delete app file %s.", path);
+                JkUtilsPath.deleteQuietly(path, false);
+                found = true;
+            }
+        }
+        return found;
+    }
+
+    private Path nativeAppDir(String appName) {
+        return appDir.resolve("." + appName);
     }
 
     private Optional<GitTag> getTag(Path repoDir) {
@@ -355,7 +410,10 @@ class AppManager {
     private Path findAppFile(String appName) {
         String fileName = appName;
         if (JkUtilsSystem.IS_WINDOWS) {
-            fileName = appName + ".exe";
+            fileName = appName + ".cmd";
+            if (!Files.exists(appDir.resolve(fileName))) {
+                fileName = appName + ".exe";
+            }
             if (!Files.exists(appDir.resolve(fileName))) {
                 fileName = appName + ".bat";
             }
@@ -363,11 +421,11 @@ class AppManager {
         return appDir.resolve(fileName);
     }
 
-    private RuntimeMode guessRuntimeMode(Path appFile) {
+    private RuntimeMode guessRuntimeMode(String appName) {
         RuntimeMode runtimeMode;
         if (isBundle()) {
             runtimeMode = RuntimeMode.BUNDLE;
-        }  else if (isNative(appFile)) {
+        }  else if (isNative(appName)) {
             runtimeMode = RuntimeMode.NATIVE;
         } else {
             runtimeMode = RuntimeMode.JVM;
@@ -375,7 +433,14 @@ class AppManager {
         return runtimeMode;
     }
 
-    private boolean isNative(Path appFile) {
+    // non-private for testing
+    boolean isNative(String appName) {
+        if (Files.isDirectory(nativeAppDir(appName))) {
+            return true;
+        }
+
+        // Single file installed by JeKa versions before the native app directories
+        Path appFile = findAppFile(appName);
         if (JkUtilsSystem.IS_WINDOWS) {
             return appFile.toString().endsWith(".exe");
         }

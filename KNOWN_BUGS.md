@@ -9,15 +9,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Build and packaging
 
-- **`app: install runtime=NATIVE` installs the executable without its shared libraries.** native-image writes the
-  JDK libraries an application needs at run time next to the executable in `jeka-output` (e.g. `libawt.dylib` and
-  `libjava.dylib` on macOS, for AWT). `app: install` moves only the executable to
-  the apps dir, so an application loading them (e.g. AWT) would fail once installed, while `jeka -p` works. Where:
-  `core/src/main/java/dev/jeka/core/tool/builtins/app/AppManager.java` (`buildAndInstall` moves `artefact` only).
-  Workaround: run it with `jeka -r <repo> -p`, or install with `runtime=JVM`. Evidence: *from source* (the libraries
-  were seen in `jeka-output` after `native: compile` of an app using `java.awt.image.BufferedImage`, macOS, Oracle
-  GraalVM 25; the installed app was not run).
-
 ## Publication and Maven
 
 ## Versioning (Git)

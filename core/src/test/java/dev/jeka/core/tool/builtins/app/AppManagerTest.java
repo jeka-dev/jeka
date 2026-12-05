@@ -1,0 +1,147 @@
+/*
+ * Copyright 2014-2025  the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *       https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+package dev.jeka.core.tool.builtins.app;
+
+import dev.jeka.core.api.utils.JkUtilsSystem;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.List;
+
+class AppManagerTest {
+
+    @TempDir
+    Path tempDir;
+
+    private Path appDir;
+
+    private Path buildDir;
+
+    private AppManager appManager;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        appDir = Files.createDirectories(tempDir.resolve("apps"));
+        buildDir = Files.createDirectories(tempDir.resolve("repo/jeka-output"));
+        appManager = new AppManager(appDir, Files.createDirectories(tempDir.resolve("git-apps")));
+    }
+
+    @Test
+    void installExecutable_native_installsSharedLibrariesWithExecutable() throws Exception {
+        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Path executable = nativeBuild();
+
+        appManager.installExecutable("zapp", executable, RuntimeMode.NATIVE);
+
+        Path link = appDir.resolve("zapp");
+        Assertions.assertTrue(Files.isSymbolicLink(link));
+        Assertions.assertEquals(Paths.get(".zapp", "zapp"), Files.readSymbolicLink(link));
+        Assertions.assertEquals("native executable", Files.readString(link));
+
+        // The executable loads them from its own directory
+        Assertions.assertTrue(Files.exists(appDir.resolve(".zapp/libjava.dylib")));
+        Assertions.assertTrue(Files.exists(appDir.resolve(".zapp/libawt.so")));
+        Assertions.assertFalse(Files.exists(appDir.resolve(".zapp/zapp.jar")));
+
+        Assertions.assertEquals(List.of("zapp"), appManager.installedAppNames());
+        Assertions.assertTrue(appManager.isNative("zapp"));
+    }
+
+    @Test
+    void uninstall_native_removesLinkAndDirectory() throws Exception {
+        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        appManager.installExecutable("zapp", nativeBuild(), RuntimeMode.NATIVE);
+        Path otherApp = Files.writeString(appDir.resolve("other"), AppBuilder.SHE_BANG + "\n");
+
+        Assertions.assertTrue(appManager.uninstall("zapp"));
+
+        Assertions.assertFalse(Files.exists(appDir.resolve("zapp"), java.nio.file.LinkOption.NOFOLLOW_LINKS));
+        Assertions.assertFalse(Files.exists(appDir.resolve(".zapp")));
+        Assertions.assertTrue(Files.exists(otherApp));
+        Assertions.assertEquals(List.of("other"), appManager.installedAppNames());
+        Assertions.assertFalse(appManager.uninstall("zapp"));
+    }
+
+    // Native apps installed by JeKa versions before the native app directories are a single file
+    @Test
+    void legacyNativeFile_isListedAsNativeAndReplacedByUpdate() throws Exception {
+        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Path legacyFile = Files.write(appDir.resolve("zapp"), new byte[20 * 1024]);
+
+        Assertions.assertEquals(List.of("zapp"), appManager.installedAppNames());
+        Assertions.assertTrue(appManager.isNative("zapp"));
+
+        appManager.installExecutable("zapp", nativeBuild(), RuntimeMode.NATIVE);
+        Assertions.assertTrue(Files.isSymbolicLink(legacyFile));
+        Assertions.assertEquals("native executable", Files.readString(legacyFile));
+        Assertions.assertEquals(List.of("zapp"), appManager.installedAppNames());
+    }
+
+    @Test
+    void uninstall_legacyNativeFile_removesIt() throws Exception {
+        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Files.write(appDir.resolve("zapp"), new byte[20 * 1024]);
+
+        Assertions.assertTrue(appManager.uninstall("zapp"));
+        Assertions.assertEquals(List.of(), appManager.installedAppNames());
+    }
+
+    @Test
+    void installExecutable_jvmOverNative_removesNativeDirectory() throws Exception {
+        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        appManager.installExecutable("zapp", nativeBuild(), RuntimeMode.NATIVE);
+        Path shellFile = Files.writeString(buildDir.resolve("zapp.sh"), AppBuilder.SHE_BANG + "\njeka -p\n");
+
+        appManager.installExecutable("zapp", shellFile, RuntimeMode.JVM);
+
+        Path appFile = appDir.resolve("zapp");
+        Assertions.assertFalse(Files.isSymbolicLink(appFile));
+        Assertions.assertTrue(Files.readString(appFile).startsWith(AppBuilder.SHE_BANG));
+        Assertions.assertFalse(Files.exists(appDir.resolve(".zapp")));
+        Assertions.assertFalse(appManager.isNative("zapp"));
+        Assertions.assertEquals(List.of("zapp"), appManager.installedAppNames());
+    }
+
+    @Test
+    void installedAppNames_windowsLauncher_isListedByName() throws Exception {
+        Files.writeString(appDir.resolve("zapp.cmd"), AppManager.windowsLauncher("zapp"));
+        Files.createDirectories(appDir.resolve(".zapp"));
+        Assertions.assertEquals(List.of("zapp"), appManager.installedAppNames());
+    }
+
+    @Test
+    void windowsLauncher_runsExecutableOfAppDirectoryWithArguments() {
+        Assertions.assertEquals("@\"%~dp0.zapp\\zapp.exe\" %*\r\n", AppManager.windowsLauncher("zapp"));
+    }
+
+    // As native-image writes it: the executable, and the shared libraries it needs, e.g. for AWT
+    private Path nativeBuild() throws Exception {
+        Path executable = Files.writeString(buildDir.resolve("zapp"), "native executable");
+        executable.toFile().setExecutable(true);
+        for (String name : List.of("libjava.dylib", "libawt.so", "zapp.jar")) {
+            Files.createFile(buildDir.resolve(name));
+        }
+        return executable;
+    }
+
+}
