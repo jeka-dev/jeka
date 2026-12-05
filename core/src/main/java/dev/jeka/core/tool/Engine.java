@@ -357,6 +357,9 @@ class Engine {
             return new CompileResult(true, extraClasspath);
         }
 
+        // Remove the classes of deleted or renamed sources
+        JkPathTree.of(jekaSrcClassDir).deleteContent();
+
         // Compile Kotlin code if any
         KotlinCompileResult kotlinCompileResult = new KotlinCompileResult(true, JkPathSequence.of());
         if (hasKotlinSource()) {
