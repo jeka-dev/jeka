@@ -17,27 +17,34 @@
 package dev.jeka.plugins.protobuf;
 
 import dev.jeka.core.api.depmanagement.*;
-import dev.jeka.core.api.file.JkPathTree;
+import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathTreeSet;
-import dev.jeka.core.api.java.JkJavaProcess;
+import dev.jeka.core.api.file.JkZipTree;
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcResult;
+import dev.jeka.core.api.system.JkProcess;
 import dev.jeka.core.api.utils.JkUtilsAssert;
 import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsSystem;
 import dev.jeka.core.tool.JkException;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Optional;
+import java.nio.file.StandardCopyOption;
+import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
- * A wrapper over the Java implementation of Protoc compiler.
+ * A wrapper over the protoc compiler. <p>
+ *
+ * Runs the official <code>protoc</code> executable, published on Maven Central as
+ * <code>com.google.protobuf:protoc:&lt;version&gt;:&lt;platform&gt;@exe</code>. The executable matching the
+ * running OS and architecture is downloaded from the repositories, and cached.
  */
 public class JkProtoc {
 
@@ -47,23 +54,52 @@ public class JkProtoc {
      */
     public static final JkModuleId PROTOBUF_MODULE = JkModuleId.of("com.google.protobuf:protobuf-java");
 
-    // The coordinate of the module refers to the Java implementation for the protoc compiler.
-    private static final String PROTOC_JAR_MODULE = "com.github.os72:protoc-jar";
+    /**
+     * Module of the protoc executables, published with one classifier per platform.
+     */
+    public static final JkModuleId PROTOC_MODULE = JkModuleId.of("com.google.protobuf:protoc");
 
-    // Default version of the Java implementation for the protoc compiler
+    /**
+     * Default version of protoc, and of protobuf-java. Maven Central publishes both with the same version
+     * (e.g. <code>4.36.2</code>, for which <code>protoc --version</code> prints <code>libprotoc 36.2</code>).
+     */
+    public static final String DEFAULT_VERSION = "4.36.2";
+
+    /**
+     * @deprecated protoc-jar is no longer used: protoc is now the official executable of
+     * {@link #PROTOC_MODULE}. Use {@link #DEFAULT_VERSION}.
+     */
+    @Deprecated
     public static final String PROTOC_JAR_VERSION = "3.11.4";
 
-    // options to be passed to the protoc compiler. see https://manpages.ubuntu.com/manpages/xenial/man1/protoc.1.html
+    // Platforms for which protoc executables are published on Maven Central, as of 4.36.2
+    static final List<String> SUPPORTED_CLASSIFIERS = Collections.unmodifiableList(Arrays.asList(
+            "linux-x86_64", "linux-aarch_64", "linux-x86_32", "linux-ppcle_64", "linux-s390_64",
+            "osx-x86_64", "osx-aarch_64",
+            "windows-x86_64", "windows-x86_32"));
+
+    // protoc-jar option selecting the protoc version, e.g. '-v3.11.4'
+    private static final Pattern PROTOC_JAR_VERSION_OPTION = Pattern.compile("-v(\\d.*)");
+
+    // protoc-jar option adding the well-known types (google/protobuf/*.proto) to the proto path
+    private static final String PROTOC_JAR_STD_TYPES_OPTION = "--include_std_types";
+
+    // GitHub release version of protoc, as '36.2', that Maven Central publishes as '4.36.2'
+    private static final Pattern GITHUB_VERSION = Pattern.compile("(\\d+)\\.(\\d+)");
+
+    // options to be passed to the protoc compiler. see https://protobuf.dev/reference/
     private final List<String> protocOptions = new LinkedList<>();
 
-    // The version of the Java implementation for the protoc compiler
-    private String protocJarVersion = PROTOC_JAR_VERSION;
+    private String protocVersion = DEFAULT_VERSION;
 
     private boolean logCommand = true;
 
     private boolean logOutput;
 
     private JkRepoSet repos = JkRepo.ofMavenCentral().toSet();
+
+    // For tests: the protoc executable to run, instead of the downloaded one
+    private Path protocExecutable;
 
     private JkProtoc() {
     }
@@ -100,48 +136,169 @@ public class JkProtoc {
      * Compiles the specified proto files.
      * @param protoFiles The proto files to compile.
      * @param extraOptions Extra options to path to the protoc compiler.
+     * @throws JkException if protoc exits with an error, or if no protoc executable exists for the platform.
      */
     public void compile(List<Path> protoFiles, String ...extraOptions) {
         List<Path> outDirs = outDirs();
         JkUtilsAssert.state(!outDirs.isEmpty(), "No output directory has been specified.");
-        outDirs.forEach(dir -> JkUtilsPath.createDirectories(dir));
-        Path jar = JkCoordinateFileProxy.of(repos, PROTOC_JAR_MODULE + ":" + protocJarVersion).get();
+        if (protoFiles.isEmpty()) {
+            JkLog.info("No proto file to compile.");
+            return;
+        }
+        outDirs.forEach(JkUtilsPath::createDirectories);
+
+        // Options of protoc-jar, the former implementation, are translated
         List<String> allOptions = new LinkedList<>(protocOptions);
         allOptions.addAll(Arrays.asList(extraOptions));
-        JkJavaProcess javaProcess = JkJavaProcess.ofJavaJar(jar)
-                .addJavaOptions(platformJavaOptions(JkUtilsSystem.IS_MACOS
-                        && JkUtilsSystem.getProcessor().isAarch64(), allOptions))
-                .addParams(protocOptions)
-                .addParams(extraOptions)
+        String version = this.protocVersion;
+        boolean includeStdTypes = false;
+        for (Iterator<String> it = allOptions.iterator(); it.hasNext(); ) {
+            String option = it.next();
+            Matcher matcher = PROTOC_JAR_VERSION_OPTION.matcher(option);
+            if (matcher.matches()) {
+                version = matcher.group(1);
+                JkLog.warn("Protoc option '%s' is deprecated: set the protoc version instead " +
+                        "(@protobuf.protocVersion=%s).", option, version);
+                it.remove();
+            } else if (PROTOC_JAR_STD_TYPES_OPTION.equals(option)) {
+                includeStdTypes = true;
+                it.remove();
+            }
+        }
+        version = toMavenVersion(version);
+        if (includeStdTypes) {
+            allOptions.add("--proto_path=" + stdTypesDir(version));
+        }
+
+        Path exe = protocExecutable != null ? protocExecutable : downloadedExecutable(version);
+        JkProcess process = JkProcess.of(exe.toString())
+                .addParams(allOptions)
                 .setLogCommand(logCommand)
                 .setLogWithJekaDecorator(logOutput)
                 .setCollectStdout(true)
-                .setCollectStderr(true);
+                .setCollectStderr(true)
+                .setFailOnError(false);
         for (Path file : protoFiles) {
-            javaProcess.addParams(file.toString());
+            process.addParams(file.toString());
         }
-        JkProcResult result = javaProcess.exec();
-
-        // protoc-jar exits with 0 when it can not find a protoc for the platform
-        Optional<Path> javaOutDir = getOptionValue("--java_out=").map(Paths::get);
-        if (!protoFiles.isEmpty() && javaOutDir.isPresent() && !JkPathTree.of(javaOutDir.get()).containFiles()) {
-            throw new JkException("Protoc generated no file in %s. Protoc-jar output:%n%s%s", javaOutDir.get(),
+        JkProcResult result = process.exec();
+        if (result.getExitCode() != 0) {
+            throw new JkException("Protoc %s exited with code %s:%n%s%s", version, result.getExitCode(),
                     result.getStdoutAsString(), result.getStderrAsString());
         }
         JkLog.info("Protocol buffer compiled " + protoFiles.size() + " files to " + outDirs + ".");
     }
 
     /*
-     * protoc-jar 3.11.4, the last release, has no protoc for macOS aarch64: we make it extract the x86_64 one,
-     * run by Rosetta 2. Unless a protoc version is requested with '-v', which protoc-jar downloads for the platform.
+     * Returns the path of the protoc executable of the specified version, for the running platform.
+     * Downloads it from the repositories if it is not in the cache.
      */
-    static List<String> platformJavaOptions(boolean macosAarch64, List<String> protocOptions) {
-        boolean versionRequested = protocOptions.stream()
-                .anyMatch(option -> option.startsWith("-v") && !option.startsWith("--"));
-        if (macosAarch64 && !versionRequested) {
-            return Collections.singletonList("-Dos.arch=x86_64");
+    private Path downloadedExecutable(String version) {
+        String classifier = platformClassifier(System.getProperty("os.name"), System.getProperty("os.arch"));
+        String mavenVersion = toMavenVersion(version);
+        boolean windows = classifier.startsWith("windows");
+        Path result = JkLocator.getCacheDir().resolve("protoc").resolve(mavenVersion)
+                .resolve("protoc-" + mavenVersion + "-" + classifier + (windows ? ".exe" : ""));
+        if (Files.exists(result)) {
+            return result;
         }
-        return Collections.emptyList();
+        JkCoordinate coordinate = JkCoordinate.of(PROTOC_MODULE, mavenVersion).withClassifierAndType(classifier, "exe");
+        Path downloaded;
+        try {
+            downloaded = JkCoordinateFileProxy.of(repos, coordinate).get();
+        } catch (IllegalStateException e) {
+            throw new JkException("Cannot download protoc %s for platform '%s' (%s) from %s. Check that this " +
+                    "version exists at https://repo1.maven.org/maven2/com/google/protobuf/protoc/%s/",
+                    mavenVersion, classifier, e.getMessage(), repos, mavenVersion);
+        }
+        // Copied, so that the file of the repository cache stays as downloaded
+        try {
+            Files.createDirectories(result.getParent());
+            Path temp = Files.createTempFile(result.getParent(), "protoc", ".tmp");
+            Files.copy(downloaded, temp, StandardCopyOption.REPLACE_EXISTING);
+            if (!windows) {
+                JkPathFile.of(temp).setPosixExecPermissions(true, false, false);
+            }
+            Files.move(temp, result, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return result;
+    }
+
+    /**
+     * Returns the classifier of the protoc executable for the specified OS and architecture, as given by
+     * the <code>os.name</code> and <code>os.arch</code> system properties.
+     * @throws JkException if no protoc executable is published for this platform.
+     */
+    static String platformClassifier(String osName, String osArch) {
+        String os = osName == null ? "" : osName.toLowerCase(Locale.ROOT);
+        String arch = osArch == null ? "" : osArch.toLowerCase(Locale.ROOT);
+        final String osPart;
+        if (os.startsWith("windows")) {
+            osPart = "windows";
+        } else if (os.startsWith("mac") || os.startsWith("darwin")) {
+            osPart = "osx";
+        } else if (os.startsWith("linux")) {
+            osPart = "linux";
+        } else {
+            osPart = os;
+        }
+        final String archPart;
+        switch (arch) {
+            case "amd64": case "x86_64": case "x64":
+                archPart = "x86_64"; break;
+            case "aarch64": case "arm64":
+                archPart = "aarch_64"; break;
+            case "x86": case "i386": case "i486": case "i586": case "i686":
+                archPart = "x86_32"; break;
+            case "ppc64le":
+                archPart = "ppcle_64"; break;
+            case "s390x":
+                archPart = "s390_64"; break;
+            default:
+                archPart = arch;
+        }
+        String classifier = osPart + "-" + archPart;
+        if (!SUPPORTED_CLASSIFIERS.contains(classifier)) {
+            throw new JkException("No protoc executable is published for this platform (os.name=%s, os.arch=%s). " +
+                    "Supported platforms: %s.", osName, osArch, String.join(", ", SUPPORTED_CLASSIFIERS));
+        }
+        return classifier;
+    }
+
+    /**
+     * Returns the version of <code>com.google.protobuf:protoc</code> for the specified version. A version of a
+     * protoc GitHub release, as <code>36.2</code>, is translated to its Maven Central one,
+     * as <code>4.36.2</code>.
+     */
+    static String toMavenVersion(String version) {
+        JkUtilsAssert.argument(!JkUtilsString.isBlank(version), "The protoc version cannot be blank.");
+        String trimmed = version.trim();
+        Matcher matcher = GITHUB_VERSION.matcher(trimmed);
+        if (matcher.matches()) {
+            int major = Integer.parseInt(matcher.group(1));
+            if (major >= 26) {
+                return "4." + trimmed;
+            }
+            if (major >= 22) {
+                return "3." + trimmed;
+            }
+        }
+        return trimmed;
+    }
+
+    // Extracts the well-known types (google/protobuf/*.proto) from protobuf-java
+    private Path stdTypesDir(String version) {
+        Path dir = JkLocator.getCacheDir().resolve("protoc").resolve(version).resolve("include");
+        if (Files.exists(dir.resolve("google/protobuf/descriptor.proto"))) {
+            return dir;
+        }
+        Path jar = JkCoordinateFileProxy.of(repos, JkCoordinate.of(PROTOBUF_MODULE, version)).get();
+        try (JkZipTree zipTree = JkZipTree.of(jar)) {
+            zipTree.andMatching("google/protobuf/*.proto").copyTo(dir, StandardCopyOption.REPLACE_EXISTING);
+        }
+        return dir;
     }
 
     /**
@@ -152,24 +309,25 @@ public class JkProtoc {
     }
 
     /**
-     * Add a location of which to search for import. Shortcut for option `--proto_path=PATH`.<p>
-     * See : https://manpages.ubuntu.com/manpages/xenial/man1/protoc.1.html
+     * Add a location of which to search for import. Shortcut for option `--proto_path=PATH`.
      */
     public JkProtoc addProtoPath(Path path) {
         return addOptions("--proto_path=" + path.normalize());
     }
 
     /**
-     * Options to be passed to the protoc compiler.
-     * See https://manpages.ubuntu.com/manpages/xenial/man1/protoc.1.html
+     * Options to be passed to the protoc compiler (see <code>protoc --help</code>).<p>
+     * For compatibility with protoc-jar, the former implementation, <code>-v&lt;version&gt;</code> sets the protoc
+     * version (deprecated), and <code>--include_std_types</code> adds the well-known types
+     * (<code>google/protobuf/*.proto</code>) to the proto path.
      */
     public JkProtoc addOptions(String ...options) {
-        Arrays.stream(options).forEach(option -> this.protocOptions.add(option));
+        this.protocOptions.addAll(Arrays.asList(options));
         return this;
     }
 
     /**
-     * Sets the repositories to fretch the protoc jar compiler from.
+     * Sets the repositories to fetch the protoc executable from.
      * Default is maven central
      */
     public JkProtoc setRepos(JkRepoSet repos) {
@@ -178,11 +336,23 @@ public class JkProtoc {
     }
 
     /**
-     * Sets the version of the Java implementation for the protoc compiler.
+     * Sets the version of protoc, as a version of <code>com.google.protobuf:protoc</code> (e.g. <code>4.36.2</code>).
+     * A version of a protoc GitHub release, as <code>36.2</code>, is accepted too.
+     * Default is {@link #DEFAULT_VERSION}.
      */
-    public JkProtoc setProtocJarVersion(@JkDepSuggest(versionOnly = true, hint = "com.google.protobuf:protobuf-java:") String protocJarVersion) {
-        this.protocJarVersion = protocJarVersion;
+    public JkProtoc setProtocVersion(
+            @JkDepSuggest(versionOnly = true, hint = "com.google.protobuf:protoc:") String protocVersion) {
+        this.protocVersion = protocVersion;
         return this;
+    }
+
+    /**
+     * @deprecated protoc-jar is no longer used. Use {@link #setProtocVersion(String)}: protoc-jar versions
+     * were the versions of protoc.
+     */
+    @Deprecated
+    public JkProtoc setProtocJarVersion(String protocJarVersion) {
+        return setProtocVersion(protocJarVersion);
     }
 
     public JkProtoc setLogCommand(boolean logCommand) {
@@ -192,6 +362,12 @@ public class JkProtoc {
 
     public JkProtoc setLogOutput(boolean logOutput) {
         this.logOutput = logOutput;
+        return this;
+    }
+
+    // For tests
+    JkProtoc setProtocExecutable(Path protocExecutable) {
+        this.protocExecutable = protocExecutable;
         return this;
     }
 

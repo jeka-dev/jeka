@@ -31,10 +31,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Not bugs, but to plan
 - Material for MkDocs reaches end of life on 2027-05-05.
-- Move the protobuf plugin from the unmaintained `com.github.os72:protoc-jar` (default 3.11.4, last released in 2019;
-  `JkProtoc.PROTOC_JAR_VERSION`) to the official `protoc` binaries (`com.google.protobuf:protoc`, per-platform
-  classifiers) and protobuf 4.x. protoc-jar exits with 0 when it has no `protoc` for the platform, and blocks the
-  `protobuf-java` default at 3.x.
 - Update the old JARs vendored in `core/libs/`: the Jupiter 5.9.3 test jars of `core/libs/test` (the Platform 1.9.3
   jars of `core/libs/compile-only` stay old on purpose, see `JunitCompatibilityTest`) and the stale `-sources` jars
   (e.g. `classgraph-4.8.41-sources.jar` next to `classgraph-4.8.180.jar`).

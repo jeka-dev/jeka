@@ -24,24 +24,30 @@ import dev.jeka.core.tool.JkPostInit;
 import dev.jeka.core.tool.KBean;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 
-@JkDoc("Provides configuration and methods to compile protoBuffers files.")
+@JkDoc("Compiles Protocol Buffers (.proto) files to Java sources, with the official protoc.\n" +
+        "Downloads the protoc executable of the running platform from Maven Central, and adds protobuf-java " +
+        "to the compile dependencies.")
 @JkDocUrl("https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.protobuf")
 public class ProtobufKBean extends KBean {
 
     @JkDoc("The path (relative to project root) of directory containing the proto files.")
     public String protoPath = "src/main/proto";
 
-    @JkDoc("Version of protoc compiler. Should be a version of module 'com.github.os72:protoc-jar'")
-    public String protocVersion = JkProtoc.PROTOC_JAR_VERSION;
+    @JkDoc("Version of the protoc compiler, a version of 'com.google.protobuf:protoc' (e.g. 4.36.2). " +
+            "If empty, it is the same as protobufVersion, so that generated code and runtime match; " +
+            "if both are empty, " + JkProtoc.DEFAULT_VERSION + ".")
+    @JkDepSuggest(versionOnly = true, hint = "com.google.protobuf:protoc:")
+    public String protocVersion = "";
 
-    @JkDoc("Extra options to pass to protoc compiler. See https://manpages.ubuntu.com/manpages/xenial/man1/protoc.1.html")
+    @JkDoc("Extra options to pass to protoc compiler, as '--experimental_allow_proto3_optional'. " +
+            "'--include_std_types' adds the well-known types (google/protobuf/*.proto) to the proto path.")
     public String extraProtocOptions = "";
 
     @JkDoc("The version of com.google.protobuf:protobuf-java to include in compile-time dependencies. If empty or null," +
             " this dependencies won't be included automatically. " +
             "The version will be resolved against coordinate 'com.google.protobuf:protobuf-java'")
     @JkDepSuggest(versionOnly = true, hint = "com.google.protobuf:protobuf-java:")
-    public String protobufVersion = "3.25.9";
+    public String protobufVersion = JkProtoc.DEFAULT_VERSION;
 
     @JkDoc("Adds Protobuf source generator")
     @JkPostInit

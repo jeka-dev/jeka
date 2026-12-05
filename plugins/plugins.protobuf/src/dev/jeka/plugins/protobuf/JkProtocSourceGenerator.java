@@ -32,7 +32,7 @@ public class JkProtocSourceGenerator implements JkProjectSourceGenerator {
 
     private JkRepoSet repos;
 
-    private String protocJarVersion;
+    private String protocVersion;
 
     private JkProtocSourceGenerator(JkRepoSet repos, String protoFilePath) {
         super();
@@ -59,11 +59,20 @@ public class JkProtocSourceGenerator implements JkProjectSourceGenerator {
     }
 
     /**
-     * The effective version of the compiler to be chosen from https://mvnrepository.com/artifact/com.google.protobuf/protoc
+     * The version of protoc, to be chosen from https://repo1.maven.org/maven2/com/google/protobuf/protoc/
+     * (e.g. <code>4.36.2</code>). If blank, {@link JkProtoc#DEFAULT_VERSION} is used.
      */
-    public JkProtocSourceGenerator setProtocJarVersion(String protocJarVersion) {
-        this.protocJarVersion = protocJarVersion;
+    public JkProtocSourceGenerator setProtocVersion(String protocVersion) {
+        this.protocVersion = protocVersion;
         return this;
+    }
+
+    /**
+     * @deprecated protoc-jar is no longer used. Use {@link #setProtocVersion(String)}.
+     */
+    @Deprecated
+    public JkProtocSourceGenerator setProtocJarVersion(String protocJarVersion) {
+        return setProtocVersion(protocJarVersion);
     }
 
     @Override
@@ -78,14 +87,14 @@ public class JkProtocSourceGenerator implements JkProjectSourceGenerator {
         JkProtoc protoc = JkProtoc.ofJava(generatedSourceDir)
                 .setRepos(repos)
                 .addOptions(extraOptions);
-        if (!JkUtilsString.isBlank(protocJarVersion)) {
-            protoc.setProtocJarVersion(protocJarVersion);
+        if (!JkUtilsString.isBlank(protocVersion)) {
+            protoc.setProtocVersion(protocVersion);
         }
         protoc.compile(protoFiles.toSet());
     }
 
     @Override
     public String toString() {
-        return "Protobuf Generator " + protocJarVersion;
+        return "Protobuf Generator " + (JkUtilsString.isBlank(protocVersion) ? JkProtoc.DEFAULT_VERSION : protocVersion);
     }
 }
