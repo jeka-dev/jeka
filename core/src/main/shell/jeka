@@ -195,7 +195,27 @@ download_and_unpack() {
         exit 1
     fi
   elif [ -x "$(command -v wget)" ]; then
-    wget -q -O "$temp_file" "$url"
+
+    # Retries HTTP 408, 429 and 5xx as curl does: waits 1 s, then twice as long at each retry, 6 times
+    local wget_log
+    wget_log=$(mktemp)
+    local delay=1
+    local retry=0
+    local status
+    while ! wget -S -O "$temp_file" "$url" 2> "$wget_log"; do
+      status=$(grep -Eo 'HTTP/[0-9.]+ [0-9]{3}' "$wget_log" | tail -n 1 | cut -d' ' -f2)
+      if [ "$retry" -ge 6 ] || ! [[ "$status" =~ ^(408|429|5[0-9][0-9])$ ]]; then
+        cat "$wget_log" 1>&2
+        rm -f "$wget_log"
+        msg "Wget request failed $url"
+        exit 1
+      fi
+      debug "HTTP $status, retry in $delay s"
+      sleep "$delay"
+      delay=$((delay * 2))
+      retry=$((retry + 1))
+    done
+    rm -f "$wget_log"
   else
     msg "Error: curl or wget not found, please make sure one of them is installed"
     exit 1
