@@ -40,6 +40,8 @@ import java.util.*;
 import java.util.jar.JarEntry;
 import java.util.jar.JarInputStream;
 import java.util.jar.Manifest;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public class MavenJarShader implements JkInternalJarShader {
@@ -72,7 +74,8 @@ public class MavenJarShader implements JkInternalJarShader {
         Filter filter = new SimpleFilter(
                 allJars,
                 JkUtilsIterable.setOf(),
-                JkUtilsIterable.setOf("module-info.class", "META-INF/*.SF", "META-INF/*.DSA","META-INF/*.RSA") );
+                JkUtilsIterable.setOf("module-info.class", "META-INF/versions/*/module-info.class", "META-INF/*.SF",
+                        "META-INF/*.DSA","META-INF/*.RSA") );
         shadeRequest.setFilters(Collections.singletonList(filter));
 
         // Relocate and merge META-INF/services files, so ServiceLoader still finds relocated classes
@@ -121,6 +124,8 @@ public class MavenJarShader implements JkInternalJarShader {
 
     private static class PackageRelocator extends SimpleRelocator {
 
+        private static final Pattern MULTI_RELEASE_PREFIX = Pattern.compile("^/?META-INF/versions/\\d+/");
+
         private final ShadedPackages shadedPackages;
 
         PackageRelocator(String root, String baseRelocationPackage, ShadedPackages shadedPackages) {
@@ -128,9 +133,23 @@ public class MavenJarShader implements JkInternalJarShader {
             this.shadedPackages = shadedPackages;
         }
 
+        // Entries of multi-release jars, as 'META-INF/versions/11/com/foo/Bar.class', are relocated as the others
         @Override
         public boolean canRelocatePath(String path) {
-            return super.canRelocatePath(path) && shadedPackages.contains(path);
+            String unversionedPath = unversioned(path);
+            return super.canRelocatePath(unversionedPath) && shadedPackages.contains(unversionedPath);
+        }
+
+        @Override
+        public String relocatePath(String path) {
+            String unversionedPath = unversioned(path);
+            String versionPrefix = path.substring(0, path.length() - unversionedPath.length());
+            return versionPrefix + super.relocatePath(unversionedPath);
+        }
+
+        private static String unversioned(String path) {
+            Matcher matcher = MULTI_RELEASE_PREFIX.matcher(path);
+            return matcher.find() ? path.substring(matcher.end()) : path;
         }
     }
 
@@ -153,15 +172,9 @@ public class MavenJarShader implements JkInternalJarShader {
             throw new UncheckedIOException(e);
         }
         JkUtilsAssert.state(jarManifest != null, "Cannot extract manifest from main Jar %s ", mainJar);
-        Manifest shadeManifest;
-        try (JarInputStream is = new JarInputStream(Files.newInputStream(shadeJar))) {
-            shadeManifest = is.getManifest();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-        JkUtilsAssert.state(shadeManifest != null, "Cannot extract manifest from shade jar %s ", shadeJar);
 
-        JkManifest jkManifest = JkManifest.of().merge(shadeManifest).merge(jarManifest);
+        // The shader copies the manifest of any of the jars: it may be one of a dependency, with its OSGi headers
+        JkManifest jkManifest = JkManifest.of().merge(jarManifest);
         try (JkZipTree zipTree = JkZipTree.of(shadeJar)) {
             Path manifestPath = zipTree.get("/META-INF/MANIFEST.MF");
             jkManifest.writeTo(manifestPath);
