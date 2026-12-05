@@ -15,12 +15,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Engine and command line
 
-- **`jeka.ps1` doesn't retry a throttled download of the JeKa distribution or a JDK.** When Maven Central throttles,
-  it fails at once with HTTP 429. The `jeka` script retries (with `curl` or `wget`, 6 times, about a minute), but
-  `jeka.ps1` downloads with `System.Net.WebClient.DownloadFile`, once. Where: `core/src/main/shell/jeka.ps1`
-  (`ZipExtractor.Download`). Workaround: rerun the job. Fix suggested: retry the `WebException`s whose status is 408,
-  429 or 5xx, waiting 1 s then doubling, 6 times. Evidence: *from source* (the `jeka` script case was reproduced on the
-  jeka-dev/openapi-plugin CI, run 47496164321).
 - **With only `wget` installed, the `jeka` script doesn't follow a redirection when the repository has credentials.**
   wget sends the `Authorization` header to the host of a redirection too (unlike curl), so `download_and_unpack` runs
   it with `--max-redirect=0` when `jeka.repos.download.headers.Authorization` (or `username` and `password`) is set: a

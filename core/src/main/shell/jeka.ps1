@@ -632,13 +632,28 @@ class ZipExtractor {
       $webClient.Headers.Add("Authorization", $this.authorisationHeader)
       Write-Host "add auth heder http $($this.authorisationHeader)"
     }
-    try {
+    # Retries HTTP 408, 429 and 5xx as the jeka script does: waits 1 s, then twice as long at each retry, 6 times
+    $delay = 1
+    for ($retry = 0; ; $retry++) {
+      try {
         $webClient.DownloadFile($this.url, $downloadFile)
-    } catch [System.Net.WebException] {
-      $webEx = $_.Exception
-      $msg = "Error while downloading : " + $this.url
-      Write-Host $msg
-      Exit-Error $webEx.Message
+        break
+      } catch [System.Net.WebException] {
+        $webEx = $_.Exception
+        $status = 0
+        if ($webEx.Response -ne $null) {
+          $status = [int]$webEx.Response.StatusCode
+        }
+        if (($retry -lt 6) -and (($status -eq 408) -or ($status -eq 429) -or (($status -ge 500) -and ($status -le 599)))) {
+          MessageVerbose "HTTP $status, retry in $delay s"
+          Start-Sleep -Seconds $delay
+          $delay = $delay * 2
+          continue
+        }
+        $msg = "Error while downloading : " + $this.url
+        Write-Host $msg
+        Exit-Error $webEx.Message
+      }
     }
     $webClient.Dispose()
     return $downloadFile
