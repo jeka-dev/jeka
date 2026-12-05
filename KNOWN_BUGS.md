@@ -9,6 +9,20 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Build and packaging
 
+- **A Spring Boot native executable built on macOS with 0.11.75 crashes at startup; built with 0.11.74 it starts.**
+  `native: compile` exits with 0, then the executable stops with
+  `NoClassDefFoundError: Could not initialize class org.slf4j.MarkerFactory` (from
+  `SpringApplication.<init>` → `SpringFactoriesLoader.load` → `SLF4JLogger.convertMarker`). Cause: the default
+  GraalVM reachability metadata repository moved from 1.0.0 to 1.1.20 (#377): with 1.1.20 the build applies metadata
+  to about 50 dependencies instead of 6, and the executable fails; which metadata entry breaks the `slf4j`
+  initialization is not identified. Not seen on Linux: the same project built on GitHub Actions
+  (ubuntu, Oracle GraalVM 25.0.4) and the image of `docker: buildNative` (`native-image-community:25.0.2`) start.
+  Where: `core/src/main/java/dev/jeka/core/api/tooling/nativ/JkNativeCompilation.java` (`DEFAULT_REPO_VERSION`).
+  Workaround: `-D@native.metadataRepoVersion=1.0.0` (or `@native.metadataRepoVersion=1.0.0` in `jeka.properties`).
+  Evidence: *reproduced* (macOS 26.6.2 arm64, Oracle GraalVM 25.0.5.1, Spring Boot 4.2.0 web + GraphQL app of
+  `jeka-dev/benchmark-jeka-maven-gradle`, `springboot` plugin: 0.11.75 crashes twice, 0.11.74 starts twice, 0.11.75
+  with `metadataRepoVersion=1.0.0` starts).
+
 ## Publication and Maven
 
 ## Versioning (Git)
