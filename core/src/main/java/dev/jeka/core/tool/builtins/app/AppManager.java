@@ -348,12 +348,16 @@ class AppManager {
         if (JkUtilsSystem.IS_WINDOWS) {
             JkPathFile.of(appDir.resolve(appName + ".cmd")).write(windowsLauncher(appName));
         } else {
-            Path link = appDir.resolve(appName);
-            try {
-                Files.createSymbolicLink(link, appDir.relativize(nativeAppDir.resolve(executableName)));
-            } catch (IOException e) {
-                throw new UncheckedIOException("Cannot create symbolic link " + link, e);
-            }
+            createSymbolicLink(appDir.resolve(appName), appDir.relativize(nativeAppDir.resolve(executableName)));
+        }
+    }
+
+    // non-private for testing
+    static void createSymbolicLink(Path link, Path target) {
+        try {
+            Files.createSymbolicLink(link, target);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot create symbolic link " + link, e);
         }
     }
 

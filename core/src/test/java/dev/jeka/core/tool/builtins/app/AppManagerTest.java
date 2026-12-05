@@ -173,6 +173,15 @@ class AppManagerTest {
         Assertions.assertTrue(versions.getFirst().isNative);
     }
 
+    @Test
+    void createSymbolicLink_existingFile_fails() throws Exception {
+        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Path link = Files.writeString(appDir.resolve("zapp"), "existing");
+
+        Assertions.assertThrows(java.io.UncheckedIOException.class,
+                () -> AppManager.createSymbolicLink(link, Paths.get(".zapp", "zapp")));
+    }
+
     private Path nativeBuild() throws Exception {
         Path executable = Files.writeString(buildDir.resolve("zapp"), "native executable");
         executable.toFile().setExecutable(true);
