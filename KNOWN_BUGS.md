@@ -15,14 +15,14 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Engine and command line
 
-- **With only `wget` installed, the `jeka` script doesn't follow a redirection when the repository has credentials.**
-  wget sends the `Authorization` header to the host of a redirection too (unlike curl), so `download_and_unpack` runs
-  it with `--max-redirect=0` when `jeka.repos.download.headers.Authorization` (or `username` and `password`) is set: a
-  private repository that redirects the download (e.g. to a storage service) fails with `0 redirections exceeded`.
-  BusyBox `wget` doesn't know `--max-redirect` and fails with credentials. Where: `core/src/main/shell/jeka`,
-  `download_and_unpack`, wget branch. Workaround: install curl. Fix suggested: follow the redirections in the script,
-  sending the header to the same origin only. Evidence: *reproduced* (GNU Wget 1.25, Alpine, local server redirecting
-  to another host).
+- **With BusyBox `wget` only (no curl), the `jeka` script can't download the distribution when the repository has
+  credentials.** BusyBox `wget` follows the redirections itself, sends the `Authorization` header to their host too,
+  and has no option to stop at a redirection (no `--max-redirect`): when `jeka.repos.download.headers.Authorization`
+  (or `username` and `password`) is set, `download_and_unpack` stops with `This wget (BusyBox?) can't download with
+  credentials without sending them to the host of a redirection.` GNU Wget works: the script follows the redirections
+  and sends the header to the same origin only. Where: `core/src/main/shell/jeka`, `download_and_unpack`, wget branch.
+  Workaround: install curl or GNU Wget (`apk add curl`). Evidence: *reproduced* (BusyBox 1.38.0, Alpine: a local
+  server redirecting to another port received the credentials).
 
 ## KBeans
 
