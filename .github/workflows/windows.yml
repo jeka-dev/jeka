@@ -76,11 +76,13 @@ jobs:
 
       - name: Package JeKa (bootstrapped)
         shell: bash
-        run: bash bootstrap.sh project: pack --inspect --stacktrace
+        run: |
+          bash bootstrap.sh project: pack --inspect --stacktrace
 
       # Through jeka.bat, so through jeka.ps1 and Windows PowerShell 5.1, as Windows users run JeKa
       - name: Run tests
         shell: cmd
         env:
           JEKA_RUN_SLOW_TEST: true
-        run: core\jeka-output\distrib\bin\jeka.bat -cp=core/libs/compile-only/jansi-3.30.4.jar base: test project: test e2eTest --stacktrace
+        run: |
+          core\jeka-output\distrib\bin\jeka.bat -cp=core/libs/compile-only/jansi-3.30.4.jar base: test project: test e2eTest --stacktrace
