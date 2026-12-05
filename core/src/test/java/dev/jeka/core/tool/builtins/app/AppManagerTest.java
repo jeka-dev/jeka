@@ -126,6 +126,15 @@ class AppManagerTest {
     }
 
     @Test
+    void installedAppNames_hiddenFile_isNotListed() throws Exception {
+
+        // e.g. written by macOS Finder when the apps dir is opened
+        Files.writeString(appDir.resolve(".DS_Store"), "");
+        Files.writeString(appDir.resolve("zapp"), "#!/bin/sh");
+        Assertions.assertEquals(List.of("zapp"), appManager.installedAppNames());
+    }
+
+    @Test
     void installedAppNames_windowsLauncher_isListedByName() throws Exception {
         Files.writeString(appDir.resolve("zapp.cmd"), AppManager.windowsLauncher("zapp"));
         Files.createDirectories(appDir.resolve(".zapp"));
