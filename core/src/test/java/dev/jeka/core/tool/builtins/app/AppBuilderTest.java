@@ -53,6 +53,23 @@ class AppBuilderTest {
     }
 
     @Test
+    void findNativeExecutable_skipsSharedLibraries() throws Exception {
+        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Path dir = Files.createTempDirectory("jk-app-builder-native");
+
+        // native-image writes the JDK libraries an application needs besides the executable, e.g. for AWT
+        for (String name : List.of("libawt.dylib", "libjava.dylib", "libawt.so", "libjava.so", "zapp", "zapp.jar",
+                "run.jvmoptions")) {
+            Files.createFile(dir.resolve(name));
+        }
+        for (String name : List.of("libjava.dylib", "libjava.so", "zapp")) {
+            dir.resolve(name).toFile().setExecutable(true);
+        }
+        Assertions.assertEquals(dir.resolve("zapp"), AppBuilder.findNativeExecutable(dir));
+        JkPathTree.of(dir).deleteRoot();
+    }
+
+    @Test
     void findRunnableJar_onlyNonRunnableJars_fails() throws Exception {
         Path dir = Files.createTempDirectory("jk-app-builder-no-jar");
         Files.createFile(dir.resolve("original-zapp.jar"));

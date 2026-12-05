@@ -65,11 +65,7 @@ class AppBuilder {
             if (JkUtilsSystem.IS_WINDOWS) {
                 result = findFirst(buildDir, ".exe");
             } else {
-                result = JkUtilsPath.listDirectChildren(buildDir).stream()
-                        .filter(Files::isRegularFile)
-                        .filter(path -> !path.toString().endsWith(".jar"))
-                        .findFirst().orElseThrow(() -> new IllegalStateException(
-                                "Cannot find executable file in " + baseDir));
+                result = findNativeExecutable(buildDir);
             }
 
         } else if (runtimeMode == RuntimeMode.BUNDLE) {
@@ -111,6 +107,19 @@ class AppBuilder {
                 .filter(path -> isRunnableJarCandidate(path.getFileName().toString()))
                 .findFirst().orElseThrow(() ->
                         new IllegalStateException("Cannot find .jar file in directory " + dir));
+    }
+
+    // As the 'jeka' script does: an executable file, neither a jar nor a shared library that native-image writes
+    // besides the executable (e.g. libjava.dylib for AWT)
+    // non-private for testing
+    static Path findNativeExecutable(Path dir) {
+        return JkUtilsPath.listDirectChildren(dir).stream()
+                .filter(Files::isRegularFile)
+                .filter(Files::isExecutable)
+                .filter(path -> !path.toString().endsWith(".jar"))
+                .filter(path -> !path.toString().endsWith(".dylib") && !path.toString().endsWith(".so"))
+                .findFirst().orElseThrow(() -> new IllegalStateException(
+                        "Cannot find executable file in " + dir));
     }
 
     private static boolean isRunnableJarCandidate(String fileName) {

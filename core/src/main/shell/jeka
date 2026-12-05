@@ -1251,7 +1251,10 @@ compute_PROGRAM_OPTION_INDEX() {
 execute_and_exit_native_if_present() {
   local exe_file;
   for file in "$BASE_DIR"/jeka-output/*; do
-      if [ -f "$file" ] && [ -x "$file" ] && [[ "$file" != *".jar" ]]; then
+
+      # Skips the shared libraries that native-image writes besides the executable (e.g. libjava.dylib for AWT)
+      if [ -f "$file" ] && [ -x "$file" ] && [[ "$file" != *".jar" ]] \
+          && [[ "$file" != *".dylib" ]] && [[ "$file" != *".so" ]]; then
         exe_file="$file"
         break
       fi
