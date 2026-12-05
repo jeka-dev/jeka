@@ -421,7 +421,8 @@ class AppManager {
         return appDir.resolve(fileName);
     }
 
-    private RuntimeMode guessRuntimeMode(String appName) {
+    // non-private for testing
+    RuntimeMode guessRuntimeMode(String appName) {
         RuntimeMode runtimeMode;
         if (isBundle()) {
             runtimeMode = RuntimeMode.BUNDLE;

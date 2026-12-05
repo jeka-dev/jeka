@@ -65,6 +65,7 @@ class AppManagerTest {
 
         Assertions.assertEquals(List.of("zapp"), appManager.installedAppNames());
         Assertions.assertTrue(appManager.isNative("zapp"));
+        Assertions.assertEquals(RuntimeMode.NATIVE, appManager.guessRuntimeMode("zapp"));
     }
 
     @Test
@@ -119,6 +120,7 @@ class AppManagerTest {
         Assertions.assertTrue(Files.readString(appFile).startsWith(AppBuilder.SHE_BANG));
         Assertions.assertFalse(Files.exists(appDir.resolve(".zapp")));
         Assertions.assertFalse(appManager.isNative("zapp"));
+        Assertions.assertEquals(RuntimeMode.JVM, appManager.guessRuntimeMode("zapp"));
         Assertions.assertEquals(List.of("zapp"), appManager.installedAppNames());
     }
 
@@ -126,7 +128,21 @@ class AppManagerTest {
     void installedAppNames_windowsLauncher_isListedByName() throws Exception {
         Files.writeString(appDir.resolve("zapp.cmd"), AppManager.windowsLauncher("zapp"));
         Files.createDirectories(appDir.resolve(".zapp"));
-        Assertions.assertEquals(List.of("zapp"), appManager.installedAppNames());
+        Files.writeString(appDir.resolve("other.bat"), "@echo off");
+        Assertions.assertEquals(List.of("other", "zapp"), appManager.installedAppNames().stream().sorted().toList());
+    }
+
+    @Test
+    void uninstall_windowsFiles_removesThem() throws Exception {
+        for (String name : List.of("zapp.cmd", "zapp.exe", "zapp.bat")) {
+            Files.createFile(appDir.resolve(name));
+        }
+        Files.createFile(Files.createDirectories(appDir.resolve(".zapp")).resolve("zapp.exe"));
+
+        Assertions.assertTrue(appManager.uninstall("zapp"));
+        try (var children = Files.list(appDir)) {
+            Assertions.assertEquals(List.of(), children.toList());
+        }
     }
 
     @Test
