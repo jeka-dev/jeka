@@ -77,9 +77,10 @@ class DockerKBeanTest {
     void buildableClassDir_baseWithJekaSrcClasses_copied(@TempDir Path tempDir) throws Exception {
         Path baseDir = tempDir.toRealPath();
         Files.write(baseDir.resolve("jeka.properties"), "@base=on\n".getBytes());
-        Path classFile = baseDir.resolve(".jeka-work/jeka-src-classes/app/App.class");
-        Files.createDirectories(classFile.getParent());
-        Files.write(classFile, new byte[0]);
+        // Compiled into .jeka-work/jeka-src-classes, which only keeps the classes of existing sources
+        Path sourceFile = baseDir.resolve("jeka-src/app/App.java");
+        Files.createDirectories(sourceFile.getParent());
+        Files.write(sourceFile, "package app; public class App {}".getBytes());
         DockerKBean dockerKBean = KBeanTestLoader.load(baseDir, DockerKBean.class);
 
         Path classDir = dockerKBean.getRunbase().getBuildable().getClassDir();
