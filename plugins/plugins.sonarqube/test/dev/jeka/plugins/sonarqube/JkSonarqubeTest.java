@@ -3,6 +3,7 @@ package dev.jeka.plugins.sonarqube;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkProperties;
+import dev.jeka.core.tool.JkConstants;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -103,6 +104,29 @@ class JkSonarqubeTest {
                 sonarqube.getProperty(JkSonarqube.WORKING_DIRECTORY));
         assertEquals("", sonarqube.getProperty(JkSonarqube.JAVA_LIBRARIES));
         assertNull(sonarqube.getProperty(JkSonarqube.JAVA_TEST_LIBRARIES));
+    }
+
+    @Test
+    void reportTaskFile_project_isInTheScannerWorkingDir(@TempDir Path dir) throws Exception {
+        Path baseDir = dir.toRealPath();
+        Files.createDirectories(baseDir.resolve("src/main/java"));
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        project.setModuleId("my.group:my-lib").setVersion("1.0");
+
+        Path written = baseDir.resolve(JkConstants.JEKA_WORK_PATH).resolve(".sonarscanner/report-task.txt");
+        Files.createDirectories(written.getParent());
+        Files.writeString(written, "ceTaskId=x");
+
+        JkSonarqube sonarqube = sonarqube().configureFor(project, false, false);
+
+        // The base dir may be relative to the working dir, or reached through a symlink: compare the files
+        assertTrue(Files.isSameFile(written, sonarqube.reportTaskFile()), sonarqube.reportTaskFile().toString());
+    }
+
+    @Test
+    void reportTaskFile_default_isInTheOutputDir() {
+        assertEquals(Paths.get(JkConstants.OUTPUT_PATH, "sonarqube-scanner", "report-task.txt"),
+                sonarqube().reportTaskFile());
     }
 
     @Test

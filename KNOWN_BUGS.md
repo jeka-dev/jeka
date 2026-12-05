@@ -9,14 +9,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Build and packaging
 
-- **`bootstrap.sh` run with a JDK newer than 21 builds plugin jars that a JeKa on JDK 21 can't load.** With JDK 25 on
-  PATH, `bash bootstrap.sh project: pack --clean` gives class version 69 in `plugins/*/jeka-output`; the built `jeka`
-  (JDK 21) then fails with `UnsupportedClassVersionError` (seen with `samples.protobuf`). Cause: `bootstrap.sh` runs
-  `dev.jeka.core.tool.Main` on the system `java`, and the plugins set no `@project.javaVersion`, so they compile
-  without `--release`; #370 only fixed core. Where: `bootstrap.sh` (last line), `plugins/jeka.properties`.
-  Workaround: bootstrap with a JDK 21 first on PATH. Fix: set `@project.javaVersion=21` for the plugins.
-  Evidence: *tech-version-upgrader agent* (reproduced; class versions checked in the jars).
-
 ## Publication and Maven
 
 ## Versioning (Git)
@@ -24,14 +16,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 ## Engine and command line
 
 ## KBeans
-
-- **`sonarqube: run check` can't find the report of a project analysis.** It fails with
-  `No sonarqube report file jeka-output/sonarqube-scanner/report-task.txt found` after a successful analysis. Cause:
-  for a project, the scanner's working directory is `.jeka-work/.sonarscanner`, while `checkQualityGate` reads
-  `jeka-output/sonarqube-scanner`. Where: `plugins/plugins.sonarqube/.../JkSonarqube.java` (working dir set for
-  projects vs. report path read by the gate check). Workaround: copy `.jeka-work/.sonarscanner/report-task.txt` to
-  `jeka-output/sonarqube-scanner/` before `check`. Evidence: *tech-version-upgrader agent* (reproduced with scanner
-  5.0.1.3006 and 8.5.0.16571 on `samples.sonarqube` against a local SonarQube 26.12).
 
 ## Tests and CI
 
