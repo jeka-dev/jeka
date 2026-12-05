@@ -66,7 +66,9 @@ put the update in your report instead. End your report with one line: `KNOWN_BUG
 
 - `.claude/agents/`: `doc-writer`, `naive` (tests the docs as a newcomer), `known-bug-fixer`, `sample-maintainer`,
   `plugin-developer` (internal and external plugins, and updating external ones to a new JeKa release),
-  `tech-version-upgrader` (bumps Java LTS, Kotlin, Spring Boot, JaCoCo, SonarQube, Node.js, Protobuf, Gradle, Docker base images).
+  `tech-version-upgrader` (bumps Java LTS, Kotlin, Spring Boot, JaCoCo, SonarQube, Node.js, Protobuf, Gradle, Docker base images),
+  `security-auditor` (read-only audit; findings go to the git-ignored `SECURITY_AUDIT.md`, never to a public place:
+  don't copy them into `KNOWN_BUGS.md`, commits, PRs or issues).
 - `.claude/RULES.md`: rules common to all agents (workspace, isolated JeKa home, autonomy, merging, end of report).
 - `.claude/skills/`: `/doc-cycle` (naive → doc-writer → naive) and `/sample-cycle`
   (sample-maintainer → `KNOWN_BUGS.md` → known-bug-fixer) chain the agents. `/release-prep` runs the checks before a
