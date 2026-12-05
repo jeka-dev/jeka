@@ -2,11 +2,14 @@ package e2e;
 
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkProcResult;
+import dev.jeka.core.api.utils.JkUtilsSystem;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.jar.Attributes;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
@@ -53,6 +56,27 @@ class ShellProgramTest {
         String stdout = executor.prepareJeka(false, baseDir, "-p --version").exec().getStdoutAsString();
 
         Assertions.assertFalse(stdout.isBlank());
+        JkPathTree.of(baseDir).deleteRoot();
+    }
+
+    @Test
+    void program_withNativeSharedLibraries_runsNativeExecutable() throws Exception {
+        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Path baseDir = Files.createTempDirectory("jk-shell-program-native");
+        Files.writeString(baseDir.resolve("jeka.properties"), "");
+        Path output = Files.createDirectories(baseDir.resolve("jeka-output"));
+
+        // native-image writes the JDK libraries an application needs besides the executable, e.g. for AWT.
+        // Some are executable, and all sort before 'zapp'.
+        for (String name : List.of("libjava.dylib", "libjava.so", "zapp")) {
+            Path file = Files.writeString(output.resolve(name), "#!/bin/sh\necho ran " + name + "\n");
+            file.toFile().setExecutable(true);
+        }
+        Files.writeString(output.resolve("zapp.jar"), "not a jar");
+
+        String stdout = executor.prepareJeka(false, baseDir, "-p").exec().getStdoutAsString();
+
+        Assertions.assertEquals("ran zapp", stdout.trim());
         JkPathTree.of(baseDir).deleteRoot();
     }
 

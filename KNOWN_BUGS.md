@@ -9,14 +9,14 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Build and packaging
 
-- **`jeka -p` after `native: compile` runs a `.dylib` instead of the executable (macOS).** After
-  `jeka native: compile`, `jeka -p` fails with "Undefined error: 0". Cause: native-image writes AWT `.dylib` files next
-  to the executable in `jeka-output` (`libawt.dylib`, `libjava.dylib`...). The script takes the first executable
-  non-jar file, `libjava.dylib`. `app: install runtime=NATIVE` on Unix has the same selection: the first regular
-  non-jar file. Where: `core/src/main/shell/jeka:1253-1258` (`execute_and_exit_native_if_present`);
-  `core/src/main/java/dev/jeka/core/tool/builtins/app/AppBuilder.java:68-72`. Workaround: run `jeka-output/<name>`
-  directly. Evidence: *sample-maintainer agent* (reproduced on 0.11.71 and 0.11.75, macOS, Oracle GraalVM 25, with
-  demo-project-springboot-angular and demo-project-springboot-headless).
+- **`app: install runtime=NATIVE` installs the executable without its shared libraries.** native-image writes the
+  JDK libraries an application needs at run time next to the executable in `jeka-output` (e.g. `libawt.dylib` and
+  `libjava.dylib` on macOS, for AWT). `app: install` moves only the executable to
+  the apps dir, so an application loading them (e.g. AWT) would fail once installed, while `jeka -p` works. Where:
+  `core/src/main/java/dev/jeka/core/tool/builtins/app/AppManager.java` (`buildAndInstall` moves `artefact` only).
+  Workaround: run it with `jeka -r <repo> -p`, or install with `runtime=JVM`. Evidence: *from source* (the libraries
+  were seen in `jeka-output` after `native: compile` of an app using `java.awt.image.BufferedImage`, macOS, Oracle
+  GraalVM 25; the installed app was not run).
 
 ## Publication and Maven
 
