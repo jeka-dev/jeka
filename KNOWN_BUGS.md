@@ -20,6 +20,17 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
   versions of dependencies and of JeKa) still rely on it. Where: `core/src/main/java/dev/jeka/core/api/depmanagement/JkRepo.java`,
   `findVersionsOf`. Evidence: *from source*, and observed in the IntelliJ plugin (the HTTP status was not recorded).
 
+- **Displaying a dependency tree downloads all the jars, although a tree only needs the POMs.** `JkProject.getDependenciesAsXml`
+  (`project: depTreeAsXml`), `project: depTree`, `BaseKBean.depTreeAsXml` and `JkExternalToolApi.depsAsXml` call
+  `JkDependencyResolver.resolve`, a full resolution fetching the artifacts of each purpose. Showing the trees costs as
+  many requests as a build, and fails when an artifact can't be downloaded. The IntelliJ plugin, which shows the trees
+  in its tool window, got: `Dependency resolution failed: .../spring-boot-starter-web-4.2.0.jar : HTTP 429 (3 attempts)`.
+  A fix would need a graph-only resolution in the engine. Where:
+  `core/src/main/java/dev/jeka/core/api/project/JkProject.java` (`xmlDeps`, `displayDependencyTree`),
+  `core/src/main/java/dev/jeka/core/tool/builtins/base/BaseKBean.java` (`xmlDeps`),
+  `core/src/main/java/dev/jeka/core/tool/JkExternalToolApi.java` (`dependenciesElement`). Evidence: *from source*,
+  and observed in the IntelliJ plugin.
+
 ## Versioning (Git)
 
 ## Engine and command line
