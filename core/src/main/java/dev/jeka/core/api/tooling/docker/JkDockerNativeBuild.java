@@ -123,7 +123,7 @@ public class JkDockerNativeBuild extends JkDockerBuild {
                     .collect(Collectors.toList());
         }
         Path argFile = JkUtilsPath.createTempFile("jeka-native-image-arg-file-", ".txt");
-        String argsAsString = String.join(" ", nativeImageArgs);
+        String argsAsString = JkNativeCompilation.toArgFileContent(nativeImageArgs);
         for (Path metadatarepoPath : nativeCompilation.getAotMetadataRepoPaths()) {
             String targetPath = targetBase + "/root/metadata-repo/" + metadatarepoPath.getParent().getFileName() + "/"
                     + metadatarepoPath.getFileName();

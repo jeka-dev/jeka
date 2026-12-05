@@ -193,14 +193,12 @@ public class JkNativeCompilation {
         JkProcess process = JkProcess.of(nativeImageExe);
         List<String> params = getNativeImageParams(outputFile.toString(), JkPathSequence.of(classpath).toPath());
         String paramsString = String.join( " ", params);
+        Path tempArgFile = null;
         if (paramsString.length() <= 2048) {  // error thrown when cmd line is too large
             process.addParams(params);
         } else {
-            Path tempArgFile = JkUtilsPath.createTempFile("jeka-native-image-cp", ".txt");
-            if (JkUtilsSystem.IS_WINDOWS) {
-                paramsString = paramsString.replace("\\", "\\\\");
-            }
-            JkPathFile.of(tempArgFile).write(paramsString);
+            tempArgFile = JkUtilsPath.createTempFile("jeka-native-image-cp", ".txt");
+            JkPathFile.of(tempArgFile).write(toArgFileContent(params));
             process.addParams("@" + tempArgFile);
         }
 
@@ -215,7 +213,13 @@ public class JkNativeCompilation {
                 .setInheritIO(false)
                 .setLogWithJekaDecorator(JkLog.isVerbose())
                 .setDestroyAtJvmShutdown(true);
-        process.exec();
+        try {
+            process.exec();
+        } finally {
+            if (tempArgFile != null) {
+                JkUtilsPath.deleteIfExistsSafely(tempArgFile);
+            }
+        }
         JkLog.info("Native executable generated. Run with: %s", JkAnsi.yellow(outputFile.toString()));
         JkLog.endTask();
     }
@@ -278,6 +282,17 @@ public class JkNativeCompilation {
         }
         params.addAll(this.extraParams);
         return params;
+    }
+
+    /**
+     * Returns the specified native-image arguments as the content of an argument file, to pass as <code>@file</code>.
+     * Each argument is quoted: in an argument file, whitespaces separate arguments and '#' starts a comment,
+     * outside quotes. In quotes, '\' is an escape character.
+     */
+    public static String toArgFileContent(List<String> args) {
+        return args.stream()
+                .map(arg -> "\"" + arg.replace("\\", "\\\\").replace("\"", "\\\"") + "\"")
+                .collect(Collectors.joining(" "));
     }
 
     /*

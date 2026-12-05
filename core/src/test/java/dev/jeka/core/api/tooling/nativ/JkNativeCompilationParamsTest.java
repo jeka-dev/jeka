@@ -1,10 +1,13 @@
 package dev.jeka.core.api.tooling.nativ;
 
+import dev.jeka.core.api.java.JkJavaProcess;
+import dev.jeka.core.api.utils.JkUtilsSystem;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -69,6 +72,23 @@ class JkNativeCompilationParamsTest {
         List<String> params = JkNativeCompilation.ofClasspath(List.of(dir)).getNativeImageParams("out", "cp");
 
         assertTrue(params.stream().noneMatch(param -> param.startsWith(INCLUDE_RESOURCES)), params.toString());
+    }
+
+    // native-image reads argument files as the java launcher does
+    @Test
+    void argFileContent_keepsHashSpacesQuotesAndBackslashes(@TempDir Path dir) throws Exception {
+        String value = "repo#ref/my dir/C:\\new\\\"q\"";
+        Path argFile = dir.resolve("args.txt");
+        Files.writeString(argFile, JkNativeCompilation.toArgFileContent(
+                List.of("-Dkey=" + value, "-XshowSettings:properties", "-version")));
+        String java = JkJavaProcess.CURRENT_JAVA_HOME.resolve("bin")
+                .resolve(JkUtilsSystem.IS_WINDOWS ? "java.exe" : "java").toString();
+
+        Process process = new ProcessBuilder(java, "@" + argFile).redirectErrorStream(true).start();
+        String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+
+        assertEquals(0, process.waitFor(), output);
+        assertTrue(output.contains("key = " + value), output);
     }
 
     private static String includeResources(List<String> params) {

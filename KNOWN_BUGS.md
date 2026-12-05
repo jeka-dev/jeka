@@ -9,15 +9,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Build and packaging
 
-- **Native compile fails when the base directory path contains `#`.** `jeka -r <url>#<ref> native: compile` fails
-  with native-image "Please specify class" (seen on demo-cowsay). It is new with 0.11.75: the includeAllResources regex
-  makes the parameters longer than 2048 characters, so an argfile is used. Cause: `JkNativeCompilation.make` joins the
-  params with spaces, unquoted, into an `@argfile`. native-image treats `#` as the start of a comment, even inside a
-  token. Paths with spaces would break too. Also, the temp argfiles (`jeka-native-image-cp*.txt` in the system temp
-  dir) are never deleted. Where: `core/src/main/java/dev/jeka/core/api/tooling/nativ/JkNativeCompilation.java:195-204`.
-  Workaround: build from a path without `#` (e.g. a plain clone). Evidence: *sample-maintainer agent* (reproduced on
-  demo-cowsay with `jeka -r ...#update-versions native: compile`; minimal reproduction: in an argfile,
-  `-o out#x/bar` fails and `-o "out#x/bar"` works).
 - **`jeka -p` after `native: compile` runs a `.dylib` instead of the executable (macOS).** After
   `jeka native: compile`, `jeka -p` fails with "Undefined error: 0". Cause: native-image writes AWT `.dylib` files next
   to the executable in `jeka-output` (`libawt.dylib`, `libjava.dylib`...). The script takes the first executable
