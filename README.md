@@ -70,6 +70,7 @@ The following plugins are included in JeKa's monorepo and are released together,
 The following plugins are maintained in their own repository:
 - [OpenAPI Plugin](https://github.com/jeka-dev/openapi-plugin)
 - [JavaFX Plugin](https://github.com/jeka-dev/javafx-plugin)
+- [FindBugs Plugin](https://github.com/jeka-dev/findbugs-plugin) (SpotBugs)
 
 Execute `jeka --doc-plugins` to list them, with their KBean name, Maven coordinate and description.
 

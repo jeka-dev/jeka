@@ -1,3 +1,10 @@
+# Next release
+
+## Changes
+
+- New external plugin [findbugs](https://github.com/jeka-dev/findbugs-plugin): runs SpotBugs static analysis on
+  compiled bytecode (`dev.jeka:findbugs-plugin:0.11.75-0`).
+
 # 0.11.75
 
 Removes the API, properties, commands and annotations deprecated in previous versions, and makes the native dependency
