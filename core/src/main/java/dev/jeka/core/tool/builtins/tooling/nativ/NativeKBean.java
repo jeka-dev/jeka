@@ -125,8 +125,7 @@ public class NativeKBean extends KBean {
         nativeCompilation.reachabilityMetadata
                 .setUseRepo(useMetadataRepo)
                 .setRepoVersion(metadataRepoVersion)
-                .addExcludedModules(JkUtilsString.isBlank(metadataRepoExcludedModules) ?
-                        new String[0] : metadataRepoExcludedModules.split(","))
+                .addExcludedModules(metadataRepoExcludedModules)
                 .setDependencies(depsAsCoordinates)
                 .setDownloadRepos(buildable.getDependencyResolver().getRepos())
                 .setExtractDir(buildable.getOutputDir().resolve("aot-discovery-metadata-repo"));

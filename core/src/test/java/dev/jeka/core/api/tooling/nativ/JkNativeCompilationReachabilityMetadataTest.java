@@ -17,6 +17,7 @@
 package dev.jeka.core.api.tooling.nativ;
 
 import dev.jeka.core.api.depmanagement.JkCoordinate;
+import dev.jeka.core.api.depmanagement.JkModuleId;
 import dev.jeka.core.api.depmanagement.JkRepo;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -139,6 +140,19 @@ class JkNativeCompilationReachabilityMetadataTest {
         List<Path> paths = nativeCompilation.getAotMetadataRepoPaths();
 
         assertEquals(Collections.singletonList(extractDir.resolve("com.h2database/h2/2.2.224")), paths);
+    }
+
+    @Test
+    void addExcludedModules_parsesCommaSeparatedValuesAndIgnoresNullOrBlank() {
+        JkNativeCompilation nativeCompilation = JkNativeCompilation.ofClasspath(Collections.emptyList());
+
+        nativeCompilation.reachabilityMetadata
+                .addExcludedModules("org.example:a, org.example:b ,", null, " ", "org.example:c")
+                .addExcludedModules((String) null);
+
+        assertEquals(List.of(JkModuleId.of("org.example:a"), JkModuleId.of("org.example:b"),
+                        JkModuleId.of("org.example:c")),
+                List.copyOf(nativeCompilation.reachabilityMetadata.getExcludedModules()));
     }
 
     // Writes the zip as a Maven artifact org.graalvm.buildtools:graalvm-reachability-metadata:repository:zip

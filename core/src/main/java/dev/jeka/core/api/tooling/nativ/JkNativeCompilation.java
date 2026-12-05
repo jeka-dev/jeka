@@ -523,10 +523,13 @@ public class JkNativeCompilation {
          * turning the whole repository off.
          *
          * @param moduleIds Modules as <code>group:artifact</code>, e.g.
-         *                  <code>org.springdoc:springdoc-openapi-starter-webmvc-ui</code>.
+         *                  <code>org.springdoc:springdoc-openapi-starter-webmvc-ui</code>. An argument can hold
+         *                  several modules separated with commas. Null and blank arguments are ignored.
          */
         public ReachabilityMetadata addExcludedModules(String... moduleIds) {
             Arrays.stream(moduleIds)
+                    .filter(Objects::nonNull)
+                    .flatMap(moduleId -> Arrays.stream(moduleId.split(",")))
                     .map(String::trim)
                     .filter(moduleId -> !moduleId.isEmpty())
                     .map(JkModuleId::of)
