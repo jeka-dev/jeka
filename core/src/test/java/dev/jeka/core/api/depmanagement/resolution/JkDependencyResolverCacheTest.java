@@ -1,0 +1,120 @@
+/*
+ * Copyright 2014-2025  the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *       https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+package dev.jeka.core.api.depmanagement.resolution;
+
+import dev.jeka.core.api.depmanagement.JkDependencySet;
+import dev.jeka.core.api.depmanagement.JkRepo;
+import dev.jeka.core.api.file.JkPathTree;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
+
+class JkDependencyResolverCacheTest {
+
+    private Path repoDir;
+
+    private String group;
+
+    @BeforeEach
+    void setUp() throws IOException {
+        repoDir = Files.createTempDirectory("jk-cache-repo");
+        group = "org.example.cache" + System.nanoTime();  // avoid cached modules of previous runs
+        writeModule("lib", "1.0", "jar", "");
+        writeModule("bom", "1.0", "pom", String.format("<dependencyManagement><dependencies><dependency>"
+                + "<groupId>%s</groupId><artifactId>lib</artifactId><version>1.0</version>"
+                + "</dependency></dependencies></dependencyManagement>", group));
+    }
+
+    @AfterEach
+    void tearDown() {
+        JkPathTree.of(repoDir).deleteRoot();
+    }
+
+    // The cache was read with the requested dependencies but written with the ones whose BOM dependency was turned
+    // into a version provider, so it never hit for a dependency set containing a BOM.
+    @Test
+    void resolve_inMemoryCacheWithBomDependency_secondCallHitsCache() {
+        JkDependencyResolver resolver = resolver().setUseInMemoryCache(true);
+        JkDependencySet deps = JkDependencySet.of().and(group + ":bom:1.0@pom").and(group + ":lib");
+
+        JkResolveResult first = resolver.resolve(deps);
+        JkResolveResult second = resolver.resolve(deps);
+
+        assertEquals("lib-1.0.jar", first.getFiles().toList().getFirst().getFileName().toString());
+        assertSame(first, second);
+    }
+
+    @Test
+    void resolve_inMemoryCacheWithoutBom_secondCallHitsCache() {
+        JkDependencyResolver resolver = resolver().setUseInMemoryCache(true);
+        JkDependencySet deps = JkDependencySet.of().and(group + ":lib:1.0");
+
+        assertSame(resolver.resolve(deps), resolver.resolve(deps));
+    }
+
+    @Test
+    void resolve_noInMemoryCache_resolvesAgain() {
+        JkDependencyResolver resolver = resolver();
+        JkDependencySet deps = JkDependencySet.of().and(group + ":lib:1.0");
+
+        assertNotSame(resolver.resolve(deps), resolver.resolve(deps));
+    }
+
+    // A cache hit used to skip the customizers.
+    @Test
+    void resolve_inMemoryCacheHit_customizersStillApplied() {
+        JkDependencyResolver resolver = resolver().setUseInMemoryCache(true);
+        JkDependencySet deps = JkDependencySet.of().and(group + ":lib:1.0");
+        AtomicInteger calls = new AtomicInteger();
+        JkResolutionParameters params = JkResolutionParameters.of();
+        params.addResolveResultCustomizer(result -> {
+            calls.incrementAndGet();
+            return result;
+        });
+
+        resolver.resolve(deps, params);
+        resolver.resolve(deps, params);
+
+        assertEquals(2, calls.get());
+    }
+
+    private JkDependencyResolver resolver() {
+        return JkDependencyResolver.of(JkRepo.of(repoDir).toSet());
+    }
+
+    private void writeModule(String artifactId, String version, String packaging, String body) throws IOException {
+        String pom = String.format("<project><modelVersion>4.0.0</modelVersion><groupId>%s</groupId>"
+                + "<artifactId>%s</artifactId><version>%s</version><packaging>%s</packaging>%s</project>",
+                group, artifactId, version, packaging, body);
+        Path dir = repoDir.resolve(group.replace('.', '/')).resolve(artifactId).resolve(version);
+        Files.createDirectories(dir);
+        Files.writeString(dir.resolve(artifactId + "-" + version + ".pom"), pom);
+        if ("jar".equals(packaging)) {
+            Files.writeString(dir.resolve(artifactId + "-" + version + ".jar"), "fake jar");
+        }
+    }
+
+}

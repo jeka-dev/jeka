@@ -31,13 +31,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
   `core/src/main/java/dev/jeka/core/tool/JkExternalToolApi.java` (`dependenciesElement`). Evidence: *from source*,
   and observed in the IntelliJ plugin.
 
-- **The in-memory resolution cache never hits for a dependency set containing a BOM.** `JkDependencyResolver.resolve`
-  reads `cachedResults` with the key `qualifiedDependencies`, but `doResolve` writes it with `bomResolvedDependencies`
-  (the set after `pom` dependencies are replaced by version providers). With a BOM the two keys differ, so every
-  resolution runs again. Only costs time. Where:
-  `core/src/main/java/dev/jeka/core/api/depmanagement/resolution/JkDependencyResolver.java` (`resolve`, `doResolve`).
-  Evidence: *from source*.
-
 ## Versioning (Git)
 
 ## Engine and command line

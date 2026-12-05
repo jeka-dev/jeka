@@ -274,28 +274,35 @@ public final class JkDependencyResolver  {
         if (qualifiedDependencies.getEntries().isEmpty()) {
             return JkResolveResult.ofRoot(moduleHolder);
         }
-        if (useInMemoryCache) {
-            SoftReference<JkResolveResult> result = cachedResults.get(qualifiedDependencies);
-            if (result != null && result.get() != null) {
-                return result.get();
+        JkResolveResult resolveResult = cachedResult(qualifiedDependencies);
+        if (resolveResult == null) {
+            String msgSuffix = JkUtilsString.isBlank(purpose) ? "" : " for " + purpose;
+            JkLog.info("Resolving dependencies%s...", msgSuffix);
+            resolveResult = doResolve(qualifiedDependencies, params);
+
+            // Erase the last line
+            JkAnsi.moveCursorUp(1);
+            JkAnsi.eraseAllLine();
+
+            // Cached under the requested dependencies, the key read above, and before customization
+            if (useInMemoryCache) {
+                this.cachedResults.put(qualifiedDependencies, new SoftReference<>(resolveResult));
             }
         }
-        String msgSuffix = JkUtilsString.isBlank(purpose) ? "" : " for " + purpose;
-        JkLog.info("Resolving dependencies%s...", msgSuffix);
-        JkResolveResult resolveResult;
-
-        resolveResult = doResolve(qualifiedDependencies, params);
 
         // Customize resolution according customizers
         for (UnaryOperator<JkResolveResult> customizer : params.getResolveResultCustomizers()) {
             resolveResult = customizer.apply(resolveResult);
         }
-
-        // Erase the last line
-        JkAnsi.moveCursorUp(1);
-        JkAnsi.eraseAllLine();
-
         return resolveResult;
+    }
+
+    private JkResolveResult cachedResult(JkQualifiedDependencySet qualifiedDependencies) {
+        if (!useInMemoryCache) {
+            return null;
+        }
+        SoftReference<JkResolveResult> reference = cachedResults.get(qualifiedDependencies);
+        return reference == null ? null : reference.get();
     }
 
     private JkResolveResult doResolve(JkQualifiedDependencySet qualifiedDependencies, JkResolutionParameters params) {
@@ -368,11 +375,6 @@ public final class JkDependencyResolver  {
             JkLog.warn(report.toString());
         }
         JkLog.verboseEndTask();
-
-        // Cache result in memory before returning
-        if (useInMemoryCache) {
-            this.cachedResults.put(bomResolvedDependencies, new SoftReference<>(resolveResult));
-        }
         return resolveResult;
     }
 
