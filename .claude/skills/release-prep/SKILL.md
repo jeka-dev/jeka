@@ -66,6 +66,11 @@ In a clone `<run>/build/jeka` of that commit, with `JEKA_USER_HOME=<run>/home` a
    `dev.jeka:*` artifacts to the JeKa local repository of `<run>/home`. Run it in the background: it takes a long time.
 3. Note the **candidate version** (`jeka --version`) and the **candidate distrib**,
    `<run>/build/jeka/core/jeka-output/distrib`.
+4. Start the **Windows** tests on GitHub Actions, the only place they run: `gh workflow run windows.yml --ref master`,
+   then note the run id (`gh run list --workflow windows.yml --limit 1`). Check that its head commit is the candidate.
+   It takes up to two hours: don't wait for it here, check it before the final report
+   (`gh run view <id>`; `gh run view <id> --log-failed` on a failure). A failure is a Windows regression, unless it is
+   already in `KNOWN_BUGS.md`; a run still going at the end is reported as "not finished", not as passed.
 
 A failure caused by the network (an HTTP 429 or 5xx from Maven Central, a timeout) is rerun once; if it fails again,
 report it as such, not as a regression. Any other failure is a **regression**: note the test, the error and the log path.
@@ -135,7 +140,8 @@ Commit `Prepare the <version> release notes`, push, and open a PR. **Don't merge
 ## Final report
 
 1. **Verdict**: **GO** if every step run passed, otherwise **NO-GO** with the blockers. Then a table: step, result
-   (passed / failed / skipped / not run), details or report path.
+   (passed / failed / skipped / not run), details or report path. The Windows run of step 3 has its own row, with its
+   URL.
 2. **Candidate**: commit, version, and the technologies upgraded in step 2 (from `upgrade.md`).
 3. **Blockers**: the regressions still there, the candidate blockers of `KNOWN_BUGS.md`, the failed checks.
 4. **Not blocking**: failures caused by a sample or plugin itself, or by the environment. Point out those to handle

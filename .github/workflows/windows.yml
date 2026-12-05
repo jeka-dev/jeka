@@ -1,0 +1,115 @@
+# Builds and tests JeKa on Windows. Optional: it doesn't run on every pull request, only when
+#  - the pull request touches Windows-sensitive code: a .ps1, .bat or .cmd file, a file with a Windows branch
+#    (IS_WINDOWS), or this workflow;
+#  - the pull request has the 'windows' label (add it to force a run);
+#  - it is started by hand (Actions > Windows > Run workflow, or `gh workflow run windows.yml --ref <branch>`),
+#    as /release-prep does on the release candidate.
+
+name: Windows
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  workflow_dispatch:
+
+concurrency:
+  group: windows-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  decide:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Decide whether Windows tests are needed
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          reason=""
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            reason="started by hand"
+          elif echo "$LABELS" | grep -q '"windows"'; then
+            reason="'windows' label"
+          else
+            while IFS= read -r file; do
+              [ -z "$file" ] && continue
+              if echo "$file" | grep -Eq '\.(ps1|bat|cmd)$|^\.github/workflows/windows\.yml$'; then
+                reason="$file changed"; break
+              fi
+              if [ -f "$file" ] && grep -q 'IS_WINDOWS' "$file"; then
+                reason="$file, which has Windows branches, changed"; break
+              fi
+            done < <(git diff --name-only "$BASE" "$HEAD")
+          fi
+          if [ -n "$reason" ]; then
+            echo "Windows tests needed: $reason" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No Windows-sensitive change: Windows tests skipped. Add the 'windows' label to force them." \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  windows:
+    needs: decide
+    if: needs.decide.outputs.run == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      # The Docker of Windows runners only runs Windows containers, and JeKa builds Linux images: point Docker to
+      # an address nobody listens on, so that 'docker version' fails and the Docker tests are skipped
+      # (JkDocker.isPresent() is false), as on a machine without Docker. The Linux CI runs them.
+      DOCKER_HOST: tcp://127.0.0.1:1
+    steps:
+      - uses: actions/checkout@v4
+      - run: git fetch --prune --unshallow --tags
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: 21
+          distribution: temurin
+
+      - name: Package JeKa (bootstrapped)
+        id: bootstrap
+        shell: bash
+        run: |
+          bash bootstrap.sh project: pack --inspect --stacktrace
+
+      # The test steps run through jeka.bat, so through jeka.ps1 and Windows PowerShell 5.1, as Windows users run
+      # JeKa. Each one runs even when a previous one failed, so that one failure doesn't hide the others.
+
+      - name: Samples
+        if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
+        shell: cmd
+        env:
+          JEKA_RUN_SLOW_TEST: true
+        run: |
+          core\jeka-output\distrib\bin\jeka.bat -cp=core/libs/compile-only/jansi-3.30.4.jar base: test --stacktrace
+
+      - name: Unit tests of core and plugins
+        if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
+        shell: cmd
+        env:
+          JEKA_RUN_SLOW_TEST: true
+        run: |
+          core\jeka-output\distrib\bin\jeka.bat -cp=core/libs/compile-only/jansi-3.30.4.jar project: test --stacktrace
+
+      # The end-to-end tests launch the jeka command, so on Windows they test jeka.ps1 itself: distribution
+      # download, version selection, installation.
+      - name: End-to-end tests of core and plugins
+        if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
+        shell: cmd
+        env:
+          JEKA_RUN_SLOW_TEST: true
+        run: |
+          core\jeka-output\distrib\bin\jeka.bat -cp=core/libs/compile-only/jansi-3.30.4.jar project: e2eTest --stacktrace
