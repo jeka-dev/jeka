@@ -630,7 +630,6 @@ class ZipExtractor {
     $webClient = New-Object System.Net.WebClient
     if (![String]::IsNullOrWhiteSpace($this.authorisationHeader)) {
       $webClient.Headers.Add("Authorization", $this.authorisationHeader)
-      Write-Host "add auth heder http $($this.authorisationHeader)"
     }
     # Retries HTTP 408, 429 and 5xx as the jeka script does: waits 1 s, then twice as long at each retry, 6 times
     $delay = 1
