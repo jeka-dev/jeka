@@ -22,6 +22,10 @@
   and no longer sets the `org.slf4j.simpleLogger.defaultLogLevel` system property.
 - **`jeka <kbean>: --doc` no longer shows `Default: _NULL_`** for fields without a default value: the line is left out.
   For a field read from an environment variable, it shows `Default: {ENV_VAR}` instead of `{ENV_VAR:-_NULL_}`.
+- **`FAT` and `SHADE` jars get `Multi-Release: true`** when one of their dependencies declares it: the JVM now runs the
+  classes these libraries provide for recent Java versions (`META-INF/versions/<n>/`), as when they are on the
+  classpath unpacked. Before, it ignored them and ran the base classes. A `Multi-Release` attribute set in the
+  project's manifest prevails: set `Multi-Release: false` to keep the former behaviour.
 
 # 0.11.75
 

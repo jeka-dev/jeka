@@ -11,8 +11,13 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
+import java.util.List;
+import java.util.jar.Attributes;
+import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.jar.JarInputStream;
+import java.util.jar.JarOutputStream;
+import java.util.jar.Manifest;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -103,6 +108,44 @@ class JkJarPackerManifestTest {
             assertNotNull(is.getManifest());
             assertEquals("1", is.getManifest().getMainAttributes().getValue("Implementation-Version"));
         }
+    }
+
+    @Test
+    void makeFatJar_multiReleaseDependency_addsAttribute() throws IOException {
+        JkJarPacker packer = packer("1");
+        packer.makeFatJar(jar, List.of(dependency("Multi-Release", "true")), JkPathMatcher.of());
+        assertEquals("true", mainAttributeInJar("Multi-Release"));
+
+        // The manifest of the packer is unchanged
+        packer.makeFatJar(jar, Collections.emptyList(), JkPathMatcher.of());
+        assertNull(mainAttributeInJar("Multi-Release"));
+    }
+
+    @Test
+    void makeFatJar_multiReleaseDependency_projectAttributePrevails() throws IOException {
+        JkJarPacker packer = JkJarPacker.of(classDir)
+                .withManifest(JkManifest.of().addMainAttribute("Multi-Release", "false"));
+        packer.makeFatJar(jar, List.of(dependency("Multi-Release", "true")), JkPathMatcher.of());
+        assertEquals("false", mainAttributeInJar("Multi-Release"));
+    }
+
+    @Test
+    void makeFatJar_noMultiReleaseDependency_noAttribute() throws IOException {
+        packer("1").makeFatJar(jar, List.of(dependency("X-Custom", "dep")), JkPathMatcher.of());
+        assertNull(mainAttributeInJar("Multi-Release"));
+    }
+
+    private Path dependency(String attribute, String value) throws IOException {
+        Manifest manifest = new Manifest();
+        manifest.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
+        manifest.getMainAttributes().putValue(attribute, value);
+        Path dependency = dir.resolve("dependency.jar");
+        try (JarOutputStream out = new JarOutputStream(Files.newOutputStream(dependency), manifest)) {
+            out.putNextEntry(new JarEntry("dep/Dep.class"));
+            out.write(new byte[] {1});
+            out.closeEntry();
+        }
+        return dependency;
     }
 
     private String mainAttributeInJar(String name) throws IOException {

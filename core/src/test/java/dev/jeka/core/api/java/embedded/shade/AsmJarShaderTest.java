@@ -200,6 +200,63 @@ class AsmJarShaderTest {
     }
 
     @Test
+    void shade_multiReleaseDependency_versionedClassesUsed() throws Exception {
+        Path shadedJar = shadeMultiRelease(manifest("Main-Class", "app.Main"));
+
+        try (JarFile jarFile = new JarFile(shadedJar.toFile())) {
+            assertEquals("true", jarFile.getManifest().getMainAttributes().getValue("Multi-Release"));
+        }
+        try (URLClassLoader classLoader = new URLClassLoader(new URL[] {shadedJar.toUri().toURL()},
+                ClassLoader.getPlatformClassLoader())) {
+            assertEquals("11", classLoader.loadClass("app.Main").getMethod("run").invoke(null));
+        }
+    }
+
+    @Test
+    void shade_multiReleaseDependency_applicationAttributePrevails() throws Exception {
+        Manifest appManifest = manifest("Main-Class", "app.Main");
+        appManifest.getMainAttributes().putValue("Multi-Release", "false");
+        Path shadedJar = shadeMultiRelease(appManifest);
+
+        try (JarFile jarFile = new JarFile(shadedJar.toFile())) {
+            assertEquals("false", jarFile.getManifest().getMainAttributes().getValue("Multi-Release"));
+        }
+    }
+
+    @Test
+    void shade_noMultiReleaseDependency_noAttribute() throws Exception {
+        Path libJar = jar("lib.jar", null, classEntries(compile("lib", null, Map.of(
+                "lib/Lib.java", "package lib; public class Lib { }"))));
+        Path appJar = jar("app.jar", manifest("Main-Class", "app.Main"), classEntries(compile("app", null, Map.of(
+                "app/Main.java", "package app; public class Main { }"))));
+        Path shadedJar = dir.resolve("shaded.jar");
+
+        AsmJarShader.of().shade(appJar, Set.of(libJar), shadedJar);
+
+        try (JarFile jarFile = new JarFile(shadedJar.toFile())) {
+            assertNull(jarFile.getManifest().getMainAttributes().getValue("Multi-Release"));
+        }
+    }
+
+    // The dependency returns "base", or "11" from its class of META-INF/versions/11/
+    private Path shadeMultiRelease(Manifest appManifest) throws Exception {
+        Path baseClasses = compile("lib", null, Map.of(
+                "lib/Version.java", "package lib; public class Version { public static String get() { return \"base\"; } }"));
+        Path versionedClasses = compile("lib11", null, Map.of(
+                "lib/Version.java", "package lib; public class Version { public static String get() { return \"11\"; } }"));
+        Path appClasses = compile("app", baseClasses, Map.of(
+                "app/Main.java", "package app; public class Main { public static String run() { return lib.Version.get(); } }"));
+        Map<String, byte[]> libEntries = classEntries(baseClasses);
+        libEntries.put("META-INF/versions/11/lib/Version.class",
+                Files.readAllBytes(versionedClasses.resolve("lib/Version.class")));
+        Path libJar = jar("lib.jar", manifest("Multi-Release", "true"), libEntries);
+        Path appJar = jar("app.jar", appManifest, classEntries(appClasses));
+        Path shadedJar = dir.resolve("shaded.jar");
+        AsmJarShader.of().shade(appJar, Set.of(libJar), shadedJar);
+        return shadedJar;
+    }
+
+    @Test
     void relocationPrefix_shallowestApplicationPackage() throws Exception {
         Path jar = jar("app.jar", null, Map.of(
                 "module-info.class", bytes(""),
