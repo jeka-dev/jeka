@@ -61,6 +61,10 @@ class InitClassesResolver {
         return new InitClassesResolver(sorted);
     }
 
+    static void forgetAll() {
+        RequiringClass.MAP.clear();
+    }
+
     List<Class<? extends KBean>> getClassesToInitialize() {
         return Collections.unmodifiableList(classesToInitialize);
     }

@@ -77,6 +77,10 @@ class RunbaseGraph {
 
 
 
+    static void forgetAll() {
+        Node.ALL.clear();
+    }
+
     static JkRunbase getOrCreateRunbase(Path baseDir) {
         return Node.getOrCreate(baseDir).getRunbase();
     }

@@ -21,6 +21,23 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
   and sends the header to the same origin only. Where: `core/src/main/shell/jeka`, `download_and_unpack`, wget branch.
   Workaround: install curl or GNU Wget (`apk add curl`). Evidence: *reproduced* (BusyBox 1.38.0, Alpine: a local
   server redirecting to another port received the credentials).
+- **The last build run in a JVM through `Main.exec` stays in memory until another base directory is built.**
+  A build is released (engine, runbase, KBeans, classloader) only when the next `Main.exec` starts on another base
+  directory, and nothing closes its classloader: its jar files stay open until a GC, which keeps them locked on
+  Windows. Cause: `Main.exec` returns the `JkRunbase`, that `JkInit` callers use afterward, with the static registries
+  (`Engines`, `Engine.MAP`, `RunbaseGraph.Node.ALL`, `JkRunbase.MASTER`) and the context classloader: releasing or
+  closing them at the end of `Main.exec` would break these callers. Needs a decision: an explicit release in the
+  public API, or `Main.exec` releasing at its end with `JkInit` kept apart. Where:
+  `core/src/main/java/dev/jeka/core/tool/Engines.java` (`startRun`, `releaseRun`), `Main.exec`. Workaround: none
+  needed for a CLI run; a JVM running many builds keeps one build only. Evidence: *reproduced* (60 bases with a 1 MB
+  static each: 59 classloaders collected, the last one kept).
+- **A second `Main.exec` on the same base directory, in the same JVM, runs the commands of the first one.** Its own
+  arguments are ignored, and the same `JkRunbase` is returned. Cause: `Engine.of` returns the engine cached for the
+  base directory, and `Engine.getOrCreateRunbase` returns its runbase without looking at the new commands. `JkInit`,
+  which always uses the working directory, is concerned when called twice. Where:
+  `core/src/main/java/dev/jeka/core/tool/Engine.java` (`of`, `getOrCreateRunbase`, `run`). Workaround: one JVM per
+  build of a given base. Evidence: *reproduced* (`Main.exec(dir, "hello")` then `Main.exec(dir, "base:", "info")`:
+  `hello` runs twice, `info` never).
 
 ## KBeans
 
