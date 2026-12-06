@@ -47,7 +47,8 @@ class PicocliCommands {
         }
         beanFields.forEach(beanField -> {
 
-            Visibility showDefault = beanDesc.includeDefaultValues ?
+            // No 'Default: _NULL_' line for a field without default: its description tells what applies, if any
+            Visibility showDefault = beanDesc.includeDefaultValues && beanField.defaultValue != null ?
                     Visibility.ALWAYS : Visibility.NEVER;
 
             String defaultValue = beanField.defaultValue == null  ? CommandLine.Option.NULL_VALUE
@@ -69,7 +70,8 @@ class PicocliCommands {
                 showDefault = Visibility.NEVER;
                 String initialDefaultValue = defaultValue;
                 defaultValue ="${" + beanField.injectedPropertyName + ":-" + defaultValue + "}";
-                customDefaultDesc = "\n  Default: {" + beanField.injectedPropertyName + ":-" +initialDefaultValue + "}";
+                String fallback = beanField.defaultValue == null ? "" : ":-" + initialDefaultValue;
+                customDefaultDesc = "\n  Default: {" + beanField.injectedPropertyName + fallback + "}";
             }
 
             String acceptedValues = beanField.type.isEnum() ?
