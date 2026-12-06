@@ -279,52 +279,60 @@ final class RepoClient {
         String moduleDir = groupId.replace('.', '/') + "/" + artifactId;
         Set<String> result = new LinkedHashSet<>();
         for (JkRepo repo : fileRepos) {
-            Path dir = fileRepoDir(repo).resolve(moduleDir);
-            Path metadata = dir.resolve("maven-metadata.xml");
-            if (Files.isRegularFile(metadata)) {
-                result.addAll(versionsOf(metadata));
-            } else if (Files.isDirectory(dir)) {
-                try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir, Files::isDirectory)) {
-                    stream.forEach(path -> result.add(path.getFileName().toString()));
-                } catch (IOException e) {
-                    JkLog.verbose("Cannot list %s: %s", dir, e.getMessage());
-                }
-            }
+            result.addAll(fileRepoVersions(fileRepoDir(repo).resolve(moduleDir)));
         }
         for (JkRepo repo : remoteRepos) {
-            String fileName = "maven-metadata-" + repoId(repo) + ".xml";
-            Path target = cacheDir.resolve(moduleDir).resolve(fileName);
-            boolean cached = Files.isRegularFile(target);
-            if (offline) {
-                if (cached) {
-                    result.addAll(versionsOf(target));  // The list saved when last online
-                }
-                continue;
-            }
-            if (cached && (CHECKED_VERSION_LISTS.contains(target)
-                    || !updatePolicy.isCheckDue(ResolverStatus.load(target.getParent()).lastChecked(fileName),
-                    clock.get()))) {
-                result.addAll(versionsOf(target));
-                continue;
-            }
-            List<String> failures = new ArrayList<>();
+            result.addAll(remoteRepoVersions(repo, moduleDir));
+        }
+        return result;
+    }
 
-            // The status file of the module directory is shared by all repositories: one lock for the module
-            boolean downloaded = cacheLock().call(moduleDir, () -> {
-                if (!download(repo, moduleDir + "/maven-metadata.xml", target, false, failures)) {
-                    return false;
-                }
-                ResolverStatus.load(target.getParent()).checked(fileName, clock.get(), null).save();
-                return true;
-            });
-            if (downloaded) {
-                CHECKED_VERSION_LISTS.add(target);
-                result.addAll(versionsOf(target));
-            } else if (Files.isRegularFile(target)) {
-                result.addAll(versionsOf(target));  // Keep the last known metadata if the repo does not answer
+    private static Collection<String> fileRepoVersions(Path dir) {
+        Path metadata = dir.resolve("maven-metadata.xml");
+        if (Files.isRegularFile(metadata)) {
+            return versionsOf(metadata);
+        }
+        Set<String> result = new LinkedHashSet<>();
+        if (Files.isDirectory(dir)) {
+            try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir, Files::isDirectory)) {
+                stream.forEach(path -> result.add(path.getFileName().toString()));
+            } catch (IOException e) {
+                JkLog.verbose("Cannot list %s: %s", dir, e.getMessage());
             }
         }
         return result;
+    }
+
+    private Collection<String> remoteRepoVersions(JkRepo repo, String moduleDir) {
+        String fileName = "maven-metadata-" + repoId(repo) + ".xml";
+        Path target = cacheDir.resolve(moduleDir).resolve(fileName);
+        boolean cached = Files.isRegularFile(target);
+        if (offline) {
+            return cached ? versionsOf(target) : List.of();  // The list saved when last online
+        }
+        if (cached && (CHECKED_VERSION_LISTS.contains(target)
+                || !updatePolicy.isCheckDue(ResolverStatus.load(target.getParent()).lastChecked(fileName),
+                clock.get()))) {
+            return versionsOf(target);
+        }
+        List<String> failures = new ArrayList<>();
+
+        // The status file of the module directory is shared by all repositories: one lock for the module
+        boolean downloaded = cacheLock().call(moduleDir, () -> {
+            if (!download(repo, moduleDir + "/maven-metadata.xml", target, false, failures)) {
+                return false;
+            }
+            ResolverStatus.load(target.getParent()).checked(fileName, clock.get(), null).save();
+            return true;
+        });
+        if (downloaded) {
+            CHECKED_VERSION_LISTS.add(target);
+            return versionsOf(target);
+        }
+        if (Files.isRegularFile(target)) {
+            return versionsOf(target);  // Keep the last known metadata if the repo does not answer
+        }
+        return List.of();
     }
 
     /*

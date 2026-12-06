@@ -49,25 +49,8 @@ class BeanUtils {
                         first, bean.getClass().getName(), bean.getClass().getSimpleName());
                 throw new JkException(msg);
             } else {
-                if (child instanceof JkMultiValue) {
-                    JkMultiValue<?> multiValue = (JkMultiValue<?>) child;
-                    String key = remaining;
-                    if (key.contains(".")) {
-                        key = JkUtilsString.substringBeforeFirst(remaining, ".");
-                    }
-                    String keyRemaining = JkUtilsString.substringAfterFirst(propName,
-                            first + "." + key + ".");
-                    if (keyRemaining.isEmpty()) {
-                        multiValue.putAny(key, value);
-                    } else {
-                        Object mValue = multiValue.get(key);
-                        if (mValue == null) {
-                            mValue = JkUtilsReflect.newInstance(multiValue.getType());
-                            multiValue.putAny(key, mValue);
-                        }
-
-                        setValue(mValue, keyRemaining, value);
-                    }
+                if (child instanceof JkMultiValue<?> multiValue) {
+                    setMultiValue(multiValue, propName, first, remaining, value);
                 } else {
                     setValue(child, remaining, value);
                 }
@@ -79,6 +62,26 @@ class BeanUtils {
                     new Object[]{bean.getClass().getName(), propName});
             JkUtilsReflect.setFieldValue(bean, field, value);
         }
+    }
+
+    // Sets the value of a property such as 'first.key' or 'first.key.remaining', 'first' being a multi-value field
+    private static void setMultiValue(JkMultiValue<?> multiValue, String propName, String first, String remaining,
+                                      Object value) {
+        String key = remaining;
+        if (key.contains(".")) {
+            key = JkUtilsString.substringBeforeFirst(remaining, ".");
+        }
+        String keyRemaining = JkUtilsString.substringAfterFirst(propName, first + "." + key + ".");
+        if (keyRemaining.isEmpty()) {
+            multiValue.putAny(key, value);
+            return;
+        }
+        Object mValue = multiValue.get(key);
+        if (mValue == null) {
+            mValue = JkUtilsReflect.newInstance(multiValue.getType());
+            multiValue.putAny(key, mValue);
+        }
+        setValue(mValue, keyRemaining, value);
     }
 
     /**

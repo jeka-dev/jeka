@@ -126,10 +126,7 @@ final class HttpPublishTarget implements PublishTarget {
             try {
                 HttpResponse<T> response = RepoClient.httpClient().send(request.get(), bodyHandler);
                 int status = response.statusCode();
-                if (status != 429 && status < 500) {
-                    return response;
-                }
-                if (attempt >= (status == 429 ? RepoClient.MAX_THROTTLED_ATTEMPTS : MAX_ATTEMPTS)) {
+                if (!isRetryable(status, attempt)) {
                     return response;
                 }
                 failure = "HTTP " + status;
@@ -149,13 +146,25 @@ final class HttpPublishTarget implements PublishTarget {
                 throw new IllegalStateException("Interrupted while publishing to " + url, e);
             }
             JkLog.verbose("Request to %s failed: %s. Retrying in %s ms.", url, failure, delay.toMillis());
-            try {
-                Thread.sleep(delay.toMillis());
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw new IllegalStateException("Interrupted while publishing to " + url, e);
-            }
+            sleep(delay, url);
             delay = delay.multipliedBy(2);
+        }
+    }
+
+    // Too many requests (429) and server errors are retried, a limited number of times
+    private static boolean isRetryable(int status, int attempt) {
+        if (status != 429 && status < 500) {
+            return false;
+        }
+        return attempt < (status == 429 ? RepoClient.MAX_THROTTLED_ATTEMPTS : MAX_ATTEMPTS);
+    }
+
+    private static void sleep(Duration delay, String url) {
+        try {
+            Thread.sleep(delay.toMillis());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while publishing to " + url, e);
         }
     }
 

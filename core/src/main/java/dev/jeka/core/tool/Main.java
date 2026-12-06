@@ -528,36 +528,28 @@ public class Main {
         for (String propName : propNames) {
             String beanName = propName.contains(".") ?
                     JkUtilsString.substringBeforeFirst(propName, ".") : propName;
-            String kbeanClassName = null;
-            for (String kbeanClazz : allKbeanClassNames) {
-                if (KBean.nameMatches(kbeanClazz, beanName)) {
-                    kbeanClassName = kbeanClazz;
-                    break;
-                }
-            }
+            String kbeanClassName = allKbeanClassNames.stream()
+                    .filter(kbeanClazz -> KBean.nameMatches(kbeanClazz, beanName))
+                    .findFirst().orElse(null);
             if (kbeanClassName == null) {
-                String msg = "Property '@" + propName + "' does not match to any KBean. " +
-                        "Execute `jeka --doc' to see available KBeans.";
-                if (BehaviorSettings.INSTANCE.strict) {
-                    throw new IllegalStateException(msg);
-                }
-                JkLog.warn(msg);
-                continue;
-            }
-            if (propName.contains(".")) {
+                warnOrFailInStrictMode("Property '@" + propName + "' does not match to any KBean. " +
+                        "Execute `jeka --doc' to see available KBeans.");
+            } else if (propName.contains(".")) {
                 String fieldName = JkUtilsString.substringAfterFirst(propName, ".");
                 Class<? extends KBean> kbeanClass = JkClassLoader.ofCurrent().load(kbeanClassName);
                 if (!JkBeanDescription.of(kbeanClass, true).isContainingField(fieldName)) {
-                    String msg = "Property '@" + propName + "' does not match any field in "
-                            + beanName + " KBean. Execute 'jeka " + beanName + ": --doc' to see available fields.";
-                    if (BehaviorSettings.INSTANCE.strict) {
-                        throw new IllegalStateException(msg);
-                    }
-                    JkLog.warn(msg);
+                    warnOrFailInStrictMode("Property '@" + propName + "' does not match any field in "
+                            + beanName + " KBean. Execute 'jeka " + beanName + ": --doc' to see available fields.");
                 }
-
             }
         }
+    }
+
+    private static void warnOrFailInStrictMode(String msg) {
+        if (BehaviorSettings.INSTANCE.strict) {
+            throw new IllegalStateException(msg);
+        }
+        JkLog.warn(msg);
     }
 
    static boolean performDocKBean(Engine engine, String kbeanDoc) {
