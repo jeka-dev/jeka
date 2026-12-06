@@ -21,8 +21,13 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
+import com.sun.net.httpserver.HttpServer;
+
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.atomic.AtomicReference;
 
 class JkUtilsJdkTest {
 
@@ -84,5 +89,58 @@ class JkUtilsJdkTest {
                 () -> JkUtilsJdk.assertChecksum(file, other, "https://example.com/jdk"));
         Assertions.assertTrue(e.getMessage().contains("Checksum mismatch"), e.getMessage());
         Assertions.assertFalse(Files.exists(file));
+    }
+
+    @Test
+    void findPackage_asksThePackageThenItsInfo() throws Exception {
+        String sha256 = "48067f2b7c958ed104a9d8a5749be7d25220b0a356b4d2d1bcfaab3e16ad0b14";
+        AtomicReference<String> packages = new AtomicReference<>(
+                "{\"result\":[{\"id\":\"a41b74af86b4\",\"archive_type\":\"tar.gz\"}],\"message\":\"\"}");
+        AtomicReference<String> info = new AtomicReference<>("{\"result\":[{"
+                + "\"direct_download_uri\":\"https://example.com/jdk.tar.gz\","
+                + "\"checksum\":\"" + sha256 + "\",\"checksum_type\":\"sha256\"}]}");
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/packages", exchange -> respond(exchange, 200, packages.get()));
+        server.createContext("/ids/a41b74af86b4", exchange -> respond(exchange, 200, info.get()));
+        server.createContext("/ids/", exchange -> respond(exchange, 404, "{}"));
+        server.createContext("/failing", exchange -> respond(exchange, 500, "{}"));
+        server.start();
+        try {
+            String base = "http://127.0.0.1:" + server.getAddress().getPort();
+            String packagesUrl = base + "/packages?distro=temurin";
+            String infoEndpoint = base + "/ids/";
+
+            JkUtilsJdk.JdkPackage jdkPackage = JkUtilsJdk.findPackage(packagesUrl, infoEndpoint);
+            Assertions.assertEquals("https://example.com/jdk.tar.gz", jdkPackage.url);
+            Assertions.assertEquals(sha256, jdkPackage.checksum);
+            Assertions.assertEquals("sha256", jdkPackage.checksumType);
+
+            // The package has no checksum
+            info.set("{\"result\":[{\"direct_download_uri\":\"https://example.com/jdk.tar.gz\","
+                    + "\"checksum\":\"\",\"checksum_type\":\"\"}]}");
+            Assertions.assertNull(JkUtilsJdk.findPackage(packagesUrl, infoEndpoint));
+
+            // The info of the package is not found
+            packages.set("{\"result\":[{\"id\":\"0123456789ab\"}]}");
+            Assertions.assertNull(JkUtilsJdk.findPackage(packagesUrl, infoEndpoint));
+
+            // No package, an id that is not one, an error, or a server that is not reachable
+            packages.set("{\"result\":[],\"message\":\"0 package(s) found\"}");
+            Assertions.assertNull(JkUtilsJdk.findPackage(packagesUrl, infoEndpoint));
+            packages.set("{\"result\":[{\"id\":\"../other\"}]}");
+            Assertions.assertNull(JkUtilsJdk.findPackage(packagesUrl, infoEndpoint));
+            Assertions.assertNull(JkUtilsJdk.findPackage(base + "/failing", infoEndpoint));
+        } finally {
+            server.stop(0);
+        }
+        Assertions.assertNull(JkUtilsJdk.findPackage("http://127.0.0.1:9/packages", "http://127.0.0.1:9/ids/"));
+    }
+
+    private static void respond(com.sun.net.httpserver.HttpExchange exchange, int status, String body)
+            throws java.io.IOException {
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        exchange.sendResponseHeaders(status, bytes.length);
+        exchange.getResponseBody().write(bytes);
+        exchange.close();
     }
 }

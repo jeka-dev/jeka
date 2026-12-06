@@ -81,7 +81,8 @@ public final class JkUtilsJdk {
         String url = jdkUrl(distrib, majorVersion);
 
         // The JDK is verified against the checksum foojay publishes for it, if any
-        JdkPackage jdkPackage = findPackage(url.replace(DIRECT_URIS_ENDPOINT, PACKAGES_ENDPOINT));
+        JdkPackage jdkPackage = findPackage(url.replace(DIRECT_URIS_ENDPOINT, PACKAGES_ENDPOINT),
+                PACKAGE_INFO_ENDPOINT);
         if (jdkPackage != null) {
             url = jdkPackage.url;
         } else {
@@ -131,7 +132,8 @@ public final class JkUtilsJdk {
      * Returns null if the package or its checksum is unknown.
      */
     // Keep in sync with 'find_jdk_package' of the jeka bash script
-    private static JdkPackage findPackage(String packagesUrl) {
+    // Visible for testing
+    static JdkPackage findPackage(String packagesUrl, String packageInfoEndpoint) {
         try {
             JkHttpResponse packages = JkHttpRequest.of(packagesUrl)
                     .setConnectionTimeout(30_000).setReadTimeout(30_000).execute();
@@ -142,7 +144,7 @@ public final class JkUtilsJdk {
             if (id == null || !id.matches("[0-9a-f]+")) {
                 return null;
             }
-            JkHttpResponse info = JkHttpRequest.of(PACKAGE_INFO_ENDPOINT + id)
+            JkHttpResponse info = JkHttpRequest.of(packageInfoEndpoint + id)
                     .setConnectionTimeout(30_000).setReadTimeout(30_000).execute();
             return info.isError() ? null : parsePackageInfo(info.getBody());
         } catch (RuntimeException e) {
