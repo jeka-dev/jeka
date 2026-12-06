@@ -155,7 +155,11 @@ class JkGitTest {
     private static void git(Path dir, String args) throws Exception {
         List<String> command = new ArrayList<>(List.of("git"));
         command.addAll(List.of(args.split(" ")));
-        assertEquals(0, new ProcessBuilder(command).directory(dir.toFile()).inheritIO().start().waitFor());
+        assertEquals(0, new ProcessBuilder(command).directory(dir.toFile())
+                // stdout only holds informational messages (e.g. "Deleted tag"): errors stay visible
+                .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                .redirectError(ProcessBuilder.Redirect.INHERIT)
+                .start().waitFor());
     }
 
     JkGit git = JkGit.of(Paths.get(""));
