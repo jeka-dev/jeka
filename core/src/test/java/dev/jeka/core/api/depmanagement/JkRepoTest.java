@@ -126,6 +126,36 @@ class JkRepoTest {
     }
 
     @Test
+    void isInsecure_plainHttpToAnotherMachineOnly() throws Exception {
+        assertTrue(JkRepo.isInsecure(java.net.URI.create("http://repo.example.com/maven").toURL()));
+        assertTrue(JkRepo.isInsecure(java.net.URI.create("HTTP://10.0.0.5:8081/repository/maven-public/").toURL()));
+        assertTrue(JkRepo.isInsecure(java.net.URI.create("http://localhost.example.com/maven").toURL()));
+        assertTrue(JkRepo.isInsecure(java.net.URI.create("http://127.example.com/maven").toURL()));
+
+        assertFalse(JkRepo.isInsecure(java.net.URI.create("https://repo.example.com/maven").toURL()));
+        assertFalse(JkRepo.isInsecure(java.net.URI.create("http://localhost:8081/repo").toURL()));
+        assertFalse(JkRepo.isInsecure(java.net.URI.create("http://LocalHost/repo").toURL()));
+        assertFalse(JkRepo.isInsecure(java.net.URI.create("http://nexus.localhost/repo").toURL()));
+        assertFalse(JkRepo.isInsecure(java.net.URI.create("http://127.0.0.1:8081/repo").toURL()));
+        assertFalse(JkRepo.isInsecure(java.net.URI.create("http://[::1]:8081/repo").toURL()));
+        assertFalse(JkRepo.isInsecure(java.net.URI.create("file:///tmp/repo").toURL()));
+    }
+
+    @Test
+    void of_plainHttpRepo_warnsOncePerUrl() {
+        String url = "http://h2-warning-test.example.com/maven";
+        String log = logOf(() -> {
+            JkRepo.of(url);
+            JkRepo.of(url);
+            JkRepo.of("ivy:" + url);
+            JkRepo.of("https://h2-warning-test.example.com/maven");
+            JkRepo.of("http://localhost:8081/repo");
+        });
+        assertEquals(1, log.split("uses plain HTTP", -1).length - 1, log);
+        assertTrue(log.contains(url), log);
+    }
+
+    @Test
     void findVersionsOf() throws Throwable {
         MavenCentralTestSupport.runOrSkipIfCentralDown(() -> {
             List<String> jekaVersions = JkRepo.ofMavenCentral().findVersionsOf("dev.jeka:jeka-core");
