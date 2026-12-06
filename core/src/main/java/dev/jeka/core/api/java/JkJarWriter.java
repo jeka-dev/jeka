@@ -51,7 +51,13 @@ import java.util.zip.ZipEntry;
 
     private static final int BUFFER_SIZE = 32 * 1024;
 
+    // Without a buffer, each header field and each deflated chunk is a write system call
+    private static final int OUTPUT_BUFFER_SIZE = 64 * 1024;
+
     private final JarOutputStream jarOutput;
+
+    // Reused for each entry: entries are written one after the other
+    private final byte[] copyBuffer = new byte[BUFFER_SIZE];
 
     private final Set<String> writtenEntries = new HashSet<>();
 
@@ -63,11 +69,23 @@ import java.util.zip.ZipEntry;
             if (target.getParent() != null) {
                 JkUtilsPath.createDirectories(target.getParent());
             }
-            OutputStream fileOutputStream = Files.newOutputStream(target);
-            this.jarOutput = new JarOutputStream(fileOutputStream);
+            this.jarOutput = jarOutput(Files.newOutputStream(target));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    // For tests, to count the writes reaching the output
+    JkJarWriter(OutputStream output) {
+        try {
+            this.jarOutput = jarOutput(output);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static JarOutputStream jarOutput(OutputStream output) throws IOException {
+        return new JarOutputStream(new BufferedOutputStream(output, OUTPUT_BUFFER_SIZE));
     }
 
     /**
@@ -119,7 +137,7 @@ import java.util.zip.ZipEntry;
                     inputStream.close();
                     inputStream = new ZipHeaderPeekInputStream(jarFile.getInputStream(entry));
                 }
-                EntryWriter entryWriter = new InputStreamEntryWriter(inputStream, true);
+                EntryWriter entryWriter = new InputStreamEntryWriter(inputStream, true, copyBuffer);
                 writeEntry(entry, entryWriter);
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
@@ -166,7 +184,7 @@ import java.util.zip.ZipEntry;
     public void writeEntry(String entryName, InputStream inputStream) {
         JarEntry entry = new JarEntry(entryName);
         try {
-            writeEntry(entry, new InputStreamEntryWriter(inputStream, true));
+            writeEntry(entry, new InputStreamEntryWriter(inputStream, true, copyBuffer));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -321,19 +339,21 @@ import java.util.zip.ZipEntry;
 
         private final boolean close;
 
-        InputStreamEntryWriter(InputStream inputStream, boolean close) {
+        private final byte[] buffer;
+
+        InputStreamEntryWriter(InputStream inputStream, boolean close, byte[] buffer) {
             this.inputStream = inputStream;
             this.close = close;
+            this.buffer = buffer;
         }
 
+        // No flush here: it would write the output buffer to the file at each entry
         @Override
         public void write(OutputStream outputStream) throws IOException {
-            byte[] buffer = new byte[BUFFER_SIZE];
             int bytesRead = -1;
             while ((bytesRead = this.inputStream.read(buffer)) != -1) {
                 outputStream.write(buffer, 0, bytesRead);
             }
-            outputStream.flush();
             if (this.close) {
                 this.inputStream.close();
             }

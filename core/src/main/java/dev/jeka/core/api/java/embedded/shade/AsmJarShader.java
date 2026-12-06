@@ -25,6 +25,7 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.commons.ClassRemapper;
 import org.objectweb.asm.commons.Remapper;
 
+import java.io.BufferedOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -64,6 +65,9 @@ public final class AsmJarShader implements JkInternalJarShader {
             "(META-INF/versions/\\d+/)?module-info\\.class|META-INF/INDEX\\.LIST|META-INF/[^/]+\\.(SF|DSA|RSA)",
             Pattern.CASE_INSENSITIVE);
 
+    // Without a buffer, each header field and each deflated chunk is a write system call
+    private static final int OUTPUT_BUFFER_SIZE = 64 * 1024;
+
     private AsmJarShader() {
     }
 
@@ -80,11 +84,18 @@ public final class AsmJarShader implements JkInternalJarShader {
         List<Path> jars = new ArrayList<>();
         jars.add(mainJar);
         jars.addAll(dependencyJars);
-        try (OutputStream os = Files.newOutputStream(outputJar);
-             JarOutputStream out = new JarOutputStream(os)) {
-            new Writer(out, relocation).write(manifest(mainJar, dependencyJars), jars);
+        try (OutputStream os = Files.newOutputStream(outputJar)) {
+            write(relocation, manifest(mainJar, dependencyJars), jars, os);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        }
+    }
+
+    // Writes the shaded jar to the specified stream, through a buffer, and closes it.
+    static void write(Relocation relocation, Manifest manifest, List<Path> jars, OutputStream output)
+            throws IOException {
+        try (JarOutputStream out = new JarOutputStream(new BufferedOutputStream(output, OUTPUT_BUFFER_SIZE))) {
+            new Writer(out, relocation).write(manifest, jars);
         }
     }
 
