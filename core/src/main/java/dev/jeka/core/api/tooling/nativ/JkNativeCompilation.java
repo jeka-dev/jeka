@@ -621,7 +621,7 @@ public class JkNativeCompilation {
             } else if (classpath != null) {
                 JkLog.verbose("Extracting reachability metadata from classpath");
                 return classpath.stream()
-                        .map(repo::inferCoordinateFromPath)
+                        .map(JkNativeCompilation::inferCoordinateFromPath)
                         .filter(Objects::nonNull)
                         .map(repo::metadataFolderFor)
                         .filter(Objects::nonNull)
@@ -696,41 +696,43 @@ public class JkNativeCompilation {
                 return artifactDir.resolve(metadataVersion);
             }
 
-            private JkCoordinate inferCoordinateFromPath(Path jarFile) {
-                String fileName = jarFile.getFileName().toString();
-                String extensionLessName = JkUtilsString.substringBeforeLast(fileName, ".jar");
-                if (extensionLessName.isEmpty()) {
-                    return null;
-                }
-                Path parent = jarFile.getParent();
-                if (parent == null || !"jars".equals(parent.getFileName().toString())) {
-                    return null;
-                }
-                Path artifactDir = parent.getParent();
-                if (artifactDir == null) {
-                    return null;
-                }
-                Path groupDir = artifactDir.getParent();
-                if (groupDir == null) {
-                    return null;
-                }
-                // The file is named [artifact]-[version].jar, and the version may contain '-'
-                String prefix = artifactDir.getFileName().toString() + "-";
-                if (!extensionLessName.startsWith(prefix)) {
-                    return null;
-                }
-                String version = extensionLessName.substring(prefix.length());
-                if (version.isEmpty()) {
-                    return null;
-                }
-
-                return JkCoordinate.of(
-                        groupDir.getFileName().toString(),
-                        artifactDir.getFileName().toString(),
-                        version);
-            }
 
         }
+    }
+
+    // Infers the coordinate of a jar of the JeKa cache: [group]/[artifact]/jars/[artifact]-[version].jar
+    // non-private for testing
+    static JkCoordinate inferCoordinateFromPath(Path jarFile) {
+        String fileName = jarFile.getFileName().toString();
+        String extensionLessName = JkUtilsString.substringBeforeLast(fileName, ".jar");
+        if (extensionLessName.isEmpty()) {
+            return null;
+        }
+        Path parent = jarFile.getParent();
+        if (parent == null || !"jars".equals(parent.getFileName().toString())) {
+            return null;
+        }
+        Path artifactDir = parent.getParent();
+        if (artifactDir == null) {
+            return null;
+        }
+        Path groupDir = artifactDir.getParent();
+        if (groupDir == null) {
+            return null;
+        }
+        // The file is named [artifact]-[version].jar, and the version may contain '-'
+        String prefix = artifactDir.getFileName().toString() + "-";
+        if (!extensionLessName.startsWith(prefix)) {
+            return null;
+        }
+        String version = extensionLessName.substring(prefix.length());
+        if (version.isEmpty()) {
+            return null;
+        }
+        return JkCoordinate.of(
+                groupDir.getFileName().toString(),
+                artifactDir.getFileName().toString(),
+                version);
     }
 
 }
