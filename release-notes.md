@@ -38,7 +38,7 @@ versioning and fat and shade jars, adds the jib plugin, and runs the official `p
   macOS). Regression of 0.11.75 ([#436](https://github.com/jeka-dev/jeka/pull/436)).
 - **Jansi is resolved and loaded on Windows only**: `JkAnsi` writes the ANSI escape sequences itself, and the
   `org.jline:jansi` jar is needed only to set up the Windows console. On Linux and macOS, it is no longer resolved
-  nor downloaded on the first run, and no class loader is created for it ([#441](https://github.com/jeka-dev/jeka/issues/441)).
+  nor downloaded on the first run, and no class loader is created for it ([#442](https://github.com/jeka-dev/jeka/pull/442)).
 - **Git versioning** reads the Git state (commit, branch, dirtiness, tags) once per repository and per build, instead
   of starting 9 `git` processes per base: on an 11-module build, `project: info` goes from 99 `git` processes to 4.
   New `JkVersionFromGit.ofShared(...)` and `JkVersionFromGit.clearSharedState()`. `JkGit.isWorkspaceDirty()` uses
