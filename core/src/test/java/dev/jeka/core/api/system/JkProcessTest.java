@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Created by angibaudj on 25-07-17.
@@ -27,6 +28,72 @@ class JkProcessTest {
                     //.setLogCommand(true)
                     .exec();
         }
+    }
+
+    @Test
+    void destroyAtJvmShutdown_syncExec_leavesNoShutdownHook() {
+        int initialCount = JkAbstractProcess.destroyHookCount();
+        for (int i = 0; i < 20; i++) {
+            shortProcess().setDestroyAtJvmShutdown(true).exec();
+        }
+        Assertions.assertEquals(initialCount, JkAbstractProcess.destroyHookCount());
+    }
+
+    @Test
+    void destroyAtJvmShutdown_asyncExec_removesShutdownHookWhenProcessEnds() throws Exception {
+        int initialCount = JkAbstractProcess.destroyHookCount();
+        Process process = longProcess().setDestroyAtJvmShutdown(true).execAsync().getProcess();
+        try {
+            Thread hook = JkAbstractProcess.destroyHook(process);
+            Assertions.assertNotNull(hook, "A running process should have its hook.");
+            process.destroyForcibly();
+            Assertions.assertTrue(process.waitFor(20, TimeUnit.SECONDS));
+
+            // The hook is removed by a callback, shortly after the process ended
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+            while (JkAbstractProcess.destroyHook(process) != null && System.nanoTime() < deadline) {
+                Thread.sleep(20);
+            }
+            Assertions.assertNull(JkAbstractProcess.destroyHook(process));
+            Assertions.assertEquals(initialCount, JkAbstractProcess.destroyHookCount());
+
+            // 'removeShutdownHook' returns false when the hook is not registered in the JVM
+            Assertions.assertFalse(Runtime.getRuntime().removeShutdownHook(hook),
+                    "The hook should have been removed from the JVM.");
+        } finally {
+            process.destroyForcibly();
+        }
+    }
+
+    @Test
+    void destroyAtJvmShutdown_runningProcess_isDestroyedByItsHook() throws Exception {
+        Process process = longProcess().setDestroyAtJvmShutdown(true).execAsync().getProcess();
+        try {
+            Thread hook = JkAbstractProcess.destroyHook(process);
+            Assertions.assertNotNull(hook);
+            Assertions.assertTrue(process.isAlive());
+
+            // 'removeShutdownHook' returns true only if the hook was registered in the JVM.
+            // Once taken out, run it as the JVM does at shutdown.
+            Assertions.assertTrue(Runtime.getRuntime().removeShutdownHook(hook),
+                    "The hook of a running process should be registered in the JVM.");
+            hook.run();
+
+            Assertions.assertTrue(process.waitFor(20, TimeUnit.SECONDS), "The hook should destroy the process.");
+        } finally {
+            process.destroyForcibly();
+        }
+    }
+
+    private static JkProcess shortProcess() {
+        return JkUtilsSystem.IS_WINDOWS ? JkProcess.of("cmd", "/c", "exit", "0") : JkProcess.of("true");
+    }
+
+    // Runs for about one minute, unless destroyed
+    private static JkProcess longProcess() {
+        return JkUtilsSystem.IS_WINDOWS
+                ? JkProcess.of("ping", "-n", "60", "127.0.0.1")
+                : JkProcess.of("sleep", "60");
     }
 
 }

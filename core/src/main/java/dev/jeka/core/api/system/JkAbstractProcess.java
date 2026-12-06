@@ -26,6 +26,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
@@ -61,6 +62,9 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     private boolean inheritIO = false;
 
     private boolean printDetailsOnError = true;
+
+    // The shutdown hooks of the running processes started with 'destroyAtJvmShutdown'
+    private static final Map<Process, Thread> DESTROY_HOOKS = new ConcurrentHashMap<>();
 
     protected JkAbstractProcess() {}
 
@@ -437,6 +441,9 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
             JkLog.getErrPrintStream().flush();
         }
         Process process = runProcessAsync();
+        if (destroyAtJvmShutdown) {
+            process.onExit().thenRun(() -> removeDestroyHook(process));
+        }
 
         // Collect the output of sub-process if it has been required to.
         ByteArrayOutputStream baos = null;
@@ -457,13 +464,41 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
             throw new UncheckedIOException(e);
         }
         if (destroyAtJvmShutdown) {
-            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            Thread hook = new Thread(() -> {
                 if (process.isAlive()) {
                     process.destroyForcibly();
                 }
-            }));
+            });
+            Runtime.getRuntime().addShutdownHook(hook);
+            DESTROY_HOOKS.put(process, hook);
         }
         return process;
+    }
+
+    /*
+     * Removes the shutdown hook of an ended process: otherwise, each process started leaves a hook, holding
+     * the process, until the JVM stops. Does nothing if the process has no hook, or if it is already removed.
+     */
+    private static void removeDestroyHook(Process process) {
+        Thread hook = DESTROY_HOOKS.remove(process);
+        if (hook == null) {
+            return;
+        }
+        try {
+            Runtime.getRuntime().removeShutdownHook(hook);
+        } catch (IllegalStateException e) {
+            // The JVM is shutting down: hooks can't be removed anymore, and this one is harmless.
+        }
+    }
+
+    // Non-private for testing
+    static int destroyHookCount() {
+        return DESTROY_HOOKS.size();
+    }
+
+    // Non-private for testing
+    static Thread destroyHook(Process process) {
+        return DESTROY_HOOKS.get(process);
     }
 
     private int runProcess(OutputStream collectStdoutStream, OutputStream collectStderrStream) {
@@ -494,6 +529,7 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
             Thread.currentThread().interrupt();
             throw new RuntimeException(e);
         }
+        removeDestroyHook(process);
         
         if (!inheritIO) {
             outputStreamGobbler.join();
