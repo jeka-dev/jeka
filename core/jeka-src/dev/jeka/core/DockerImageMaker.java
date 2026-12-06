@@ -32,6 +32,11 @@ class DockerImageMaker {
 
     public static final String IMAGE_NAME = GROUP + "/jeka";
 
+    // Pinned by digest, so the published image is not built on whatever 'ubuntu' points to on the build day.
+    // The digest is the one of the multi-platform index. Update the tag and the digest together.
+    private static final String BASE_IMAGE =
+            "ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd";
+
     // Run : docker run -v $HOME/.jeka/cache4c:/cache -v .:/workdir jeka --version
     static void createImage() {
         JkDockerBuild dockerBuild = JkDockerBuild.of();
@@ -42,6 +47,7 @@ class DockerImageMaker {
         if(!Files.exists(jekaDist)) {
             jekaDist = Paths.get("..").resolve(jekaDist).normalize();
         }
+        dockerBuild.setBaseImage(BASE_IMAGE);
         dockerBuild.setNonRootUserCreationMode(JkDockerBuild.NonRootMode.NEVER);
         dockerBuild.dockerfileTemplate
                 .add("RUN apt update")
