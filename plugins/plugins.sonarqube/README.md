@@ -53,6 +53,8 @@ sonar.projectDescription=A demo project for showcasing JeKa.
 
 All properties in `jeka.properties` starting with `sonar.` are taken in account by the Sonar scanner.
 It is also possible to pass system props as `jeka sonarqube: run -Dsonar.token=Xxxxxxxx`.
+They take precedence over the values computed from the project, such as `sonar.projectKey` (the module id by default),
+`sonar.projectName`, `sonar.projectVersion`, `sonar.sources` or `sonar.coverage.jacoco.xmlReportPaths`.
 
 ## Run the Analysis in the Project Build
 

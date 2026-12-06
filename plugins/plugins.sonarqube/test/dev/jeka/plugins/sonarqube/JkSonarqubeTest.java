@@ -114,6 +114,52 @@ class JkSonarqubeTest {
     }
 
     @Test
+    void configureFor_project_keepsPropertiesSetByUser(@TempDir Path dir) throws Exception {
+        Path baseDir = dir.toRealPath();
+        Files.createDirectories(baseDir.resolve("src/main/java"));
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        project.setModuleId("my.group:my-lib").setVersion("1.0");
+        JkProperties properties = JkProperties.ofMap(Map.of(
+                "sonar.projectKey", "my-key",
+                "sonar.projectName", "My Name",
+                "sonar.projectVersion", "9.9",
+                "sonar.sources", "src",
+                "sonar.coverage.jacoco.xmlReportPaths", "custom/jacoco.xml"));
+        System.setProperty("sonar.java.binaries", "sys/classes");
+        try {
+            JkSonarqube sonarqube = sonarqube().setProperties(properties).configureFor(project, false, false);
+
+            assertEquals("my-key", sonarqube.getProperty(JkSonarqube.PROJECT_KEY));
+            assertEquals("My Name", sonarqube.getProperty(JkSonarqube.PROJECT_NAME));
+            assertEquals("9.9", sonarqube.getProperty(JkSonarqube.PROJECT_VERSION));
+            assertEquals("src", sonarqube.getProperty(JkSonarqube.SOURCES));
+            assertEquals("custom/jacoco.xml", sonarqube.getProperty(JkSonarqube.JACOCO_XML_REPORTS_PATHS));
+            assertEquals("sys/classes", sonarqube.getProperty(JkSonarqube.JAVA_BINARIES));
+
+            // Values not given by the user are still computed from the project
+            assertEquals(baseDir.toString(), sonarqube.getProperty(JkSonarqube.PROJECT_BASE_DIR));
+            assertEquals(project.getSourceEncoding(), sonarqube.getProperty(JkSonarqube.SOURCE_ENCODING));
+        } finally {
+            System.clearProperty("sonar.java.binaries");
+        }
+    }
+
+    @Test
+    void configureFor_calledTwice_followsTheLastProject(@TempDir Path dir) throws Exception {
+        Path baseDir = dir.toRealPath();
+        Files.createDirectories(baseDir.resolve("src/main/java"));
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        project.setModuleId("my.group:my-lib").setVersion("1.0");
+        JkProject other = JkProject.of().setBaseDir(baseDir);
+        other.setModuleId("my.group:other").setVersion("2.0");
+
+        JkSonarqube sonarqube = sonarqube().configureFor(project, false, false).configureFor(other, false, false);
+
+        assertEquals("my.group.other", sonarqube.getProperty(JkSonarqube.PROJECT_KEY));
+        assertEquals("2.0", sonarqube.getProperty(JkSonarqube.PROJECT_VERSION));
+    }
+
+    @Test
     void reportTaskFile_project_isInTheScannerWorkingDir(@TempDir Path dir) throws Exception {
         Path baseDir = dir.toRealPath();
         Files.createDirectories(baseDir.resolve("src/main/java"));

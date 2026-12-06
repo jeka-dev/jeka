@@ -92,6 +92,9 @@ public final class JkSonarqube {
 
     private final Map<String, String> params = new HashMap<>();
 
+    // Keys set explicitly (by the user, properties or system properties): configureFor doesn't override them
+    private final Set<String> explicitKeys = new HashSet<>();
+
     private JkRepoSet repos;
 
     private String scannerVersion;
@@ -141,6 +144,7 @@ public final class JkSonarqube {
     public JkSonarqube copyWithProperties() {
         JkSonarqube copy = copyWithoutProperties();
         copy.params.putAll(this.params);
+        copy.explicitKeys.addAll(this.explicitKeys);
         return copy;
     }
 
@@ -184,6 +188,13 @@ public final class JkSonarqube {
         map.put(PROJECT_KEY, projectKey);
         map.put(PROJECT_NAME, projectName);
         map.put(PROJECT_VERSION, version);
+        map.putAll(sonarSystemProperties());
+        this.setProperties(map);
+        return this;
+    }
+
+    private static Map<String, String> sonarSystemProperties() {
+        final Map<String, String> map = new HashMap<>();
         final Properties properties = System.getProperties();
         for (final Object keyObject : properties.keySet()) {
             final String key = (String) keyObject;
@@ -191,8 +202,7 @@ public final class JkSonarqube {
                 map.put(key.substring(SONAR_PREFIX.length()), properties.getProperty(key));
             }
         }
-        this.setProperties(map);
-        return this;
+        return map;
     }
 
     /**
@@ -316,7 +326,20 @@ public final class JkSonarqube {
      */
     public JkSonarqube setProperty(String key, String value) {
         this.params.put(key, value);
+        this.explicitKeys.add(key);
         return this;
+    }
+
+    // Sets a value computed from the project, unless the property has been set explicitly
+    private JkSonarqube setDefaultProperty(String key, String value) {
+        if (!explicitKeys.contains(key)) {
+            this.params.put(key, value);
+        }
+        return this;
+    }
+
+    private JkSonarqube setDefaultPathProperty(String key, Iterable<Path> value) {
+        return setDefaultProperty(key, toPaths(value));
     }
 
     /**
@@ -336,7 +359,7 @@ public final class JkSonarqube {
      * Sets the specified SonarQube analysis properties, keeping the other ones.
      */
     public JkSonarqube setProperties(Map<String, String> props) {
-        this.params.putAll(props);
+        props.forEach(this::setProperty);
         return this;
     }
 
@@ -411,6 +434,10 @@ public final class JkSonarqube {
     /**
      * Configures the analysis for the specified {@link JkProject}: project id, base directory, sources, binaries,
      * test and coverage reports, encoding and libraries.
+     * <p>
+     * The values are computed from the project, except for the properties already set, with
+     * {@link #setProperty(String, String)}, {@link #setProperties(JkProperties)}... or as <code>sonar.</code> system
+     * properties: those are kept.
      * @param provideProdLibs If true, the list of production dependency files will be provided to sonarqube.
      * @param provideTestLibs If true, the list of test dependency files will be provided to sonarqube.
      */
@@ -438,30 +465,36 @@ public final class JkSonarqube {
         final String fullName = jkModuleId.getDotNotation();
         final String name = jkModuleId.getName();
         this
-                .setProjectId(fullName, name, version)
-                .setProjectBaseDir(baseDir)
-                .setBinaries(project.compilation.layout.resolveClassDir())
-                .setProperty(VERBOSE, Boolean.toString(JkLog.isVerbose()))
-                .setPathProperty(SOURCES, prodLayout.resolveSources().getRootDirsOrZipFiles())
-                .setPathProperty(TEST, testLayout.resolveSources().getRootDirsOrZipFiles())
-                .setProperty(WORKING_DIRECTORY,
+                .setProperties(sonarSystemProperties())
+                .setDefaultProperty(PROJECT_KEY, fullName)
+                .setDefaultProperty(PROJECT_NAME, name)
+                .setDefaultProperty(PROJECT_VERSION, version)
+                .setDefaultProperty(PROJECT_BASE_DIR, baseDir.toAbsolutePath().normalize().toString());
+        final String binaries = toPaths(project.compilation.layout.resolveClassDir());  // relative to the base dir
+        this
+                .setDefaultProperty(BINARIES, binaries)
+                .setDefaultProperty(JAVA_BINARIES, binaries)
+                .setDefaultProperty(VERBOSE, Boolean.toString(JkLog.isVerbose()))
+                .setDefaultPathProperty(SOURCES, prodLayout.resolveSources().getRootDirsOrZipFiles())
+                .setDefaultPathProperty(TEST, testLayout.resolveSources().getRootDirsOrZipFiles())
+                .setDefaultProperty(WORKING_DIRECTORY,
                         project.getBaseDir().toAbsolutePath().resolve(JkConstants.JEKA_WORK_PATH).resolve(".sonarscanner").toString())
-                .setProperty(JUNIT_REPORTS_PATH,
+                .setDefaultProperty(JUNIT_REPORTS_PATH,
                         testReportDir.resolve("junit").toString())
-                .setProperty(SUREFIRE_REPORTS_PATH,
+                .setDefaultProperty(SUREFIRE_REPORTS_PATH,
                         testReportDir.resolve("junit").toString())
-                .setProperty(SOURCE_ENCODING, project.getSourceEncoding())
-                .setProperty(JACOCO_XML_REPORTS_PATHS,
+                .setDefaultProperty(SOURCE_ENCODING, project.getSourceEncoding())
+                .setDefaultProperty(JACOCO_XML_REPORTS_PATHS,
                         project.getOutputDir().toAbsolutePath().resolve("jacoco/jacoco.xml").toString())
-                .setPathProperty(JAVA_LIBRARIES, libs);
+                .setDefaultPathProperty(JAVA_LIBRARIES, libs);
 
         if (Files.exists(testLayout.getClassDirPath())) {
-            this.setPathProperty(JAVA_TEST_BINARIES, testLayout.getClassDirPath());
+            this.setDefaultPathProperty(JAVA_TEST_BINARIES, testLayout.getClassDirPath());
         }
         if (provideTestLibs) {
             JkDependencySet deps = project.test.compilation.dependencies.get();
             JkPathSequence testLibs = project.dependencyResolver.resolve("test libs (Sonarqube)", deps).getFiles();
-            this.setPathProperty(JAVA_TEST_LIBRARIES, testLibs);
+            this.setDefaultPathProperty(JAVA_TEST_LIBRARIES, testLibs);
         }
         return this;
     }
