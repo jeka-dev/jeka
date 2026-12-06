@@ -160,23 +160,27 @@ class CmdLineArgs {
         for (String candidate : candidates) {
             int index = result.indexOf(candidate);
             if (index != -1) {
-                result.remove(index);
-                if (index < result.size()) {
-                    String nextToken = result.get(index);
-
-                    // if there is a -u or --update between -r and remote location arg, we must add +1 offset
-                    if ("-u".equals(nextToken) || "--update".equals(nextToken)) {
-                        if (index+1 < result.size()) {
-                            result.remove(index+1);
-                        }
-                    } else {
-                        result.remove(index);
-                    }
-                }
+                removeRemoteOption(result, index);
                 return result.toArray(new String[0]);
             }
         }
         return originalArgs;
+    }
+
+    // Removes the remote option at the specified index, and its remote location argument
+    private static void removeRemoteOption(List<String> args, int index) {
+        args.remove(index);
+        if (index >= args.size()) {
+            return;
+        }
+        String nextToken = args.get(index);
+
+        // if there is a -u or --update between -r and remote location arg, we must add +1 offset
+        boolean update = "-u".equals(nextToken) || "--update".equals(nextToken);
+        int locationIndex = update ? index + 1 : index;
+        if (locationIndex < args.size()) {
+            args.remove(locationIndex);
+        }
     }
 
 

@@ -211,34 +211,37 @@ final class GraphBuilder {
                     .toList();
             String type = spec.getType() == null ? "jar" : spec.getType();
             for (String classifier : spec.getClassifiers()) {
-                Node node = new Node();
-                node.groupId = coordinate.getModuleId().getGroup();
-                node.artifactId = coordinate.getModuleId().getName();
-                String[] extensionAndClassifier = ArtifactTypes.extensionAndClassifier(type, classifier);
-                node.extension = extensionAndClassifier[0];
-                node.classifier = extensionAndClassifier[1];
-                node.declaredVersion = coordinate.getVersion().getValue();
-                node.direct = true;
-                node.rootQualifier = qualifiedDependency.getQualifier();
-                node.declaredScope = scopeOfQualifier(node.rootQualifier);
-                node.scope = node.declaredScope;
-                node.transitive = transitivity != JkTransitivity.NONE;
-                node.compileOnly = transitivity == JkTransitivity.COMPILE;
-                node.exclusions = exclusions;
-                Node existing = selected.get(node.key());
-                if (existing != null) {
+                Node node = directNode(coordinate, type, classifier, qualifiedDependency.getQualifier(),
+                        transitivity, exclusions);
+                if (selected.containsKey(node.key())) {
                     JkLog.verbose("Dependency %s declared twice. Keep the first declaration.", node);
-                    continue;
+                } else if (selectVersion(node, null)) {
+                    register(node);
+                    selected.put(node.key(), node);
+                    result.add(node);
                 }
-                if (!selectVersion(node, null)) {
-                    continue;
-                }
-                register(node);
-                selected.put(node.key(), node);
-                result.add(node);
             }
         }
         return result;
+    }
+
+    private Node directNode(JkCoordinate coordinate, String type, String classifier, String qualifier,
+                            JkTransitivity transitivity, List<PomDependency.Exclusion> exclusions) {
+        Node node = new Node();
+        node.groupId = coordinate.getModuleId().getGroup();
+        node.artifactId = coordinate.getModuleId().getName();
+        String[] extensionAndClassifier = ArtifactTypes.extensionAndClassifier(type, classifier);
+        node.extension = extensionAndClassifier[0];
+        node.classifier = extensionAndClassifier[1];
+        node.declaredVersion = coordinate.getVersion().getValue();
+        node.direct = true;
+        node.rootQualifier = qualifier;
+        node.declaredScope = scopeOfQualifier(node.rootQualifier);
+        node.scope = node.declaredScope;
+        node.transitive = transitivity != JkTransitivity.NONE;
+        node.compileOnly = transitivity == JkTransitivity.COMPILE;
+        node.exclusions = exclusions;
+        return node;
     }
 
     // Each queued node has its POM fetched in the background, so that POMs are downloaded in parallel while the

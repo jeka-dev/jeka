@@ -122,23 +122,7 @@ public final class IntellijKBean extends KBean {
             modulesXml.removeIfNeeded(separatedJekasrcImlPath);
             JkUtilsPath.deleteQuietly(separatedJekasrcImlPath, true);
 
-            // sync compiler.xml
-            var compiler = JkIntellijCompilerXml.ofProjectDir(this.getBaseDir())
-                    .handleOptions(compilerOptions.syncJavacOptions)
-                    .handleProcessors(compilerOptions.syncProcessorPaths)
-                    .setUseVarPath(useVarPath);
-
-            JkIdeSupport ideSupport = IdeSupport.getProjectIde(getRunbase());
-            if (ideSupport != null) {
-                compiler.setProcessorPath(ideSupport.getProcessorPath())
-                        .putJavacOptions(this.getBaseDir().getFileName().toString(), ideSupport.getCompilerOptions());
-            }
-
-            if (compiler.needsUpdate() && compilerOptions.sync) {
-                JkLog.info("update %s", compiler.getFilePath().getFileName());
-                compiler.updateFile();
-            }
-
+            syncCompilerXml();
         } else {
             if (result.specificJekaSrcIml) {
                 if (result.specificProjectIml) {
@@ -166,6 +150,22 @@ public final class IntellijKBean extends KBean {
             }
         }
         JkLog.endTask();
+    }
+
+    private void syncCompilerXml() {
+        var compiler = JkIntellijCompilerXml.ofProjectDir(this.getBaseDir())
+                .handleOptions(compilerOptions.syncJavacOptions)
+                .handleProcessors(compilerOptions.syncProcessorPaths)
+                .setUseVarPath(useVarPath);
+        JkIdeSupport ideSupport = IdeSupport.getProjectIde(getRunbase());
+        if (ideSupport != null) {
+            compiler.setProcessorPath(ideSupport.getProcessorPath())
+                    .putJavacOptions(this.getBaseDir().getFileName().toString(), ideSupport.getCompilerOptions());
+        }
+        if (compiler.needsUpdate() && compilerOptions.sync) {
+            JkLog.info("update %s", compiler.getFilePath().getFileName());
+            compiler.updateFile();
+        }
     }
 
     /**
