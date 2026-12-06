@@ -340,7 +340,7 @@ public final class JkPathTreeSet {
     /**
      * Same as {@link JkPathTree#watch(long, AtomicBoolean, Consumer)}, watching all the trees of this set.
      */
-    public void watch(long millis, AtomicBoolean run, Consumer<List<JkPathTree.FileChange>> fileChangeConsumer)  {
+    public void watch(long millis, AtomicBoolean run, Consumer<List<JkAbstractPathTree.FileChange>> fileChangeConsumer)  {
         try(WatchService watchService = FileSystems.getDefault().newWatchService()) {
             List<WatchKey> watchKeys = this.pathTrees.stream()
                     .filter(tree -> Files.isDirectory(tree.getRoot()))
@@ -348,7 +348,7 @@ public final class JkPathTreeSet {
                     .collect(Collectors.toCollection(LinkedList::new));
             while (run.get()) {
                 JkUtilsSystem.sleep(millis);
-                List<JkPathTree.FileChange> fileChanges = this.pathTrees.stream()
+                List<JkAbstractPathTree.FileChange> fileChanges = this.pathTrees.stream()
                         .flatMap(tree -> tree.getFileChanges(watchService, watchKeys).stream())
                         .collect(Collectors.toList());
                 if (!fileChanges.isEmpty()) {

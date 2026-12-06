@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.depmanagement;
 
+import java.io.Serializable;
 import dev.jeka.core.api.utils.JkUtilsAssert;
 import dev.jeka.core.api.utils.JkUtilsString;
 
@@ -28,7 +29,10 @@ import java.util.List;
  *
  * @author Jerome Angibaud
  */
-public final class JkVersion implements Comparable<JkVersion> {
+public final class JkVersion implements Comparable<JkVersion>, Serializable {
+
+    private static final long serialVersionUID = 1L;
+
 
     /** Stands for an unspecified version. */
     public static final JkVersion UNSPECIFIED = new JkVersion("UNSPECIFIED-SNAPSHOT");
