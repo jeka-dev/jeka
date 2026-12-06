@@ -106,6 +106,16 @@ class SamplesTest {
     }
 
     @Test
+    void jib_ok() {
+        fromPlugins("plugins.jib/jeka-output/dev.jeka.jib-plugin.jar");  // referenced by the sample's jeka.properties
+        run("samples.jib", "-c project: test jib: info buildToTar");
+        Path tar = Paths.get("samples/samples.jib/jeka-output/jib-image.tar");
+        if (!Files.isRegularFile(tar)) {
+            throw new IllegalStateException(tar + " not created");
+        }
+    }
+
+    @Test
     void jacoco_ok() {
         Path jacocoPluginJar = fromPlugins("plugins.jacoco/jeka-output/dev.jeka.jacoco-plugin.jar");
         run("samples.jacoco", "-c -la=false -cp=" + jacocoPluginJar +

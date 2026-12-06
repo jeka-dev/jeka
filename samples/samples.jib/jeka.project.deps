@@ -1,0 +1,5 @@
+[compile]
+com.google.code.gson:gson:2.13.1
+
+[test]
+org.junit.jupiter:junit-jupiter:5.12.0
