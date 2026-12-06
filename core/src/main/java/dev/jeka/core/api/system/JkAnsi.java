@@ -16,61 +16,136 @@
 
 package dev.jeka.core.api.system;
 
-public interface JkAnsi {
+/**
+ * Builds strings containing ANSI escape sequences (colors, attributes, cursor moves).<p>
+ * All JeKa code that emits ANSI sequences must go through this class. It has no dependency: it
+ * writes the standard escape sequences itself. On Windows, the console is set up to interpret them
+ * by {@link JkAnsiConsole}.<p>
+ * When ANSI is disabled (see {@link #setEnabled(boolean)}, turned off by <code>--no-ansi</code>),
+ * only the text is kept: no escape sequence is written.
+ */
+public final class JkAnsi {
 
-    static JkAnsi of() {
-        return JkAnsiConsole.of().ansi();
+    private static final String ESC = "\u001B[";
+
+    private static volatile boolean enabled = true;
+
+    private final boolean on;
+
+    private final StringBuilder sb = new StringBuilder();
+
+    private JkAnsi() {
+        this.on = enabled;
     }
 
-    static String colorize(Color color, String string) {
+    /**
+     * Creates an empty ANSI builder. It writes escape sequences only if ANSI is enabled at creation time.
+     */
+    public static JkAnsi of() {
+        return new JkAnsi();
+    }
+
+    /**
+     * Enables or disables the escape sequences written by the {@link JkAnsi} instances created afterward.
+     */
+    public static void setEnabled(boolean enabled) {
+        JkAnsi.enabled = enabled;
+    }
+
+    /**
+     * Returns <code>true</code> if ANSI escape sequences are written.
+     */
+    public static boolean isEnabled() {
+        return enabled;
+    }
+
+    public static String colorize(Color color, String string) {
         return JkAnsi.of().fg(color).a(string).reset().toString();
     }
 
-    static String yellow(String string) {
+    public static String yellow(String string) {
         return colorize(Color.YELLOW, string);
     }
 
-    static String magenta(String string) {
+    public static String magenta(String string) {
         return colorize(Color.MAGENTA, string);
     }
 
-    static String green(String string) {
+    public static String green(String string) {
         return colorize(Color.GREEN, string);
     }
 
-    static void eraseAllLine() {
-        System.out.print(of().eraseLine(EraseKind.ALL).toString());
+    public static void eraseAllLine() {
+        System.out.print(of().eraseLine(EraseKind.ALL));
     }
 
-    static void moveCursorUp(int count) {
-        System.out.print(of().cursorUp(count).toString());
+    public static void moveCursorUp(int count) {
+        System.out.print(of().cursorUp(count));
     }
 
-    static void moveCursorLeft(int count) {
-        System.out.print(of().cursorLeft(count).toString());
+    public static void moveCursorLeft(int count) {
+        System.out.print(of().cursorLeft(count));
     }
-    
-    JkAnsi fg(Color color);
 
-    JkAnsi fgBright(Color color);
+    public JkAnsi fg(Color color) {
+        return escape(color.fg() + "m");
+    }
 
-    JkAnsi a(String text);
+    public JkAnsi fgBright(Color color) {
+        return escape(color.fgBright() + "m");
+    }
 
-    JkAnsi render(String text);
+    public JkAnsi a(String text) {
+        sb.append(text);
+        return this;
+    }
 
-    JkAnsi a(Attribute attribute);
+    public JkAnsi a(Attribute attribute) {
+        return escape(attribute.value() + "m");
+    }
 
-    JkAnsi reset();
+    public JkAnsi reset() {
+        return a(Attribute.RESET);
+    }
 
-    JkAnsi cursorUp(int i);
+    /**
+     * Moves the cursor up by the specified number of lines. Does nothing if <code>count</code> is not positive.
+     */
+    public JkAnsi cursorUp(int count) {
+        return count > 0 ? escape(count + "A") : this;
+    }
 
-    JkAnsi cursorLeft(int i);
+    /**
+     * Moves the cursor left by the specified number of columns. Does nothing if <code>count</code> is not positive.
+     */
+    public JkAnsi cursorLeft(int count) {
+        return count > 0 ? escape(count + "D") : this;
+    }
 
-    JkAnsi eraseLine();
+    /**
+     * Erases from the cursor to the end of the line.
+     */
+    public JkAnsi eraseLine() {
+        return eraseLine(EraseKind.FORWARD);
+    }
 
-    JkAnsi eraseLine(EraseKind eraseKind);
+    public JkAnsi eraseLine(EraseKind eraseKind) {
+        return escape(eraseKind.ordinal() + "K");
+    }
 
-    enum Color {
+    @Override
+    public String toString() {
+        return sb.toString();
+    }
+
+    private JkAnsi escape(String code) {
+        if (on) {
+            sb.append(ESC).append(code);
+        }
+        return this;
+    }
+
+    public enum Color {
         BLACK(0, "BLACK"),
         RED(1, "RED"),
         GREEN(2, "GREEN"),
@@ -115,7 +190,7 @@ public interface JkAnsi {
         }
     }
 
-    enum Attribute {
+    public enum Attribute {
         RESET(0, "RESET"),
         INTENSITY_BOLD(1, "INTENSITY_BOLD"),
         INTENSITY_FAINT(2, "INTENSITY_FAINT"),
@@ -153,9 +228,8 @@ public interface JkAnsi {
         }
     }
 
-    enum EraseKind {
+    public enum EraseKind {
         FORWARD, BACKWARD, ALL
     }
-
 
 }

@@ -20,10 +20,20 @@ import dev.jeka.core.api.depmanagement.JkCoordinateFileProxy;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.java.JkInternalChildFirstClassLoader;
 import dev.jeka.core.api.utils.JkUtilsReflect;
+import dev.jeka.core.api.utils.JkUtilsSystem;
 
+/**
+ * Sets up the system console so that it interprets the ANSI escape sequences written by {@link JkAnsi}.<p>
+ * This is needed on Windows only, where it relies on Jansi (<code>org.jline:jansi</code>), resolved and loaded
+ * at the first call of {@link #of()}. Elsewhere, terminals interpret ANSI natively: nothing is resolved
+ * nor loaded, and the methods do nothing.
+ */
 public interface JkAnsiConsole {
 
     static JkAnsiConsole of() {
+        if (!JkUtilsSystem.IS_WINDOWS) {
+            return Cache.NO_OP;
+        }
         return Cache.get(JkProperties.ofStandardProperties());
     }
 
@@ -31,17 +41,22 @@ public interface JkAnsiConsole {
 
     void systemUninstall();
 
-    void noAnsi();
-
-    boolean isEnabled();
-
-    JkAnsi ansi();
-
     class Cache {
+
+        private static final JkAnsiConsole NO_OP = new JkAnsiConsole() {
+
+            @Override
+            public void systemInstall() {
+            }
+
+            @Override
+            public void systemUninstall() {
+            }
+        };
 
         private static JkAnsiConsole CACHED_INSTANCE;
 
-        private static JkAnsiConsole get(JkProperties properties) {
+        private static synchronized JkAnsiConsole get(JkProperties properties) {
             if (CACHED_INSTANCE != null) {
                 return CACHED_INSTANCE;
             }
