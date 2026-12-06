@@ -181,10 +181,7 @@ public final class JkVersion implements Comparable<JkVersion> {
 
     @Override
     public int hashCode() {
-        final int prime = 31;
-        int result = 1;
-        result = prime * result + ((value == null) ? 0 : value.hashCode());
-        return result;
+        return 31 + value.hashCode();
     }
 
     @Override
@@ -199,9 +196,7 @@ public final class JkVersion implements Comparable<JkVersion> {
             return false;
         }
         final JkVersion other = (JkVersion) obj;
-        if (value == null) {
-            return other.value == null;
-        } else return value.equals(other.value);
+        return value.equals(other.value);
     }
 
     @Override
