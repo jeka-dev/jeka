@@ -18,6 +18,9 @@ versioning and fat and shade jars, adds the jib plugin, and runs the official `p
 - **Downloaded JDKs are verified** against the checksum published by their vendor (foojay; the vendor `.sha256` for
   GraalVM and Oracle): a mismatch fails the download.
 - **A repository declared with a plain `http://` URL** now raises a warning.
+- **`JkAnsi`** is a class instead of an interface, and `render(String)` is removed. `JkAnsiConsole` keeps only
+  `systemInstall()` and `systemUninstall()`: use `JkAnsi.setEnabled(false)` instead of `noAnsi()`,
+  `JkAnsi.isEnabled()` instead of `isEnabled()` and `JkAnsi.of()` instead of `ansi()`.
 
 ## Security
 
@@ -33,6 +36,9 @@ versioning and fat and shade jars, adds the jib plugin, and runs the official `p
 - **Faster startup**: the HTTP client of the native dependency engine is created only when a file must be downloaded,
   and shut down when the JVM exits. Every command gains about 380 ms (`jeka --version`: about 510 ms to 135 ms on
   macOS). Regression of 0.11.75 ([#436](https://github.com/jeka-dev/jeka/pull/436)).
+- **Jansi is resolved and loaded on Windows only**: `JkAnsi` writes the ANSI escape sequences itself, and the
+  `org.jline:jansi` jar is needed only to set up the Windows console. On Linux and macOS, it is no longer resolved
+  nor downloaded on the first run, and no class loader is created for it ([#441](https://github.com/jeka-dev/jeka/issues/441)).
 - **Git versioning** reads the Git state (commit, branch, dirtiness, tags) once per repository and per build, instead
   of starting 9 `git` processes per base: on an 11-module build, `project: info` goes from 99 `git` processes to 4.
   New `JkVersionFromGit.ofShared(...)` and `JkVersionFromGit.clearSharedState()`. `JkGit.isWorkspaceDirty()` uses
@@ -43,6 +49,8 @@ versioning and fat and shade jars, adds the jib plugin, and runs the official `p
 - A host that throttled a whole retry cycle is not retried for the next downloads ([#420](https://github.com/jeka-dev/jeka/pull/420)).
 
 ## Changes
+
+- `--no-ansi` now also turns off the colours of picocli's help (`--help`, `--doc`).
 
 - New plugin [jib](plugins/plugins.jib/README.md): builds container images of a project with Jib, without a Docker
   daemon nor a Dockerfile, and pushes them to a registry, loads them in Docker or writes them to a tar file

@@ -19,7 +19,6 @@ package dev.jeka.core.api.marshalling.json;
 import dev.jeka.core.api.depmanagement.JkCoordinateFileProxy;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.java.JkInternalChildFirstClassLoader;
-import dev.jeka.core.api.system.JkAnsiConsole;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.utils.JkUtilsReflect;
 
@@ -62,14 +61,13 @@ public interface JkJson {
             }
             String IMPL_CLASS = "dev.jeka.core.api.marshalling.json.embedded.gson.JkJsonImpl";
 
-            // Another version of classGraph may be present on the classpath
-            // Some libraries as org.webjars:webjars-locator-core use it.
+            // Another version of Gson may be present on the classpath.
             // For this library version we need to create a dedicated classloader
             // with child-first strategy.
-            JkCoordinateFileProxy jansiJar = JkCoordinateFileProxy.ofStandardRepos(properties,
+            JkCoordinateFileProxy gsonJar = JkCoordinateFileProxy.ofStandardRepos(properties,
                     "com.google.code.gson:gson:2.13.1");
-            ClassLoader parentClassloader = JkAnsiConsole.class.getClassLoader();
-            JkInternalChildFirstClassLoader childFirstClassLoader = JkInternalChildFirstClassLoader.of(jansiJar.get(),
+            ClassLoader parentClassloader = JkJson.class.getClassLoader();
+            JkInternalChildFirstClassLoader childFirstClassLoader = JkInternalChildFirstClassLoader.of(gsonJar.get(),
                     parentClassloader);
             Class<?> clazz = JkClassLoader.of(childFirstClassLoader).load(IMPL_CLASS);
             CACHED_INSTANCE = JkUtilsReflect.invokeStaticMethod(clazz, "of");

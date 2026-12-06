@@ -16,9 +16,7 @@
 
 package dev.jeka.core.api.system.embedded.jansi;
 
-import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkAnsiConsole;
-import org.jline.jansi.Ansi;
 import org.jline.jansi.AnsiConsole;
 import org.jline.terminal.Terminal;
 import org.jline.terminal.TerminalBuilder;
@@ -32,6 +30,7 @@ class JkAnsiConsoleImpl implements JkAnsiConsole {
         return new JkAnsiConsoleImpl();
     }
 
+    @Override
     public void systemInstall() {
         Terminal terminal;
         try {
@@ -48,24 +47,9 @@ class JkAnsiConsoleImpl implements JkAnsiConsole {
         AnsiConsole.systemInstall();
     }
 
+    @Override
     public void systemUninstall() {
         AnsiConsole.systemUninstall();
-    }
-
-    @Override
-    public void noAnsi() {
-        Ansi.setEnabled(false);
-    }
-
-
-
-    public JkAnsi ansi() {
-        return new JkAnsiImpl(Ansi.ansi());
-    }
-
-    @Override
-    public boolean isEnabled() {
-        return Ansi.isEnabled();
     }
 
 }
