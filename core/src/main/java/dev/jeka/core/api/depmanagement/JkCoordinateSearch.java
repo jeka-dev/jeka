@@ -17,6 +17,7 @@
 package dev.jeka.core.api.depmanagement;
 
 import dev.jeka.core.api.marshalling.xml.JkDomDocument;
+import dev.jeka.core.api.marshalling.xml.JkDomElement;
 import dev.jeka.core.api.marshalling.xml.JkDomXPath;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.utils.JkUtilsNet;
@@ -271,7 +272,11 @@ public class JkCoordinateSearch {
     }
 
     private static List<String> toResultFromLuceneSearch(JkDomDocument domDocument) {
-        return domDocument.root().child("data").children("artifact").stream()
+        JkDomElement dataEl = domDocument.root().child("data");
+        if (dataEl == null) {
+            return new LinkedList<>();
+        }
+        return dataEl.children("artifact").stream()
                 .map(el -> {
                     return el.get("groupId").text() + ":" + el.get("artifactId").text() + ":" + el.get("version").text();
                 })
