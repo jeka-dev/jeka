@@ -640,7 +640,7 @@ public final class JkUtilsString {
      */
     public static boolean matchesPattern(String text, String pattern) {
         if (text == null || pattern == null) {
-            return text == pattern;
+            return text == null && pattern == null;
         }
 
         return matchesPatternRecursive(text, 0, pattern, 0);

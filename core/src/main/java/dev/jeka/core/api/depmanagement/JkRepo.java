@@ -448,7 +448,7 @@ public final class JkRepo {
             return false;
         }
         final JkRepo jkRepo = (JkRepo) o;
-        return url.equals(jkRepo.url);
+        return url.toExternalForm().equals(jkRepo.url.toExternalForm());
     }
 
     /**
@@ -465,7 +465,7 @@ public final class JkRepo {
 
     @Override
     public int hashCode() {
-        return url.hashCode();
+        return url.toExternalForm().hashCode();
     }
 
     @Override

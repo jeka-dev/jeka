@@ -154,8 +154,8 @@ public class JkCoordinateSearch {
         if (result == null) {
             throw new IllegalStateException("No search API found on repo " + url);
         } else {
-            if (repoBaseUrl != null && !REPO_API_URL.containsKey(repoBaseUrl)) {
-                REPO_API_URL.put(repoBaseUrl, url);
+            if (repoBaseUrl != null) {
+                REPO_API_URL.putIfAbsent(repoBaseUrl, url);
             }
         }
         if (showVersion()) {

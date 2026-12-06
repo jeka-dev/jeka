@@ -144,7 +144,6 @@ public final class JkLog implements Serializable {
      * Sets whether all logs are printed on the standard error stream instead of the standard output.
      */
     public static void setLogOnlyOnStdErr(boolean flag) {
-        boolean change = logOnlyOnStdErr != flag;
         logOnlyOnStdErr = flag;
         setDecorator(decorator);
     }

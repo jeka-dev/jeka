@@ -280,12 +280,6 @@ class KBeanAction implements Comparable<KBeanAction> {
 
         // split in chunks having the same KBean
         List<Container> splitByKBean() {
-            List<Class<? extends KBean>> involvedKBeanClasses = kBeanActions.stream()
-                    .filter(kBeanAction -> kBeanAction.type == INVOKE)
-                    .map(action -> action.beanClass)
-                    .distinct()
-                    .collect(Collectors.toList());
-            Map<Class<? extends KBean>, KBeanAction.Container> involvedKBeanContainers = new HashMap<>();
             LinkedHashMap<Class<? extends KBean>, List<KBeanAction>> map = new LinkedHashMap<>();
             for (KBeanAction action : kBeanActions) {
                 Class<? extends KBean> kBeanClass = action.beanClass;

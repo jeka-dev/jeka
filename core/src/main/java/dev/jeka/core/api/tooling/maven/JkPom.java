@@ -81,7 +81,7 @@ public final class JkPom {
      * @param repoSet The repositories to download the POMs from.
      */
     public static JkPom ofEffectivePom(JkCoordinate coordinate, JkRepoSet repoSet) {
-        Path pomFile = JkCoordinateFileProxy.of(repoSet, coordinate).get();
+        JkCoordinateFileProxy.of(repoSet, coordinate).get();  // downloads the POM
         Document pomDoc = new PomResolver(repoSet).effectivePom(coordinate);
         return new JkPom(pomDoc);
     }
