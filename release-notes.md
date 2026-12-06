@@ -20,6 +20,8 @@
   What gets relocated is unchanged. When several jars hold the same file, the application's one is now always kept,
   then the one of the first dependency. Also, `JkJarPacker.makeShadeJar(...)` now uses the repositories passed at each call,
   and no longer sets the `org.slf4j.simpleLogger.defaultLogLevel` system property.
+- **`jeka <kbean>: --doc` no longer shows `Default: _NULL_`** for fields without a default value: the line is left out.
+  For a field read from an environment variable, it shows `Default: {ENV_VAR}` instead of `{ENV_VAR:-_NULL_}`.
 
 # 0.11.75
 

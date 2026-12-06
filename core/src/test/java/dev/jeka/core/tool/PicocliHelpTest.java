@@ -8,6 +8,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -101,6 +102,36 @@ class PicocliHelpTest {
 
         @JkDoc("User")
         public String user = "userValue";
+    }
+
+    @Test
+    void printKBeanHelp_fieldsWithoutDefault_noNullDefault(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir)
+            throws Exception {
+        JkRunbase runbase = KBeanTestLoader.load(dir.toRealPath(), DefaultsKBean.class).getRunbase();
+        List<String> kbeans = List.of(DefaultsKBean.class.getName());
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+        assertTrue(PicocliHelp.printKBeanHelp(JkPathSequence.of(), kbeans, DefaultsKBean.class.getName(), runbase,
+                new PrintStream(out, true)));
+
+        String help = out.toString().replaceAll("\u001B\\[[;\\d]*m", "");
+        assertFalse(help.contains("_NULL_"), help);
+        assertTrue(help.contains("Default: set"), help);
+        assertTrue(help.contains("Default: {JK_TEST_UNDEFINED_NAME}"), help);
+        assertEquals(2, help.split("Default:", -1).length - 1, help);
+    }
+
+    public static class DefaultsKBean extends KBean {
+
+        @JkDoc("With default")
+        public String withDefault = "set";
+
+        @JkDoc("Without default")
+        public String withoutDefault;
+
+        @JkPropValue("JK_TEST_UNDEFINED_NAME")
+        @JkDoc("From an environment variable, without default")
+        public String fromEnv;
     }
 
     @Test
