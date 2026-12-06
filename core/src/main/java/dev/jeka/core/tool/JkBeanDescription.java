@@ -135,7 +135,9 @@ public final class JkBeanDescription {
      * @param includeHidden If <code>true</code>, members annotated with <code>@JkDoc(hide = true)</code> are included.
      */
     public static JkBeanDescription of(Class<? extends KBean> kbeanClass, boolean includeHidden) {
-        if (CACHE.containsKey(kbeanClass)) {
+        // The cached descriptions don't include the hidden members
+        if (!includeHidden && CACHE.containsKey(kbeanClass)) {
+
             return CACHE.get(kbeanClass);
         }
 

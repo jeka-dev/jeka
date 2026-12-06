@@ -69,6 +69,7 @@ class EngineTest {
 
     //@Test  // todo
     public void injectedProperty_ok() {
+
         NestedProp nestedProp = new EngineWrapper(NestedProp.class).run()
                 .find(NestedProp.class).get();
         System.out.println(nestedProp.options.path);

@@ -73,8 +73,9 @@ public class NativeKBean extends KBean {
         return runbase.getBuildableKBeanClass();
     }
 
-    @JkDoc("Creates a native image from the project's main artifact jar." +
-            "\nBuilds the artifact first if none exists.")
+    @JkDoc("Creates a native image from the project's compiled classes and runtime dependencies." +
+            "\nCompiles the classes first if needed.")
+
     public void compile() {
         JkBuildable buildable = getRunbase().getBuildable();
         buildable.compileIfNeeded();

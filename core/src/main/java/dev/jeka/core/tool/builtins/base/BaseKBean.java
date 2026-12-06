@@ -143,8 +143,9 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
                 .addJavaOptions(JkUtilsString.parseCommandline(jvmOptions))
                 .addParams(JkUtilsString.parseCommandline(programArgs))
                 .exec();
-        JkPathTree.of(tempDirClass).createIfNotExist();
+        JkPathTree.of(tempDirClass).deleteRoot();
     }
+
 
     @JkDoc("Launches test suite")
     public void test() {

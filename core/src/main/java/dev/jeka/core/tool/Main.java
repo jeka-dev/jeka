@@ -158,7 +158,7 @@ public class Main {
 
             // Instantiate the Engine
             JkRepoSet downloadRepos = JkRepoProperties.of(props).getDownloadRepos();
-            Engines.startRun(baseDir);  // releases the build previously run in this JVM, if any
+            Engines.startRun(baseDir, args);  // releases the build previously run in this JVM, if any
             engine = Engine.of(true, baseDir, downloadRepos, dependencies);
 
             // Compile jeka-src and resolve the dependencies and kbeans
@@ -568,8 +568,10 @@ public class Main {
                 .filter(clazzName -> KBean.nameMatches(clazzName, kbeanName))
                 .findFirst().orElse(null);
         if (kbeanClassName == null) {
-            System.err.printf("No KBean named '%s' found in classpath. Execute 'jeka --doc' to see available KBeans.", kbeanName);
-            return true;
+            System.err.printf("No KBean named '%s' found in classpath. Execute 'jeka --doc' to see available KBeans.%n",
+                    kbeanName);
+            return false;
+
         }
         ClassLoader classLoader = PicocliHelp.helpClassLoader(engine.resolveClassPaths().runClasspath);
         Class<? extends KBean> defaultKBeanClass = JkClassLoader.of(classLoader).load(kbeanClassName);
