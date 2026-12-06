@@ -57,11 +57,10 @@ Describe the options with a recommendation, and go on with the next entry.
 ## Build and test
 
 - Work and build in a clone, as `.claude/RULES.md` says.
-- `<jansi>` below is the jar `core/libs/compile-only/jansi-*.jar` of the clone: read its name there, it changes with upgrades.
-- Single test class, from `core/`: `jeka -cp=libs/compile-only/<jansi> project: test test.includePatterns='.*MyTest'`.
+- Single test class, from `core/`: `jeka project: test test.includePatterns='.*MyTest'`.
   Check that the number of tests found isn't 0.
 - Before finishing: all the unit tests of `core` (and of the plugins changed), then from the root
-  `jeka -cp=core/libs/compile-only/<jansi> base: test` (samples), and `project: test e2eTest` (it includes unit tests) when the engine, the CLI, the scaffolding or the shell
+  `jeka base: test` (samples), and `project: test e2eTest` (it includes unit tests) when the engine, the CLI, the scaffolding or the shell
   scripts changed. Run `PackageCyclicDependencyTest` after adding a dependency between `api` packages.
 - If you change docs: `mkdocs build --strict -d <scratch>/site`.
 - A test failing for another reason (network, Docker off): run it on the base commit to prove it, and report it.
