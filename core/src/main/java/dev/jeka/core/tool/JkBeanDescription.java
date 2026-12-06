@@ -44,6 +44,8 @@ import java.util.stream.Collectors;
  */
 public final class JkBeanDescription {
 
+    private static final String TABLE_HEADER_SEPARATOR = "|-------|-------------|\n";
+
     /**
      * The KBean classes bundled with JeKa core.
      */
@@ -198,7 +200,7 @@ public final class JkBeanDescription {
             body.append("\n\n");
             body.append("**This KBean pre-initializes the following KBeans:**\n\n");
             body.append("|Pre-initialized KBean  |Description  |\n");
-            body.append("|-------|-------------|\n");
+            body.append(TABLE_HEADER_SEPARATOR);
             this.preInitInfos.forEach(info -> body.append(preInitContent(info)));
         }
 
@@ -213,7 +215,7 @@ public final class JkBeanDescription {
             body.append("\n\n");
             body.append("**This KBean post-initializes the following KBeans:**\n\n");
             body.append("|Post-initialised KBean   |Description  |\n");
-            body.append("|-------|-------------|\n");
+            body.append(TABLE_HEADER_SEPARATOR);
             this.postInitInfos.forEach(info -> body.append(preInitContent(info)));
         }
 
@@ -221,7 +223,7 @@ public final class JkBeanDescription {
             body.append("\n\n");
             body.append("**This KBean exposes the following fields:**\n\n");
             body.append("|Field  |Description  |\n");
-            body.append("|-------|-------------|\n");
+            body.append(TABLE_HEADER_SEPARATOR);
             this.beanFields.forEach(field -> body.append(fieldContent(field)));
         }
 

@@ -41,6 +41,10 @@ import java.util.Map;
  */
 final class IvyCustomUrlHandler extends BasicURLHandler {
 
+    private static final String HTTPS = "https";
+    private static final String USER_AGENT = "User-Agent";
+    private static final String URL_LABEL = " url=";
+
     private static final class HttpStatus {
         static final int SC_OK = 200;
 
@@ -74,7 +78,7 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
                          final TimeoutConstraint timeoutConstraint) throws IOException {
 
         // Install the IvyAuthenticator
-        if ("http".equals(src.getProtocol()) || "https".equals(src.getProtocol())) {
+        if ("http".equals(src.getProtocol()) || HTTPS.equals(src.getProtocol())) {
             IvyAuthenticator.install();
         }
         final int connectionTimeout = (timeoutConstraint == null || timeoutConstraint.getConnectionTimeout() < 0) ? 0 : timeoutConstraint.getConnectionTimeout();
@@ -86,7 +90,7 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
             srcConn = normalizedURL.openConnection();
             srcConn.setConnectTimeout(connectionTimeout);
             srcConn.setReadTimeout(readTimeout);
-            srcConn.setRequestProperty("User-Agent", getUserAgent());
+            srcConn.setRequestProperty(USER_AGENT, getUserAgent());
             srcConn.setRequestProperty("Accept-Encoding", "gzip,deflate");
             if (srcConn instanceof HttpURLConnection) {
                 addHeaders(srcConn);
@@ -138,7 +142,7 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
     @Override
     public InputStream openStream(final URL url, final TimeoutConstraint timeoutConstraint) throws IOException {
         // Install the IvyAuthenticator
-        if ("http".equals(url.getProtocol()) || "https".equals(url.getProtocol())) {
+        if ("http".equals(url.getProtocol()) || HTTPS.equals(url.getProtocol())) {
             IvyAuthenticator.install();
         }
         final int connectionTimeout = (timeoutConstraint == null || timeoutConstraint.getConnectionTimeout() < 0) ? 0 : timeoutConstraint.getConnectionTimeout();
@@ -150,7 +154,7 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
             conn = normalizedURL.openConnection();
             conn.setConnectTimeout(connectionTimeout);
             conn.setReadTimeout(readTimeout);
-            conn.setRequestProperty("User-Agent", getUserAgent());
+            conn.setRequestProperty(USER_AGENT, getUserAgent());
             conn.setRequestProperty("Accept-Encoding", "gzip,deflate");
             if (conn instanceof HttpURLConnection) {
                 addHeaders(conn);
@@ -179,7 +183,7 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
     public void upload(final File src, final URL dest, final CopyProgressListener listener,
                        final TimeoutConstraint timeoutConstraint) throws IOException {
 
-        if (!"http".equals(dest.getProtocol()) && !"https".equals(dest.getProtocol())) {
+        if (!"http".equals(dest.getProtocol()) && !HTTPS.equals(dest.getProtocol())) {
             throw new UnsupportedOperationException(
                     "URL repository only support HTTP PUT at the moment");
         }
@@ -195,7 +199,7 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
             conn.setDoOutput(true);
             conn.setConnectTimeout(connectionTimeout);
             conn.setRequestMethod("PUT");
-            conn.setRequestProperty("User-Agent", getUserAgent());
+            conn.setRequestProperty(USER_AGENT, getUserAgent());
             conn.setRequestProperty("Content-type", "application/octet-stream");
             conn.setRequestProperty("Content-length", Long.toString(src.length()));
             addHeaders(conn);
@@ -216,7 +220,7 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
 
     @Override
     public URLInfo getURLInfo(URL url, TimeoutConstraint timeoutConstraint) {
-        if ("http".equals(url.getProtocol()) || "https".equals(url.getProtocol())) {
+        if ("http".equals(url.getProtocol()) || HTTPS.equals(url.getProtocol())) {
             IvyAuthenticator.install();
         }
         final int connectionTimeout = (timeoutConstraint == null || timeoutConstraint.getConnectionTimeout() < 0) ? 0 : timeoutConstraint.getConnectionTimeout();
@@ -227,7 +231,7 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
             con = normalizedURL.openConnection();
             con.setConnectTimeout(connectionTimeout);
             con.setReadTimeout(readTimeout);
-            con.setRequestProperty("User-Agent", getUserAgent());
+            con.setRequestProperty(USER_AGENT, getUserAgent());
             if (con instanceof HttpURLConnection) {
                 HttpURLConnection httpCon = (HttpURLConnection) con;
                 addHeaders(httpCon);
@@ -291,13 +295,13 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
             return true;
         }
 
-        Message.debug("HTTP response status: " + status + " url=" + url);
+        Message.debug("HTTP response status: " + status + URL_LABEL + url);
         if (status == HttpStatus.SC_PROXY_AUTHENTICATION_REQUIRED) {
             Message.warn("Your proxy requires authentication.");
         } else if (String.valueOf(status).startsWith("4")) {
-            Message.verbose("CLIENT ERROR: " + con.getResponseMessage() + " url=" + url);
+            Message.verbose("CLIENT ERROR: " + con.getResponseMessage() + URL_LABEL + url);
         } else if (String.valueOf(status).startsWith("5")) {
-            Message.error("SERVER ERROR: " + con.getResponseMessage() + " url=" + url);
+            Message.error("SERVER ERROR: " + con.getResponseMessage() + URL_LABEL + url);
         }
         return false;
     }
@@ -377,13 +381,13 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
             return true;
         }
 
-        Message.debug("HTTP response status: " + status + " url=" + url);
+        Message.debug("HTTP response status: " + status + URL_LABEL + url);
         if (status == HttpStatus.SC_PROXY_AUTHENTICATION_REQUIRED) {
             Message.warn("Your proxy requires authentication.");
         } else if (String.valueOf(status).startsWith("4")) {
-            Message.verbose("CLIENT ERROR: " + con.getResponseMessage() + " url=" + url);
+            Message.verbose("CLIENT ERROR: " + con.getResponseMessage() + URL_LABEL + url);
         } else if (String.valueOf(status).startsWith("5")) {
-            Message.error("SERVER ERROR: " + con.getResponseMessage() + " url=" + url);
+            Message.error("SERVER ERROR: " + con.getResponseMessage() + URL_LABEL + url);
         }
         return false;
     }

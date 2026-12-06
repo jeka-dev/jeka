@@ -34,6 +34,8 @@ import java.util.function.Supplier;
  */
 class Catalog {
 
+    private static final String INSTALL_REPO_CMD = "jeka app: install repo=";
+
     static final String GITHUB_URL = "https://github.com/";
 
     private final Map<String, AppInfo> apps;
@@ -75,14 +77,14 @@ class Catalog {
             }
             String javaMsg = JkUtilsString.padEnd("Install as java command-line", longestMsg, ' ');
 
-            System.out.println(javaMsg+ ": " + JkAnsi.yellow("jeka app: install repo=" + appName + "@" + catalogName));
+            System.out.println(javaMsg+ ": " + JkAnsi.yellow(INSTALL_REPO_CMD + appName + "@" + catalogName));
             if (appInfo.supportsNative) {
-                System.out.println("Install as native command-line: " + JkAnsi.yellow("jeka app: install repo="
+                System.out.println("Install as native command-line: " + JkAnsi.yellow(INSTALL_REPO_CMD
                         + appName + "@" + catalogName + " runtime=NATIVE"));
             }
             if (appInfo.supportsBundle) {
                 String bundableMsg = JkUtilsString.padEnd("Install as desktop app:", longestMsg, ' ');
-                System.out.println(bundableMsg + ": " + JkAnsi.yellow("jeka app: install repo="
+                System.out.println(bundableMsg + ": " + JkAnsi.yellow(INSTALL_REPO_CMD
                         + appName + "@" + catalogName + " runtime=BUNDLE"));
             }
             System.out.println();

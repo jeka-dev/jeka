@@ -44,6 +44,8 @@ import java.util.regex.Matcher;
 @JkDocUrl("https://jeka-dev.github.io/jeka/reference/kbeans-docker/")
 public final class DockerKBean extends KBean {
 
+    private static final String DOCKER_BUILD_PREFIX = "docker-build-";
+
     @JkDoc("Explicit full name of the JVM image to build. It may include the placeholders '$groupId', '$artifactId', and '$version'.\n"
             + "If not specified, the image name will be inferred from the project information.")
     public String jvmImageName;
@@ -101,7 +103,7 @@ public final class DockerKBean extends KBean {
     public void build() {
         JkBuildable buildable = getBuildable(true);
         String imageName = resolveJvmImageName();
-        String dirName = "docker-build-" + imageName.replace(':', '#');
+        String dirName = DOCKER_BUILD_PREFIX + imageName.replace(':', '#');
         JkLog.startTask("build-jvm-docker-image");
         JkLog.info("Image Name: " + imageName);
         Path contextDir = getOutputDir().resolve(dirName);
@@ -122,7 +124,7 @@ public final class DockerKBean extends KBean {
     public void buildNative() {
         JkBuildable buildable = getBuildable(true);
         String imageName = resolveNativeImageName();
-        String dirName = "docker-build-" + imageName.replace(':', '#');
+        String dirName = DOCKER_BUILD_PREFIX + imageName.replace(':', '#');
         JkLog.startTask("build-native-docker-image");
         JkLog.info("Image Name: " + imageName);
         Path contextDir = getOutputDir().resolve(dirName);
@@ -199,7 +201,7 @@ public final class DockerKBean extends KBean {
     public JkDockerAppTester createJvmAppTester(Consumer<String> tester) {
         JkDockerBuild dockerBuild = jvmDockerBuild(this.getBuildable(true));
         String imageName = resolveJvmImageName() + "-e2e-test";
-        String dirName = "docker-build-" + imageName.replace(':', '#');
+        String dirName = DOCKER_BUILD_PREFIX + imageName.replace(':', '#');
         return JkDockerAppTester.of(dockerBuild, tester)
                 .setImageName(imageName)
                 .setContextPath(getOutputDir().resolve(dirName));
@@ -215,7 +217,7 @@ public final class DockerKBean extends KBean {
     public JkDockerAppTester createNativeAppTester(Consumer<String> tester) {
         JkDockerBuild dockerBuild = nativeDockerBuild(this.getBuildable(true));
         String imageName = resolveNativeImageName() + "-e2e-test";
-        String dirName = "docker-build-" + imageName.replace(':', '#');
+        String dirName = DOCKER_BUILD_PREFIX + imageName.replace(':', '#');
         return JkDockerAppTester.of(dockerBuild, tester)
                 .setImageName(imageName)
                 .setContextPath(getOutputDir().resolve(dirName));

@@ -36,6 +36,8 @@ import java.util.List;
  */
 public final class JkPomTemplateGenerator {
 
+    private static final String INDENT_6 = "      ";
+
     private static final String TOKEN = "____jeka.maven.extraInfo____";
 
     private static final String VERSION_TOKEN = "____jekaVersion____";
@@ -90,8 +92,8 @@ public final class JkPomTemplateGenerator {
                 writer.writeCharacters("\n    ");
                 writer.writeStartElement("license");
                 writer.writeCharacters("\n");
-                writeElement("      ", writer, "name", license.getName());
-                writeElement("      ", writer, "url", license.getUrl());
+                writeElement(INDENT_6, writer, "name", license.getName());
+                writeElement(INDENT_6, writer, "url", license.getUrl());
                 writer.writeCharacters("    ");
                 writer.writeEndElement();
             }
@@ -107,10 +109,10 @@ public final class JkPomTemplateGenerator {
                 writer.writeCharacters("\n    ");
                 writer.writeStartElement("developer");
                 writer.writeCharacters("\n");
-                writeElement("      ", writer, "name", developer.getName());
-                writeElement("      ", writer, "email", developer.getEmail());
-                writeElement("      ", writer, "organization", developer.getOrganisation());
-                writeElement("      ", writer, "organizationUrl", developer.getOrganisationUrl());
+                writeElement(INDENT_6, writer, "name", developer.getName());
+                writeElement(INDENT_6, writer, "email", developer.getEmail());
+                writeElement(INDENT_6, writer, "organization", developer.getOrganisation());
+                writeElement(INDENT_6, writer, "organizationUrl", developer.getOrganisationUrl());
                 writer.writeCharacters("    ");
                 writer.writeEndElement();
             }

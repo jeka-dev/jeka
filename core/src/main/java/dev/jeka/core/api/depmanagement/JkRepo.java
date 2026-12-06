@@ -45,6 +45,8 @@ import java.util.stream.Collectors;
  */
 public final class JkRepo {
 
+    private static final String AUTHORIZATION = "Authorization";
+
     private static final String LOCAL_NAME = "local";
 
     private final static Predicate<JkVersion> SNAPSHOT_ONLY = new Predicate<JkVersion>() {
@@ -401,7 +403,7 @@ public final class JkRepo {
      * Returns <code>true</code> if an <i>Authorization</i> HTTP header is set on this repository.
      */
     public boolean hasAuthorizationHeader() {
-        return this.httpHeaders.containsKey("Authorization");
+        return this.httpHeaders.containsKey(AUTHORIZATION);
     }
 
     /**
@@ -470,7 +472,7 @@ public final class JkRepo {
     public String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append("url:").append(url);
-        if (httpHeaders.containsKey("Authorization")) {
+        if (httpHeaders.containsKey(AUTHORIZATION)) {
             sb.append(" - header Authorization: ***");
         }
         //sb.append("credentials: ").append(credentials).append(", ");
@@ -520,7 +522,7 @@ public final class JkRepo {
         if (credentials != null) {
             String basicAuth = credentials.toAuthorizationHeader();
             if (basicAuth != null) {
-                connection.setRequestProperty("Authorization", basicAuth);
+                connection.setRequestProperty(AUTHORIZATION, basicAuth);
             }
         }
         this.httpHeaders.forEach(connection::setRequestProperty);

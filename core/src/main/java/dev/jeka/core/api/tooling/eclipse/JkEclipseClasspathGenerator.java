@@ -48,6 +48,10 @@ import java.util.stream.Collectors;
  */
 public final class JkEclipseClasspathGenerator {
 
+    private static final String NEW_LINE_2_TABS = "\n\t\t";
+    private static final String JAVADOC_JAR_SUFFIX = "-javadoc.jar";
+    private static final String EXPORTED = "exported";
+
     private static final String ENCODING = "UTF-8";
 
     private static final String CLASSPATH_ENTRY = "classpathentry";
@@ -237,7 +241,7 @@ public final class JkEclipseClasspathGenerator {
                 continue;
             }
             writer.writeCharacters("\t");
-            writeClasspathEl(writer, "combineaccessrules", "false", "kind", "src", "exported", "true",
+            writeClasspathEl(writer, "combineaccessrules", "false", "kind", "src", EXPORTED, "true",
                     "path", "/" + projectFile.getFileName().toString());
         }
 
@@ -284,7 +288,7 @@ public final class JkEclipseClasspathGenerator {
     private void writeProjectEntryIfNeeded(Path projectDir, XMLStreamWriter writer, Set<String> paths) throws XMLStreamException {
         if (paths.add(projectDir.toAbsolutePath().toString())) {
             writer.writeCharacters("\t");
-            writeClasspathEl(writer, "kind", "src", "exported", "true",
+            writeClasspathEl(writer, "kind", "src", EXPORTED, "true",
                     "path", "/" + projectDir.getFileName().toString());
         }
     }
@@ -323,12 +327,12 @@ public final class JkEclipseClasspathGenerator {
         if (!Files.exists(source)) {
             source = file.resolveSibling("../sources/" + name + "-sources.jar");
         }
-        Path javadoc = file.resolveSibling(name + "-javadoc.jar");
+        Path javadoc = file.resolveSibling(name + JAVADOC_JAR_SUFFIX);
         if (!Files.exists(javadoc)) {
-            javadoc = file.resolveSibling("../../libs-javadoc/" + name + "-javadoc.jar");
+            javadoc = file.resolveSibling("../../libs-javadoc/" + name + JAVADOC_JAR_SUFFIX);
         }
         if (!Files.exists(javadoc)) {
-            javadoc = file.resolveSibling("libs-javadoc/" + name + "-javadoc.jar");
+            javadoc = file.resolveSibling("libs-javadoc/" + name + JAVADOC_JAR_SUFFIX);
 
         }
         if (Files.exists(javadoc) && includeJavadoc) {
@@ -485,7 +489,7 @@ public final class JkEclipseClasspathGenerator {
         }
         writer.writeAttribute("kind", isVar ? "var" : "lib");
         writer.writeAttribute("path", binPath);
-        writer.writeAttribute("exported", "true");
+        writer.writeAttribute(EXPORTED, "true");
         if (source != null && Files.exists(source)) {
             String srcPath;
             if (usePathVariables && source.startsWith(JkLocator.getJekaUserHomeDir())) {
@@ -516,7 +520,7 @@ public final class JkEclipseClasspathGenerator {
         if (props == null || props.isEmpty()) {
             return;
         }
-        writer.writeCharacters("\n\t\t");
+        writer.writeCharacters(NEW_LINE_2_TABS);
         writer.writeStartElement("attributes");
         for (String key : props.stringPropertyNames()) {
             writer.writeCharacters("\n\t\t\t");
@@ -525,7 +529,7 @@ public final class JkEclipseClasspathGenerator {
             writer.writeAttribute("name", key);
             writer.writeAttribute("value", value);
         }
-        writer.writeCharacters("\n\t\t");
+        writer.writeCharacters(NEW_LINE_2_TABS);
         writer.writeEndElement();
     }
 
@@ -533,7 +537,7 @@ public final class JkEclipseClasspathGenerator {
         if (props == null || props.isEmpty()) {
             return;
         }
-        writer.writeCharacters("\n\t\t");
+        writer.writeCharacters(NEW_LINE_2_TABS);
         writer.writeStartElement("accessrules");
         for (String key : props.stringPropertyNames()) {
             writer.writeCharacters("\n\t\t\t");
@@ -542,7 +546,7 @@ public final class JkEclipseClasspathGenerator {
             writer.writeAttribute("kind", key);
             writer.writeAttribute("pattern", value);
         }
-        writer.writeCharacters("\n\t\t");
+        writer.writeCharacters(NEW_LINE_2_TABS);
         writer.writeEndElement();
     }
 

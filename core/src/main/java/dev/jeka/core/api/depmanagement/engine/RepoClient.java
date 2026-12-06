@@ -61,6 +61,12 @@ import java.util.function.Supplier;
  */
 final class RepoClient {
 
+    private static final String NOT_FOUND = " : not found";
+    private static final String SOURCE_EXT = ".source";
+    private static final String PART_EXT = ".part";
+    private static final String SHA_1 = "SHA-1";
+    private static final String HTTP_PREFIX = "HTTP ";
+
     private static final AtomicBoolean HTTP_CLIENT_CREATED = new AtomicBoolean();
 
     /*
@@ -198,7 +204,7 @@ final class RepoClient {
             if (Files.isRegularFile(file)) {
                 return new Fetch(file, failures);
             }
-            failures.add("  " + file + " : not found");
+            failures.add("  " + file + NOT_FOUND);
         }
         Path cachedFile = cacheDir.resolve(ref.path());
 
@@ -401,15 +407,15 @@ final class RepoClient {
         }
 
         String source(String fileName) {
-            return properties.getProperty(fileName + ".source");
+            return properties.getProperty(fileName + SOURCE_EXT);
         }
 
         ResolverStatus checked(String fileName, Instant time, String source) {
             properties.setProperty(fileName + ".lastChecked", Long.toString(time.toEpochMilli()));
             if (source == null) {
-                properties.remove(fileName + ".source");
+                properties.remove(fileName + SOURCE_EXT);
             } else {
-                properties.setProperty(fileName + ".source", source);
+                properties.setProperty(fileName + SOURCE_EXT, source);
             }
             return this;
         }
@@ -417,7 +423,7 @@ final class RepoClient {
         void save() {
             try {
                 Files.createDirectories(file.getParent());
-                Path temp = Files.createTempFile(file.getParent(), FILE_NAME, ".part");
+                Path temp = Files.createTempFile(file.getParent(), FILE_NAME, PART_EXT);
                 try {
                     try (OutputStream out = Files.newOutputStream(temp)) {
                         properties.store(out, "Written by the JeKa native dependency engine");
@@ -441,7 +447,7 @@ final class RepoClient {
                              List<String> failures) {
         String url = baseUrl(repo) + relativePath;
         if (MISSING_URLS.contains(url)) {
-            failures.add("  " + url + " : not found");
+            failures.add("  " + url + NOT_FOUND);
             return false;
         }
         deleteStaleTempFiles(target);
@@ -459,7 +465,7 @@ final class RepoClient {
                 case MISSING -> {
                     THROTTLED_HOSTS.remove(host);
                     MISSING_URLS.add(url);
-                    failures.add("  " + url + " : not found");
+                    failures.add("  " + url + NOT_FOUND);
                     return false;
                 }
                 case FAILED -> {
@@ -532,12 +538,12 @@ final class RepoClient {
 
     private Outcome tryDownload(JkRepo repo, String url, Path target, boolean verifyChecksum) {
         // The checksum is requested along with the file, so that verifying adds no latency
-        CompletableFuture<Checksum> sha1 = verifyChecksum ? requestChecksum(repo, url, "SHA-1") : null;
+        CompletableFuture<Checksum> sha1 = verifyChecksum ? requestChecksum(repo, url, SHA_1) : null;
         Path temp = null;
         try {
             HttpResponse<InputStream> response = httpClient().send(request(repo, url),
                     HttpResponse.BodyHandlers.ofInputStream());
-            MessageDigest sha1Digest = checksumDigest("SHA-1");
+            MessageDigest sha1Digest = checksumDigest(SHA_1);
             MessageDigest md5Digest = checksumDigest("MD5");
             try (InputStream body = response.body()) {
                 int status = response.statusCode();
@@ -549,13 +555,13 @@ final class RepoClient {
                     return Outcome.retryable("HTTP 429", retryAfter);
                 }
                 if (status >= 500) {
-                    return Outcome.retryable("HTTP " + status);
+                    return Outcome.retryable(HTTP_PREFIX + status);
                 }
                 if (status != 200) {
-                    return Outcome.failed("HTTP " + status);
+                    return Outcome.failed(HTTP_PREFIX + status);
                 }
                 Files.createDirectories(target.getParent());
-                temp = Files.createTempFile(target.getParent(), target.getFileName().toString(), ".part");
+                temp = Files.createTempFile(target.getParent(), target.getFileName().toString(), PART_EXT);
                 Files.copy(new DigestInputStream(new DigestInputStream(body, sha1Digest), md5Digest), temp,
                         StandardCopyOption.REPLACE_EXISTING);
             }
@@ -626,8 +632,8 @@ final class RepoClient {
     }
 
     private static CompletableFuture<Checksum> requestChecksum(JkRepo repo, String url, String algorithm) {
-        String extension = algorithm.equals("SHA-1") ? ".sha1" : ".md5";
-        int hexLength = algorithm.equals("SHA-1") ? 40 : 32;
+        String extension = algorithm.equals(SHA_1) ? ".sha1" : ".md5";
+        int hexLength = algorithm.equals(SHA_1) ? 40 : 32;
         return httpClient().sendAsync(request(repo, url + extension), HttpResponse.BodyHandlers.ofString())
                 .thenApply(response -> {
                     int status = response.statusCode();
@@ -635,7 +641,7 @@ final class RepoClient {
                         return Checksum.ABSENT;
                     }
                     if (status != 200) {
-                        return new Checksum(null, "HTTP " + status);
+                        return new Checksum(null, HTTP_PREFIX + status);
                     }
                     // Content is the hex value, possibly followed by the file name
                     String value = response.body().trim().split("\\s+")[0];
@@ -727,10 +733,10 @@ final class RepoClient {
     // Temp files are named <target file name><random digits>.part
     private static boolean isTempFileOf(Path path, String targetFileName) {
         String name = path.getFileName().toString();
-        if (!name.startsWith(targetFileName) || !name.endsWith(".part")) {
+        if (!name.startsWith(targetFileName) || !name.endsWith(PART_EXT)) {
             return false;
         }
-        String middle = name.substring(targetFileName.length(), name.length() - ".part".length());
+        String middle = name.substring(targetFileName.length(), name.length() - PART_EXT.length());
         return !middle.isEmpty() && middle.chars().allMatch(Character::isDigit);
     }
 

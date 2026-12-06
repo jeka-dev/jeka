@@ -32,6 +32,8 @@ import java.util.stream.Collectors;
  */
 public final class JkIntellijIml {
 
+    private static final String ORDER_ENTRY = "orderEntry";
+
     private Path moduleDir = Paths.get("");
 
     // when generating iml for a sub 'jeka-src' module, we need to relativize paths to $MODULE_DIR$/.. instead
@@ -236,7 +238,7 @@ public final class JkIntellijIml {
                     .applyIf(excludeOutput, el -> el.add("exclude-output"))
                     .apply(el -> content.append(el, pathUrlResolver))
                     .apply(this::addSdkEntry)
-                    .add("orderEntry")
+                    .add(ORDER_ENTRY)
                         .attr("forTests", "false")
                         .attr("type", "sourceFolder").__
                     .apply(el -> orderEntries.stream()
@@ -245,7 +247,7 @@ public final class JkIntellijIml {
 
         private void addSdkEntry(JkDomElement parentEl) {
             JkIntellijJdk intellijJdk = Optional.ofNullable(sdk).orElse(JkIntellijJdk.ofInherited());
-            JkDomElement el = parentEl.add("orderEntry");
+            JkDomElement el = parentEl.add(ORDER_ENTRY);
             if (intellijJdk.isInherited()) {
                 el.attr("type", "inheritedJdk");
             } else {
@@ -570,7 +572,7 @@ public final class JkIntellijIml {
          */
         public void append(JkDomElement parent, PathUrlResolver pathUrlResolver) {
             assertValid();
-            JkDomElement el = parent.add("orderEntry");
+            JkDomElement el = parent.add(ORDER_ENTRY);
             enrichAttribute(el, scope, exported);
             el.attr("type", "module-library");
             el.add("library")
@@ -671,7 +673,7 @@ public final class JkIntellijIml {
          * Adds the XML element of this entry to the specified parent.
          */
         public void append(JkDomElement parent, PathUrlResolver pathUrlResolver) {
-            JkDomElement el = parent.add("orderEntry")
+            JkDomElement el = parent.add(ORDER_ENTRY)
                     .attr("type", "module")
                     .attr("module-name", moduleName);
             enrichAttribute(el, scope, exported);

@@ -40,6 +40,8 @@ import java.util.stream.Collectors;
  */
 public abstract class JkScaffold {
 
+    private static final String JEKA_PS1 = "jeka.ps1";
+
     /**
      * Value of the JeKa version meaning that no <code>jeka.version</code> property is written.
      */
@@ -348,10 +350,10 @@ public abstract class JkScaffold {
     }
 
     private static void createShellScripts(Path baseDir, boolean replaceExisting) {
-        final Path jekaBat = JkLocator.getJekaHomeDir().resolve("jeka.ps1");
-        if (Files.exists(jekaBat) && (replaceExisting || !keepExisting(baseDir.resolve("jeka.ps1")))) {
+        final Path jekaBat = JkLocator.getJekaHomeDir().resolve(JEKA_PS1);
+        if (Files.exists(jekaBat) && (replaceExisting || !keepExisting(baseDir.resolve(JEKA_PS1)))) {
             JkLog.verbose("Create jeka.ps1 file");
-            JkUtilsPath.copy(jekaBat, baseDir.resolve("jeka.ps1"), StandardCopyOption.REPLACE_EXISTING);
+            JkUtilsPath.copy(jekaBat, baseDir.resolve(JEKA_PS1), StandardCopyOption.REPLACE_EXISTING);
         }
         Path jekaShell = JkLocator.getJekaHomeDir().resolve("jeka");
         if (Files.isDirectory(jekaShell)) {

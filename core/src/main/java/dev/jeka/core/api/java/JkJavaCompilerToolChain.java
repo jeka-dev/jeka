@@ -49,6 +49,8 @@ import java.util.*;
  */
 public final class JkJavaCompilerToolChain {
 
+    private static final String JAVA_HOME_PROP = "java.home";
+
     /**
      * Outcome of a compilation.
      */
@@ -295,7 +297,7 @@ public final class JkJavaCompilerToolChain {
                 JkLog.verbose("Use current JDK tool to compile.");
                 return new ToolOrProcess(compileToolOrFail());
             }
-            Path javaHome = Paths.get(System.getProperty("java.home"));
+            Path javaHome = Paths.get(System.getProperty(JAVA_HOME_PROP));
             if (!Files.exists(javaHome.resolve("bin").resolve(javacFileName))) {
                 javaHome = javaHome.getParent();
             }
@@ -305,7 +307,7 @@ public final class JkJavaCompilerToolChain {
             }
             return new ToolOrProcess(javaHome, JkJavaVersion.ofCurrent());
         }
-        Path currentJavaHome = Paths.get(System.getProperty("java.home"));
+        Path currentJavaHome = Paths.get(System.getProperty(JAVA_HOME_PROP));
         boolean hasJavac = Files.exists(currentJavaHome.resolve("bin").resolve(javacFileName));
 
         // It may be running on the jre home
@@ -520,7 +522,7 @@ public final class JkJavaCompilerToolChain {
         public Path getHome(JkJavaVersion javaVersion) {
             Path result = explicitJdkHomes.get(javaVersion);
             if (result == null && javaVersion.equals(JkJavaVersion.ofCurrent())) {
-                return Paths.get(System.getProperty("java.home"));
+                return Paths.get(System.getProperty(JAVA_HOME_PROP));
             }
             if (result != null && !Files.exists(result)) {
                 JkLog.warn("Specified path for JDK %s does not exists", result);

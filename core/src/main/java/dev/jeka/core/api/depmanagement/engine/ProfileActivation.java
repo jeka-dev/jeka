@@ -27,6 +27,8 @@ import java.util.Locale;
  */
 final class ProfileActivation {
 
+    private static final String WINDOWS = "windows";
+
     private ProfileActivation() {
     }
 
@@ -113,10 +115,10 @@ final class ProfileActivation {
         String osName = System.getProperty("os.name").toLowerCase(Locale.ROOT);
         String pathSeparator = System.getProperty("path.separator");
         return switch (family) {
-            case "windows" -> osName.contains("windows");
+            case WINDOWS -> osName.contains(WINDOWS);
             case "mac" -> osName.contains("mac");
             case "unix" -> ":".equals(pathSeparator);
-            case "dos" -> ";".equals(pathSeparator) && !osName.contains("windows");
+            case "dos" -> ";".equals(pathSeparator) && !osName.contains(WINDOWS);
             default -> osName.contains(family);
         };
     }

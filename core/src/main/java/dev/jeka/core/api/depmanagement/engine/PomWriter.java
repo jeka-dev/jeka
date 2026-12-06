@@ -46,6 +46,12 @@ import java.util.Map;
  */
 final class PomWriter {
 
+    private static final String GROUP_ID = "groupId";
+    private static final String ARTIFACT_ID = "artifactId";
+    private static final String VERSION = "version";
+    private static final String INDENT_6 = "      ";
+    private static final String INDENT_8 = "        ";
+
     private static final String JAR = "jar";
 
     private PomWriter() {
@@ -73,10 +79,10 @@ final class PomWriter {
                 .append("http://maven.apache.org/xsd/maven-4.0.0.xsd\">\n\n")
                 .append("  <modelVersion>4.0.0</modelVersion>\n");
         JkModuleId moduleId = coordinate.getModuleId();
-        element(pom, "  ", "groupId", moduleId.getGroup());
-        element(pom, "  ", "artifactId", moduleId.getName());
+        element(pom, "  ", GROUP_ID, moduleId.getGroup());
+        element(pom, "  ", ARTIFACT_ID, moduleId.getName());
         element(pom, "  ", "packaging", packaging);
-        element(pom, "  ", "version", coordinate.getVersion().getValue());
+        element(pom, "  ", VERSION, coordinate.getVersion().getValue());
         pom.append("  \n");
         pom.append(JkPomTemplateGenerator.pomInfoXml(JkUtilsObject.firstNonNull(metadata, JkPomMetadata.of())))
                 .append("\n  \n");
@@ -114,16 +120,16 @@ final class PomWriter {
         JkCoordinate.JkArtifactSpecification artifact = coordinate.getArtifactSpecification();
         String type = JkUtilsObject.firstNonNull(artifact.getType(), JAR);
         pom.append("    <dependency>\n");
-        element(pom, "      ", "groupId", coordinate.getModuleId().getGroup());
-        element(pom, "      ", "artifactId", coordinate.getModuleId().getName());
-        element(pom, "      ", "version", coordinate.getVersion().getValue());
+        element(pom, INDENT_6, GROUP_ID, coordinate.getModuleId().getGroup());
+        element(pom, INDENT_6, ARTIFACT_ID, coordinate.getModuleId().getName());
+        element(pom, INDENT_6, VERSION, coordinate.getVersion().getValue());
         if (!JAR.equals(type)) {
-            element(pom, "      ", "type", type);
+            element(pom, INDENT_6, "type", type);
         }
         if (!JkUtilsString.isBlank(artifact.getClassifier())) {
-            element(pom, "      ", "classifier", artifact.getClassifier());
+            element(pom, INDENT_6, "classifier", artifact.getClassifier());
         }
-        element(pom, "      ", "scope", scope);
+        element(pom, INDENT_6, "scope", scope);
         if (!transitive) {
             pom.append("      <exclusions>\n");
             appendExclusion(pom, "*", "*");
@@ -139,8 +145,8 @@ final class PomWriter {
 
     private static void appendExclusion(StringBuilder pom, String groupId, String artifactId) {
         pom.append("        <exclusion>\n");
-        element(pom, "          ", "groupId", groupId);
-        element(pom, "          ", "artifactId", artifactId);
+        element(pom, "          ", GROUP_ID, groupId);
+        element(pom, "          ", ARTIFACT_ID, artifactId);
         pom.append("        </exclusion>\n");
     }
 
@@ -151,9 +157,9 @@ final class PomWriter {
         pom.append("  <dependencyManagement>\n    <dependencies>\n");
         managedVersions.forEach((moduleId, version) -> {
             pom.append("      <dependency>\n");
-            element(pom, "        ", "groupId", moduleId.getGroup());
-            element(pom, "        ", "artifactId", moduleId.getName());
-            element(pom, "        ", "version", version.getValue());
+            element(pom, INDENT_8, GROUP_ID, moduleId.getGroup());
+            element(pom, INDENT_8, ARTIFACT_ID, moduleId.getName());
+            element(pom, INDENT_8, VERSION, version.getValue());
             pom.append("      </dependency>\n");
         });
         pom.append("    </dependencies>\n  </dependencyManagement>\n");

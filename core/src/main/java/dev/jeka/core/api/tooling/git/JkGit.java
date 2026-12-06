@@ -41,6 +41,9 @@ import java.util.stream.Collectors;
  */
 public final class JkGit extends JkAbstractProcess<JkGit> {
 
+    private static final String LS_REMOTE = "ls-remote";
+    private static final String ORIGIN = "origin";
+
     private static final String REFS_TAGS = "refs/tags/";
 
     private static final String PEELED_SUFFIX = "^{}";
@@ -117,7 +120,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
         return this.copy()
                 .setCollectStdout(true)
                 .setLogWithJekaDecorator(false)
-                .addParams("remote", "get-url", "origin").exec().getStdoutAsMultiline().getFirst();
+                .addParams("remote", "get-url", ORIGIN).exec().getStdoutAsMultiline().getFirst();
     }
 
     /**
@@ -255,7 +258,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
      */
     public JkGit tagAndPush(String name) {
         tag(name);
-        copy().addParams("push", "origin", name).execAndCheck();
+        copy().addParams("push", ORIGIN, name).execAndCheck();
         return this;
     }
 
@@ -425,7 +428,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
      */
     public void tagRemote() {
         JkLog.info("Existing tags on origin :");
-        this.copy().setLogWithJekaDecorator(true).addParams("ls-remote", "--tag", "--sort=creatordate", "origin").execAndCheck();
+        this.copy().setLogWithJekaDecorator(true).addParams(LS_REMOTE, "--tag", "--sort=creatordate", ORIGIN).execAndCheck();
         if (this.isWorkspaceDirty()) {
             JkLog.info("Git workspace is dirty. Please clean your Git workspace and retry");
             return;
@@ -463,11 +466,11 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
      * @return The commit hash, or <code>null</code> if the tag is not found.
      */
     public String getRemoteTagCommit(String repoUrl, String tag) {
-        String tagRef = JkUtilsString.isBlank(tag) ? "HEAD" : "refs/tags/" + tag;
+        String tagRef = JkUtilsString.isBlank(tag) ? "HEAD" : REFS_TAGS + tag;
         JkGit git = this.copy()
                 .setLogWithJekaDecorator(false)
                 .setCollectStdout(true)
-                .addParams("ls-remote", repoUrl, tagRef);
+                .addParams(LS_REMOTE, repoUrl, tagRef);
         if (!JkUtilsString.isBlank(tag)) {
             git.addParams(tagRef + PEELED_SUFFIX);
         }
@@ -497,7 +500,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
         List<Tag> result = copy()
                 .setCollectStdout(true)
                 .setLogWithJekaDecorator(false)
-                .addParams("ls-remote", "--tags", repoUrl).exec().getStdoutAsMultiline().stream()
+                .addParams(LS_REMOTE, "--tags", repoUrl).exec().getStdoutAsMultiline().stream()
                 .map(Tag::ofGitCmdlineResult)
                 .collect(Collectors.toList());
         if (result.size() == 1 && JkUtilsString.isBlank(result.getFirst().name)) {
@@ -528,7 +531,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
         List<String> lines = copy()
                 .setCollectStdout(true)
                 .setLogWithJekaDecorator(false)
-                .addParams("ls-remote", "--symref", repoUrl).exec().getStdoutAsMultiline();
+                .addParams(LS_REMOTE, "--symref", repoUrl).exec().getStdoutAsMultiline();
         if (lines.isEmpty() || !lines.getFirst().contains(REFS_HEADS)) {
             JkLog.debug("No default branch found in  %s. Returns null.", repoUrl);
             return null;

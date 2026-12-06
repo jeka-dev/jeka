@@ -49,6 +49,10 @@ import java.util.List;
  */
 public final class JkMavenMetadata {
 
+    private static final String SNAPSHOT_VERSIONS = "snapshotVersions";
+    private static final String VERSION = "version";
+    private static final String VERSIONS = "versions";
+
     /**
      * Creates the metadata of a snapshot version, with a first snapshot having the specified timestamp and build
      * number 0.
@@ -91,7 +95,7 @@ public final class JkMavenMetadata {
             result.modelVersion = modelVersion;
             result.groupId = subValue(metadata, "groupId");
             result.artifactId = subValue(metadata, "artifactId");
-            result.version = subValue(metadata, "version");
+            result.version = subValue(metadata, VERSION);
             final Element versioningEl = (Element) metadata.getElementsByTagName("versioning")
                     .item(0);
             result.versioning = new Versioning(versioningEl);
@@ -207,7 +211,7 @@ public final class JkMavenMetadata {
         ln(writer);
         indent(writer, 2);
         if (version != null) {
-            writeElement(writer, "version", version);
+            writeElement(writer, VERSION, version);
             ln(writer);
             indent(writer, 2);
         }
@@ -231,10 +235,10 @@ public final class JkMavenMetadata {
             }
             this.snapshotVersions = new LinkedList<>();
 
-            final NodeList versionsNodeList = element.getElementsByTagName("versions");
+            final NodeList versionsNodeList = element.getElementsByTagName(VERSIONS);
             if (versionsNodeList.getLength() > 0) {
-                final Element versions = (Element) element.getElementsByTagName("versions").item(0);
-                final NodeList nodeList = versions.getElementsByTagName("version");
+                final Element versions = (Element) element.getElementsByTagName(VERSIONS).item(0);
+                final NodeList nodeList = versions.getElementsByTagName(VERSION);
                 for (int i = 0; i < nodeList.getLength(); i++) {
                     final Element versionEl = (Element) nodeList.item(i);
                     this.versions.add(versionEl.getTextContent());
@@ -242,10 +246,10 @@ public final class JkMavenMetadata {
             }
 
             final NodeList snapshotVersionsNodeList = element
-                    .getElementsByTagName("snapshotVersions");
+                    .getElementsByTagName(SNAPSHOT_VERSIONS);
             if (snapshotVersionsNodeList.getLength() > 0) {
                 final Element snapshotVersions = (Element) element.getElementsByTagName(
-                        "snapshotVersions").item(0);
+                        SNAPSHOT_VERSIONS).item(0);
                 final NodeList nodeList = snapshotVersions.getElementsByTagName("snapshotVersion");
                 for (int i = 0; i < nodeList.getLength(); i++) {
                     final Element snapshotVersionEl = (Element) nodeList.item(i);
@@ -296,11 +300,11 @@ public final class JkMavenMetadata {
             ln(writer);
             indent(writer, 4);
             if (!versions.isEmpty()) {
-                writer.writeStartElement("versions");
+                writer.writeStartElement(VERSIONS);
                 for (final String version : this.versions) {
                     ln(writer);
                     indent(writer, 6);
-                    writeElement(writer, "version", version);
+                    writeElement(writer, VERSION, version);
                 }
                 ln(writer);
                 indent(writer, 4);
@@ -308,7 +312,7 @@ public final class JkMavenMetadata {
 
             }
             if (!snapshotVersions.isEmpty()) {
-                writer.writeStartElement("snapshotVersions");
+                writer.writeStartElement(SNAPSHOT_VERSIONS);
                 for (final SnapshotVersion snapshotVersion : this.snapshotVersions) {
                     ln(writer);
                     indent(writer, 6);

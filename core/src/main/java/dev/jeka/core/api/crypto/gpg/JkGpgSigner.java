@@ -37,6 +37,8 @@ import java.nio.file.Paths;
  */
 public final class JkGpgSigner implements JkSigner {
 
+    private static final String PASSPHRASE_PROP = "jeka.gpg.passphrase";
+
     private static final Path USER_HOME = Paths.get(System.getProperty("user.home"));
 
     private static final JkInternalGpgDoer INTERNAL_GPG_DOER =
@@ -105,7 +107,7 @@ public final class JkGpgSigner implements JkSigner {
         if (sec == null) {
             sec = JkGpgSigner.getDefaultGpgSecretRingPath();
         }
-        String secretKeyPassword = JkUtilsObject.firstNonNull(System.getProperty("jeka.gpg.passphrase"),
+        String secretKeyPassword = JkUtilsObject.firstNonNull(System.getProperty(PASSPHRASE_PROP),
                 System.getenv("JEKA_GPG_PASSPHRASE"), "");
         return JkGpgSigner.ofSecretRing(sec, secretKeyPassword, "");
     }
@@ -122,8 +124,8 @@ public final class JkGpgSigner implements JkSigner {
         String unset = "-- unset --";
         String asciikey = JkUtilsObject.firstNonNull(System.getProperty("jeka.gpg.secret-key"),
                 System.getenv("JEKA_GPG_SECRET_KEY"), System.getenv("jeka.gpg.secret-key"), unset);
-        String secretKeyPassword = JkUtilsObject.firstNonNull(System.getProperty("jeka.gpg.passphrase"),
-                System.getenv("JEKA_GPG_PASSPHRASE"), System.getenv("jeka.gpg.passphrase"), unset);
+        String secretKeyPassword = JkUtilsObject.firstNonNull(System.getProperty(PASSPHRASE_PROP),
+                System.getenv("JEKA_GPG_PASSPHRASE"), System.getenv(PASSPHRASE_PROP), unset);
         if (unset.equals(asciikey)) {
             JkLog.verbose("No signing key where found in JEKA_GPG_SECRET_KEY or jeka.gpg.secret-key properties");
             JkLog.verbose("No passphrase signing key where found in JEKA_GPG_PASSPHRASE or jeka.gpg.passphrase properties");

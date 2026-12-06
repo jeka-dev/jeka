@@ -37,6 +37,9 @@ import java.util.*;
  */
 public final class JkUtilsSystem {
 
+    private static final String OS_NAME_PROP = "os.name";
+    private static final String GENERIC = "generic";
+
     private JkUtilsSystem() {
     }
 
@@ -79,17 +82,17 @@ public final class JkUtilsSystem {
     }
 
     private static boolean isWindows() {
-        final String osName = System.getProperty("os.name", "generic").toLowerCase(Locale.ENGLISH);
+        final String osName = System.getProperty(OS_NAME_PROP, GENERIC).toLowerCase(Locale.ENGLISH);
         return osName.contains("win");
     }
 
     private static boolean isMacos() {
-        final String osName = System.getProperty("os.name", "generic").toLowerCase(Locale.ENGLISH);
+        final String osName = System.getProperty(OS_NAME_PROP, GENERIC).toLowerCase(Locale.ENGLISH);
         return osName.contains("mac") || osName.contains("darwin");
     }
 
     private static boolean isLinux() {
-        final String osName = System.getProperty("os.name", "generic").toLowerCase(Locale.ENGLISH);
+        final String osName = System.getProperty(OS_NAME_PROP, GENERIC).toLowerCase(Locale.ENGLISH);
         return osName.contains("nux");
     }
 

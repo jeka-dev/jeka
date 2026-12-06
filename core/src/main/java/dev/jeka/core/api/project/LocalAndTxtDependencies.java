@@ -39,6 +39,9 @@ import java.util.stream.Collectors;
  */
 class LocalAndTxtDependencies {
 
+    private static final String SLASH_JAR_PATTERN = "/*.jar";
+    private static final String JAR_PATTERN = "*.jar";
+
     private final JkDependencySet compile;
 
     // Equals to Maven 'runtime' scope
@@ -216,15 +219,15 @@ class LocalAndTxtDependencies {
                 return LocalAndTxtDependencies.of();
             }
             JkDependencySet compile = JkDependencySet.of()
-                    .andFiles(libDir.andMatching(true, COMPILE + "/*.jar").getFiles());
+                    .andFiles(libDir.andMatching(true, COMPILE + SLASH_JAR_PATTERN).getFiles());
             JkDependencySet compileOnly = JkDependencySet.of()
-                    .andFiles(libDir.andMatching(true, "compile-only" + "/*.jar").getFiles());
+                    .andFiles(libDir.andMatching(true, "compile-only" + SLASH_JAR_PATTERN).getFiles());
             JkDependencySet runtimeOnly = JkDependencySet.of()
-                    .andFiles(libDir.andMatching(true, "*.jar", RUNTIME + "/*.jar").getFiles());
+                    .andFiles(libDir.andMatching(true, JAR_PATTERN, RUNTIME + SLASH_JAR_PATTERN).getFiles());
             JkDependencySet test = JkDependencySet.of()
-                    .andFiles(libDir.andMatching(true, "*.jar", TEST + "/*.jar").getFiles());
+                    .andFiles(libDir.andMatching(true, JAR_PATTERN, TEST + SLASH_JAR_PATTERN).getFiles());
             JkDependencySet processor = JkDependencySet.of()
-                    .andFiles(libDir.andMatching(true, "*.jar", PROCESSOR + "/*.jar").getFiles());
+                    .andFiles(libDir.andMatching(true, JAR_PATTERN, PROCESSOR + SLASH_JAR_PATTERN).getFiles());
 
             return new LocalAndTxtDependencies(
                     compile.and(compileOnly),

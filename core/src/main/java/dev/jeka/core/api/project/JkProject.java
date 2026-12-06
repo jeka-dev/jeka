@@ -114,6 +114,10 @@ import java.util.stream.Collectors;
  */
 public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Supplier {
 
+    private static final String RUNTIME_SCOPE = "runtime";
+    private static final String COMPILE_SCOPE = "compile";
+    private static final String PROCESSOR_SCOPE = "processor";
+
     /**
      * Whether runtime dependencies are added to the classpath when running the main jar.
      */
@@ -546,10 +550,10 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
      * Displays the resolved dependency trees and classpaths of the compile, runtime, test and processor scopes.
      */
     public void displayDependencyTree() {
-        displayDependencyTree("compile", compilation.dependencies.get());
-        displayDependencyTree("runtime", pack.runtimeDependencies.get());
+        displayDependencyTree(COMPILE_SCOPE, compilation.dependencies.get());
+        displayDependencyTree(RUNTIME_SCOPE, pack.runtimeDependencies.get());
         displayDependencyTree("test", test.compilation.dependencies.get());
-        displayDependencyTree("processor", compilation.procDependencies.get());
+        displayDependencyTree(PROCESSOR_SCOPE, compilation.procDependencies.get());
     }
 
     /**
@@ -559,14 +563,14 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
      * @throws IllegalArgumentException if the scope is unknown.
      */
     public void displayDependencyTree(String scope) {
-        if ("compile".equals(scope)) {
-            displayDependencyTree("compile", compilation.dependencies.get());
-        } else if ("runtime".equals(scope)) {
-            displayDependencyTree("runtime", pack.runtimeDependencies.get());
+        if (COMPILE_SCOPE.equals(scope)) {
+            displayDependencyTree(COMPILE_SCOPE, compilation.dependencies.get());
+        } else if (RUNTIME_SCOPE.equals(scope)) {
+            displayDependencyTree(RUNTIME_SCOPE, pack.runtimeDependencies.get());
         } else if ("test".equals(scope)) {
             displayDependencyTree("test", test.compilation.dependencies.get());
-        } else  if ("processor".equals(scope)) {
-            displayDependencyTree("processor", compilation.procDependencies.get());
+        } else  if (PROCESSOR_SCOPE.equals(scope)) {
+            displayDependencyTree(PROCESSOR_SCOPE, compilation.procDependencies.get());
         } else {
             throw new IllegalArgumentException("Unknown scope: " + scope);
         }
@@ -666,8 +670,8 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         }
         Element root = document.createElement("dependencies");
         document.appendChild(root);
-        root.appendChild(xmlDeps(document, "compile", compilation.dependencies.get()));
-        root.appendChild(xmlDeps(document, "runtime", pack.runtimeDependencies.get()));
+        root.appendChild(xmlDeps(document, COMPILE_SCOPE, compilation.dependencies.get()));
+        root.appendChild(xmlDeps(document, RUNTIME_SCOPE, pack.runtimeDependencies.get()));
         root.appendChild(xmlDeps(document, "test", test.compilation.dependencies.get()));
         return document;
     }
