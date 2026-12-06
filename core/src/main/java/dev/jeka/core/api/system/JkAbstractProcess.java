@@ -421,8 +421,13 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
      * instance is left unchanged, so it can be run again with other parameters.
      */
     public JkProcResult execWith(List<String> extraParams) {
-        return this.copy().addParams(extraParams).exec();
+        T copy = this.copy();
+        if (copy == null) {
+            throw new UnsupportedOperationException(getClass().getName() + " does not implement copy().");
+        }
+        return copy.addParams(extraParams).exec();
     }
+
 
 
     /**
