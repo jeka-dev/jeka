@@ -105,12 +105,6 @@ for the javadoc, not checked a second time).
 
 ## Public API
 
-- **`JkMavenPublication.publishLocal`/`publishLocalM2` don't run the pre and post actions, nor use the default
-  signer.** Their javadoc says so, so it may be intended: needs a decision (run the actions for every publication,
-  or keep `publish()` only). Local repositories don't require signatures, so the signer part has no effect today.
-  Where: `core/src/main/java/dev/jeka/core/api/depmanagement/publication/JkMavenPublication.java`. Evidence: *from
-  source*.
-
 ## Plugins
 
 - **nexus**: `NexusKBean` applies `closeTimeout`/`readTimeout` after the configurators (overwriting them), and
