@@ -30,16 +30,6 @@ for the javadoc, not checked a second time); updated on 2026-12-06, with the bug
 
 ## Plugins
 
-- **`sonarqube: run` ignores `sonar.projectKey`, `sonar.projectName` and `sonar.projectVersion` set in
-  `jeka.properties`.** The analysis is always sent under the module id in dot notation (e.g. `dev.jeka.jeka-core`), with
-  no warning, although the KBean doc says the `sonar.` properties are added to the configuration. Cause:
-  `SonarqubeKBean.init()` sets the `sonar.` properties of the runbase, then `run()` calls `JkSonarqube.configureFor`,
-  whose `setProjectId` overwrites the key, name and version; only the `-Dsonar.*` system properties are applied again
-  after it. Where: `plugins/plugins.sonarqube/src/dev/jeka/plugins/sonarqube/JkSonarqube.java`, `setProjectId` and
-  `configureFor`. Workaround: pass them as system properties, e.g. `-Dsonar.projectKey=my-key`. Evidence: *from
-  source*, and seen on JeKa's own CI: the root `jeka.properties` has held `sonar.projectKey=jeka-dev_jeka` since
-  2025-07-07, yet every analysis went to `dev.jeka.jeka-core` and `jeka-dev_jeka` has none.
-
 ## Tests and CI
 
 
