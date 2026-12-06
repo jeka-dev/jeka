@@ -34,6 +34,7 @@ import java.nio.file.Path;
 import java.nio.file.PathMatcher;
 import java.nio.file.StandardCopyOption;
 import java.util.jar.JarFile;
+import java.util.jar.Manifest;
 
 /**
  * Utilities class to produce Jar files.
@@ -45,6 +46,8 @@ public final class JkJarPacker {
      */
     public static final JkPathMatcher EXCLUDE_SIGNATURE_MATCHER =
             JkPathMatcher.of(false, "meta-inf/*.rsa", "meta-inf/*.dsa", "meta-inf/*.sf");
+
+    private static final String MULTI_RELEASE = "Multi-Release";
 
     private final JkPathTreeSet classtrees;
 
@@ -122,7 +125,7 @@ public final class JkJarPacker {
         JkJarWriter jarWriter = JkJarWriter.of(resultFile);
 
         // Written first, so that the manifests of the dependencies are ignored
-        JkManifest effectiveManifest = effectiveManifest();
+        JkManifest effectiveManifest = withMultiRelease(effectiveManifest(), extraEntries);
         if (effectiveManifest != null && !effectiveManifest.isEmpty()) {
             jarWriter.writeManifest(effectiveManifest.getManifest());
         }
@@ -142,6 +145,41 @@ public final class JkJarPacker {
 
         // On Windows, this may happen that the deletion fails cause another process is using it
         JkUtilsPath.deleteIfExistsSafely(originalJar);
+    }
+
+    /*
+     * Adds 'Multi-Release: true' if a merged jar declares it, so that the JVM uses their classes of
+     * META-INF/versions/<n>/. A 'Multi-Release' attribute set by the project prevails.
+     */
+    private static JkManifest withMultiRelease(JkManifest manifest, Iterable<Path> mergedEntries) {
+        if (manifest != null && manifest.getMainAttribute(MULTI_RELEASE) != null) {
+            return manifest;
+        }
+        boolean multiRelease = false;
+        for (Path entry : mergedEntries) {
+            if (!Files.isDirectory(entry) && isMultiRelease(entry)) {
+                multiRelease = true;
+                break;
+            }
+        }
+        if (!multiRelease) {
+            return manifest;
+        }
+        JkManifest result = JkManifest.of();
+        if (manifest != null) {
+            result.merge(manifest.getManifest());  // Don't modify the manifest of this packer
+        }
+        return result.addMainAttribute(MULTI_RELEASE, "true");
+    }
+
+    private static boolean isMultiRelease(Path jar) {
+        try (JarFile jarFile = new JarFile(jar.toFile(), false)) {
+            Manifest jarManifest = jarFile.getManifest();
+            return jarManifest != null
+                    && "true".equalsIgnoreCase(jarManifest.getMainAttributes().getValue(MULTI_RELEASE));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /*

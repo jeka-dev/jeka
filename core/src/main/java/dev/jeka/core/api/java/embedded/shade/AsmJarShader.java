@@ -48,7 +48,8 @@ import java.util.regex.Pattern;
  *     <li>keeps the first of the entries having the same name, the application ones first,</li>
  *     <li>drops <code>module-info.class</code> files and signature files,</li>
  *     <li>merges <code>META-INF/services</code> files, relocating their names and content,</li>
- *     <li>writes the manifest of the application jar.</li>
+ *     <li>writes the manifest of the application jar, with <code>Multi-Release: true</code> if a dependency
+ *     declares it.</li>
  * </ul>
  */
 public final class AsmJarShader implements JkInternalJarShader {
@@ -56,6 +57,8 @@ public final class AsmJarShader implements JkInternalJarShader {
     private static final String MANIFEST = "META-INF/MANIFEST.MF";
 
     private static final String SERVICES = "META-INF/services/";
+
+    private static final String MULTI_RELEASE = "Multi-Release";
 
     private static final Pattern EXCLUDED = Pattern.compile(
             "(META-INF/versions/\\d+/)?module-info\\.class|META-INF/INDEX\\.LIST|META-INF/[^/]+\\.(SF|DSA|RSA)",
@@ -79,7 +82,7 @@ public final class AsmJarShader implements JkInternalJarShader {
         jars.addAll(dependencyJars);
         try (OutputStream os = Files.newOutputStream(outputJar);
              JarOutputStream out = new JarOutputStream(os)) {
-            new Writer(out, relocation).write(appManifest(mainJar), jars);
+            new Writer(out, relocation).write(manifest(mainJar, dependencyJars), jars);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -106,18 +109,35 @@ public final class AsmJarShader implements JkInternalJarShader {
         }
     }
 
-    // The application's: the one of a dependency may hold OSGi headers.
-    private static Manifest appManifest(Path mainJar) {
-        Manifest manifest;
-        try (JarFile jarFile = new JarFile(mainJar.toFile(), false)) {
-            manifest = jarFile.getManifest();
+    /*
+     * The application's: the one of a dependency may hold OSGi headers.
+     * 'Multi-Release: true' is added if a dependency declares it, so that the JVM uses the relocated classes of
+     * META-INF/versions/<n>/. A 'Multi-Release' attribute set by the application prevails.
+     */
+    private static Manifest manifest(Path mainJar, List<Path> dependencyJars) {
+        Manifest appManifest = readManifest(mainJar);
+        if (appManifest == null) {
+            throw new IllegalStateException("Cannot extract manifest from main jar " + mainJar);
+        }
+        JkManifest result = JkManifest.of().merge(appManifest);
+        if (result.getMainAttribute(MULTI_RELEASE) == null
+                && dependencyJars.stream().anyMatch(AsmJarShader::isMultiRelease)) {
+            result.addMainAttribute(MULTI_RELEASE, "true");
+        }
+        return result.getManifest();
+    }
+
+    private static boolean isMultiRelease(Path jar) {
+        Manifest manifest = readManifest(jar);
+        return manifest != null && "true".equalsIgnoreCase(manifest.getMainAttributes().getValue(MULTI_RELEASE));
+    }
+
+    private static Manifest readManifest(Path jar) {
+        try (JarFile jarFile = new JarFile(jar.toFile(), false)) {
+            return jarFile.getManifest();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        if (manifest == null) {
-            throw new IllegalStateException("Cannot extract manifest from main jar " + mainJar);
-        }
-        return JkManifest.of().merge(manifest).getManifest();
     }
 
     private static final class Writer {
