@@ -25,6 +25,19 @@ class MavenKBeanTest {
     Path tempDir;
 
     @Test
+    void getPublication_developerWithoutEmail_accepted() throws Exception {
+        Path dir = tempDir.toRealPath();
+        write(dir.resolve("jeka.properties"), "@maven=on\n@maven.pub.moduleId=org.example:a\n"
+                + "@maven.pub.version=1.0\n@maven.pub.metadata.developers=alice,bob:bob@example.org\n");
+        MavenKBean mavenKBean = KBeanTestLoader.load(dir, MavenKBean.class);
+
+        var developers = mavenKBean.getPublication().pomMetadata.getDevelopers();
+        assertEquals("alice", developers.get(0).getName());
+        assertEquals("", developers.get(0).getEmail());
+        assertEquals("bob@example.org", developers.get(1).getEmail());
+    }
+
+    @Test
     void getPublication_parentBomWithChildPublicationModuleId_listsIt() throws Exception {
         Path dir = tempDir.toRealPath();
         write(dir.resolve("jeka.properties"), "_jeka.child-bases=a\n@maven=on\n@maven.pub.version=1.0\n"
