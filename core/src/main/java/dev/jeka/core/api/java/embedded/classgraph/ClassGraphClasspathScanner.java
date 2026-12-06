@@ -58,6 +58,11 @@ class ClassGraphClasspathScanner implements JkInternalClasspathScanner {
             "org.apache.logging",
             "io.micrometer",
             "org.mockito",
+
+            // Packages relocated by shading (as '<root package>._shaded' by JkJarPacker): a shaded jar, as the Jib
+            // plugin's, holds thousands of them. Parsing them slows the KBean scan down a lot.
+            "_shaded",
+            "*._shaded.*",
     };
 
     static ClassGraphClasspathScanner of() {
