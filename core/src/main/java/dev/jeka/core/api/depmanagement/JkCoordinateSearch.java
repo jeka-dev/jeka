@@ -271,7 +271,7 @@ public class JkCoordinateSearch {
         return result;
     }
 
-    private static List<String> toResultFromLuceneSearch(JkDomDocument domDocument) {
+    static List<String> toResultFromLuceneSearch(JkDomDocument domDocument) {
         JkDomElement dataEl = domDocument.root().child("data");
         if (dataEl == null) {
             return new LinkedList<>();

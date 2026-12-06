@@ -102,4 +102,12 @@ class JkProcessTest {
                 : JkProcess.of("sleep", "60");
     }
 
+    // A subclass that does not override copy()
+    private static class NoCopyProcess extends JkAbstractProcess<NoCopyProcess> {
+    }
+
+    @Test
+    void execCmd_withoutCopyOverride_failsClearly() {
+        Assertions.assertThrows(UnsupportedOperationException.class, () -> new NoCopyProcess().execCmd("x"));
+    }
 }

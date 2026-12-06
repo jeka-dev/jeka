@@ -193,7 +193,7 @@ public final class JkIntelliJImlGenerator {
      */
     public JkIntellijIml computeIml(boolean isForJekaSrc) {
         JkIdeSupport ideSupport = ideSupport();
-        Path dir = ideSupport == null ? baseDir : ideSupport.getProdLayout().getBaseDir();
+        Path dir = ideSupport == null ? baseDir() : ideSupport.getProdLayout().getBaseDir();
         JkIntellijIml iml = JkIntellijIml.of().setModuleDir(dir);
         iml.setIsModuleBaseJekaSrc(isForJekaSrc);
 

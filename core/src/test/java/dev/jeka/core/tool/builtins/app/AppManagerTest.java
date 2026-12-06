@@ -29,7 +29,9 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 class AppManagerTest {
 
@@ -210,4 +212,12 @@ class AppManagerTest {
         return executable;
     }
 
+    @Test
+    void randomName_canPickTheLastName() {
+        Set<String> names = new HashSet<>();
+        for (int i = 0; i < 2000; i++) {
+            names.add(AppManager.randomName());
+        }
+        Assertions.assertTrue(names.contains("summit"), names.toString());
+    }
 }

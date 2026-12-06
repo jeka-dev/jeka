@@ -406,7 +406,7 @@ class AppManager {
         return repoCacheDir.resolve(appName);
     }
 
-    private static String randomName() {
+    static String randomName() {
         String[] randomName = {
                 "apollo", "nova", "eclipse", "atlas", "orion",
                 "zephyr", "aquila", "nimbus", "lumen", "horizon",
