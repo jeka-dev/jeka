@@ -94,7 +94,6 @@ class JkPathTreeTest {
         List<Path> paths = zipTree.getFiles();
         Assertions.assertEquals(1, paths.size());
 
-        //System.out.println(Files.exists(zipRoot));
         //zipRoot.getFileSystem().close();
         Files.delete(zipFile);
     }

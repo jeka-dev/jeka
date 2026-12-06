@@ -521,11 +521,6 @@ public class JkDockerBuild {
         if (imageName.contains("docker.io/paketobuildpacks/run-jammy-tiny")) {
             return false;
         }
-        /*
-        if (imageName.contains("temurin") && imageName.contains("-minimal")) {
-            return false;
-        }
-         */
         return true;
     }
 

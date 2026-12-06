@@ -43,7 +43,6 @@ class JkDependencyResolverRunner {
     @Test
     void getSpringboot_localNexus_withAuth() {
         JkRepo repo = JkRepo.of("http://localhost:8081/repository/maven-central");
-        //repo.setCredentials(JkRepo.JkRepoCredentials.of("admin", "admin"));
         String encoded = Base64.getEncoder().encodeToString("admin:admin".getBytes());
         repo.setHttpHeaders("Authorization", "Basic " + encoded);
         JkResolveResult resolveResult = JkDependencyResolver.of()

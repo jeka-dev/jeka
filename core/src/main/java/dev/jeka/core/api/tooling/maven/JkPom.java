@@ -370,12 +370,12 @@ public final class JkPom {
     private JkQualifiedDependencySet dependencies(Element dependenciesEl, Map<String, String> props) {
         List<JkQualifiedDependency> scopedDependencies = new LinkedList<>();
         for (final Element dependencyEl : JkUtilsXml.directChildren(dependenciesEl, "dependency")) {
-            scopedDependencies.add(scopedDep(dependencyEl, props));
+            scopedDependencies.add(scopedDep(dependencyEl));
         }
         return JkQualifiedDependencySet.of(scopedDependencies);
     }
 
-    private JkQualifiedDependency scopedDep(Element mvnDependency, Map<String, String> props) {
+    private JkQualifiedDependency scopedDep(Element mvnDependency) {
         final String groupId = JkUtilsXml.directChildText(mvnDependency, GROUP_ID);
         final String artifactId = JkUtilsXml.directChildText(mvnDependency, ARTIFACT_ID);
         final String version = JkUtilsXml.directChildText(mvnDependency, VERSION);

@@ -131,10 +131,6 @@ public final class JkResolveResult {
                 this.errorReport.merge(other.errorReport));
     }
 
-    JkResolveResult withBaseDir(Path baseDir) {
-        return new JkResolveResult(this.depTree, this.errorReport);
-    }
-
     /**
      * Returns the dependency tree for this dependency resolution.
      */

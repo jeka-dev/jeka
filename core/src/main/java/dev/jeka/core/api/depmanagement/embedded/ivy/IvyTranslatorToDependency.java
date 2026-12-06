@@ -98,7 +98,6 @@ class IvyTranslatorToDependency {
                 changing, isTransitive);
         List<IvyConfigurationMapping> configurationMappings = IvyConfigurationMapping.ofMultiple(qualifier);
        for (IvyConfigurationMapping configurationMapping : configurationMappings) {
-        //IvyConfigurationMapping configurationMapping = IvyConfigurationMapping.of(qualifier);
            final Set<String> masterConfigurations = configurationMapping.getLeft().isEmpty() ?
                    Collections.singleton(IvyTranslatorToConfiguration.DEFAULT) : configurationMapping.getLeft();
            for (String masterConfiguration : masterConfigurations) {

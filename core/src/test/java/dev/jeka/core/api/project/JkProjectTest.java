@@ -270,7 +270,6 @@ class JkProjectTest {
 
     @Test
     void runDisplayDependencies() {
-        //JkLog.setDecorator(JkLog.Style.INDENT);
         JkProject project = JkProject.of();
         project.compilation.dependencies
                 .add("com.google.guava:guava:23.0", JkTransitivity.NONE)
@@ -314,7 +313,6 @@ class JkProjectTest {
         coreProject.compilation.layout
                 .setSourceSimpleStyle(JkCompileLayout.Concern.PROD);
 
-        //Desktop.getDesktop().open(core.toFile());
         coreProject.pack.run();
 
         final Path desktop = top.resolve("desktop");
@@ -325,10 +323,8 @@ class JkProjectTest {
                     .add(coreProject.toDependency());
         desktopProject.compilation.layout
                     .setSourceSimpleStyle(JkCompileLayout.Concern.PROD);
-        //Desktop.getDesktop().open(desktop.toFile());
         //desktopProject.getArtifactProducer().makeAllArtifacts();
 
-        // Desktop.getDesktop().open(desktop);
         JkPathTree.of(top).deleteRoot();
     }
 

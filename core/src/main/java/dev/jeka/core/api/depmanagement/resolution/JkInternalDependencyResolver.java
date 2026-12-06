@@ -214,7 +214,6 @@ public interface JkInternalDependencyResolver {
             }
             ClassLoader parentClassloader = InternalIvyClassloader.class.getClassLoader();
             IVY_CLASSLOADER = JkInternalChildFirstClassLoader.of(targetPath, parentClassloader);
-            //IVY_CLASSLOADER = JkInternalEmbeddedClassloader.ofMainEmbeddedLibs(targetPath);
             return IVY_CLASSLOADER;
         }
     }
@@ -240,7 +239,6 @@ public interface JkInternalDependencyResolver {
                 JkHttpRequest.of(downloadUrl.toString())
                                 .customize(repo::customizeUrlConnection)
                                 .downloadFile(path);
-                //JkUtilsNet.downloadFile(downloadUrl, path, repo::customizeUrlConnection);
                 if (checkDownloadOk(path)) {
                     return;
                 }
@@ -254,7 +252,6 @@ public interface JkInternalDependencyResolver {
             System.err.println("Trying to download ivy from " + fullUrl);
             JkUtilsPath.deleteIfExists(path);
             JkHttpRequest.of(fullUrl).downloadFile(path);
-            //JkUtilsNet.downloadFile(fullUrl, path);
             if (!checkDownloadOk(path)) {
                 throw new UncheckedIOException(new IOException("Ivy download not completed"));
             }

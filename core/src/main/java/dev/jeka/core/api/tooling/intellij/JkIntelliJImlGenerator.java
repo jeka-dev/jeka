@@ -246,7 +246,7 @@ public final class JkIntelliJImlGenerator {
         if (isForJekaSrc) {
             content.excludePattern =".idea";
         }
-        iml.component.getOrderEntries().addAll(jekaSrcOrderEntries(dir, modulesXml));
+        iml.component.getOrderEntries().addAll(jekaSrcOrderEntries(modulesXml));
         imlConfigurer.accept(iml);
         return iml;
     }
@@ -309,7 +309,7 @@ public final class JkIntelliJImlGenerator {
             }
         }
         if (includeJekaSrc) {
-            iml.component.getOrderEntries().addAll(jekaSrcOrderEntries(baseDir(), modulesXml));
+            iml.component.getOrderEntries().addAll(jekaSrcOrderEntries(modulesXml));
         }
         imlConfigurer.accept(iml);
         return iml;
@@ -363,7 +363,7 @@ public final class JkIntelliJImlGenerator {
     }
 
     // For jeka-src, we have computed classpath from runtime
-    private List<JkIntellijIml.OrderEntry> jekaSrcOrderEntries(Path dir, JkIntellijModulesXml modulesXml) {
+    private List<JkIntellijIml.OrderEntry> jekaSrcOrderEntries(JkIntellijModulesXml modulesXml) {
         OrderEntries orderEntries = new OrderEntries();
         jekaSrcClasspath.toList().stream()
                 .filter(path -> !excludeJekaLib || !JkLocator.getJekaJarPath().equals(path))

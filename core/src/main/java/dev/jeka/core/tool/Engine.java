@@ -234,7 +234,6 @@ class Engine {
         JkLog.debugStartTask("Scan jeka-src code for finding dependencies");
         final ParsedSourceInfo parsedSourceInfo = SourceParser.of(this.baseDir).parse();
 
-        //Collection<Path> depBaseDirs = parsedSourceInfo.importedBaseDirs;
         Collection<Path> depBaseDirs = parsedSourceInfo.getDepBaseDirs();
         JkLog.debug("Dependency base-dirs for %s: %s", baseDir, depBaseDirs);
         JkLog.debugEndTask();

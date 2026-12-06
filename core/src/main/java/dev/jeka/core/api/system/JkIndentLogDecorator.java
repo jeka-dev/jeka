@@ -42,7 +42,6 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
 
     private static final String ERROR = JkAnsi.of().fg(JkAnsi.Color.RED).a("Error: ").reset().toString();
 
-    //private static final String DURATION = "Duration: ";
     private static final String DURATION = "⏱ ";
 
     static final byte LINE_SEPARATOR = 10;

@@ -97,7 +97,6 @@ public class DependencySetResolutionIT {
 
     @Test
     void resolve_moduleWithMainAndExtraArtifact_bothArtifactsArePresentInResult() {
-        //JkLog.setDecorator(JkLog.Style.INDENT);
         //JkLog.setVerbosity(JkLog.Verbosity.QUITE_VERBOSE);
         JkCoordinate lwjgl= JkCoordinate.of("org.lwjgl:lwjgl:3.1.1");
         JkDependencySet deps = JkDependencySet.of()

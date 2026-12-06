@@ -146,14 +146,14 @@ public class JkInternalEmbeddedClassloader {
         public Object invoke(Object proxy, Method method, Object[] args) {
             final Method targetMethod = JkUtilsReflect.methodWithSameNameAndArgType(method,
                     targetObject.getClass());
-            return invokeInstanceMethod(fromClassLoader, targetObject, targetMethod, args);
+            return invokeInstanceMethod(targetObject, targetMethod, args);
         }
 
     }
 
 
     @SuppressWarnings("unchecked")
-    private <T> T invokeInstanceMethod(ClassLoader from, Object object, Method method, Object... args) {
+    private <T> T invokeInstanceMethod(Object object, Method method, Object... args) {
         ClassLoader preciousClassLoader = Thread.currentThread().getContextClassLoader();
         Thread.currentThread().setContextClassLoader(classLoader);
         try {

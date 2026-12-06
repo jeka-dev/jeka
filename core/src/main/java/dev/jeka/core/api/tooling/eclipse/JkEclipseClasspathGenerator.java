@@ -358,7 +358,7 @@ public final class JkEclipseClasspathGenerator {
             writer.writeCharacters("\t");
             writer.writeEmptyElement(CLASSPATH_ENTRY);
             writer.writeAttribute("kind", "src");
-            writeIncludingExcluding(writer, fileTree);
+            writeIncludingExcluding(writer);
             writer.writeAttribute("path", path);
             writer.writeCharacters("\n");
         }
@@ -377,7 +377,7 @@ public final class JkEclipseClasspathGenerator {
             writer.writeCharacters("\t");
             writer.writeEmptyElement(CLASSPATH_ENTRY);
             writer.writeAttribute("kind", "src");
-            writeIncludingExcluding(writer, fileTree);
+            writeIncludingExcluding(writer);
             writer.writeAttribute("path", path);
             writer.writeCharacters("\n");
         }
@@ -391,7 +391,7 @@ public final class JkEclipseClasspathGenerator {
         return base.relativize(candidate);
     }
 
-    private void writeIncludingExcluding(XMLStreamWriter writer, JkPathTree fileTree) throws XMLStreamException {
+    private void writeIncludingExcluding(XMLStreamWriter writer) throws XMLStreamException {
         final String including = "";
         if (!JkUtilsString.isBlank(including)) {
             writer.writeAttribute("including", including);

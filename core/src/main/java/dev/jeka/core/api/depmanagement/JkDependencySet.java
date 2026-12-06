@@ -650,7 +650,6 @@ public class JkDependencySet {
                     return dependency;
                 })
                 .collect(Collectors.toList());
-        //List<JkDependency> cleanedResult = result.stream().distinct().collect(Collectors.toList());
         return new JkDependencySet(result, this.globalExclusions, this.versionProvider);
     }
 

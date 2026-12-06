@@ -52,7 +52,7 @@ public final class JkMvn extends JkAbstractProcess<JkMvn> {
      */
     public static final Path USER_M2_DIR = USER_HOME.resolve(".m2");
 
-    private JkMvn(Path workingDir) {
+    private JkMvn() {
         super();
     }
 
@@ -66,7 +66,7 @@ public final class JkMvn extends JkAbstractProcess<JkMvn> {
      * @throws IllegalStateException if neither a Maven wrapper nor <code>mvn</code> is found.
      */
     public static JkMvn of(Path workingDir) {
-        return new JkMvn(workingDir).setWorkingDir(workingDir).addParams(mvnCmd(workingDir));
+        return new JkMvn().setWorkingDir(workingDir).addParams(mvnCmd(workingDir));
     }
 
     /**

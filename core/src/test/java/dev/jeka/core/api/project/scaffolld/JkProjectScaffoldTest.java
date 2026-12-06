@@ -67,7 +67,6 @@ class JkProjectScaffoldTest {
         assertTrue(Files.isDirectory(baseDir.resolve("src/test/resources")));
 
         // cleanup
-        // Desktop.getDesktop().open(baseDir.toFile());
         JkPathTree.of(baseDir).deleteRoot();
     }
 
@@ -117,7 +116,6 @@ class JkProjectScaffoldTest {
         assertTrue(jekaContent.contains("@project.layout.style=SIMPLE"));
 
         // cleanup
-        //Desktop.getDesktop().open(baseDir.toFile());
         JkPathTree.of(baseDir).deleteRoot();
     }
 

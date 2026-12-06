@@ -40,7 +40,6 @@ final class IvyArtifactContainer {
             if (report.getLocalFile() == null) {
                 JkLog.warn("File for " + report.getArtifact() + " hasn't been downloaded.");
                 continue;
-                //throw new IllegalStateException("File for " + report.getArtifact() + " hasn't been downloaded.");
             }
             result.put(report.getArtifact().getModuleRevisionId(), report.getLocalFile().toPath());
         }

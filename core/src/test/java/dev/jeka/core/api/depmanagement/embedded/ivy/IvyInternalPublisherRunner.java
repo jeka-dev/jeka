@@ -20,10 +20,8 @@ import java.nio.file.Paths;
 public class IvyInternalPublisherRunner {
 
     public static void main(String[] args) throws IOException {
-        //JkEvent.verbose(true);
         // JkUtilsTool.loadUserSystemProperties();
         testPublishIvy();
-        // testPublishMaven();
     }
 
     public static void testPublishIvy() throws IOException {
