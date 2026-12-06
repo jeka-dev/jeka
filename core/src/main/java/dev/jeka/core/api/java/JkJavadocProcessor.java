@@ -72,7 +72,8 @@ public final class JkJavadocProcessor {
      * @see #addOptions(String...)
      */
     public JkJavadocProcessor addOptions(Iterable<String> options) {
-        JkUtilsIterable.addAllWithoutDuplicate(this.options, options);
+        options.forEach(this.options::add);  // duplicates are kept: options like -tag can be repeated
+
         return this;
     }
     /**

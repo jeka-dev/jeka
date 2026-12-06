@@ -386,7 +386,11 @@ public class JkDockerJvmBuild extends JkDockerBuild {
         if (classes != null && classes.containFiles()) {
             classpathValue.append("/app/classes:/app/resources");
         }
-        sanitizedLibs.forEach(path -> classpathValue.append(":/app/libs/" + path.getFileName()));
+        sanitizedLibs.forEach(path -> {
+            String dir = CHANGING_LIB.test(path) ? "/app/snapshot-libs/" : "/app/libs/";
+            classpathValue.append(":").append(dir).append(path.getFileName());
+        });
+
         return classpathValue.toString();
     }
 

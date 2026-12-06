@@ -117,7 +117,9 @@ public final class JkJdeps {
                 .addParams("--multi-release", multiRelease)  // otherwise, jdeps fails on multi-release jars
                 .addParamsIf(!modulePaths.isEmpty(), "--module-path", modulePaths.toPath())
                 .addParamsIf(!modulePaths.isEmpty(), "--class-path", modulePaths.toPath())
+                .addParams(options)
                 .addParams("--print-module-deps", jar.toString())
+
                 .setLogCommand(JkLog.isVerbose())
                 .setCollectStdout(JkLog.isVerbose())
                 .setCollectStdout(true)

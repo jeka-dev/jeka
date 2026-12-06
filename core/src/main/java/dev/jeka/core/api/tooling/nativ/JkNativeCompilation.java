@@ -702,10 +702,6 @@ public class JkNativeCompilation {
                 if (extensionLessName.isEmpty()) {
                     return null;
                 }
-                String version = JkUtilsString.substringAfterLast(fileName, "-");
-                if (version.isEmpty()) {
-                    return null;
-                }
                 Path parent = jarFile.getParent();
                 if (parent == null || !"jars".equals(parent.getFileName().toString())) {
                     return null;
@@ -718,6 +714,16 @@ public class JkNativeCompilation {
                 if (groupDir == null) {
                     return null;
                 }
+                // The file is named [artifact]-[version].jar, and the version may contain '-'
+                String prefix = artifactDir.getFileName().toString() + "-";
+                if (!extensionLessName.startsWith(prefix)) {
+                    return null;
+                }
+                String version = extensionLessName.substring(prefix.length());
+                if (version.isEmpty()) {
+                    return null;
+                }
+
                 return JkCoordinate.of(
                         groupDir.getFileName().toString(),
                         artifactDir.getFileName().toString(),

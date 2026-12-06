@@ -52,7 +52,7 @@ public final class JkJavaCompileSpec {
     /**
      * Option name for the release version.
      */
-    public static final String RELEASE_OPTS = "-release";
+    public static final String RELEASE_OPTS = "--release";
 
     /**
      * Option name for the annotation processors.

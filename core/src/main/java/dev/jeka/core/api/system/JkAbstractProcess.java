@@ -417,6 +417,15 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     /**
+     * Executes a copy of this process with the specified parameters appended, and returns its result. This
+     * instance is left unchanged, so it can be run again with other parameters.
+     */
+    public JkProcResult execWith(List<String> extraParams) {
+        return this.copy().addParams(extraParams).exec();
+    }
+
+
+    /**
      * Same as {@link #execCmd(String...)}, with parameters given as a command line format string, split on spaces
      * as a shell does.
      */

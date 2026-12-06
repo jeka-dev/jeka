@@ -19,6 +19,23 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class JkProjectScaffoldTest {
 
     @Test
+    void scaffold_libsFolders_runtimeDirIsTheOneRead() throws Exception {
+        Path baseDir = JkUtilsPath.createTempDirectory("jk-test-");
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        JkProjectScaffold.of(project).setGenerateLibsFolders(true).run();
+
+        Path runtimeDir = baseDir.resolve("libs/runtime");
+        assertTrue(Files.isDirectory(runtimeDir));
+        assertFalse(Files.exists(baseDir.resolve("libs/runtime-only")));
+        // The jars of libs/runtime are added to the runtime dependencies
+        Files.write(runtimeDir.resolve("foo.jar"), new byte[] {0});
+        JkProject reloaded = JkProject.of().setBaseDir(baseDir);
+        assertTrue(reloaded.pack.runtimeDependencies.get().getEntries().toString().contains("foo.jar"),
+                reloaded.pack.runtimeDependencies.get().getEntries().toString());
+
+    }
+
+    @Test
     void scaffold_regular_ok()  {
         Path baseDir = JkUtilsPath.createTempDirectory("jk-test-");
         JkProject project = JkProject.of().setBaseDir(baseDir);

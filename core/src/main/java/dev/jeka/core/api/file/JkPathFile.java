@@ -137,7 +137,8 @@ public final class JkPathFile {
         try (Stream<String> stream = Files.lines(path, charset)) {
             List<String> result = stream.map(line -> interpolated(line, tokens))
                 .collect(Collectors.toList());
-            Files.write(to, result, charset, StandardOpenOption.CREATE);
+            Files.write(to, result, charset, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING,
+                    StandardOpenOption.WRITE);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

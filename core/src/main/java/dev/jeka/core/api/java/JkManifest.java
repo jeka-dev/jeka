@@ -238,8 +238,9 @@ public final class JkManifest{
         final Map<String, Attributes> otherEntryAttributes = other.getEntries();
         for (final String entry : otherEntryAttributes.keySet()) {
             final Attributes otherAttributes = otherEntryAttributes.get(entry);
-            final Attributes attributes = this.manifest.getAttributes(entry);
+            final Attributes attributes = this.manifest.getEntries().computeIfAbsent(entry, key -> new Attributes());
             merge(attributes, otherAttributes);
+
         }
         merge(this.manifest.getMainAttributes(), other.getMainAttributes());
         return this;

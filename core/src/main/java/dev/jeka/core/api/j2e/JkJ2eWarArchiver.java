@@ -98,7 +98,7 @@ public class JkJ2eWarArchiver {
             JkPathTree.of(extraStaticResourceDir).copyTo(destDir);
         }
         JkPathTree.of(classDir).copyTo(destDir.resolve("WEB-INF/classes"));
-        Path libDir = destDir.resolve("lib");
+        Path libDir = destDir.resolve("WEB-INF/lib");
         JkPathTree.of(libDir).deleteContent();
         libs.forEach(path -> JkPathFile.of(path).copyToDir(libDir));
     }
