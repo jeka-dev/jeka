@@ -395,12 +395,7 @@ public final class JkRunbase {
         }
 
         if (LogSettings.INSTANCE.inspect) {
-            if (master) {
-                JkLog.startTask("init-" + JkAnsi.of().fg(JkAnsi.Color.MAGENTA).a("main").reset() + "-base");
-            } else {
-                JkLog.startTask("init-child-runbase " +
-                        JkAnsi.of().fg(JkAnsi.Color.MAGENTA).a(toRelPathName()).reset());
-            }
+            startInitTask(master);
         }
 
         // Add default kbean
@@ -418,10 +413,7 @@ public final class JkRunbase {
         }
 
         if (JkLog.isDebug()) {
-            JkLog.debug("Initialize Runbase with \n" + actions.toColumnText());
-            JkLog.debug("Default KBean class name: " + kbeanResolution.defaultKbeanClassName);
-            JkLog.debug("All KBean classes: \n  " + String.join("\n  ", kbeanResolution.allKbeanClassNames));
-            JkLog.debug("All local KBean classes: " + String.join("\n  ", kbeanResolution.localKBeanClassNames));
+            logDebugActions(actions);
         }
 
         // Needed for find() and inject values at instantiation time
@@ -448,18 +440,50 @@ public final class JkRunbase {
         }
 
         if (LogSettings.INSTANCE.inspect) {
-            String classNames = classesToInit.stream()
-                    .map(KBean::name)
-                    .collect(Collectors.joining(", "));
-            JkLog.info("KBeans to initialize: ");
-            if (!classesToInit.isEmpty()) {
-                JkLog.info("    " + classNames);
-            }
+            logInitialization(classesToInit);
+        }
+        initialized = true;
+
+        // Child bases are initialized after the KBeans of the parent, so that they can inject them,
+        // unless a KBean of the parent already asked for them in its init(), as with 'findChildren()'
+        runbaseGraph();
+
+        postInitialize(initClassesResolver.getClassesToInitialize());
+        JkLog.debugEndTask();
+        if (LogSettings.INSTANCE.inspect) {
+            JkLog.endTask();
+        }
+    }
+
+    private void startInitTask(boolean master) {
+        if (master) {
+            JkLog.startTask("init-" + JkAnsi.of().fg(JkAnsi.Color.MAGENTA).a("main").reset() + "-base");
+        } else {
+            JkLog.startTask("init-child-runbase " +
+                    JkAnsi.of().fg(JkAnsi.Color.MAGENTA).a(toRelPathName()).reset());
+        }
+    }
+
+    private void logDebugActions(KBeanAction.Container actions) {
+        JkLog.debug("Initialize Runbase with \n" + actions.toColumnText());
+        JkLog.debug("Default KBean class name: " + kbeanResolution.defaultKbeanClassName);
+        JkLog.debug("All KBean classes: \n  " + String.join("\n  ", kbeanResolution.allKbeanClassNames));
+        JkLog.debug("All local KBean classes: " + String.join("\n  ", kbeanResolution.localKBeanClassNames));
+    }
+
+    // Logs the KBeans to initialize, their pre-initialization and initialization, for --inspect
+    private void logInitialization(List<Class<? extends KBean>> classesToInit) {
+        String classNames = classesToInit.stream()
+                .map(KBean::name)
+                .collect(Collectors.joining(", "));
+        JkLog.info("KBeans to initialize: ");
+        if (!classesToInit.isEmpty()) {
+            JkLog.info("    " + classNames);
         }
 
         // Log KBean Pre-initialization
         List<KBean> preInitializedKBeans = preInitializer.getPreInitializedKbeans();
-        if (LogSettings.INSTANCE.inspect && !preInitializedKBeans.isEmpty()) {
+        if (!preInitializedKBeans.isEmpty()) {
             JkLog.info("KBeans pre-initialisation:");
             final Jk2ColumnsText preInitializeText = Jk2ColumnsText.of(18, 120);
             for (KBean kbean : preInitializedKBeans) {
@@ -472,42 +496,28 @@ public final class JkRunbase {
         }
 
         // Log KBean initialization
-        if (LogSettings.INSTANCE.inspect) {
-            JkLog.info("KBeans Initialization:");
-            if (!preInitializedKBeans.isEmpty()) {
-                JkLog.info(this.effectiveActions.toColumnText()
-                        .setSeparator(" | ")
-                        .setMarginLeft("   | ")
-                        .toString());
-            }
+        JkLog.info("KBeans Initialization:");
+        if (!preInitializedKBeans.isEmpty()) {
+            JkLog.info(this.effectiveActions.toColumnText()
+                    .setSeparator(" | ")
+                    .setMarginLeft("   | ")
+                    .toString());
         }
-        initialized = true;
+    }
 
-        // Child bases are initialized after the KBeans of the parent, so that they can inject them,
-        // unless a KBean of the parent already asked for them in its init(), as with 'findChildren()'
-        runbaseGraph();
-
-        // Post-initialize KBeans
-        Jk2ColumnsText postInitializeText = null;
-        if (LogSettings.INSTANCE.inspect) {
+    private void postInitialize(List<Class<? extends KBean>> classesToInit) {
+        boolean inspect = LogSettings.INSTANCE.inspect;
+        if (inspect) {
             JkLog.info("KBeans post-initialisation:");
-            postInitializeText = Jk2ColumnsText.of(18, 120);
         }
-        for (Class<? extends KBean> beanClass : initClassesResolver.getClassesToInitialize()) {
+        Jk2ColumnsText postInitializeText = Jk2ColumnsText.of(18, 120);
+        for (Class<? extends KBean> beanClass : classesToInit) {
             KBean kbean = beans.get(beanClass.getName());
             List<String> initializerNames = postInitializer.apply(kbean);
-            if (LogSettings.INSTANCE.inspect) {
-                for (String initializerName : initializerNames) {
-                    postInitializeText.add("    " + KBean.name(beanClass), initializerName);
-                }
-            }
+            initializerNames.forEach(name -> postInitializeText.add("    " + KBean.name(beanClass), name));
         }
-        if (LogSettings.INSTANCE.inspect && !postInitializeText.toString().trim().isEmpty()) {
+        if (inspect && !postInitializeText.toString().trim().isEmpty()) {
             JkLog.info(postInitializeText.toString());
-        }
-        JkLog.debugEndTask();
-        if (LogSettings.INSTANCE.inspect) {
-            JkLog.endTask();
         }
     }
 

@@ -92,22 +92,7 @@ public class Main {
         // Create the global.properties file if not present
         JkUtilsPath.createFileSafely(JkLocator.getGlobalPropertiesFile());
 
-        // Set platform properties
-        if (JkUtilsSystem.IS_WINDOWS) {
-            System.setProperty(JkConstants.JEKA_PLATFORM_OS, "windows");
-            System.setProperty(MAVEN_CLASSIFIER_OS_PROP, "windows");
-        } else if (JkUtilsSystem.IS_MACOS) {
-            System.setProperty(JkConstants.JEKA_PLATFORM_OS, "mac");
-            System.setProperty(MAVEN_CLASSIFIER_OS_PROP, "osx");
-        } else if (JkUtilsSystem.IS_LINUX) {
-            System.setProperty(JkConstants.JEKA_PLATFORM_OS, "linux");
-            System.setProperty(MAVEN_CLASSIFIER_OS_PROP, "linux");
-        }
-        JkUtilsSystem.Processor processor = JkUtilsSystem.getProcessor();
-        if (processor != null) {
-            System.setProperty(JkConstants.JEKA_PLATFORM_ARCH, processor.getArch().getLabel());
-            System.setProperty("maven.classifier.arch", processor.toMavenArch());
-        }
+        setPlatformProperties();
 
         CmdLineArgs cmdArgs = new CmdLineArgs(args);
 
@@ -128,20 +113,7 @@ public class Main {
             JkAnsiConsole.of().systemInstall();
         }
 
-        // Handle --help
-        // It needs to be fast and safe. Only loads KBeans found in current classpath
-        if (cmdArgs.isUsageHelpRequested()) {
-            PicocliHelp.printUsageHelp(System.out);
-            JkAnsiConsole.of().systemUninstall();
-            System.exit(0);
-        }
-
-        // Handle --version
-        if (cmdArgs.isVersionHelpRequested()) {
-            PicocliHelp.printVersionHelp(System.out);
-            JkAnsiConsole.of().systemUninstall();
-            System.exit(0);
-        }
+        exitIfHelpOrVersionRequested(cmdArgs);
 
         // Interpolate command line with values found in properties
         final JkProperties props;
@@ -183,16 +155,7 @@ public class Main {
             // Using rocket emoji cause issue because it is caused on 2 chars, but when
             // erasing line, there is one excessive back-delete.
 
-            JkConsoleSpinner.of("Booting JeKa...").run(engine::resolveKBeans);
-            if (LogSettings.INSTANCE.inspect) {
-                logRuntimeInfoBase(engine, props);
-            }
-
-            // Resolve KBeans
-            KBeanResolution kBeanResolution = engine.getKbeanResolution();
-            if (!kBeanResolution.compilationSuccess && BehaviorSettings.INSTANCE.forceMode) {
-                JkLog.warn("Compilation jeka-src failed. Running in best effort (force mode).");
-            }
+            KBeanResolution kBeanResolution = resolveKBeans(engine, props);
             Engine.ClasspathSetupResult classpathSetupResult = engine.getClasspathSetupResult();
             Engines.registerMaster(engine);
             JkLog.debug("Found KBeans : %s" , String.join("\n  ", kBeanResolution.allKbeanClassNames));
@@ -204,27 +167,7 @@ public class Main {
             AppendableClassloader augmentedClassloader = new AppendableClassloader(classpathSetupResult.runClasspath);
             Engines.setContextClassLoader(augmentedClassloader);
 
-            // Handle 'jeka --doc-plugins'
-            if (cmdArgs.isDocPluginsRequested()) {
-                PicocliHelp.printPluginsHelp(kBeanResolution.allKbeanClassNames, System.out);
-                JkAnsiConsole.of().systemUninstall();
-                System.exit(0);
-            }
-
-            // Handle 'jeka --doc'
-            String docKbeanName = cmdArgs.kbeanDoc("--doc");
-            if (docKbeanName != null && JkUtilsString.isBlank(docKbeanName)) {
-                PicocliHelp.printCmdHelp(
-                        engine.resolveClassPaths().runClasspath,
-                        kBeanResolution,
-                        props,
-                        System.out);
-                JkAnsiConsole.of().systemUninstall();
-                System.exit(0);
-            }
-            if (docKbeanName != null) {           // when jeka kbean: doc, should run in force mode
-                BehaviorSettings.setForceMode();
-            }
+            String docKbeanName = exitIfGlobalDocRequested(cmdArgs, engine, kBeanResolution, props);
 
             // Validate KBean properties
             if (!BehaviorSettings.INSTANCE.forceMode) {
@@ -243,18 +186,7 @@ public class Main {
             // Init runbase
             JkRunbase runbase = engine.getOrCreateRunbase(actionContainer, true);
 
-            // -- Handle doc ([kbean]: --doc)
-            if (docKbeanName != null) {
-                boolean success = performDocKBean(engine, docKbeanName);
-                JkAnsiConsole.of().systemUninstall();
-                System.exit(success ? 0 : 1);
-            }
-            // Handle 'jeka kbean: --doc-md''
-            docKbeanName = cmdArgs.kbeanDoc("--doc-md");
-            if (!JkUtilsString.isBlank(docKbeanName)) {
-                boolean success = performDocMdKBean(engine, docKbeanName);
-                System.exit(success ? 0 : 1);
-            }
+            exitIfKBeanDocRequested(cmdArgs, engine, docKbeanName);
 
             // Run
             engine.run();
@@ -265,25 +197,7 @@ public class Main {
             logOutro(startTime);
 
         } catch (CommandLine.ParameterException e) {
-            JkBusyIndicator.stop();
-            String errorTxt = JkAnsi.of().fg(JkAnsi.Color.RED).a("ERROR: ").reset().toString();
-            CommandLine commandLine = e.getCommandLine();
-            commandLine.getErr().println(errorTxt + e.getMessage());
-
-            String suggestTxt = JkAnsi.of().a("Try ")
-                    .fg(JkAnsi.Color.YELLOW).a("jeka --doc ").reset()
-                    .a("to see available commands and parameters")
-                    .toString();
-            if (e.getMessage().startsWith("Unknown option")) {
-                suggestTxt = JkAnsi.of().a("Try ")
-                        .fg(JkAnsi.Color.YELLOW).a("jeka --help ").reset()
-                        .a("to see available options")
-                        .toString();
-            }
-            commandLine.getErr().println(suggestTxt);
-            if (LogSettings.INSTANCE.stackTrace) {
-                e.printStackTrace(commandLine.getErr());
-            }
+            printParameterError(e);
             System.exit(1);
         } catch (Throwable t) {
             handleGenericThrowable(t, startTime);
@@ -293,6 +207,114 @@ public class Main {
         }
         Engines.endRun();
         return engine.getRunbase();
+    }
+
+    private static void setPlatformProperties() {
+        if (JkUtilsSystem.IS_WINDOWS) {
+            System.setProperty(JkConstants.JEKA_PLATFORM_OS, "windows");
+            System.setProperty(MAVEN_CLASSIFIER_OS_PROP, "windows");
+        } else if (JkUtilsSystem.IS_MACOS) {
+            System.setProperty(JkConstants.JEKA_PLATFORM_OS, "mac");
+            System.setProperty(MAVEN_CLASSIFIER_OS_PROP, "osx");
+        } else if (JkUtilsSystem.IS_LINUX) {
+            System.setProperty(JkConstants.JEKA_PLATFORM_OS, "linux");
+            System.setProperty(MAVEN_CLASSIFIER_OS_PROP, "linux");
+        }
+        JkUtilsSystem.Processor processor = JkUtilsSystem.getProcessor();
+        if (processor != null) {
+            System.setProperty(JkConstants.JEKA_PLATFORM_ARCH, processor.getArch().getLabel());
+            System.setProperty("maven.classifier.arch", processor.toMavenArch());
+        }
+    }
+
+    // Handles --help and --version. It needs to be fast and safe: only loads KBeans found in current classpath
+    private static void exitIfHelpOrVersionRequested(CmdLineArgs cmdArgs) {
+        if (cmdArgs.isUsageHelpRequested()) {
+            PicocliHelp.printUsageHelp(System.out);
+            JkAnsiConsole.of().systemUninstall();
+            System.exit(0);
+        }
+        if (cmdArgs.isVersionHelpRequested()) {
+            PicocliHelp.printVersionHelp(System.out);
+            JkAnsiConsole.of().systemUninstall();
+            System.exit(0);
+        }
+    }
+
+    // Compiles jeka-src and resolves the dependencies and KBeans
+    private static KBeanResolution resolveKBeans(Engine engine, JkProperties props) {
+
+        // Using rocket emoji cause issue because it is caused on 2 chars, but when
+        // erasing line, there is one excessive back-delete.
+        JkConsoleSpinner.of("Booting JeKa...").run(engine::resolveKBeans);
+        if (LogSettings.INSTANCE.inspect) {
+            logRuntimeInfoBase(engine, props);
+        }
+        KBeanResolution kBeanResolution = engine.getKbeanResolution();
+        if (!kBeanResolution.compilationSuccess && BehaviorSettings.INSTANCE.forceMode) {
+            JkLog.warn("Compilation jeka-src failed. Running in best effort (force mode).");
+        }
+        return kBeanResolution;
+    }
+
+    // Handles 'jeka --doc-plugins' and 'jeka --doc'. Returns the KBean name of 'jeka kbean: --doc', if any.
+    private static String exitIfGlobalDocRequested(CmdLineArgs cmdArgs, Engine engine,
+                                                   KBeanResolution kBeanResolution, JkProperties props) {
+        if (cmdArgs.isDocPluginsRequested()) {
+            PicocliHelp.printPluginsHelp(kBeanResolution.allKbeanClassNames, System.out);
+            JkAnsiConsole.of().systemUninstall();
+            System.exit(0);
+        }
+        String docKbeanName = cmdArgs.kbeanDoc("--doc");
+        if (docKbeanName != null && JkUtilsString.isBlank(docKbeanName)) {
+            PicocliHelp.printCmdHelp(
+                    engine.resolveClassPaths().runClasspath,
+                    kBeanResolution,
+                    props,
+                    System.out);
+            JkAnsiConsole.of().systemUninstall();
+            System.exit(0);
+        }
+        if (docKbeanName != null) {           // when jeka kbean: doc, should run in force mode
+            BehaviorSettings.setForceMode();
+        }
+        return docKbeanName;
+    }
+
+    // Handles 'jeka kbean: --doc' and 'jeka kbean: --doc-md'
+    private static void exitIfKBeanDocRequested(CmdLineArgs cmdArgs, Engine engine, String docKbeanName) {
+        if (docKbeanName != null) {
+            boolean success = performDocKBean(engine, docKbeanName);
+            JkAnsiConsole.of().systemUninstall();
+            System.exit(success ? 0 : 1);
+        }
+        String docMdKbeanName = cmdArgs.kbeanDoc("--doc-md");
+        if (!JkUtilsString.isBlank(docMdKbeanName)) {
+            boolean success = performDocMdKBean(engine, docMdKbeanName);
+            System.exit(success ? 0 : 1);
+        }
+    }
+
+    private static void printParameterError(CommandLine.ParameterException e) {
+        JkBusyIndicator.stop();
+        String errorTxt = JkAnsi.of().fg(JkAnsi.Color.RED).a("ERROR: ").reset().toString();
+        CommandLine commandLine = e.getCommandLine();
+        commandLine.getErr().println(errorTxt + e.getMessage());
+
+        String suggestTxt = JkAnsi.of().a("Try ")
+                .fg(JkAnsi.Color.YELLOW).a("jeka --doc ").reset()
+                .a("to see available commands and parameters")
+                .toString();
+        if (e.getMessage().startsWith("Unknown option")) {
+            suggestTxt = JkAnsi.of().a("Try ")
+                    .fg(JkAnsi.Color.YELLOW).a("jeka --help ").reset()
+                    .a("to see available options")
+                    .toString();
+        }
+        commandLine.getErr().println(suggestTxt);
+        if (LogSettings.INSTANCE.stackTrace) {
+            e.printStackTrace(commandLine.getErr());
+        }
     }
 
     static void displayRuntimeInfo(Path baseDir, String[] cmdLine) {
