@@ -132,7 +132,18 @@ class MainExecReleaseTest {
     }
 
     @Test
+    void release_whileBuildRunning_fails() throws Exception {
+        Engines.startRun(createScriptBase("running"));
+        try {
+            assertThrows(IllegalStateException.class, Main::release);
+        } finally {
+            Engines.endRun();
+        }
+    }
+
+    @Test
     void releaseRun_restoresContextClassloader() throws Exception {
+
 
         runScript(createScriptBase("base"));
         assertNotSame(initialClassloader, Thread.currentThread().getContextClassLoader());
