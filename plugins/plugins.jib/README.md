@@ -90,9 +90,11 @@ the image natively.
 
 ## KBean Fields
 
+All fields are optional, except `imageName` for `buildToRegistry`. Each `labels` entry needs both its `name` and `value`.
+
 | Field                     | Default                         | Description                                                                                       |
 |---------------------------|---------------------------------|---------------------------------------------------------------------------------------------------|
-| `imageName`               | inferred from the project       | Full name of the image, as `ghcr.io/acme/my-app:1.0`. Placeholders: `$groupId`, `$artifactId`, `$version`. |
+| `imageName`               | inferred from the project       | Required by `buildToRegistry`. Full name of the image, as `ghcr.io/acme/my-app:1.0`. Placeholders: `$groupId`, `$artifactId`, `$version`. |
 | `tags`                    |                                 | Space-separated additional tags, as `latest 1.0`.                                                  |
 | `baseImage`               | `eclipse-temurin:25-jre-alpine` | Base image. Prefix with `docker://` or `tar://` for a local image.                               |
 | `jvmOptions`              |                                 | Space-separated options of the `java` command, as `-Xmx512m -Dfoo=bar`.                           |
