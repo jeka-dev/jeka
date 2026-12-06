@@ -117,21 +117,10 @@ class RepoClientTest {
     void fetch_sameFileFromSeveralProcesses_downloadedOnce() throws Exception {
         serve(path(), new Response(200, CONTENT, 2000));  // Slow, so that the processes overlap
         serve(path() + ".sha1", ok(hex("SHA-1", CONTENT)));
-        String classpath = Stream.of(RepoClient.class, RepoClientFetchMain.class)
-                .map(type -> {
-                    try {
-                        return Paths.get(type.getProtectionDomain().getCodeSource().getLocation().toURI())
-                                .toString();
-                    } catch (URISyntaxException e) {
-                        throw new IllegalStateException(e);
-                    }
-                })
-                .distinct()
-                .collect(Collectors.joining(File.pathSeparator));
-        String java = Paths.get(System.getProperty("java.home"), "bin", "java").toString();
         List<Process> processes = new ArrayList<>();
         for (int i = 0; i < 4; i++) {
-            processes.add(new ProcessBuilder(java, "-cp", classpath, RepoClientFetchMain.class.getName(),
+            processes.add(new ProcessBuilder(javaExecutable(), "-cp", testClasspath(),
+                    RepoClientFetchMain.class.getName(),
                     repoUrl(), cacheDir.toString(), group, "lib", "1.0")
                     .redirectErrorStream(true)
                     .start());
@@ -144,6 +133,47 @@ class RepoClientTest {
 
         assertEquals(1, requests(path()), "the file was downloaded by several processes");
         assertArrayEquals(CONTENT, Files.readAllBytes(cacheDir.resolve(ref.path())));
+    }
+
+    // Building the HTTP client takes time and starts a thread delaying the exit of the JVM: not for a cache hit.
+    // In its own JVM, as the client is static.
+    @Test
+    void fetch_cachedFile_createsNoHttpClient() throws Exception {
+        Path cached = cacheDir.resolve(ref.path());
+        Files.createDirectories(cached.getParent());
+        Files.write(cached, CONTENT);
+
+        String output = runHttpClientMain();
+
+        assertEquals(0, totalRequests());
+        assertTrue(output.contains("created=false"), output);
+        assertTrue(output.contains("selectorThreads=0"), output);
+    }
+
+    // The JVM waits 300 ms at exit for the selector thread of the client, unless the client is shut down.
+    @Test
+    void fetch_downloadedFile_httpClientIsShutDownAtJvmExit() throws Exception {
+        serve(path(), ok(CONTENT));
+        serve(path() + ".sha1", ok(hex("SHA-1", CONTENT)));
+
+        String output = runHttpClientMain();
+
+        assertEquals(1, requests(path()));
+        assertTrue(output.contains("created=true"), output);
+        assertTrue(output.contains("selectorThreads=1"), output);
+        assertTrue(output.contains("shutdownHookRegistered=true"), output);
+        assertTrue(output.contains("selectorThreadsAfterShutdownHook=0"), output);
+    }
+
+    private String runHttpClientMain() throws Exception {
+        Process process = new ProcessBuilder(javaExecutable(), "-cp", testClasspath(),
+                RepoClientHttpClientMain.class.getName(), repoUrl(), cacheDir.toString(), group, "lib", "1.0")
+                .redirectErrorStream(true)
+                .start();
+        String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        assertTrue(process.waitFor(60, TimeUnit.SECONDS), "process timed out");
+        assertEquals(0, process.exitValue(), output);
+        return output;
     }
 
     @Test
@@ -561,6 +591,25 @@ class RepoClientTest {
 
     private String snapshotFilePath(String timestamp) {
         return "/repo/" + snapshot.versionDirPath() + "/lib-1.0-" + timestamp + ".jar";
+    }
+
+    // Class path to run the main classes of the tests in another JVM
+    private static String testClasspath() {
+        return Stream.of(RepoClient.class, RepoClientFetchMain.class)
+                .map(type -> {
+                    try {
+                        return Paths.get(type.getProtectionDomain().getCodeSource().getLocation().toURI())
+                                .toString();
+                    } catch (URISyntaxException e) {
+                        throw new IllegalStateException(e);
+                    }
+                })
+                .distinct()
+                .collect(Collectors.joining(File.pathSeparator));
+    }
+
+    private static String javaExecutable() {
+        return Paths.get(System.getProperty("java.home"), "bin", "java").toString();
     }
 
     private RepoClient client(UpdatePolicy updatePolicy) {

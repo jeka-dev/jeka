@@ -61,11 +61,36 @@ import java.util.function.Supplier;
  */
 final class RepoClient {
 
-    private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
-            .followRedirects(HttpClient.Redirect.NORMAL)
-            .connectTimeout(Duration.ofSeconds(20))
-            .proxy(ProxySelector.getDefault())
-            .build();
+    private static final AtomicBoolean HTTP_CLIENT_CREATED = new AtomicBoolean();
+
+    /*
+     * Holds the HTTP client, built at the first request only. Most runs find all their files in the cache and send
+     * no request, while building the client takes about 80 ms and starts a selector thread. That thread sits in
+     * native code: unless the client is shut down, the JVM waits 300 ms for it when exiting.
+     */
+    static final class HttpClientHolder {
+
+        private static final HttpClient CLIENT = HttpClient.newBuilder()
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .connectTimeout(Duration.ofSeconds(20))
+                .proxy(ProxySelector.getDefault())
+                .build();
+
+        // Stops the selector thread when the JVM exits
+        static final Thread SHUTDOWN_HOOK = new Thread(CLIENT::shutdownNow, "jeka-http-client-shutdown");
+
+        static {
+            HTTP_CLIENT_CREATED.set(true);
+            try {
+                Runtime.getRuntime().addShutdownHook(SHUTDOWN_HOOK);
+            } catch (IllegalStateException e) {
+                // The JVM is already shutting down
+            }
+        }
+
+        private HttpClientHolder() {
+        }
+    }
 
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(60);
 
@@ -510,7 +535,7 @@ final class RepoClient {
         CompletableFuture<Checksum> sha1 = verifyChecksum ? requestChecksum(repo, url, "SHA-1") : null;
         Path temp = null;
         try {
-            HttpResponse<InputStream> response = HTTP_CLIENT.send(request(repo, url),
+            HttpResponse<InputStream> response = httpClient().send(request(repo, url),
                     HttpResponse.BodyHandlers.ofInputStream());
             MessageDigest sha1Digest = checksumDigest("SHA-1");
             MessageDigest md5Digest = checksumDigest("MD5");
@@ -603,7 +628,7 @@ final class RepoClient {
     private static CompletableFuture<Checksum> requestChecksum(JkRepo repo, String url, String algorithm) {
         String extension = algorithm.equals("SHA-1") ? ".sha1" : ".md5";
         int hexLength = algorithm.equals("SHA-1") ? 40 : 32;
-        return HTTP_CLIENT.sendAsync(request(repo, url + extension), HttpResponse.BodyHandlers.ofString())
+        return httpClient().sendAsync(request(repo, url + extension), HttpResponse.BodyHandlers.ofString())
                 .thenApply(response -> {
                     int status = response.statusCode();
                     if (status == 404 || status == 410) {
@@ -650,7 +675,12 @@ final class RepoClient {
     }
 
     static HttpClient httpClient() {
-        return HTTP_CLIENT;
+        return HttpClientHolder.CLIENT;
+    }
+
+    // Does not create it
+    static boolean isHttpClientCreated() {
+        return HTTP_CLIENT_CREATED.get();
     }
 
     private static Duration parseRetryAfter(String value) {
