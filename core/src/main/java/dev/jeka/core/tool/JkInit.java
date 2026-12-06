@@ -22,7 +22,8 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 
 /**
- * Class for instantiating builds while displaying meaningful information about environment on console.
+ * Entry points to run JeKa from a regular <code>main</code> method, for example to launch or debug a KBean
+ * from the IDE.
  */
 public final class JkInit {
 
@@ -30,10 +31,13 @@ public final class JkInit {
     }
 
     /**
-     * Run JeKA and returns a usable {@link JkRunbase} from where we can
-     * instantiate KBean programmatically.<p>
+     * Runs JeKa in the working directory and returns the resulting {@link JkRunbase}, from which KBeans can be
+     * loaded programmatically.<p>
      *
-     * This method is meant to bbe used inside a regular Main method.
+     * This method is meant to be used inside a regular <code>main</code> method.
+     *
+     * @param skipCompile If <code>true</code>, the jeka-src code is not compiled (the <code>-sk</code> option).
+     * @param args The JeKa command-line arguments.
      */
     public static JkRunbase runbase(boolean skipCompile, String ...args) {
         String[] extraArg = skipCompile ? new String[] {"-sk"} : new String[0];
@@ -43,11 +47,10 @@ public final class JkInit {
     }
 
     /**
-     * Runs JeKA and returns a usable {@link JkRunbase} and returns
-     * a kbean instance of the specified class. The specified KBean
-     * is configured to be the default one. <p>
+     * Runs JeKa in the working directory, without compiling jeka-src, and returns the KBean of the specified class.
+     * This KBean is set as the default one. <p>
      *
-     * This method is meant to bbe used inside a regular Main method.
+     * This method is meant to be used inside a regular <code>main</code> method.
      */
     public static <T extends KBean> T kbean(Class<T> clazz, String... args) {
         String[] effectiveArgs = JkUtilsIterable.concat(args, new String[] {"-kb=" + clazz.getName()});
@@ -55,9 +58,8 @@ public final class JkInit {
     }
 
     /**
-     * Similar to {@link #kbean(Class, String...)} but this the possibility
-     * to add conveniently extra args in addition to the ones supplied
-     * by Main method.
+     * Same as {@link #kbean(Class, String...)}, with extra arguments appended to the ones passed to the
+     * <code>main</code> method.
      */
     public static <T extends KBean> T kbean(Class<T> clazz, String[] args, String... extraArgs) {
         String[] effectiveArgs = JkUtilsIterable.concat(args, extraArgs);

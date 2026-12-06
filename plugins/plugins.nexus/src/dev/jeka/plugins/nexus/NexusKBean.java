@@ -70,7 +70,8 @@ public class NexusKBean extends KBean {
     }
 
     /**
-     * Adds a JkNexusRepos consumer that will be executed just in time.
+     * Adds a configurator of the {@link JkNexusRepos} used to close and release repositories. Configurators run
+     * when the {@link JkNexusRepos} is created, just before closing and releasing.
      */
     public NexusKBean configureNexusRepo(Consumer<JkNexusRepos> nexusReposConfigurator) {
         this.nexusReposConfigurators.append(nexusReposConfigurator);
@@ -78,10 +79,8 @@ public class NexusKBean extends KBean {
     }
 
     /**
-     * Sets the read timeout for the Nexus repository HTTP connections.
-     *
-     * The timeout is defined in milliseconds. A value of zero indicates
-     * no timeout (infinite).
+     * Sets the read timeout, in milliseconds, of the HTTP request listing the staging repositories.
+     * Zero means no timeout. See {@link JkNexusRepos#setReadTimeout(int)}.
      */
     public NexusKBean setRepoReadTimeout(int millis) {
         return configureNexusRepo(nexusRepo -> nexusRepo.setReadTimeout(millis));

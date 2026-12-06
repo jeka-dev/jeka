@@ -36,8 +36,8 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
- * A utility class for executing Git commands within a specific directory.
- * This class extends JkAbstractProcess to facilitate the execution of process commands.
+ * Process running the <code>git</code> command in a given working dir, with methods for common queries
+ * (branch, commit, tags, versions) and operations (tag, push).
  */
 public final class JkGit extends JkAbstractProcess<JkGit> {
 
@@ -65,28 +65,29 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
     }
 
     /**
-     * Creates a new JkGit instance pointing on the specified working directory.
+     * Creates a Git process running in the specified working dir.
      */
     public static JkGit of(Path dir) {
         return new JkGit().setWorkingDir(dir);
     }
 
     /**
-     * Creates a new JkGit instance pointing on the specified working directory.
+     * Creates a Git process running in the specified working dir.
      */
     public static JkGit of(String dir) {
         return of(Paths.get(dir));
     }
 
     /**
-     * Creates a new instance of JkGit pointing on the current working directory.
+     * Creates a Git process running in the current working dir.
      */
     public static JkGit of() {
         return of("");
     }
 
     /**
-     * Executes the specified <code>git</code> command with the specified arguments.
+     * Executes <code>git</code> with the specified arguments in the current working dir. Each argument is
+     * converted with {@link Object#toString()}.
      */
     public static void exec(Object ...args) {
         String[] commands = Arrays.stream(args).map(Object::toString).toArray(String[]::new);
@@ -94,7 +95,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
     }
 
     /**
-     * Returns the current branch name.
+     * Returns the current branch name, or <code>null</code> on detached HEAD.
      */
     public String getCurrentBranch() {
         String branch = query("branch", "--show-current")
@@ -110,9 +111,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
     }
 
     /**
-     * Retrieves the URL of the "origin" remote for the Git repository.
-     *
-     * @return The URL of the "origin" remote as a string.
+     * Returns the URL of the "origin" remote.
      */
     public String getRemoteUrl() {
         return this.copy()
@@ -121,6 +120,9 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
                 .addParams("remote", "get-url", "origin").exec().getStdoutAsMultiline().getFirst();
     }
 
+    /**
+     * Returns <code>true</code> if the working dir is inside the work tree of a Git repository.
+     */
     public boolean isOnGitRepo() {
         if (!hasDotGitDirOrInParent(this.getWorkingDir().toAbsolutePath().normalize())) {
             return false;
@@ -151,7 +153,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
     }
 
     /**
-     * Checks if the local branch is in sync with the remote branch.
+     * Returns <code>true</code> if HEAD points at the same commit as its upstream branch.
      */
     public boolean isSyncWithRemote() {
         String local = copy().addParams(REV_PARSE, "@").setCollectStdout(true).execAndCheck().getStdoutAsString();
@@ -160,10 +162,8 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
     }
 
     /**
-     * Checks if the workspace is dirty by executing the 'git diff --quiet HEAD' command
-     * and checking its exit code. Untracked files are not taken in account.
-     *
-     * @return true if the workspace is dirty, false otherwise.
+     * Returns <code>true</code> if the workspace has uncommitted changes on tracked files, staged or not,
+     * as told by <code>git diff --quiet HEAD</code>. Untracked files are not taken into account.
      */
     public boolean isWorkspaceDirty() {
         // Same answer as a non-empty 'git diff HEAD --stat', without computing the diff of each file.
@@ -180,7 +180,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
     }
 
     /**
-     * Returns the current commit of the Git repository.
+     * Returns the full hash of the commit HEAD points at.
      */
     public String getCurrentCommit() {
         String commit = query(REV_PARSE, "HEAD")
@@ -193,7 +193,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
     }
 
     /**
-     * Returns a list of tags associated with the current commit.
+     * Returns the tags on the current commit, in alphabetical order.
      */
     public List<String> getTagsOnCurrentCommit() {
         return query("tag", "-l", "--points-at", "HEAD")
@@ -228,7 +228,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
     /**
      * Extracts information from the last commit message title.
      * <p>
-     * This method splits the commit message in separated words, then looks for the fist word starting
+     * This method splits the first line of the commit message into words, then looks for the first word starting
      * with the specified prefix. The returned suffix is the word found minus the prefix.
      * <p>
      * For example, if the title is 'Release:0.9.5.RC1 : Rework Dependencies', then
@@ -251,7 +251,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
     }
 
     /**
-     * Puts a tag at the HEAD of the current branch and pushes it to the remote repository.
+     * Puts a tag on HEAD and pushes it to the "origin" remote.
      */
     public JkGit tagAndPush(String name) {
         tag(name);
@@ -260,7 +260,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
     }
 
     /**
-     * Adds a tag at the HEAD of the current branch.
+     * Puts a lightweight tag on HEAD.
      */
     public JkGit tag(String tagName) {
         copy().addParams("tag", tagName).execAndCheck();
@@ -268,13 +268,12 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
     }
 
     /**
-     * Returns version according the last commit message.
+     * Returns a version inferred from the last commit message.
      * <p>
-     * If the commit message contains a word
-     * starting with the specified prefix keyword then the substring following this suffix will be
-     * returned.
+     * If the title of the commit message contains a word starting with the specified prefix keyword, the
+     * rest of this word is returned (see {@link #extractSuffixFromLastCommitMessage(String)}).
      * <p>
-     * If no such prefix found, then a version formatted as [branch]-SNAPSHOT will be returned, or
+     * Otherwise, a version formatted as [branch]-SNAPSHOT is returned, or
      * [short commit hash]-SNAPSHOT if there is no current branch (detached HEAD).
      */
     public String getVersionFromCommitMessage(String prefixKeyword) {
@@ -291,20 +290,19 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
     }
 
     /**
-     * Returns version according the tags found on current commit.
+     * Returns a version inferred from the tags on the current commit.
      * <p>
-     * If the current commit has a tag starting by <code>prefix</code> and the workspace is not dirty,
-     * then the version is this tag name on the current commit.
+     * If the current commit has a tag starting with <code>prefix</code> and the workspace is not dirty,
+     * the version is this tag name, without the prefix.
      * <p>
-     * If there is many tags starting with <code>prefix</code> on the current commit, only the last one in alphabetical order is
-     * taken in account.
+     * If there are several tags starting with <code>prefix</code> on the current commit, only the last one in
+     * alphabetical order is taken into account.
      * <p>
-     * If no tag starting with <code>prefix</code> is present on the current commit or the workspace is dirty (not checked
-     * on detached HEAD),
-     * the version will value <i>[branch]-SNAPSHOT</i> ("/" replaced by "-"), or <i>[short commit hash]-SNAPSHOT</i> if there is no current
-     * branch (detached HEAD).
+     * If no tag starting with <code>prefix</code> is present on the current commit, or if the workspace is dirty
+     * (not checked on detached HEAD), the version is <i>[branch]-SNAPSHOT</i> ("/" replaced by "-"), or
+     * <i>[short commit hash]-SNAPSHOT</i> if there is no current branch (detached HEAD).
      * <p>
-     * If <code>prefix</code> is empty, any tag will match.
+     * If <code>prefix</code> is empty, any tag matches.
      */
     public String getVersionFromTag(String prefix) {
         return versionFromTag(prefix, getTagsOnCurrentCommit(), getCurrentBranch(), this::isWorkspaceDirty,
@@ -354,25 +352,24 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
     }
 
     /**
-     * Returns version according the tags found on current commit.
-     *
-     * @see #getVersionFromTag(String)
+     * Same as {@link #getVersionFromTag(String)}, without tag prefix.
      */
     public String getVersionFromTag() {
         return getVersionFromTag("");
     }
 
     /**
-     * Returns the JkVersion extracted from the tags of the current commit.
-     *
-     * @see #getVersionFromTag(String)
+     * Same as {@link #getVersionFromTag()}, but returns a {@link JkVersion}.
      */
     public JkVersion getJkVersionFromTag() {
         return JkVersion.of(getVersionFromTag());
     }
 
     /**
-     * Returns the distinct last commit messages since last tag in the current branch.
+     * Returns the titles of the commits made since the latest tag reachable from HEAD, without duplicates,
+     * most recent first.
+     *
+     * @throws IllegalStateException if no tag is reachable from HEAD.
      */
     public List<String> getCommitMessagesSinceLastTag() {
         String latestTag = getLatestTag();
@@ -394,7 +391,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
     }
 
     /**
-     * Returns the latest tag in the Git repository, or <code>null</code> if no tag is reachable from HEAD.
+     * Returns the most recent tag reachable from HEAD, or <code>null</code> if there is none.
      */
     public String getLatestTag() {
         JkProcResult result = copy().addParams("describe", "--tags", "--abbrev=0")
@@ -414,19 +411,17 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
     }
 
     /**
-     * Tags the remote repository with a new tag.
+     * Interactively tags the current commit and pushes the tag to the "origin" remote.
      * <p>
      * This method performs the following steps:
      * <ul>
-     * <li> Prints the existing tags on the origin.
-     * <li> Checks if the Git workspace is dirty. If it is, it prints an error message and returns.
-     * <li> Checks if the current tracking branch is aligned with the remote branch. If it is not, it prints an error message and returns.
-     * <li> Prompts the user to enter a new tag.
-     * <li> Tags the current commit with the new tag and pushes the tag to the remote repository.
+     * <li> Prints the existing tags on origin.</li>
+     * <li> Checks if the Git workspace is dirty. If it is, it prints a message and returns.</li>
+     * <li> Checks if the current branch is aligned with its upstream branch. If it is not, it prints a message
+     *      and returns.</li>
+     * <li> Prompts the user to enter a new tag.</li>
+     * <li> Tags the current commit with the new tag and pushes the tag to origin.</li>
      * </ul>
-     *
-     * Note: It is necessary to have a clean Git workspace and a tracking branch aligned with the remote branch
-     *       in order to tag the remote repository.
      */
     public void tagRemote() {
         JkLog.info("Existing tags on origin :");
@@ -445,11 +440,10 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
     }
 
     /**
-     * Executes a Git diff command between the specified commits and returns a list of files changed.
+     * Returns the files changed between the specified commits, as given by <code>git diff --name-only</code>.
      *
      * @param commitFrom The starting commit of the diff.
-     * @param commitTo The ending commit of the diff. This can value <i>HEAD</i>.
-     * @return A FileList instance containing the list of files changed between the two commits.
+     * @param commitTo The ending commit of the diff. It can be <i>HEAD</i>.
      */
     public FileList diiff(String commitFrom, String commitTo) {
         List<String> rawResults = copy()
@@ -461,12 +455,12 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
     }
 
     /**
-     * Retrieves the commit hash associated with a specified tag from a remote Git repository.
-     * If the tag is blank, the HEAD reference is used instead.
+     * Returns the hash of the commit a tag of a remote Git repository points at. For an annotated tag, this is
+     * the commit, not the tag object.
      *
-     * @param tag The tag name whose associated commit is to be fetched.
-     *            If blank, the HEAD reference will be used.
-     * @return The commit hash associated with the given tag, or null if no commit is found.
+     * @param repoUrl The URL of the remote repository.
+     * @param tag The tag name. If blank, the remote HEAD is used instead.
+     * @return The commit hash, or <code>null</code> if the tag is not found.
      */
     public String getRemoteTagCommit(String repoUrl, String tag) {
         String tagRef = JkUtilsString.isBlank(tag) ? "HEAD" : "refs/tags/" + tag;
@@ -488,17 +482,16 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
     }
 
     /**
-     * Retrieves a list of tags from a remote Git repository.
+     * Returns the names of the tags of a remote Git repository.
      */
     public List<String> getRemoteTagAsStrings(String repoUrl) {
         return getRemoteTags(repoUrl).stream().map(Tag::getName).collect(Collectors.toList());
     }
 
     /**
-     * Retrieves a list of tags from a remote Git repository.
+     * Returns the tags of a remote Git repository, each with the hash of the commit it points at.
      *
-     * @param repoUrl The URL of the remote Git repository to fetch tags from.
-     * @return A list of Tag objects representing the tags available in the remote Git repository.
+     * @param repoUrl The URL of the remote Git repository.
      */
     public List<Tag> getRemoteTags(String repoUrl) {
         List<Tag> result = copy()
@@ -528,9 +521,8 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
     }
 
     /**
-     * Retrieves the default branch of a remote Git repository specified by its URL.
-     * This method uses the 'git ls-remote --symref' command to identify the default branch.
-     * If no default branch is found, or the repository URL is invalid, this method returns null.
+     * Returns the default branch of a remote Git repository, as told by <code>git ls-remote --symref</code>,
+     * or <code>null</code> if none is found.
      */
     public String getRemoteDefaultBranch(String repoUrl) {
         List<String> lines = copy()
@@ -605,6 +597,9 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
         return procResult;
     }
 
+    /**
+     * A list of file paths, relative to the repository root, as returned by a Git command.
+     */
     public static class FileList {
 
         private final List<String> files;
@@ -613,15 +608,24 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
             this.files = files;
         }
 
+        /**
+         * Returns the file paths, as an unmodifiable list.
+         */
         public List<String> get() {
             return Collections.unmodifiableList(files);
         }
 
+        /**
+         * Returns <code>true</code> if a file path starts with the specified prefix.
+         */
         public boolean hasFileStartingWith(String prefix) {
             return files.stream().anyMatch(file -> file.startsWith(prefix));
         }
     }
 
+    /**
+     * A Git tag, with the hash of the commit it points at.
+     */
     public static class Tag {
 
         private final String commitHash;
@@ -633,10 +637,17 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
             this.name = name;
         }
 
+        /**
+         * Creates a tag.
+         */
         public static Tag of(String rawName, String commitHash) {
             return new Tag(rawName, commitHash);
         }
 
+        /**
+         * Creates a tag from a line printed by <code>git ls-remote</code>, as
+         * "&lt;hash&gt; refs/tags/&lt;name&gt;".
+         */
         public static Tag ofGitCmdlineResult(String rawNResult) {
             String withoutTab = rawNResult.replace("\t", " ").trim();
             String commit = JkUtilsString.substringBeforeFirst(withoutTab, " ");
@@ -646,10 +657,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
         }
 
         /**
-         * Compares {@link Tag} objects by their version names.
-         * Extracts version names from tag's presentable names using {@link Tag#getName()},
-         * converts them to {@link JkVersion} with {@link JkVersion#of(String)},
-         * and compares using {@link JkVersion#compareTo(JkVersion)}.
+         * Compares tags by their names, read as versions with {@link JkVersion#of(String)}.
          */
         public static final Comparator<Tag> VERSION_NAMING_COMPARATOR = new Comparator<Tag>() {
 
@@ -659,10 +667,16 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
             }
         };
 
+        /**
+         * Returns the hash of the commit this tag points at.
+         */
         public String getCommitHash() {
             return commitHash;
         }
 
+        /**
+         * Returns the name of this tag.
+         */
         public String getName() {
             return name;
         }

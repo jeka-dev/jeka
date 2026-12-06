@@ -51,8 +51,8 @@ class ProgressListeners {
         }
     }
 
-    /**e.
-     * Execute test plan silently by silencing the system output and error streams.
+    /**
+     * Displays no progress, and silences the standard output and error streams while tests run.
      */
     static class SilentProgressExecutionListener implements TestExecutionListener {
 
@@ -72,7 +72,7 @@ class ProgressListeners {
     }
 
     /**
-     * Print test under execution on console without silencing test output.
+     * Prints each test class and its result, as Maven does. The test output can be silenced.
      */
     static class MavenLikeProgressExecutionListener implements TestExecutionListener {
 
@@ -156,8 +156,7 @@ class ProgressListeners {
     }
 
     /**
-     * Create a progress bar that print a test status char at each execution step.
-     * It reaches a maximum of 100 characters before creating a new line.
+     * Prints a status character for each executed test, with at most 100 characters per line.
      */
     static class StepProgressExecutionListener implements TestExecutionListener {
 
@@ -225,7 +224,7 @@ class ProgressListeners {
     }
 
     /**
-     * A progress bar that display the current executed test.
+     * Displays a progress bar with the test being executed.
      */
     static class ProgressBarExecutionListener implements TestExecutionListener {
 
@@ -311,6 +310,9 @@ class ProgressListeners {
 
     }
 
+    /**
+     * Silences the standard output and error streams, and restores them.
+     */
     static class Silencer {
 
         private static final PrintStream standardOutputStream = System.out;

@@ -15,6 +15,6 @@
  */
 
 /**
- * Contains classes for dealing with Jeka ofSystem.
+ * Logging, console output, process execution, properties and other system-level utilities.
  */
 package dev.jeka.core.api.system;

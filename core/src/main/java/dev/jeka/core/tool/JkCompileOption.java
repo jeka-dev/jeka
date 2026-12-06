@@ -19,14 +19,12 @@ package dev.jeka.core.tool;
 import java.lang.annotation.*;
 
 /**
- * Specifies the options of the Jeka compiler for jeka-src classes.
- * Normally, one option by annotation is expected tough this annotation is repeatable.
- * You can declare it has follow :
+ * Adds options to the compiler of the jeka-src classes.
+ * This annotation is repeatable; each one usually holds one option, with its value if any:
  * <pre><code>
- * @JkCompileOption("-deprecation")
- * @JkCompileOption({"-processorPath", "/foo/bar"})
+ * &#64;JkCompileOption("-deprecation")
+ * &#64;JkCompileOption({"-processorPath", "/foo/bar"})
  * </code></pre>
- *
  *
  * @author Jerome Angibaud
  */
@@ -36,8 +34,7 @@ import java.lang.annotation.*;
 public @interface JkCompileOption {
 
     /**
-     * The dependency to import. It can be a module dependency (as "com.google.guava:guava:18.0")
-     * or a file dependency (as "../lib-folder.mylib.jar").
+     * The compiler option, followed by its value if it takes one (as <code>{"-processorPath", "/foo/bar"}</code>).
      */
     String[] value();
 
@@ -47,6 +44,10 @@ public @interface JkCompileOption {
      */
     @Target(ElementType.TYPE)
     @interface JkCompileOptions {
+
+        /**
+         * The repeated {@link JkCompileOption} annotations.
+         */
         JkCompileOption[] value();
     }
 

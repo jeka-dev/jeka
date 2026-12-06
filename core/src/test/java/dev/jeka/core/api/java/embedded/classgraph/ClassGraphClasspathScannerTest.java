@@ -7,6 +7,7 @@ import org.junit.jupiter.api.io.TempDir;
 import javax.tools.JavaCompiler;
 import javax.tools.ToolProvider;
 import java.io.IOException;
+import java.net.URI;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -43,7 +44,8 @@ class ClassGraphClasspathScannerTest {
         args[0] = "-d";
         args[1] = classDir.toString();
         args[2] = "-cp";
-        args[3] = Path.of(KBean.class.getProtectionDomain().getCodeSource().getLocation().getPath()).toString();
+        args[3] = Path.of(URI.create(KBean.class.getProtectionDomain().getCodeSource().getLocation().toString()))
+                .toString();
         for (int i = 0; i < pathsAndSources.length; i += 2) {
             Path file = srcDir.resolve(pathsAndSources[i]);
             Files.createDirectories(file.getParent());

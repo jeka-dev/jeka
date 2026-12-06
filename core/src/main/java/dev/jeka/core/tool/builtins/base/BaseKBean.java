@@ -66,6 +66,9 @@ import java.util.stream.Collectors;
 @JkDocUrl("https://jeka-dev.github.io/jeka/reference/kbeans-base/")
 public final class BaseKBean extends KBean implements JkBuildable.Supplier {
 
+    /**
+     * Name of the action, registered in {@link #packActions}, that creates the main jar.
+     */
     public static final String CREATE_JAR_ACTION = "create-jar";
 
     @JkDoc("Space separated list of options to pass to the JVM that will run the program.")
@@ -83,6 +86,9 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     @JkDoc("The output file for the xml dependency description.")
     public Path outputFile;
 
+    /**
+     * Options to infer the version from Git.
+     */
     public JkGitVersioning gitVersioning = JkGitVersioning.of();
 
     @JkDoc
@@ -90,12 +96,14 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
 
     /**
      * Actions to execute when {@link BaseKBean#pack()} is invoked.<p>
-     * By default, the build action creates a fat jar. It can be
-     * replaced by an action creating other jars/artifacts or doing special
-     * action as publishing a Docker image, for example.
+     * By default, it contains a single action, named {@link #CREATE_JAR_ACTION}, that creates the main jar.
+     * Actions can be added or replaced, for example to create other artifacts or to build a Docker image.
      */
     public final JkRunnables packActions = JkRunnables.of();
 
+    /**
+     * Customizers applied to the manifest returned by {@link #getManifest()}.
+     */
     public final JkConsumers<JkManifest> manifestCustomizers = JkConsumers.of();
 
     private Supplier<String> mainClassFinder = this::findMainClass;
@@ -246,7 +254,8 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     }
 
     /**
-     * Builds a JAR file using the provided jarMaker
+     * Creates the main jar at {@link #getJarPath()}, using the jar maker in place
+     * (see {@link #setJarMaker(Consumer)} and {@link #setMainArtifactJarType(JkProjectPackaging.JarType)}).
      */
     public BaseKBean buildJar() {
         jarMaker.accept(getJarPath());
@@ -254,21 +263,21 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     }
 
     /**
-     * Returns the path to the JAR file created by {@link #buildJar()} method.
+     * Returns the path of the jar file created by {@link #buildJar()}.
      */
     public Path getJarPath() {
         return Paths.get(getJarPathBaseName() + ".jar");
     }
 
     /**
-     * Returns the base name of the JAR file path created by the {@link #buildJar()} method.
+     * Returns the path of the jar file created by {@link #buildJar()}, without the <code>.jar</code> extension.
      */
     public String getJarPathBaseName() {
         return getBaseDir().resolve(JkConstants.OUTPUT_PATH).resolve(getBaseDirName()).toString();
     }
 
     /**
-     * Sets the jarMaker for creating a runnable fat jar.
+     * Sets the function that creates the main jar at the path it receives. By default, it creates a fat jar.
      */
     public BaseKBean setJarMaker(Consumer<Path> jarMaker) {
         this.jarMaker = jarMaker;
@@ -276,8 +285,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     }
 
     /**
-     * Sets the version supplier for this BaseKBean. The version represents the
-     * version of the application/library.
+     * Sets the supplier of the version of the application or library.
      */
     public BaseKBean setVersionSupplier(Supplier<JkVersion> versionSupplier) {
         this.versionSupplier = versionSupplier;
@@ -285,8 +293,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     }
 
     /**
-     * Sets the version for this BaseKBean. The version represents the
-     * version of the application/library.
+     * Sets the version of the application or library.
      */
     public BaseKBean setVersion(String version) {
         this.versionSupplier = ()  -> JkVersion.of(version);
@@ -294,26 +301,26 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     }
 
     /**
-     * Returns the version of the application/library. The version might be used in Manifest file,
-     * docker image name or Maven publication.
+     * Returns the version of the application or library. The version may be used in the manifest file,
+     * the Docker image name or the Maven publication.
      */
     public JkVersion getVersion() {
         return versionSupplier.get();
     }
 
     /**
-     * Returns the module ID for this object.
-     * The module ID is used for naming Docker image and in Maven publication.
+     * Returns the module id of the application or library, or <code>null</code> if none is set.
+     * The module id is used for naming the Docker image and in the Maven publication.
      */
     public JkModuleId getModuleId() {
         return module;
     }
 
     /**
-     * Sets the module ID for this object. The module id might be used for naming Docker image
-     * and in Maven publication.
+     * Sets the module id of the application or library. The module id may be used for naming the Docker image
+     * and in the Maven publication.
      *
-     * @param moduleId The module ID formatted as <i>group:name</i>.
+     * @param moduleId The module id formatted as <i>group:name</i>.
      */
     public BaseKBean setModuleId(String moduleId) {
         this.module = JkModuleId.of(moduleId);
@@ -321,26 +328,24 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     }
 
     /**
-     * Returns the actual main class to be used for launching the application or executable JAR.
-     * This method returns <code>null</code> if no main class has been detected.
+     * Returns the main class used for launching the application or the executable jar.
+     * By default, it is the first class having a main method found in the compiled <code>jeka-src</code> classes
+     * (classes in packages starting with '_' excepted), or <code>dev.jeka.core.tool.Main</code> if none is found.
      */
     public String getMainClass() {
         return mainClassFinder.get();
     }
 
     /**
-     * Returns the JkBaseScaffold object associated with this BaseKBean.
-     * The JkBaseScaffold provides methods for configuring the project scaffold,
-     * such as adding file entries and setting options.
+     * Returns the scaffold used by {@link #scaffold()}. It can be configured, for example to add file entries.
      */
     public JkBaseScaffold getBaseScaffold() {
         return baseScaffold;
     }
 
     /**
-     * Sets the main class finder for this project. The main class finder is responsible for
-     * providing the name of the main class to use in the project. This can be used for running
-     * the project or building Docker images.
+     * Sets the supplier of the main class name, used for running the application, creating the manifest
+     * or building Docker images.
      */
     public BaseKBean setMainClassFinder(Supplier<String> mainClassFinder) {
         this.mainClassFinder = mainClassFinder;
@@ -348,15 +353,14 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     }
 
     /**
-     * Returns the application classpath. This contains class dir + libraries.
+     * Returns the application classpath: the class dir followed by the exported libraries.
      */
     public List<Path> getAppClasspath() {
         return getRunbase().getExportedClasspath().toList();
     }
 
     /**
-     * Returns a List of Path objects representing the libraries used by the application.
-     * It contains the classpath minus the class dir.
+     * Returns the libraries used by the application: the application classpath minus the class dir.
      */
     public List<Path> getAppLibs() {
         return getAppClasspath().stream()
@@ -366,9 +370,8 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     }
 
     /**
-     * Returns a {@link JkPathTree} representing the class files and sub-folders contained in the "bin" directory.
-     * The tree includes all files in the root directory and its subdirectories,
-     * except for files matching the specified patterns.
+     * Returns the compiled classes of the application, located in the <code>jeka-src</code> class dir.
+     * Files and folders whose name starts with '_' or '.' are excluded.
      */
     public JkPathTree getAppClasses() {
         return JkPathTree.of(getBaseDir().resolve(JkConstants.JEKA_SRC_CLASSES_DIR))
@@ -376,9 +379,9 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     }
 
     /**
-     * Returns the {@link JkManifest} for the application.
-     * The manifest includes the created by attribute,
-     * the main class attribute, and the build JDK attribute.
+     * Returns the {@link JkManifest} of the application.
+     * It includes the implementation info (module id and version), the main class and the build info,
+     * then is customized by {@link #manifestCustomizers}.
      */
     public JkManifest getManifest() {
         JkManifest manifest = JkManifest.of()
@@ -390,14 +393,14 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     }
 
     /**
-     * Creates a main JAR file at the specified target path.
+     * Creates the main jar at the specified target path, using the jar maker in place.
      */
     public void createMainJar(Path target) {
         jarMaker.accept(target);
     }
 
     /**
-     * Creates a Javadoc Jar file at the specified target path.
+     * Creates a javadoc jar of the application sources at the specified target path.
      */
     public void createJavadocJar(Path target) {
         JkUtilsPath.deleteIfExists(target);
@@ -410,7 +413,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     }
 
     /**
-     * Creates a source JAR file at the specified target path.
+     * Creates a source jar of the application sources at the specified target path.
      */
     public void createSourceJar(Path target) {
         JkUtilsPath.deleteIfExists(target);
@@ -418,7 +421,8 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     }
 
     /**
-     * Returns a JkPathTree representing the application sources.
+     * Returns the application sources: the <code>jeka-src</code> content, minus the private files
+     * (those in packages starting with '_').
      */
     public JkPathTree getAppSources() {
         return JkPathTree.of(getBaseDir().resolve(JkConstants.JEKA_SRC_DIR)).withMatcher(
@@ -426,7 +430,8 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     }
 
     /**
-     * Prepares a {@link JkJavaProcess ready to run.
+     * Prepares a {@link JkJavaProcess} that runs the main jar, with the configured JVM options and program
+     * arguments. The jar is built first if it does not exist.
      */
     public JkJavaProcess prepareRunJar() {
         Path jarPath = getJarPath();
@@ -441,6 +446,11 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
                 .addParams(JkUtilsString.parseCommandline(programArgs));
     }
 
+    /**
+     * Sets the type of jar created as the main artifact (regular, fat or shade).
+     *
+     * @throws IllegalArgumentException if the jar type is not handled.
+     */
     public BaseKBean setMainArtifactJarType(JkProjectPackaging.JarType jarType) {
         if (jarType == JkProjectPackaging.JarType.REGULAR) {
             jarMaker = this::regularJar;
@@ -503,6 +513,9 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
         JkLog.endTask();
     }
 
+    /**
+     * Options for scaffolding a base, on top of the common scaffold options.
+     */
     public static class BaseScaffoldOptions extends JkScaffoldOptions {
 
         @JkDoc("Kind of Jeka base to generate.")
@@ -510,6 +523,10 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
 
     }
 
+    /**
+     * Returns a {@link JkBuildable} view of this KBean, so that other KBeans (Maven, Docker, native...) can
+     * build and publish the base.
+     */
     public JkBuildable asBuildable() {
 
         return new JkBuildable() {

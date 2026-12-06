@@ -30,6 +30,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.function.Consumer;
 
+/**
+ * A local file standing for the content of a URL. The content is downloaded on first access,
+ * then read from the local file.
+ */
 public class JkUrlFileProxy {
 
     private final URL url;
@@ -43,21 +47,34 @@ public class JkUrlFileProxy {
         this.file = file;
     }
 
+    /**
+     * Creates a proxy downloading the specified URL to the specified file.
+     */
     public static JkUrlFileProxy of(String url, Path path) {
         return new JkUrlFileProxy(JkUtilsIO.toUrl(url), path);
     }
 
+    /**
+     * Sets a customizer applied to the HTTP connection before downloading, e.g. to add headers.
+     */
     public JkUrlFileProxy setUrlConnectionCustomizer(Consumer<HttpURLConnection> urlConnectionCustomizer) {
         this.urlConnectionCustomizer = urlConnectionCustomizer;
         return this;
     }
 
+    /**
+     * Creates a proxy downloading the specified URL to the JeKa cache dir for URL contents, in a file named after
+     * the last segment of the URL.
+     */
     public static JkUrlFileProxy of(String url) {
         String filename = JkUtilsString.substringAfterLast(url, "/");
         Path file = JkLocator.getCachedUrlContentDir().resolve(filename);
         return of(url, file);
     }
 
+    /**
+     * Returns the local file, downloading the URL content first if the file does not exist.
+     */
     public Path get() {
         if (Files.exists(file)) {
             return file;

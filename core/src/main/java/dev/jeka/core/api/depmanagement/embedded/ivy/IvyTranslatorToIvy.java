@@ -26,6 +26,9 @@ import org.apache.ivy.core.settings.IvySettings;
 import org.apache.ivy.plugins.conflict.AbstractConflictManager;
 import org.apache.ivy.plugins.resolver.AbstractResolver;
 
+/**
+ * Creates Ivy instances configured with the specified repositories and resolution parameters.
+ */
 class IvyTranslatorToIvy {
 
     private static final String MAIN_RESOLVER_NAME = "MAIN";

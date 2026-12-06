@@ -31,6 +31,9 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.*;
 
+/**
+ * Translates JeKa published artifacts to Ivy artifacts and binds them to module descriptors.
+ */
 class IvyTranslatorToArtifact {
 
     private static final String EXTRA_NAMESPACE = "http://ant.apache.org/ivy/extra";

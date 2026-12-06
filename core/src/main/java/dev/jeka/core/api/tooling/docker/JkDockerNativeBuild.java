@@ -30,30 +30,46 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Docker Builder assistant for creating Docker images that run native applications compiled with GraalVM.<br/>
+ * Docker build creating images that run native applications compiled with GraalVM.<br/>
  *
- * Provides a default Docker build configuration using a multi-stage build process:
+ * It uses a multi-stage build:
  * <ul>
- *   <li>The first stage is the build image, which compiles the JVM application into a native executable.</li>
- *   <li>The native executable is then copied into the production image to serve as the entrypoint.</li>
+ *   <li>The first stage, based on a GraalVM image, compiles the application into a native executable.</li>
+ *   <li>The native executable is then copied into the production image, where it is the entrypoint.</li>
  * </ul>
  */
 public class JkDockerNativeBuild extends JkDockerBuild {
 
     private static final String GRAALVM_IMAGE_VERSION = "25.0.2";
 
+    /**
+     * Common base images for the production image.
+     */
     public enum PopularBaseImage {
 
+        /**
+         * Ubuntu.
+         */
         UBUNTU("ubuntu"),
 
+        /**
+         * Minimal Ubuntu Jammy image from Paketo buildpacks. This is the default.
+         */
         PAKETO_JAMMY_TINY("docker.io/paketobuildpacks/run-jammy-tiny"),
 
-        // Need MUSL
+        /**
+         * Distroless static image. Needs the executable to be statically linked with musl.
+         */
         DISTRO_LESS("gcr.io/distroless/static-debian12:nonroot"),
 
-        // NEED MUSL
+        /**
+         * Alpine. Needs the executable to be statically linked with musl.
+         */
         ALPINE("alpine");
 
+        /**
+         * The name of the image.
+         */
         public final String imageName;
 
         PopularBaseImage(String imageName) {
@@ -61,6 +77,9 @@ public class JkDockerNativeBuild extends JkDockerBuild {
         }
     }
 
+    /**
+     * The default base image of the production image.
+     */
     public static final String DEFAULT_BASE_IMAGE = PopularBaseImage.PAKETO_JAMMY_TINY.imageName;
 
     private final JkNativeCompilation nativeCompilation;
@@ -88,6 +107,9 @@ public class JkDockerNativeBuild extends JkDockerBuild {
         this.addTokenResolver("chownFlag", this::chownFlag);
     }
 
+    /**
+     * Creates a Docker build for the native executable described by the specified native compilation.
+     */
     public static JkDockerNativeBuild of(JkNativeCompilation nativeImage) {
         return new JkDockerNativeBuild(nativeImage);
     }

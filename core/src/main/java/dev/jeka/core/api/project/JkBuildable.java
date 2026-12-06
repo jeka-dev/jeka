@@ -32,54 +32,98 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * Adapter for both JkProject an BaseKBean that can be used as an abstraction
- * on this two classes.
+ * Common view on a {@link JkProject} and a <code>BaseKBean</code>, so that tools (Docker, native, Maven
+ * publication...) can work on both.
  */
 public interface JkBuildable {
 
+    /**
+     * The kind of object adapted as a {@link JkBuildable}.
+     */
     enum Adapted {
         PROJECT, BASE
     }
 
     /**
-     * Files for artifacts to publish.
+     * Returns the locator of the files of the artifacts to publish.
      */
     JkArtifactLocator getArtifactLocator();
 
+    /**
+     * Returns the folder holding the compiled classes and resources.
+     */
     Path getClassDir();
 
+    /**
+     * Resolves the runtime dependencies.
+     */
     JkResolveResult resolveRuntimeDependencies();
 
+    /**
+     * Returns the files of the resolved runtime dependencies.
+     */
     List<Path> getRuntimeDependenciesAsFiles();
 
+    /**
+     * Returns the version of the built module.
+     */
     JkVersion getVersion();
 
+    /**
+     * Returns the module id (group:name) of the built module.
+     */
     JkModuleId getModuleId();
 
+    /**
+     * Returns the folder where build outputs are generated.
+     */
     Path getOutputDir();
 
+    /**
+     * Returns the base folder of the build.
+     */
     Path getBaseDir();
 
+    /**
+     * Returns the fully qualified name of the main class.
+     */
     String getMainClass();
 
+    /**
+     * Compiles the sources, unless they are already compiled and up to date.
+     */
     void compileIfNeeded();
 
+    /**
+     * Returns the resolver used to resolve dependencies.
+     */
     JkDependencyResolver getDependencyResolver();
 
+    /**
+     * Returns the path of the main jar.
+     */
     Path getMainJarPath();
 
+    /**
+     * Returns the kind of the adapted object.
+     */
     Adapted getAdapted();
 
+    /**
+     * Compiles using the specified spec.
+     *
+     * @return <code>true</code> if the compilation succeeded.
+     */
     boolean compile(JkJavaCompileSpec compileSpec);
 
     /**
-     * Get the set of dependencies required for compilation.
+     * Returns the dependencies required for compilation.
      */
     JkDependencySet getCompiledDependencies();
 
     /**
-     * Get the dependencies needed at runtime,
-     * typically including compile-time dependencies and those used only at runtime.
+     * Returns the dependencies needed at runtime,
+     * typically the compile-time dependencies plus those used only at runtime.
      */
     JkDependencySet getRuntimesDependencies();
 
@@ -88,18 +132,40 @@ public interface JkBuildable {
      */
     JkCoordinate.ConflictStrategy getDependencyConflictStrategy();
 
+    /**
+     * Creates a jar of the sources at the specified path.
+     */
     void createSourceJar(Path targetFile);
 
+    /**
+     * Generates the javadoc and creates a jar of it at the specified path.
+     */
     void createJavadocJar(Path targetFile);
 
+    /**
+     * Sets the supplier of the version of the built module.
+     */
     void setVersionSupplier(java.util.function.Supplier<JkVersion> versionSupplier);
 
+    /**
+     * Returns the customizers applied to the manifest of the main jar.
+     */
     JkConsumers<JkManifest> getManifestCustomizers();
 
+    /**
+     * An object that can be seen as a {@link JkBuildable}.
+     */
     interface Supplier {
+
+        /**
+         * Returns this object as a {@link JkBuildable}.
+         */
         JkBuildable asBuildable();
     }
 
+    /**
+     * Returns a process ready to run the main jar.
+     */
     JkJavaProcess prepareRunJar();
 
 }

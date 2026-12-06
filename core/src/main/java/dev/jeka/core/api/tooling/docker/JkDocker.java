@@ -30,7 +30,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Class providing utility methods for executing Docker commands.
+ * Process running the <code>docker</code> command, with utility methods for common Docker operations.
  */
 public class JkDocker extends JkAbstractProcess<JkDocker> {
 
@@ -42,6 +42,9 @@ public class JkDocker extends JkAbstractProcess<JkDocker> {
         super(other);
     }
 
+    /**
+     * Creates a process running the <code>docker</code> command, without arguments yet.
+     */
     public static JkDocker of() {
         return new JkDocker();
     }
@@ -52,9 +55,9 @@ public class JkDocker extends JkAbstractProcess<JkDocker> {
     }
 
     /**
-     * Login to a Docker registry using the specified credentials.
+     * Logs in to a Docker registry with the specified credentials.
      *
-     * @param registry The URL or name of the Docker registry to log in to, i.e. $ACR_NAME.azurecr.io
+     * @param registry The URL or name of the Docker registry to log in to, e.g. $ACR_NAME.azurecr.io
      * @param username The username for authentication with the registry.
      * @param password The password for authentication with the registry.
      */
@@ -62,12 +65,16 @@ public class JkDocker extends JkAbstractProcess<JkDocker> {
         return execCmd("login", registry, "-u", username, "-p", password);
     }
 
+    /**
+     * Logs in to Docker Hub with the specified credentials.
+     */
     public JkDocker loginDockerHub(String username, String password) {
         return login("docker.io", username, password);
     }
 
     /**
-     * Checks if Docker is present on the system.
+     * Returns <code>true</code> if the <code>docker version</code> command succeeds, meaning the Docker client is
+     * installed and the daemon answers.
      */
     public boolean isPresent() {
         try {
@@ -93,10 +100,7 @@ public class JkDocker extends JkAbstractProcess<JkDocker> {
     }
 
     /**
-     * Retrieves the names of Docker images available locally. The image names
-     * are formatted as "repository:tag".
-     *
-     * @return A set of strings representing the names of local Docker images, where each name is in the format "repository:tag".
+     * Returns the names of the local Docker images, formatted as "repository:tag", without duplicates.
      */
     public List<String> getLocalImages() {
         List<String> rawResult = copy().addParams("images", "--format", "{{.Repository}}:{{.Tag}}")
@@ -164,15 +168,16 @@ public class JkDocker extends JkAbstractProcess<JkDocker> {
     }
 
     /**
-     * Prepares a JkProcess object to execute Jeka in a Docker container.
-     * This can be useful for creating native executable runnable in a container.
+     * Prepares a process running JeKa in a Docker container, without running it.
+     * This can be useful to create native executables runnable in a container.
      * <p>
-     * The latest <i>jekadev/jeka</i> image will be used to execute <i>jeka</i>.<br/>
-     * The container will be map volumes to execute Jeka in the working directory, and
-     * to fetch cache in <i>$HOME/.jeka/cache4c:/cache</i> dir.<br/>
-     * You can force a specific version of Jeka by adding <code>-Djeka.version=xxx</code> to <code>jekaCommandArgs</code>
+     * The latest <i>jekadev/jeka</i> image is used to run <i>jeka</i>.<br/>
+     * The container mounts the specified working dir on <i>/workdir</i>, and the <i>cache4c</i> dir of the
+     * JeKa user home (e.g. <i>$HOME/.jeka/cache4c</i>) on <i>/cache</i>.<br/>
+     * You can force a specific version of JeKa by adding <code>-Djeka.version=xxx</code> to <code>jekaCommandArgs</code>.
      *
-     * @param jekaCommandArgs The argument to pass to JeKa
+     * @param workingDir The dir to run JeKa in.
+     * @param jekaCommandArgs The arguments to pass to JeKa.
      */
     public JkAbstractProcess<?> prepareExecJekaInDocker(Path workingDir, String... jekaCommandArgs) {
         JkDocker process =  copy().addParams("run" ,
@@ -185,12 +190,15 @@ public class JkDocker extends JkAbstractProcess<JkDocker> {
         return process;
     }
 
+    /**
+     * Same as {@link #prepareExecJekaInDocker(Path, String...)}, for the working dir.
+     */
     public JkAbstractProcess<?> prepareExecJekaInDocker(String... jekaCommandArgs) {
         return prepareExecJekaInDocker(Paths.get(""), jekaCommandArgs);
     }
 
     /**
-     * Executes Jeka in a docker container.
+     * Runs JeKa in a Docker container, in the working dir.
      *
      * @see JkDocker#prepareExecJekaInDocker(Path, String...)
      */

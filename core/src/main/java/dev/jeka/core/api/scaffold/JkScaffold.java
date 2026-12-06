@@ -35,10 +35,14 @@ import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
 /**
- * Object that process scaffolding.
+ * Base class for scaffolding: creates the <i>jeka-src</i> folder, <i>jeka.properties</i>, <i>.gitignore</i>,
+ * shell scripts and the registered file entries. Existing files are kept untouched.
  */
 public abstract class JkScaffold {
 
+    /**
+     * Value of the JeKa version meaning that no <code>jeka.version</code> property is written.
+     */
     public static final String UNSPECIFIED_JEKA_VERSION = "NO";
 
     private static final String JEKA_WORK_IGNORE = "/.jeka-work";
@@ -47,13 +51,22 @@ public abstract class JkScaffold {
 
     private static final String LAST_VERSION_OF_TOKEN = "${lastVersionOf:";
 
+    /**
+     * Version of JUnit used in scaffolded projects.
+     */
     @JkDepSuggest(versionOnly = true, hint = "org.junit:junit-bom")
     public static final String JUNIT_VERSION = "6.1.3";
 
+    /**
+     * The folder where files are generated.
+     */
     protected final Path baseDir;
 
     private final JkRepoSet downloadRepos;
 
+    /**
+     * The files to generate, in addition to the standard ones.
+     */
     public final List<JkFileEntry> fileEntries = new LinkedList<>();
 
     private String jekaVersion;
@@ -72,16 +85,27 @@ public abstract class JkScaffold {
 
     private UnaryOperator<String> jekaPropCustomizer = s -> s;
 
+    /**
+     * Creates a scaffold generating files in the specified folder, and looking up versions in the specified
+     * repositories.
+     */
     protected JkScaffold(Path baseDir, JkRepoSet downloadRepos) {
         super();
         this.baseDir= baseDir;
         this.downloadRepos = downloadRepos;
     }
 
+    /**
+     * Creates a scaffold generating files in the specified folder, and looking up versions in the download
+     * repositories configured in the global properties.
+     */
     protected JkScaffold(Path baseDir) {
         this(baseDir, JkRepoProperties.ofGlobalProperties().getDownloadRepos());
     }
 
+    /**
+     * Appends the specified content to the generated <i>jeka.properties</i>. Does nothing if the content is blank.
+     */
     public JkScaffold addJekaPropsContent(String extraContent) {
         if (JkUtilsString.isBlank(extraContent)) {
             return this;
@@ -91,7 +115,7 @@ public abstract class JkScaffold {
     }
 
     /**
-     * Adds a property to scaffolded jeka.properties by specifying a string with format "prop.name=prop.value".
+     * Adds a property to the generated <i>jeka.properties</i>, formatted as "prop.name=prop.value".
      */
     public JkScaffold addJekaPropValue(String propValue) {
         return addJekaPropsContent(propValue.trim() + "\n");
@@ -106,40 +130,49 @@ public abstract class JkScaffold {
         return addJekaPropValue(propValue);
     }
 
+    /**
+     * Sets the JeKa version written in <i>jeka.properties</i>. If not set, the latest version found in the
+     * repositories is written.
+     *
+     * @see #UNSPECIFIED_JEKA_VERSION
+     */
     public JkScaffold setJekaVersion(String jekaVersion) {
         this.jekaVersion = jekaVersion;
         return this;
     }
 
     /**
-     * Sets the path of a file that will be copied to jeka.properties.
+     * Sets the path of a file whose content is copied to <i>jeka.properties</i>.
      * <p>
-     * If such a path is set, all other settings related to jeka.properties generation
-     * are ignored and the content of jeka.properties will be exactly the same as
-     * the specified file.
-     *
+     * If such a path is set, the other settings of the <i>jeka.properties</i> generation are ignored.
      */
     public JkScaffold setRawJekaPropsPath(Path rawJekaPropsPath) {
         this.rawJekaPropsPath = rawJekaPropsPath;
         return this;
     }
 
+    /**
+     * Sets the repository, written as <code>jeka.distrib.repo</code>, to download the JeKa distribution from.
+     */
     public JkScaffold setJekaDistribRepo(String jekaDistribRepo) {
         this.jekaDistribRepo = jekaDistribRepo;
         return this;
     }
 
+    /**
+     * Sets the location, written as <code>jeka.distrib.location</code>, of the JeKa distribution.
+     */
     public JkScaffold setJekaDistribLocation(String jekaDistribLocation) {
         this.jekaDistribLocation = jekaDistribLocation;
         return this;
     }
 
     /**
-     * Finds the latest version for a given module coordinate. If the latest version cannot be found or an exception occurs,
-     * the method returns the default version.
+     * Returns the latest version of the specified module not containing '-' (so excluding snapshots,
+     * release candidates...), or the default version if none is found or the lookup fails.
      *
-     * @param moduleCoordinate the coordinate of the module for which to find the latest version
-     * @param defaultVersion the default version to be returned if the latest version cannot be found
+     * @param moduleCoordinate the module, formatted as group:name
+     * @param defaultVersion the version returned if no version is found
      */
     public String findLatestStableVersion(String moduleCoordinate, String defaultVersion) {
         try {
@@ -154,17 +187,24 @@ public abstract class JkScaffold {
         }
     }
 
+    /**
+     * Returns the JUnit dependencies to write in the generated dependencies.
+     */
     protected List<String> getJUnitDeps() {
         String jupiterModuleId = "org.junit.jupiter:junit-jupiter";
         return Collections.singletonList(jupiterModuleId);
     }
 
+    /**
+     * Returns the JeKa version set with {@link #setJekaVersion(String)}, possibly <code>null</code>.
+     */
     protected String getJekaVersion() {
         return jekaVersion;
     }
 
     /**
-     * Runs the scaffolding, meaning folder structure, build class, props file and .gitignore.
+     * Runs the scaffolding: <i>jeka-src</i> folder, <i>jeka.properties</i>, <i>.gitignore</i>, shell scripts
+     * and file entries.
      * <p>
      * Existing files are kept untouched, except .gitignore and jeka.properties, which may only be appended to.
      */
@@ -232,13 +272,8 @@ public abstract class JkScaffold {
     }
 
     /**
-     * Returns the last version of the Jeka module.
-     * <p>
-     * This method searches for versions of the Jeka module in the specified download repositories.
-     * It filters out any snapshot versions and returns the last non-snapshot version found.
-     * If no versions are found, it logs a warning message and returns the current Jeka version.
-     *
-     * @return the last version of the Jeka module
+     * Returns the last non-snapshot version of JeKa listed by the download repositories or, if none is found,
+     * the version of the running JeKa.
      */
     public final String lastJekaVersion() {
         List<String> versions = downloadRepos.findVersionsOf(JkInfo.JEKA_MODULE_ID).stream()
@@ -253,7 +288,7 @@ public abstract class JkScaffold {
     }
 
     /**
-     * Gives a chance to override the final jeka.properties file
+     * Sets a function transforming the generated content of <i>jeka.properties</i>, before it is written.
      */
     public JkScaffold setJekaPropsCustomizer(UnaryOperator<String> customizer) {
         this.jekaPropCustomizer = customizer;
@@ -261,9 +296,8 @@ public abstract class JkScaffold {
     }
 
     /**
-     * Adds a file entry to the list of file entries in the scaffold.
-     * The file entry consists of a relative path and its content.
-     * The file entry will be created when the scaffold is run, unless the file already exists.
+     * Adds a file to generate, with its path relative to the base folder and its content.
+     * The file is created when the scaffold runs, unless it already exists.
      */
     public final void addFileEntry(String relativePath, String content) {
         JkFileEntry fileEntry = JkFileEntry.of(Paths.get(relativePath), content);
@@ -283,8 +317,7 @@ public abstract class JkScaffold {
     }
 
     /**
-     * Removes a file entry from the list of file entries. This gives a chance to plugins
-     * to remove the non-necessary files.
+     * Removes the file entry of the specified path, so that plugins can remove files they don't need.
      *
      * @param relativePath the path, relative to base dir.
      */
@@ -299,15 +332,15 @@ public abstract class JkScaffold {
     }
 
     /**
-     * Returns the content of a resource file as a string.
+     * Returns the content of the specified class path resource, relative to the specified class.
      */
     public static String readResource(Class<?> clazz, String resourceName) {
         return JkUtilsIO.read(clazz.getResource(resourceName));
     }
 
     /**
-     * Creates or replaces shell scripts in the specified base directory, meaning jeka.ps1 and jeka bash scripts.
-     * @param baseDir the base directory where the shell scripts will be created or replaced.
+     * Copies the <i>jeka.ps1</i> and <i>jeka</i> shell scripts of the JeKa installation to the specified folder,
+     * replacing existing ones.
      */
     public static void createShellScripts(Path baseDir) {
         createShellScripts(baseDir, true);
@@ -432,10 +465,19 @@ public abstract class JkScaffold {
         file.write(missing.toString(), StandardOpenOption.APPEND);
     }
 
+    /**
+     * A file to generate: its path, relative to the base folder, and its content.
+     */
     public static class JkFileEntry {
 
+        /**
+         * Path of the file, relative to the base folder.
+         */
         public final Path relativePath;
 
+        /**
+         * Content of the file.
+         */
         public final String content;
 
         private JkFileEntry(Path relativePath, String content) {

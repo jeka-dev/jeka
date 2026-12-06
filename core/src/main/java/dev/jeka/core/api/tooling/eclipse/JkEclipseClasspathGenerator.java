@@ -43,7 +43,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Provides method to generate Eclipse .classpath metadata files.
+ * Generates the content of Eclipse <code>.classpath</code> files from an IDE support (layout and dependencies),
+ * plus the jeka-src dir and dependencies when present.
  */
 public final class JkEclipseClasspathGenerator {
 
@@ -78,7 +79,7 @@ public final class JkEclipseClasspathGenerator {
     private String jreContainer;
 
     /**
-     * Use JEKA_REPO and JEKA_HOME variable instead of absolute path
+     * Use JEKA_USER_HOME and JEKA_HOME variables instead of absolute paths
      */
     private boolean usePathVariables;
 
@@ -90,7 +91,7 @@ public final class JkEclipseClasspathGenerator {
     }
 
     /**
-     * Constructs a {@link JkEclipseClasspathGenerator}.
+     * Creates a generator for the project described by the specified IDE support.
      */
     public static JkEclipseClasspathGenerator of(JkIdeSupport ideSupport) {
         return new JkEclipseClasspathGenerator(ideSupport);
@@ -104,7 +105,7 @@ public final class JkEclipseClasspathGenerator {
     // -------------------------- setters ----------------------------
 
     /**
-     * Set if generated .classpath file should contain javadoc link for libraries.
+     * Sets whether the generated file links the libraries to their javadoc. Default is <code>true</code>.
      */
     public JkEclipseClasspathGenerator setIncludeJavadoc(boolean includeJavadoc) {
         this.includeJavadoc = includeJavadoc;
@@ -112,7 +113,8 @@ public final class JkEclipseClasspathGenerator {
     }
 
     /**
-     * Specifies the exact string to use as jre container.
+     * Sets the exact string to use as JRE container. If not set, it is derived from the source version of the
+     * IDE support.
      */
     public JkEclipseClasspathGenerator setJreContainer(String jreContainer) {
         this.jreContainer = jreContainer;
@@ -120,7 +122,8 @@ public final class JkEclipseClasspathGenerator {
     }
 
     /**
-     * If <code>true</code> dependencies path will use JEKA_HOME and JEKA_REPO classpath variable instead of absolute paths.
+     * If <code>true</code>, dependency paths use the JEKA_USER_HOME and JEKA_HOME classpath variables instead of
+     * absolute paths, when possible.
      */
     public JkEclipseClasspathGenerator setUsePathVariables(boolean usePathVariables) {
         this.usePathVariables = usePathVariables;
@@ -128,7 +131,8 @@ public final class JkEclipseClasspathGenerator {
     }
 
     /**
-     * If the build script depends on build script located in another projects, you must add those projects here.
+     * Sets the projects whose jeka-src code the jeka-src code of this project depends on. They are added as
+     * exported project entries.
      */
     public JkEclipseClasspathGenerator setImportedProjects(List<Path> importedBuildProjects) {
         this.importedProjects = importedBuildProjects;
@@ -136,7 +140,7 @@ public final class JkEclipseClasspathGenerator {
     }
 
     /**
-     * If the build script depends on external libraries, you must set the resolver of these dependencies here.
+     * Sets the dependencies of the jeka-src code, and the resolver to resolve them.
      */
     public JkEclipseClasspathGenerator setJekaSrcDependencies(JkDependencyResolver buildDependencyResolver,
                                                               JkDependencySet buildDependencies) {
@@ -146,9 +150,11 @@ public final class JkEclipseClasspathGenerator {
     }
 
     /**
-     * For the specified dependency, specify a child attribute tag to add to the mapping classpathentry tag.
-     * @param dependency The dependency paired to the classpathentry we want to generate `<attributes></attributes>` children
-     *                   for. It can be a {@link dev.jeka.core.api.depmanagement.JkCoordinateDependency} or a
+     * Adds an attribute to the <code>classpathentry</code> element of the specified dependency.
+     *
+     * @param dependency The dependency whose <code>classpathentry</code> element gets the attribute, as a
+     *                   child of its <code>&lt;attributes&gt;</code> element. It can be a
+     *                   {@link dev.jeka.core.api.depmanagement.JkCoordinateDependency} or a
      *                   {@link dev.jeka.core.api.depmanagement.JkFileSystemDependency}.
      *                   If it is a module dependency, it can be a direct or transitive dependency and only group:name
      *                   is relevant.
@@ -160,7 +166,7 @@ public final class JkEclipseClasspathGenerator {
     }
 
     /**
-     * @See #addAttribute.
+     * Same as {@link #addAttribute(JkDependency, String, String)}, for several attributes at once.
      */
     public JkEclipseClasspathGenerator addAttributes(JkDependency dependency, Properties attributes) {
         this.attributes.putIfAbsent(dependency, new Properties());
@@ -169,9 +175,11 @@ public final class JkEclipseClasspathGenerator {
     }
 
     /**
-     * For the specified dependency, specify a child accessrule tag to add to the mapping classpathentry tag.
-     * @param dependency The dependency paired to the classpathentry we want to generate `<attributes></attributes>` children
-     *                   for. It can be a {@link dev.jeka.core.api.depmanagement.JkCoordinateDependency} or a
+     * Adds an access rule to the <code>classpathentry</code> element of the specified dependency.
+     *
+     * @param dependency The dependency whose <code>classpathentry</code> element gets the rule, as a child of
+     *                   its <code>&lt;accessrules&gt;</code> element. It can be a
+     *                   {@link dev.jeka.core.api.depmanagement.JkCoordinateDependency} or a
      *                   {@link dev.jeka.core.api.depmanagement.JkFileSystemDependency}.
      *                   If it is a module dependency, it can be a direct or transitive dependency and only group:name
      *                   is relevant.
@@ -183,7 +191,7 @@ public final class JkEclipseClasspathGenerator {
     }
 
     /**
-     * @see  #addAccessRule(JkDependency, String, String)
+     * Same as {@link #addAccessRule(JkDependency, String, String)}, for several rules at once.
      */
     public JkEclipseClasspathGenerator addAccessRules(JkDependency dependency, Properties rules) {
         this.accessRules.putIfAbsent(dependency, new Properties());
@@ -194,7 +202,7 @@ public final class JkEclipseClasspathGenerator {
     // --------------------------------------------------------------
 
     /**
-     * Generate the .classpath file
+     * Returns the content of the <code>.classpath</code> file.
      */
     public String generate() {
         try {

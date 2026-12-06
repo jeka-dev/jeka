@@ -36,7 +36,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Provides fluent interface for producing Javadoc.
+ * Generates Javadoc, running the <code>javadoc</code> tool of the running JDK. Provides a fluent interface.
  *
  * @author Jerome Angibaud
  */
@@ -48,21 +48,21 @@ public final class JkJavadocProcessor {
 
 
     /**
-     * Creates a default {@link JkJavadocProcessor} .
+     * Creates a {@link JkJavadocProcessor} with no extra option.
      */
     public static JkJavadocProcessor of() {
         return new JkJavadocProcessor();
     }
 
     /**
-     * Returns the axtra arguments passed to the Javadoc tool.
+     * Returns the extra options passed to the Javadoc tool.
      */
     public List<String> getOptions() {
         return Collections.unmodifiableList(options);
     }
 
     /**
-     * Adds the specified parameters to Javadoc tool.
+     * Adds the specified options to pass to the Javadoc tool. Options already present are not added twice.
      */
     public JkJavadocProcessor addOptions(String ... options) {
         return addOptions(Arrays.asList(options));
@@ -86,8 +86,9 @@ public final class JkJavadocProcessor {
     }
 
     /**
-     * Actually processes and creates the javadoc files.
+     * Generates the Javadoc of the specified sources into the output dir. Does nothing if there is no source.
      *
+     * @param classpath The classpath needed to resolve the types referenced by the sources.
      * @throws IllegalStateException if the javadoc tool reports errors and fail-on-error is set
      */
     public void make(Iterable<Path> classpath, JkPathTreeSet srcDirs, Path outputDir) {

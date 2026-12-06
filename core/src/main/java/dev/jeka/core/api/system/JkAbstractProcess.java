@@ -30,11 +30,16 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
- * The JkProcess class represents a process that can be executed on the system.
- * It provides various methods for configuring and executing the process.
+ * Base class for processes executed on the system: command line, working directory, environment, output
+ * handling and error behavior.
+ *
+ * @param <T> the concrete type, returned by the fluent setters.
  */
 public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements Runnable {
 
+    /**
+     * The <i>bin</i> folder of the JDK running this JVM.
+     */
     protected static final Path CURRENT_JAVA_DIR = Paths.get(System.getProperty("java.home")).resolve("bin");
 
     // Parameters that form the command line to run the process.
@@ -66,8 +71,14 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     // The shutdown hooks of the running processes started with 'destroyAtJvmShutdown'
     private static final Map<Process, Thread> DESTROY_HOOKS = new ConcurrentHashMap<>();
 
+    /**
+     * Creates a process with no parameter.
+     */
     protected JkAbstractProcess() {}
 
+    /**
+     * Creates a copy of the specified process.
+     */
     protected JkAbstractProcess(JkAbstractProcess<?> other) {
         this.processParams = new LinkedList<>(other.processParams);
         this.env = new HashMap<>(other.env);
@@ -83,12 +94,15 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
         this.printDetailsOnError = other.printDetailsOnError;
     }
 
+    /**
+     * Returns a copy of this process. Subclasses override it, as {@link #execCmd(String...)} relies on it.
+     */
     protected T copy() {
         return null;
     }
 
     /**
-     * Specify the command to execute
+     * Replaces the parameter at the specified index. Index 0 is the command to execute.
      */
     public T setParamAt(int index, String parameter) {
         this.processParams.remove(index);
@@ -97,10 +111,9 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     /**
-     * Sets the flag to indicate whether the std out of the process should be collected.
+     * Sets whether the standard output of the process is collected.
      * <p>
-     * This is mandatory to collect output if we want to get the get the {@link JkProcResult#getStdout()}
-     * after process execution.
+     * This is required to read {@link JkProcResult#getStdout()} after the execution.
      * <p>
      * Initial value is <code>false</code>.
      */
@@ -110,10 +123,9 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     /**
-     * Sets the flag to indicate whether the std err of the process should be collected.
+     * Sets whether the error output of the process is collected.
      * <p>
-     * This is mandatory to collect output if we want to get the get the {@link JkProcResult#getStdout()}
-     * after process execution.
+     * This is required to read {@link JkProcResult#getStderr()} after the execution.
      * <p>
      * Initial value is <code>false</code>.
      */
@@ -123,7 +135,7 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     /**
-     * Sets the flag to destroy the process at JVM shutdown.
+     * Sets whether the process is destroyed when the JVM shuts down, if still running.
      */
     public T setDestroyAtJvmShutdown(boolean destroy) {
         this.destroyAtJvmShutdown = destroy;
@@ -131,26 +143,24 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     /**
-     * Adds the specified parameters as a space separated args to the command line.
-     * The string will be parsed in an array of parameters.
+     * Adds the parameters of the specified command line, split on spaces as a shell does.
      *
-     * @param cmdLine the parameters as a string (e.g '-X -e run').
-     * @param tokens If command line contains tokens as '%s', they are replaced by these tokens.
-     *
+     * @param cmdLine the parameters as a format string (e.g '-X -e %s').
+     * @param tokens the arguments of the format string.
      */
     public T addParamsAsCmdLine(String cmdLine, Object ...tokens) {
         return addParams(JkUtilsString.parseCommandline(String.format(cmdLine, tokens)));
     }
 
     /**
-     * Adds specified parameters to the command line
+     * Adds the specified parameters to the command line. <code>null</code> and empty values are ignored.
      */
     public T addParams(String... parameters) {
         return addParams(Arrays.asList(parameters));
     }
 
     /**
-     * Removes specified parameter to the command line
+     * Removes the first occurrence of the specified parameter from the command line.
      */
     public T removeParam(String parameter) {
         processParams.remove(parameter);
@@ -158,7 +168,7 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     /**
-     * Adds specified parameters to the command line if the specified condition is true.
+     * Adds the specified parameters to the command line if the condition is <code>true</code>.
      */
     public T addParamsIf(boolean condition, String... parameters) {
         if (condition) {
@@ -181,8 +191,8 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     /**
-     * Adds the specified parameters to the command line at the beginning of the list.
-     * Any null values in the parameters collection will be removed before adding.
+     * Inserts the specified parameters in the command line at the specified index.
+     * <code>null</code> and empty values are ignored.
      */
     public T addParamsAt(int index, Collection<String> parameters) {
         List<String> sanitizedParams = sanitized(parameters);
@@ -193,7 +203,7 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     /**
-     * Adds the specified parameters to the command line at the beginning of the list.
+     * Inserts the specified parameters in the command line at the specified index.
      * @see #addParamsAt(int, Collection)
      */
     public T addParamsAt(int index, String ...parameters) {
@@ -201,7 +211,7 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     /**
-     * Sets the specified working directory to launch the process.
+     * Sets the working directory of the process. If not set, the process runs in the current working directory.
      */
     public T setWorkingDir(Path workingDir) {
         this.workingDir = workingDir;
@@ -209,19 +219,16 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     /**
-     * Sets the specified working directory to launch the process.
+     * Sets the working directory of the process.
      *
-     * @see #setWorkingDir(Path) .
+     * @see #setWorkingDir(Path)
      */
     public T setWorkingDir(String workingDir) {
         return setWorkingDir(Paths.get(workingDir));
     }
 
     /**
-     * Sets the value of the environment variable with the specified name.
-     *
-     * @param name the name of the environment variable
-     * @param value the value to be assigned to the environment variable
+     * Sets an environment variable of the process, in addition to those inherited from the current process.
      */
     public T setEnv(String name, String value) {
         this.env.put(name, value);
@@ -229,9 +236,9 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     /**
-     * Specifies if the running process should throw an Exception in case process returns with a
-     * code different to 0.<p>
-     * Initial value is 'true'.
+     * Sets whether the execution throws an {@link IllegalStateException} when the process exits with a code other
+     * than 0.<p>
+     * Initial value is <code>true</code>.
      */
     public T setFailOnError(boolean fail) {
         this.failOnError = fail;
@@ -239,10 +246,8 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     /**
-     * Sets the flag to indicate whether detailed information should be printed when an error occurs.
-     *
-     * @param print a boolean value indicating whether to print details on error (true to enable, false to disable)
-     * @return the current instance with the updated configuration
+     * Sets whether the working directory, the command and the collected outputs are logged when the process
+     * fails. Initial value is <code>true</code>.
      */
     public T setPrintDetailsOnError(boolean print) {
         this.printDetailsOnError = print;
@@ -250,7 +255,7 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     /**
-     * If true, the command line will be outputed in the console
+     * Sets whether the command line is logged when the process starts.
      */
     public  T setLogCommand(boolean logCommand) {
         this.logCommand = logCommand;
@@ -258,20 +263,13 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     /**
-     * Set if the output streams of the process must be logged keeping the JkLog decorator.
+     * Sets whether the output streams of the process are written to the {@link JkLog} streams, so that they honor
+     * the indentation and verbosity of the JeKa log decorator. This has a small extra cost, acceptable in most
+     * situations.
      * <p>
-     * This may be desirable, as the output will honor the indentation and visibility
-     * set by JeKa log decorator.
-     * This implies a small extra resource costs that is acceptable in most of the situations.
+     * When disabled, the output is not displayed, unless {@link #setInheritIO(boolean)} is used.
      * <p>
-     * Be aware that the stdout and stderr of the sub-process will be mixed
-     * in the {@link Process#getInputStream()} as specified in this method Javadoc.
-     * <p>
-     * Nevertheless, if you want to bypass this mechanism, you can specify to not using it.
-     * In this case, you may set up explicitly a mean to get the output streams. One solution
-     * consists in invoking <code>setInheritIO(true)</code>
-     * <p>
-     * Initial value is <code>true</code>..
+     * Initial value is <code>true</code>.
      */
     public T setLogWithJekaDecorator(boolean logOutputWithLogDecorator) {
         this.logWithJekaDecorator = logOutputWithLogDecorator;
@@ -280,9 +278,10 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
 
     /**
      * Makes the process use the same streams as its parent. <p>
-     * This can not be used in conjunction of {@link #logWithJekaDecorator}, so this one is disabled forcibly when invoking this method.
-     * <br/>
-     * Initial value is <code>false</code>
+     * This can not be used with {@link #setLogWithJekaDecorator(boolean)}, which is disabled when this method is
+     * invoked with <code>true</code>. The output can not be collected.
+     * <p>
+     * Initial value is <code>false</code>.
      *
      * @see ProcessBuilder#inheritIO()
      */
@@ -295,7 +294,9 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     /**
-     * Adds a param -lv=[DecoratorStyle] matching the current one.
+     * Adds the JeKa log options matching the current {@link JkLog} settings: <code>-ls=[style]</code>,
+     * <code>-lv</code> if verbose and <code>-lna</code> if animations are disabled. Used to launch JeKa as a
+     * sub-process.
      */
     public T inheritJkLogOptions() {
         if (JkLog.getDecoratorStyle() != null) {
@@ -313,7 +314,7 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     /**
      * Same as {@link ProcessBuilder#redirectErrorStream(boolean)}.
      * <p>
-     * Initial value is false.
+     * Initial value is <code>false</code>.
      */
     public T redirectErrorStream(boolean value) {
         this.redirectErrorStream = value;
@@ -321,26 +322,29 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     /**
-     * Returns the working directory of this process.
+     * Returns the working directory of this process, or <code>null</code> if not set.
      */
     public Path getWorkingDir() {
         return workingDir;
     }
 
     /**
-     * Returns the command launched by  this process.
+     * Returns the parameter at the specified index. Index 0 is the command.
      */
     public String getParamAt(int index) {
         return this.processParams.get(index);
     }
 
+    /**
+     * Returns the parameters of the command line, starting with the command.
+     */
     public List<String> getParams() {
         return Collections.unmodifiableList(processParams);
     }
 
     /**
-     * Returns <code>true</code> if this process must throw an execption if the underlying process returns
-     * code different from 0.
+     * Returns <code>true</code> if the execution throws an exception when the process exits with a code other
+     * than 0.
      */
     public boolean isFailOnError() {
         return failOnError;
@@ -370,9 +374,10 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     /**
-     * Starts this process and wait for the process has finished prior
-     * returning. The output of the created process will be redirected on the
-     * current output.
+     * Starts this process and waits for it to finish. The output of the process is written to the
+     * {@link JkLog} streams, unless configured otherwise.
+     *
+     * @throws IllegalStateException if the process fails and {@link #isFailOnError()} is <code>true</code>.
      */
     public JkProcResult exec() {
         customizeCommand();
@@ -403,12 +408,8 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     /**
-     * Executes a command with the specified parameters and returns the current instance.
-     *
-     * This method uses a clone of the current instance's configuration to execute a command.
-     *
-     * @param commandParams The parameters to be added to the command being executed.
-     * @return The current instance after executing the command.
+     * Executes a copy of this process with the specified parameters appended, and returns this unchanged
+     * instance. Useful to run several commands sharing the same configuration.
      */
     public T execCmd(String ...commandParams) {
         this.copy().addParams(commandParams).exec();
@@ -416,7 +417,8 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     /**
-     * @see #execCmd(String...)
+     * Same as {@link #execCmd(String...)}, with parameters given as a command line format string, split on spaces
+     * as a shell does.
      */
     public T execCmdLine(String format, String... tokens) {
         String cmdLne = String.format(format, (Object[]) tokens);
@@ -424,8 +426,8 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     /**
-     * Executes the process asynchronously and returns a {@link JkProcHandler} object
-     * which can be used to interact with the running process.
+     * Starts the process without waiting for it, and returns a handler to wait for it and read its collected
+     * standard output. The failure settings do not apply.
      */
     public JkProcHandler execAsync() {
         customizeCommand();

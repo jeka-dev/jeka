@@ -27,6 +27,9 @@ import org.apache.ivy.plugins.latest.LatestRevisionStrategy;
 import org.apache.ivy.plugins.matcher.ExactPatternMatcher;
 import org.apache.ivy.plugins.matcher.PatternMatcher;
 
+/**
+ * Translates JeKa conflict resolvers to Ivy conflict managers.
+ */
 class IvyTranslatorToConflictManager {
 
     static AbstractConflictManager toConflictManager(

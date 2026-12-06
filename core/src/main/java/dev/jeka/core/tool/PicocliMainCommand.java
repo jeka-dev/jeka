@@ -26,6 +26,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * Picocli model of the <code>jeka</code> command-line options. Some options are only declared here to appear in
+ * the help, as they are handled by the shell script or before parsing.
+ */
 @Command(name = "jeka",
         mixinStandardHelpOptions = true,
         sortOptions = false,

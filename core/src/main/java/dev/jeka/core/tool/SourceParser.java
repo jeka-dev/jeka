@@ -29,6 +29,9 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+/**
+ * Reads the {@link JkDep} and {@link JkCompileOption} annotations from jeka-src sources, without compiling them.
+ */
 final class SourceParser {
 
     private static final String STRING_LITERAL = "\"([^\"]*)\"";

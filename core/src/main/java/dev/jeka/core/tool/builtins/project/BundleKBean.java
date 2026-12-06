@@ -23,7 +23,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 @JkDoc("""
-        Bundle a self-contained Java app (containing JRE) using jpackage and jlink tools.
+        Bundles a self-contained Java app (containing a JRE) using jpackage and jlink tools.
         
         This plugin creates a self-contained app and allows configuring the jpackage and jlink tools.
        
@@ -35,6 +35,9 @@ public final class BundleKBean extends KBean {
 
     private static final String JDEPS = "JDEPS-COMPUTE";
 
+    /**
+     * Name of the folder, in the output directory, where the jars to bundle are copied before running jpackage.
+     */
     public static final String JPACKAGE_TEMP_DIR_NAME = "jpackage-input";
 
     private static final String ADD_MODULES = "--add-modules";
@@ -135,9 +138,10 @@ public final class BundleKBean extends KBean {
     }
 
     /**
-     * Adds the provided options to the list of jpackage options for this bundle.
+     * Adds the provided options to the jpackage command line used to create the bundle.
      *
-     * @param options the jpackage options to be added
+     * @param options The jpackage options to add, e.g. <code>"--name", "myapp"</code>.
+     * @return This object for chaining.
      */
     public BundleKBean addJpackageOptions(String... options) {
         this.jpackageOptions.add(options);
@@ -145,15 +149,20 @@ public final class BundleKBean extends KBean {
     }
 
     /**
-     * Adds the provided options to the list of jlink options for this bundle.
+     * Adds the provided options to the jlink command line used to create the custom JRE.
+     * They apply only when <code>customJre</code> is true.
      *
-     * @param options the jlink options to be added
+     * @param options The jlink options to add, e.g. <code>"--compress", "zip-6"</code>.
+     * @return This object for chaining.
      */
     public BundleKBean addJlinkOptions(String... options) {
         this.jlinkOptions.add(options);
         return this;
     }
 
+    /**
+     * Configuration of the jpackage tool.
+     */
     public static class JpackageConfig {
 
         private JpackageConfig() {}
@@ -163,6 +172,9 @@ public final class BundleKBean extends KBean {
 
     }
 
+    /**
+     * Configuration of the jlink tool.
+     */
     public static class JlinkConfig {
 
         private JlinkConfig() {}
@@ -172,6 +184,9 @@ public final class BundleKBean extends KBean {
 
     }
 
+    /**
+     * Extra jpackage options, common to all platforms or specific to one of them.
+     */
     public static class JpackageOptions {
 
         private JpackageOptions() {}
@@ -212,6 +227,9 @@ public final class BundleKBean extends KBean {
         }
     }
 
+    /**
+     * Extra jlink options, common to all platforms or specific to one of them.
+     */
     public static class JlinkOptions {
 
         private JlinkOptions() {}

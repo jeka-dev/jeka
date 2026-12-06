@@ -15,7 +15,7 @@
  */
 
 /**
- * Contains classes providing fluent API for dealing with java tools, classpaths
- * and classloaders.
+ * Fluent API to compile Java code, create jars and manifests, run Java processes, and deal with
+ * classpaths and class loaders.
  */
 package dev.jeka.core.api.java;

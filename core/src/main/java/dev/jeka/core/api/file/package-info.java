@@ -15,6 +15,6 @@
  */
 
 /**
- * Contains classes to manipulate files in a fluent way.
+ * Classes to manipulate files, folders, zip archives and path sequences in a fluent way.
  */
 package dev.jeka.core.api.file;

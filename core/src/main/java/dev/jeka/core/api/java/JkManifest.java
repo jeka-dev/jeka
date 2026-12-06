@@ -37,48 +37,51 @@ import java.util.jar.Manifest;
 
 
 /**
- * Wrapper class on {@link Manifest} providing utility methods.
+ * Wrapper around a {@link Manifest}, providing methods to read, fill, merge and write jar manifests.
  *
  * @author Jerome Angibaud
  */
 public final class JkManifest{
 
     /**
-     * The path where generally belongs all manifest past (relative to archive root)
+     * The standard path of the manifest file, relative to the archive root.
      */
     public static final String STANDARD_LOCATION = "META-INF/MANIFEST.MF";
 
     /**
-     * The JDK version who was running while building this manifest.
+     * Attribute name for the JDK that was running while building this manifest.
      */
     public static final String BUILD_JDK = "Build-Jdk";
 
+    /**
+     * Attribute name for the time this manifest was built.
+     */
     public static final String BUILD_TIME = "Build-Time";
 
     /**
-     * The software that has created this manifest. Normally "Jeka" along its
-     * version
+     * Attribute name for the software that has created this manifest. Normally "JeKa" followed by its
+     * version.
      */
     public static final String CREATED_BY = "Created-By";
 
     /**
-     * The user has created this manifest. Normally of property
-     * <code>user.name</code>
+     * Attribute name for the user who has created this manifest. Normally the value of the
+     * <code>user.name</code> property.
      */
     private static final String BUILT_BY = "Built-By";
 
     /**
-     * The title of the implementation.
+     * Attribute name for the title of the implementation.
      */
     public static final String IMPLEMENTATION_TITLE = "Implementation-Title";
 
     /**
-     * The version of the implementation.
+     * Attribute name for the version of the implementation.
      */
     public static final String IMPLEMENTATION_VERSION = "Implementation-Version";
 
     /**
-     * The version of the implementation.
+     * Attribute name for the vendor of the implementation.
      */
     public static final String IMPLEMENTATION_VENDOR = "Implementation-Vendor";
 
@@ -90,7 +93,7 @@ public final class JkManifest{
     }
 
     /**
-     * Creates an empty JkManifest
+     * Creates a JkManifest holding only the <code>Manifest-Version</code> attribute.
      */
     public static JkManifest of() {
         return new JkManifest();
@@ -104,7 +107,7 @@ public final class JkManifest{
     }
 
     /**
-     * Set the underlying {@link Manifest} with the specified one.
+     * Replaces the underlying {@link Manifest} with the specified one.
      */
     public JkManifest set(Manifest manifest) {
         this.manifest = manifest;
@@ -112,13 +115,18 @@ public final class JkManifest{
     }
 
     /**
-     * Loads the manifest file from the specified path and set it as the underlying manifest.
+     * Reads the manifest file at the specified path, and sets it as the underlying manifest.
      */
     public JkManifest loadFromFile(Path file) {
         this.manifest = read(file);
         return this;
     }
 
+    /**
+     * Reads the manifest of the specified jar, and sets it as the underlying manifest.
+     *
+     * @throws IllegalArgumentException if the jar has no manifest.
+     */
     public JkManifest loadFromJar(Path jar) {
         try (JkZipTree jarTree = JkZipTree.of(jar)) {
             Path manifestFile = jarTree.get(STANDARD_LOCATION);
@@ -131,14 +139,15 @@ public final class JkManifest{
     }
 
     /**
-     * Loads the manifest from the specified input stream and set it as the underlying manifest.
+     * Reads the manifest from the specified input stream, and sets it as the underlying manifest.
      */
     public JkManifest loadFromInputStream(InputStream inputStream) {
         return this.set(read(inputStream));
     }
 
     /**
-     * Loads the manifest from the jar or the base class directory the specified class belongs to.
+     * Reads the manifest of the jar the specified class belongs to, and sets it as the underlying manifest.
+     * If the class is not in a jar, the first manifest found by the class loader of the class is used.
      */
     public JkManifest loadFromClass(Class<?> clazz) {
         String className = clazz.getSimpleName() + ".class";
@@ -155,8 +164,7 @@ public final class JkManifest{
     }
 
     /**
-     * Adds the specified attributes in the "main" attributes section.
-     * This method return this object.
+     * Adds the specified attribute to the main section, replacing any previous value.
      */
     public JkManifest addMainAttribute(Name key, String value) {
         this.manifest.getMainAttributes().putValue(key.toString(), value);
@@ -172,8 +180,7 @@ public final class JkManifest{
     }
 
     /**
-     * Adds the 'Main-Class' attribute to this manifest.
-     * This method returns this object.
+     * Adds the 'Main-Class' attribute to this manifest. Does nothing if the value is <code>null</code>.
      */
     public JkManifest addMainClass(String value) {
         if (value != null) {
@@ -183,8 +190,8 @@ public final class JkManifest{
     }
 
     /**
-     * Adds <i>implementation-*</i> information to the JkManifest.
-     *t.
+     * Adds the <i>Implementation-*</i> attributes: title and vendor from the module id, if not <code>null</code>,
+     * and version, if specified.
      */
     public JkManifest addImplementationInfo(JkModuleId moduleId, JkVersion version) {
         if (moduleId != null) {
@@ -198,8 +205,8 @@ public final class JkManifest{
     }
 
     /**
-     * Fills this manifest with contextual infoString : {@link #CREATED_BY},
-     * {@link #BUILT_BY} and {@link #BUILD_JDK}
+     * Adds build information: {@link #CREATED_BY}, <code>Built-By</code>, {@link #BUILD_JDK}
+     * and {@link #BUILD_TIME}.
      */
     public JkManifest addBuildInfo() {
         return this
@@ -224,8 +231,8 @@ public final class JkManifest{
     }
 
     /**
-     * Adds attributes of the specified manifest to this one. This manifest attributes are overridden by those of the specified
-     * one if same attribute exist.
+     * Adds the attributes of the specified manifest to this one. When an attribute exists in both, the value of the
+     * specified manifest prevails.
      */
     public JkManifest merge(Manifest other) {
         final Map<String, Attributes> otherEntryAttributes = other.getEntries();
@@ -274,6 +281,9 @@ public final class JkManifest{
         }
     }
 
+    /**
+     * Writes this manifest to the specified file, creating it if needed.
+     */
     public void writeTo(Path file) {
         JkUtilsPath.createFileSafely(file);
         try (OutputStream outputStream = Files.newOutputStream(file)) {
@@ -283,6 +293,9 @@ public final class JkManifest{
         }
     }
 
+    /**
+     * Returns this manifest as it would be written to a file.
+     */
     public String asString() {
         try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
             manifest.write(baos);
@@ -293,9 +306,7 @@ public final class JkManifest{
     }
 
     /**
-     * Returns a trimmed string representation of the manifest, removing tailing empty line
-     *
-     * @return a trimmed string representation of the manifest
+     * Same as {@link #asString()}, without the trailing empty line.
      */
     public String asTrimedString() {
         String manifest = asString();

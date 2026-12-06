@@ -28,8 +28,15 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 
+/**
+ * Reflection utilities to set KBean field values, including nested and {@link JkMultiValue} fields.
+ */
 class BeanUtils {
 
+    /**
+     * Sets the value of the specified field of the bean. The property name can be a dotted path to a nested
+     * field, as <code>layout.style</code> or <code>addresses.main.street</code> for a {@link JkMultiValue} field.
+     */
     static void setValue(Object bean, String propName, Object value) {
 
         if (propName.contains(".")) {
@@ -75,9 +82,9 @@ class BeanUtils {
     }
 
     /**
-     * Removes the generic multtValue BeanField as addresses.[key].street, with the ones
-     * passed as arguments.
-     * @param cmdArgs contains fields passed as cmdline args as addresses.1.street=toto.
+     * Replaces the generic multi-value fields, as <code>addresses.[key].street</code>, with the actual fields
+     * mentioned in the specified arguments, as <code>addresses.1.street</code>.
+     * @param cmdArgs The field arguments, as <code>addresses.1.street=toto</code>.
      */
     static List<JkBeanDescription.BeanField> enhanceWithMultiValues(List<JkBeanDescription.BeanField> beanFields,
                                                                     List<String> cmdArgs) {

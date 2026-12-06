@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
 
 
 /**
- * Provides static methods for creating repositories from standard properties.
+ * Creates repositories from the standard JeKa properties.
  * <p>
  * Basic configuration can be achieved by setting below options.
  * <pre>
@@ -45,7 +45,7 @@ import java.util.stream.Collectors;
  * </pre>
  *
  * <p>
- *  If you deal with many repositories, you can override basic setting using named repositories. <br/>
+ * If you deal with many repositories, you can define named repositories and refer to them by name. <br/>
  * <pre>
  * jeka.repos.aRepoName= (url)
  * jeka.repos.aRepoName.username=    (optional)
@@ -56,16 +56,18 @@ import java.util.stream.Collectors;
  * jeka.repos.anotherRepoName.password=    (optional)
  * jeka.repos.anotherRepoName.headers.myHeaderName= (optional : any header name fits)
  *
- * jeka.repos.download.name=aRepoName, anotherRepoName
+ * jeka.repos.download=aRepoName, anotherRepoName
  *
  * </pre>
- * If  <i>download</i> or <i>publish</i> repo is defined to use a named repo (as jeka.repos.download.name=aRepoName),
- * this takes precedence over basic configuration.
+ * The <i>download</i> and <i>publish</i> properties accept a comma-separated list mixing URLs and repository names.
+ * The names <i>mavenCentral</i> and <i>jekaGithub</i> are predefined.
  */
 public class JkRepoProperties {
 
+    /** Name standing for the Maven Central repository. */
     public static final String MAVEN_CENTRAL_ALIAS = "mavenCentral";
 
+    /** Name standing for the GitHub Package Registry of the JeKa repository. */
     public static final String JEKA_GITHUB_ALIAS = "jekaGithub";
 
     private static final String UNIQUE_SNAPSHOT = "unique-snapshot";
@@ -81,28 +83,31 @@ public class JkRepoProperties {
     }
 
     /**
-     * Creates a new JkRepoProperties object from the specified JkProperties.
+     * Creates a {@link JkRepoProperties} reading the specified properties.
      */
     public static JkRepoProperties of(JkProperties properties) {
         return new JkRepoProperties(properties);
     }
 
     /**
-     * Creates a new JkRepoProperties based on global configuration.
+     * Creates a {@link JkRepoProperties} reading the standard properties (system properties, environment variables
+     * and the JeKa global properties file).
      */
     public static JkRepoProperties ofGlobalProperties() {
         return of(JkProperties.ofStandardProperties());
     }
 
     /**
-     * Returns repository where are published artifacts. Returns <code>null</code> if no download publish repo is defined.
+     * Returns the repositories where artifacts are published. Returns an empty set if no publish repository is
+     * defined.
      */
     public JkRepoSet getPublishRepository() {
         return getRepos("jeka.repos.publish");
     }
 
     /**
-     * Returns repo from where are downloaded dependencies. Returns Maven central repo if no download repository is defined.
+     * Returns the read-only repositories from which dependencies are downloaded. Returns Maven Central if no
+     * download repository is defined.
      */
     public JkRepoSet getDownloadRepos() {
         JkRepoSet repoSet = getRepos("jeka.repos.download").toReadonly();
@@ -113,11 +118,9 @@ public class JkRepoProperties {
     }
 
     /**
-     * Creates {@link JkRepo} form Jeka options. the specified repository name
-     * will be turned to <code>repo.[repoName].url</code>,
-     * <code>repo.[repoName].username</code> and
-     * <code>repo.[repoName].password</code> options for creating according
-     * repository.
+     * Returns the repository having the specified name, as defined by the <code>jeka.repos.[name]</code>,
+     * <code>jeka.repos.[name].username</code>, <code>jeka.repos.[name].password</code> and
+     * <code>jeka.repos.[name].realm</code> properties. Returns <code>null</code> if no such repository is defined.
      */
     public JkRepo getRepoByName(String name) {
         if (MAVEN_CENTRAL_ALIAS.equals(name)) {
@@ -139,10 +142,16 @@ public class JkRepoProperties {
         return result;
     }
 
+    /**
+     * Returns the value of the <code>jeka.repos.publish.username</code> property.
+     */
     public String getPublishUsername() {
         return properties.get("jeka.repos.publish.username");
     }
 
+    /**
+     * Returns the value of the <code>jeka.repos.publish.password</code> property.
+     */
     public String getPublishPassword() {
         return properties.get("jeka.repos.publish.password");
     }

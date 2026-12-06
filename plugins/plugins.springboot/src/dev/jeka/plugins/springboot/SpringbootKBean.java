@@ -149,16 +149,13 @@ public final class SpringbootKBean extends KBean {
     }
 
     /**
-     * Creates a {@link JkSpringbootAppTester} instance for testing a Spring Boot application.
-     * The tester is configured with a specified consumer that executes testing logic
-     * against the application once it is started.
+     * Creates a {@link JkSpringbootAppTester} to test end to end the application of the project or base: it starts
+     * the application, runs the specified tests against it, then stops it.
      * <p>
-     * To run properly, the actuator needs to be in classpath.
-     * </p>
+     * The application must have Spring Boot Actuator in its classpath.
      *
-     * @param tester a {@link Consumer} of {@link String} that contains the logic for testing
-     *               the application. The consumer receives the base URL and port of the
-     *               running application.
+     * @param tester the tests to run. It receives the base URL of the running application, as
+     *               <code>http://localhost:8080</code>.
      */
     public JkSpringbootAppTester createE2eAppTester(Consumer<String> tester) {
         return JkSpringbootAppTester.of(() -> this.getRunbase().getBuildable(), tester);

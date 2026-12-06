@@ -32,14 +32,21 @@ import java.util.Properties;
 import static dev.jeka.core.api.utils.JkUtilsIterable.listOf;
 
 /**
- * Offers fluent interface for launching Java processes.
+ * Offers a fluent interface for launching Java processes. By default, the <code>java</code> command of the
+ * running JDK is used. The proxy system properties of the running JVM are passed to the process.
  *
  * @author Jerome Angibaud
  */
 public class JkJavaProcess extends JkAbstractProcess<JkJavaProcess> {
 
+    /**
+     * Home directory of the running JDK.
+     */
     public static final Path CURRENT_JAVA_HOME = Paths.get(System.getProperty("java.home"));
 
+    /**
+     * Directory holding the executables of the running JDK.
+     */
     public static final Path CURRENT_JAVA_EXEC_DIR = CURRENT_JAVA_HOME.resolve("bin");
 
     private static final List<String> PROXY_PROPS = List.of(
@@ -52,11 +59,17 @@ public class JkJavaProcess extends JkAbstractProcess<JkJavaProcess> {
 
     private boolean inheritSystemProperties = false;
 
+    /**
+     * Creates a process running the <code>java</code> command of the running JDK, with no argument.
+     */
     protected JkJavaProcess() {
         super();
         this.addParams(CURRENT_JAVA_EXEC_DIR.resolve("java").toString());
     }
 
+    /**
+     * Creates a copy of the specified process.
+     */
     protected JkJavaProcess(JkJavaProcess other) {
         super(other);
         this.inheritSystemProperties = other.inheritSystemProperties;
@@ -77,7 +90,7 @@ public class JkJavaProcess extends JkAbstractProcess<JkJavaProcess> {
     }
 
     /**
-     * Creates a process launching the current JDK java command on the specified class.
+     * Creates a process launching the java command of the specified JDK on the specified class.
      */
     public static JkJavaProcess ofJavaFromJdk(Path jdkHome, String className) {
         JkUtilsAssert.argument(className != null, "className cannot be null");
@@ -88,15 +101,15 @@ public class JkJavaProcess extends JkAbstractProcess<JkJavaProcess> {
 
     /**
      * Creates a process launching the current JDK java command to execute the specified jar.
-     * @param className Can be null.
+     * @param className The main class to run, or <code>null</code> to use the one declared in the jar manifest.
      */
     public static JkJavaProcess ofJavaJar(Path jar, String className) {
         return new JkJavaProcess().addParams("-jar", jar.toString(), className);
     }
 
     /**
-     * Creates a JkJavaProcess instance to execute a specified JAR file using a Java runtime
-     * located at the specified javaHome. A fully qualified main class name can also be provided.
+     * Creates a process executing the specified jar with the java command of the specified Java home.
+     * @param className The main class to run, or <code>null</code> to use the one declared in the jar manifest.
      */
     public static JkJavaProcess ofJavaJarFromJdk(Path javaHome, Path jar, String className) {
         return new JkJavaProcess()
@@ -113,23 +126,20 @@ public class JkJavaProcess extends JkAbstractProcess<JkJavaProcess> {
     }
 
     /**
-     * Creates a JkJavaProcess instance to execute a specified JAR file using a Java runtime
-     * located at the specified JDK home. This method assumes that a main method is specified
-     * in the JAR manifest.
+     * Creates a process executing the specified jar with the java command of the specified JDK home.
+     * The main class is the one declared in the jar manifest.
      *
-     * @param JdkHome the path to the Java Development Kit (JDK) home directory, used to locate
-     *                the Java runtime environment
-     * @param jar     the path to the JAR file to be executed
-     * @return a JkJavaProcess instance configured to execute the specified JAR file using
-     *         the Java runtime located at the specified JDK home
+     * @param JdkHome the home directory of the JDK running the jar
+     * @param jar     the jar to execute
      */
     public static JkJavaProcess ofJavaJarFromJdk(Path JdkHome, Path jar) {
         return ofJavaJarFromJdk(JdkHome, jar, null);
     }
 
     /**
-     * Adds the specified agent to the command line.
-     * @param agentOption Can be null
+     * Adds the specified Java agent to the command line.
+     * @param agentOption The options passed to the agent. Can be <code>null</code>.
+     * @throws IllegalArgumentException if the agent file does not exist or is a directory.
      */
     public JkJavaProcess addAgent(Path agentLib, String agentOption) {
         JkUtilsAssert.argument(agentLib != null,"agentLib can't be null.");
@@ -144,8 +154,8 @@ public class JkJavaProcess extends JkAbstractProcess<JkJavaProcess> {
     }
 
     /**
-     * Adds the specified java options to the command line.
-     * Options are command line parameters prepending the Java class parameter.
+     * Adds the specified Java options to the command line.
+     * Java options are the parameters placed before the class (or jar) to run, such as <code>-Xmx1g</code>.
      */
     public JkJavaProcess addJavaOptions(Collection<String> options) {
         return addParamsAt(1, options);
@@ -171,7 +181,7 @@ public class JkJavaProcess extends JkAbstractProcess<JkJavaProcess> {
     }
 
     /**
-     * Convenient method to set classpath option.
+     * Adds the <code>-cp</code> option with the specified classpath.
      */
     public JkJavaProcess setClasspath(Iterable<Path> paths) {
         if (paths == null) {
@@ -182,7 +192,7 @@ public class JkJavaProcess extends JkAbstractProcess<JkJavaProcess> {
     }
 
     /**
-     * Adds a system property to the command line parameters.
+     * Adds a system property (<code>-Dkey=value</code>) to the command line.
      */
     public JkJavaProcess addSystemProperty(String key, String value) {
         addParamsAt(1, "-D" + key + "=" + value);
@@ -190,7 +200,8 @@ public class JkJavaProcess extends JkAbstractProcess<JkJavaProcess> {
     }
 
     /**
-     * Sets whether the process should inherit system properties from the parent process.
+     * Sets whether the process inherits the system properties of the running JVM. Properties already
+     * passed explicitly are not overridden.
      */
     public JkJavaProcess setInheritSystemProperties(boolean inheritSystemProperties) {
         this.inheritSystemProperties = inheritSystemProperties;
@@ -198,7 +209,7 @@ public class JkJavaProcess extends JkAbstractProcess<JkJavaProcess> {
     }
 
     /**
-     * Creates a copy of the current JkJavaProcess instance with the same properties.
+     * Returns a copy of this process.
      */
     public JkJavaProcess copy() {
         return new JkJavaProcess(this)

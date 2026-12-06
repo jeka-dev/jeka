@@ -22,7 +22,8 @@ import java.util.LinkedList;
 import java.util.List;
 
 /**
- * These are extra information required to publish on Maven central.
+ * Project information written in a published POM: name, description, URL, SCM, developers and licenses.
+ * Maven Central requires them.
  *
  * @author Jerome Angibaud
  */
@@ -47,52 +48,78 @@ public final class JkPomMetadata  implements Serializable {
     /** License list for the project, generally there is a single license */
     private final List<JkLicenseInfo> licenses;
 
+    /**
+     * Returns the project name.
+     */
     public String getProjectName() {
         return projectName;
     }
 
+    /**
+     * Returns the project description.
+     */
     public String getProjectDescription() {
         return projectDescription;
     }
 
+    /**
+     * Returns the URL of the project landing page.
+     */
     public String getProjectUrl() {
         return projectUrl;
     }
 
+    /**
+     * Sets the project name.
+     */
     public JkPomMetadata  setProjectName(String name) {
         this.projectName = name;
         return this;
     }
 
+    /**
+     * Sets the project description.
+     */
     public JkPomMetadata setProjectDescription(String description) {
         this.projectDescription = description;
         return this;
     }
 
+    /**
+     * Sets the URL of the project landing page.
+     */
     public JkPomMetadata setProjectUrl(String projectUrl) {
         this.projectUrl = projectUrl;
         return this;
     }
 
+    /**
+     * Sets the read-only SCM connection URI (e.g. <i>scm:git:https://github.com/org/project.git</i>).
+     */
     public JkPomMetadata setScmConnection(String scmConnection) {
         this.scmConnection = scmConnection;
         return this;
     }
 
+    /**
+     * Sets the read-write SCM connection URI, for developers.
+     */
     public JkPomMetadata setScmDeveloperConnection(String scmDeveloperConnection) {
         this.scmDeveloperConnection = scmDeveloperConnection;
         return this;
     }
 
+    /**
+     * Sets the URL to browse the SCM repository.
+     */
     public JkPomMetadata setScmUrl(String scmUrl) {
         this.scmUrl = scmUrl;
         return this;
     }
 
     /**
-     * Copies the metadata information from the specified {@link JkPomMetadata} instance
-     * into this instance, including project details, SCM information, developers list,
-     * and licenses list.
+     * Copies the information of the specified {@link JkPomMetadata} into this one: project details and SCM
+     * information are replaced, while developers and licenses are added to the existing ones.
      *
      * @param other the {@link JkPomMetadata} instance from which to copy information.
      */
@@ -107,14 +134,23 @@ public final class JkPomMetadata  implements Serializable {
         this.licenses.addAll(other.licenses);
     }
 
+    /**
+     * Returns the read-only SCM connection URI.
+     */
     public String getScmConnection() {
         return scmConnection;
     }
 
+    /**
+     * Returns the read-write SCM connection URI.
+     */
     public String getScmDeveloperConnection() {
         return scmDeveloperConnection;
     }
 
+    /**
+     * Returns the URL to browse the SCM repository.
+     */
     public String getScmUrl() {
         return scmUrl;
     }
@@ -125,14 +161,14 @@ public final class JkPomMetadata  implements Serializable {
     }
 
     /**
-     * Creates an empty publication info.
+     * Creates an empty {@link JkPomMetadata}.
      */
     public static JkPomMetadata of() {
         return new JkPomMetadata();
     }
 
     /**
-     * Adds a developer to this publication.
+     * Adds a developer.
      */
     public JkPomMetadata addDeveloper(JkDeveloperInfo developerInfo) {
         this.developers.add(developerInfo);
@@ -140,6 +176,8 @@ public final class JkPomMetadata  implements Serializable {
     }
 
     /**
+     * Adds a developer.
+     *
      * @see #addDeveloper(JkDeveloperInfo)
      */
     public JkPomMetadata addDeveloper(String name, String email, String organisation,
@@ -148,6 +186,8 @@ public final class JkPomMetadata  implements Serializable {
     }
 
     /**
+     * Adds a developer whose organisation is GitHub.
+     *
      * @see #addDeveloper(JkDeveloperInfo)
      */
     public JkPomMetadata addGithubDeveloper(String name, String email) {
@@ -155,7 +195,7 @@ public final class JkPomMetadata  implements Serializable {
     }
 
     /**
-     * Adds license information about this publication
+     * Adds a license.
      */
     public JkPomMetadata addLicense(JkLicenseInfo licenseInfo) {
         this.licenses.add(licenseInfo);
@@ -163,6 +203,8 @@ public final class JkPomMetadata  implements Serializable {
     }
 
     /**
+     * Adds a license.
+     *
      * @see #addLicense(JkLicenseInfo)
      */
     public JkPomMetadata addLicense(String name, String url) {
@@ -171,13 +213,17 @@ public final class JkPomMetadata  implements Serializable {
     }
 
     /**
-     * R@see #addLicense(JkLicenseInfo)
+     * Adds the Apache License 2.0.
+     *
+     * @see #addLicense(JkLicenseInfo)
      */
     public JkPomMetadata addApache2License() {
         return addLicense("Apache License V2.0", "https://www.apache.org/licenses/LICENSE-2.0.htmll");
     }
 
     /**
+     * Adds the GNU General Public License v3.
+     *
      * @see #addLicense(JkLicenseInfo)
      */
     public JkPomMetadata addGpl3License() {
@@ -185,16 +231,24 @@ public final class JkPomMetadata  implements Serializable {
     }
 
     /**
-     *  @see #addLicense(JkLicenseInfo)
+     * Adds the MIT License.
+     *
+     * @see #addLicense(JkLicenseInfo)
      */
     public JkPomMetadata addMitLicense() {
         return addLicense("MIT License", "https://opensource.org/licenses/MIT");
     }
 
+    /**
+     * Returns the developers.
+     */
     public List<JkDeveloperInfo> getDevelopers() {
         return Collections.unmodifiableList(developers);
     }
 
+    /**
+     * Returns the licenses.
+     */
     public List<JkLicenseInfo> getLicenses() {
         return Collections.unmodifiableList(licenses);
     }
@@ -236,18 +290,30 @@ public final class JkPomMetadata  implements Serializable {
             this.organisationUrl = organisationUrl;
         }
 
+        /**
+         * Returns the developer name.
+         */
         public String getName() {
             return name;
         }
 
+        /**
+         * Returns the developer email.
+         */
         public String getEmail() {
             return email;
         }
 
+        /**
+         * Returns the name of the organisation the developer belongs to.
+         */
         public String getOrganisation() {
             return organisation;
         }
 
+        /**
+         * Returns the URL of the organisation the developer belongs to.
+         */
         public String getOrganisationUrl() {
             return organisationUrl;
         }
@@ -275,14 +341,23 @@ public final class JkPomMetadata  implements Serializable {
             this.url = url;
         }
 
+        /**
+         * Creates license information from its name and the URL of its terms.
+         */
         public static JkLicenseInfo of(String name, String url) {
             return new JkLicenseInfo(name, url);
         }
 
+        /**
+         * Returns the license name.
+         */
         public String getName() {
             return name;
         }
 
+        /**
+         * Returns the URL of the license terms.
+         */
         public String getUrl() {
             return url;
         }

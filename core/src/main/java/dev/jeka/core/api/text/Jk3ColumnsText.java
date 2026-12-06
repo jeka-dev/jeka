@@ -25,8 +25,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Utility class that allows formatting text into many column.
- * Each column has a minimum and maximum size.
+ * Formats text into columns: a left column of a given size, then a right column wrapped to fit a
+ * maximum line size. The middle column is not rendered yet.
  */
 public class Jk3ColumnsText {
 
@@ -40,6 +40,9 @@ public class Jk3ColumnsText {
 
     private boolean adjustLeft;
 
+    /**
+     * The rows added to this text.
+     */
     public final List<Row> rows = new LinkedList<>();
 
     private Jk3ColumnsText(int leftSize, int middleSize, int maxSize, String delimiter) {
@@ -50,19 +53,19 @@ public class Jk3ColumnsText {
     }
 
     /**
-     * Creates a new instance of Jk2ColumnsText with the given parameters.
+     * Creates a <code>Jk3ColumnsText</code> with the specified parameters.
      *
      * @param leftSize the size of the left column
-     * @param maxSize the maximum overall size of each row in the text
-     * @param delimiter the delimiter used to separate the columns
+     * @param maxSize the maximum size of each line
+     * @param middleSize the size of the middle column
+     * @param delimiter the delimiter separating the columns
      */
     public static Jk3ColumnsText of(int leftSize, int maxSize, int middleSize, String delimiter) {
         return new Jk3ColumnsText(leftSize, maxSize, middleSize, delimiter);
     }
 
     /**
-     * Creates a new instance of Jk2ColumnsText with the given left size and maximum size.
-     * Uses the delimiter " : ".
+     * Creates a <code>Jk3ColumnsText</code> with the specified sizes and " : " as delimiter.
      *
      * @see #of(int, int, int, String)
      */
@@ -71,7 +74,7 @@ public class Jk3ColumnsText {
     }
 
     /**
-     * Adds a new row with the given left and right values.
+     * Adds a row with the specified left and right values.
      */
     public Jk3ColumnsText add(String left, String right) {
         rows.add(new Row(left, right));
@@ -79,10 +82,10 @@ public class Jk3ColumnsText {
     }
 
     /**
-     * Sets the adjustLeft flag. When set to true, the left column will adjust its size to accommodate
-     * longer left values. When set to false, the left column will be truncated to the specified size.
+     * Sets whether the left column shrinks to the longest left value fitting in the left size. Left values
+     * longer than the left size are never truncated: their right value starts on the next line.
      * <p>
-     * Initial value is <code>true</code>
+     * Initial value is <code>false</code>.
      */
     public Jk3ColumnsText setAdjustLeft(boolean adjustLeft) {
         this.adjustLeft = adjustLeft;

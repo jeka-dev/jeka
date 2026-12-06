@@ -30,6 +30,10 @@ import java.nio.file.Path;
 import java.util.LinkedList;
 import java.util.List;
 
+/**
+ * Builds an app from its cloned repository, running <code>jeka</code> with the build command of the requested
+ * runtime mode, then locates the produced executable or jar.
+ */
 class AppBuilder {
 
     private  static final String PROGRAM_BUILD_PROP = "jeka.program.build";

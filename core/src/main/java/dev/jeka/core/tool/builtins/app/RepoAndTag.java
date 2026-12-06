@@ -19,6 +19,9 @@ package dev.jeka.core.tool.builtins.app;
 import dev.jeka.core.api.utils.JkUtilsAssert;
 import dev.jeka.core.api.utils.JkUtilsString;
 
+/**
+ * A Git repository URL, optionally with a tag (rendered as <code>repoUrl#tag</code>).
+ */
 class RepoAndTag {
 
     RepoAndTag(String repoUrl, String tag) {

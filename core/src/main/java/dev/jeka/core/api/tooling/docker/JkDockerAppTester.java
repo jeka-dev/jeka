@@ -25,6 +25,11 @@ import java.nio.file.Path;
 import java.util.UUID;
 import java.util.function.Consumer;
 
+/**
+ * Tests an application running in a Docker container: builds the image, runs it with the container port 8080
+ * mapped to a local port, waits for the application to answer, runs the tests, then removes the container
+ * (and the image, by default).
+ */
 public class JkDockerAppTester extends JkApplicationTester {
 
     private Integer port;
@@ -55,6 +60,12 @@ public class JkDockerAppTester extends JkApplicationTester {
         startTimeout = 30*1000;
     }
 
+    /**
+     * Creates a tester for the image built by the specified Docker build.
+     *
+     * @param tester The tests to run, receiving the base URL of the application, including the port
+     *               (e.g. "http://localhost:51234").
+     */
     public static JkDockerAppTester of(JkDockerBuild dockerBuild, Consumer<String> tester) {
         return new JkDockerAppTester(dockerBuild, tester);
     }
@@ -109,7 +120,7 @@ public class JkDockerAppTester extends JkApplicationTester {
     }
 
     /**
-     * Sets the port for the application to use. If left empty, a random port will be choosen.
+     * Sets the local port mapped to the container port 8080. If not set, a free port is chosen.
      */
     public JkDockerAppTester setPort(int port) {
         this.port = port;
@@ -132,11 +143,17 @@ public class JkDockerAppTester extends JkApplicationTester {
         return this;
     }
 
+    /**
+     * Sets the dir used as Docker build context. If not set, the image is built in a temporary dir.
+     */
     public JkDockerAppTester setContextPath(Path contextPath) {
         this.contextPath = contextPath;
         return this;
     }
 
+    /**
+     * Sets the name of the image to build. If not set, the name is "jeka-docker-tester-&lt;port&gt;".
+     */
     public JkDockerAppTester setImageName(String imageName) {
         this.imageName = imageName;
         return this;
@@ -151,6 +168,9 @@ public class JkDockerAppTester extends JkApplicationTester {
         return this;
     }
 
+    /**
+     * Returns the Docker build used to create the image.
+     */
     public <T extends JkDockerBuild> T getDockerBuild() {
         return (T) dockerBuild;
     }

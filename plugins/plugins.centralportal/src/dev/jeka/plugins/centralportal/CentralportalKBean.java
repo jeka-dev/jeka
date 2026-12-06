@@ -97,10 +97,9 @@ public class CentralportalKBean extends KBean {
     }
 
     /**
-     * Retrieves the deployment ID resulting from the publishing process to Maven Central.
-     * This method should be invoked after the "publish" method has been invoked.
-     *
-     * @return the deployment ID as a string, which uniquely identifies the specific deployment.
+     * Returns the deployment id that Central Portal gave to the bundle uploaded by {@link #publish()}.
+     * Returns <code>null</code> if {@link #publish()} has not run or skipped the publication
+     * (for a snapshot version).
      */
     public String getDeploymentId() {
         return deploymentId;

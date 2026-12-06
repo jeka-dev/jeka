@@ -20,14 +20,16 @@ package dev.jeka.plugins.springboot;
 import dev.jeka.core.api.depmanagement.JkModuleId;
 
 /**
- * Some common Spring modules
- * 
+ * Module ids of common Spring modules, grouped by Spring project.
+ *
  * @author Jerome Angibaud
  */
 public final class JkSpringModules {
 
+    /** Modules of Spring Framework. */
     public static class Fwk {
 
+        /** The group of the Spring Framework modules. */
         public static final String GROUP = "org.springframework";
 
         public static final JkModuleId AOP = groupAndName("spring-aop");
@@ -76,8 +78,10 @@ public final class JkSpringModules {
 
     }
 
+    /** Modules of Spring Boot. */
     public static class Boot {
 
+        /** The group of the Spring Boot modules. */
         public static final String GROUP = "org.springframework.boot";
 
         public static final String SPRING_GROUP = "org.springframework";
@@ -195,8 +199,10 @@ public final class JkSpringModules {
 
     }
 
+    /** Modules of Spring Integration. */
     public static class Integration {
 
+        /** The group of the Spring Integration modules. */
         public static final String GROUP = "org.springframework.integration";
 
         public static final JkModuleId AMQP = module("spring-integration-amqp");
@@ -265,8 +271,10 @@ public final class JkSpringModules {
 
     }
 
+    /** Modules of Spring Security. */
     public static class Security {
 
+        /** The group of the Spring Security modules. */
         public static final String GROUP = "org.springframework.security";
 
         public static final JkModuleId ACL = module("spring-security-acl");
@@ -299,8 +307,10 @@ public final class JkSpringModules {
 
     }
 
+    /** Modules of Spring AMQP. */
     public static class Amqp {
 
+        /** The group of the Spring AMQP modules. */
         public static final String GROUP = "org.springframework.amqp";
 
         public static final JkModuleId AMQP = module("spring-amqp");
@@ -315,8 +325,10 @@ public final class JkSpringModules {
 
     }
 
+    /** Modules of Spring Batch. */
     public static class Batch {
 
+        /** The group of the Spring Batch modules. */
         public static final String GROUP = "org.springframework.batch";
 
         public static final JkModuleId CORE = module("spring-batch-core");
@@ -333,8 +345,10 @@ public final class JkSpringModules {
 
     }
 
+    /** Modules of Spring Data. */
     public static final class Data {
 
+        /** The group of the Spring Data modules. */
         public static final String GROUP = "org.springframework.data";
 
         public static final JkModuleId CASSANDRA = module("spring-data-cassandra");
@@ -373,8 +387,10 @@ public final class JkSpringModules {
 
     }
 
+    /** Modules of Spring HATEOAS. */
     public static final class Hateoas {
 
+        /** The group of the Spring HATEOAS modules. */
         public static final String GROUP = "org.springframework.hateoas";
 
         public static final JkModuleId HATEOAS = module("spring-hateoas");
@@ -385,8 +401,10 @@ public final class JkSpringModules {
 
     }
 
+    /** Modules of Spring Social. */
     public static final class Social {
 
+        /** The group of the Spring Social modules. */
         public static final String GROUP = "org.springframework.social";
 
         public static final JkModuleId CONFIG = module("spring-social-config");
@@ -411,8 +429,10 @@ public final class JkSpringModules {
 
     }
 
+    /** Modules of Spring Web Services. */
     public static final class Ws {
 
+        /** The group of the Spring Web Services modules. */
         public static final String GROUP = "org.springframework.ws";
 
         public static final JkModuleId CORE = module("spring-ws-core");
@@ -429,8 +449,10 @@ public final class JkSpringModules {
 
     }
 
+    /** Modules of Spring Mobile. */
     public static final class Mobile {
 
+        /** The group of the Spring Mobile modules. */
         public static final String GROUP = "org.springframework.mobile";
 
         public static final JkModuleId DEVICE = module("spring-mobile-device");
@@ -441,8 +463,10 @@ public final class JkSpringModules {
 
     }
 
+    /** Modules of Spring Plugin. */
     public static final class Plugin {
 
+        /** The group of the Spring Plugin modules. */
         public static final String GROUP = "org.springframework.plugin";
 
         public static final JkModuleId CORE = module("spring-plugin-core");
@@ -453,8 +477,10 @@ public final class JkSpringModules {
 
     }
 
+    /** Modules of Spring Cloud. */
     public static final class Cloud {
 
+        /** The group of the Spring Cloud modules. */
         public static final String GROUP = "org.springframework.cloud";
 
         public static final JkModuleId CLOUDFOUNDRY_CONNECTOR = module("spring-cloud-cloudfoundry-connector");

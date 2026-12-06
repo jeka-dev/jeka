@@ -25,6 +25,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * Builds picocli command specifications for the main command and for KBeans.
+ */
 class PicocliCommands {
 
     static CommandLine mainCommandLine() {

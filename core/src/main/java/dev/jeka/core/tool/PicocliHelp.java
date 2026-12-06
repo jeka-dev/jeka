@@ -29,6 +29,9 @@ import java.io.PrintStream;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * Prints the help, version and KBean documentation displayed by the <code>jeka</code> command line.
+ */
 class PicocliHelp {
 
     private static final String SECTION_OTHER_KBEANS_HEADING = "otherKBeanHeading";
@@ -74,7 +77,7 @@ class PicocliHelp {
         printStream.flush();
     }
 
-    // return false if kbeanName does not math any KBean
+    // returns false if kbeanName does not match any KBean
     static boolean printKBeanHelp(JkPathSequence classpath,
                                  List<String> kbeanClassNames,
                                  String kbeanName,

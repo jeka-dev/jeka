@@ -20,31 +20,31 @@ import java.lang.annotation.ElementType;
 import java.lang.annotation.Target;
 
 /**
- * Tag to let IDE recognise that the value can be suggested with dependency coordinate
+ * Marks a parameter, method or field whose value is a dependency coordinate, so IDE plugins can suggest
+ * coordinates and versions.
  */
 @Target({ElementType.PARAMETER, ElementType.METHOD, ElementType.FIELD})
 public @interface JkDepSuggest {
 
     /**
-     * We can specify a query to narrow the search, such as "com.google.guava:guava-".
+     * A query narrowing the suggestions, such as "com.google.guava:guava-".
      * <p>
-     * An arbitrary list can also be specified by using a comma-separated string,
+     * An arbitrary list of values can also be specified as a comma-separated string,
      * combined with {@code versionOnly=true}.
      * <p>
      * Example:
      * <pre><code>
-     * @JkDepSuggest(versionOnly = true, hint = "choice 1,choice 2,choice 3")
-     * @JkDepSuggest(versionOnly = true, hint = "com.google.guava:guava-core:")
-     * @JkDepSuggest(hint = "com.google.guava:guava-core:")
+     * {@literal @}JkDepSuggest(versionOnly = true, hint = "choice 1,choice 2,choice 3")
+     * {@literal @}JkDepSuggest(versionOnly = true, hint = "com.google.guava:guava-core:")
+     * {@literal @}JkDepSuggest(hint = "com.google.guava:guava-core:")
      * </code></pre>
      */
     @JkDepSuggest
     String hint() default "";
 
     /**
-     * Mention that we are interested in retrieving versions only.
-     * If true, this has to be used in conjunction of {@link #hint()} by specifying a complete
-     * group and name as *com.google.guava:guava:*
+     * If <code>true</code>, only versions are suggested. It must then be used along with {@link #hint()},
+     * specifying a complete group and name, as <i>com.google.guava:guava:</i>.
      */
     boolean versionOnly() default false;
 }

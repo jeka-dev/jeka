@@ -18,11 +18,14 @@ package dev.jeka.core.api.project;
 
 import java.nio.file.Path;
 
+/**
+ * Generates source code for a {@link JkProject}, before compilation.
+ */
 public interface JkProjectSourceGenerator {
 
     /**
-     * Sources will be generated under the <i>output/generated_sources/[name returned by thus method]</i>
-     * This path will be passed as argument to {@link #generate(JkProject, Path)}
+     * Returns the name of the folder, under the project generated-sources folder, where sources are generated.
+     * The resulting path is passed to {@link #generate(JkProject, Path)}.
      */
     String getDirName();
 
@@ -30,7 +33,7 @@ public interface JkProjectSourceGenerator {
      * Generates source code under the supplied source directory.
      *
      * @param project            The project for which the sources will be generated.
-     * @param generatedSourceDir The dir where the source should be generated
+     * @param generatedSourceDir The folder where the sources must be generated.
      */
     void generate(JkProject project, Path generatedSourceDir);
 

@@ -28,7 +28,9 @@ import java.util.LinkedList;
 import java.util.List;
 
 /**
- * Not part of public API
+ * Not part of the public API.<br/>
+ * A class loader looking up classes in the system class loader first, then in its own URLs,
+ * and in its parent last. This lets the libraries it holds win over different versions present in the parent.
  */
 public class JkInternalChildFirstClassLoader extends URLClassLoader {
 
@@ -39,10 +41,16 @@ public class JkInternalChildFirstClassLoader extends URLClassLoader {
         sysClzLoader = getSystemClassLoader();
     }
 
+    /**
+     * Creates a class loader on the specified URLs, with the specified parent.
+     */
     public static JkInternalChildFirstClassLoader of(URL[] urls, ClassLoader parent) {
         return new JkInternalChildFirstClassLoader(urls, parent);
     }
 
+    /**
+     * Creates a class loader on the specified paths, plus the libraries embedded in JeKa, with the specified parent.
+     */
     public static JkInternalChildFirstClassLoader of(Iterable<Path> paths, ClassLoader parent) {
         URL[] urls = JkPathSequence.of(paths)
                 .and(JkInternalEmbeddedClassloader.embeddedLibs())
@@ -50,6 +58,10 @@ public class JkInternalChildFirstClassLoader extends URLClassLoader {
         return new JkInternalChildFirstClassLoader(urls, parent);
     }
 
+    /**
+     * Creates a class loader on the specified paths, plus the libraries embedded in JeKa, whose parent is the
+     * current thread context class loader.
+     */
     public static JkInternalChildFirstClassLoader of(Iterable<Path> paths) {
         URL[] urls = JkPathSequence.of(paths)
                 .and(JkInternalEmbeddedClassloader.embeddedLibs())

@@ -31,26 +31,48 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
+/**
+ * Scaffolds a JeKa base: a script, an application or a plugin, whose code lives in <code>jeka-src</code>.
+ * The kind of base to generate comes from {@link BaseKBean.BaseScaffoldOptions#kind}.
+ */
 public final class JkBaseScaffold extends JkScaffold {
 
+    /** Path, relative to the base dir, of the build class generated for apps and plugins. */
     public static final String BUILD_CLASS_PATH = JkConstants.JEKA_SRC_DIR + "/_dev/Custom.java";
 
+    /** Path, relative to the base dir, of the test class generated for apps. */
     public static final String TEST_CLASS_PATH = JkConstants.JEKA_SRC_DIR + "/_dev/test/MyTest.java";
 
+    /** Path, relative to the base dir, of the application class generated for apps. */
     public static final String APP_CLASS_PATH = JkConstants.JEKA_SRC_DIR + "/app/App.java";
 
+    /** Path, relative to the base dir, of the script class generated for scripts. */
     public static final String SCRIPT_CLASS_PATH = JkConstants.JEKA_SRC_DIR + "/Script.java";
 
+    /**
+     * Kinds of base that can be scaffolded.
+     */
     public enum Kind {
         JEKA_SCRIPT, APP, PLUGIN
     }
 
+    /**
+     * Dependencies declared, as <code>@JkDep</code> annotations, in the generated build class (apps)
+     * or script class (scripts).
+     */
     public static final List<String> devDeps = new LinkedList<>();
 
+    /**
+     * Dependencies declared, as <code>@JkDep</code> annotations, in the generated application class (apps)
+     * or script class (scripts).
+     */
     public static final List<String> deps = new LinkedList<>();
 
     private boolean includeJunit = true;
 
+    /**
+     * The options this scaffold has been created with.
+     */
     public final BaseKBean.BaseScaffoldOptions baseScaffoldOption;
 
     private final JkConsumers<JkBaseScaffold> customizers = JkConsumers.of();
@@ -62,7 +84,7 @@ public final class JkBaseScaffold extends JkScaffold {
     }
 
     /**
-     * Adds a customizer to this instance, that will be executed at {@link #run()} execution.
+     * Adds a customizer to this instance. Customizers run at the start of {@link #run()}, before files are written.
      */
     public JkBaseScaffold addCustomizer(Consumer<JkBaseScaffold> customizer) {
         this.customizers.append(customizer);
@@ -70,21 +92,21 @@ public final class JkBaseScaffold extends JkScaffold {
     }
 
     /**
-     * Creates an instance initialized with the base directory and scaffold options..
+     * Creates an instance initialized with the base directory and scaffold options.
      */
     public static JkBaseScaffold of(Path baseDir, BaseKBean.BaseScaffoldOptions scaffoldOptions) {
         return new JkBaseScaffold(baseDir, scaffoldOptions);
     }
 
     /**
-     * Creates an instance of JkBaseScaffold initialized with the given BaseKBean.
+     * Creates an instance initialized with the base directory and scaffold options of the given {@link BaseKBean}.
      */
     public static JkBaseScaffold of(BaseKBean baseKBean) {
         return of(baseKBean.getBaseDir(), baseKBean.scaffold);
     }
 
     /**
-     * Sets the flag to include Junit dependencies in the scaffold.
+     * Sets whether JUnit dependencies are included in the generated build class (apps and plugins).
      * Initial value is <code>true</code>.
      */
     public JkBaseScaffold setIncludeJunit(boolean includeJunit) {
@@ -103,10 +125,10 @@ public final class JkBaseScaffold extends JkScaffold {
     }
 
     /**
-     * Converts a list of dependencies into a string representation of {@link JkDep} annotations.
+     * Converts a list of dependencies into {@link JkDep} annotations, one per line.
      *
-     * @param deps The list of dependencies to convert.
-     * @return The string representation of JkInject annotations.
+     * @param deps The dependencies to convert, e.g. <code>com.google.guava:guava:33.0.0-jre</code>.
+     * @return The annotations as source code.
      */
     public static String toJkInject(List<String> deps) {
         List<String> injects = deps.stream()

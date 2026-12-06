@@ -21,6 +21,9 @@ import dev.jeka.core.api.file.JkPathSequence;
 import java.net.URLClassLoader;
 import java.util.Arrays;
 
+/**
+ * Class loader to which entries can be added after creation. It is set as the context class loader to run KBeans.
+ */
 class AppendableClassloader extends URLClassLoader {
 
     AppendableClassloader(JkPathSequence pathSequence) {

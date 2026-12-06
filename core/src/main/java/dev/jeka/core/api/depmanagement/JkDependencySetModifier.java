@@ -21,7 +21,8 @@ import java.util.function.Function;
 
 
 /**
- * This class allows modifying a JkDependencySet using a series of method calls.
+ * Records a series of modifications to apply to a {@link JkDependencySet}. Each method registers an operation, and
+ * {@link #get()} applies them all, in order, to an empty set.
  */
 public class JkDependencySetModifier {
 
@@ -31,17 +32,18 @@ public class JkDependencySetModifier {
     }
 
     /**
-     * Returns a new instance of JkDependencySetModifier.
+     * Creates a {@link JkDependencySetModifier} with no modification.
      */
     public static JkDependencySetModifier of() {
         return new JkDependencySetModifier();
     }
 
     /**
-     * Adds a dependency to the JkDependencySetModifier.
+     * Adds a dependency on the specified coordinate.
      *
-     * @param coordinate the dependency coordinate in the format of group:artifactId:version
-     * @param tokens     the tokens for formatting the coordinate (in case of variable version for instance)
+     * @param coordinate the dependency coordinate, as group:name:version
+     * @param tokens     the values replacing the <code>%s</code> placeholders of the coordinate (for a variable
+     *                   version, for instance)
      */
     public JkDependencySetModifier add(@JkDepSuggest String coordinate, Object... tokens) {
         modifier = modifier.andThen(deps -> deps.and(coordinate, tokens));
@@ -49,9 +51,9 @@ public class JkDependencySetModifier {
     }
 
     /**
-     * Adds a dependency to the {@link JkDependencySetModifier} with exclusions.
+     * Adds a dependency on the specified coordinate, excluding the specified transitive modules.
      *
-     * @param coordinate  the dependency coordinate in the format of group:artifactId:version
+     * @param coordinate  the dependency coordinate, as group:name:version
      * @param exclusions  the moduleIds to exclude (e.g. "a.group:a.name", "another.group:another.name", ...)
      */
     public JkDependencySetModifier addWithExclusions(@JkDepSuggest String coordinate, @JkDepSuggest String... exclusions) {
@@ -60,8 +62,8 @@ public class JkDependencySetModifier {
     }
 
     /**
-     * Moves a dependency within the JkDependencySetModifier,. This is used to alter
-     * the order in which dependencies should be declared.
+     * Moves the dependency on the specified module to the place given by the hint. This is used to change
+     * the order of the dependencies.
      */
     public JkDependencySetModifier move(@JkDepSuggest String moduleId, JkDependencySet.Hint hint) {
         modifier = modifier.andThen(deps -> deps.withMoving(moduleId, hint));
@@ -69,7 +71,7 @@ public class JkDependencySetModifier {
     }
 
     /**
-     * Adds a JkCoordinate to the JkDependencySetModifier.
+     * Adds a dependency on the specified coordinate.
      */
     public JkDependencySetModifier add(JkCoordinate coordinates) {
         modifier = modifier.andThen(deps -> deps.and(coordinates));
@@ -77,7 +79,7 @@ public class JkDependencySetModifier {
     }
 
     /**
-     * Adds a file-based dependency to the JkDependencySetModifier.
+     * Adds a dependency on the specified file.
      */
     public JkDependencySetModifier add(Path file) {
         modifier = modifier.andThen(deps -> deps.andFiles(file));
@@ -85,7 +87,7 @@ public class JkDependencySetModifier {
     }
 
     /**
-     * Adds a dependency to the JkDependencySetModifier.
+     * Adds the specified dependency.
      */
     public JkDependencySetModifier add(JkDependency dependency) {
         modifier = modifier.andThen(deps -> deps.and(dependency));
@@ -93,11 +95,11 @@ public class JkDependencySetModifier {
     }
 
     /**
-     * Adds a dependency to the JkDependencySetModifier.
+     * Adds a dependency on the specified coordinate, with the specified transitivity.
      *
-     * @param coordinate the dependency coordinate in the format of group:artifactId:version
+     * @param coordinate the dependency coordinate, as group:name:version
      * @param transitivity the transitivity of the dependency
-     * @param tokens the tokens for formatting the coordinate (in case of variable version for instance)
+     * @param tokens the values replacing the <code>%s</code> placeholders of the coordinate. Currently ignored.
      */
     public JkDependencySetModifier add(@JkDepSuggest String coordinate, JkTransitivity transitivity, Object ...tokens) {
         modifier = modifier.andThen(deps -> deps.and(coordinate, transitivity, tokens));
@@ -105,10 +107,10 @@ public class JkDependencySetModifier {
     }
 
     /**
-     * Adds a dependency to the JkDependencySetModifier.
+     * Adds a dependency on the specified coordinate, at the place given by the hint.
      *
-     * @param hint       the hint for prioritizing the dependency
-     * @param coordinate the dependency coordinate in the format of group:artifactId:version
+     * @param hint       where, and whether, to insert the dependency
+     * @param coordinate the dependency coordinate, as group:name:version
      */
     public JkDependencySetModifier add(JkDependencySet.Hint hint, String coordinate) {
         modifier = modifier.andThen(deps -> deps.and(hint, coordinate));
@@ -116,7 +118,7 @@ public class JkDependencySetModifier {
     }
 
     /**
-     * Adds a version provider to the JkDependencySetModifier.
+     * Merges the specified version provider into the one of the dependency set.
      */
     public JkDependencySetModifier addVersionProvider(JkVersionProvider versionProvider) {
         modifier = modifier.andThen(deps -> deps.andVersionProvider(versionProvider));
@@ -124,9 +126,9 @@ public class JkDependencySetModifier {
     }
 
     /**
-     * Removes a dependency from the JkDependencySetModifier.
+     * Removes the dependency on the specified module.
      *
-     * @param moduleId the module id of the dependency to be removed (e.g a.group:a-module)
+     * @param moduleId the module id of the dependency to remove (e.g. a.group:a-module)
      */
     public JkDependencySetModifier remove(@JkDepSuggest String moduleId) {
         modifier = modifier.andThen(deps -> deps.minus(moduleId));
@@ -134,7 +136,8 @@ public class JkDependencySetModifier {
     }
 
     /**
-     * Removes all dependencies from the JkDependencySetModifier.
+     * Replaces the dependency set with an empty one, removing all dependencies registered so far, as well as the
+     * version provider and global exclusions.
      */
     public JkDependencySetModifier removeAll() {
         modifier = modifier.andThen(deps -> JkDependencySet.of());
@@ -142,9 +145,9 @@ public class JkDependencySetModifier {
     }
 
     /**
-     * Removes a file-based dependency from the JkDependencySetModifier.
+     * Removes the dependency on the specified file.
      *
-     * @param file the file representing the dependency to be removed
+     * @param file the file of the dependency to remove
      */
     public JkDependencySetModifier remove(Path file) {
         modifier = modifier.andThen(deps -> deps.minus(file));
@@ -152,8 +155,8 @@ public class JkDependencySetModifier {
     }
 
     /**
-     * Modifies the {@link JkDependencySet} using the provided modifier function.
-     * The modifier function takes a {@link JkDependencySet} as input and returns a modified {@link JkDependencySet}.
+     * Registers a function modifying the {@link JkDependencySet}: it takes the dependency set as input and returns
+     * the modified one.
      *
      * @param modifier the function used to modify the {@link JkDependencySet}
      */
@@ -163,7 +166,7 @@ public class JkDependencySetModifier {
     }
 
     /**
-     * Compiutes  a {@link JkDependencySet} by applying the modifier function to an empty set.
+     * Computes a {@link JkDependencySet} by applying the registered modifications, in order, to an empty set.
      */
     public JkDependencySet get() {
         return modifier.apply(JkDependencySet.of());

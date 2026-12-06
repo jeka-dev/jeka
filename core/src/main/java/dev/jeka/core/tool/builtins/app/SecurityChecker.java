@@ -24,6 +24,11 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Locale;
 
+/**
+ * Checks that the Git URL of an app to install or run is trusted. URLs of <code>github.com/jeka-dev/</code> are
+ * trusted by default; others must match an entry of the <code>jeka.app.url.trusted</code> property of the global
+ * properties file.
+ */
 class SecurityChecker {
 
     static final String GIT_TRUSTED_URL_PREFIX_PROP = "jeka.app.url.trusted";

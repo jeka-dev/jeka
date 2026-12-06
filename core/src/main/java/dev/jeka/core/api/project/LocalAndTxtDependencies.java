@@ -34,6 +34,9 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 
+/**
+ * Dependencies of a project read from local jar folders or from a dependency text file, by scope.
+ */
 class LocalAndTxtDependencies {
 
     private final JkDependencySet compile;
@@ -62,17 +65,17 @@ class LocalAndTxtDependencies {
     }
 
     /**
-     * Creates a {@link JkDependencySet} based on jars located under the specified directory. Jars are
-     * supposed to lie in a directory structure standing for the different scopes they are intended.
-     * So jars needed for compilation are supposed to be in <code>baseDir/compile</code>, jar needed for
-     * test are supposed to be in <code>baseDir/test</code> and so on.
+     * Creates dependencies from the jars located under the specified folder, in one sub-folder per scope:
+     * <code>compile</code>, <code>compile-only</code>, <code>runtime</code>, <code>test</code> and
+     * <code>processor</code>. Returns empty dependencies if the folder does not exist.
      */
     public static LocalAndTxtDependencies ofLocal(Path baseDir) {
         return Parser.inspectFileStructure(baseDir);
     }
 
     /**
-     * @see #ofTextDescription(String)
+     * Same as {@link #ofTextDescription(URL, Path, Function, Map)}, but returns empty dependencies if the file
+     * does not exist.
      */
     public static LocalAndTxtDependencies ofOptionalTextDescription(Path path, Path baseDir,
                                                                     Function<Path, JkProject> projectResolver,
@@ -84,7 +87,11 @@ class LocalAndTxtDependencies {
     }
 
     /**
-     * @see #ofTextDescription(String)
+     * Creates dependencies from the specified dependency text file. Files in the current section format are
+     * read as a {@link JkDependenciesTxt}; files in the legacy format are still accepted, with a warning.
+     *
+     * @param projectResolver Resolves the JeKa projects declared as dependencies by path.
+     * @param properties Values used to interpolate <code>${...}</code> expressions of the file.
      */
     public static LocalAndTxtDependencies ofTextDescription(URL url, Path baseDir,
                                                             Function<Path, JkProject> projectResolver,
@@ -107,23 +114,38 @@ class LocalAndTxtDependencies {
 
 
 
+    /**
+     * Returns the compile dependencies.
+     */
     public JkDependencySet getCompile() {
         return compile;
     }
 
+    /**
+     * Returns the runtime dependencies.
+     */
     public JkDependencySet getRuntime() {
         return runtime;
     }
 
+    /**
+     * Returns the test dependencies.
+     */
     public JkDependencySet getTest() {
         return test;
     }
 
+    /**
+     * Returns the annotation processor dependencies.
+     */
     public JkDependencySet getProcessor() {
         return processor;
     }
 
 
+    /**
+     * Returns the dependencies of this object followed by those of the specified one, scope by scope.
+     */
     public LocalAndTxtDependencies and(LocalAndTxtDependencies other) {
         return new LocalAndTxtDependencies(
                 compile.and(other.compile),

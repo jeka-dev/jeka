@@ -26,6 +26,10 @@ import dev.jeka.core.api.system.JkLog;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 
+/**
+ * Tells whether jeka-src needs to be recompiled, by comparing a hash of its sources, the Java version and the
+ * compilation classpath with those stored in <code>.jeka-work</code> by the previous compilation.
+ */
 class EngineCompilationUpdateTracker {
 
     private final static String LAST_UPDATE_FILE_NAME = "jeka-src-hash.txt";

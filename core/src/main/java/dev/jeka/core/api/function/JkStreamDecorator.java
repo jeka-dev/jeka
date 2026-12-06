@@ -24,7 +24,8 @@ import java.util.function.*;
 import java.util.stream.*;
 
 /**
- * A generic abstract class that decorates a {@link Stream}.
+ * A {@link Stream} delegating all its operations to a wrapped stream. Subclasses add operations
+ * specific to a type of element.
  *
  * @param <T> the type of the stream elements
  */
@@ -32,6 +33,9 @@ public abstract class JkStreamDecorator<T> implements Stream<T> {
 
     private final Stream<T> stream;
 
+    /**
+     * Creates a decorator delegating to the specified stream.
+     */
     public JkStreamDecorator(Stream<T> stream) {
         this.stream = stream;
     }

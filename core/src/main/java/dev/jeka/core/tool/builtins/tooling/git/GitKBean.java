@@ -26,9 +26,12 @@ import dev.jeka.core.tool.KBean;
 @JkDocUrl("https://jeka-dev.github.io/jeka/reference/kbeans-git/")
 public final class GitKBean extends KBean {
 
+    /**
+     * The Git client, working on the base directory.
+     */
     public final JkGit git = JkGit.of(getBaseDir());
 
-    @JkDoc("Performs a dirty check first, put a tag at the HEAD and push it to the remote repo." +
+    @JkDoc("Performs a dirty check first, puts a tag at the HEAD and pushes it to the remote repo." +
             " The user will be prompted to enter the tag name.")
     public void tagRemote() {
         git.tagRemote();
@@ -46,7 +49,7 @@ public final class GitKBean extends KBean {
                 .getCommitMessagesSinceLastTag().forEach(msg -> System.out.println("- " + msg));
     }
 
-    @JkDoc("Moves the 'latest' tag to the current commit and push it to origin.")
+    @JkDoc("Moves the 'latest' tag to the current commit and pushes it to origin.")
     public void moveLatest() {
         moveTagOnCurrentCommit("latest");
     }
@@ -64,14 +67,14 @@ public final class GitKBean extends KBean {
     }
 
     /**
-     * Gets the current version either from commit message if specified nor from git tag.
+     * Returns the version inferred from Git, without tag prefix (see {@link JkVersionFromGit#getVersion()}).
      */
     public String version() {
         return gerVersionFromGit().getVersion();
     }
 
     /**
-     * Returns a configured {@link JkVersionFromGit}.
+     * Returns a {@link JkVersionFromGit} working on the base directory, without tag prefix.
      */
     public JkVersionFromGit gerVersionFromGit() {
         return JkVersionFromGit.of(this.getBaseDir(), "");

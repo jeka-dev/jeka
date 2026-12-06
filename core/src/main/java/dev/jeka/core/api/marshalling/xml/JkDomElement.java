@@ -30,17 +30,19 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
- * Borrowed from VincerDom https://github.com/djeang/vincer-dom
- *
- * Wrapper for {@link Element} offering a Parent-Chaining fluent interface. <p>
- * The underlying element may exist or not. If the underlying element does not exist,
- * a proxy element is used in place but write methods are disabled. The concrete w3c element
- * can be created afterward using the {@link #make()} method.
+ * Wrapper around a w3c {@link Element}, offering a parent-chaining fluent interface: the {@link #__} field
+ * returns the parent, so that a tree can be written in one expression.<p>
+ * The underlying element may not exist. In this case, a proxy is used in its place and write methods throw an
+ * exception. The w3c element can be created afterward with the {@link #make()} method.<p>
+ * Borrowed from <a href="https://github.com/djeang/vincer-dom">VincerDom</a>.
  *
  * @author Jerome Angibaud
  */
 public final class JkDomElement {
 
+    /**
+     * The parent element, or <code>null</code> for a root element.
+     */
     public final JkDomElement __;
 
     private Element w3cElement;
@@ -58,28 +60,28 @@ public final class JkDomElement {
     }
 
     /**
-     * Creates a VElement wrapping the specified element.
+     * Creates a {@link JkDomElement} wrapping the specified element, with no parent.
      */
     public static JkDomElement of(Element element) {
         return new JkDomElement(null, element);
     }
 
     /**
-     * Creates a VElement wrapping the specified parent and element.
+     * Creates a {@link JkDomElement} wrapping the specified element, with the specified parent.
      */
     public static <P> JkDomElement of(JkDomElement parent, Element element) {
         return new JkDomElement(parent, element);
     }
 
     /**
-     * Returns the underlying w3cElement. This element can be null if this VElement does not exist.
+     * Returns the underlying w3c element, or <code>null</code> if it does not exist.
      */
     public Element getW3cElement() {
         return w3cElement;
     }
 
     /**
-     * Adds the specified attribute name/value on the underlying element.
+     * Sets the specified attribute on the underlying element. Does nothing if the value is <code>null</code>.
      * @throws IllegalStateException if the underlying element does not exist.
      */
     public JkDomElement attr(String name, String value) {
@@ -92,15 +94,15 @@ public final class JkDomElement {
     }
 
     /**
-     * Returns the value of the specified attribute on this element. Returns <code>null</code> if no such
-     * attribute exists.
+     * Returns the value of the specified attribute of this element, or an empty string if it has no such
+     * attribute.
      */
     public String attr(String name) {
         return w3cElement.getAttribute(name);
     }
 
     /**
-     * Removes the specified attribute of the specified name from the underlying element.
+     * Removes the attribute of the specified name from the underlying element.
      * @throws IllegalStateException if the underlying element does not exist.
      */
     public JkDomElement removeAttr(String name) {
@@ -120,7 +122,7 @@ public final class JkDomElement {
     }
 
     /**
-     * Returns the text pof the underlying element. <code>null</code> if the underlying element does not exist.
+     * Returns the text of the underlying element, or <code>null</code> if it does not exist.
      */
     public String text() {
         if (!exist()) {
@@ -130,8 +132,7 @@ public final class JkDomElement {
     }
 
     /**
-     * Adds a child element of the specified name on the underlying element. This method returns the
-     * newly created element.
+     * Adds a child element of the specified name to the underlying element, and returns this new child.
      * @throws IllegalStateException if the underlying element does not exist.
      */
     public JkDomElement add(String name) {
@@ -142,8 +143,9 @@ public final class JkDomElement {
     }
 
     /**
-     * Returns the first child element of the underlying element having the specified name. <p>
-     * If no such element exist, this method returns a proxy element that let creation possible afterward.
+     * Returns the first descendant element of the underlying element having the specified name. <p>
+     * If no such element exists, returns a proxy element that can be created afterward with {@link #make()}.
+     * If the underlying element itself does not exist, it is created along with the returned element.
      */
     public JkDomElement get(String name) {
         if (!exist()) {
@@ -157,8 +159,8 @@ public final class JkDomElement {
     }
 
     /**
-     * Returns an unmodifiable list of the child elements having the specified name and verifying the specified predicate.
-     * Returns an empty list if the underlying element does not exist.
+     * Returns an unmodifiable list of the descendant elements, at any depth, having the specified name and
+     * matching the specified predicate. Returns an empty list if the underlying element does not exist.
      */
     public List<JkDomElement> children(String name, Predicate<JkDomElement> predicate) {
         if (!exist()) {
@@ -176,7 +178,7 @@ public final class JkDomElement {
     }
 
     /**
-     * Returns an unmodifiable list of the child elements having the specified name.
+     * Returns an unmodifiable list of the descendant elements, at any depth, having the specified name.
      * Returns an empty list if the underlying element does not exist.
      */
     public List<JkDomElement> children(String name) {
@@ -184,8 +186,11 @@ public final class JkDomElement {
     }
 
     /**
-     * Returns the child first child of this element having the specified name and verifying the specified predicate.
-     * Returns <code>null</null> if the underlying element does not exist or no such named child exists.
+     * Returns the first descendant element having the specified name and matching the specified predicate, or
+     * <code>null</code> if the underlying element does not exist or has no such descendant.<p>
+     * The name can be a path such as <code>a/b</code>: the predicate then applies to the first segment only.
+     *
+     * @throws IllegalArgumentException if the name is a path and its first segment is not found.
      */
     public JkDomElement child(String name, Predicate<JkDomElement> predicate) {
         if (name.contains("/")) {
@@ -211,8 +216,8 @@ public final class JkDomElement {
     }
 
     /**
-     * Returns the child first child of this element having the specified name.
-     * Returns <code>null</null> if the underlying element does not exist or no such named child exists.
+     * Returns the first descendant element having the specified name, or <code>null</code> if the underlying
+     * element does not exist or has no such descendant. The name can be a path such as <code>a/b</code>.
      */
     public JkDomElement child(String name) {
         return child(name, jkDomElement -> true);
@@ -247,8 +252,7 @@ public final class JkDomElement {
 
 
     /**
-     * Adds a sibling element of the specified name just before this one. This method returns the newly
-     * created element.
+     * Adds a sibling element of the specified name just before this one, and returns this new sibling.
      */
     public JkDomElement addSibling(String name) {
         assertExist();
@@ -258,7 +262,7 @@ public final class JkDomElement {
     }
 
     /**
-     * Removes the underlying element from its parent children.
+     * Removes the underlying element from its parent.
      */
     public JkDomElement remove() {
         assertExist();
@@ -276,7 +280,7 @@ public final class JkDomElement {
     }
 
     /**
-     * Runs the specified consumer with this element as argument.
+     * Runs the specified consumer with this element as argument, if the condition is <code>true</code>.
      */
     public JkDomElement applyIf(boolean condition, Consumer<JkDomElement> consumer) {
         if (!condition) {
@@ -287,19 +291,22 @@ public final class JkDomElement {
         return this;
     }
 
+    /**
+     * Returns the document owning this element.
+     */
     public JkDomDocument getDoc() {
         return JkDomDocument.of(this.getW3cElement().getOwnerDocument());
     }
 
     /**
-     * Returns <code>true</code> if the underlying element exist.
+     * Returns <code>true</code> if the underlying element exists.
      */
     public boolean exist() {
         return w3cElement != null;
     }
 
     /**
-     * Creates the underlying element and its non-existing parents.
+     * Creates the underlying element and its non-existing ancestors.
      * Does nothing if the underlying element already exists.
      */
     public JkDomElement make() {

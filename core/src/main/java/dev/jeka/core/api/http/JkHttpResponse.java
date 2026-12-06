@@ -24,18 +24,28 @@ import java.net.HttpURLConnection;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * The response of an HTTP request executed by {@link JkHttpRequest#execute()}: status code, headers and body.
+ */
 public class JkHttpResponse {
 
     private final int statusCode;
     private final Map<String, List<String>> headers;
     private final String body;
 
+    /**
+     * Creates a response with the specified status code, headers and body.
+     */
     public JkHttpResponse(int statusCode, Map<String, List<String>> headers, String body) {
         this.statusCode = statusCode;
         this.headers = headers;
         this.body = body;
     }
 
+    /**
+     * Sends the request of the specified connection if not already done, and reads its response.
+     * For error status codes, the body is read from the error stream.
+     */
     public static JkHttpResponse get(HttpURLConnection connection) {
         try {
             int code = connection.getResponseCode();
@@ -47,31 +57,52 @@ public class JkHttpResponse {
         }
     }
 
+    /**
+     * Returns the HTTP status code.
+     */
     public int getStatusCode() {
         return statusCode;
     }
 
+    /**
+     * Returns <code>true</code> if the status code is 400 or more.
+     */
     public boolean isError() {
         return statusCode >= HttpURLConnection.HTTP_BAD_REQUEST;
     }
 
+    /**
+     * Returns <code>true</code> if the status code is a client error (4xx).
+     */
     public boolean isClientError() {
         return statusCode >= HttpURLConnection.HTTP_BAD_REQUEST && statusCode < HttpURLConnection.HTTP_INTERNAL_ERROR ;
     }
 
+    /**
+     * Returns <code>true</code> if the status code is 500 or more.
+     */
     public boolean isServerError() {
         return statusCode >= HttpURLConnection.HTTP_INTERNAL_ERROR ;
     }
 
+    /**
+     * Throws an {@link IllegalStateException} if the status code is an error (400 or more).
+     */
     public JkHttpResponse assertNoError() {
         JkUtilsAssert.state(!isError(), "Returned HTTP status code was not OK : %s", this.statusCode);
         return this;
     }
 
+    /**
+     * Returns the response headers, keyed by name. The status line has a <code>null</code> key.
+     */
     public Map<String, List<String>> getHeaders() {
         return headers;
     }
 
+    /**
+     * Returns the response body, decoded from UTF-8 and trimmed. Returns an empty string if there is no body.
+     */
     public String getBody() {
         return body;
     }

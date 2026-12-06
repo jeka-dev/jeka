@@ -37,7 +37,8 @@ import java.util.stream.Stream;
 
 /**
  * Utility class providing convenient methods to deal with {@link java.nio.file.Path}.
- * Mainly for wrapping checked exceptions and handle safely null parameters.
+ * Most of them wrap the methods of {@link Files}, throwing {@link UncheckedIOException} instead of checked
+ * exceptions.
  */
 public final class JkUtilsPath {
 
@@ -45,6 +46,10 @@ public final class JkUtilsPath {
         // Do nothing
     }
 
+    /**
+     * Returns a short name for displaying the specified path: the path relative to the working dir, or the
+     * name of the working dir if the path stands for it.
+     */
     public static String friendlyName(Path path) {
         if (path.isAbsolute()) {
             Path relPath = JkUtilsPath.relativizeFromWorkingDir(path);
@@ -57,13 +62,10 @@ public final class JkUtilsPath {
     }
 
     /**
-     * As {@link Path} implements  {@link Iterable<Path>} it is not obvious if an {@link Iterable} of {@link Path} was
-     * intended to be a list of {@link Path} or a single {@link Path}.
-     * This method helps by returning a list of Path containing either a single element if the argument was an instance
-     * of {@link Path} nor a list of elements contained in the iterable argument.
-     *
-     * @param paths
-     * @return
+     * As {@link Path} implements <code>Iterable&lt;Path&gt;</code>, it is not obvious whether an {@link Iterable} of
+     * {@link Path} was intended to be a list of paths or a single {@link Path}.
+     * This method returns a new mutable list holding either the argument itself, if it is a {@link Path}, or
+     * the elements of the iterable otherwise.
      */
     public static List<Path> disambiguate(Iterable<Path> paths) {
         if (paths instanceof Path) {
@@ -78,7 +80,8 @@ public final class JkUtilsPath {
     }
 
     /**
-     * Returns the first specified path that exist. Returns null if none.
+     * Returns the first of the specified paths that exists, or <code>null</code> if none. <code>null</code>
+     * paths are skipped.
      */
     public static Path firstExisting(Path... paths) {
         for (int i=0; i < paths.length; i++) {
@@ -89,6 +92,11 @@ public final class JkUtilsPath {
         return null;
     }
 
+    /**
+     * Converts the specified URL to a {@link Path}.
+     *
+     * @throws IllegalArgumentException if the URL cannot be converted to a URI.
+     */
     public static Path get(URL url) {
         try {
             return Paths.get(url.toURI());
@@ -97,6 +105,10 @@ public final class JkUtilsPath {
         }
     }
 
+    /**
+     * Opens the specified zip file as a file system, creating the file if it does not exist, and returns its root.
+     * Close the returned object to close the file system.
+     */
     public static JkZipRoot zipRoot(Path zipFile) {
         final URI uri = URI.create("jar:" + zipFile.toUri());
         final Map<String, String> env = JkUtilsIterable.mapOf("create", "true");
@@ -116,7 +128,7 @@ public final class JkUtilsPath {
     }
 
     /**
-     * @see Files#move(Path, Path, CopyOption...)
+     * Delegates to {@link Files#move(Path, Path, CopyOption...)}, throwing only unchecked exceptions.
      */
     public static void move(Path from, Path to, StandardCopyOption ... options) {
         try {
@@ -141,7 +153,7 @@ public final class JkUtilsPath {
     }
 
     /**
-     * Get the url to the specified file.
+     * Returns the URL of the specified file.
      */
     public static URL toUrl(File file) {
         try {
@@ -163,8 +175,8 @@ public final class JkUtilsPath {
     }
 
     /**
-     *  A container object representing both a zip file and its content. The content is seen as a regular
-     *  <code>Path</code> representing the content root.
+     * A zip file and its content, opened as a file system. The content is seen as a regular
+     * <code>Path</code> standing for the content root.
      */
     public static class JkZipRoot implements Supplier<Path>, Closeable {
 
@@ -177,14 +189,23 @@ public final class JkUtilsPath {
             this.contentRoot = contentRoot;
         }
 
+        /**
+         * Returns the root of the content, as a path of the zip file system.
+         */
         public Path get() {
             return contentRoot;
         }
 
+        /**
+         * Returns the zip file.
+         */
         public Path getZipFile() {
             return zipFile;
         }
 
+        /**
+         * Returns a copy of this object whose content root is the specified path of the zip file system.
+         */
         public JkZipRoot withRootInsideZip(Path zipEntry) {
             return new JkZipRoot(zipFile, zipEntry);
         }
@@ -201,6 +222,9 @@ public final class JkUtilsPath {
 
     }
 
+    /**
+     * Delegates to {@link Files#newInputStream(Path, OpenOption...)}, throwing only unchecked exceptions.
+     */
     public static InputStream newInputStream(Path path, OpenOption... openOptions) {
         try {
             return Files.newInputStream(path, openOptions);
@@ -210,6 +234,9 @@ public final class JkUtilsPath {
     }
 
 
+    /**
+     * Converts the specified paths to {@link File}s.
+     */
     public static List<File> toFiles(Collection<Path> paths) {
         final List<File> result = new LinkedList<>();
         for (final Path path : paths) {
@@ -218,6 +245,9 @@ public final class JkUtilsPath {
         return result;
     }
 
+    /**
+     * Converts the specified paths to {@link File}s.
+     */
     public static File[] toFiles(Path ... paths) {
         final File[] result = new File[paths.length];
         for (int i = 0; i<paths.length; i++) {
@@ -226,6 +256,9 @@ public final class JkUtilsPath {
         return result;
     }
 
+    /**
+     * Converts the specified files to {@link Path}s.
+     */
     public static Path[] toPaths(File ... files) {
         final Path[] result = new Path[files.length];
         for (int i = 0; i<files.length; i++) {
@@ -234,6 +267,9 @@ public final class JkUtilsPath {
         return result;
     }
 
+    /**
+     * Converts the specified files to {@link Path}s.
+     */
     public static List<Path> toPaths(Iterable<File> files) {
         final List<Path> result = new LinkedList<>();
         for (final File file : files) {
@@ -243,7 +279,9 @@ public final class JkUtilsPath {
     }
 
     /**
-     * Delegates to Files{@link #isSameFile(Path, Path)}
+     * Delegates to {@link Files#isSameFile(Path, Path)}, throwing only unchecked exceptions.
+     *
+     * @throws IllegalArgumentException if one of the files does not exist.
      */
     public static boolean isSameFile(Path path1, Path path2) {
         JkUtilsAssert.argument(Files.exists(path1), "path1 does not exist");
@@ -256,7 +294,7 @@ public final class JkUtilsPath {
     }
 
     /**
-     * Delegates to {@link Files#createTempFile(String, String, FileAttribute[])}
+     * Delegates to {@link Files#createTempFile(String, String, FileAttribute[])}, throwing only unchecked exceptions.
      */
     public static Path createTempFile(String prefix, String extension, FileAttribute ... fileAttributes) {
         try {
@@ -267,7 +305,7 @@ public final class JkUtilsPath {
     }
 
     /**
-     * Delegates to {@link Files#readAllLines(Path)}
+     * Delegates to {@link Files#readAllLines(Path)}, throwing only unchecked exceptions.
      */
     public static List<String> readAllLines(Path path) {
         try {
@@ -277,6 +315,10 @@ public final class JkUtilsPath {
         }
     }
 
+    /**
+     * Delegates to {@link Files#lines(Path, Charset)}, throwing only unchecked exceptions. Close the returned
+     * stream once used.
+     */
     public static Stream<String> lines(Path file, Charset charset) {
         try {
             return Files.lines(file, charset);
@@ -287,7 +329,7 @@ public final class JkUtilsPath {
 
 
     /**
-     * Delegates to {@link Files#readAllBytes(Path)} (Path)
+     * Delegates to {@link Files#readAllBytes(Path)}, throwing only unchecked exceptions.
      */
     public static byte[] readAllBytes(Path path) {
         try {
@@ -297,6 +339,12 @@ public final class JkUtilsPath {
         }
     }
 
+    /**
+     * Deletes the specified file or directory, recursively. Does nothing if it does not exist.
+     *
+     * @param ignoreDeleteError If <code>true</code>, files that cannot be deleted are skipped and logged at debug
+     *                          level; otherwise an {@link UncheckedIOException} is thrown.
+     */
     public static void deleteQuietly(Path path, boolean ignoreDeleteError) {
         if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) {
             return;
@@ -317,7 +365,7 @@ public final class JkUtilsPath {
     }
 
     /**
-     * Delegates to Files{@link #deleteFile(Path)}
+     * Delegates to {@link Files#delete(Path)}, throwing only unchecked exceptions.
      */
     public static void deleteFile(Path path) {
         try {
@@ -328,7 +376,7 @@ public final class JkUtilsPath {
     }
 
     /**
-     * Delegates to Files{@link #deleteIfExists(Path)}
+     * Delegates to {@link Files#deleteIfExists(Path)}, throwing only unchecked exceptions.
      */
     public static void deleteIfExists(Path path) {
         try {
@@ -339,7 +387,8 @@ public final class JkUtilsPath {
     }
 
     /**
-     * Delegates to Files{@link #deleteIfExists(Path)}
+     * Same as {@link #deleteIfExists(Path)}, but never fails: if the file cannot be deleted, it is scheduled for
+     * deletion at JVM exit.
      */
     public static void deleteIfExistsSafely(Path path) {
         try {
@@ -351,7 +400,7 @@ public final class JkUtilsPath {
     }
 
     /**
-     * Delegates to {@link Files#createFile(Path, FileAttribute[])}s
+     * Delegates to {@link Files#createFile(Path, FileAttribute[])}, throwing only unchecked exceptions.
      */
     public static void createFile(Path path, FileAttribute<?>... attrs) {
         try {
@@ -362,9 +411,7 @@ public final class JkUtilsPath {
     }
 
     /**
-     * Delegates to {@link Files#createFile(Path, FileAttribute[])} but checking first
-     * if the specified file does not already exist. If so, do nothing, else creates
-     * parent directories if needed prior creating the file.
+     * Creates the specified file, and its parent directories if needed. Does nothing if the file already exists.
      */
     public static void createFileSafely(Path path, FileAttribute<?>... attrs) {
         if (Files.exists(path)) {
@@ -384,7 +431,7 @@ public final class JkUtilsPath {
     }
 
     /**
-     * Delegates to Files{@link #write(Path, byte[], OpenOption...)}
+     * Delegates to {@link Files#write(Path, byte[], OpenOption...)}, throwing only unchecked exceptions.
      */
     public static void write(Path path, byte[] bytes, OpenOption ... options) {
         try {
@@ -395,13 +442,12 @@ public final class JkUtilsPath {
     }
 
     /**
-     * Retrieves the path to a resource by its name from the same class loader as the specified class.
+     * Returns the path of a resource, as found by {@link Class#getResource(String)}. The resource must be a file
+     * of the file system, not an entry of a jar.
      *
-     * @param clazz the class used to retrieve the resource's class loader
-     * @param resourceName the name of the resource to locate
-     * @return the Path object corresponding to the resource location
-     * @throws IllegalArgumentException if the resource cannot be located
-     * @throws RuntimeException if there is an error converting the resource URL to a Path
+     * @param clazz The class used to find the resource.
+     * @param resourceName The name of the resource, relative to the class package unless it starts with '/'.
+     * @throws IllegalArgumentException if the resource cannot be found.
      */
     public static Path getResourceAsPath(Class<?> clazz, String resourceName) {
         URL url = clazz.getResource(resourceName);
@@ -418,7 +464,7 @@ public final class JkUtilsPath {
     }
 
     /**
-     * Delegates to Files{@link #createTempDirectory(String, FileAttribute[])}
+     * Delegates to {@link Files#createTempDirectory(String, FileAttribute[])}, throwing only unchecked exceptions.
      */
     public static Path createTempDirectory(String prefix, FileAttribute ... fileAttributes) {
         try {
@@ -428,6 +474,10 @@ public final class JkUtilsPath {
         }
     }
 
+    /**
+     * Delegates to {@link Files#newDirectoryStream(Path, DirectoryStream.Filter)}, throwing only unchecked
+     * exceptions.
+     */
     public static DirectoryStream<Path> newDirectoryStream(Path root, DirectoryStream.Filter<Path> filter) {
         try {
             return Files.newDirectoryStream(root, filter);
@@ -436,6 +486,9 @@ public final class JkUtilsPath {
         }
     }
 
+    /**
+     * Returns the direct children (files and directories) of the specified directory.
+     */
     public static List<Path> listDirectChildren(Path path) {
         try (DirectoryStream<Path> stream = Files.newDirectoryStream(path)) {
             List<Path> result = new LinkedList<>();
@@ -449,7 +502,7 @@ public final class JkUtilsPath {
     }
 
     /**
-     * Delegates to {@link Files#createDirectories(Path, FileAttribute[])} wrapping checked exception.
+     * Delegates to {@link Files#createDirectories(Path, FileAttribute[])}, throwing only unchecked exceptions.
      */
     public static void createDirectories(Path path, FileAttribute<?>... attrs) {
         try {
@@ -460,7 +513,7 @@ public final class JkUtilsPath {
     }
 
     /**
-     * Delegates to {@link Files#copy(Path, Path, CopyOption...)} wrapping checked exception.
+     * Delegates to {@link Files#copy(Path, Path, CopyOption...)}, throwing only unchecked exceptions.
      */
     public static void copy(Path source, Path target, CopyOption ...copyOptions) {
         try {
@@ -470,6 +523,9 @@ public final class JkUtilsPath {
         }
     }
 
+    /**
+     * Delegates to {@link Files#copy(InputStream, Path, CopyOption...)}, throwing only unchecked exceptions.
+     */
     public static void copy(InputStream source, Path target, CopyOption ...copyOptions) {
         try {
             Files.copy(source, target, copyOptions);
@@ -479,7 +535,7 @@ public final class JkUtilsPath {
     }
 
     /**
-     * Get the url to the specified path.
+     * Returns the URL of the specified path.
      */
     public static URL toUrl(Path path) {
         try {
@@ -489,6 +545,9 @@ public final class JkUtilsPath {
         }
     }
 
+    /**
+     * Delegates to {@link Files#walk(Path, FileVisitOption...)}, throwing only unchecked exceptions.
+     */
     public static Stream<Path> walk(Path path, FileVisitOption ...options) {
         try {
             return Files.walk(path, options);
@@ -497,6 +556,9 @@ public final class JkUtilsPath {
         }
     }
 
+    /**
+     * Delegates to {@link Files#walk(Path, int, FileVisitOption...)}, throwing only unchecked exceptions.
+     */
     public static Stream<Path> walk(Path path, int deep, FileVisitOption ...options) {
         try {
             return Files.walk(path, deep, options);
@@ -505,6 +567,9 @@ public final class JkUtilsPath {
         }
     }
 
+    /**
+     * Delegates to {@link Files#walkFileTree(Path, FileVisitor)}, throwing only unchecked exceptions.
+     */
     public static void walkFileTree(Path path, FileVisitor<Path> visitor) {
         try {
             Files.walkFileTree(path, visitor);
@@ -514,9 +579,11 @@ public final class JkUtilsPath {
     }
 
     /**
-     * Copies the content of the source directory into the target directory. The root of source directory is
+     * Copies the content of the source directory into the target directory. The root of the source directory is
      * not created as an entry of the target directory.
-     * @return the copied file count.
+     *
+     * @param pathMatcher Filter on the paths relative to the source directory.
+     * @return The number of copied files.
      */
     public static int copyDirContent(Path sourceDir, Path targetDir, PathMatcher pathMatcher, CopyOption ... copyOptions)  {
         final CopyDirVisitor visitor = new CopyDirVisitor(sourceDir, targetDir, pathMatcher, copyOptions);
@@ -526,9 +593,12 @@ public final class JkUtilsPath {
     }
 
     /**
-     * Returns the file count contained in the specified directory (recursively) to concurrence to specified max count.
-     * If the effective count is greater than max count, returns <code>max + 1</code>.
-     * This method is designed to stop file traversal as soon as count is greater than max.
+     * Returns the number of files contained in the specified directory, recursively, counting up to the specified
+     * max. If the effective count is greater than max, returns <code>max + 1</code>: the traversal stops as soon
+     * as the count exceeds max.
+     *
+     * @param includeDirectories Whether sub-directories are counted too.
+     * @param pathMatcher Filter on the paths relative to the directory.
      */
     public static int childrenCount(Path dir, int max, boolean includeDirectories, PathMatcher pathMatcher)  {
         final CountFileVisitor visitor = new CountFileVisitor(dir, max, includeDirectories, pathMatcher);
@@ -537,8 +607,8 @@ public final class JkUtilsPath {
     }
 
     /**
-     * Returns the relative path to working dir of the specified path. Returns the specified path itself,
-     * if this one is already relative.
+     * Returns the specified path relative to the working dir. Returns the specified path itself
+     * if it is already relative, or if it cannot be made relative to the working dir.
      */
     public static Path relativizeFromWorkingDir(Path path) {
         return path.isAbsolute() ? relativizeIfPossible(Paths.get("").toAbsolutePath(), path) : path;
@@ -557,8 +627,9 @@ public final class JkUtilsPath {
     }
 
     /**
-     * Returns the relative path to working dir of the specified path. Returns the specified path itself,
-     * if this one is already relative.
+     * Returns the specified path relative to the working dir. Returns the specified path itself
+     * if it is already relative. Note that the <code>referent</code> argument is currently ignored: the path is
+     * made relative to the working dir, not to it.
      */
     public static Path relativizeFromDirIfAbsolute(Path referent, Path pathToRelativize) {
         return pathToRelativize.isAbsolute() ?
@@ -653,6 +724,12 @@ public final class JkUtilsPath {
         }
     }
 
+    /**
+     * Returns the last modification time of the specified file, in milliseconds since epoch, or an empty optional
+     * if it cannot be read.
+     *
+     * @throws IllegalArgumentException if the file does not exist.
+     */
     public static Optional<Long> getLastModifiedTime(Path path, LinkOption ...options) {
         JkUtilsAssert.argument(Files.exists(path), "File " + path + " not found.");
         try {
@@ -663,6 +740,9 @@ public final class JkUtilsPath {
         }
     }
 
+    /**
+     * Delegates to {@link Files#size(Path)}, throwing only unchecked exceptions.
+     */
     public static long size(Path path) {
         try {
             return Files.size(path);
@@ -671,6 +751,9 @@ public final class JkUtilsPath {
         }
     }
 
+    /**
+     * Sets the last modification time of the specified file to now. Does nothing if the file does not exist.
+     */
     public static void touch(Path path) {
         if (Files.exists(path)) {
             try {
@@ -681,6 +764,9 @@ public final class JkUtilsPath {
         }
     }
 
+    /**
+     * Delegates to {@link Path#register(WatchService, WatchEvent.Kind[])}, throwing only unchecked exceptions.
+     */
     public static WatchKey register(Path dir, WatchService watchService, WatchEvent.Kind<?>... watchEventKinds) {
         try {
             return dir.register(watchService, watchEventKinds);
@@ -690,7 +776,8 @@ public final class JkUtilsPath {
     }
 
     /**
-     * Move directory along all its children and subdirectories recursively
+     * Moves the specified directory, with its content, to the target path: the content is copied, replacing
+     * existing files, then the source directory is deleted. Works across file stores.
      */
     public static void moveDir(Path source, Path target) {
         // First, copy all contents from source to target directory

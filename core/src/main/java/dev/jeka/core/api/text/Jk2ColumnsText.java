@@ -26,8 +26,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Utility class that allows formatting text into two columns.
- * Each column consists of a left and right section separated by a delimiter.
+ * Formats text into two columns separated by a delimiter. The right column is wrapped to fit a maximum
+ * line size.
  */
 public class Jk2ColumnsText {
 
@@ -41,6 +41,9 @@ public class Jk2ColumnsText {
 
     private String marginLeft = "";
 
+    /**
+     * The rows added to this text.
+     */
     public final List<Row> rows = new LinkedList<>();
 
     private Jk2ColumnsText(int leftSize, int maxSize, String delimiter) {
@@ -50,19 +53,18 @@ public class Jk2ColumnsText {
     }
 
     /**
-     * Creates a new instance of Jk2ColumnsText with the given parameters.
+     * Creates a <code>Jk2ColumnsText</code> with the specified parameters.
      *
      * @param leftSize the size of the left column
-     * @param maxSize the maximum overall size of each row in the text
-     * @param delimiter the delimiter used to separate the columns
+     * @param maxSize the maximum size of each line
+     * @param delimiter the delimiter separating the columns
      */
     public static Jk2ColumnsText of(int leftSize, int maxSize, String delimiter) {
         return new Jk2ColumnsText(leftSize, maxSize, delimiter);
     }
 
     /**
-     * Creates a new instance of Jk2ColumnsText with the given left size and maximum size.
-     * Uses the delimiter " : ".
+     * Creates a <code>Jk2ColumnsText</code> with the specified sizes and " : " as delimiter.
      *
      * @see #of(int, int, String)
      */
@@ -71,7 +73,7 @@ public class Jk2ColumnsText {
     }
 
     /**
-     * Adds a new row with the given left and right values.
+     * Adds a row with the specified left and right values.
      */
     public Jk2ColumnsText add(String left, Object right) {
         rows.add(new Row(left, Objects.toString(right)));
@@ -79,10 +81,10 @@ public class Jk2ColumnsText {
     }
 
     /**
-     * Sets the adjustLeft flag. When set to true, the left column will adjust its size to accommodate
-     * longer left values. When set to false, the left column will be truncated to the specified size.
+     * Sets whether the left column shrinks to the longest left value fitting in the left size. Left values
+     * longer than the left size are never truncated: their right value starts on the next line.
      * <p>
-     * Initial value is <code>true</code>
+     * Initial value is <code>false</code>.
      */
     public Jk2ColumnsText setAdjustLeft(boolean adjustLeft) {
         this.adjustLeft = adjustLeft;
@@ -90,10 +92,7 @@ public class Jk2ColumnsText {
     }
 
     /**
-     * Sets the left margin for displaying the whole result;
-     *
-     * @param marginLeft the left margin to set
-     * @return the modified Jk2ColumnsText object
+     * Sets the string prefixing each line of the result.
      */
     public Jk2ColumnsText setMarginLeft(String marginLeft) {
         this.marginLeft = marginLeft;

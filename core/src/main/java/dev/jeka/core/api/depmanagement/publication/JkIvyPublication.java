@@ -33,7 +33,8 @@ import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
 /**
- * Information required to publish a module in an Ivy repository.
+ * Publishes a module to Ivy repositories: holds the module id, version, artifacts, dependencies and target
+ * repositories.
  *
  * @author Jerome Angibaud.
  */
@@ -55,8 +56,10 @@ public final class JkIvyPublication {
 
     private Supplier<JkRepoSet> bomResolverRepoSupplier = () -> JkRepoSet.of();
 
+    /** Actions run before publishing. */
     public final JkRunnables preActions = JkRunnables.of();
 
+    /** Actions run after publishing. */
     public final JkRunnables postActions = JkRunnables.of();
 
     private JkIvyPublication() {
@@ -70,9 +73,10 @@ public final class JkIvyPublication {
     }
 
     /**
-     * Configure the dependencies that will be exported with the published module.<br/>
-     * By default, JeKa computes it from the compile and runtime dependencies.
-     * This method allows to customize these dependencies by adding/removing or changing their transitivity.
+     * Configures the dependencies exported with the published module.<br/>
+     * By default, JeKa computes them from the compile and runtime dependencies.
+     * This method lets you customize them by adding or removing dependencies, or changing their transitivity.
+     * Modifiers are applied in the order they are registered.
      */
     public JkIvyPublication configureDependencies(UnaryOperator<JkQualifiedDependencySet> modifier) {
         JkUtilsAssert.argument(modifier != null, "Dependency modifier cannot be null.");
@@ -81,14 +85,17 @@ public final class JkIvyPublication {
     }
 
     /**
-     * Sets transitive dependencies for this publication.
+     * Sets the dependencies exported with the published module, replacing those computed so far.
      */
     public JkIvyPublication setDependencies(JkQualifiedDependencySet configuredDependencies) {
         return configureDependencies(deps-> configuredDependencies);
     }
 
     /**
-     * Sets transitive dependencies for this publication.
+     * Sets the dependencies exported with the published module, computed from the compile, runtime and test
+     * dependencies.
+     *
+     * @see JkQualifiedDependencySet#computeIvyPublishDependencies(JkDependencySet, JkDependencySet, JkDependencySet, JkCoordinate.ConflictStrategy)
      */
     public JkIvyPublication setDependencies(JkDependencySet allCompileDeps,
                                             JkDependencySet allRuntimeDeps,
@@ -99,7 +106,8 @@ public final class JkIvyPublication {
     }
 
     /**
-     * Sets transitive dependencies for this publication.
+     * Same as {@link #setDependencies(JkDependencySet, JkDependencySet, JkDependencySet, JkCoordinate.ConflictStrategy)}
+     * with the {@link JkCoordinate.ConflictStrategy#FAIL} strategy.
      */
     public JkIvyPublication setDependencies(JkDependencySet allCompileDeps,
                                             JkDependencySet allRuntimeDeps,
@@ -108,7 +116,7 @@ public final class JkIvyPublication {
     }
 
     /**
-     * Returns the transitive dependencies for this publication
+     * Returns the dependencies exported with the published module.
      */
     public JkQualifiedDependencySet getDependencies() {
         return dependencies.apply(JkQualifiedDependencySet.of());
@@ -169,9 +177,9 @@ public final class JkIvyPublication {
     }
 
     /**
-     * Returns the default file signer for this publication.<p>
-     * Normally, each publish repository can define its own signer.
-     * Conveniently we can specify a file signer for repositories which don't have.
+     * Returns the default file signer of this publication.<p>
+     * Each publish repository can define its own signer. The default signer is used for the repositories
+     * requiring a signature but defining no signer.
      */
     public JkFileSigner getDefaultSigner() {
         return defaultSigner;
@@ -211,6 +219,9 @@ public final class JkIvyPublication {
     }
 
     /**
+     * Sets the main artifact of the publication.
+     *
+     * @param configurationNames The Ivy configurations the artifact belongs to.
      * @see #putArtifactWithType(String, Path, String, String...)
      */
     public JkIvyPublication putMainArtifact(Path file, String... configurationNames) {
@@ -218,6 +229,8 @@ public final class JkIvyPublication {
     }
 
     /**
+     * Sets the main artifact of the publication, with the specified type.
+     *
      * @see #putArtifactWithType(String, Path, String, String...)
      */
     public JkIvyPublication putMainArtifactWithType(Path file, String type, String... configurationNames) {
@@ -227,6 +240,10 @@ public final class JkIvyPublication {
 
     /**
      * Adds the specified artifact to the publication.
+     *
+     * @param artifactName The artifact name.
+     * @param type The artifact type, or <code>null</code>.
+     * @param configurationNames The Ivy configurations the artifact belongs to.
      */
     public JkIvyPublication putArtifactWithType(String artifactName, Path artifactFile, String type, String... configurationNames) {
         extraArtifacts.add(new JkIvyPublishedArtifact(artifactName, artifactFile, type,
@@ -243,7 +260,7 @@ public final class JkIvyPublication {
     }
 
     /**
-     * Same as {@link #putMainArtifact(Path, String...)} (Path, String...) but effective only if the specified file exists.
+     * Same as {@link #putMainArtifact(Path, String...)} but effective only if the specified file exists.
      */
     public JkIvyPublication putOptionalArtifact(Path file, String... configurationNames) {
         if (Files.exists(file)) {
@@ -253,7 +270,7 @@ public final class JkIvyPublication {
     }
 
     /**
-     * Same as {@link #putMainArtifact(Path, String...)} (Path, String, String...) but effective only if the specified file
+     * Same as {@link #putMainArtifactWithType(Path, String, String...)} but effective only if the specified file
      * exists.
      */
     public JkIvyPublication putOptionalArtifactWithType(Path file, String type, String... configurationNames) {
@@ -264,6 +281,9 @@ public final class JkIvyPublication {
     }
 
 
+    /**
+     * Returns the artifacts to publish: the main one, if set, followed by the others.
+     */
     public List<JkIvyPublishedArtifact> getAllArtifacts() {
         List<JkIvyPublishedArtifact> result = new LinkedList<>();
         if (mainArtifact != null) {
@@ -273,6 +293,9 @@ public final class JkIvyPublication {
         return result;
     }
 
+    /**
+     * Publishes the module to the publication repositories, running the pre and post actions.
+     */
     public JkIvyPublication publish() {
         preActions.run();
         publish(repos);
@@ -280,6 +303,10 @@ public final class JkIvyPublication {
         return this;
     }
 
+    /**
+     * Publishes the module to the local Ivy repository (see {@link JkRepo#ofLocalIvy()}), running the pre and post
+     * actions.
+     */
     public JkIvyPublication publishLocal() {
         preActions.run();
         publish(JkRepo.ofLocalIvy().toSet());
@@ -288,7 +315,7 @@ public final class JkIvyPublication {
     }
 
     /**
-     * Shorthand to get the first declared publication repository.
+     * Returns the first publication repository that is not on the local file system, or <code>null</code> if none.
      */
     public JkRepo findFirstNonLocalRepo() {
         return getRepos().getRepos().stream()
@@ -296,6 +323,9 @@ public final class JkIvyPublication {
                     .findFirst().orElse(null);
     }
 
+    /**
+     * Returns a human-readable description of this publication: repositories, module, version and dependencies.
+     */
     public String info() {
         StringBuilder builder = new StringBuilder();
         builder
@@ -307,6 +337,12 @@ public final class JkIvyPublication {
         return builder.toString();
     }
 
+    /**
+     * Computes the dependencies to publish, qualified with Ivy configuration mappings, from the compile and runtime
+     * dependencies. Dependencies needed only for compiling are left out.
+     *
+     * @throws IllegalStateException if a dependency has no version.
+     */
     public static JkQualifiedDependencySet getPublishDependencies(JkDependencySet compileDependencies,
                                                                   JkDependencySet runtimeDependencies,
                                                                   JkCoordinate.ConflictStrategy strategy) {
@@ -373,6 +409,9 @@ public final class JkIvyPublication {
         return result;
     }
 
+    /**
+     * An artifact published to an Ivy repository.
+     */
     public static class JkIvyPublishedArtifact {
 
         private JkIvyPublishedArtifact(String name, Path path, String type, String extension, Set<String> configurationNames) {
@@ -384,15 +423,20 @@ public final class JkIvyPublication {
             this.name = name;
         }
 
+        /** The artifact file. */
         public final Path file;  // path not serializable
 
+        /** The artifact type, or <code>null</code>. */
         public final String type;
 
+        /** The Ivy configurations the artifact belongs to. */
         public final Set<String> configurationNames;
 
+        /** The artifact name, or <code>null</code> to use the module name. */
         public final String name;
 
-        public final String extension;  // if not null, override the implicit file extension
+        /** The file extension. If not <code>null</code>, it overrides the extension of the file. */
+        public final String extension;
 
     }
 

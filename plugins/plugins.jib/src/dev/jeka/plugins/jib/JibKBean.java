@@ -182,6 +182,10 @@ public class JibKBean extends KBean {
         return jib;
     }
 
+    /**
+     * A label of the image, as set with <code>@jib.labels.&lt;id&gt;.name</code> and
+     * <code>@jib.labels.&lt;id&gt;.value</code>.
+     */
     public static final class Label {
 
         @JkDoc("Required for each label. Name of the label, as 'org.opencontainers.image.source'.")

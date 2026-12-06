@@ -34,6 +34,10 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * Creates Spring Boot executable jars: application classes under <code>BOOT-INF/classes</code>, libraries under
+ * <code>BOOT-INF/lib</code>, and the Spring Boot loader matching the Spring Boot version found in the libraries.
+ */
 class SpringbootPacker {
 
     private static final String LAUNCHER_CLASS_LEGACY = "org.springframework.boot.loader.JarLauncher";
@@ -79,6 +83,12 @@ class SpringbootPacker {
         this.bootLoaderJar = loaderProxy.get();
     }
 
+    /**
+     * Creates a packer. The Spring Boot loader is fetched from the specified repositories, in the version of the
+     * <code>spring-boot</code> jar of the libraries.
+     *
+     * @throws IllegalStateException if no <code>spring-boot</code> jar is found in the libraries.
+     */
     public static final SpringbootPacker of(List<Path> nestedLibs, JkRepoSet downloadRepos,
                                             String mainClassName,
                                             JkManifest originalManifest) {
@@ -86,6 +96,9 @@ class SpringbootPacker {
     }
 
 
+    /**
+     * Creates the executable jar at the specified location, from the specified class files and resources.
+     */
     public void makeExecJar(JkPathTree classTree, Path target) {
         try {
             makeBootJarChecked(classTree, target);

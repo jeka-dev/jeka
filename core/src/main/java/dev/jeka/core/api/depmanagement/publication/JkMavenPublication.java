@@ -36,26 +36,28 @@ import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 /**
- * Publication specific information to include in POM file in order to be published of a Maven repository.
- * This information contains : <ul>
- *   <li>The artifacts to be published (main artifact and artifacts with classifiers)</li>
- *   <li>Information about describing the project as some public repositories require</li>
+ * Publishes a module to Maven repositories. It holds: <ul>
+ *   <li>the module id and version,</li>
+ *   <li>the artifacts to publish (main artifact and artifacts with classifiers),</li>
+ *   <li>the dependencies and managed dependencies written in the POM,</li>
+ *   <li>the information describing the project, as some public repositories require,</li>
+ *   <li>the target repositories.</li>
  * </ul>
  */
 public final class JkMavenPublication {
 
     /**
-     * Represents the Maven metadata for a publication.
+     * The project information written in the published POM.
      */
     public final JkPomMetadata pomMetadata = JkPomMetadata.of();
 
     /**
-     * Collection of runnables that are executed before publishing to M2 repos.
+     * Actions run before {@link #publish()}.
      */
     public final JkRunnables preActions = JkRunnables.of();
 
     /**
-     * Collection of runnables that are executed after publishing to M2 repos.
+     * Actions run after {@link #publish()}.
      */
     public final JkRunnables postActions = JkRunnables.of();
 
@@ -88,13 +90,8 @@ public final class JkMavenPublication {
     }
 
     /**
-     * Creates a {@link JkMavenPublication} for a given buildable object, configuring it
-     * based on the specified buildable's properties such as artifacts, module information,
-     * version, dependencies, and repositories.
-     *
-     * @param buildable The buildable object used to configure the Maven publication.
-     *
-     * @return A configured {@link JkMavenPublication} instance based on the given buildable object.
+     * Creates a {@link JkMavenPublication} configured from the specified buildable: module id, version,
+     * dependencies, BOM resolution repositories, and the main, sources and javadoc jars as artifacts.
      */
     public static JkMavenPublication of(JkBuildable buildable) {
         JkArtifactLocator artifactLocator = buildable.getArtifactLocator();
@@ -112,13 +109,16 @@ public final class JkMavenPublication {
     }
 
     /**
-     * Creates a {@link JkMavenPublication} that can contains only a POM, and no artifacts.
+     * Creates a {@link JkMavenPublication} that contains only a POM, and no artifacts.
      * The typical usage is to publish BOMs.
      */
     public static JkMavenPublication ofPomOnly() {
         return of(JkArtifactLocator.VOID);
     }
 
+    /**
+     * Returns a copy of this publication. The artifact publisher is shared with this one.
+     */
     public JkMavenPublication copy() {
         JkMavenPublication copy = new JkMavenPublication(this.artifactPublisher.artifactLocator);
         copy.artifactPublisher = this.artifactPublisher;
@@ -146,9 +146,10 @@ public final class JkMavenPublication {
     }
 
     /**
-     * Configure the dependencies that will be exported with the published module.<br/>
-     * By default, JeKa computes it from the compile and runtime dependencies.
-     * This method allows to customize these dependencies by adding/removing or changing their transitivity.
+     * Configures the dependencies exported with the published module.<br/>
+     * By default, JeKa computes them from the compile and runtime dependencies.
+     * This method lets you customize them by adding or removing dependencies, or changing their transitivity.
+     * Modifiers are applied in the order they are registered.
      */
     public JkMavenPublication customizeDependencies(Function<JkDependencySet, JkDependencySet> modifier) {
         this.dependencies = dependencies.andThen(modifier);
@@ -157,7 +158,7 @@ public final class JkMavenPublication {
 
     /**
      * Adds the specified moduleId and version in the <i>dependencyManagement</i> of the POM file to be published.
-     * This is the way to create BOM file.
+     * This is the way to create a BOM.
      */
     public JkMavenPublication addManagedDependenciesInPom(String moduleId, String version) {
         this.managedDependencies.put(JkModuleId.of(moduleId), JkVersion.of(version));
@@ -172,7 +173,7 @@ public final class JkMavenPublication {
     }
 
     /**
-     * Returns the dependencies to be included in POM as transitive dependencies.
+     * Returns the dependencies written in the published POM.
      */
     public JkDependencySet getDependencies() {
         return dependencies.apply(JkDependencySet.of());
@@ -238,9 +239,9 @@ public final class JkMavenPublication {
     }
 
     /**
-     * Returns the default file signer for this publication.<p>
-     * Normally, each publish repository can define its own signer.
-     * Conveniently we can specify a file signer for repositories which don't have.
+     * Returns the default file signer of this publication.<p>
+     * Each publish repository can define its own signer. The default signer is used for the repositories
+     * requiring a signature but defining no signer.
      */
     public JkFileSigner getDefaultSigner() {
         return defaultSigner;
@@ -280,8 +281,8 @@ public final class JkMavenPublication {
     }
 
     /**
-     * Adds the specified artifact to the publication. If the artifact file is not present,
-     * this one will be created using the specified artifact file maker.
+     * Adds the specified artifact to the publication. If the artifact file is missing at publication time,
+     * it is created using the specified artifact file maker.
      * @param artifactId The artifactId to add to publication.
      * @param artifactFileMaker  A {@link Consumer} creating the artifact file at the provided location.
      */
@@ -291,16 +292,15 @@ public final class JkMavenPublication {
     }
 
     /**
-     * Adds the specified artifact to the publication assuming the artifact file will exist when {@link #publish()}
-     * will be invoked. If the artifact file is not present, an exception will be raised.
+     * Adds the specified artifact to the publication, assuming the artifact file exists when {@link #publish()}
+     * is invoked. Otherwise, publishing fails.
      */
     public JkMavenPublication putArtifact(JkArtifactId artifactId) {
         return this.putArtifact(artifactId, null);
     }
 
     /**
-     * Adds the specified artifact to the publication assuming the artifact file will exist when {@link #publish()}
-     * will be invoked. If the artifact file is not present, an exception will be raised.
+     * Same as {@link #putArtifact(JkArtifactId)}, but only if the specified condition is <code>true</code>.
      */
     public JkMavenPublication putArtifactIf(boolean condition, JkArtifactId artifactId) {
         if (condition) {
@@ -327,7 +327,8 @@ public final class JkMavenPublication {
     }
 
     /**
-     * Publishes this publication to its defined repositories
+     * Publishes this publication to its repositories, running the pre and post actions. Missing artifacts are
+     * created first, when possible.
      */
     public JkMavenPublication publish() {
         preActions.run();
@@ -337,7 +338,8 @@ public final class JkMavenPublication {
     }
 
     /**
-     * Publishes this publication on the JeKa local repository
+     * Publishes this publication to the JeKa local repository (see {@link JkRepo#ofLocal()}). The pre and post
+     * actions are not run.
      */
     public JkMavenPublication publishLocal() {
         publish(JkRepoSet.ofLocal());
@@ -345,7 +347,8 @@ public final class JkMavenPublication {
     }
 
     /**
-     * Publishes this publication on the M2 local repository
+     * Publishes this publication to the Maven local repository (<i>~/.m2/repository</i> by default). The pre and
+     * post actions are not run.
      */
     public JkMavenPublication publishLocalM2() {
         publish(JkRepo.of(JkMvn.getM2LocalRepo()).toSet());
@@ -353,7 +356,8 @@ public final class JkMavenPublication {
     }
 
     /**
-     * Returns a string representation of the information for this {@link JkMavenPublication}.
+     * Returns a human-readable description of this publication: module, version, repositories, artifacts and
+     * dependencies.
      */
     public String info() {
         StringBuilder sb = new StringBuilder();
@@ -379,7 +383,7 @@ public final class JkMavenPublication {
     }
 
     /**
-     * Shorthand to get the first declared publication repository.
+     * Returns the first publication repository that is not on the local file system, or <code>null</code> if none.
      */
     public JkRepo findFirstNonLocalRepo() {
         return this.getRepos().getRepos().stream()
@@ -392,7 +396,8 @@ public final class JkMavenPublication {
      * Computes the published transitive dependencies from the specified <i>compile</i> and <i>runtime</i>
      * dependencies of the project that we are publishing artifacts for.<p>
      * Only the <i>runtime</i> dependencies are published : with the 'compile' scope if they are also part of
-     * the <i>compile</i> dependencies, with the 'runtime' scope otherwise.
+     * the <i>compile</i> dependencies, with the 'runtime' scope otherwise. Local project dependencies are
+     * replaced with their coordinates.
      */
     public static JkDependencySet computeMavenPublishDependencies(JkDependencySet compileDeps,
                                                                   JkDependencySet runtimeDeps,

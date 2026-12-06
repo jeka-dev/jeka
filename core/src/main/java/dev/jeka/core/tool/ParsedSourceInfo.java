@@ -28,6 +28,10 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * Compilation options and dependencies declared in jeka-src sources, with {@link JkCompileOption} and
+ * {@link JkDep}. Dependencies declared in private folders (whose name starts with '_') are not exported.
+ */
 final class ParsedSourceInfo {
 
     final List<String> compileOptions;

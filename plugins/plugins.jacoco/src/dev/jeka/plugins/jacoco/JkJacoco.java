@@ -40,28 +40,33 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Provides convenient methods to deal with Jacoco agent and report tool.
- * <p><
- * Note : May sometime fall in this issue when running from IDE :
- * <a href="https://stackoverflow.com/questions/31720139/jacoco-code-coverage-report-generator-showing-error-classes-in-bundle-code-c">...</a>
+ * Runs tests with the Jacoco agent to measure code coverage, then generates the coverage reports with the Jacoco
+ * command-line tool. The agent and the command-line tool are fetched from a Maven repository.
  * <p>
- * See command-line documentation :
- * <a href="https://www.jacoco.org/jacoco/trunk/doc/cli.html">...</a>
- * <a href="https://www.jacoco.org/jacoco/trunk/doc/agent.html">...</a>
+ * Note: when running from an IDE, you may hit
+ * <a href="https://stackoverflow.com/questions/31720139/jacoco-code-coverage-report-generator-showing-error-classes-in-bundle-code-c">this issue</a>.
+ * <p>
+ * See the Jacoco documentation of the
+ * <a href="https://www.jacoco.org/jacoco/trunk/doc/cli.html">command-line tool</a> and of the
+ * <a href="https://www.jacoco.org/jacoco/trunk/doc/agent.html">agent</a>.
  */
 public final class JkJacoco {
 
     /**
-     * Relative location to the output folder of the generated jacoco report file
+     * Path of the Jacoco exec file (binary coverage data), relative to the project output directory.
      */
     public static final String OUTPUT_RELATIVE_PATH = "jacoco/jacoco.exec";
 
+    /** Path of the XML report, relative to the project output directory. */
     public static final String OUTPUT_XML_RELATIVE_PATH = "jacoco/jacoco.xml";
 
+    /** Path of the HTML report folder, relative to the project output directory. */
     public static final String OUTPUT_HTML_RELATIVE_PATH = "jacoco/html";  // this is a folder
 
+    /** The Jacoco version used by default. */
     public static final String DEFAULT_VERSION = "0.8.16";
 
+    /** Name of the test processor pre-action that adds the Jacoco agent. */
     public static final String JACOCO_AGENT_ACTION = "jacoco-agent";
 
     private final ToolProvider toolProvider;
@@ -88,7 +93,8 @@ public final class JkJacoco {
     }
 
     /**
-     * Returns the {@link JkJacoco} object relying on jacoco-agent and jacoco-cli hosted on repository.
+     * Creates a {@link JkJacoco} using the Jacoco agent and command-line tool of the specified version, fetched from
+     * the repositories of the specified resolver.
      */
     public static JkJacoco ofVersion(JkDependencyResolver dependencyResolver,
                                      @JkDepSuggest(versionOnly = true, hint = "org.jacoco:org.jacoco.agent") String version) {
@@ -104,15 +110,16 @@ public final class JkJacoco {
     }
 
     /**
-     * @see #ofVersion(JkDependencyResolver, String)
+     * Same as {@link #ofVersion(JkDependencyResolver, String)} but fetches the tools from Maven Central.
      */
     public static JkJacoco ofVersion(@JkDepSuggest(versionOnly = true, hint = "org.jacoco:org.jacoco.agent") String version) {
         return ofVersion(JkRepo.ofMavenCentral().toSet(), version);
     }
 
     /**
-     * Configures Jacoco settings in accordance to the specified project.
-     * It basically sets the report locations and instructs where source code is lying.
+     * Configures this object for the specified project: sets the exec file, the class directory, the source
+     * directories and the report locations, under the project output directory.
+     * Call {@link #setXmlReport(boolean)} and {@link #setHtmlReport(boolean)} before this method, as it reads them.
      */
     public JkJacoco configureFor(JkProject project) {
         this.setExecFile(project.getOutputDir().resolve(OUTPUT_RELATIVE_PATH))
@@ -133,8 +140,8 @@ public final class JkJacoco {
     }
 
     /**
-     * Concise method for configuring Jacoco based on the specified project and applying the settings to the designated
-     * project's testProcessor.
+     * Configures this object for the specified project (see {@link #configureFor(JkProject)}), then applies it to
+     * the test processor of the project.
      */
     public JkJacoco configureAndApplyTo(JkProject project) {
         configureFor(project).applyTo(project.test.processor);
@@ -142,8 +149,10 @@ public final class JkJacoco {
     }
 
     /**
-     * Applies this Jacoco settings to the specified {@link JkTestProcessor}, in order
-     * it runs with Jacoco.
+     * Applies these settings to the specified {@link JkTestProcessor}, so it runs tests in a forked process
+     * instrumented by the Jacoco agent, then generates the reports.
+     *
+     * @throws IllegalStateException if the exec file has not been set.
      */
     public void applyTo(JkTestProcessor testProcessor) {
         JkUtilsAssert.state(execFile != null, "The exec file has not been specified.");
@@ -163,7 +172,7 @@ public final class JkJacoco {
     }
 
     /**
-     *  @param htmlReport if true, produces an xml report.
+     * Sets whether {@link #configureFor(JkProject)} adds an HTML report. Default is <code>true</code>.
      */
     public JkJacoco setHtmlReport(boolean htmlReport) {
         this.htmlReport = htmlReport;
@@ -171,36 +180,51 @@ public final class JkJacoco {
     }
 
     /**
-     *  @param xmlReport if true, produces an xml report.
+     * Sets whether {@link #configureFor(JkProject)} adds an XML report. Default is <code>true</code>.
      */
     public JkJacoco setXmlReport(boolean xmlReport) {
         this.xmlReport = xmlReport;
         return this;
     }
 
+    /**
+     * Sets the exec file where the agent writes the coverage data, and from which the reports are generated.
+     */
     public JkJacoco setExecFile(Path destFile) {
         this.execFile = destFile;
         return this;
     }
 
+    /**
+     * Adds options to pass to the Jacoco agent, each one as <code>option=value</code>.
+     * If no <code>destfile</code> option is given, it is set to the exec file.
+     *
+     * @see <a href="https://www.jacoco.org/jacoco/trunk/doc/agent.html">Jacoco agent options</a>
+     */
     public JkJacoco addAgentOptions(String ...args) {
         agentOptions.addAll(Arrays.asList(args));
         return this;
     }
 
     /**
-     * Necessary to produce XML report
+     * Sets the directory of the compiled classes to report on. Required to generate reports.
      */
     public JkJacoco setClassDir(Path classDir) {
         this.classDir = classDir;
         return this;
     }
 
+    /**
+     * Sets a filter on the files of the class directory to include in the reports.
+     */
     public JkJacoco setClassDirFilter(JkPathMatcher pathMatcher) {
         this.classDirFilter = pathMatcher;
         return this;
     }
 
+    /**
+     * Sets glob patterns, separated with ',', of the files of the class directory to exclude from the reports.
+     */
     public JkJacoco setClassDirFilter(String pathDirExcludes) {
         JkPathMatcher pathMatcher = JkPathMatcher.of(false, pathDirExcludes.split(","));
         this.classDirFilter = pathMatcher;
@@ -208,24 +232,35 @@ public final class JkJacoco {
     }
 
     /**
-     * See <a href="https://www.jacoco.org/jacoco/trunk/doc/cli.html">...</a> for report option
+     * Adds options to pass to the <code>report</code> command of the Jacoco command-line tool, such as
+     * <code>"--xml", "path/to/report.xml"</code>.
+     *
+     * @see <a href="https://www.jacoco.org/jacoco/trunk/doc/cli.html">Jacoco command-line options</a>
      */
     public JkJacoco addReportOptions(String ...args) {
         reportOptions.addAll(Arrays.asList(args));
         return this;
     }
 
+    /**
+     * Sets the source directories of the classes to report on.
+     */
     public JkJacoco setSources(List<Path> sourceDirs) {
         this.sourceDirs = sourceDirs;
         return this;
     }
 
+    /**
+     * Returns the options passed to the <code>report</code> command of the Jacoco command-line tool.
+     */
     public List<String> getReportOptions() {
         return reportOptions;
     }
 
     /**
-     * Generates XML and HTML reports from the exec report file.
+     * Generates the reports from the exec file, with the Jacoco command-line tool.
+     * Does nothing if no report option is set, and only logs a warning if the class directory is not set
+     * or the exec file does not exist.
      */
     public void generateExport() {
         JkLog.verbose("Jacoco internal report created at : %s", execFile);
@@ -274,14 +309,14 @@ public final class JkJacoco {
     }
 
     /**
-     * The agent jar path, used to instrument tests
+     * Returns the path of the Jacoco agent jar, used to instrument tests. The jar is downloaded if needed.
      */
     public Path getAgentJar() {
         return this.getToolProvider().getAgentJar();
     }
 
     /**
-     * Exec file is the binary report file generated by Jacoco
+     * Returns the exec file: the binary file where the Jacoco agent writes the coverage data.
      */
     public Path getExecFile() {
         return execFile;
@@ -323,6 +358,9 @@ public final class JkJacoco {
 
     }
 
+    /**
+     * Provides the Jacoco agent and command-line jars of a given version, fetched from Maven repositories.
+     */
     public static class RepoToolProvider implements ToolProvider {
 
         JkDependencyResolver dependencyResolver;
@@ -334,11 +372,19 @@ public final class JkJacoco {
             this.version = version;
         }
 
+        /**
+         * Returns the path of the agent jar (<code>org.jacoco:org.jacoco.agent:runtime</code>), downloading it if
+         * needed.
+         */
         public Path getAgentJar() {
             return JkCoordinateFileProxy.of(dependencyResolver.getRepos(),
                     "org.jacoco:org.jacoco.agent:runtime:" + version).get();
         }
 
+        /**
+         * Returns the path of the command-line tool jar (<code>org.jacoco:org.jacoco.cli:nodeps</code>),
+         * downloading it if needed.
+         */
         public Path getCmdLineJar() {
             return JkCoordinateFileProxy.of(dependencyResolver.getRepos(),
                     "org.jacoco:org.jacoco.cli:nodeps:" + version).get();

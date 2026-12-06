@@ -31,14 +31,22 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
- * Folder layout for a project output.
+ * Folder layout of a compilation: source and resource folders, relative to a base folder, and generated
+ * source, generated resource and class folders, relative to an output folder.
  */
 public class JkCompileLayout {
 
+    /**
+     * Whether the layout is for production or test code.
+     */
     public enum Concern {
         PROD, TEST
     }
 
+    /**
+     * Source layout style: <i>simple</i> (<i>src</i>, <i>res</i>, <i>test</i>, <i>test-res</i>) or Maven
+     * (<i>src/main/java</i>...).
+     */
     public enum Style {SIMPLE, MAVEN}
 
     static final String GENERATED_SOURCE_PATH = "generated-sources/java";
@@ -50,7 +58,7 @@ public class JkCompileLayout {
     private static final String GENERATED_TEST_RESOURCE_PATH = "generated-test-resources";
 
     /**
-     * Filter to consider as resources everything but java source stuff.
+     * Filter accepting everything but Java sources and javadoc files, to find resources in a source folder.
      */
     public static final PathMatcher JAVA_RESOURCE_MATCHER = JkPathMatcher.of(false,
             "**/*.java", "*.java", "**/package.html", "package.html", "**/doc-files", "doc-files");
@@ -86,16 +94,16 @@ public class JkCompileLayout {
     }
 
     /**
-     * Creates a default layout respecting Maven standard for sources. <p>
-     * This means sources in <i>[baseDir]/src/main/java</i> and resources in  <i>[baseDir]/src/main/resources</i></li>
-     * and using "." directory as base dir.
+     * Creates a production layout following the Maven standard: sources in <i>[baseDir]/src/main/java</i> and
+     * resources in <i>[baseDir]/src/main/resources</i>. The base folder is the working directory, and the output
+     * folder is <i>[baseDir]/jeka-output</i>.
      */
     public static JkCompileLayout of() {
         return new JkCompileLayout();
     }
 
     /**
-     * Creates a default layout respecting Maven standard for sources. This means :
+     * Sets the source and resource folders following the Maven standard:
      * <ul>
      *     <li>For production : sources in <i>[baseDir]/src/main/java</i> and resources in  <i>[baseDir]/src/main/resources</i></li>
      *     <li>For test : sources in <i>[baseDir]/src/test/java</i> and resources in  <i>[baseDir]/src/test/resources</i></li>
@@ -113,10 +121,10 @@ public class JkCompileLayout {
     }
 
     /**
-     * Sets the <i>simple</i> standard layout on this {@link JkCompileLayout}. This means :
+     * Sets the source and resource folders following the <i>simple</i> style:
      * <ul>
-     *     <li>For production code : sources and resources are located in the same directory [baseDir]/src</li>
-     *     <li>For test code : sources and resources are located in the same directory [baseDir]/test</li>
+     *     <li>For production : sources in <i>[baseDir]/src</i> and resources in <i>[baseDir]/res</i></li>
+     *     <li>For test : sources in <i>[baseDir]/test</i> and resources in <i>[baseDir]/test-res</i></li>
      * </ul>
      */
     public JkCompileLayout setSourceSimpleStyle(Concern concern) {
@@ -130,6 +138,11 @@ public class JkCompileLayout {
         return this;
     }
 
+    /**
+     * Sets the standard class, generated source and generated resource folders: <i>classes</i>,
+     * <i>generated-sources/java</i>, <i>generated-resources</i> for production, and their <i>test</i>
+     * counterparts for test.
+     */
     public JkCompileLayout setStandardOutputDirs(Concern concern) {
         if (concern == Concern.PROD) {
             this.classDir = "classes";
@@ -143,67 +156,113 @@ public class JkCompileLayout {
         return this;
     }
 
+    /**
+     * Sets the source folders, relative to the base folder.
+     */
     public JkCompileLayout setSources(JkPathTreeSet sources) {
         this.sources = sources;
         return this;
     }
 
+    /**
+     * Sets a single source folder, relative to the base folder.
+     */
     public JkCompileLayout setSources(JkPathTree sources) {
         return setSources(sources.toSet());
     }
 
+    /**
+     * Replaces the source folders with the result of the specified function applied to the current ones.
+     */
     public JkCompileLayout setSources(Function<JkPathTreeSet, JkPathTreeSet> sourceTransformer) {
         this.sources = sourceTransformer.apply(this.sources);
         return this;
     }
 
+    /**
+     * Adds a source folder.
+     */
     public JkCompileLayout addSources(JkPathTree source) {
         return setSources(sources.and(source));
     }
 
+    /**
+     * Adds source folders.
+     */
     public JkCompileLayout addSources(JkPathTreeSet source) {
         return setSources(sources.and(source));
     }
 
+    /**
+     * Sets the source folders, relative to the base folder.
+     */
     public JkCompileLayout setSources(String ...dir) {
         List<Path> paths = Arrays.stream(dir).map(Paths::get).collect(Collectors.toList());
         JkPathTreeSet treeSet = JkPathTreeSet.ofRoots(paths);
         return setSources(treeSet);
     }
 
+    /**
+     * Adds a source folder.
+     */
     public JkCompileLayout addSources(Path dir) {
         return addSources(JkPathTree.of(dir));
     }
 
+    /**
+     * Adds a source folder, relative to the base folder.
+     */
     public JkCompileLayout addSources(String path) {
         return addSources(Paths.get(path));
     }
 
+    /**
+     * Removes all source folders.
+     */
     public JkCompileLayout emptySources() {
         return setSources(JkPathTreeSet.ofEmpty());
     }
 
+    /**
+     * Sets the resource folders, relative to the base folder.
+     */
     public JkCompileLayout setResources(JkPathTreeSet resources) {
         this.resources = resources;
         return this;
     }
 
+    /**
+     * Adds a resource folder.
+     */
     public JkCompileLayout addResource(JkPathTree resource) {
         return setResources(resources.and(resource));
     }
 
+    /**
+     * Adds a resource folder, ignoring the Java source and javadoc files it may contain.
+     */
     public JkCompileLayout addResource(Path path) {
         return addResource(JkPathTree.of(path).andMatcher(JAVA_RESOURCE_MATCHER));
     }
 
+    /**
+     * Adds a resource folder, relative to the base folder, ignoring the Java source and javadoc files it may
+     * contain.
+     */
     public JkCompileLayout addResource(String relativeDir) {
         return addResource(Paths.get(relativeDir));
     }
 
+    /**
+     * Removes all resource folders.
+     */
     public JkCompileLayout setEmptyResources() {
         return setResources(JkPathTreeSet.ofEmpty());
     }
 
+    /**
+     * Excludes the source files matching the specified glob patterns.
+     */
     public JkCompileLayout addSourceExclusionPatterns(String ...patterns) {
         JkPathMatcher pathMatcher = JkPathMatcher.of(false, patterns);
         this.sources = this.sources.andMatcher(pathMatcher);
@@ -211,48 +270,70 @@ public class JkCompileLayout {
     }
 
     /**
-     * All non .java files located in a source directory will be considered as a resource (copied in classes file)
+     * Makes the resources the non-Java files of the source folders, so they are copied in the class folder.
+     * This replaces the current resource folders.
      */
     public JkCompileLayout setMixResourcesAndSources() {
         return setResources(sources.withMatcher(JAVA_RESOURCE_MATCHER));
     }
 
+    /**
+     * Sets the supplier of the base folder, against which source and resource folders are resolved.
+     */
     public JkCompileLayout setBaseDirSupplier(Supplier<Path> supplier) {
         this.baseDirSupplier = supplier;
         return this;
     }
 
+    /**
+     * Sets the base folder, against which source and resource folders are resolved.
+     */
     public JkCompileLayout setBaseDir(Path path) {
         return setBaseDirSupplier(() -> path);
     }
 
+    /**
+     * Sets the supplier of the output folder, against which generated and class folders are resolved.
+     */
     public JkCompileLayout setOutputDirSupplier(Supplier<Path> supplier) {
         this.outputDirSupplier = supplier;
         return this;
     }
 
+    /**
+     * Sets the output folder, against which generated and class folders are resolved.
+     */
     public JkCompileLayout setOutputDir(Path path) {
         return setOutputDirSupplier(() -> path);
     }
 
+    /**
+     * Sets the generated source folder, relative to the output folder.
+     */
     public JkCompileLayout setGeneratedSourceDir(String path) {
         this.generatedSourceDir = path;
         return this;
     }
 
+    /**
+     * Sets the generated resource folder, relative to the output folder.
+     */
     public JkCompileLayout setGeneratedResourceDir(String path) {
         this.generatedResourceDir = path;
         return this;
     }
 
+    /**
+     * Sets the class folder, relative to the output folder.
+     */
     public JkCompileLayout setClassDir(String path) {
         this.classDir = path;
         return this;
     }
 
     /**
-     * Delete all directories involved in output production (classes, test classes, test reports, generated sources/resources)
-     * but not the outputDir.
+     * Deletes the content of the class, generated source and generated resource folders, but not the output
+     * folder itself.
      */
     public void deleteOutputDirs() {
         JkPathTree.of(resolveClassDir()).deleteContent();
@@ -262,67 +343,100 @@ public class JkCompileLayout {
 
     // --------------------------- Views ---------------------------------
 
+    /**
+     * Returns the base folder.
+     */
     public Path getBaseDir() {
         return baseDirSupplier.get();
     }
 
+    /**
+     * Returns the output folder.
+     */
     public Path getOutputDir() {
         return outputDirSupplier.get();
     }
 
+    /**
+     * Returns the source folders, relative to the base folder.
+     */
     public JkPathTreeSet getSources() {
         return sources;
     }
 
+    /**
+     * Returns the resource folders, relative to the base folder.
+     */
     public JkPathTreeSet getResources() {
         return resources;
     }
 
+    /**
+     * Returns the generated source folder, relative to the output folder.
+     */
     public String getGeneratedSourceDir() {
         return generatedSourceDir;
     }
 
+    /**
+     * Returns the generated resource folder, relative to the output folder.
+     */
     public String getGeneratedResourceDir() {
         return generatedResourceDir;
     }
 
+    /**
+     * Returns the class folder, relative to the output folder.
+     */
     public String getClassDir() {
         return classDir;
     }
 
+    /**
+     * Returns the class folder, resolved against the output folder.
+     */
     public Path getClassDirPath() {
         return getOutputDir().resolve(classDir);
     }
 
     /**
-     * Returns the class dir directory resolved against the current base dir.
+     * Returns the class folder, resolved against the output folder.
      */
     public Path resolveClassDir() {
         return outputDirSupplier.get().resolve(classDir);
     }
 
     /**
-     * Returns location of generated sources.
+     * Returns the generated source folder, resolved against the output folder.
      */
     public Path resolveGeneratedSourceDir() {
         return outputDirSupplier.get().resolve(generatedSourceDir);
     }
 
     /**
-     * Returns location of generated resources.
+     * Returns the generated resource folder, resolved against the output folder.
      */
     public Path resolveGeneratedResourceDir() {
         return outputDirSupplier.get().resolve(generatedResourceDir);
     }
 
+    /**
+     * Returns the source folders, resolved against the base folder.
+     */
     public JkPathTreeSet resolveSources() {
         return sources.resolvedTo(baseDirSupplier.get());
     }
 
+    /**
+     * Returns the resource folders, resolved against the base folder.
+     */
     public JkPathTreeSet resolveResources() {
         return resources.resolvedTo(baseDirSupplier.get());
     }
 
+    /**
+     * Returns a short description of the source and resource folders.
+     */
     public String getInfo() {
         return "Sources =" + this.sources + ", Resources = " + this.resources;
     }

@@ -28,7 +28,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Object model for IntelliJ iml files.
+ * Object model of an IntelliJ module (.iml) file.
  */
 public final class JkIntellijIml {
 
@@ -38,6 +38,9 @@ public final class JkIntellijIml {
     // of $MODULE_DIR$
     private boolean isForJekaSrc;
 
+    /**
+     * The <code>NewModuleRootManager</code> component, holding the folders and dependencies of the module.
+     */
     public final Component component = new Component();
 
     final PathUrlResolver pathUrlResolver = new PathUrlResolver();
@@ -45,25 +48,43 @@ public final class JkIntellijIml {
     private JkIntellijIml() {
     }
 
+    /**
+     * Creates an empty model, with the working dir as module dir.
+     */
     public static JkIntellijIml of() {
         return new JkIntellijIml();
     }
 
+    /**
+     * Sets the module dir, from which relative paths are resolved and to which paths are made relative
+     * (<code>$MODULE_DIR$</code>).
+     */
     public JkIntellijIml setModuleDir(Path path) {
         this.moduleDir = path;
         return this;
     }
 
+    /**
+     * Sets whether this iml stands for the jeka-src module of a base dir, located in its <code>.idea</code> folder.
+     * Folder paths are then written relative to <code>$MODULE_DIR$/..</code>.
+     */
     public JkIntellijIml setIsModuleBaseJekaSrc(boolean isForJekaSrc) {
         this.isForJekaSrc = isForJekaSrc;
         return this;
     }
 
+    /**
+     * Scope of a dependency in IntelliJ.
+     */
     public enum Scope {
         COMPILE, RUNTIME, TEST, PROVIDED
     }
 
 
+    /**
+     * The <code>NewModuleRootManager</code> component of the module: output dirs, content, SDK and dependencies
+     * (order entries).
+     */
     public class Component {
 
         private String output =".idea/output/production";
@@ -78,39 +99,65 @@ public final class JkIntellijIml {
 
         private List<OrderEntry> orderEntries = new LinkedList<>();
 
+        /**
+         * Returns the content of the module: source and excluded folders.
+         */
         public Content getContent() {
             return content;
         }
 
+        /**
+         * Sets the output dir of the production classes, relative to the module dir.
+         * Default is <code>.idea/output/production</code>.
+         */
         public Component setOutput(String output) {
             this.output = output;
             return this;
         }
 
+        /**
+         * Sets the output dir of the test classes, relative to the module dir.
+         * Default is <code>.idea/output/test</code>.
+         */
         public Component setOutputTest(String outputTest) {
             this.outputTest = outputTest;
             return this;
         }
 
+        /**
+         * Sets whether the output dirs are excluded from the module. Default is <code>true</code>.
+         */
         public Component setExcludeOutput(boolean excludeOutput) {
             this.excludeOutput = excludeOutput;
             return this;
         }
 
+        /**
+         * Replaces the content of the module.
+         */
         public Component setContent(Content content) {
             this.content = content;
             return this;
         }
 
+        /**
+         * Sets the JDK of the module. If not set, the module inherits the project JDK.
+         */
         public Component setSdk(JkIntellijJdk intellijJdk) {
             this.sdk = intellijJdk;
             return this;
         }
 
+        /**
+         * Returns the dependencies of the module, as a mutable list.
+         */
         public List<OrderEntry> getOrderEntries() {
             return orderEntries;
         }
 
+        /**
+         * Adds an exported library dependency on the specified jar or folder.
+         */
         public Component addModuleLibraryOrderEntry(Path path, Scope scope) {
             ModuleLibraryOrderEntry moduleLibraryOrderEntry = ModuleLibraryOrderEntry.of()
                     .setClasses(path).setExported(true).setScope(scope);
@@ -118,6 +165,9 @@ public final class JkIntellijIml {
             return this;
         }
 
+        /**
+         * Adds an exported dependency on the specified IntelliJ module.
+         */
         public Component addModuleOrderEntry(String moduleName, Scope scope) {
             ModuleOrderEntry moduleOrderEntry = ModuleOrderEntry.of()
                     .setModuleName(moduleName).setExported(true).setScope(scope);
@@ -126,9 +176,10 @@ public final class JkIntellijIml {
         }
 
         /**
-         * Replaces the specified library with the specified module. The library is specified
-         * by the end of its path. For example, '-foo.bar'  will replace 'mylibs/core-foo.jar'
-         * by the specified module. Only the first matching lib is replaced.
+         * Replaces the libraries whose classes path ends with the specified path by a dependency on the specified
+         * module, keeping their scope and exported flag. The end of the path is compared by whole name elements
+         * (see {@link Path#endsWith(String)}): for example, 'core-foo.jar' or 'mylibs/core-foo.jar' matches
+         * 'mylibs/core-foo.jar', but '-foo.jar' does not.
          */
         public Component replaceLibByModule(String libPathEndsWithFilter, String moduleName) {
             List<OrderEntry> result = orderEntries.stream()
@@ -150,11 +201,11 @@ public final class JkIntellijIml {
         }
 
         /**
-         * Sets the <i>scope</i> and <i>exported</i> attribute to the specified module.
+         * Sets the <i>scope</i> and <i>exported</i> attributes of the dependencies on the specified module.
+         *
          * @param moduleName The module to set attributes on.
-         * @param scope If null, scope remains unchanged.
-         * @param exported If null, scope remains unchanged.
-         * @return This object for  chaining.
+         * @param scope If <code>null</code>, the scope remains unchanged.
+         * @param exported If <code>null</code>, the exported flag remains unchanged.
          */
         public Component setModuleAttributes(String moduleName, Scope scope, Boolean exported) {
             orderEntries.forEach(orderEntry -> {
@@ -203,28 +254,53 @@ public final class JkIntellijIml {
         }
     }
 
+    /**
+     * The content of a module: its source, resource and excluded folders.
+     */
     public class Content {
 
         private final List<SourceFolder> sourceFolders = new LinkedList<>();
 
         private final List<ExcludeFolder> excludeFolders = new LinkedList<>();
 
+        /**
+         * Returns the source folders, as a mutable list.
+         */
         public List<SourceFolder> getSourceFolders() {
             return sourceFolders;
         }
 
+        /**
+         * Returns the excluded folders, as a mutable list.
+         */
         public List<ExcludeFolder> getExcludeFolders() {
             return excludeFolders;
         }
 
+        /**
+         * Pattern of the file names to exclude from the module, e.g. ".idea". Can be <code>null</code>.
+         */
         public String excludePattern;
 
+        /**
+         * URL of the content root. Default is the module dir.
+         */
         public String url = "file://$MODULE_DIR$";
 
+        /**
+         * Same as {@link #addSourceFolder(Path, boolean, String)}, with a path relative to the module dir.
+         */
         public Content addSourceFolder(String path, boolean test, String type) {
             return addSourceFolder(moduleDir.resolve(path), test, type);
         }
 
+        /**
+         * Adds a source folder, replacing the one having the same path, if any.
+         *
+         * @param test Whether the folder holds test sources.
+         * @param type The IntelliJ folder type, as "java-resource" or "java-test-resource", or <code>null</code>
+         *             for a source folder.
+         */
         public Content addSourceFolder(Path path, boolean test, String type) {
             for (ListIterator<SourceFolder> it = sourceFolders.listIterator(); it.hasNext();) {
                 SourceFolder sourceFolder = it.next();
@@ -238,13 +314,17 @@ public final class JkIntellijIml {
             return this;
         }
 
+        /**
+         * Adds an excluded folder, relative to the module dir.
+         */
         public Content addExcludeFolder(String path) {
             excludeFolders.add(new ExcludeFolder(moduleDir.resolve(path)));
             return this;
         }
 
         /**
-         * Adds and parameters standard JeKa folders
+         * Adds the standard JeKa folders: <i>jeka-src</i> as test source folder, and <i>jeka-output</i>,
+         * <i>.jeka-work</i> and <i>.idea/output</i> as excluded folders.
          */
         public Content addJekaStandards() {
             return this
@@ -264,6 +344,9 @@ public final class JkIntellijIml {
         }
     }
 
+    /**
+     * A source folder of a module.
+     */
     public static class SourceFolder {
 
         private final Path path;
@@ -278,22 +361,39 @@ public final class JkIntellijIml {
             this.type = type;
         }
 
+        /**
+         * Creates a source folder.
+         *
+         * @param type The IntelliJ folder type, as "java-resource", or <code>null</code> for a source folder.
+         */
         public static SourceFolder of(Path path, boolean isTest, String type) {
             return new SourceFolder(path, isTest, type);
         }
 
+        /**
+         * Creates a source folder without type.
+         */
         public static SourceFolder of(Path path, boolean isTest) {
             return of(path, isTest, null);
         }
 
+        /**
+         * Returns the path of this folder.
+         */
         public Path getUrl() {
             return path;
         }
 
+        /**
+         * Returns <code>true</code> if this folder holds test sources.
+         */
         public boolean isTest() {
             return isTest;
         }
 
+        /**
+         * Returns the IntelliJ type of this folder, or <code>null</code> for a source folder.
+         */
         public String getType() {
             return type;
         }
@@ -308,14 +408,23 @@ public final class JkIntellijIml {
         }
     }
 
+    /**
+     * A folder excluded from a module.
+     */
     public static class ExcludeFolder {
 
         private final Path path;
 
+        /**
+         * Creates an excluded folder.
+         */
         public ExcludeFolder(Path path) {
             this.path = path;
         }
 
+        /**
+         * Returns the path of this folder.
+         */
         public Path getPath() {
             return path;
         }
@@ -339,6 +448,9 @@ public final class JkIntellijIml {
         void append(JkDomElement parent, PathUrlResolver pathUrlResolver);
     }
 
+    /**
+     * A dependency on a library (jar or folder) private to the module.
+     */
     public static class ModuleLibraryOrderEntry implements OrderEntry {
 
         private Path classes;
@@ -354,6 +466,9 @@ public final class JkIntellijIml {
         private ModuleLibraryOrderEntry() {
         }
 
+        /**
+         * Creates an empty entry. Its classes must be set before writing it.
+         */
         public static ModuleLibraryOrderEntry of() {
             return new ModuleLibraryOrderEntry();
         }
@@ -368,55 +483,91 @@ public final class JkIntellijIml {
             return copy;
         }
 
+        /**
+         * Returns the jar or folder holding the classes of the library.
+         */
         public Path getClasses() {
             return classes;
         }
 
+        /**
+         * Sets the jar or folder holding the classes of the library.
+         */
         public ModuleLibraryOrderEntry setClasses(Path classes) {
             this.classes = classes;
             return this;
         }
 
+        /**
+         * Returns the sources of the library, or <code>null</code>.
+         */
         public Path getSources() {
             return sources;
         }
 
+        /**
+         * Sets the sources (jar, zip or folder) of the library. Can be <code>null</code>.
+         */
         public ModuleLibraryOrderEntry setSources(Path sources) {
             this.sources = sources;
             return this;
         }
 
+        /**
+         * Returns the javadoc of the library, or <code>null</code>.
+         */
         public Path getJavadoc() {
             return javadoc;
         }
 
+        /**
+         * Sets the javadoc (jar, zip or folder) of the library. Can be <code>null</code>.
+         */
         public ModuleLibraryOrderEntry setJavadoc(Path javadoc) {
             this.javadoc = javadoc;
             return this;
         }
 
+        /**
+         * Returns the scope of this dependency.
+         */
         public Scope getScope() {
             return scope;
         }
 
+        /**
+         * Sets the scope of this dependency. If <code>null</code>, IntelliJ uses the compile scope.
+         */
         public ModuleLibraryOrderEntry setScope(Scope scope) {
             this.scope = scope;
             return this;
         }
 
+        /**
+         * Returns <code>true</code> if this dependency is exported to the modules depending on this one.
+         */
         public boolean isExported() {
             return exported;
         }
 
+        /**
+         * Sets whether this dependency is exported to the modules depending on this one.
+         */
         public ModuleLibraryOrderEntry setExported(boolean exported) {
             this.exported = exported;
             return this;
         }
 
+        /**
+         * Throws an {@link IllegalStateException} if the classes of this entry are not set.
+         */
         public void assertValid() {
             JkUtilsAssert.state(classes !=  null, "classesUrl must not be null");
         }
 
+        /**
+         * Adds the XML element of this entry to the specified parent.
+         */
         public void append(JkDomElement parent, PathUrlResolver pathUrlResolver) {
             assertValid();
             JkDomElement el = parent.add("orderEntry");
@@ -450,6 +601,9 @@ public final class JkIntellijIml {
         }
     }
 
+    /**
+     * A dependency on another IntelliJ module.
+     */
     public static class ModuleOrderEntry implements OrderEntry {
 
         private String moduleName;
@@ -461,37 +615,61 @@ public final class JkIntellijIml {
         private ModuleOrderEntry() {
         }
 
+        /**
+         * Creates an empty entry. Its module name must be set before writing it.
+         */
         public static ModuleOrderEntry of() {
             return new ModuleOrderEntry();
         }
 
+        /**
+         * Returns the name of the module depended on.
+         */
         public String getModuleName() {
             return moduleName;
         }
 
+        /**
+         * Sets the name of the module depended on.
+         */
         public ModuleOrderEntry setModuleName(String moduleName) {
             this.moduleName = moduleName;
             return this;
         }
 
+        /**
+         * Returns the scope of this dependency.
+         */
         public Scope getScope() {
             return scope;
         }
 
+        /**
+         * Sets the scope of this dependency. If <code>null</code>, IntelliJ uses the compile scope.
+         */
         public ModuleOrderEntry setScope(Scope scope) {
             this.scope = scope;
             return this;
         }
 
+        /**
+         * Returns <code>true</code> if this dependency is exported to the modules depending on this one.
+         */
         public boolean isExported() {
             return exported;
         }
 
+        /**
+         * Sets whether this dependency is exported to the modules depending on this one.
+         */
         public ModuleOrderEntry setExported(boolean exported) {
             this.exported = exported;
             return this;
         }
 
+        /**
+         * Adds the XML element of this entry to the specified parent.
+         */
         public void append(JkDomElement parent, PathUrlResolver pathUrlResolver) {
             JkDomElement el = parent.add("orderEntry")
                     .attr("type", "module")
@@ -515,6 +693,9 @@ public final class JkIntellijIml {
         }
     }
 
+    /**
+     * Returns the XML document of this iml.
+     */
     public JkDomDocument toDoc() {
         JkDomDocument doc = JkDomDocument.of("module");
         doc.root().attr("type", "JAVA_MODULE").attr("version", "4")
@@ -522,6 +703,10 @@ public final class JkIntellijIml {
         return doc;
     }
 
+    /**
+     * Converts paths into IntelliJ URLs, using the <code>$MODULE_DIR$</code> and <code>$JEKA_CACHE_DIR$</code>
+     * path variables when possible.
+     */
     public class PathUrlResolver {
 
         private final Map<String, Path> substitutes = new LinkedHashMap<>();

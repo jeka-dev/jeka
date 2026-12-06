@@ -24,8 +24,10 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/*
- * Find the classes to initialize, based on the initial ones + ones discovered with @Required annotation
+/**
+ * Finds the KBean classes to initialize: the initial ones plus those they require (through {@link JkInject}
+ * fields, {@link JkRequire} methods and <code>@JkPostInit(required = true)</code> methods), sorted so that
+ * required KBeans come first.
  */
 class InitClassesResolver {
 
@@ -35,7 +37,7 @@ class InitClassesResolver {
         this.classesToInitialize = classesToInitialize;
     }
 
-    // Create an iniClassesResolver discovering
+    // Creates a resolver from the initial classes, discovering the classes they require recursively
     static InitClassesResolver of(JkRunbase runbase, List<Class<? extends KBean>> initialClasses) {
 
         List<Class<? extends KBean>> result = new LinkedList<>(initialClasses);

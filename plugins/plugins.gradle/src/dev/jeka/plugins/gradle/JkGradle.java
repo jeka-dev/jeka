@@ -24,18 +24,21 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 
 /**
- * Convenient class wrapping Gradle process.
+ * A process running Gradle, with the Gradle wrapper of the working directory if it exists, otherwise with the
+ * <code>gradle</code> command of the PATH.
  */
 public final class JkGradle extends JkAbstractProcess<JkGradle> {
 
+    /** Gradle argument to log at debug level. */
     public static final String VERBOSE_ARG = "--debug";
 
+    /** Gradle argument to print the stack trace of errors. */
     public static final String STACKTRACE_ARG = "--stacktrace";
 
     private static final Path USER_HOME = Paths.get(System.getProperty("user.home"));
 
     /**
-     * Path to the user-level Gradle directory containing caches and configuration.
+     * The user Gradle directory (<code>~/.gradle</code>), holding caches and configuration.
      */
     public static final Path USER_GRADLE_DIR = USER_HOME.resolve(".gradle");
 
@@ -48,8 +51,8 @@ public final class JkGradle extends JkAbstractProcess<JkGradle> {
     }
 
     /**
-     * Creates a Gradle command wrapper for the given working directory.
-     * Prefers the Gradle wrapper script if present.
+     * Creates a Gradle process running in the specified working directory.
+     * It uses the Gradle wrapper script of this directory if present, otherwise the <code>gradle</code> command.
      */
     public static JkGradle of(Path workingDir) {
         return new JkGradle().setWorkingDir(workingDir).addParams(gradleCmd(workingDir));

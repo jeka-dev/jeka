@@ -30,12 +30,22 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Properties;
 
+/**
+ * The default KBean and the KBeans initialized by the last run, stored in <code>.jeka-work/kbeans-init.txt</code>
+ * so that external tools can read them.
+ */
 class KBeanInitStore {
 
     private static final String STORE_FILE_NAME = "kbeans-init.txt";
 
+    /**
+     * The class name of the default KBean, or <code>null</code> if there is none.
+     */
     public final String defaultKBeanClassName;
 
+    /**
+     * The class names of the KBeans initialized by the run.
+     */
     public final List<String> involvedKBeanClassNames;
 
     KBeanInitStore(String defaultKBeanClassName, List<String> involvedKBeanClassNames) {

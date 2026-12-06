@@ -27,12 +27,14 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * Parses the command-line arguments into KBean actions.
+ */
 class CmdLineParser {
 
     /**
-     * Parse both jeka.properties and command line to get KBean action.
-     * The field injections declared after override ones declared before.
-     * This means that command line overrides fields declared in jeka.properties
+     * Parses the command-line arguments to get KBean actions. Arguments not preceded by a KBean reference
+     * (as <code>project:</code>) apply to the default KBean. A field set more than once keeps its last value.
      */
     public static KBeanAction.Container parse(CmdLineArgs args, KBeanResolution resolution) {
         KBeanAction.Container container = new KBeanAction.Container();
@@ -111,7 +113,7 @@ class CmdLineParser {
     }
 
     /**
-     * @param source coming from cmd line ("") or property file ("jeka.property')
+     * @param source The origin of the arguments, as "cmd line", displayed in error messages.
      */
     private static CommandLine allKBeanCommandLine(List<String> kbeanClassNames, String source) {
         CommandSpec commandSpec = CommandSpec.create();

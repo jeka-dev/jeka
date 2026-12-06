@@ -25,6 +25,9 @@ import java.util.stream.Collectors;
 
 import static dev.jeka.core.tool.JkConstants.*;
 
+/**
+ * The arguments of the <code>jeka</code> command line, with methods to filter, split and interpolate them.
+ */
 class CmdLineArgs {
 
     private final static List<String> NO_ANSI  = Arrays.asList("--no-ansi", "--no-ansi=true");
@@ -96,8 +99,8 @@ class CmdLineArgs {
     }
 
     /**
-     * Returns the KBean name at the start of this cmdArgs.
-     * return "" (empty) if not specified explicitly.
+     * Returns the KBean name referenced by the first argument (as <code>project</code> for <code>project:</code>),
+     * or an empty string if the first argument is not a KBean reference.
      */
     String findKbeanName() {
         if (args.length == 0 || args[0].isEmpty()
@@ -108,7 +111,7 @@ class CmdLineArgs {
     }
 
     /**
-     * Returns same args without leading kbean name arg, if any.
+     * Returns the same arguments without the leading KBean reference, if any.
      */
     CmdLineArgs truncatedKBeanRef() {
         if (args.length == 0) {

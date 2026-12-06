@@ -40,8 +40,15 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/**
+ * Entry point of the <code>jeka</code> command line.
+ */
 public class Main {
 
+    /**
+     * Runs JeKa with the specified command-line arguments. The base directory is given by the
+     * <code>jeka.current.basedir</code> system property, set by the shell script, or is the working directory.
+     */
     public static void main(String[] args) {
 
         // Get the code base directory sent by script shell
@@ -55,6 +62,11 @@ public class Main {
     }
 
     // TODO Make non-public. Replace by a call creating a new OS process
+    /**
+     * Runs JeKa in the specified base directory with the specified command-line arguments, then returns the
+     * master runbase. This method calls {@link System#exit(int)} on failure, and when the arguments only ask for
+     * help or documentation.
+     */
     public static JkRunbase exec(Path baseDir, String ...args) {
 
         long startTime = System.currentTimeMillis();

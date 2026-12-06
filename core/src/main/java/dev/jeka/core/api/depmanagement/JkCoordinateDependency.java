@@ -25,14 +25,13 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * A dependency on an external module supposed to be located in a binary repository. <p>
- * The version or version range identify which versions are likely to be compatible with the project to build.<br/>
+ * A dependency on a module located in a binary repository. <p>
+ * The version or version range identifies which versions are compatible with the project to build.<br/>
  * For example, both <code>org.hibernate:hibernate-core:3.0.+</code> and
- * <code>org.hibernate:hibernate-core:3.0.1</code> are a legal descriptions for module dependency.
- * <p/>
- *
- * You can also define exclusions on module dependencies so artifact or entire
- * module won't be catch up by the dependency manager.
+ * <code>org.hibernate:hibernate-core:3.0.1</code> are legal module dependencies.
+ * <p>
+ * You can also define exclusions on module dependencies, so that some artifacts or entire
+ * modules are not fetched transitively.
  *
  * @author Jerome Angibaud
  */
@@ -58,42 +57,55 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
     }
 
     /**
-     * Creates a {@link JkCoordinateDependency} to the specified {@link JkCoordinate}
+     * Creates a {@link JkCoordinateDependency} on the specified {@link JkCoordinate}.
      */
     @SuppressWarnings("unchecked")
     public static JkCoordinateDependency of(JkCoordinate coordinate) {
         return new JkCoordinateDependency(coordinate, null, Collections.emptyList(),  null);
     }
 
+    /**
+     * Creates a {@link JkCoordinateDependency} on the specified module, with an unspecified version.
+     */
     public static JkCoordinateDependency of(JkModuleId jkModuleId) {
         return of(jkModuleId.toCoordinate(JkVersion.UNSPECIFIED));
     }
 
+    /**
+     * Creates a {@link JkCoordinateDependency} on the specified module and version.
+     *
+     * @param moduleId The module, as <i>group:name</i>.
+     */
     public static JkCoordinateDependency of(String moduleId, String version) {
         return of(JkModuleId.of(moduleId).toCoordinate(version));
     }
 
+    /**
+     * Creates a {@link JkCoordinateDependency} from its coordinate notation.
+     *
+     * @see JkCoordinate#of(String, Object...)
+     */
     public static JkCoordinateDependency of(@JkDepSuggest String coordinate, Object ...tokens) {
         return of(JkCoordinate.of(coordinate, tokens));
     }
 
     /**
-     * Returns <code>true</code> if this dependency should be resolved transitively (returning the dependencies
-     * of this dependency recursively).
+     * Returns the transitivity of this dependency, telling which of its transitive dependencies are fetched,
+     * or <code>null</code> to use the default one.
      */
     public JkTransitivity getTransitivity() {
         return transitivity;
     }
 
     /**
-     * Returns the getModuleId of this dependency.
+     * Returns the coordinate of this dependency.
      */
     public JkCoordinate getCoordinate() {
         return coordinate;
     }
 
     /**
-     * Returns a {@link JkCoordinateDependency} identical to this one but with the specified 'transitive' property.
+     * Returns a copy of this dependency with the specified transitivity.
      */
     public JkCoordinateDependency withTransitivity(JkTransitivity transitivity) {
         return new JkCoordinateDependency(coordinate, transitivity, exclusions, ideProjectDir);
@@ -101,16 +113,16 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
 
 
     /**
-     * Returns a JkModuleDependency identical to this one but adding the
-     * specified exclusion.
+     * Returns a copy of this dependency with the specified exclusions added.
      */
     public JkCoordinateDependency andExclusions(JkDependencyExclusion... depExcludes) {
         return andExclusions(Arrays.asList(depExcludes));
     }
 
     /**
-     * Returns a JkModuleDependency identical to this one but adding the
-     * specified exclusion.
+     * Returns a copy of this dependency with an exclusion of the specified module added.
+     *
+     * @param moduleId The module to exclude, as <i>group:name</i>.
      */
     public JkCoordinateDependency andExclusion(@JkDepSuggest String moduleId) {
         return andExclusions(JkDependencyExclusion.of(moduleId));
@@ -118,8 +130,9 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
 
 
     /**
-     * Returns a JkModuleDependency identical to this one but adding the
-     * specified exclusion.
+     * Returns a copy of this dependency with exclusions of the specified modules added.
+     *
+     * @param moduleIds The modules to exclude, as <i>group:name</i>.
      */
     public JkCoordinateDependency andExclusions(@JkDepSuggest String...  moduleIds) {
         List<JkDependencyExclusion> exclusions = Stream.of(moduleIds)
@@ -129,8 +142,7 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
     }
 
     /**
-     * Returns a JkModuleDependency identical to this one but adding the
-     * specified exclusion.
+     * Returns a copy of this dependency with the specified exclusions added.
      */
     public JkCoordinateDependency andExclusions(Iterable<JkDependencyExclusion> depExcludes) {
         final List<JkDependencyExclusion> list = new LinkedList<>(exclusions);
@@ -140,7 +152,7 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
     }
 
     /**
-     * Returns modules to exclude to the transitive chain.
+     * Returns the exclusions applied to the transitive dependencies of this dependency.
      */
     public List<JkDependencyExclusion> getExclusions() {
         return exclusions;
@@ -165,6 +177,10 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
         return new JkCoordinateDependency(coordinate, transitivity, exclusions, path);
     }
 
+    /**
+     * Returns a copy of this dependency with the specified version. Returns an identical copy if the version is
+     * <code>null</code>.
+     */
     public JkCoordinateDependency withVersion(JkVersion version) {
         return new JkCoordinateDependency(coordinate.withVersion(version), transitivity, exclusions, ideProjectDir);
     }

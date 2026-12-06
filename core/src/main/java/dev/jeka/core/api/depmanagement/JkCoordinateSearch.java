@@ -35,6 +35,12 @@ import java.net.URLEncoder;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * Searches module coordinates and versions in a repository, using its search API: the Maven Central search API,
+ * or the Lucene search API of Nexus repositories.<p>
+ * The criteria tells what is searched: <i>group</i> searches modules by text, <i>group:</i> lists the
+ * modules of a group, and <i>group:name:</i> lists the versions of a module, latest first.
+ */
 public class JkCoordinateSearch {
 
     private static final Map<String, String> REPO_API_URL = new HashMap<>();
@@ -48,8 +54,8 @@ public class JkCoordinateSearch {
     }
 
     /**
-     * Nexus repositories generally provide a rest API for querying in lucene style.
-     * This is the path where this api is exposed by default.
+     * Nexus repositories generally provide a REST API for Lucene-style queries.
+     * This is the path where this API is exposed by default.
      */
     public static final String LUCENE_API_STANDARD_PATH = "/service/local/lucene/search";
 
@@ -64,10 +70,17 @@ public class JkCoordinateSearch {
     private JkCoordinateSearch() {
     }
 
+    /**
+     * Creates a search with no repository. An API URL must then be set with {@link #setApiUrl(String)}.
+     */
     public static JkCoordinateSearch of() {
         return new JkCoordinateSearch();
     }
 
+    /**
+     * Creates a search on the specified repository. For Maven Central, the Maven Central search API is used.
+     * Otherwise, the Lucene API is looked up at the repository URL, then at its parent URLs.
+     */
     public static JkCoordinateSearch of(JkRepo repo) {
         JkCoordinateSearch result = of();
         String repoUrl = repo.getUrl().toString();
@@ -80,6 +93,9 @@ public class JkCoordinateSearch {
         return result;
     }
 
+    /**
+     * Sets the URL of the search API to query.
+     */
     public JkCoordinateSearch setApiUrl(String url) {
         this.apiUrl = url;
         return this;
@@ -100,13 +116,18 @@ public class JkCoordinateSearch {
      *
      * @param groupOrNameCriteria the group or name pattern to be used as a search criterion.
      *                            Example: 'org.springframework.boot:spring-boot-dependencies::'
-     * @return the current instance of {@code JkCoordinateSearch} for method chaining
      */
     public JkCoordinateSearch setGroupOrNameCriteria(String groupOrNameCriteria) {
         this.groupOrNameCriteria = groupOrNameCriteria;
         return this;
     }
 
+    /**
+     * Runs the search and returns the matching coordinates or versions. Returns an empty list if no criteria is set.
+     *
+     * @throws IllegalStateException if no search API is found.
+     * @throws java.io.UncheckedIOException if the request fails.
+     */
     public List<String> search()  {
         if (JkUtilsString.isBlank(this.groupOrNameCriteria)) {
             return Collections.emptyList();

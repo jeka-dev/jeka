@@ -26,6 +26,10 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Runs the Spring AOT processor on an application, generating the sources, resources and classes needed to build a
+ * native executable.
+ */
 class AotPreProcessor {
 
     private final List<Path> classpath;
@@ -38,8 +42,10 @@ class AotPreProcessor {
     private final Path generatedResourcesDir;
     private final Path generatedClassesDir;
 
+    /** Spring profiles active while processing. */
     public final List<String> profiles = new LinkedList<>();
 
+    /** Extra arguments passed to the application while processing. */
     public final List<String> aotRunArguments = new LinkedList<>();
 
     AotPreProcessor(List<Path> classpath, String mainClass, Path outputDir, JkModuleId moduleId) {
@@ -75,18 +81,22 @@ class AotPreProcessor {
                 .exec();
     }
 
+    /** Returns the directory of the generated sources, to compile. */
     public Path getGeneratedSourcesDir() {
         return generatedSourcesDir;
     }
 
+    /** Returns the directory of the generated resources. */
     public Path getGeneratedResourcesDir() {
         return generatedResourcesDir;
     }
 
+    /** Returns the directory of the generated classes. */
     public Path getGeneratedClassesDir() {
         return generatedClassesDir;
     }
 
+    /** Returns the classpath of the application: its class directory then its runtime dependencies. */
     public List<Path> getClasspath() {
         return classpath;
     }

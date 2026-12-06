@@ -27,20 +27,39 @@ import java.util.Set;
 import java.util.function.Predicate;
 
 /**
- * Not part of public api
+ * Not part of the public API.<br/>
+ * Scans class paths to find classes, based on ClassGraph. ClassGraph is downloaded on first use and
+ * loaded in a dedicated child-first class loader.
  */
 public interface JkInternalClasspathScanner {
 
+    /**
+     * Returns the cached scanner instance.
+     */
     static JkInternalClasspathScanner of() {
         return Cache.get(JkProperties.ofStandardProperties());
     }
 
+    /**
+     * Returns the names of the classes having a <code>main</code> method, among the classes visible from
+     * the specified class loader.
+     */
     List<String> findClassesWithMainMethod(ClassLoader extraClassLoader);
 
+    /**
+     * Returns the names of the classes whose annotation names match the specified predicate.
+     */
     List<String> findClassesMatchingAnnotations(
             ClassLoader classloader,
             Predicate<List<String>> annotationPredicate);
 
+    /**
+     * Returns the names of the classes extending the specified base class.
+     *
+     * @param ignoreParentClassloaders If <code>true</code>, only the entries of the specified class loader are scanned.
+     * @param scanJars If <code>true</code>, the jar entries are scanned.
+     * @param scanFolder If <code>true</code>, the folder entries are scanned.
+     */
     List<String> findClassesExtending(
             ClassLoader classLoader,
             Class<?> baseClass,
@@ -48,11 +67,23 @@ public interface JkInternalClasspathScanner {
             boolean scanJars,
             boolean scanFolder);
 
+    /**
+     * Returns the names of the classes of the specified class dir extending the specified base class.
+     */
     List<String> findClassesExtending(
             ClassLoader classLoader,
             Class<?> baseClass,
             Path classDir);
 
+    /**
+     * Returns the names of the classes inheriting from the specified base class, or annotated with one of the
+     * specified annotations.
+     *
+     * @param scanElementFilter Filter on the class path entries to scan.
+     * @param returnElementFilter Filter on the class path entries whose classes are returned.
+     * @param ignoreVisibility If <code>true</code>, non-public classes are returned too.
+     * @param ignoreParentClassloaders If <code>true</code>, only the entries of the specified class loader are scanned.
+     */
     List<String> findClassesInheritingOrAnnotatesWith(
             ClassLoader classLoader,
             Class<?> baseClass,
@@ -62,16 +93,32 @@ public interface JkInternalClasspathScanner {
             boolean ignoreParentClassloaders,
             Class<?> ... annotations);
 
+    /**
+     * Loads the classes, visible from the current class loader, whose simple name matches the specified predicate.
+     */
     Set<Class<?>> loadClassesHavingSimpleNameMatching(Predicate<String> predicate);
 
+    /**
+     * Loads the first class found whose fully qualified or simple name is the specified name, and that is a
+     * subtype of the specified class. Returns <code>null</code> if none is found.
+     */
     <T> Class<T> loadFirstFoundClassHavingNameOrSimpleName(String name, Class<T> superClass);
 
+    /**
+     * Loads the classes, visible from the current class loader, having the specified simple name.
+     */
     default Set<Class<?>> loadClassesHavingSimpleName(String simpleName) {
         return loadClassesHavingSimpleNameMatching( name -> name.equals(simpleName));
     }
 
+    /**
+     * Returns the classpath of the specified class loader, excluding the entries of the platform/system class loader.
+     */
     JkPathSequence getClasspath(ClassLoader classLoader);
 
+    /**
+     * Holds the cached scanner instance.
+     */
     class Cache {
 
         private static JkInternalClasspathScanner CACHED_INSTANCE;

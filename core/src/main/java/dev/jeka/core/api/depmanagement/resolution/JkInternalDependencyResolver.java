@@ -38,17 +38,23 @@ import java.nio.file.Paths;
 import java.util.List;
 
 /**
- * Not part of the public API.
+ * Resolves dependencies and fetches artifacts, using either the native engine (the default) or Ivy, as selected
+ * by the property {@value #ENGINE_PROPERTY}. Not part of the public API.
  */
 public interface JkInternalDependencyResolver {
 
+    /** Path of the Ivy jar in a Maven repository. */
     String IVY_URL_PATH = "org/apache/ivy/ivy/2.5.3/ivy-2.5.3.jar";
 
+    /** Coordinate of the Ivy jar used by the Ivy engine. */
     JkCoordinate IVY_COORDINATE = JkCoordinate.of("org.apache.ivy:ivy:2.5.3");
 
     /**
-     * @param  coordinate The coordinate of the module to be resolved. Only used for caching purpose. Can be <code>null</code>
-     * @param parameters can be null.
+     * Resolves the specified dependencies. Dependencies on a same module must declare the same version.
+     *
+     * @param coordinate The coordinate of the module whose dependencies are resolved. Only used for caching
+     *                   purpose. Can be <code>null</code>.
+     * @param parameters The resolution parameters. Can be <code>null</code>.
      */
     default JkResolveResult resolve(JkCoordinate coordinate,
                                     JkDependencySet deps,
@@ -60,16 +66,39 @@ public interface JkInternalDependencyResolver {
                         .withGlobalExclusions(deps.getGlobalExclusions()), parameters);
     }
 
+    /**
+     * Resolves the specified qualified dependencies.
+     *
+     * @param coordinate The coordinate of the module whose dependencies are resolved. Only used for caching
+     *                   purpose. Can be <code>null</code>.
+     * @param parameters The resolution parameters. Can be <code>null</code>.
+     */
     JkResolveResult resolve(JkCoordinate coordinate, JkQualifiedDependencySet deps, JkResolutionParameters parameters);
 
+    /**
+     * Returns the file of the artifact having the specified coordinate, downloading it if needed, or
+     * <code>null</code> if it cannot be resolved.
+     */
     File get(JkCoordinate coordinate);
 
+    /**
+     * Returns the groups available in the repositories.
+     */
     List<String> searchGroups();
 
+    /**
+     * Returns the names of the modules of the specified group.
+     */
     List<String> searchModules(String groupId);
 
+    /**
+     * Returns the versions of the specified module.
+     */
     List<String> searchVersions(JkModuleId jkModuleId);
 
+    /**
+     * Returns the coordinates matching the specified criteria.
+     */
     List<String> search(String groupCriteria, String moduleNameCriteria, String versionCriteria);
 
     /**
@@ -77,12 +106,16 @@ public interface JkInternalDependencyResolver {
      */
     String ENGINE_PROPERTY = "jeka.dep.engine";
 
+    /** Value of {@value #ENGINE_PROPERTY} selecting the Ivy engine. */
     String IVY_ENGINE = "ivy";
 
+    /** Value of {@value #ENGINE_PROPERTY} selecting the native engine. */
     String NATIVE_ENGINE = "native";
 
     /**
      * Returns <code>true</code> if the property {@value #ENGINE_PROPERTY} selects the native engine (the default).
+     *
+     * @throws IllegalArgumentException if the property has a value other than 'native' or 'ivy'.
      */
     static boolean isNativeEngine() {
         String engine = JkProperties.ofStandardProperties().get(ENGINE_PROPERTY);
@@ -96,6 +129,11 @@ public interface JkInternalDependencyResolver {
                 + ". Expected '" + NATIVE_ENGINE + "' or '" + IVY_ENGINE + "'.");
     }
 
+    /**
+     * Name of the property enabling the offline mode.
+     *
+     * @see #isOffline()
+     */
     String OFFLINE_PROPERTY = "jeka.dep.offline";
 
     /**
@@ -121,6 +159,9 @@ public interface JkInternalDependencyResolver {
      */
     String UPDATE_POLICY_PROPERTY = "jeka.dep.updatePolicy";
 
+    /**
+     * Returns a resolver on the specified repositories, for the engine selected by {@value #ENGINE_PROPERTY}.
+     */
     static JkInternalDependencyResolver of(JkRepoSet repos) {
         if (!isNativeEngine()) {
             warnIfIgnoredByIvy();
@@ -139,10 +180,16 @@ public interface JkInternalDependencyResolver {
         return JkUtilsReflect.invokeStaticMethod(factoryClass, "of", repos);
     }
 
+    /**
+     * Provides the class loader holding Ivy, downloading the Ivy jar into the cache if needed.
+     */
     class InternalIvyClassloader {
 
         private static ClassLoader IVY_CLASSLOADER;
 
+        /**
+         * Returns the class loader holding Ivy, creating it on first call.
+         */
         public static ClassLoader get() {
             if (IVY_CLASSLOADER != null) {
                 return IVY_CLASSLOADER;
@@ -168,6 +215,11 @@ public interface JkInternalDependencyResolver {
         }
     }
 
+    /**
+     * Downloads the Ivy jar to the specified path, trying the download repositories first, then Maven Central.
+     *
+     * @throws UncheckedIOException if the download fails.
+     */
     static void downloadIvy(Path path) {
         JkProperties properties = JkProperties.ofStandardProperties();
         JkRepoSet repos = JkRepoProperties.of(properties).getDownloadRepos();
@@ -211,6 +263,9 @@ public interface JkInternalDependencyResolver {
     }
 
 
+    /**
+     * Returns <code>true</code> if the Ivy jar at the specified path looks valid, logging the outcome.
+     */
     static boolean checkDownloadOk(Path path) {
         if (!ivyJarValid(path)) {
             System.err.println("Ivy download not completed.");
@@ -220,6 +275,9 @@ public interface JkInternalDependencyResolver {
         return true;
     }
 
+    /**
+     * Returns <code>true</code> if the Ivy jar at the specified path looks valid (larger than 10 KB).
+     */
     // May be improved by checking checksum
     static boolean ivyJarValid(Path path) {
         return JkUtilsPath.size(path) > 10000;

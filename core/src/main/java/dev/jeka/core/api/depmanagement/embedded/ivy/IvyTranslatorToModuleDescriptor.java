@@ -37,6 +37,9 @@ import java.util.stream.Collectors;
 import static dev.jeka.core.api.depmanagement.embedded.ivy.IvyTranslatorToConfiguration.toMasterConfigurations;
 import static dev.jeka.core.api.depmanagement.embedded.ivy.IvyTranslatorToDependency.*;
 
+/**
+ * Creates the Ivy module descriptors used to resolve dependencies and to publish modules.
+ */
 class IvyTranslatorToModuleDescriptor {
 
     static DefaultModuleDescriptor toResolveModuleDescriptor(JkCoordinate coordinate,

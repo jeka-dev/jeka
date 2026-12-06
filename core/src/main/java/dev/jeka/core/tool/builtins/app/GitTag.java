@@ -19,10 +19,14 @@ package dev.jeka.core.tool.builtins.app;
 import dev.jeka.core.api.depmanagement.JkVersion;
 import dev.jeka.core.api.utils.JkUtilsString;
 
+/**
+ * A Git tag name, comparable as a version (a leading 'v' is ignored).
+ */
 class GitTag implements Comparable<GitTag> {
 
     private static final String LATEST = "latest";
 
+    /** The tag name, as in the Git repository. */
     public final String value;
 
     GitTag(String value) {

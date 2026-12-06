@@ -33,26 +33,43 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.jar.Manifest;
 
+/**
+ * Writes the entries of a Spring Boot executable jar. The implementation relies on Apache Commons Compress, loaded
+ * in a dedicated class loader, so it does not leak into the build classpath.
+ */
 public interface SpringbootJarWriter {
 
+    /** Coordinate of the Commons IO library required by the implementation. */
     String COMMONS_IO = "commons-io:commons-io:2.16.1";
 
+    /** Coordinate of the Commons Compress library required by the implementation. */
     String COMMONS_COMPRESS = "org.apache.commons:commons-compress:1.26.1";
 
+    /** Fully qualified name of the implementation class. */
     String IMPL_CLASS = "dev.jeka.plugins.springboot.embedded.CompressSpringbootJarWriter";
 
+    /** Makes the specified file executable by its owner. Failures are ignored. */
     void setExecutableFilePermission(Path path);
 
+    /** Writes the manifest entry. */
     void writeManifest(Manifest manifest);
 
+    /** Writes the class files of the specified Spring Boot loader jar. */
     void writeLoaderClasses(URL loaderJar);
 
+    /** Writes an entry with the content of the specified stream, which is closed afterward. */
     void writeEntry(String entryName, InputStream inputStream);
 
+    /** Writes the specified jar, uncompressed, as a nested library at the specified location. */
     void writeNestedLibrary(String destination, Path library);
 
+    /** Writes the end of the jar and closes it. */
     void close() throws IOException;
 
+    /**
+     * Creates a writer of the specified jar file. The libraries required by the implementation are fetched from
+     * the download repositories of the standard JeKa properties.
+     */
     static SpringbootJarWriter of(Path path) {
         JkProperties properties = JkProperties.ofStandardProperties();
         JkRepoSet downloadRepos = JkRepoProperties.of(properties).getDownloadRepos();
@@ -68,6 +85,9 @@ public interface SpringbootJarWriter {
         return JkUtilsReflect.createReflectionProxy(SpringbootJarWriter.class, targetInstance);
     }
 
+    /**
+     * Returns the path of the jar, or class directory, containing this class.
+     */
     static Path thisJarPath() {
         String thisJarLoc = SpringbootJarWriter.class.getProtectionDomain().getCodeSource().getLocation().getPath();
         String sanitizedJarLoc = JkUtilsSystem.IS_WINDOWS ? thisJarLoc.substring(1) : thisJarLoc;

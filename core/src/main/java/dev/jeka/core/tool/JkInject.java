@@ -22,32 +22,36 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Adds an entry to the jeka-src classpath where this annotation is declared.
- * Typically, the annotated element is a <code>KBean</code> class from 'jeka/def' source directory.
- * But when used on a public field of type  <code>KBean</code> within a <code>KBean</code> class,
- * the annotated field is injected with an initialised <code>KBean</code> instance of the imported project.<p>
+ * Injects a KBean, or a {@link JkRunbase}, into the annotated field of a KBean.
+ * <ul>
+ *     <li>With no value, the field receives the KBean of the field type from the same runbase. This KBean is
+ *     initialized before the KBean declaring the field.</li>
+ *     <li>With a value, the field receives the KBean of the field type from the runbase located at this path,
+ *     relative to the current base directory.</li>
+ *     <li>When the field type is {@link JkRunbase}, the field receives the runbase located at the specified path.</li>
+ * </ul>
  *
- * Example :
+ * Example:
  * <pre><code>
  * public class FatJarBuild extends KBean {
  *
- *     @JkInject
+ *     &#64;JkInject
  *     ProjectKBean projectKBean;
  *
- *     @JkInject("../anotherJekaProject")
+ *     &#64;JkInject("../anotherJekaProject")
  *     private AClassicBuild sampleBuild;
  *
  *     ...
  * </code></pre>
  *
- * 
+ *
  * @author Jerome Angibaud
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.FIELD})
 public @interface JkInject {
 
-    /** Dependee project relative path */
+    /** The path of the runbase to inject from, relative to the current base directory. Empty for the current runbase. */
     String value() default "";
 
 }

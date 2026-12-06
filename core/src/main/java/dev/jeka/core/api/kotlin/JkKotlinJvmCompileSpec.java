@@ -33,17 +33,29 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Stands for a compilation settings as source and target version, encoding, annotation processing
- * or any option supported by the compileRunner.
+ * Settings of a Kotlin compilation for the JVM: sources, output dir, classpath, target JVM version, encoding,
+ * and any other option supported by the Kotlin compiler. The settings are stored as command-line options.
  */
 public final class JkKotlinJvmCompileSpec {
 
+    /**
+     * Option name for the source version.
+     */
     public static final String SOURCE_OPTS = "-source";
 
+    /**
+     * Option name for the target JVM version.
+     */
     public static final String TARGET_OPTS = "-jvm-target";
 
+    /**
+     * Option name for the annotation processors.
+     */
     public static final String PROCESSOR_OPTS = "-processor";
 
+    /**
+     * Option name for the source encoding.
+     */
     public static  final String ENCODING_OPTS = "-encoding";
 
     private static final String CLASSPATH_OPTS = "-cp";
@@ -57,13 +69,16 @@ public final class JkKotlinJvmCompileSpec {
     private JkKotlinJvmCompileSpec() {
     }
 
+    /**
+     * Creates an empty compilation spec.
+     */
     public static JkKotlinJvmCompileSpec of() {
         return new JkKotlinJvmCompileSpec();
     }
 
     /**
-     * Returns the specifications as a list of string directly usable in the {@link JkJavaCompilerToolChain} except
-     * sourcepath
+     * Returns the settings as command-line options of the Kotlin compiler, sources excepted.
+     * The returned list is the internal mutable one.
      */
     public List<String> getOptions() {
         return this.options;
@@ -71,11 +86,17 @@ public final class JkKotlinJvmCompileSpec {
 
     // ------------ Output dir ------------------------
 
+    /**
+     * Returns the directory where the compiled classes are written, or <code>null</code> if not set.
+     */
     public Path getOutputDir() {
         final String path = findValueAfter( OUTPUT_DIR_OPTS);
         return path == null ? null : Paths.get(path);
     }
 
+    /**
+     * Sets the directory where the compiled classes are written.
+     */
     public JkKotlinJvmCompileSpec setOutputDir(Path outputDir) {
         return addOptions(OUTPUT_DIR_OPTS, outputDir.toString());
     }
@@ -83,6 +104,9 @@ public final class JkKotlinJvmCompileSpec {
     // ------- Java version & encoding ----------------
 
 
+    /**
+     * Returns the target JVM version, or <code>null</code> if not set.
+     */
     public JkJavaVersion getTargetVersion() {
         final String rawResult = getNextValue(TARGET_OPTS);
         if (rawResult == null) {
@@ -92,10 +116,7 @@ public final class JkKotlinJvmCompileSpec {
     }
 
     /**
-     * Sets the target Java version for compiled classes. Normally it is the same as the
-     * platform compileRunner shipped with, but you can set it explicitly. Also, when set explicitly
-     * {@link JkJavaCompilerToolChain} can choose to use the appropriate compileRunner to compile to the
-     * specified target.
+     * Sets the target JVM version of the compiled classes. Does nothing if <code>null</code> is passed.
      */
     public JkKotlinJvmCompileSpec setTargetVersion(JkJavaVersion version) {
         if (version == null) {
@@ -108,14 +129,16 @@ public final class JkKotlinJvmCompileSpec {
         return setOption(TARGET_OPTS, versionString);
     }
 
+    /**
+     * Returns the source encoding, or <code>null</code> if not set.
+     */
     public String getEncoding() {
         return getNextValue(ENCODING_OPTS);
     }
 
     /**
-     * Creates a copy of this {@link JkKotlinJvmCompileSpec} but using the
-     * specified source encoding (e.g. UTF-8). If <code>null</code> is specified,
-     * then default plateform encoding will be used.
+     * Sets the source encoding (e.g. UTF-8). Does nothing if <code>null</code> is passed: the default
+     * platform encoding is then used.
      */
     public JkKotlinJvmCompileSpec setEncoding(String encoding) {
         if (encoding == null) {
@@ -126,10 +149,16 @@ public final class JkKotlinJvmCompileSpec {
 
     // ----------------- source files -----------------------------------------
 
+    /**
+     * Replaces the sources with the result of the specified function applied to the current sources.
+     */
     public JkKotlinJvmCompileSpec setSources(Function<JkPathTreeSet, JkPathTreeSet> modifier) {
         return setSources(modifier.apply(this.sources));
     }
 
+    /**
+     * Sets the sources to compile. Trees having the same root are merged.
+     */
     public JkKotlinJvmCompileSpec setSources(JkPathTreeSet sources) {
         this.sources = sources.mergeDuplicateRoots();
         return this;
@@ -146,8 +175,7 @@ public final class JkKotlinJvmCompileSpec {
     // ------------------ classpath --------------------------------
 
     /**
-     * Creates a copy of this {@link JkJavaCompilerToolChain} but with the specified
-     * classpath.
+     * Sets the classpath used for compilation.
      */
     public JkKotlinJvmCompileSpec setClasspath(Iterable<Path> files) {
         String classpath = JkPathSequence.of(files).normalized().toPath();
@@ -157,6 +185,9 @@ public final class JkKotlinJvmCompileSpec {
         return this.setOption(CLASSPATH_OPTS, classpath);
     }
 
+    /**
+     * Returns the classpath used for compilation, or an empty sequence if not set.
+     */
     public JkPathSequence getClasspath() {
         Iterator<String> it = options.iterator();
         String value = null;
@@ -185,11 +216,9 @@ public final class JkKotlinJvmCompileSpec {
     // ------------------ generic options -------------------------
 
     /**
-     * Adds specified options to pass to the compileRunner.
-     * Options are option you pass in javac command line as
-     * -deprecation, -nowarn, ... For example, if you want something equivalent
-     * to <code>javac -deprecation -cp path1 path2</code>, you should pass "-deprecation",
-     * "-cp", "path1", "path2" parameters.
+     * Adds the specified options to pass to the compiler, as you would pass them on the
+     * <code>kotlinc</code> command line. Options taking a value are passed as two items: for example,
+     * the equivalent of <code>kotlinc -nowarn -cp path1</code> is "-nowarn", "-cp", "path1".
      */
     public JkKotlinJvmCompileSpec addOptions(String... options) {
         return this.addOptions(Arrays.asList(options));
@@ -204,9 +233,8 @@ public final class JkKotlinJvmCompileSpec {
     }
 
     /**
-     * Some options of a compileRunner are set in a couple of name/value (version, classpath, .....).
-     * So if you want to explicitly set such an option it is desirable to remove current value
-     * instead of adding it at the queue of options. This method does this for you.
+     * Sets an option made of a name and a value (version, classpath, ...), replacing the value
+     * already set for this option name, if any.
      */
     public JkKotlinJvmCompileSpec setOption(String optionName, String optionValue) {
         addOrReplace(optionName, optionValue);
@@ -216,21 +244,21 @@ public final class JkKotlinJvmCompileSpec {
     // --------------------------- Annotation processing -----------------------------------
 
     /**
-     * Sets specified annotation classes instead of using the ones discovered by default Java 6 mechanism.
+     * Sets the annotation processors to run, instead of the ones discovered by the default service loader mechanism.
      */
     public JkKotlinJvmCompileSpec setAnnotationProcessors(String... annotationProcessorClassNames) {
         return setOption(PROCESSOR_OPTS, String.join(",", annotationProcessorClassNames));
     }
 
     /**
-     * Disable annotation processing.
+     * Disables annotation processing.
      */
     public JkKotlinJvmCompileSpec disableAnnotationProcessing() {
         return addOptions("-proc:none");
     }
 
     /**
-     * Only process annotation.
+     * Runs annotation processing only, without compiling.
      */
     public JkKotlinJvmCompileSpec setAnnotationProcessingOnly() {
         return addOptions("-proc:only");
@@ -239,6 +267,9 @@ public final class JkKotlinJvmCompileSpec {
 
     // ----- options as key/values
 
+    /**
+     * Returns the value following the specified option name, or <code>null</code> if the option is not present.
+     */
     public String getNextValue(String optionName) {
         return findValueAfter(optionName);
     }
@@ -268,6 +299,9 @@ public final class JkKotlinJvmCompileSpec {
         options.add(value);
     }
 
+    /**
+     * Returns a copy of this spec.
+     */
     public JkKotlinJvmCompileSpec copy() {
         JkKotlinJvmCompileSpec result = new JkKotlinJvmCompileSpec();
         result.options.addAll(this.options);

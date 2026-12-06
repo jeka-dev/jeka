@@ -24,26 +24,38 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Represents a set of qualified dependencies.
+ * A list of dependencies, each associated with a qualifier (a Maven scope, or an Ivy configuration mapping such as
+ * <i>compile -&gt; default</i>), plus global exclusions and a version provider. It is used to describe published
+ * dependencies and dependencies exported to IDEs.<p>
+ * Instances are immutable.
  */
 public class JkQualifiedDependencySet {
 
-    public static final String COMPILE_SCOPE = "compile"; // compile scope for published dependencies
+    /** The <i>compile</i> scope of published dependencies. */
+    public static final String COMPILE_SCOPE = "compile";
 
-    public static final String RUNTIME_SCOPE = "runtime";  // runtime scope for published dependencies
+    /** The <i>runtime</i> scope of published dependencies. */
+    public static final String RUNTIME_SCOPE = "runtime";
 
-    public static final String PROVIDED_SCOPE = "provided";  // provided scope for published dependencies
+    /** The <i>provided</i> scope of published dependencies. */
+    public static final String PROVIDED_SCOPE = "provided";
 
-    public static final String TEST_SCOPE = "test";  // provided scope for published dependencies
+    /** The <i>test</i> scope of published dependencies. */
+    public static final String TEST_SCOPE = "test";
 
+    /** The Maven <i>import</i> scope, used for BOMs. */
     public static final String IMPORT_SCOPE = "import";
 
+    /** Ivy target configuration holding the artifacts of a module, without its dependencies. */
     public static final String MASTER_TARGET_CONF = "archives(master)";
 
+    /** Ivy target configuration for compile dependencies, falling back to <i>default</i>. */
     public static final String COMPILE_TARGET_CONF = "compile(default)";
 
+    /** Ivy target configuration for runtime dependencies, falling back to <i>default</i>. */
     public static final String RUNTIME_TARGET_CONF = "runtime(default)";
 
+    /** Ivy target configuration for test dependencies, falling back to <i>default</i>. */
     public static final String TEST_TARGET_CONF = "test(default)";
 
     private static final Map<JkTransitivity, String> TRANSITIVITY_TARGET_CONF_MAP = new HashMap<>();
@@ -71,28 +83,30 @@ public class JkQualifiedDependencySet {
     }
 
     /**
-     * Creates a new empty instance of JkQualifiedDependencySet.
+     * Creates an empty {@link JkQualifiedDependencySet}.
      */
     public static JkQualifiedDependencySet of() {
         return new JkQualifiedDependencySet(Collections.emptyList(), new LinkedHashSet<>(), JkVersionProvider.of());
     }
 
     /**
-     * Returns a new JkQualifiedDependencySet based on the provided list of JkDependency objects.
+     * Creates a {@link JkQualifiedDependencySet} holding the specified dependencies, with a <code>null</code>
+     * qualifier.
      */
     public static JkQualifiedDependencySet ofDependencies(List<JkDependency> dependencies) {
         return of(dependencies.stream().map(dep -> JkQualifiedDependency.of(null, dep)).collect(Collectors.toList()));
     }
 
     /**
-     * Creates a new JkQualifiedDependencySet based on the provided list of JkQualifiedDependencies.
+     * Creates a {@link JkQualifiedDependencySet} holding the specified qualified dependencies.
      */
     public static JkQualifiedDependencySet of(List<JkQualifiedDependency> qualifiedDependencies) {
         return new JkQualifiedDependencySet(qualifiedDependencies,new LinkedHashSet<>(), JkVersionProvider.of());
     }
 
     /**
-     * Creates a new JkQualifiedDependencySet based on the provided JkDependencySet.
+     * Creates a {@link JkQualifiedDependencySet} from the specified dependency set: dependencies get a
+     * <code>null</code> qualifier, and the global exclusions and version provider are kept.
      */
     public static JkQualifiedDependencySet of(JkDependencySet dependencySet) {
         return ofDependencies(dependencySet.getEntries())
@@ -101,14 +115,14 @@ public class JkQualifiedDependencySet {
     }
 
     /**
-     * Retrieves the list of qualified dependencies.
+     * Returns the qualified dependencies.
      */
     public List<JkQualifiedDependency> getEntries() {
         return entries;
     }
 
     /**
-     * Retrieves the list of dependencies.
+     * Returns the dependencies, without their qualifiers.
      */
     public List<JkDependency> getDependencies() {
         return entries.stream()
@@ -117,8 +131,7 @@ public class JkQualifiedDependencySet {
     }
 
     /**
-     * Retrieves the list of coordinate dependencies from the JkQualifiedDependencySet.
-     * Coordinate dependencies are dependencies that have module coordinates and can be used for dependency resolution.
+     * Returns the {@link JkCoordinateDependency}s, without their qualifiers.
      */
     public List<JkCoordinateDependency> getCoordinateDependencies() {
         return entries.stream()
@@ -129,8 +142,8 @@ public class JkQualifiedDependencySet {
     }
 
     /**
-     * Returns the set of global exclusions for this JkQualifiedDependencySet.
-     * These exclusions only apply to transitive dependencies and do not affect directly declared dependencies.
+     * Returns the global exclusions.
+     * They only apply to transitive dependencies, not to the dependencies declared here.
      */
     public Set<JkDependencyExclusion> getGlobalExclusions() {
         return globalExclusions;
@@ -144,7 +157,9 @@ public class JkQualifiedDependencySet {
     }
 
     /**
-     * Finds and returns a list of qualified dependencies based on the specified module ID.
+     * Returns the qualified dependencies on the specified module.
+     *
+     * @param moduleId The module, as <i>group:name</i>.
      */
     public List<JkQualifiedDependency> findByCoordinateGroupId(String moduleId) {
         return this.entries.stream()
@@ -155,8 +170,8 @@ public class JkQualifiedDependencySet {
     }
 
     /**
-     * Finds and returns the explicitly declared version of a dependency for the given module ID.
-     * If no explicitly declared version is found, returns an unspecified version.
+     * Returns the version explicitly declared by a dependency on the specified module.
+     * The version provider is not taken into account.
      *
      * @param moduleId the module ID for which the explicitly declared version is to be retrieved.
      * @return the explicitly declared version of the dependency, or an unspecified version if none is found.
@@ -173,7 +188,7 @@ public class JkQualifiedDependencySet {
 
 
     /**
-     * Removes the specified {@link JkDependency} from the {@link JkQualifiedDependencySet}.
+     * Returns a copy of this object without the entries on the specified dependency, whatever their qualifier.
      */
     public JkQualifiedDependencySet remove(JkDependency dependency) {
         List<JkQualifiedDependency> dependencies = entries.stream()
@@ -183,7 +198,7 @@ public class JkQualifiedDependencySet {
     }
 
     /**
-     * Removes the specified {@link JkQualifiedDependency} from the {@link JkQualifiedDependencySet}.
+     * Returns a copy of this object without the specified qualified dependency.
      */
     public JkQualifiedDependencySet remove(JkQualifiedDependency dependency) {
         List<JkQualifiedDependency> dependencies = entries.stream()
@@ -193,8 +208,7 @@ public class JkQualifiedDependencySet {
     }
 
     /**
-     * Adds a new qualified dependency to the existing dependencies.
-     * The qualifier is used to differentiate between multiple dependencies with the same module coordinates.
+     * Returns a copy of this object with the specified qualified dependency appended.
      */
     public JkQualifiedDependencySet and(JkQualifiedDependency qualifiedDependency) {
         List<JkQualifiedDependency> result = new LinkedList<>(this.entries);
@@ -203,30 +217,29 @@ public class JkQualifiedDependencySet {
     }
 
     /**
-     * Adds a new qualified dependency to the existing dependencies.
-     * The qualifier is used to differentiate between multiple dependencies with the same module coordinates.
+     * Returns a copy of this object with the specified dependency appended, with the specified qualifier.
      */
     public JkQualifiedDependencySet and(String qualifier, JkDependency dependency) {
         return and(JkQualifiedDependency.of(qualifier, dependency));
     }
 
     /**
-     * Adds a new qualified dependency to the existing dependencies. The qualifier is used to
-     * differentiate between multiple dependencies with the same module coordinates.
+     * Returns a copy of this object with a dependency on the specified coordinate appended, with the specified
+     * qualifier.
      */
     public JkQualifiedDependencySet and(String qualifier, @JkDepSuggest String moduleDependencyDescriptor) {
         return and(qualifier, JkCoordinateDependency.of(moduleDependencyDescriptor));
     }
 
     /**
-     * Removes the specified dependency from the JkQualifiedDependencySet.
+     * Returns a copy of this object without the entries on the specified coordinate dependency.
      */
     public JkQualifiedDependencySet remove(String dep) {
         return remove(JkCoordinateDependency.of(dep));
     }
 
     /**
-     * Replaces the qualifier of the specified dependency in the {@link JkQualifiedDependencySet}.
+     * Returns a copy of this object where the entries on the specified dependency get the specified qualifier.
      */
     public JkQualifiedDependencySet replaceQualifier(JkDependency dependency, String qualifier) {
         List<JkQualifiedDependency> dependencies = entries.stream()
@@ -236,15 +249,14 @@ public class JkQualifiedDependencySet {
     }
 
     /**
-     * Replaces the qualifier of the specified dependency in the {@link JkQualifiedDependencySet}.
+     * Same as {@link #replaceQualifier(JkDependency, String)} for a coordinate dependency.
      */
     public JkQualifiedDependencySet replaceQualifier(String dependency, String qualifier) {
         return replaceQualifier(JkCoordinateDependency.of(dependency), qualifier);
     }
 
     /**
-     * Filters and returns a new JkQualifiedDependencySet containing only the JkQualifiedDependencies
-     * that have the specified qualifiers.
+     * Returns a copy of this object holding only the entries having one of the specified qualifiers.
      */
     public JkQualifiedDependencySet withQualifiersOnly(String ... qualifiers) {
         List<JkQualifiedDependency> dependencies = entries.stream()
@@ -254,8 +266,7 @@ public class JkQualifiedDependencySet {
     }
 
     /**
-     * Filters and Returns a new JkQualifiedDependencySet containing only the JkQualifiedDependencies
-     * whose underlying JkDependency is an instance of JkCoordinateDependency.
+     * Returns a copy of this object holding only the entries on a {@link JkCoordinateDependency}.
      */
     public JkQualifiedDependencySet withCoordinateDependenciesOnly() {
         List<JkQualifiedDependency> dependencies = entries.stream()
@@ -265,8 +276,8 @@ public class JkQualifiedDependencySet {
     }
 
     /**
-     * These exclusions only stands for dependencies that are retrieved transitively. This means that
-     * this not involves dependencies explicitly declared here.
+     * Returns a copy of this object with the specified global exclusions added to the current ones.
+     * Global exclusions only apply to transitive dependencies, not to the dependencies declared here.
      */
     public JkQualifiedDependencySet withGlobalExclusions(Set<JkDependencyExclusion> exclusions) {
         Set<JkDependencyExclusion> newExclusions = new HashSet<>(this.globalExclusions);
@@ -275,8 +286,7 @@ public class JkQualifiedDependencySet {
     }
 
     /**
-     * These exclusions only stands for dependencies that are retrieved transitively. This means that
-     * this not involves dependencies explicitly declared here.
+     * Returns a copy of this object with the specified version provider merged into the current one.
      */
     public JkQualifiedDependencySet withVersionProvider(JkVersionProvider versionProvider) {
         return new JkQualifiedDependencySet(entries, globalExclusions, this.versionProvider
@@ -284,7 +294,7 @@ public class JkQualifiedDependencySet {
     }
 
     /**
-     * Replace the version provider of this object
+     * Returns a copy of this object whose version provider has its BOMs resolved from the specified repositories.
      */
     public JkQualifiedDependencySet withResolvedBoms(JkRepoSet repos) {
         JkVersionProvider resolvedVersionProvider = versionProvider.withResolvedBoms(repos);
@@ -292,7 +302,12 @@ public class JkQualifiedDependencySet {
     }
 
     /**
-     * Computes the set of IDE dependencies based on the given compile, runtime, and test dependencies.
+     * Computes the dependencies to declare in an IDE from the compile, runtime and test dependencies of a project.
+     * Each dependency is qualified with a Maven scope: <i>compile</i> if needed for both compiling and running,
+     * <i>provided</i> if needed only for compiling, <i>runtime</i> if needed only for running, and <i>test</i>
+     * otherwise.
+     *
+     * @param strategy How to select the version of a module declared with distinct versions.
      */
     public static JkQualifiedDependencySet computeIdeDependencies(
             JkDependencySet allCompileDeps,
@@ -328,7 +343,8 @@ public class JkQualifiedDependencySet {
     }
 
     /**
-     * Computes the set of IDE dependencies based on the given compile, runtime, and test dependencies.
+     * Same as {@link #computeIdeDependencies(JkDependencySet, JkDependencySet, JkDependencySet, JkCoordinate.ConflictStrategy)}
+     * with the {@link JkCoordinate.ConflictStrategy#FAIL} strategy.
      */
     public static JkQualifiedDependencySet computeIdeDependencies(
             JkDependencySet allCompileDeps,
@@ -338,7 +354,11 @@ public class JkQualifiedDependencySet {
     }
 
     /**
-     * Computes the set of qualified dependencies for publishing using Ivy.
+     * Computes the dependencies to publish in an Ivy file, from the compile, runtime and test dependencies of a
+     * project. Each dependency is qualified with an Ivy configuration mapping. Local project dependencies are
+     * replaced with their coordinates, and dependencies needed only for compiling are left out.
+     *
+     * @throws IllegalStateException if a dependency has no version.
      */
     public static JkQualifiedDependencySet computeIvyPublishDependencies(
             JkDependencySet allCompileDeps,
@@ -381,14 +401,14 @@ public class JkQualifiedDependencySet {
     }
 
     /**
-     * Returns the Ivy target configurations for the given transitivity.
+     * Returns the Ivy target configurations matching the specified transitivity.
      */
     public static String getIvyTargetConfigurations(JkTransitivity transitivity) {
         return TRANSITIVITY_TARGET_CONF_MAP.get(transitivity);
     }
 
     /**
-     * Returns a List of JkDependency objects that have the specified qualifiers.
+     * Returns the dependencies having one of the specified qualifiers.
      */
     public List<JkDependency> getDependenciesHavingQualifier(String ... qualifiers) {
         List<String> list = Arrays.asList(qualifiers);
@@ -399,7 +419,8 @@ public class JkQualifiedDependencySet {
     }
 
     /**
-     * Checks if any module in the dependency set has an unspecified version.
+     * Throws an <code>IllegalStateException</code> if a module dependency has no version, neither declared nor
+     * provided by the version provider. Returns this object otherwise.
      */
     public JkQualifiedDependencySet assertNoUnspecifiedVersion() {
         final List<JkCoordinateDependency> unspecifiedVersionModules = getCoordinateDependencies().stream()
@@ -416,7 +437,8 @@ public class JkQualifiedDependencySet {
     }
 
     /**
-     * Fills the dependencies without specified version with the version supplied by the {@link JkVersionProvider}.
+     * Returns a copy of this object where the module dependencies without version get the version supplied by the
+     * {@link JkVersionProvider}, if any.
      */
     public JkQualifiedDependencySet toResolvedModuleVersions() {
         List<JkQualifiedDependency> dependencies = entries.stream()
@@ -466,6 +488,10 @@ public class JkQualifiedDependencySet {
                 '}';
     }
 
+    /**
+     * Returns a multi-line description of the dependencies, exclusions and version provider, with each line prefixed
+     * by the specified margin.
+     */
     public String toStringMultiline(String margin) {
         StringBuilder sb = new StringBuilder();
         sb.append(margin).append("Coordinates     :\n");
@@ -482,8 +508,8 @@ public class JkQualifiedDependencySet {
     }
 
     /**
-     * Computes the MD5 hash of the current instance and returns it as a string.
-     * The string is suitable to be used as a file name.
+     * Returns a hash of this object, Base64-encoded with '/' replaced by '-', to be used in a file name.
+     * It is computed from the hash codes of the entries, exclusions and version provider.
      */
     public String md5() {
         try {

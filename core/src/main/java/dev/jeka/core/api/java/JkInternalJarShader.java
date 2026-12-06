@@ -32,14 +32,29 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * Not part of the public API.<br/>
+ * Creates shaded jars (fat jars whose embedded dependencies are relocated to other packages), based on ASM.
+ * ASM is resolved from the specified repositories on first use.
+ */
 public interface JkInternalJarShader {
 
+    /**
+     * Creates the output jar, made of the main jar and the extra jars, with the packages of the extra jars
+     * relocated.
+     */
     void shade(Path mainJar, Set<Path> extraJars, Path outputJar);
 
+    /**
+     * Returns a shader whose ASM dependency is resolved from the specified repositories. Instances are cached.
+     */
     static JkInternalJarShader of(JkRepoSet repoSet) {
         return JkInternalJarShader.Cache.get(repoSet);
     }
 
+    /**
+     * Holds the shader instances, keyed by resolved class path.
+     */
     class Cache {
 
         // Same version as the jars of core/libs/compile-only
@@ -67,7 +82,7 @@ public interface JkInternalJarShader {
         }
     }
 
-    /*
+    /**
      * Loads the shader and ASM child-first, and only the JDK and JeKa classes from the parent.
      * The parent may hold ASM in another version, as when JeKa runs from 'bootstrap.sh' or from a build class path:
      * the shader uses the one it was resolved with.

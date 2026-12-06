@@ -54,20 +54,21 @@ import java.util.stream.Collectors;
 @JkDocUrl("https://jeka-dev.github.io/jeka/reference/kbeans-maven/")
 public final class MavenKBean extends KBean {
 
+    /**
+     * Predefined repositories that can be used as publication target, in place of those declared in properties.
+     */
     public enum PredefinedRepo {
 
         /**
-         * Represents the OSSRH (Sonatype's Open Source Software Repository Hosting) repository for deploying to
-         * Maven central. <br/>
-         * This expects the following properties to be presents for granting publish rights :
+         * The OSSRH (Sonatype's Open Source Software Repository Hosting) repositories, for deploying to
+         * Maven Central. <br/>
+         * The following properties are expected, to grant publish rights:
          * <ul>
-         *     <li><code>jeka.repos.publish.username</code> : ossrh user name</li>
-         *     <li><code>jeka.repos.publish.password</code> : ossrh password</li>
-         *     <li><code>jeka.gpg.secret-key</code> : armored ascii gpg secret key for signing</li>
-         *     <li><code>jeka.gpg.passphrase</code> : passphrase for gpg secret</li>
+         *     <li><code>jeka.repos.publish.username</code>: OSSRH user name</li>
+         *     <li><code>jeka.repos.publish.password</code>: OSSRH password</li>
+         *     <li><code>jeka.gpg.secret-key</code>: ASCII-armored GPG secret key, for signing</li>
+         *     <li><code>jeka.gpg.passphrase</code>: passphrase of the GPG secret key</li>
          * </ul>
-         *
-         * This variable is defined in the PredefinedRepo enum.
          */
         OSSRH
     }
@@ -168,7 +169,8 @@ public final class MavenKBean extends KBean {
     }
 
     /**
-     * Returns the Maven Publication associated with this KBean
+     * Returns the Maven publication of the project or base of this runbase, configured with the options of
+     * this KBean. The publication is created on first call.
      */
     public JkMavenPublication getPublication() {
         if (publication == null) {
@@ -200,6 +202,10 @@ public final class MavenKBean extends KBean {
         return publication;
     }
 
+    /**
+     * Creates the OSSRH snapshot and release repositories, with the publish credentials and the GPG signer
+     * taken from the properties (see {@link PredefinedRepo#OSSRH}).
+     */
     public JkRepoSet createStandardOssrhRepos() {
         JkRepoProperties repoProperties = JkRepoProperties.of(this.getRunbase().getProperties());
         JkGpgSigner signer = JkGpgSigner.ofStandardProperties();
@@ -236,6 +242,9 @@ public final class MavenKBean extends KBean {
         return result;
     }
 
+    /**
+     * Metadata to include in the published POM.
+     */
     public static class JkPomMetadata {
 
         @JkDoc("Human-friendly name for the project to publish")
@@ -296,6 +305,9 @@ public final class MavenKBean extends KBean {
         }
     }
 
+    /**
+     * Options for the Maven publication.
+     */
     public static class JkPublicationOptions {
 
         @JkDoc("Module id of the module to publish formatted as groupId:artifactId")
@@ -311,6 +323,9 @@ public final class MavenKBean extends KBean {
                 " propagate it to children.")
         public boolean parentBom;
 
+        /**
+         * Options to infer the published version from Git.
+         */
         public final JkGitVersioning gitVersioning = JkGitVersioning.of();
 
         @JkDoc("POM metadata to publish. Mainly useful for publishing to Maven Central")
@@ -320,7 +335,7 @@ public final class MavenKBean extends KBean {
         public PredefinedRepo predefinedRepo;
 
         @JkDoc("Comma separated string of artifact classifiers to publish, in format [classifier] or [classifier].[extension].\n" +
-               "This assumes the artifact file be present in jeka-output dir.\n" +
+               "This assumes the artifact file is present in jeka-output dir.\n" +
                 "Example: 'uber', 'doc.zip'")
         public String extraArtifacts;
 

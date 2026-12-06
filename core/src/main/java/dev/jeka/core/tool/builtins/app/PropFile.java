@@ -30,6 +30,9 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+/**
+ * Edits a properties file in place, preserving its comments and layout.
+ */
 class PropFile {
 
     private static final String LINE_CONTINUATION_CHAR = "\\";

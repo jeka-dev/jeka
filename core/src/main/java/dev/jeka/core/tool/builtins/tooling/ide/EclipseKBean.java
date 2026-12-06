@@ -42,7 +42,7 @@ public final class EclipseKBean extends KBean {
     @JkDoc("If not null, this value will be used as the JRE container path in .classpath.")
     public String jreContainer = null;
 
-    /** Flag to set whether 'all' task should use absolute paths instead of classpath variables */
+    /** If true, dependency paths are expressed relatively to Eclipse path variables instead of absolute paths. */
     @JkDoc("If true, dependency paths will be expressed relatively to Eclipse path variables instead of absolute paths.")
     public boolean useVarPath = true;
 
@@ -52,7 +52,7 @@ public final class EclipseKBean extends KBean {
 
     // ------------------------- setters ----------------------------
 
-    /** Set the JRE container to the Eclipse Standard VM type with the desired name. */
+    /** Sets the JRE container to the Eclipse standard VM type with the specified JRE name. */
     public void setStandardJREContainer(String jreName) {
         jreContainer = "org.eclipse.jdt.launching.JRE_CONTAINER/org.eclipse.jdt.internal.debug.ui.launcher.StandardVMType/" + jreName;
     }
@@ -122,12 +122,14 @@ public final class EclipseKBean extends KBean {
     // -------------------------- Setters
 
     /**
-     * For the specified dependency, specify a child attribute tag to add to the mapping classpathentry tag.
-     * @param dependency The dependency paired to the classpathentry we want generate `<attributes></attributes>` children
-     *                   for. It can be a {@link dev.jeka.core.api.depmanagement.JkCoordinateDependency} or a
+     * Adds an <code>attribute</code> tag to the <code>classpathentry</code> tag generated for the specified dependency.
+     * @param dependency The dependency whose <code>classpathentry</code> gets the attribute. It can be a
+     *                   {@link dev.jeka.core.api.depmanagement.JkCoordinateDependency} or a
      *                   {@link dev.jeka.core.api.depmanagement.JkFileSystemDependency}.
      *                   If it is a module dependency, it can be a direct or transitive dependency and only group:name
      *                   is relevant.
+     * @param name The attribute name.
+     * @param value The attribute value.
      */
     public EclipseKBean addAttribute(JkDependency dependency, String name, String value) {
         this.attributes.putIfAbsent(dependency, new Properties());
@@ -136,12 +138,16 @@ public final class EclipseKBean extends KBean {
     }
 
     /**
-     * For the specified dependency, specify a child accessrule tag to add to the mapping classpathentry tag.
-     * @param dependency The dependency paired to the classpathentry we want generate `<attributes></attributes>` children
-     *                   for. It can be a {@link dev.jeka.core.api.depmanagement.JkCoordinateDependency} or a
+     * Adds an <code>accessrule</code> tag to the <code>classpathentry</code> tag generated for the specified
+     * dependency. A dependency holds one pattern per kind: adding a rule of an existing kind replaces its pattern.
+     * @param dependency The dependency whose <code>classpathentry</code> gets the access rule. It can be a
+     *                   {@link dev.jeka.core.api.depmanagement.JkCoordinateDependency} or a
      *                   {@link dev.jeka.core.api.depmanagement.JkFileSystemDependency}.
      *                   If it is a module dependency, it can be a direct or transitive dependency and only group:name
      *                   is relevant.
+     * @param kind The rule kind, e.g. <code>accessible</code>, <code>nonaccessible</code> or
+     *             <code>discouraged</code>.
+     * @param pattern The pattern of the classes the rule applies to.
      */
     public EclipseKBean addAccessRule(JkDependency dependency, String kind, String pattern) {
         this.accessRules.putIfAbsent(dependency, new Properties());

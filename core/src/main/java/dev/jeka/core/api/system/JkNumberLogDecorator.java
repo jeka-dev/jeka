@@ -23,12 +23,13 @@ import java.util.LinkedList;
 import java.util.stream.Collectors;
 
 /**
- * This decorator adds task numbering
- * s: 1
- * s: 1.1
- * s: 1.1.1
- * e:
- * s: 1.1.2
+ * Log decorator that numbers tasks hierarchically, as in:
+ * <pre>
+ * Task 1: ...
+ * Task 1.1: ...
+ * Task 1.1.1: ...
+ * Task 1.1.2: ...
+ * </pre>
  */
 public final class JkNumberLogDecorator extends JkLog.JkLogDecorator {
 
@@ -59,6 +60,9 @@ public final class JkNumberLogDecorator extends JkLog.JkLogDecorator {
     }
 
 
+    /**
+     * Prints the specified event: errors and warnings go to the error stream, other events to the output stream.
+     */
     public void handle(JkLog.JkLogEvent event) {
         JkLog.Type logType = event.getType();
         PrintStream out = getOut();

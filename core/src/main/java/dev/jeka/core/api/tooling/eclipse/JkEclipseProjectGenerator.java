@@ -36,7 +36,7 @@ import java.nio.file.Path;
 import java.util.*;
 
 /**
- * Memory model of Eclipse .project file.
+ * In-memory model of an Eclipse <code>.project</code> file, able to write it.
  */
 public final class JkEclipseProjectGenerator {
 
@@ -45,10 +45,16 @@ public final class JkEclipseProjectGenerator {
         return from(document);
     }
 
+    /**
+     * Creates a model of a project with the specified name and the Java nature.
+     */
     public static JkEclipseProjectGenerator ofJavaNature(String name) {
         return new JkEclipseProjectGenerator(name, JkUtilsIterable.setOf("org.eclipse.jdt.core.javanature"));
     }
 
+    /**
+     * Creates a model of a project with the specified name and no nature.
+     */
     public static JkEclipseProjectGenerator ofSimpleNature(String name) {
         return new JkEclipseProjectGenerator(name, new HashSet<>());
     }
@@ -74,6 +80,9 @@ public final class JkEclipseProjectGenerator {
         return natures.contains("org.eclipse.jdt.core.javanature");
     }
 
+    /**
+     * Writes this model to the specified <code>.project</code> file, replacing its content.
+     */
     public void writeTo(Path dotProjectFile) {
         try {
             writeToFile(dotProjectFile);

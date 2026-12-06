@@ -30,7 +30,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.ZipFile;
 
 /**
- * Utility class for dealing with Inputs/Outputs.
+ * Utility class for dealing with inputs/outputs.
  *
  * @author Jerome Angibaud
  */
@@ -40,14 +40,14 @@ public final class JkUtilsIO {
     }
 
     /**
-     * Creates a no-op print getOutputStream.
+     * Creates a print stream discarding everything written to it.
      */
     public static PrintStream nopPrintStream() {
         return new PrintStream(nopOutputStream());
     }
 
     /**
-     * Creates a no-op outputStream.
+     * Creates an output stream discarding everything written to it.
      */
     public static OutputStream nopOutputStream() {
         return new OutputStream() {
@@ -59,6 +59,9 @@ public final class JkUtilsIO {
         };
     }
 
+    /**
+     * Same as {@link URL#URL(String)} but throwing only unchecked exceptions.
+     */
     public static URL toUrl(String url) {
         try {
             return new URL(url);
@@ -67,6 +70,9 @@ public final class JkUtilsIO {
         }
     }
 
+    /**
+     * Same as {@link URI#toURL()} but throwing only unchecked exceptions.
+     */
     public static URL toUrl(URI uri) {
         try {
             return uri.toURL();
@@ -75,11 +81,19 @@ public final class JkUtilsIO {
         }
     }
 
+    /**
+     * Returns <code>true</code> if the protocol of the specified URL is http or https.
+     */
     public static boolean isHttpOrHttps(URL url) {
         String protocol = url.getProtocol();
         return "http".equals(protocol) || "https".equals(protocol);
     }
 
+    /**
+     * Converts the specified URL string into a {@link URI}.
+     *
+     * @throws IllegalArgumentException if the string is not a valid URL.
+     */
     public static URI toUri(String uri) {
         try {
             return new URL(uri).toURI();
@@ -91,7 +105,7 @@ public final class JkUtilsIO {
     }
 
     /**
-     * Closes the specified closeable object, ignoring any exceptions.
+     * Closes the specified closeable objects, ignoring <code>null</code> ones and any exception.
      */
     public static void closeQuietly(Closeable... closeables) {
         for (final Closeable closeable : closeables) {
@@ -106,7 +120,7 @@ public final class JkUtilsIO {
     }
 
     /**
-     * Closes the specified closeable object, ignoring any exceptions.
+     * Closes the specified object if it is {@link Closeable}, ignoring any exception.
      */
     public static void closeIfClosable(Object closeable) {
         if (closeable != null && closeable instanceof  Closeable) {
@@ -119,7 +133,9 @@ public final class JkUtilsIO {
     }
 
     /**
-     * Closes the specified closeable object, ignoring any exceptions.
+     * Closes the specified closeable objects, ignoring <code>null</code> ones.
+     *
+     * @throws UncheckedIOException if closing fails.
      */
     public static void closeOrFail(Closeable... closeables) {
         for (final Closeable closeable : closeables) {
@@ -146,8 +162,8 @@ public final class JkUtilsIO {
     }
 
     /**
-     * Same as {@link FileOutputStream} constructor but throwing unchecked
-     * exceptions.
+     * Same as {@link FileOutputStream} constructor but throwing an {@link IllegalArgumentException} instead of
+     * {@link FileNotFoundException}.
      */
     public static FileOutputStream outputStream(File file, boolean append) {
         try {
@@ -181,7 +197,7 @@ public final class JkUtilsIO {
     }
 
     /**
-     * Returns the content of the specified input getOutputStream, line by line.
+     * Returns the content of the specified input stream, line by line, decoded with the default charset.
      */
     public static List<String> readAsLines(InputStream in) {
         final List<String> result = new LinkedList<>();
@@ -198,7 +214,8 @@ public final class JkUtilsIO {
     }
 
     /**
-     * Returns the content of the given url as a string.
+     * Returns the content of the given URL as a string, decoded with the default charset. Lines are joined with the
+     * system line separator.
      */
     public static String read(URL url) {
         try (InputStream is =  url.openStream()){
@@ -209,7 +226,8 @@ public final class JkUtilsIO {
     }
 
     /**
-     * Returns the content of the given input getOutputStream as a single string.
+     * Returns the content of the given input stream as a single string, decoded with the default charset.
+     * Lines are joined with the system line separator, and the last line break is dropped.
      */
     public static String readAsString(InputStream in) {
         final BufferedReader reader = new BufferedReader(new InputStreamReader(in));
@@ -232,7 +250,8 @@ public final class JkUtilsIO {
     }
 
     /**
-     * Same as {@link ZipFile#close()} but throwing only unchecked exceptions.
+     * Closes the specified zip files. Despite its name, this method is not quiet: it throws an
+     * {@link UncheckedIOException} if closing fails.
      */
     public static void closeQuietly(ZipFile... zipFiles) {
         for (final ZipFile zipFile : zipFiles) {
@@ -245,10 +264,10 @@ public final class JkUtilsIO {
     }
 
     /**
-     * Copies the content of an url in a cache file. The cached file path will
-     * be [jeka user dir]/cache/url-contents/[last segment of the url (after
-     * last '/')]. If the file already exist than the content of the url is not
-     * copied and the file is directly returned.
+     * Copies the content of a URL to a file of the specified cache dir, named after the last segment of the URL
+     * path, and returns this file. If the file already exists, the URL is not read and the file is returned as is.
+     *
+     * @param report The stream to report on, or <code>null</code> for no report.
      */
     public static Path copyUrlContentToCacheFile(URL url, PrintStream report, Path cacheDir) {
         final String name = JkUtilsString.substringAfterLast(url.getPath(), "/");
@@ -270,7 +289,7 @@ public final class JkUtilsIO {
     }
 
     /**
-     * Copies the content of the given url to the specified file.
+     * Copies the content of the given URL to the specified file, replacing its content.
      */
     public static void copyUrlToFile(URL url, Path file) {
         if (!Files.exists(file)) {
@@ -284,13 +303,15 @@ public final class JkUtilsIO {
         }
     }
 
+    /**
+     * Same as {@link #copyUrlToFile(URL, Path)}, with the URL given as a string.
+     */
     public static void copyUrlToFile(String url, Path file) {
         copyUrlToFile(JkUtilsIO.toUrl(url), file);
     }
 
     /**
-     * Copies the content of the given input getOutputStream to a specified output
-     * getOutputStream.
+     * Copies the content of the given input stream to the specified output stream. Neither stream is closed.
      */
     public static void copy(InputStream in, OutputStream out) {
         final byte[] buf = new byte[1024];
@@ -305,6 +326,9 @@ public final class JkUtilsIO {
         }
     }
 
+    /**
+     * Same as {@link OutputStream#write(byte[])} but throwing only unchecked exceptions.
+     */
     public static void write(OutputStream outputStream, byte[] bytes) {
         try {
             outputStream.write(bytes);
@@ -313,6 +337,9 @@ public final class JkUtilsIO {
         }
     }
 
+    /**
+     * Same as {@link OutputStream#flush()} but throwing only unchecked exceptions.
+     */
     public static void flush(OutputStream outputStream) {
         try {
             outputStream.flush();
@@ -323,7 +350,7 @@ public final class JkUtilsIO {
     }
 
     /**
-     * Serializes a given Java object to the specified file.
+     * Serializes the specified object to the specified file, replacing its content.
      */
     public static void serialize(Object object, Path file) {
         try (OutputStream out = Files.newOutputStream(file)){
@@ -334,7 +361,7 @@ public final class JkUtilsIO {
     }
 
     /**
-     * Serializes a given Java object to the specified output getOutputStream.
+     * Serializes the specified object to the specified output stream, then closes it.
      */
     public static void serialize(Object object, OutputStream outputStream) {
         try {
@@ -359,15 +386,16 @@ public final class JkUtilsIO {
     }
 
     /**
-     * Deserializes the content of the specified input getOutputStream to a Java object.
+     * Deserializes the content of the specified input stream to a Java object, then closes the stream.
+     * Classes are loaded with the class loader of this class.
      */
     public static <T> T deserialize(InputStream inputStream) {
         return deserialize(inputStream, JkUtilsIO.class.getClassLoader());
     }
 
     /**
-     * Deserializes the content of a given input file to a Java object loaded in
-     * the specified classloader.
+     * Deserializes the content of the specified input stream to a Java object whose classes are loaded with the
+     * specified class loader, then closes the stream.
      */
     public static <T> T deserialize(InputStream inputStream, final ClassLoader classLoader) {
         try (final InputStream buffer = new BufferedInputStream(inputStream)) {
@@ -398,8 +426,8 @@ public final class JkUtilsIO {
     }
 
     /**
-     * Serializes an object to the current classloader and deserializes it in
-     * the specified classloader.
+     * Clones the specified object by serializing it, then deserializing it with classes loaded from the
+     * specified class loader.
      */
     @SuppressWarnings("unchecked")
     public static <T> T cloneBySerialization(Object objectToClone, ClassLoader targetClassLoader) {
@@ -411,17 +439,19 @@ public final class JkUtilsIO {
     }
 
     /**
-     * Returns a thread that write each data read to the specified inputStream
-     * to the specified output getOutputStream.
+     * Creates and starts a {@link JkStreamGobbler} copying the specified input stream to the specified output
+     * streams.
+     *
+     * @param process The process producing the input stream: the gobbler stops shortly after it dies.
      */
     public static JkStreamGobbler newStreamGobbler(Process process, InputStream is, OutputStream ... outputStreams) {
         return new JkStreamGobbler(process, is, outputStreams);
     }
 
     /**
-     * Runs a thread copying all data from the specified input stream to specified  output streams. The
-     * thread is started when the instance is created. You have to call
-     * {@link #stop()} to stop the thread.
+     * Runs a thread copying all data from an input stream to output streams. The thread is started when the
+     * instance is created. It stops when the input stream ends, at most 5 seconds after the process producing it
+     * dies, or when {@link #stop()} is called.
      */
     public static final class JkStreamGobbler {
 
@@ -436,12 +466,15 @@ public final class JkUtilsIO {
         }
 
         /**
-         * Stop the gobbling, meaning stop the thread.
+         * Asks the thread to stop. It stops once its current read returns.
          */
         public void stop() {
             this.innerRunnable.stop.set(true);
         }
 
+        /**
+         * Waits for the thread to end.
+         */
         public void join() {
             try {
                 thread.join();

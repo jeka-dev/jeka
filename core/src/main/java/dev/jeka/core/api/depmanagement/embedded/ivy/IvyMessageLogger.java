@@ -23,6 +23,9 @@ import org.apache.ivy.util.Message;
 
 import java.io.PrintStream;
 
+/**
+ * Routes Ivy log messages to {@link dev.jeka.core.api.system.JkLog}.
+ */
 final class IvyMessageLogger extends AbstractMessageLogger {
 
     @Override

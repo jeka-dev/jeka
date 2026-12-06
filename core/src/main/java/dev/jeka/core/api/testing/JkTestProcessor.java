@@ -37,14 +37,14 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
- * Processor executing a given bunch of tests existing in compiled Java classes. <p/>
- * This relies on Junit-platform (junit5), but having Junit-platform libraries on the classpath is optional.
- * For most of the cases, processors can be used without coding against junit-platform API but, it is possible to use
- * directly Junit-platform API for fine-tuning.<p/>
- * Users can configure <ul>
- *     <li>Runtime support : classpath, forked process</li>
- *     <li>Engine behavior : listeners, reports, progress display </li>
- *     <li>The tests to run: discovery, selectors, filters, ...</li>
+ * Executes the tests found in compiled Java classes. <p>
+ * It relies on JUnit Platform (JUnit 5+), but the JUnit Platform libraries do not need to be on the classpath:
+ * missing ones are downloaded. Most usages need no JUnit Platform API, but this API can be used for
+ * fine-tuning.<p>
+ * Users can configure: <ul>
+ *     <li>runtime: classpath, forked process, JVM</li>
+ *     <li>engine behavior: reports, progress display, launcher configuration</li>
+ *     <li>the tests to run, through {@link JkTestSelection}: patterns, tags, discovery</li>
  * </ul>
  */
 public final class JkTestProcessor {
@@ -55,7 +55,7 @@ public final class JkTestProcessor {
     public enum JkProgressStyle implements Serializable {
 
         /**
-         * Maven-like style progress.
+         * Maven-like progress, including test outputs.
          */
         FULL,
 
@@ -113,20 +113,24 @@ public final class JkTestProcessor {
             .setFailOnError(false)
             .setDestroyAtJvmShutdown(true);  // Tests are forked by default
 
+    /**
+     * The behavior of the JUnit Platform engine: reports, progress display, launcher configuration.
+     */
     public final JkEngineBehavior engineBehavior;
 
     private final Supplier<JkPathSequence> testClasspath;
 
     private final Supplier<Iterable<Path>> testClassRootDirs;
 
+    /**
+     * Actions run before the tests are executed.
+     */
     public final JkRunnables preActions = JkRunnables.of();
 
     /**
-     * Collection of <i>Runnables</i> to be executed after the test processor has run.
+     * Actions run after the tests are executed, typically to generate reports.
      * <p>
-     * It is typically used for generating reports after a test definition has run.
-     * <p>
-     * If you want to run another test 'suite', you'll need to use {@link dev.jeka.core.api.project.JkProjectTesting#postActions}
+     * To run another test 'suite', use {@link dev.jeka.core.api.project.JkProjectTesting#postActions}
      * instead.
      */
     public final JkRunnables postActions = JkRunnables.of();
@@ -144,34 +148,62 @@ public final class JkTestProcessor {
         this.testClassRootDirs = testClassRootDirs;
     }
 
+    /**
+     * Creates a test processor.
+     *
+     * @param testClasspath supplies the classpath to run the tests.
+     * @param testClassRootDirs supplies the folders where the test classes are discovered.
+     */
     public static JkTestProcessor of(Supplier<JkPathSequence> testClasspath,
                                      Supplier<Iterable<Path>> testClassRootDirs) {
         return new JkTestProcessor(testClasspath, testClassRootDirs);
     }
 
+    /**
+     * Creates a test processor.
+     *
+     * @param testClasspath the classpath to run the tests.
+     * @param testClassRootDirs the folders where the test classes are discovered.
+     */
     public static JkTestProcessor of(JkPathSequence testClasspath, Iterable<Path> testClassRootDirs) {
         return new JkTestProcessor(() -> testClasspath, () -> testClassRootDirs);
     }
 
+    /**
+     * Returns <code>true</code> if the JUnit Platform engine API is in the current class loader.
+     */
     public static boolean isEngineTestPresent() {
         return JkClassLoader.ofCurrent().isDefined(ENGINE_SERVICE);
     }
 
+    /**
+     * Returns the process running the tests in a forked JVM, or <code>null</code> if tests run in the current JVM.
+     */
     public JkJavaProcess getForkingProcess() {
         return forkingProcess;
     }
 
+    /**
+     * Sets the process running the tests in a forked JVM. <code>null</code> means tests run in the current JVM.
+     */
     public JkTestProcessor setForkingProcess(JkJavaProcess process) {
         this.forkingProcess = process;
         return this;
     }
 
+    /**
+     * Sets the JDKs and the Java version used to pick the JVM running forked tests. When the version is 21 or
+     * higher, tests run on a JDK of this version, downloaded if needed; otherwise on the JDK running JeKa.
+     */
     public JkTestProcessor setToolChain(JkJavaCompilerToolChain.JkJdks jdks, JkJavaVersion javaVersion, String javaDistrib) {
         JkUtilsAssert.argument(jdks != null, "jdks argument cannot be null");
         this.jvmHints = new JvmHints(jdks, javaVersion, javaDistrib);
         return this;
     }
 
+    /**
+     * Sets whether tests run in a forked JVM. Keeps the current forking process, if any, when <code>true</code>.
+     */
     public JkTestProcessor setForkingProcess(boolean fork) {
         if (fork) {
             if (forkingProcess != null) {
@@ -184,14 +216,18 @@ public final class JkTestProcessor {
         return this;
     }
 
+    /**
+     * Sets the supplier of the repositories to download missing JUnit Platform libraries from.
+     */
     public JkTestProcessor setRepoSetSupplier(Supplier<JkRepoSet> repoSetSupplier) {
         this.repoSetSupplier = repoSetSupplier;
         return this;
     }
 
     /**
-     * Launches the specified test set with the underlying junit-platform. The classloader running the tests includes
-     * the classpath of the current classloader plus the specified one.
+     * Runs the pre-actions, the tests of the specified selection with JUnit Platform, then the post-actions, and
+     * logs a summary. Tests run on the test classpath, completed with the missing JUnit Platform libraries, in
+     * a forked JVM or in a class loader of the current one.
      */
     public JkTestResult run(JkTestSelection testSelection) {
         JkTestSelection effectiveSelection = testSelection.withTestClassRoots(testClassRootDirs.get());
@@ -231,9 +267,8 @@ public final class JkTestProcessor {
     }
 
     /**
-     * Launches the specified test set by including the provided patterns, using the underlying junit-platform setup.
-     * The method processes the given inclusion patterns to determine which tests to run and executes them.
-     * 
+     * Runs the tests whose fully qualified class name matches one of the specified regular expressions.
+     *
      * @see #run(JkTestSelection)
      * @see JkTestSelection#IT_PATTERN
      * @see JkTestSelection#E2E_PATTERN
@@ -244,9 +279,7 @@ public final class JkTestProcessor {
     }
 
     /**
-     * Launches the default test selection using the underlying JUnit Platform setup.
-     * This method executes tests defined within the provided test classpath and root directories.
-     *
+     * Runs all the tests found in the test class root folders.
      */
     public JkTestResult run() {
         return run(JkTestSelection.of());
@@ -366,7 +399,7 @@ public final class JkTestProcessor {
     }
 
     /**
-     * Non-public API. Used by #launchInClassloader.
+     * Not part of the public API: entry point of the forked JVM running the tests.
      */
     public static void main(String[] args) {
         Path argFile = Paths.get(args[0]);
@@ -390,6 +423,9 @@ public final class JkTestProcessor {
 
     }
 
+    /**
+     * Behavior of the JUnit Platform engine: reports, progress display and launcher configuration.
+     */
     public static class JkEngineBehavior implements Serializable {
 
         private static final long serialVersionUID = 123454355656443L;
@@ -403,21 +439,30 @@ public final class JkTestProcessor {
         private JkEngineBehavior() {
         }
 
+        /**
+         * Returns the folder where the legacy XML report is generated, or <code>null</code> if none is generated.
+         */
         public Path getLegacyReportDir() {
             return legacyReportDir == null ? null : Paths.get(legacyReportDir);
         }
 
+        /**
+         * Returns how the test progress is displayed, or <code>null</code> if it is not displayed.
+         */
         public JkProgressStyle getProgressStyle() {
             return progressDisplayer;
         }
 
+        /**
+         * Returns the configurer of the JUnit Platform launcher, or <code>null</code> if none is set.
+         */
         public JkUnaryOperator<LauncherConfig.Builder> getLauncherConfigurer() {
             return launcherConfigurer;
         }
 
         /**
-         * Sets the directory where will be generated the legacy standard XML report.
-         * If {@code null}, no legacy standard XML report will be generated.
+         * Sets the folder where the legacy XML report (JUnit 4 style) is generated.
+         * If {@code null}, no such report is generated.
          */
         public JkEngineBehavior setLegacyReportDir(Path legacyReportDir) {
             this.legacyReportDir = legacyReportDir == null ? null : legacyReportDir.toString();
@@ -425,8 +470,8 @@ public final class JkTestProcessor {
         }
 
         /**
-         * Sets the test progress type to display on the console.
-         * If {@code null}, no progress will be displayed.
+         * Sets how the test progress is displayed on the console.
+         * If {@code null}, no progress is displayed.
          */
         public JkEngineBehavior setProgressDisplayer(JkProgressStyle progressDisplayer) {
             this.progressDisplayer = progressDisplayer;
@@ -434,10 +479,10 @@ public final class JkTestProcessor {
         }
 
         /**
-         * Sets up the Junit-platform native {@link LauncherConfig} used to build
-         * the {@link org.junit.platform.launcher.Launcher}.
-         * @param launcherConfigurer a function that takes the default {@link LauncherConfig} as argument
-         *                          and returns the config to use.
+         * Sets a function customizing the JUnit Platform {@link LauncherConfig} used to build the
+         * {@link org.junit.platform.launcher.Launcher}.
+         * @param launcherConfigurer a function taking the default {@link LauncherConfig.Builder} and returning
+         *                           the builder to use.
          */
         public JkEngineBehavior setLauncherConfigurer(JkUnaryOperator<LauncherConfig.Builder> launcherConfigurer) {
             this.launcherConfigurer = launcherConfigurer;

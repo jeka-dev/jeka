@@ -20,7 +20,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * A piece of information aiming at excluding transitive dependencies.
+ * An exclusion of a module, or of some of its artifacts, from transitive dependencies.
  *
  * @author Jerome Angibaud
  */
@@ -54,19 +54,30 @@ public final class JkDependencyExclusion {
 
     /**
      * Creates an exclusion of the specified module.
+     *
+     * @param moduleId The module, as <i>group:name</i>.
      */
     public static JkDependencyExclusion of(String moduleId) {
         return of(JkModuleId.of(moduleId));
     }
 
+    /**
+     * Returns a copy of this exclusion restricted to the artifacts having the specified classifier and type.
+     */
     public JkDependencyExclusion withClassierAndType(String classifier, String type) {
         return new JkDependencyExclusion(moduleId, JkCoordinate.JkArtifactSpecification.of(classifier, type));
     }
 
+    /**
+     * Returns a copy of this exclusion restricted to the artifacts having the specified type.
+     */
     public JkDependencyExclusion withType(String type) {
         return withClassierAndType(null, type);
     }
 
+    /**
+     * Returns a copy of this exclusion restricted to the artifacts having the specified classifier.
+     */
     public JkDependencyExclusion withClassifier(String classifier) {
         return withClassierAndType(classifier, null);
     }
@@ -78,10 +89,16 @@ public final class JkDependencyExclusion {
         return moduleId;
     }
 
+    /**
+     * Returns the classifier of the excluded artifacts, or <code>null</code> if not restricted.
+     */
     public String getClassifier() {
         return Optional.ofNullable(artifactSpecification).map(spec -> spec.getClassifier()).orElse(null);
     }
 
+    /**
+     * Returns the type of the excluded artifacts, or <code>null</code> if not restricted.
+     */
     public String getType() {
         return Optional.ofNullable(artifactSpecification).map(spec -> spec.getType()).orElse(null);
     }

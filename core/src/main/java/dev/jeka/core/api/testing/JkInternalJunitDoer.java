@@ -22,10 +22,13 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * Not part of the public API
+ * Runs JUnit Platform tests in a class loader holding the embedded JUnit libraries. Not part of the public API.
  */
 public interface JkInternalJunitDoer {
 
+    /**
+     * Returns an instance loaded in a class loader made of the embedded libraries plus the specified extra paths.
+     */
     static JkInternalJunitDoer instance(List<Path> extraPaths) {
         String IMPL_CLASS = "dev.jeka.core.api.testing.embedded.junitplatform.JunitPlatformDoer";
         /*
@@ -41,6 +44,9 @@ public interface JkInternalJunitDoer {
 
     }
 
+    /**
+     * Launches the tests matching the specified selection and returns the result.
+     */
     JkTestResult launch(JkTestProcessor.JkEngineBehavior engineBehavior, JkTestSelection testSelection);
 
 }

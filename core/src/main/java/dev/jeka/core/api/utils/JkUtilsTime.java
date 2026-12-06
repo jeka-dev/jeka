@@ -31,21 +31,23 @@ public final class JkUtilsTime {
     private JkUtilsTime() {}
 
     /**
-     * Returns the current ofSystem date
+     * Returns the current system date.
      */
     public static Date now() {
         return new Date();
     }
 
     /**
-     * Returns the current ofSystem date as string with the specified format
+     * Returns the current system date formatted with the specified {@link SimpleDateFormat} pattern, in the
+     * default time zone.
      */
     public static String now(String pattern) {
         return new SimpleDateFormat(pattern).format(now());
     }
 
     /**
-     * Returns the current ofSystem date as string with the specified format
+     * Returns the current system date formatted with the specified {@link SimpleDateFormat} pattern, in the
+     * UTC (GMT) time zone.
      */
     public static String nowUtc(String pattern) {
         final SimpleDateFormat dateFormat = new SimpleDateFormat(pattern);
@@ -54,7 +56,7 @@ public final class JkUtilsTime {
     }
 
     /**
-     * Returns the duration in second between the specified nano time and now.
+     * Returns the duration in seconds between the specified time, as given by {@link System#nanoTime()}, and now.
      */
     public static float durationInSeconds(long startNano) {
         final long endNano = System.nanoTime();
@@ -63,8 +65,8 @@ public final class JkUtilsTime {
     }
 
     /**
-     * Returns the duration in millisecond between the specified nano time and
-     * now.
+     * Returns the duration in milliseconds between the specified time, as given by {@link System#nanoTime()},
+     * and now.
      */
     public static long durationInMillis(long startNano) {
         final long endNano = System.nanoTime();
@@ -73,7 +75,8 @@ public final class JkUtilsTime {
 
     /**
      * Formats the given duration in milliseconds into a human-readable string.
-     * The format of the string is combination of hours, minutes, seconds, and milliseconds.
+     * The string combines hours, minutes, seconds and milliseconds, omitting the zero ones except
+     * milliseconds (e.g. "1m3s20ms").
      *
      * @param durationInMillis The duration in milliseconds.
      * @return The formatted string representing the duration.

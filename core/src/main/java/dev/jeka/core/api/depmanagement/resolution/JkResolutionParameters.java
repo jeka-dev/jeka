@@ -24,33 +24,32 @@ import java.util.List;
 import java.util.function.UnaryOperator;
 
 /**
- * This class provides a configurable set of parameters for controlling dependency resolution behavior.
- * It allows users to define how conflicts between dependencies should be resolved, whether to refresh
- * dynamic versions, the error handling strategy, and the ability to customize the resolution results.
- * This class is immutable once constructed and provides methods for creating immutable customized copies.
+ * Parameters controlling dependency resolution: how version conflicts are resolved, whether dynamic versions are
+ * refreshed, whether resolution errors make the resolution fail, and how resolution results are customized.
+ * Instances are mutable: use {@link #copy()} to get an independent copy.
  */
 public final class JkResolutionParameters  {
 
     /**
-     * Strategy for resolving version conflict
+     * Strategy for resolving version conflicts.
      */
     public enum JkConflictResolver {
 
         /**
-         * Default conflict resolver. By default, on Ivy it takes the greatest version, unless
-         * a version is expressed explicitly in direct dependency.
+         * Default conflict resolver: it takes the greatest version, unless
+         * a version is explicitly declared in a direct dependency.
          */
         DEFAULT,
 
         /**
-         * Fail resolution if a there is a version conflict into the resolved tree. User has to
-         * exclude unwanted version explicitly.
+         * Fails the resolution if there is a version conflict in the resolved tree. The user has to
+         * exclude unwanted versions explicitly.
          */
         STRICT,
 
         /**
-         * Select the latest version compatible with version constraints. It acts as 'strict' if
-         * no version are not expressed using constraints.
+         * Selects the latest version compatible with version constraints. It acts as 'strict' if
+         * no version is expressed using constraints.
          */
         LATEST_COMPATIBLE;
     }
@@ -67,6 +66,10 @@ public final class JkResolutionParameters  {
 
     }
 
+    /**
+     * Creates parameters with default values: default conflict resolver, refreshed dynamic versions, and failure on
+     * resolution errors.
+     */
     public static JkResolutionParameters of() {
         return new JkResolutionParameters();
     }
@@ -79,7 +82,7 @@ public final class JkResolutionParameters  {
     }
 
     /**
-     * Set the {@link JkConflictResolver} to use.
+     * Sets the {@link JkConflictResolver} to use.
      */
     public JkResolutionParameters  setConflictResolver(JkConflictResolver conflictResolver) {
         JkUtilsAssert.argument(conflictResolver != null, "conflictResolver can not be null.");
@@ -88,19 +91,24 @@ public final class JkResolutionParameters  {
     }
 
     /**
-     * Returns <code>true</code> if during the resolution phase, the dynamic
-     * version must be resolved as well or the cache can be reused.
+     * Returns <code>true</code> if dynamic versions must be resolved again during the resolution, rather than
+     * reused from the cache. <code>true</code> by default.
      */
     public boolean isRefreshed() {
         return refreshed;
     }
 
 
+    /**
+     * Returns the customizers applied, in order, to resolution results.
+     */
     public List<UnaryOperator<JkResolveResult>> getResolveResultCustomizers() {
         return Collections.unmodifiableList(resolveResultCustomizers);
     }
 
     /**
+     * Sets whether dynamic versions must be resolved again rather than reused from the cache.
+     *
      * @see JkResolutionParameters#isRefreshed()
      */
     public JkResolutionParameters  setRefreshed(boolean refreshed) {
@@ -109,13 +117,18 @@ public final class JkResolutionParameters  {
     }
 
 
+    /**
+     * Returns <code>true</code> if a resolution error makes the resolution fail.
+     *
+     * @see #setFailOnDependencyResolutionError(boolean)
+     */
     public boolean isFailOnDependencyResolutionError() {
         return failOnDependencyResolutionError;
     }
 
     /**
-     * If <code>true</code> this object will throw a JkException whenever a dependency resolution occurs. Otherwise,
-     * just logs a warning message. <code>false</code> by default.
+     * If <code>true</code>, the resolution throws an exception whenever a dependency resolution error occurs.
+     * Otherwise, it just logs a warning message. <code>true</code> by default.
      */
     public JkResolutionParameters  setFailOnDependencyResolutionError(boolean failOnDependencyResolutionError) {
         this.failOnDependencyResolutionError = failOnDependencyResolutionError;
@@ -134,6 +147,9 @@ public final class JkResolutionParameters  {
         this.resolveResultCustomizers.add(resolveResultCustomizer);
     }
 
+    /**
+     * Returns an independent copy of these parameters.
+     */
     public JkResolutionParameters copy() {
         JkResolutionParameters parameters = JkResolutionParameters.of()
                 .setFailOnDependencyResolutionError(this.failOnDependencyResolutionError)

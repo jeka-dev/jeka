@@ -28,14 +28,30 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+/**
+ * Dependencies declared in a <i>jeka.project.deps</i> file. The file is made of sections, such as
+ * <code>[compile]</code>, <code>[runtime]</code>, <code>[test]</code>, <code>[processor]</code> and
+ * <code>[version]</code>, listing one dependency per line: a coordinate, a file path or the path of another
+ * JeKa project. A line starting with '!' excludes a dependency from the previous one, '!!' excludes it
+ * globally. Versions declared in the <i>jeka.project.deps</i> file of the parent folder are inherited.
+ */
 public class JkDependenciesTxt {
 
+    /**
+     * Name of the section of the compile dependencies, also included at runtime.
+     */
     public static final String COMPILE = "compile";
 
     static final String COMPILE_ONLY = "compile-only";
 
+    /**
+     * Name of the section of the dependencies needed at runtime only.
+     */
     public static final String RUNTIME = "runtime";
 
+    /**
+     * Name of the section of the dependencies needed for tests only.
+     */
     public static final String TEST = "test";
 
     private static final String VERSION = "version";
@@ -58,6 +74,10 @@ public class JkDependenciesTxt {
         this.versionProvider = versionProvider;
     }
 
+    /**
+     * Returns the JeKa projects declared as dependencies, by path, in the <i>jeka.project.deps</i> file of the
+     * specified folder. Returns an empty list if the file does not exist.
+     */
     public static List<Path> getModuleDependencies(Path baseDir) {
         Path projectDepsFile = baseDir.resolve(PROJECT_DEPENDENCIES_FILE);
         if (!Files.exists(projectDepsFile)) {
@@ -123,22 +143,36 @@ public class JkDependenciesTxt {
         return versionProvider;
     }
 
+    /**
+     * Returns the dependencies of the <code>compile</code> and <code>compile-only</code> sections, with the
+     * declared versions.
+     */
     public JkDependencySet computeCompileDeps() {
         return dependencySets.getOrDefault(COMPILE, JkDependencySet.of())
                 .and(dependencySets.getOrDefault(COMPILE_ONLY, JkDependencySet.of()))
                     .andVersionProvider(versionProvider);
     }
 
+    /**
+     * Returns the dependencies of the <code>runtime</code> and <code>compile</code> sections, with the
+     * declared versions.
+     */
     public JkDependencySet computeRuntimeDeps() {
         return dependencySets.getOrDefault(RUNTIME, JkDependencySet.of())
                 .and(dependencySets.getOrDefault(COMPILE, JkDependencySet.of()))
                 .andVersionProvider(versionProvider);
     }
 
+    /**
+     * Returns the dependencies of the <code>test</code> section followed by the runtime dependencies.
+     */
     public JkDependencySet computeTestDeps() {
         return dependencySets.getOrDefault(TEST, JkDependencySet.of()).and(computeRuntimeDeps());
     }
 
+    /**
+     * Returns the annotation processor dependencies, from the <code>processor</code> section.
+     */
     public JkDependencySet computeProcessorDeps() {
         return dependencySets.getOrDefault(PROCESSOR, JkDependencySet.of()).andVersionProvider(versionProvider);
     }

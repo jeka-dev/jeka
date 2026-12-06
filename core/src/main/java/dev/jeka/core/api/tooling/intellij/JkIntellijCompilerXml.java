@@ -28,8 +28,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Generator of the <code>.idea/compiler.xml</code> file of an IntelliJ project, which holds the annotation
+ * processor path and the additional javac options of the modules.
+ */
 public class JkIntellijCompilerXml {
 
+    /**
+     * Returns the path of the generated file.
+     */
     public Path getFilePath() {
         return filePath;
     }
@@ -50,44 +57,72 @@ public class JkIntellijCompilerXml {
         this.filePath = filePath;
     }
 
+    /**
+     * Creates a generator writing the specified file.
+     */
     public static JkIntellijCompilerXml of(Path filePath) {
         return new JkIntellijCompilerXml(filePath);
     }
 
+    /**
+     * Creates a generator writing the <code>.idea/compiler.xml</code> file of the specified project dir.
+     */
     public static JkIntellijCompilerXml ofProjectDir(Path dir) {
         return of(dir.resolve(".idea/compiler.xml"));
     }
 
+    /**
+     * Sets the additional javac options of the specified IntelliJ module.
+     */
     public JkIntellijCompilerXml putJavacOptions(String moduleName, List<String> options) {
         javacOptions.put(moduleName, options);
         return this;
     }
 
+    /**
+     * Sets the annotation processor path, used by IntelliJ instead of the module classpath.
+     */
     public JkIntellijCompilerXml setProcessorPath(List<Path> processorPath) {
         this.processorPath = processorPath;
         return this;
     }
 
+    /**
+     * Sets whether the annotation processor configuration is written. Default is <code>true</code>.
+     */
     public JkIntellijCompilerXml handleProcessors(boolean handleProcessors) {
         this.handleProcessors = handleProcessors;
         return this;
     }
 
+    /**
+     * Sets whether the javac options are written. Default is <code>true</code>.
+     */
     public JkIntellijCompilerXml handleOptions(boolean handleOptions) {
         this.handleOptions = handleOptions;
         return this;
     }
 
+    /**
+     * Sets whether paths located in the JeKa repository cache are written relative to the
+     * <code>$JEKA_CACHE_DIR$</code> IntelliJ path variable. Default is <code>true</code>.
+     */
     public JkIntellijCompilerXml setUseVarPath(boolean useVarPath) {
         this.useVarPath = useVarPath;
         return this;
     }
 
+    /**
+     * Writes the file, replacing the existing one.
+     */
     public void updateFile() {
         JkPathFile.of(filePath).deleteIfExist();
         toXml().save(filePath);
     }
 
+    /**
+     * Returns <code>true</code> if there is a processor path or some javac options to write.
+     */
     public boolean needsUpdate() {
         return !processorPath.isEmpty() || hasJavacOptions();
     }

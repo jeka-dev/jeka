@@ -21,27 +21,25 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 /**
- * Marks an instance KBean method to run KBean initialization phase.
- * The method must take one parameter: the KBean to post-initialize.
+ * Marks a KBean instance method that post-initializes another KBean.
  * <p>
- * It runs after the KBean is created but before properties or
- * command-line arguments are injected.
+ * The method must not be static and must take exactly one parameter: the KBean to post-initialize, whose type
+ * is a <code>KBean</code> subclass. It runs once the KBeans of the runbase are initialized, i.e. after
+ * properties and command-line arguments are injected and <code>init()</code> methods are run, so it can
+ * configure the other KBean from its final state.
  * <p>
- * The method must not be static and accept one argument of type KBean.
+ * To be detected, the method must be declared in a KBean class involved in the initialization phase.
  * <p>
- * To be detected, the method must be within a KBean class involved in
- * the initialization phase.
- * <p>
- * When declared with `required=true`, jeka engine will initialize
- * the postInit kbean prior this class declaring the annotated method.
+ * When declared with <code>required = true</code>, the JeKa engine initializes the post-initialized KBean
+ * before the KBean declaring the annotated method.
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ ElementType.METHOD })
 public @interface JkPostInit {
 
     /**
-     * When declared with `true`, jeka engine will initialize
-     * the configured kbean prior this class declaring the annotated method.
+     * If <code>true</code>, the post-initialized KBean is always initialized, before the KBean declaring the
+     * annotated method. Otherwise, the method runs only if the post-initialized KBean is initialized anyway.
      */
     boolean required() default false;
 

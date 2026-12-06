@@ -34,7 +34,12 @@ import java.util.Optional;
 @JkDocUrl("https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.kotlin")
 public class KotlinKBean extends KBean {
 
+    /**
+     * Preconfigured settings of the Kotlin compiler.
+     */
     public enum Preset {
+
+        /** Adds the <i>all-open</i> compiler plugin with the <i>spring</i> preset. */
         SPRING
     }
 
@@ -117,11 +122,9 @@ public class KotlinKBean extends KBean {
     }
 
     /**
-     * Retrieves the Kotlin JVM project. If the project has already been created, it is returned.
-     * Otherwise, it creates a new Kotlin JVM project using the projectKBean found in the runbase.
-     * If no projectKean is found in the runbase, an IllegalStateException is thrown.
-     *
-     * @throws IllegalStateException if no projectKean is found in the runbase
+     * Returns the {@link JkKotlinJvm} configured by this KBean. It is created on the first call, with a Kotlin
+     * compiler of the version given by {@link #kotlinVersion}, the <code>jeka.kotlin.version</code> property, or
+     * the default version, fetched from the repositories of the runbase.
      */
     public JkKotlinJvm getKotlinJvm() {
         if (kotlinJvmProject != null) {
@@ -172,6 +175,9 @@ public class KotlinKBean extends KBean {
         }
     }
 
+    /**
+     * An option passed to a Kotlin compiler plugin.
+     */
     public static class PluginOption {
 
         @JkSuggest({

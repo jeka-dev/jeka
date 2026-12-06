@@ -41,14 +41,23 @@ public final class JkUrlClassLoader {
         this.delegate = delegate;
     }
 
+    /**
+     * Returns a {@link JkUrlClassLoader} wrapping the specified class loader.
+     */
     public static JkUrlClassLoader of(URLClassLoader urlClassLoader) {
         return new JkUrlClassLoader(urlClassLoader);
     }
 
+    /**
+     * Creates a {@link JkUrlClassLoader} on the specified paths, whose parent is the system class loader.
+     */
     public static JkUrlClassLoader of(Iterable<Path> paths) {
         return of(new URLClassLoader(toUrl(paths)));
     }
 
+    /**
+     * Creates a {@link JkUrlClassLoader} on the specified paths, with the specified parent.
+     */
     public static JkUrlClassLoader of(Iterable<Path> paths, ClassLoader parent) {
         final List<Path> cleanedPath = JkUtilsPath.disambiguate(paths);
         return of(new URLClassLoader(toUrl(cleanedPath), parent));
@@ -57,7 +66,8 @@ public final class JkUrlClassLoader {
     /**
      * Returns a {@link JkUrlClassLoader} wrapping the current thread context classloader.
      *
-     * @see Class#getClassLoader()
+     * @throws IllegalStateException if the context class loader is not a {@link URLClassLoader}, as is the case
+     * for the application class loader since JDK 9.
      */
     public static JkUrlClassLoader ofCurrent() {
         return wrapUrlClassLoader(Thread.currentThread().getContextClassLoader());
@@ -72,7 +82,7 @@ public final class JkUrlClassLoader {
     }
 
     /**
-     * Return the {@link URLClassLoader} wrapped by this object.
+     * Returns the {@link URLClassLoader} wrapped by this object.
      */
     public URLClassLoader get() {
         return delegate;
@@ -86,13 +96,16 @@ public final class JkUrlClassLoader {
     }
 
     /**
-     * Returns the classpath of this classloader without mentioning classpath of
+     * Returns the classpath of this classloader, without the classpath of
      * the parent classloaders.
      */
     public JkPathSequence getDirectClasspath() {
         return JkPathSequence.of(JkUtilsSystem.classloaderEntries(this.delegate));
     }
 
+    /**
+     * Returns a {@link JkClassLoader} wrapping the same class loader.
+     */
     public JkClassLoader toJkClassLoader() {
         return JkClassLoader.of(delegate);
     }

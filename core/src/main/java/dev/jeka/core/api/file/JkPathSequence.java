@@ -31,7 +31,7 @@ import java.util.stream.Collectors;
 import java.util.zip.ZipFile;
 
 /**
- * A sequence of file path (folder or archive). Each file is called an <code>entry</code>.<br/>
+ * An ordered sequence of file paths (folders or archives), such as a classpath. Each path is called an <i>entry</i>.<br/>
  * Instances of this class are immutable.
  *
  * @author Jerome Angibaud
@@ -52,23 +52,25 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
     }
 
     /**
-     * Creates a <code>JkPathSequence</code> from an <code>Iterable</code> of paths or a single Path.
-     * @param paths As {@link Path} class implements { @link Iterable<Path> } the argument can be a single {@link Path}
-     * instance, if so it will be interpreted as a list containing a single element which is this argument.
+     * Creates a <code>JkPathSequence</code> from an <code>Iterable</code> of paths or from a single path.
+     * @param paths The paths to include. As {@link Path} implements <code>Iterable&lt;Path&gt;</code>, this argument
+     *              can be a single {@link Path}: it is then taken as a list holding only this path.
      */
     public static JkPathSequence of(Iterable<Path> paths) {
         return new JkPathSequence(JkUtilsPath.disambiguate(paths));
     }
 
+    /**
+     * Creates an empty <code>JkPathSequence</code>.
+     */
     public static JkPathSequence of() {
         return new JkPathSequence(Collections.emptyList());
     }
 
     /**
-     * Reads the contents of a file at the given path and returns a JkPathSequence object representing
-     * the paths extracted from the file contents.
-     * The file content is supposed to be have been written using {@link JkPathSequence#writeTo}
-     * <p>
+     * Reads the file at the specified path and returns the path sequence it contains.
+     * The file content is expected to have been written by {@link JkPathSequence#writeTo}.
+     *
      * @throws UncheckedIOException if the file does not exist.
      */
     public static JkPathSequence readFrom(Path path) {
@@ -76,7 +78,7 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
     }
 
     /**
-     * Same as {@link #readFrom} but returns an empty {@link JkPathSequence if the file does not exist.
+     * Same as {@link #readFrom} but returns an empty {@link JkPathSequence} if the file does not exist.
      */
     public static JkPathSequence readFromQuietly(Path path) {
         if (!Files.exists(path)) {
@@ -85,6 +87,10 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
         return JkPathSequence.ofPathString(JkPathFile.of(path).readAsString());
     }
 
+    /**
+     * Creates a <code>JkPathSequence</code> from a string of paths separated with the platform path separator
+     * (';' on Windows, ':' on Unix). Blank items are ignored.
+     */
     public static JkPathSequence ofPathString(String pathString) {
         List<Path> paths = Arrays.stream(pathString.split(File.pathSeparator))
                 .filter(item -> !JkUtilsString.isBlank(item))
@@ -94,8 +100,8 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
     }
 
     /**
-     * Creates a <code>JkPathSequence</code> from a base directory and string of
-     * relative paths separated with a ";".
+     * Creates a <code>JkPathSequence</code> from a base directory and a string of paths separated with the platform
+     * path separator (';' on Windows, ':' on Unix). Relative paths are resolved against the base directory.
      */
     public static JkPathSequence of(Path baseDir, String relativePathsAsString) {
         final String[] paths = relativePathsAsString.split(File.pathSeparator);
@@ -111,15 +117,16 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
     }
 
     /**
-     * Creates a <code>JkPathSequence</code> form specified entries
+     * Creates a <code>JkPathSequence</code> from the specified entries.
      */
     public static JkPathSequence of(Path path1, Path path2, Path... others) {
         return JkPathSequence.of(JkUtilsIterable.listOf2orMore(path1, path2, others));
     }
 
     /**
-     * Returns the current classpath as given by
-     * <code>System.getProperty("java.class.path")</code>.
+     * Returns the classpath of the current JVM, as given by
+     * <code>System.getProperty("java.class.path")</code>. Entries ending with '*' are expanded to the jars of
+     * their folder.
      */
     public static JkPathSequence ofSysPropClassPath() {
         final List<Path> files = new LinkedList<>();
@@ -135,8 +142,7 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
 
     /**
      * Returns a <code>JkPathSequence</code> identical to this one but without duplicates.
-     * If a given file in this sequence exist twice or more, then only the first occurrence is kept in the returned
-     * sequence.
+     * When a path appears more than once, only its first occurrence is kept.
      */
     public JkPathSequence withoutDuplicates() {
         final List<Path> files = new LinkedList<>();
@@ -148,20 +154,33 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
         return new JkPathSequence(files);
     }
 
+    /**
+     * Returns a <code>JkPathSequence</code> with the same entries, each one normalized
+     * (see {@link Path#normalize()}).
+     */
     public JkPathSequence normalized() {
         return JkPathSequence.of(entries.stream().map(path -> path.normalize()).collect(Collectors.toList()));
     }
 
     // -------------------------- iterate -----------------------------------------
 
+    /**
+     * Returns the entries of this sequence as an unmodifiable list.
+     */
     public List<Path> toList() {
         return entries;
     }
 
+    /**
+     * Returns the entry at the specified index.
+     */
     public Path getElement(int index) {
         return entries.get(index);
     }
 
+    /**
+     * Returns <code>true</code> if this sequence has no entry.
+     */
     public boolean isEmpty() {
         return entries.isEmpty();
     }
@@ -183,8 +202,8 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
     /**
      * Returns a <code>JkPathSequence</code> made of the specified entries followed by the sequence entries of this object.
      *
-     * @param paths As {@link Path} class implements { @link Iterable<Path> } the argument can be a single {@link Path}
-     * instance, if so it will be interpreted as a list containing a single element which is this argument.
+     * @param paths The paths to prepend. As {@link Path} implements <code>Iterable&lt;Path&gt;</code>, this argument
+     *              can be a single {@link Path}: it is then taken as a list holding only this path.
      */
     public JkPathSequence andPrepend(Iterable<Path> paths) {
         final List<Path> result = JkUtilsPath.disambiguate(paths);
@@ -222,8 +241,7 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
     }
 
     /**
-     * Returns an identical path sequence but replacing relative paths with absolute paths resolved from the
-     * specified base directory.
+     * Returns an identical path sequence but with each path made relative to the working directory, when possible.
      */
     public JkPathSequence relativizeFromWorkingDir() {
         return JkPathSequence.of(entries.stream()
@@ -232,7 +250,7 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
     }
 
     /**
-     * Returns the file names concatenated with ';' on Windows and ':' on unix.
+     * Returns the paths joined with ';' on Windows and ':' on Unix.
      */
     public String toPath() {
         return String.join(File.pathSeparator, entries.stream()
@@ -241,35 +259,53 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
     }
 
     /**
-     * Returns the file names concatenated with ':'
+     * Returns the paths joined with ':', whatever the platform.
      */
     public String toColonSeparatedPath() {
         return String.join(":", entries.stream().map(Path::toString).collect(Collectors.toList()));
     }
 
+    /**
+     * Returns the paths one per line, each prefixed with the specified margin.
+     */
     public String toPathMultiLine(String margin) {
         return String.join("\n", entries.stream().map(path -> margin + path.toString()).collect(Collectors.toList()));
     }
 
+    /**
+     * Returns the entries as a set, keeping their order.
+     */
     public Set<Path> toSet() {
         return new LinkedHashSet<>(this.entries);
     }
 
+    /**
+     * Returns the entries as an array of URLs.
+     */
     public URL[] toUrls() {
         List<URL> urls = entries.stream().map(JkUtilsPath::toUrl).collect(Collectors.toList());
         return urls.toArray(new URL[0]);
     }
 
+    /**
+     * Returns <code>true</code> if at least one entry does not exist on the file system.
+     */
     public boolean hasNonExisting() {
         return this.entries.stream().anyMatch(path -> !Files.exists(path));
     }
 
+    /**
+     * Returns the entries that do not exist on the file system.
+     */
     public List<Path> getNonExistingFiles() {
         return this.entries.stream().filter(path -> !Files.exists(path)).collect(Collectors.toList());
     }
 
     /**
-     * Returns the first entry of this <code>classpath</code> containing the given class.
+     * Returns the first entry (folder or jar) of this sequence containing the specified class, or <code>null</code>
+     * if none does.
+     *
+     * @param className The fully qualified name of the class.
      */
     public Path findEntryContainingClass(String className) {
         final String path = toFilePath(className);
@@ -294,7 +330,8 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
     }
 
     /**
-     * Writes the contents of this JkPathSequence to the specified file path.
+     * Writes this sequence to the specified file, replacing its content. The file can be read back with
+     * {@link #readFrom(Path)}.
      */
     public void writeTo(Path path) {
         JkPathFile.of(path).createIfNotExist().write(toPath(), StandardOpenOption.TRUNCATE_EXISTING);

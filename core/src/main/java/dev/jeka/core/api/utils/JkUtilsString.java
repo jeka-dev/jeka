@@ -79,8 +79,8 @@ public final class JkUtilsString {
     }
 
     /**
-     * Returns the first string out of the specified candidates matching the
-     * specified string.
+     * Returns the first of the specified candidates contained in the specified string, or <code>null</code> if
+     * none is.
      */
     public static String firstMatching(String stringToMatch, String... candidates) {
         for (final String candidate : candidates) {
@@ -92,7 +92,7 @@ public final class JkUtilsString {
     }
 
     /**
-     * Returns occurrence count of the specified character into the specified string.
+     * Returns the number of occurrences of the specified character in the specified string.
      */
     public static int countOccurrence(String matchedString, char occurrence) {
         int count = 0;
@@ -106,8 +106,8 @@ public final class JkUtilsString {
 
 
     /**
-     * Returns the substring after the last delimiter of the specified
-     * occurrence. The delimiter is not part of the result.
+     * Returns the substring after the last occurrence of the delimiter. The delimiter is not part of the result.
+     * Returns an empty string if the delimiter is not found or if the string ends with it.
      */
     public static String substringAfterLast(String string, String delimiter) {
         final int index = string.lastIndexOf(delimiter);
@@ -118,8 +118,8 @@ public final class JkUtilsString {
     }
 
     /**
-     * Returns the substring before the first delimiter of the specified
-     * occurrence. The delimiter is not part of the result.
+     * Returns the substring before the first occurrence of the delimiter. The delimiter is not part of the result.
+     * Returns an empty string if the delimiter is not found.
      */
     public static String substringBeforeFirst(String string, String delimiter) {
         final int index = string.indexOf(delimiter);
@@ -130,8 +130,8 @@ public final class JkUtilsString {
     }
 
     /**
-     * Returns the substring after the first delimiter of the specified
-     * occurrence. The delimiter is not part of the result.
+     * Returns the substring after the first occurrence of the delimiter. The delimiter is not part of the result.
+     * Returns an empty string if the delimiter is not found.
      */
     public static String substringAfterFirst(String string, String delimiter) {
         final int index = string.indexOf(delimiter);
@@ -142,9 +142,9 @@ public final class JkUtilsString {
     }
 
     /**
-     * Returns the substring before the last delimiter of the specified
-     * occurrence. The delimiter is not part of the result.
-     * Returns empty string if not found.
+     * Returns the substring before the last occurrence of the delimiter. The delimiter is not part of the result.
+     * Returns an empty string if the delimiter is not found, or if the string starts with it (even when it occurs
+     * again later).
      */
     public static String substringBeforeLast(String string, String delimiter) {
         final int index = string.lastIndexOf(delimiter);
@@ -155,8 +155,8 @@ public final class JkUtilsString {
     }
 
     /**
-     * Returns a string made of the specified pattern repeat the
-     * specified count. So, for example, <code>repeat("##", 3)</code> will return <i>######</i>
+     * Returns a string made of the specified pattern repeated the specified number of times.
+     * For example, <code>repeat("##", 3)</code> returns <i>######</i>.
      */
     public static String repeat(String pattern, int count) {
         final StringBuilder builder = new StringBuilder();
@@ -167,8 +167,8 @@ public final class JkUtilsString {
     }
 
     /**
-     * Returns a string containing the quantity and noun. The noun is the plural form if
-     * quantity > 1.
+     * Returns a string containing the quantity and the noun, as "3 files". The noun is in plural form if
+     * the quantity is greater than 1.
      */
     public static String pluralize(int count, String singular, String plural) {
         if (count > 1) {
@@ -178,8 +178,7 @@ public final class JkUtilsString {
     }
 
     /**
-     * Returns a string containing the quantity and noun. The noun is the plural form if
-     * quantity greater than 1. The plural form is singular form + 's';
+     * Same as {@link #pluralize(int, String, String)}, with the plural form being the singular form + 's'.
      */
     public static String pluralize(int count, String singular) {
         return pluralize(count, singular, singular + 's');
@@ -190,9 +189,7 @@ public final class JkUtilsString {
             (byte) 'b', (byte) 'c', (byte) 'd', (byte) 'e', (byte) 'f' };
 
     /**
-     * Returns the hexadecimal for of the given array of bytes.
-     *
-     * @throws IllegalArgumentException
+     * Returns the lower-case hexadecimal form of the given array of bytes.
      */
     public static String toHexString(byte[] raw) throws IllegalArgumentException {
         final byte[] hex = new byte[2 * raw.length];
@@ -220,7 +217,7 @@ public final class JkUtilsString {
     }
 
     /**
-     * Checks if the given string contains any of the specified candidate substrings.
+     * Returns <code>true</code> if the specified string contains any of the candidates.
      */
     public static boolean containsAny(String stringToMatch, String... candidates) {
         for (final String candidate : candidates) {
@@ -259,7 +256,8 @@ public final class JkUtilsString {
     }
 
     /**
-     * Checks if a String is whitespace, empty ("") or null.
+     * Returns <code>true</code> if the specified string is <code>null</code>, empty or a single space (" ").
+     * Note that other whitespace strings, as "  " or "\t", are not considered blank.
      */
     public static boolean isBlank(String string) {
         if (string == null) {
@@ -269,7 +267,8 @@ public final class JkUtilsString {
     }
 
     /**
-     * Checks if the provided string consists only of digits.
+     * Returns <code>true</code> if the specified string can be parsed as a number by
+     * {@link Double#parseDouble(String)}. So "1.5", "-3" or "1e3" are accepted, not only digits.
      */
     public static boolean isDigits(String string) {
         try {
@@ -281,12 +280,8 @@ public final class JkUtilsString {
     }
 
     /**
-     * Extracts variable tokens enclosed in `${}` from the provided string.
-     * A variable token is a string contained between `${` and `}`.
-     *
-     * @param string the input string from which to extract variable tokens
-     * @return a list of variable tokens without the enclosing `${}`;
-     *         returns an empty list if no variable tokens are present
+     * Returns the names of the variable tokens, written <code>${name}</code>, found in the specified string, in
+     * order of appearance.
      */
     public static List<String> extractVariableToken(String string) {
         boolean onDollar = false;
@@ -314,14 +309,11 @@ public final class JkUtilsString {
     }
 
     /**
-     * Replaces variable tokens in the given string with the corresponding values
-     * provided by the replacer function. Variable tokens are enclosed in `${}`.
+     * Replaces the variable tokens, written <code>${name}</code>, of the specified string with the values
+     * provided by the replacer function.
      *
-     * @param string the input string containing variable tokens to be replaced
-     * @param replacer a function that takes a variable token (without `${}`)
-     *                 and returns the replacement value for the token
-     * @return the resulting string after variable replacement
-     * @throws IllegalArgumentException if no replacement is defined for a token
+     * @param replacer A function that takes a token name and returns its replacement value.
+     * @throws IllegalArgumentException if the replacer returns <code>null</code> for a token.
      */
     public static String interpolate(String string, Function<String, String> replacer) {
         List<String> variableTokens = JkUtilsString.extractVariableToken(string);
@@ -337,8 +329,8 @@ public final class JkUtilsString {
     }
 
     /**
-     * Returns the specified string truncated and ending with <i>...</i> if the specified
-     * string is longer than the specified max length. Otherwise, the specified string is returned as is.
+     * Returns the specified string truncated to the specified max length and ending with <i>...</i>, if it is
+     * longer than this max length. Otherwise, or if max is negative, the string is returned as is.
      */
     public static String ellipse(String string, int max) {
         if (string.length() <= 3) {
@@ -351,14 +343,12 @@ public final class JkUtilsString {
     }
 
     /**
-     * Parses a command line string and splits it into an array of individual command line arguments.
+     * Splits a command line into arguments. Arguments are separated by spaces; single or double quotes
+     * group words into one argument.
      * <p>
-     * Borrowed from ANT.
+     * Borrowed from Ant.
      *
-     * @param commandline the command line string to parse
-     * @return an array of individual command line arguments
-     *
-     * @throws IllegalArgumentException if there are unbalanced quotes in the command line string
+     * @throws IllegalArgumentException if the quotes of the command line are unbalanced.
      */
     public static String[] parseCommandline(String commandline) {
         if (commandline == null || commandline.isEmpty()) {
@@ -422,20 +412,14 @@ public final class JkUtilsString {
     }
 
     /**
-     * @see #parseCommandline(String) 
+     * Same as {@link #parseCommandline(String)}, but returns a list.
      */
     public static List<String> parseCommandlineAsList(String commandline) {
         return Arrays.asList(parseCommandline(commandline));
     }
 
     /**
-     * Pads the given string with the specified pad character to ensure it reaches the minimum length.
-     *
-     * @param string The string to pad.
-     * @param minLength The minimum length the resulting string should have.
-     * @param padChar The character to use for padding.
-     *
-     * @return The padded string.
+     * Appends the specified pad character to the string until it reaches the minimum length.
      */
     public static String padEnd(String string, int minLength, char padChar) {
         if (string.length() >= minLength) {
@@ -450,13 +434,7 @@ public final class JkUtilsString {
     }
 
     /**
-     * Pads the given string with the specified pad character to ensure it reaches the minimum length.
-     *
-     * @param string     The string to pad.
-     * @param minLength  The minimum length the resulting string should have.
-     * @param padChar    The character to use for padding.
-     *
-     * @return The padded string.
+     * Prepends the specified pad character to the string until it reaches the minimum length.
      */
     public static String padStart(String string, int minLength, char padChar) {
         if (string.length() >= minLength) {
@@ -471,35 +449,30 @@ public final class JkUtilsString {
     }
 
     /**
-     * Converts a blank string to null. If the input string is null, empty, or consists only of whitespaces,
-     * this method returns null. Otherwise, it returns the input string.
-     *
-     * @param in the input string
+     * Returns <code>null</code> if the specified string is blank (see {@link #isBlank(String)}), the string itself
+     * otherwise.
      */
     public static String blankToNull(String in) {
         return isBlank(in) ? null : in;
     }
 
     /**
-     * Converts a null string to an empty string. If the input string is null, it returns an empty string.
-     * If the input string is not null, it returns the input string as is.
-     *
-     * @param in the input string
+     * Returns an empty string if the specified string is <code>null</code>, the string itself otherwise.
      */
     public static String nullToEmpty(String in) {
         return in == null ? "" : in;
     }
 
     /**
-     * Converts an empty or blank string to null.
-     * If the input string is non-empty and non-blank, it is returned unchanged.
+     * Same as {@link #blankToNull(String)}.
      */
     public static String emptyToNull(String in) {
         return isBlank(in) ? null : in;
     }
 
     /**
-     * Wraps the given string character-wise to fit within the specified width.
+     * Wraps the given text at word boundaries so that lines do not exceed the specified length. If a word is longer
+     * than this length, the text is returned unchanged.
      */
     public static String wrapStringCharacterWise(String input, int maxLineLength) {
         StringBuilder stringBuilder = new StringBuilder(Optional.ofNullable(input).orElse(""));
@@ -530,8 +503,7 @@ public final class JkUtilsString {
     }
 
     /**
-     * Returns a string with a left margin added to each line.
-     * Each line in the provided paragraph will be prepended with the specified margin.
+     * Returns the specified paragraph with the specified margin prepended to each line.
      */
     public static String withLeftMargin(String paragraph, String margin) {
         String all = Arrays.stream(paragraph.split("\n"))
@@ -541,9 +513,8 @@ public final class JkUtilsString {
     }
 
     /**
-     * Returns a readable representation of command line arguments.
-     * Each option in the provided list is split by the platform's file separator and concatenated
-     * with a new line character (\n).
+     * Returns a readable representation of command line arguments: each argument is split with the platform
+     * path separator (':' or ';'), and each non-blank item is written on its own line, prefixed with the margin.
      */
     public static String readableCommandAgs(String margin, List<String> options) {
         StringBuilder sb = new StringBuilder();
@@ -558,14 +529,12 @@ public final class JkUtilsString {
     }
 
     /**
-     * Shortens a fully qualified package name by abbreviating all segments except the last class name
-     * and appends the remaining part after the class, preserving the structure.
-     * For instance, it replaces "com.example.package.ClassName.method" with "c.e.package.ClassName.method".
+     * Shortens a fully qualified name by abbreviating to their first letter the package segments, meaning those
+     * before the first segment starting with an upper-case letter.
+     * For instance, it replaces "com.example.pack.ClassName.method" with "c.e.p.ClassName.method".
      *
-     * @param fullName The fully qualified package name including the class and optionally the method.
-     *                 If null or if the input does not contain any dot, it is returned as-is.
-     * @return A shortened version of the given package name with abbreviated segments,
-     *         or the original input for invalid cases.
+     * @param fullName The fully qualified name, including the class and optionally a member name.
+     *                 If <code>null</code> or without dot, it is returned as is.
      */
     public static String shortenPackageName(String fullName) {
         if (fullName == null || !fullName.contains(".")) {
@@ -595,14 +564,11 @@ public final class JkUtilsString {
     }
 
     /**
-     * Removes the package prefix from a fully qualified name, leaving only the last class name
-     * and the subsequent part (e.g., method name or variable). This method shortens the package
-     * part by retaining only the class name preceding the final segment if it exists.
+     * Removes the package segments, meaning those before the first segment starting with an upper-case letter,
+     * from a fully qualified name. For instance, it replaces "com.example.ClassName.method" with
+     * "ClassName.method".
      *
-     * @param fullName The fully qualified name from which the package prefix should be removed.
-     *                 If the input is null or does not contain a dot, it is returned as-is.
-     * @return The modified string with the package prefix removed, or the original string
-     *         if no prefix exists or the input is invalid.
+     * @param fullName The fully qualified name. If <code>null</code> or without dot, it is returned as is.
      */
     public static String removePackagePrefix(String fullName) {
         if (fullName == null || !fullName.contains(".")) {
@@ -629,11 +595,8 @@ public final class JkUtilsString {
     }
 
     /**
-     * Splits the provided string into a list of substrings based on whitespace.
-     * Consecutive whitespaces are treated as a single delimiter. Each resulting substring is trimmed.
-     * If the input string is null, it is treated as an empty string.
-     *  <p>
-     *  Null or empty sting result in an empty list.
+     * Splits the specified string on spaces, after trimming it. Note that consecutive spaces produce empty
+     * items. A <code>null</code> or blank string gives an empty list.
      */
     public static List<String> splitWhiteSpaces(String string) {
         String sanitized = JkUtilsString.nullToEmpty(string).trim();
@@ -646,13 +609,9 @@ public final class JkUtilsString {
     }
 
     /**
-     * Converts a list of options into a formatted string representation.
-     * The formatting depends on the content of the options, where long options
-     * containing path separators are split into separate lines, options starting
-     * with a dash are formatted with additional indentation, and others are appended as is.
-     *
-     * @param options the list of options to be formatted as a string
-     * @return a string representation of the options with appropriate formatting
+     * Formats a list of command line options for display, one option per line. An option starting with '-' is
+     * followed, on the same line, by its value. Options longer than 100 characters holding path separators,
+     * as classpaths, are split one entry per line.
      */
     public static String formatOptions(List<String> options) {
         StringBuilder sb = new StringBuilder();
@@ -676,12 +635,8 @@ public final class JkUtilsString {
     }
 
     /**
-     * Tests if a string matches a given pattern using '*' as a wildcard joker.
-     * The '*' character matches any sequence of characters (including empty sequence).
-     *
-     * @param text the string to test
-     * @param pattern the pattern with '*' wildcards
-     * @return true if the text matches the pattern, false otherwise
+     * Returns <code>true</code> if the text matches the pattern, where '*' matches any sequence of characters,
+     * including an empty one. Returns <code>true</code> if both are <code>null</code>.
      */
     public static boolean matchesPattern(String text, String pattern) {
         if (text == null || pattern == null) {

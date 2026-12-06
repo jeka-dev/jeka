@@ -29,27 +29,11 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Provides functionality for managing deployment bundles on Maven Central repositories (e.g., Sonatype Central).
- * Handles upload operations and monitors deployment status through REST API interactions.
- *
- * <h3>Key Features:</h3>
- * <ul>
- *   <li>Upload deployment bundles to Maven Central</li>
- *   <li>Monitor deployment status using unique identifiers</li>
- *   <li>Track deployment state transitions</li>
- *   <li>Support both automatic and manual publishing workflows</li>
- * </ul>
- *
- * <h3>Common Operations:</h3>
- * <ol>
- *   <li>Bundle upload and initial deployment</li>
- *   <li>Status verification through REST endpoints</li>
- *   <li>Deployment state monitoring with configurable timeouts</li>
- *   <li>Publication process management (automatic/manual)</li>
- * </ol>
- *
- * <p>This class communicates with central repository REST APIs using HTTP protocols
- * for all deployment and status management operations.</p>
+ * Client of the Sonatype Central Portal publisher REST API. It uploads deployment bundles to Maven Central and
+ * monitors the state of the resulting deployments.
+ * <p>
+ * Bundles are created with {@link JkCentralPortalBundler}. They can be published automatically, or wait for a manual
+ * release from the Central Portal web UI.
  */
 public class JkCentralPortalPublisher {
 
@@ -57,12 +41,16 @@ public class JkCentralPortalPublisher {
 
     private static final String STATUS_URL = "https://central.sonatype.com/api/v1/publisher/status";
 
+    /** Deployment state: the bundle is valid and waits to be published. */
     public static final String VALIDATED_STATUS = "VALIDATED";
 
+    /** Deployment state: the bundle is being published to Maven Central. */
     public static final String PUBLISHING_STATUS = "PUBLISHING";
 
+    /** Deployment state: the bundle is published to Maven Central. */
     public static final String PUBLISHED_STATUS = "PUBLISHED";
 
+    /** Deployment state: the validation or the publication failed. */
     public static final String FAILED_STATUS = "FAILED";
 
     private static final List<String> STATUSES = Arrays.asList(
@@ -85,20 +73,21 @@ public class JkCentralPortalPublisher {
     }
 
     /**
-     * Creates a new instance of {@code JkCentralPortalPublisher} using the provided username and password.
+     * Creates a {@code JkCentralPortalPublisher} that authenticates with the specified Central Portal user token.
      *
-     * @param username the username used for authenticating with the central portal
-     * @param password the password associated with the given username
-     * @return a new instance of {@code JkCentralPortalPublisher}
+     * @param username the user name of the Central Portal token
+     * @param password the password of the Central Portal token
      */
     public static JkCentralPortalPublisher of(String username, String password) {
         return new JkCentralPortalPublisher(username, password);
     }
 
     /**
-     * @param automatic if <code>true</code>, the bundle will be automatically released to Maven central, without
-     *                  needing manual intervention.
-     * @return the DeploymentId
+     * Uploads the specified bundle to Central Portal.
+     *
+     * @param automatic if <code>true</code>, the bundle is released to Maven Central once validated, without
+     *                  manual intervention.
+     * @return the deployment id
      */
     String publish(Path bundle, boolean automatic) {
         try {
@@ -109,12 +98,11 @@ public class JkCentralPortalPublisher {
     }
 
     /**
-     * Retrieves the deployment status for the specified deployment ID.
-     * This method wraps the retrieval logic and converts any {@code IOException} into an unchecked exception.
+     * Fetches the current status of the specified deployment from Central Portal.
      *
-     * @param deploymentId the unique identifier of the deployment whose status is to be retrieved
-     * @return the current status of the deployment associated with the provided deployment ID
-     * @throws UncheckedIOException if an I/O error occurs during the status retrieval process
+     * @param deploymentId the id of the deployment
+     * @throws UncheckedIOException if an I/O error occurs
+     * @throws IllegalStateException if the server responds with an error
      */
     public StatusResponse getStatus(String deploymentId) {
         try {
@@ -125,11 +113,12 @@ public class JkCentralPortalPublisher {
     }
 
     /**
-     * Waits until the specified deployment has reached the "validated" status or one of the "publish success" statuses
-     * within the provided timeout duration.
+     * Waits until the specified deployment is validated, that is in state {@value #VALIDATED_STATUS},
+     * {@value #PUBLISHING_STATUS} or {@value #PUBLISHED_STATUS}. The status is checked every 5 seconds.
      *
-     * @param deploymentId   the unique identifier of the deployment to monitor
-     * @param timeoutSeconds the maximum duration, in seconds, to wait for the deployment to reach a valid status
+     * @param deploymentId   the id of the deployment to monitor
+     * @param timeoutSeconds the maximum time to wait, in seconds
+     * @throws IllegalStateException if the deployment fails or the timeout is reached
      */
     public void waitUntilValidate(String deploymentId, int timeoutSeconds) {
         List<String> successStatuses = new ArrayList<>(PUBLISH_SUCCESS_STATUS);
@@ -138,11 +127,12 @@ public class JkCentralPortalPublisher {
     }
 
     /**
-     * Waits for the deployment with the specified deployment ID to reach the publishing phase
-     * until it achieves a "publish success" status within the provided timeout duration.
+     * Waits until the specified deployment is in state {@value #PUBLISHING_STATUS} or {@value #PUBLISHED_STATUS}.
+     * The status is checked every 7 seconds.
      *
-     * @param deploymentId   the unique identifier of the deployment to monitor
-     * @param timeoutSeconds the maximum duration, in seconds, to wait for the deployment to reach the publishing state
+     * @param deploymentId   the id of the deployment to monitor
+     * @param timeoutSeconds the maximum time to wait, in seconds
+     * @throws IllegalStateException if the deployment fails or the timeout is reached
      */
     public void waitUntilPublishing(String deploymentId, int timeoutSeconds) {
         waitUntil(deploymentId, timeoutSeconds, 7, PUBLISH_SUCCESS_STATUS);
@@ -221,16 +211,24 @@ public class JkCentralPortalPublisher {
         return "Bearer " + encoded;
     }
 
+    /**
+     * Status of a deployment, as returned by the Central Portal API.
+     */
     public static class StatusResponse {
 
+        /** The id of the deployment. */
         public String deploymentId;
 
+        /** The name of the deployment. */
         public String deploymentName;
 
+        /** The state of the deployment, such as {@value JkCentralPortalPublisher#VALIDATED_STATUS}. */
         public String deploymentState;
 
+        /** The package URLs of the deployed components. */
         public List<String> purls = new ArrayList<>();
 
+        /** The errors reported for the deployment. */
         public Map<String, Object> errors = new HashMap<>();
 
         @Override
@@ -238,6 +236,9 @@ public class JkCentralPortalPublisher {
             return JkJson.of().toJson(this);
         }
 
+        /**
+         * Returns the reported errors as a list of strings.
+         */
         public List<String> errorList() {
             return errors.values().stream()
                     .map(Objects::toString)

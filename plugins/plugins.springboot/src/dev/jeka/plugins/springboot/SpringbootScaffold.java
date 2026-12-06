@@ -25,11 +25,17 @@ import dev.jeka.core.tool.builtins.base.JkBaseScaffold;
 import java.nio.file.Paths;
 import java.util.List;
 
+/**
+ * Adapts project and base scaffolding to create Spring Boot applications.
+ */
 class SpringbootScaffold {
 
     @JkDepSuggest(versionOnly = true, hint = "org.springframework.boot:spring-boot-dependencies:")
     private static final String DEFAULT_SPRINGBOOT_VERSION = "4.2.0";
 
+    /**
+     * Customizes the project scaffold: adds the plugin, the Spring Boot BOM and web dependencies, and sample code.
+     */
     public static void customize(JkProjectScaffold projectScaffold) {
 
         projectScaffold.setKind(JkProjectScaffold.Kind.EMPTY);

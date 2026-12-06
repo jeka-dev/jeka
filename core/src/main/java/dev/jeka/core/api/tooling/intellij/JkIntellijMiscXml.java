@@ -26,9 +26,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Utility class for working with IntelliJ IDEA's `misc.xml` configuration file.
- * Provides methods to verify the existence of the file and set the JDK configuration
- * for a project.
+ * Reads and updates the <code>.idea/misc.xml</code> file of an IntelliJ IDEA project, which holds the project
+ * JDK and language level.
  */
 public class JkIntellijMiscXml {
 
@@ -40,10 +39,19 @@ public class JkIntellijMiscXml {
         this.miscXmlPath = miscXmlPath;
     }
 
+    /**
+     * Creates an instance for the <code>.idea/misc.xml</code> file of the specified project dir. The file may not
+     * exist.
+     */
     public static JkIntellijMiscXml ofBaseDir(Path baseDir) {
         return new JkIntellijMiscXml(baseDir.resolve(".idea").resolve("misc.xml"));
     }
 
+    /**
+     * Looks for an <code>.idea/misc.xml</code> file in the specified dir, then in its ancestors.
+     * Returns <code>null</code> if none is found, or if the search reaches a dir containing a
+     * <code>workspace.xml</code> file before.
+     */
     public static JkIntellijMiscXml find(Path baseDir) {
         JkIntellijMiscXml candidate = JkIntellijMiscXml.ofBaseDir(baseDir);
         if (Files.exists(candidate.miscXmlPath)) {
@@ -60,15 +68,18 @@ public class JkIntellijMiscXml {
     }
 
     /**
-     * Checks if the `misc.xml` file exists at the specified path.
+     * Returns <code>true</code> if the <code>misc.xml</code> file exists.
      */
     public boolean exists() {
         return Files.exists(miscXmlPath);
     }
 
     /**
-     * Sets the JDK configuration in the `misc.xml` file for an IntelliJ IDEA project.
-     * Updates the `project-jdk-name` and `project-jdk-type` attributes within the document.
+     * Sets the project JDK and language level in the <code>misc.xml</code> file, and saves it.
+     * Updates the <code>ProjectRootManager</code> component, if present.
+     *
+     * @param jdkName The JDK name, as known by IntelliJ.
+     * @param languageLevel The language level, e.g. "JDK_21".
      */
     public void setJdk(String jdkName, String languageLevel) {
         JkDomDocument xmlDoc = JkDomDocument.parse(miscXmlPath);
@@ -84,6 +95,10 @@ public class JkIntellijMiscXml {
         xmlDoc.save(miscXmlPath);
     }
 
+    /**
+     * Guesses the Java version of the project, from the project JDK name or, failing that, from the language
+     * level. Returns <code>null</code> if the file cannot be parsed or the version cannot be guessed.
+     */
     public JkJavaVersion guessProjectJavaVersion() {
         JkDomDocument xmlDoc;
         try {
@@ -108,6 +123,9 @@ public class JkIntellijMiscXml {
         return result;
     }
 
+    /**
+     * Returns the path of the <code>misc.xml</code> file.
+     */
     public Path getPath() {
         return miscXmlPath;
     }

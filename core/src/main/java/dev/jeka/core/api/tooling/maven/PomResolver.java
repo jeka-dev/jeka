@@ -30,25 +30,14 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * The {@code PomResolver} class is responsible for resolving and merging Maven POM files
- * to produce effective POMs. This includes handling inheritance from parent POMs and
- * applying dependency management, properties, dependencies, and repositories as specified
- * across multiple levels.
- *
- * The class uses a provided repository set to fetch and cache POM files, optimizing
- * resolution for repeated accesses. It maintains an internal cache of already resolved
- * POMs to avoid redundant computations.
- *
- * Key functionalities:
- * - Resolves parent-child relationships in POM files.
- * - Merges parent POM elements (e.g., properties, dependencies, dependency management, repositories)
- *   into the current POM.
- * - Interpolates properties into POM elements.
- * - Ensures properties, dependencies, and repositories inheriting from parents do not override
- *   explicitly specified elements in child POMs.
- *
- * This class relies on utility components for parsing and DOM manipulation as well as
- * repository management.
+ * Computes effective POMs: merges the content of the parent POMs into a POM, then interpolates its
+ * properties. Imported BOMs are not handled here (see {@link JkPom#toVersionProvider(JkRepoSet)}).
+ * <p>
+ * Properties, managed dependencies and repositories of the parents are added only when the child does not
+ * declare them already; dependencies of the parents are always added.
+ * <p>
+ * POM files are fetched from the repositories passed at construction. Effective POMs are cached, per coordinate,
+ * for the life of the JVM.
  */
 class PomResolver {
 
@@ -56,10 +45,14 @@ class PomResolver {
 
     private final JkRepoSet repos;
 
+    /**
+     * Creates a resolver fetching POM files from the specified repositories.
+     */
     public PomResolver(JkRepoSet repoSet) {
         this.repos = repoSet;
     }
 
+    // Returns the cached effective POM of the specified coordinate, fetching and resolving it if needed.
     Document effectivePom(JkCoordinate coordinate) {
         Document resolvedPom = RESOLVED_POMS.get(coordinate);
         if (resolvedPom != null) {

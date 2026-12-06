@@ -20,22 +20,14 @@ import java.math.BigDecimal;
 import java.util.*;
 
 /**
- * A type-safe container that maps String keys to values while maintaining natural key ordering,
- * with special handling for both numeric and non-numeric keys.
+ * A type-safe container mapping String keys to values, sorted by key. Numeric keys are compared as numbers
+ * (so "2" comes before "10"); other keys are compared as strings.
  *
- * <h3>Overview</h3>
- * <p>This container is designed for use as {@code public final} fields in {@code KBeans} classes.
- * The values can be configured through properties.</p>
+ * <h2>Overview</h2>
+ * <p>This container is designed to be used as {@code public final} fields of KBean classes, so that
+ * its entries can be set from properties or from the command line.</p>
  *
- * <h3>Key Features</h3>
- * <ul>
- *   <li>Type-safe value storage</li>
- *   <li>Natural ordering of keys</li>
- *   <li>Special handling for numeric keys</li>
- *   <li>Property-based configuration</li>
- * </ul>
- *
- * <h3>Usage Example</h3>
+ * <h2>Usage Example</h2>
  * <pre>{@code
  * class MyKBean extends KBean {
  *
@@ -51,17 +43,17 @@ import java.util.*;
  * }
  * }</pre>
  *
- * <h3>Property Configuration</h3>
+ * <h2>Property Configuration</h2>
  * <pre>{@code
- * # Properties file example
- * @phones.gsm=0856432321
- * @phones.home=0123456789
+ * # jeka.properties example
+ * @my.phones.gsm=0856432321
+ * @my.phones.home=0123456789
  *
- * @script.addresses.main.street=Buckingham Street 45
- * @script.addresses.main.zip=21050
+ * @my.addresses.main.street=Buckingham Street 45
+ * @my.addresses.main.zip=21050
  *
- * @script.addresses.secondary.street=Rue boyard 32
- * @script.addresses.secondary.zip=14540
+ * @my.addresses.secondary.street=Rue boyard 32
+ * @my.addresses.secondary.zip=14540
  * }</pre>
  *
  * @param <T> The type of values stored in this container
@@ -79,30 +71,51 @@ public final class JkMultiValue<T> {
         this.values = new TreeMap<>(new NumericAwareComparator());
     }
 
+    /**
+     * Creates an empty container for values of the specified type.
+     */
     public static <T> JkMultiValue<T> of(Class<T> type) {
         return new JkMultiValue<T>(type);
     }
 
+    /**
+     * Returns the value associated with the specified key, or <code>null</code> if there is none.
+     */
     public T get(String name) {
         return values.get(name);
     }
 
+    /**
+     * Returns the keys, sorted.
+     */
     public List<String> getKeys() {
         return new ArrayList<>(values.keySet());
     }
 
+    /**
+     * Returns the values, sorted by key.
+     */
     public List<T> getValues() {
         return new ArrayList<>(values.values());
     }
 
+    /**
+     * Returns the key-value entries, sorted by key.
+     */
     public List<Map.Entry<String, T>> getEntries() {
         return new ArrayList<>(values.entrySet());
     }
 
+    /**
+     * Associates the specified value with the specified key, replacing any previous value.
+     */
     public void put(String key, T value) {
         values.put(key, value);
     }
 
+    /**
+     * Returns the type of the values held by this container.
+     */
     public Class<T> getType() {
         return type;
     }

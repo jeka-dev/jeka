@@ -24,6 +24,10 @@ import dev.jeka.core.api.utils.JkUtilsString;
 import java.io.UncheckedIOException;
 import java.util.*;
 
+/**
+ * Gives access to the app catalogs: the builtin ones, listed by the <code>jeka-dev</code> catalog, and those
+ * declared with <code>jeka.catalog.[name].repo</code> properties.
+ */
 class Catalogs {
 
     static Catalog getCatalog(String name) {

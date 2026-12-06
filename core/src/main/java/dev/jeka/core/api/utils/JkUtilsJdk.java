@@ -33,7 +33,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Convenient methods to deal with running JDK.
+ * Utility methods to deal with the running JDK, and to download JDKs into the JeKa cache.
  */
 public final class JkUtilsJdk {
 
@@ -48,7 +48,7 @@ public final class JkUtilsJdk {
     }
 
     /**
-     * Returns the tool library file of the running JDK.
+     * Returns the <code>lib/tools.jar</code> file of the running JDK. This file only exists on JDK 8 and older.
      */
     public static Path toolsJar() {
         final String jdkLocation = System.getProperty("java.home");
@@ -56,11 +56,17 @@ public final class JkUtilsJdk {
         return javaHome.resolve("../lib/tools.jar").normalize().toAbsolutePath();
     }
 
+    /**
+     * Returns the home dir of the running Java, as given by the <code>java.home</code> system property.
+     */
     public static Path javaHome() {
         final String jdkLocation = System.getProperty("java.home");
         return Paths.get(jdkLocation);
     }
 
+    /**
+     * Returns the major version of the running Java, e.g. 8 for "1.8.0_392" or 21 for "21.0.2".
+     */
     public static int runningMajorVersion() {
         String version = System.getProperty("java.version");
         if(version.startsWith("1.")) {
@@ -72,6 +78,13 @@ public final class JkUtilsJdk {
         return Integer.parseInt(version);
     }
 
+    /**
+     * Returns the home dir of the specified JDK in the JeKa cache, downloading it from foojay first if it is not
+     * there. The download is verified against the checksum published by foojay, when there is one.
+     *
+     * @param distrib The JDK distribution, e.g. "temurin", "corretto" or "graalvm".
+     * @param majorVersion The major Java version, e.g. "21".
+     */
     public static Path getJdk(String distrib, String majorVersion) {
         Path jdkDir = jdkPath(distrib, majorVersion);
         String javaExec = JkUtilsSystem.IS_WINDOWS ? "java.exe" : "java";
@@ -244,23 +257,13 @@ public final class JkUtilsJdk {
         return jdkDownloadUrlUnix(distrib, libcType, majorVersion, getOS(), getArch());
     }
 
-    /**
-     * @param distrib corretto, graalvm,...
-     * @param version 17,18,21,...
-     *
-     */
+    // distrib: corretto, graalvm,... version: 17, 21,...
     private static String jdkDownloadUrlWindows(String distrib, String version) {
         String urlTemplate = "https://api.foojay.io/disco/v3.0/directuris?distro=%s&javafx_bundled=false&libc_type=c_std_lib&archive_type=zip&operating_system=windows&package_type=jdk&version=%s&architecture=x64&latest=available";
         return String.format(urlTemplate, distrib, version);
     }
 
-    /**
-     * @param distrib
-     * @param version
-     * @param libcType
-     * @param os macos,...
-     * @return
-     */
+    // Returns the foojay url giving the download url of the specified JDK.
     // Visible for testing
     static String jdkDownloadUrlUnix(String distrib, String libcType, String version,
                                              String os, String architecture) {
@@ -292,6 +295,10 @@ public final class JkUtilsJdk {
         }
     }
 
+    /**
+     * Returns the architecture of the running system, named as in the foojay API (e.g. "x64", "aarch64"),
+     * or "unknown".
+     */
     public static String getArch() {
         String arch = System.getProperty("os.arch").toLowerCase(Locale.ENGLISH).replaceAll("[^a-z0-9]+", "");
         if (arch.matches("^(x8664|amd64|ia32e|em64t|x64)$")) {

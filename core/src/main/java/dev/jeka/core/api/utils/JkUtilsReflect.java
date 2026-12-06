@@ -23,7 +23,7 @@ import java.lang.reflect.*;
 import java.util.*;
 
 /**
- * Utility class for dealing with reflection
+ * Utility class for dealing with reflection.
  *
  * @author Jerome Angibaud
  */
@@ -39,9 +39,10 @@ public final class JkUtilsReflect {
     }
 
     /**
-     * Returns a method from the target class that has the same name and same
-     * argument types then the specified one. Argument types are compared on
-     * name base to handle different classloaders.
+     * Returns the public method of the target class having the same name and argument types as the specified one.
+     * Argument types are compared by name, to handle classes loaded by distinct class loaders.
+     *
+     * @throws IllegalArgumentException if no such method is found.
      */
     public static Method methodWithSameNameAndArgType(Method original, Class<?> targetClass) {
         for (final Method method : targetClass.getMethods()) {
@@ -71,6 +72,9 @@ public final class JkUtilsReflect {
                 + targetClass.getName());
     }
 
+    /**
+     * Returns the public methods of the specified class, including inherited ones, having the specified name.
+     */
     public static List<Method> methodsHavingName(Class clazz, String name) {
         List<Method> result = new LinkedList<>();
         for (Method method : clazz.getMethods()) {
@@ -84,7 +88,7 @@ public final class JkUtilsReflect {
 
 
     /**
-     * Returns an array of the types of specified objects.
+     * Returns the classes of the specified objects, with <code>null</code> for <code>null</code> objects.
      */
     public static Class<?>[] getTypesOf(Object[] params) {
         final Class<?>[] result = new Class[params.length];
@@ -95,7 +99,8 @@ public final class JkUtilsReflect {
     }
 
     /**
-     * Same as {@link Field#get(Object)} but throwing only unchecked exceptions.
+     * Same as {@link Field#get(Object)} but making the field accessible first, and throwing only unchecked
+     * exceptions.
      */
     @SuppressWarnings("unchecked")
     public static <T> T getFieldValue(Object object, Field field) {
@@ -108,8 +113,8 @@ public final class JkUtilsReflect {
     }
 
     /**
-     * Sets the specified value for the specified field and object. Field is marked as
-     * 'accessible' if not already done.
+     * Sets the specified value on the specified field of the specified object, making the field accessible first.
+     * On failure, the exception message tells whether the value and field types come from distinct class loaders.
      */
     public static void setFieldValue(Object object, Field field, Object value) {
         try {
@@ -136,7 +141,10 @@ public final class JkUtilsReflect {
     }
 
     /**
-     * Gets the value of the field having the specified name on a given object.
+     * Returns the value of the field having the specified name on the specified object. The field can be private
+     * and declared in a superclass.
+     *
+     * @throws IllegalArgumentException if no such field exists.
      */
     public static Object getFieldValue(Object object, String fieldName) {
         try {
@@ -155,7 +163,8 @@ public final class JkUtilsReflect {
     }
 
     /**
-     * Gets the field having the specified name on the specified object.
+     * Returns the field having the specified name, declared in the specified class or in one of its superclasses,
+     * or <code>null</code> if none.
      */
     public static Field getField(Class<?> clazz, String fieldName) {
         final Field[] fields = clazz.getDeclaredFields();
@@ -180,7 +189,7 @@ public final class JkUtilsReflect {
     }
 
     /**
-     * Instantiates the given class.
+     * Instantiates the specified class with its no-arg constructor, even if not public.
      */
     public static <T> T newInstance(Class<T> clazz) {
         try {
@@ -198,7 +207,8 @@ public final class JkUtilsReflect {
     }
 
     /**
-     * Instantiates the given class using a constructor with specified single argument.
+     * Instantiates the specified class with its constructor taking the specified single parameter type, even if not
+     * public.
      */
     public static <T> T newInstance(Class<T> clazz, Class<?> parameterType, Object parameter) {
         try {
@@ -221,7 +231,9 @@ public final class JkUtilsReflect {
     }
 
     /**
-     * Invokes the specified method on the given object.
+     * Invokes the public no-arg method having the specified name on the specified object.
+     *
+     * @throws IllegalArgumentException if no such method exists.
      */
     public static <T> T invoke(Object target, String methodName) {
         final Method method;
@@ -234,7 +246,8 @@ public final class JkUtilsReflect {
     }
 
     /**
-     * Invokes the specified method on the given object.
+     * Invokes the specified no-arg method on the specified object, making it accessible first.
+     * Exceptions thrown by the method are rethrown unchecked.
      */
     @SuppressWarnings("unchecked")
     public static <T> T invoke(Object target, Method method) {
@@ -257,7 +270,10 @@ public final class JkUtilsReflect {
     }
 
     /**
-     * Invokes the specified method on the given object.
+     * Invokes the specified method on the specified object with the specified arguments, making the method
+     * accessible first. Exceptions thrown by the method are rethrown unchecked.
+     *
+     * @param target The object to invoke the method on, or <code>null</code> for a static method.
      */
     @SuppressWarnings("unchecked")
     public static <V> V invoke(Object target, Method method, Object... params) {
@@ -317,8 +333,7 @@ public final class JkUtilsReflect {
     }
 
     /**
-     * Returns the method of the given name and argument type on the specified
-     * class. If none, this method returns <code>null</code>.
+     * Same as {@link Class#getMethod(String, Class...)} but returns <code>null</code> if there is no such method.
      */
     public static Method getMethodOrNull(Class<?> clazz, String name, Class<?>... argTypes) {
         try {
@@ -331,8 +346,8 @@ public final class JkUtilsReflect {
     }
 
     /**
-     * Returns the method of the given name and argument type on the specified
-     * class.
+     * Returns the method of the given name and argument types declared in the specified class, made accessible,
+     * or <code>null</code> if none. Methods of superclasses are not considered.
      */
     public static Method getDeclaredMethod(Class<?> clazz, String name, Class<?>... argTypes) {
         try {
@@ -347,7 +362,8 @@ public final class JkUtilsReflect {
     }
 
     /**
-     * Find a method of the given name and argument type on the specified class or its parent classes.
+     * Returns the method of the given name and argument types declared in the specified class or in the nearest of
+     * its superclasses, or <code>null</code> if none.
      */
     public static Method findMethodMethodDeclaration(Class<?> clazz, String name, Class<?>... argTypes) {
         try {
@@ -367,8 +383,8 @@ public final class JkUtilsReflect {
     }
 
     /**
-     * Returns whether the specified method signature is declared in the
-     * specified class.
+     * Returns <code>true</code> if the specified class has a public method, possibly inherited, with the
+     * specified name and argument types.
      */
     public static boolean isMethodPublicIn(Class<?> clazz, String method, Class<?>... args) {
         try {
@@ -383,8 +399,9 @@ public final class JkUtilsReflect {
 
 
     /**
-     * Returns the annotation declared on a given method. If no annotation is
-     * declared on the method, then annotation is searched in parent classes.
+     * Returns the annotation of the specified type on the specified method. If the method does not have it,
+     * the annotation is searched on the public methods with the same signature in the superclasses.
+     * Returns <code>null</code> if none is found.
      */
     public static <T extends Annotation> T getInheritedAnnotation(Method method,
             Class<T> annotationClass) {
@@ -405,8 +422,8 @@ public final class JkUtilsReflect {
     }
 
     /**
-     * Returns the annotation declared on a given method. If no annotation is
-     * declared on the method, then annotation is searched in parent classes.
+     * Same as {@link #getInheritedAnnotation(Method, Class)}, for the method of the specified name and argument types
+     * declared in the specified class or in the nearest of its superclasses.
      */
     public static <T extends Annotation> T getInheritedAnnotation(Class<?> clazz,
                                                                   Class<T> annotationClass, String methodName,
@@ -422,8 +439,8 @@ public final class JkUtilsReflect {
     }
 
     /**
-     * Returns all fields declared in the class passed as argument or its
-     * super classes annotated with the supplied annotation.
+     * Returns the fields, declared in the specified class or its superclasses, annotated with the specified
+     * annotation.
      */
     public static List<Field> getDeclaredFieldsWithAnnotation(Class<?> clazz,
                                                               Class<? extends Annotation> annotationClass) {
@@ -442,13 +459,8 @@ public final class JkUtilsReflect {
     }
 
     /**
-     * Retrieves a list of methods declared in the specified class that are annotated
-     * with a given annotation.
-     *
-     * @param clazz the class to search for methods
-     * @param annotationClass the annotation type to look for on the methods
-     * @return a list of methods declared in the specified class that are annotated
-     *         with the provided annotation
+     * Returns the methods declared in the specified class, not in its superclasses, annotated with the specified
+     * annotation.
      */
     public static List<Method> getDeclaredMethodsWithAnnotation(Class<?> clazz,
                                                               Class<? extends Annotation> annotationClass) {
@@ -463,7 +475,8 @@ public final class JkUtilsReflect {
     }
 
     /**
-     * Returns all fields declared in the class passed as argument or and its super classes.
+     * Returns all the fields declared in the specified class and, optionally, in its superclasses. Despite its
+     * name, this method does not filter on annotations.
      */
     public static List<Field> getDeclaredFieldsWithAnnotation(Class<?> clazz, boolean includeSuperClass) {
         final List<Field> result = new LinkedList<>();
@@ -476,14 +489,12 @@ public final class JkUtilsReflect {
     }
 
     /**
-     * Invokes a static method with the specified arguments
+     * Invokes the static method of the specified name, choosing it from the types of the specified arguments.
      *
-     * @param clazz
-     *            The class the method is invoked on.
-     * @param methodName
-     *            The method name to invoke
-     * @param args
-     *            The argument values the method is invoked with.
+     * @param clazz The class the method is invoked on.
+     * @param methodName The name of the method to invoke.
+     * @param args The arguments the method is invoked with.
+     * @throws IllegalArgumentException if no method or several methods match the arguments.
      */
     @SuppressWarnings("unchecked")
     public static <T> T invokeStaticMethod(Class<?> clazz, String methodName, Object... args) {
@@ -491,14 +502,12 @@ public final class JkUtilsReflect {
     }
 
     /**
-     * Invokes an instance method with the specified arguments
+     * Invokes the instance method of the specified name, choosing it from the types of the specified arguments.
      *
-     * @param instance
-     *            The instance the method is invoked on.
-     * @param methodName
-     *            The method name to invoke
-     * @param args
-     *            The argument values the method is invoked with.
+     * @param instance The instance the method is invoked on.
+     * @param methodName The name of the method to invoke.
+     * @param args The arguments the method is invoked with.
+     * @throws IllegalArgumentException if no method or several methods match the arguments.
      */
     @SuppressWarnings("unchecked")
     public static <T> T invokeInstanceMethod(Object instance, String methodName, Object... args) {
@@ -506,7 +515,8 @@ public final class JkUtilsReflect {
     }
 
     /**
-     * Returns a string representation of the given object.
+     * Returns a string representation of the specified object, listing the values of the fields declared in its
+     * class.
      */
     public static String toString(Object object) {
         if (object == null) {
@@ -615,8 +625,9 @@ public final class JkUtilsReflect {
     }
 
     /**
-     * Create a Dynamic proxy with the specified interface, delagating call to the
-     * target object.
+     * Creates a dynamic proxy implementing the specified interface, delegating calls by reflection to the public
+     * methods of the target object having the same signature. The target does not need to implement the
+     * interface.
      */
     public static <T> T createReflectionProxy(Class<T> interfaze, Object target) {
         return (T) Proxy.newProxyInstance(
@@ -627,12 +638,16 @@ public final class JkUtilsReflect {
     }
 
     /**
-     * Proxy Invocation handler, that delegate to target instance via reflection
+     * Proxy invocation handler delegating calls, by reflection, to the public methods of a target object having
+     * the same signature.
      */
     public static class ReflectionInvocationHandler implements InvocationHandler {
 
         private final Object targetInstance;
 
+        /**
+         * Creates a handler delegating to the specified object.
+         */
         public ReflectionInvocationHandler(Object targetInstance) {
             this.targetInstance = targetInstance;
         }

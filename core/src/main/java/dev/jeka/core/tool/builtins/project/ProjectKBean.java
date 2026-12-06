@@ -51,6 +51,9 @@ import java.util.List;
 public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, JkBuildable.Supplier {
 
 
+    /**
+     * Dependency scopes that <code>depTree</code> can be narrowed to.
+     */
     public enum DepScope {
         COMPILE, RUNTIME, TEST, PROCESSOR,
     }
@@ -74,13 +77,13 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     public String javaVersion;
 
     /**
-     * Options for the packaging tasks (jar creation). These options are injectable from command line.
+     * Options for the packaging tasks (jar creation). These options can be set from the command line.
      */
     @JkDoc
     public final JkPackOptions pack = new JkPackOptions();
 
     /**
-     * Options for run tasks
+     * Options for running the project (<code>runJar</code> and <code>runMain</code>).
      */
     public final JkRunOptions run = new JkRunOptions();
 
@@ -88,25 +91,25 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     private final JkDependenciesOptions dependencies = new JkDependenciesOptions();
 
     /**
-     * Options for configuring testing tasks.
+     * Options for the test tasks.
      */
     // Made public so that extension as springboot can override default
     @JkDoc
     public final JkTestOptions test = new JkTestOptions();
 
     /**
-     * Options for configuring scaffold.
+     * Options for the <code>scaffold</code> command.
      */
     public final JkProjectScaffoldOptions scaffold = new JkProjectScaffoldOptions();
 
     /**
-     * Options for configuring directory layout.
+     * Options for the directory layout of sources and resources.
      */
     @JkDoc
     public final JkLayoutOptions layout = new JkLayoutOptions();
 
     /**
-     * Options for configuring compilation.
+     * Options for the compilation.
      */
     @JkDoc
     @JkPropValue // some nested fields are prop-injectable
@@ -118,6 +121,9 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     @JkDoc("Combine with `depTree` to narrow the dependency analysis.")
     public DepScope scope;
 
+    /**
+     * Options to infer the project version from Git. Ignored when <code>version</code> is set.
+     */
     public final JkGitVersioning gitVersioning = JkGitVersioning.of();
 
     private JkProjectScaffold projectScaffold;
@@ -145,7 +151,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         project.compilation.run();
     }
 
-    @JkDoc("Compiles and run tests defined within the project (typically Junit tests)")
+    @JkDoc("Compiles and runs tests defined within the project (typically Junit tests)")
     public void test() {    //NOSONAR
         project.test.run();
     }
@@ -221,7 +227,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     }
 
     /**
-     * Returns the project scaffold used by this KBean to perform #scaffold#
+     * Returns the project scaffold used by this KBean to perform {@link #scaffold()}.
      */
     public JkProjectScaffold getProjectScaffold() {
         return projectScaffold;
@@ -260,7 +266,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     }
 
     /**
-     * Options about tests
+     * Options for the tests.
      */
     public static final class JkTestOptions {
 
@@ -268,17 +274,17 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
                 "Use regex patterns like '.*', '.*Test', '.*IT', or 'ac.me.MyTest'.")
         public String includePatterns = null;//".*";
 
-        /** Turn it on to skip tests. */
+        /** If true, tests are skipped. */
         @JkDoc("If true, tests are not run.")
         @JkPropValue(JkConstants.TEST_SKIP_PROP)
         public boolean skip;
 
-        /** Turn it on to run tests in a withForking process. */
+        /** If true, tests run in a forked process. */
         @JkDoc("If true, tests are executed in a forked process, running on the JDK of the project Java version. "
                 + "Otherwise, they are executed in the JeKa process.")
         public boolean fork = true;
 
-        /** Argument passed to the JVM if tests are withForking. Example : -Xms2G -Xmx2G */
+        /** Options passed to the JVM when tests run in a forked process (e.g. <code>-Xms2G -Xmx2G</code>). */
         @JkDoc("Argument passed to the JVM if tests are executed in a forked process (example -Xms2G -Xmx2G).")
         public String jvmOptions;
 
@@ -289,16 +295,22 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
 
     }
 
+    /**
+     * Options for the directory layout of sources and resources.
+     */
     public static class JkLayoutOptions {
 
         @JkDoc("Style of directory source structure (src/main/java or just src)")
         public JkCompileLayout.Style style = JkCompileLayout.Style.MAVEN;
 
-        @JkDoc("If true, Resource files are located in same folder than Java code.")
+        @JkDoc("If true, resource files are located in the same folder as Java code.")
         public boolean mixSourcesAndResources = false;
 
     }
 
+    /**
+     * Options for the compilation of main and test sources.
+     */
     public static class JkCompilationOptions {
 
         @JkDoc("Specify whether to fork the compilation process.")
@@ -318,6 +330,9 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
 
     }
 
+    /**
+     * Options for running the project from its jar or its compiled classes.
+     */
     public class JkRunOptions {
 
         @JkDoc("JVM options to use when running generated jar")
@@ -345,18 +360,24 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         }
     }
 
+    /**
+     * Options for the artifacts to publish along the main jar.
+     */
     public static class JkPublishOptions {
 
-        /** When true, javadoc is created and packed in a jar file.*/
+        /** If true, javadoc is generated and packed in a jar file. */
         @JkDoc("If true, javadoc jar is added in the list of artifact to produce/publish.")
         public boolean javadoc = true;
 
-        /** When true, sources are packed in a jar file.*/
+        /** If true, sources are packed in a jar file. */
         @JkDoc("If true, sources jar is added in the list of artifact to produce/publish.")
         public boolean sources = true;
 
     }
 
+    /**
+     * Options for scaffolding a project, on top of the common scaffold options.
+     */
     public class JkProjectScaffoldOptions extends JkScaffoldOptions {
 
         @JkDoc("Generate libs sub-folders for hosting local libraries")
@@ -365,6 +386,9 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         @JkDoc("The template used for scaffolding the build class")
         private JkProjectScaffold.Kind kind = JkProjectScaffold.Kind.REGULAR;
 
+        /**
+         * Returns the template used to scaffold the project.
+         */
         public JkProjectScaffold.Kind getKind() {
             return kind;
         }

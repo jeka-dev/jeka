@@ -24,6 +24,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * Handles the fields annotated with {@link JkInject}.
+ */
 class Injects {
 
     static List<Class<? extends KBean>> getLocalInjectedClasses(Class<? extends KBean> kbeanClass) {

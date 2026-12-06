@@ -22,18 +22,18 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Marks a method that dynamically computes a required KBean for a KBean declaring the method.
- *
+ * Marks a method that computes, at runtime, a KBean required by the KBean declaring the method.
+ * The required KBean is initialized before the declaring one.
+ * <p>
  * The method must be static, take one argument of type {@link JkRunbase},
- * and return a `Class<? extends KBean>` or null.
+ * and return a <code>Class&lt;? extends KBean&gt;</code>, or <code>null</code> to require nothing.
+ * A class can declare several such methods.
  *
- * Multiple methods in a single class can use this annotation.
- *
- * <p>Example usage:</p>
+ * <p>Example:</p>
  *
  * <pre><code>
- *       @ JkRequire
- *       private static Class<? extends KBean> require(JkRunbase runbase) {
+ *       &#64;JkRequire
+ *       private static Class&lt;? extends KBean&gt; require(JkRunbase runbase) {
  *           return runbase.getBuildableKBeanClass();
  *       }
  * </code></pre>
@@ -42,5 +42,8 @@ import java.lang.annotation.Target;
 @Target(ElementType.METHOD)
 public @interface JkRequire {
 
+    /**
+     * Not used by the engine: the required KBean is the class returned by the annotated method.
+     */
     Class<? extends KBean>[] value() default {};
 }

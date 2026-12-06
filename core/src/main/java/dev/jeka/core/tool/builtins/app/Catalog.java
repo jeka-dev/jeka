@@ -28,6 +28,10 @@ import java.net.MalformedURLException;
 import java.util.*;
 import java.util.function.Supplier;
 
+/**
+ * A catalog of apps, loaded from a properties file where each app is described by
+ * <code>app.[name].desc|repo|type|native|bundle</code> entries.
+ */
 class Catalog {
 
     static final String GITHUB_URL = "https://github.com/";
@@ -106,8 +110,17 @@ class Catalog {
         return result;
     }
 
+    /**
+     * Description of an app, as declared in a catalog.
+     */
     static class AppInfo {
 
+        /**
+         * Creates an app description.
+         *
+         * @param supportsNative "true" if the app can be installed as a native executable.
+         * @param supportsBundle "true" if the app can be installed as a bundle (desktop app).
+         */
         public AppInfo(String description, String repo, String type, String supportsNative, String supportsBundle) {
             this.description = description;
             this.repo = repo;
@@ -116,14 +129,19 @@ class Catalog {
             this.supportsBundle = "true".equals(supportsBundle);
         }
 
+        /** Human-readable description of the app. */
         public final String description;
 
+        /** URL of the Git repository hosting the app sources. */
         public final String repo;
 
+        /** Kind of app, as declared in the catalog. */
         public final String type;
 
+        /** True if the app can be installed as a native executable. */
         public final boolean supportsNative;
 
+        /** True if the app can be installed as a bundle (desktop app). */
         public final boolean supportsBundle;
 
 

@@ -49,6 +49,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
+ * Resolves dependencies using Ivy.
+ *
  * @author Jerome Angibaud
  */
 final class IvyInternalDependencyResolver implements JkInternalDependencyResolver {

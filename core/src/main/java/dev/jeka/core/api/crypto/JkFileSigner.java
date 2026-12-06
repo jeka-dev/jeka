@@ -19,6 +19,9 @@ package dev.jeka.core.api.crypto;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
 
+/**
+ * Signs files, producing detached signature files.
+ */
 @FunctionalInterface
 public interface JkFileSigner {
 
@@ -32,7 +35,8 @@ public interface JkFileSigner {
     void sign(Path fileToSgn, Path targetSignatureFile);
 
     /**
-     * Signs the specified file producing a signature file at standard location.
+     * Signs the specified file, writing the signature next to it, in a file named after it with an extra
+     * <code>.asc</code> extension.
      *
      * @param fileToSign the file to be signed
      * @return the path of the signature file

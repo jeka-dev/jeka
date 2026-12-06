@@ -6,27 +6,36 @@ import dev.jeka.core.api.utils.JkUtilsSystem;
 import dev.jeka.core.tool.JkException;
 
 /**
- * Template class for performing actions on application to be deployed and undeployed.
+ * Template class to test an application that must be started first, typically for end-to-end tests.
  * <p>
- * The typical use-case is for testing applications end-to-end. Users need to implement :
+ * Subclasses implement:
  * <ul>
- *     <li>Methods for starting/stopping the application environment </li>
- *     <li>Method for checking the application is ready</li>
- *     <li>Method to running test</li>
-*  </ul>
- *  The {@link #run()} method, then can be invoked to orchestrate the whole execution of tests,
- *  managing de deployment and cleanup of application environment.
+ *     <li>starting and stopping the application and its environment</li>
+ *     <li>checking that the application is ready</li>
+ *     <li>running the tests</li>
+ * </ul>
+ * The {@link #run()} method then orchestrates the whole execution: it starts the application, waits until
+ * it is ready, runs the tests and stops the application.
  */
 public abstract class JkApplicationTester implements Runnable {
 
+    /**
+     * Maximum time, in milliseconds, to wait for the application to be ready.
+     */
     protected int startTimeout = 15*1000;
 
+    /**
+     * Delay, in milliseconds, between two readiness checks.
+     */
     protected int reAttemptDelay = 1000;
 
     private volatile Throwable appStartFailure;
 
     /**
-     * Deploy application environment, run tests and un-deploy the application gracefully.
+     * Starts the application in a separate thread, waits until it is ready, runs the tests and then stops the
+     * application gracefully.
+     *
+     * @throws IllegalStateException if the application is not ready before {@link #startTimeout}.
      */
     public final void run() {
         init();
@@ -55,47 +64,45 @@ public abstract class JkApplicationTester implements Runnable {
     }
 
     /**
-     * Prepares the variables required to start and stop the application,
-     * including the base URL and port configuration.
+     * Prepares what is needed to start and stop the application, such as its base URL or port.
+     * Does nothing by default.
      */
     protected void init() {
 
     }
 
     /**
-     * Starts the application and its environment.
-     * This method should be invoked in a separate thread and is expected to block execution.
-     * The application should be terminated using the stopXXX methods.
+     * Starts the application and its environment. This method is invoked in a separate thread and may block.
+     * The application is terminated by {@link #stopGracefully()} or {@link #stopForcefully()}.
      */
     protected abstract void startApp();
 
     /**
-     * Check and returns if the application is ready to be tested.
+     * Returns <code>true</code> if the application is ready to be tested.
      */
     protected abstract boolean isApplicationReady();
 
     /**
-     * Executes the tests for the application under test.
-     * The method is supposed to throw an Exception ({@link IllegalStateException for instance} if
-     * tests failed.
+     * Executes the tests on the running application.
+     * It is expected to throw an exception (e.g. {@link IllegalStateException}) if tests fail.
      */
     protected abstract void executeTests();
 
     /**
-     * This method is invoked when tests are terminated, to undeploy the application and its environment.
+     * Stops the application and its environment, once the tests are done. Does nothing by default.
      */
     protected void stopGracefully() {
     }
 
     /**
-     * This method is invoked when, the application did not start until defined timeout.
+     * Stops the application when it is not ready before the timeout. Calls {@link #stopGracefully()} by default.
      */
     protected void stopForcefully() {
         stopGracefully();
     }
 
     /**
-     * Retiurn the first free port detected in the dynamic port range.
+     * Returns a free port of the dynamic port range (49152-65535).
      */
     protected final int findFreePort() {
         return JkUtilsNet.findFreePort(49152, 65535);

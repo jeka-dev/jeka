@@ -31,9 +31,8 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /**
- * Immutable collection of {@link JkPathTree} instances representing multiple
- * directory trees or zip file trees. Provides methods for creating, managing,
- * and applying operations to the collection of path trees.
+ * An immutable, ordered set of {@link JkPathTree}s, standing for several directory trees or zip file trees.
+ * Most operations of {@link JkPathTree} are available here and apply to every tree of the set.
  * <p>
  * Path matchers generally rely on <a href="https://fossil-scm.org/home/doc/tip/www/globs.md">glob patterns</a>.
  */
@@ -63,14 +62,14 @@ public final class JkPathTreeSet {
     }
 
     /**
-     * Creates a {@link JkPathTreeSet} to an array of {@link JkPathTree}.
+     * Creates a {@link JkPathTreeSet} from the specified {@link JkPathTree}s.
      */
     public static JkPathTreeSet of(JkPathTree... trees) {
         return new JkPathTreeSet(Arrays.asList(trees));
     }
 
     /**
-     * Creates a {@link JkPathTreeSet} from an array of folder.
+     * Creates a {@link JkPathTreeSet} made of one unfiltered tree per specified folder.
      */
     public static JkPathTreeSet ofRoots(Path... folders) {
         final List<JkPathTree> dirs = new ArrayList<>(folders.length);
@@ -81,10 +80,7 @@ public final class JkPathTreeSet {
     }
 
     /**
-     * Creates a {@link JkPathTreeSet} from an array of folder paths.
-     *
-     * @param folders the array of folder paths
-     * @return the {@link JkPathTreeSet} created from the folder paths
+     * Same as {@link #ofRoots(Path...)}, specifying the folders as strings.
      */
     public static JkPathTreeSet ofRoots(String folder, String... folders) {
         return ofRoots(JkUtilsIterable.listOf1orMore(folder, folders).stream()
@@ -92,7 +88,7 @@ public final class JkPathTreeSet {
     }
 
     /**
-     * Creates a {@link JkPathTreeSet} from a {@link JkPathSequence}.
+     * Same as {@link #ofRoots(Path...)}, specifying the folders as a list.
      */
     public static JkPathTreeSet ofRoots(List<Path> paths) {
         return ofRoots(paths.toArray(new Path[0]));
@@ -101,9 +97,7 @@ public final class JkPathTreeSet {
     // -------------------------- additional elements in set ----------------------------------
 
     /**
-     * Creates a {@link JkPathTreeSet} which is a concatenation of this
-     * {@link JkPathTreeSet} and the {@link JkPathTree} array passed as
-     * parameter.
+     * Returns a {@link JkPathTreeSet} made of the trees of this set followed by the specified trees.
      */
     public JkPathTreeSet and(JkPathTree... trees) {
         final List<JkPathTree> list = new LinkedList<>(this.pathTrees);
@@ -112,8 +106,8 @@ public final class JkPathTreeSet {
     }
 
     /**
-     * Creates a {@link JkPathTreeSet} which is a concatenation of this
-     * {@link JkPathTreeSet} and the folder array passed as parameter.
+     * Returns a {@link JkPathTreeSet} made of the trees of this set followed by one unfiltered tree per
+     * specified folder.
      */
     public JkPathTreeSet and(Path... folders) {
         final List<JkPathTree> dirs = new ArrayList<>(folders.length);
@@ -124,9 +118,7 @@ public final class JkPathTreeSet {
     }
 
     /**
-     * Creates a {@link JkPathTreeSet} which is a concatenation of this
-     * {@link JkPathTreeSet} and the {@link JkPathTreeSet} array passed as
-     * parameter.
+     * Returns a {@link JkPathTreeSet} made of the trees of this set followed by the trees of the specified sets.
      */
     public JkPathTreeSet and(JkPathTreeSet... otherDirSets) {
         final List<JkPathTree> list = new LinkedList<>(this.pathTrees);
@@ -139,8 +131,7 @@ public final class JkPathTreeSet {
     // ------------------------ additional filters -------------------------------------------
 
     /**
-     * Creates a {@link JkPathTree} which is a copy of this {@link JkPathTree}
-     * augmented with the specified {@link JkPathMatcher}
+     * Returns a copy of this set where the filter of each tree is combined (logical AND) with the specified matcher.
      */
     public JkPathTreeSet andMatcher(PathMatcher matcher) {
         final List<JkPathTree> list = new LinkedList<>();
@@ -153,8 +144,7 @@ public final class JkPathTreeSet {
     // ------------------------- Replacing filter ----------------------------------
 
     /**
-     * Creates a {@link JkPathTree} which is a copy of this {@link JkPathTreeSet}
-     * replacing matcher by the specified one.
+     * Returns a copy of this set where the filter of each tree is replaced by the specified matcher.
      */
     public JkPathTreeSet withMatcher(PathMatcher matcher) {
         final List<JkPathTree> list = new LinkedList<>();
@@ -167,7 +157,7 @@ public final class JkPathTreeSet {
     // ---------------------------- iterate over files -----------------------------------
 
     /**
-     * Returns a concatenation of files for all trees involved in this set.
+     * Returns the files of all the trees of this set, in tree order. Directories are excluded.
      */
     public List<Path> getFiles() {
         final LinkedList<Path> result = new LinkedList<>();
@@ -180,7 +170,7 @@ public final class JkPathTreeSet {
     }
 
     /**
-     * Returns a concatenation of relative paths for all trees involved in this set.
+     * Same as {@link #getFiles()}, but each path is relative to the root of its tree.
      */
     public List<Path> getRelativeFiles() {
         final LinkedList<Path> result = new LinkedList<>();
@@ -193,7 +183,8 @@ public final class JkPathTreeSet {
     }
 
     /**
-     * Returns a list of existing files having the specified relative path to its <code>JkPathTree</code> root.
+     * Returns the existing files located at the specified path, relative to the root of each tree.
+     * The tree filters are not applied.
      */
     public List<Path> getExistingFiles(String relativePath) {
         List<Path> result = new LinkedList<>();
@@ -209,7 +200,8 @@ public final class JkPathTreeSet {
     // ----------------------- write out ---------------------------------------------
 
     /**
-     * Zips the content of all trees involved in this set.
+     * Zips the content of all the trees of this set into the specified zip file.
+     * @see JkPathTree#zipTo(Path)
      */
     public JkPathTreeSet zipTo(Path dir) {
         this.pathTrees.forEach(tree -> tree.zipTo(dir));
@@ -217,7 +209,8 @@ public final class JkPathTreeSet {
     }
 
     /**
-     * Copies the content of all trees involved in this set.
+     * Copies the files of all the trees of this set to the specified directory.
+     * @see JkPathTree#copyTo(Path, CopyOption...)
      */
     public JkPathTreeSet copyTo(Path dir, CopyOption... copyOptions) {
         this.pathTrees.forEach(tree -> tree.copyTo(dir, copyOptions));
@@ -228,15 +221,14 @@ public final class JkPathTreeSet {
     // -------------------------------------- iterates over trees ----------------------
 
     /**
-     * Returns {@link JkPathTree} instances constituting this {@link JkPathTreeSet}.
+     * Returns the {@link JkPathTree}s of this {@link JkPathTreeSet}.
      */
     public List<JkPathTree> toList() {
         return pathTrees;
     }
 
     /**
-     * Returns root dir or zip file for each {@link JkPathTree} tree involved in this
-     * {@link JkPathTreeSet}.
+     * Returns the root of each tree of this set: a directory, or an entry within a zip file.
      */
     public List<Path> getRootDirsOrZipFiles() {
         final List<Path> result = new LinkedList<>();
@@ -249,7 +241,7 @@ public final class JkPathTreeSet {
     // ------------------ Misc -----------------------------------------
 
     /**
-     * Returns <code>true</code> if no tree of this set has an existing baseTree.
+     * Returns <code>true</code> if no tree of this set has an existing root.
      */
     public boolean hasNoExistingRoot() {
         for (final JkPathTree tree : pathTrees) {
@@ -270,7 +262,8 @@ public final class JkPathTreeSet {
     }
 
     /**
-     * See {@link JkPathTree#count(int, boolean)}
+     * Counts the files of all the trees, up to the specified max.
+     * @see JkPathTree#count(int, boolean)
      */
     public int count(int max, boolean includeFolder) {
         int result = 0;
@@ -280,12 +273,16 @@ public final class JkPathTreeSet {
         return result;
     }
 
+    /**
+     * Returns <code>true</code> if at least one tree of this set contains a file (directories excluded).
+     */
     public boolean containFiles() {
         return count(1, false) > 0;
     }
 
     /**
-     * Merges trees having same root by comparing their respective matcher.
+     * Returns a set where the trees having the same root are merged into a single tree, whose filter accepts
+     * what any of the merged filters accepts (logical OR).
      */
     public JkPathTreeSet mergeDuplicateRoots() {
         List<JkPathTree> result = new ArrayList<>();
@@ -341,7 +338,7 @@ public final class JkPathTreeSet {
     }
 
     /**
-     * Same as {@link JkPathTree#watch(long, AtomicBoolean, Consumer)} but acting on this full path tree set.
+     * Same as {@link JkPathTree#watch(long, AtomicBoolean, Consumer)}, watching all the trees of this set.
      */
     public void watch(long millis, AtomicBoolean run, Consumer<List<JkPathTree.FileChange>> fileChangeConsumer)  {
         try(WatchService watchService = FileSystems.getDefault().newWatchService()) {
@@ -365,7 +362,7 @@ public final class JkPathTreeSet {
     }
 
     /**
-     * Same as {@link #watch(long, AtomicBoolean, Consumer)} but just triggering a consumer on file changes.
+     * Same as {@link #watch(long, AtomicBoolean, Consumer)} but running the specified runnable on file changes.
      */
     public void watch(long millis, AtomicBoolean run, Runnable runnable) {
         watch(millis, run, cf -> runnable.run());

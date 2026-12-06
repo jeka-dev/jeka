@@ -7,6 +7,9 @@ import dev.jeka.core.tool.Main;
 import java.nio.file.Path;
 import java.util.Collections;
 
+/**
+ * Runs JeKa in a separate process, on another base directory.
+ */
 class JekaExec {
 
     private JekaExec() {

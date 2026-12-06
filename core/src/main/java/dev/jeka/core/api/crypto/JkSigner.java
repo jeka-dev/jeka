@@ -26,7 +26,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Path;
 
 /**
- * Functional interface for signing data.
+ * Signs data read from a stream. Implementing the stream variant also provides file signing.
  */
 @FunctionalInterface
 public interface JkSigner extends JkFileSigner {
@@ -35,7 +35,7 @@ public interface JkSigner extends JkFileSigner {
      * Signs the data in the specified input stream and writes the signature to the output stream.
      *
      * @param streamToSign the input stream containing the data to be signed
-     * @param signatureString the output stream to write the signature string to
+     * @param signatureString the output stream to write the signature to
      */
     void sign(InputStream streamToSign, OutputStream signatureString);
 

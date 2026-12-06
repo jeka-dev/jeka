@@ -35,11 +35,10 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
- * Docker Builder assistant for defining and creating Docker images.
+ * Defines and builds Docker images.
  * <p>
- * This class facilitates the programmatic construction of a Docker build context directory
- * and the execution of the <code>docker build</code> command using that context.
- * </p>
+ * This class builds a Docker build context directory programmatically, then runs the
+ * <code>docker build</code> command on it.
  *
  * <h2>Key Features</h2>
  * <ul>
@@ -51,9 +50,9 @@ import java.util.stream.Collectors;
  * <h2>Docker Image Build Process</h2>
  * <ol>
  *   <li>
- *     A static template of the Dockerfile is generated. This template may include tokens such as
- *     <i>${baseImage}</i>, allowing flexibility when the base image or user creation steps
- *     need to be determined dynamically.
+ *     A Dockerfile template is defined. It may include tokens such as
+ *     <i>${baseImage}</i>, so that the base image or the user creation steps
+ *     can be determined when the Dockerfile is rendered.
  *   </li>
  *   <li>
  *     Tokens in the static template are resolved dynamically to produce the final Dockerfile.
@@ -72,13 +71,14 @@ import java.util.stream.Collectors;
  * <p>The default Dockerfile template is as follows:</p>
  * <pre><code>
  * FROM ${baseImage}
- * ${addNonRootUser}
+ * ${createNonRootUser}
+ * ${switchNonRootUser}
  * </code></pre>
  *
  * <p>
- * Users can customize this template by adding steps to the <code>dockerFileTemplate</code> field.
+ * Users can customize this template by adding steps to the {@link #dockerfileTemplate} field.
  * Custom tokens (e.g., <i>${myToken}</i>) can also be defined, and their resolution logic specified
- * using the <code>#addTokenResolver(String, Supplier&lt;String&gt;)</code> method.
+ * using the {@link #addTokenResolver(String, Supplier)} method.
  * </p>
  *
  * <h2>Importing Files</h2>
@@ -86,22 +86,22 @@ import java.util.stream.Collectors;
  * Files can be imported into the build context using:
  * </p>
  * <ul>
- *   <li><code>#addFsOperation()</code></li>
- *   <li><code>dockerFileTemplate#addCopy(fileSystemPath, containerPath)</code></li>
+ *   <li>{@link #addFsOperation(Consumer)}</li>
+ *   <li>{@link DockerfileTemplate#addCopy(Path, String)}</li>
  * </ul>
  *
  * <h2>Building and Pushing Images</h2>
  * <p>
- * Once the Docker build is configured, the image can be generated using the
- * <code>buildImage(String imageName)</code> method. The resulting image will be automatically
- * pushed to the Docker registry.
+ * Once the Docker build is configured, the image can be built using the
+ * {@link #buildImage(Path, String)} or {@link #buildImageInTemp(String)} methods. The image is built in the
+ * local Docker daemon: it is not pushed to any registry.
  * </p>
  *
  * <h2>Intermediate Steps</h2>
  * <p>
- * Intermediate steps such as <code>dockerFileTemplate.render()</code>,
- * <code>renderDockerFile()</code>, or <code>generateContextDir()</code> can be used
- * to aid in the configuration of the Docker build process.
+ * Intermediate steps such as {@link DockerfileTemplate#render(JkDockerBuild)},
+ * {@link #renderDockerfile()}, or {@link #generateContextDir(Path)} can be used
+ * to check the configuration of the Docker build.
  * </p>
  *
  * <h2>Extensibility</h2>
@@ -124,6 +124,9 @@ public class JkDockerBuild {
 
     private static final String BASE_IMAGE_TOKEN = "baseImage";
 
+    /**
+     * The template of the Dockerfile, which steps can be added to.
+     */
     public final DockerfileTemplate dockerfileTemplate = new DockerfileTemplate();
 
     private String baseImage = "ubuntu";
@@ -166,16 +169,27 @@ public class JkDockerBuild {
         AUTO
     }
 
+    /**
+     * Predefined Dockerfile statements creating the 'nonroot' user and its 'nonrootgroup' group.
+     */
     public enum AddUserStatement {
 
-        // Present in Alpine and small distro
+        /**
+         * Uses <code>addgroup</code> and <code>adduser</code>, present in Alpine and small distributions.
+         */
         ADD_USER("RUN addgroup --gid ${GID} nonrootgroup && \\\n" +
                 "    adduser --uid ${UID} -g ${GID} --disabled-password nonroot"),
 
-        // Present in most of Linux Distibution (except Alpine and small ones)
+        /**
+         * Uses <code>groupadd</code> and <code>useradd</code>, present in most Linux distributions, except Alpine
+         * and small ones.
+         */
         USER_ADD("RUN groupadd --gid ${GID} nonrootgroup && \\\n" +
                 "    useradd --uid ${UID} --gid ${GID} --create-home nonroot");
 
+        /**
+         * The Dockerfile statement, with <code>${UID}</code> and <code>${GID}</code> placeholders.
+         */
         public final String statement;
 
         AddUserStatement(String statement) {
@@ -185,12 +199,15 @@ public class JkDockerBuild {
     }
 
     /**
-     * Creates a {@link JkDockerBuild instannce.}
+     * Creates a {@link JkDockerBuild} with the default template.
      */
     public static JkDockerBuild of() {
         return new JkDockerBuild();
     }
 
+    /**
+     * Creates a build with the default template. For subclasses.
+     */
     protected JkDockerBuild() {
         dockerfileTemplate
                 .add("FROM " + decorateToken(BASE_IMAGE_TOKEN))
@@ -208,26 +225,31 @@ public class JkDockerBuild {
     // ---------------- Getters / setters -----------------------------
 
     /**
-     * Sets the base image name to use a s the base image in the docker file.
+     * Sets the name of the base image of the Dockerfile.
      */
     public final JkDockerBuild setBaseImage(String baseImage) {
         this.baseImage = baseImage;
         return this;
     }
 
+    /**
+     * Returns the name of the base image of the Dockerfile.
+     */
     public String getBaseImage() {
         return baseImage;
     }
 
+    /**
+     * Sets whether a 'nonroot' user is created and used to run the container. Default is {@link NonRootMode#AUTO}.
+     */
     public final JkDockerBuild setNonRootUserCreationMode(NonRootMode nonRootUserCreationMode) {
         this.nonRootUserCreationMode = nonRootUserCreationMode;
         return this;
     }
 
     /**
-     * Checks whether the image includes a step to create a non-root user.
-     *
-     * @return true if a non-root user creation step is present, false otherwise.
+     * Returns <code>true</code> if the image includes a step creating a 'nonroot' user. In {@link NonRootMode#AUTO}
+     * mode, this is the case unless the base image name contains "nonroot" or "paketobuildpacks".
      */
     public final boolean hasNonRootUserCreation() {
         if (nonRootUserCreationMode == NonRootMode.NEVER) {
@@ -240,9 +262,9 @@ public class JkDockerBuild {
     }
 
     /**
-     * Sets the Docker statement for adding a 'nonroot' user.<br/>
-     * The placeholders "${UID}" and "${GID}" will be replaced with the user ID and group ID
-     * configured for this instance, respectively.
+     * Sets the Dockerfile statement creating the 'nonroot' user, in the 'nonrootgroup' group.<br/>
+     * The placeholders "${UID}" and "${GID}" are replaced with the user ID and group ID
+     * configured for this instance, respectively. If not set, the statement is chosen from the base image name.
      */
     public final JkDockerBuild setAddUserStatement(String addUserTemplate) {
         this.addUserStatement = addUserTemplate;
@@ -250,16 +272,14 @@ public class JkDockerBuild {
     }
 
     /**
-     * @see #setAddUserStatement(String)
+     * Same as {@link #setAddUserStatement(String)}, with a predefined statement.
      */
     public final JkDockerBuild setAddUserStatement(AddUserStatement addUserTemplate) {
         return setAddUserStatement(addUserTemplate.statement);
     }
 
     /**
-     * Sets the user ID for the 'nonroot' user.<br/>
-     *
-     * @param userId the user ID to assign.
+     * Sets the user ID of the 'nonroot' user. Default is 1001.
      */
     public final JkDockerBuild setUserId(int userId) {
         this.userId = userId;
@@ -267,9 +287,7 @@ public class JkDockerBuild {
     }
 
     /**
-     * Sets the group ID for the 'nonroot' user.<br/>
-     *
-     * @param groupId the group ID to assign.
+     * Sets the group ID of the 'nonrootgroup' group. Default is 1002.
      */
     public final JkDockerBuild setGroupId(int groupId) {
         this.groupId = groupId;
@@ -277,7 +295,7 @@ public class JkDockerBuild {
     }
 
     /**
-     * Adds a port to be exposed by the container.
+     * Sets the ports exposed by the container, replacing the previous ones.
      */
     public final JkDockerBuild setExposedPorts(Integer ...ports) {
         this.exposedPorts.clear();
@@ -293,7 +311,8 @@ public class JkDockerBuild {
     }
 
     /**
-     * Returns a string representation of the command line arguments for port mapping in the Docker image.
+     * Returns the <code>docker run</code> arguments mapping each exposed port to the same host port, as
+     * "-p 8080:8080 ", or an empty string if no port is exposed.
      */
     protected final String getPortMappingArgs() {
         return cmdLinePortMapping(this.exposedPorts);
@@ -304,8 +323,8 @@ public class JkDockerBuild {
 
 
     /**
-     * Specifies how to resolve the given token. The value supplier can return any type of object,
-     * which will be converted to a String using the {@link #toString()} method.
+     * Specifies how to resolve the given token, written <code>${token}</code> in the template. The value supplier
+     * can return any type of object, which is converted to a string with {@link Object#toString()}.
      */
     public JkDockerBuild addTokenResolver(String token, Supplier<Object> valueSupplier) {
         this.tokenResolvers.put(token, valueSupplier);
@@ -318,7 +337,7 @@ public class JkDockerBuild {
      * Adds an operation to be executed immediately after the build context directory is created.<p>
      * This is typically used to import files or directories into the context directory.
      *
-     * @param fsOperation a {@link Consumer<Path>} that accepts the path to the build context directory.
+     * @param fsOperation An operation that accepts the path of the build context directory.
      */
     public JkDockerBuild addFsOperation(Consumer<Path> fsOperation) {
         fsOperations.append(fsOperation);
@@ -328,7 +347,8 @@ public class JkDockerBuild {
     // ------------------------------ Build methods  --------------------------------------------
 
     /**
-     * Render the final Dockerfile.
+     * Renders the final Dockerfile: the template with its tokens resolved, followed by an <code>EXPOSE</code>
+     * statement if ports are exposed.
      */
     public String renderDockerfile() {
         String dockerfileContent = dockerfileTemplate.render(this);
@@ -343,10 +363,10 @@ public class JkDockerBuild {
     }
 
     /**
-     * Builds the Docker image with the specified image name.<br/>
+     * Generates the build context dir, then builds the Docker image with the specified name.
      *
-     * @param buildContextDir the directory where the Dockerfile will be generated and from which COPY paths will be resolved.
-     * @param imageName the name of the image to build. It may include a tag name.
+     * @param buildContextDir The directory where the Dockerfile is generated and from which COPY paths are resolved.
+     * @param imageName The name of the image to build. It may include a tag.
      */
     public void buildImage(Path buildContextDir, String imageName) {
         JkLog.startTask("generate-build-context-dir");
@@ -375,12 +395,10 @@ public class JkDockerBuild {
     }
 
     /**
-     * Similar to {@link #buildImage(Path, String)}, but without requiring a context directory to be specified.<p>
-     * A temporary context directory will be created in a random location.
+     * Same as {@link #buildImage(Path, String)}, but the build context dir is a new temporary directory.
      *
-     * @return the path of the created context directory.
+     * @return The path of the created context directory.
      */
-
     public Path buildImageInTemp(String imageName) {
         Path contextDir = JkUtilsPath.createTempDirectory("jeka-docker-build-context");
         JkLog.verbose("Using context dir %s for building Docker image %s" , contextDir, imageName);
@@ -389,8 +407,9 @@ public class JkDockerBuild {
     }
 
     /**
-     * Generates the build context directory without building the Docker image. This can be useful for debugging purposes.<p>
-     * This method is automatically called when {@link #buildImage(Path, String)} is invoked.
+     * Generates the build context directory without building the Docker image: writes the Dockerfile, then runs
+     * the file system operations. This can be useful for debugging purposes.<p>
+     * This method is called by {@link #buildImage(Path, String)}.
      */
     public void generateContextDir(Path buildContextDir) {
         String dockerfileContent = renderDockerfile();
@@ -425,6 +444,10 @@ public class JkDockerBuild {
         return "${" + token + "}";
     }
 
+    /**
+     * Returns a path, relative to the build context dir, where to import the specified file, unique among the
+     * files already imported.
+     */
     protected String computeImportedFileRelativePath(Path fileToCopy, String targetDirRelPath) {
         String candidateFileName = targetDirRelPath + "/" + fileToCopy.getFileName().toString();
         while (importedFiles.contains(candidateFileName)) {
@@ -435,7 +458,7 @@ public class JkDockerBuild {
     }
 
     /**
-     * Transform a list as [a,b,c] in a string as <i>"a", "b", "c"</i>
+     * Transforms a list as [a,b,c] into a string as <i>"a", "b", "c"</i>.
      */
     protected static String toDoubleQuotedArgs(String ...args) {
         StringBuilder sb = new StringBuilder();
@@ -447,7 +470,7 @@ public class JkDockerBuild {
     }
 
     /**
-     * @see #toDoubleQuotedArgs(String...)
+     * Same as {@link #toDoubleQuotedArgs(String...)}.
      */
     protected static String toDoubleQuotedArgs(List<String> args) {
         return toDoubleQuotedArgs(args.toArray(new String[0]));
@@ -548,6 +571,10 @@ public class JkDockerBuild {
         return portMapping;
     }
 
+    /**
+     * The template of a Dockerfile: a list of steps, possibly holding <code>${token}</code> placeholders, with a
+     * cursor telling where the next steps are inserted.
+     */
     public class DockerfileTemplate {
 
         private int index = 0;
@@ -558,7 +585,7 @@ public class JkDockerBuild {
         }
 
         /**
-         * Appends the specified step at the end of step container.
+         * Inserts the specified step at the cursor position, then moves the cursor after it.
          */
         public final DockerfileTemplate add(String step) {
             buildSteps.add(index, step);
@@ -575,12 +602,13 @@ public class JkDockerBuild {
         }
 
         /**
-         * A convenient method to add a COPY step for a file or directory located outside the Docker build context.<p>
-         * The specified file or directory will be copied into the Docker build context, and a corresponding COPY step
-         * will be added to the Dockerfile.
+         * Adds a COPY step for a file or directory located outside the Docker build context.<p>
+         * The specified file or directory is copied into the build context when it is generated, and a COPY step
+         * is added to the Dockerfile.
          *
-         * @param chownNonroot if true, includes the '--chown=nonroot:nonrootg' option in the COPY statement.
-         * @param optional if false, an error is thrown if the specified file or directory does not exist.
+         * @param chownNonroot If true, includes the '--chown=nonroot:nonrootg' option in the COPY statement.
+         * @param optional Meant to tell whether a missing file is accepted. Currently ignored: an error is
+         *                 thrown when generating the context if the file or directory does not exist.
          */
         public final DockerfileTemplate addCopy(Path fileOrDirToCopy, String containerPath, boolean chownNonroot, boolean optional) {
             String insidePath = computeImportedFileRelativePath(fileOrDirToCopy, "imported-files");
@@ -592,22 +620,22 @@ public class JkDockerBuild {
         }
 
         /**
-         * @see #addCopy(Path, String, boolean, boolean)
+         * Same as {@link #addCopy(Path, String, boolean, boolean)}, for a mandatory file.
          */
         public DockerfileTemplate addCopy(Path fileOrDirToCopy, String containerPath, boolean chownNonroot) {
             return addCopy(fileOrDirToCopy, containerPath, chownNonroot, false);
         }
 
         /**
-         * @see #addCopy(Path, String, boolean, boolean)
+         * Same as {@link #addCopy(Path, String, boolean, boolean)}, for a mandatory file, without changing its owner.
          */
         public DockerfileTemplate addCopy(Path fileOrDirToCopy, String containerPath) {
             return addCopy(fileOrDirToCopy, containerPath, false, false);
         }
 
         /**
-         * Adds a Dockerfile step that creates a directory, belonging to the 'nonroot' user if such a
-         * user exists.
+         * Adds a Dockerfile step creating the specified directories, owned by the 'nonroot' user if such a
+         * user is created.
          */
         public DockerfileTemplate addNonRootMkDirs(String dirPath, String ...extraDirs) {
             StringBuilder sb = new StringBuilder("RUN ");
@@ -620,7 +648,7 @@ public class JkDockerBuild {
         }
 
         /**
-         * Adds an entrypoint build step
+         * Adds an ENTRYPOINT step, in exec form, with the specified arguments.
          */
         public DockerfileTemplate addEntrypoint(String ...args) {
             StringBuilder sb = new StringBuilder();
@@ -634,10 +662,10 @@ public class JkDockerBuild {
 
         /**
          * Positions the cursor just before the first build step that begins with the specified prefix.<p>
-         * Any subsequent build steps added will be appended starting from this position.
+         * Steps added next are inserted from this position.
          *
-         * @param prefix the prefix of the build step to locate
-         * @return the updated builder or context for chaining
+         * @param prefix The prefix of the build step to locate.
+         * @throws IllegalArgumentException if no step starts with this prefix.
          */
         public DockerfileTemplate moveCursorBefore(String prefix) {
             int i = 0;
@@ -652,6 +680,9 @@ public class JkDockerBuild {
         }
 
 
+        /**
+         * Moves the cursor one step forward.
+         */
         public DockerfileTemplate moveCursorNext() {
             this.index++;
             return this;
@@ -669,7 +700,7 @@ public class JkDockerBuild {
         /**
          * Renders the Dockerfile template, with tokens still present.
          *
-         * @param jkDockerBuild
+         * @param jkDockerBuild Not used.
          */
         public String render(JkDockerBuild jkDockerBuild) {
             return String.join("\n", buildSteps);

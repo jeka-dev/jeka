@@ -40,7 +40,7 @@ import java.util.LinkedList;
 import java.util.List;
 
 /**
- * Utilities methods to ease XML api of the JDK
+ * Utility methods to ease the use of the JDK XML API.
  *
  * @author Jerome Angibaud
  */
@@ -85,7 +85,9 @@ public final class JkUtilsXml {
     }
 
     /**
-     * Creates a document from the specified file.
+     * Parses the specified file into a document, with a {@link #secureDocumentBuilder()}.
+     *
+     * @throws IllegalStateException if the file does not exist.
      */
     public static Document documentFrom(File documentFile) {
         if (!documentFile.exists()) {
@@ -102,6 +104,11 @@ public final class JkUtilsXml {
         }
     }
 
+    /**
+     * Parses the specified file into a document, with a {@link #secureDocumentBuilder()}.
+     *
+     * @throws IllegalStateException if the file does not exist.
+     */
     public static Document documentFrom(Path documentFile) {
         if (!Files.exists(documentFile)) {
             throw new IllegalStateException(documentFile.toAbsolutePath().normalize() + " file not found.");
@@ -118,14 +125,14 @@ public final class JkUtilsXml {
     }
 
     /**
-     * Creates a document from the specified xml string.
+     * Parses the specified XML string into a document.
      */
     public static Document documentFrom(String xml) {
         return documentFrom(new StringReader(xml));
     }
 
     /**
-     * Creates a document from the specified xml string.
+     * Parses the XML read from the specified reader into a document.
      */
     public static Document documentFrom(Reader reader) {
         try {
@@ -140,8 +147,8 @@ public final class JkUtilsXml {
     }
 
     /**
-     * Returns the direct getChild node of the specified element having specified
-     * name.
+     * Returns the first direct child element of the specified node having the specified tag name, or
+     * <code>null</code> if there is none.
      */
     public static Element directChild(Node parent, String childName) {
         final NodeList nodeList = parent.getChildNodes();
@@ -158,7 +165,7 @@ public final class JkUtilsXml {
     }
 
     /**
-     * Returns specified element direct getChild node elements.
+     * Returns the direct child elements of the specified element having the specified tag name.
      */
     public static List<Element> directChildren(Element parent, String childName) {
         final List<Element> result = new LinkedList<>();
@@ -176,7 +183,8 @@ public final class JkUtilsXml {
     }
 
     /**
-     * Returns the text of the specified direct getChild of the specified element.
+     * Returns the text of the first direct child of the specified element having the specified tag name,
+     * or <code>null</code> if there is none.
      */
     public static String directChildText(Element parent, String childName) {
         final Element child = directChild(parent, childName);
@@ -187,8 +195,7 @@ public final class JkUtilsXml {
     }
 
     /**
-     * Prints the specified document in the specified output getOutputStream.
-     * The output is indented.
+     * Writes the specified document to the specified output stream, indented with 2 spaces.
      */
     public static void output(Document doc, OutputStream outputStream) {
         Transformer transformer;
@@ -205,12 +212,8 @@ public final class JkUtilsXml {
     }
 
     /**
-     * Finds and returns the first direct child element within the provided NodeList
-     * that matches the specified tag name.
-     *
-     * @param nodeList the NodeList to iterate through for searching direct child elements
-     * @param tagName the name of the tag to search for among the elements within the NodeList
-     * @return the first Element with the matching tag name if found, otherwise null
+     * Returns the first element of the specified node list having the specified tag name, or <code>null</code>
+     * if there is none.
      */
     public static Element findDirectChild(NodeList nodeList, String tagName) {
         for (int i = 0; i < nodeList.getLength(); i++) {

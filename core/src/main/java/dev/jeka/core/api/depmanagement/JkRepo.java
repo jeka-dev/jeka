@@ -40,7 +40,8 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
- * Hold configuration necessary to instantiate download or upload repository
+ * A binary repository (Maven or Ivy) to download dependencies from or to publish artifacts to. It holds the URL,
+ * the credentials, the HTTP headers and the configurations specific to Ivy and to publication.
  */
 public final class JkRepo {
 
@@ -106,19 +107,22 @@ public final class JkRepo {
     private JkRepoCredentials credentials;
 
     /**
-     * Configuration specific to Ivy repository. Returns <code>null</code> if this configuration stands
-     * for a Maven repository.
+     * Configuration specific to Ivy repositories. It is ignored for Maven repositories.
      */
     public final JkRepoIvyConfig ivyConfig;
 
     /**
-     * Configuration specific for repository for which, we want to publish on.
+     * Configuration used when publishing to this repository. It is <code>null</code> if the repository is
+     * read-only (see {@link #toReadonly()}).
      */
     public final JkPublishConfig publishConfig;
 
     private Map<String, String> httpHeaders = new HashMap<>();
 
-    public final boolean ivyRepo; // true if this repository is an Ivy one, false if it is a Maven one.
+    /**
+     * <code>true</code> if this repository is an Ivy one, <code>false</code> if it is a Maven one.
+     */
+    public final boolean ivyRepo;
 
     private JkRepo(URL url, boolean ivyRepo, JkRepoIvyConfig ivyConfig, JkPublishConfig publishConfig) {
         this.url = url;
@@ -132,9 +136,10 @@ public final class JkRepo {
     }
 
     /**
-     * Creates a repository having the specified url. If the repository is an Ivy repository
-     * than the url should start with <code>ivy:</code> as <code>ivy:http://myrepolocation</code>.
-     * If specified url is "local" then it returns the local repository.
+     * Creates a repository having the specified url. For an Ivy repository,
+     * the url must start with <code>ivy:</code>, as <code>ivy:http://myrepolocation</code>.
+     * If the specified url is "local", it returns the local repository (see {@link #ofLocal()}).
+     * The url can also be an absolute file path. A warning is logged if the url uses plain HTTP to reach a remote host.
      */
     public static JkRepo of(String url) {
         if (url.equals(LOCAL_NAME)) {
@@ -169,7 +174,8 @@ public final class JkRepo {
     }
 
     /**
-     * Creates a Maven repository having the specified file location.
+     * Creates a Maven repository located in the specified directory. A relative path is resolved against the
+     * working directory.
      */
     public static JkRepo of(Path dir) {
         dir = dir.isAbsolute() ? dir : dir.toAbsolutePath().normalize();
@@ -177,13 +183,16 @@ public final class JkRepo {
     }
 
     /**
-     * Creates the Maven central repository. If the github token is present in environment variable GITHUB_TOKEN,
-     * the credential is set up using this token .
+     * Creates a read-only repository for Maven Central.
      */
     public static JkRepo ofMavenCentral() {
         return of(MAVEN_CENTRAL_URL).toReadonly();
     }
 
+    /**
+     * Creates a repository for the GitHub Package Registry of the specified GitHub repository. If the
+     * <code>GITHUB_TOKEN</code> environment variable is set, it is used as credential.
+     */
     public static JkRepo ofGitHub(String owner, String repoName) {
         String baseUrl = "https://maven.pkg.github.com/" + owner + "/" + repoName;
         String username = null;
@@ -203,7 +212,8 @@ public final class JkRepo {
     }
 
     /**
-     * Creates an OSSRH repository for both deploying snapshot and download artifacts.
+     * Creates an OSSRH repository for downloading artifacts and for deploying snapshots. Only snapshot versions
+     * are published on it.
      */
     public static JkRepo ofMavenOssrhDownloadAndDeploySnapshot(String jiraId, String jiraPassword) {
         JkRepo repo = of(MAVEN_OSSRH_DOWNLOAD_AND_DEPLOY_SNAPSHOT)
@@ -215,7 +225,8 @@ public final class JkRepo {
     }
 
     /**
-     * Creates an OSSRH repository for deploying released artifacts.
+     * Creates an OSSRH repository for deploying released artifacts. Only non-snapshot versions are published on it,
+     * and they must be signed with the specified signer.
      */
     public static JkRepo ofMavenOssrhDeployRelease(String jiraId, String jiraPassword,
                                                    JkFileSigner signer) {
@@ -230,14 +241,15 @@ public final class JkRepo {
     }
 
     /**
-     * Creates a OSSRH repository for downloading both snapshot and released artifacts.
+     * Creates an OSSRH repository for downloading both snapshot and released artifacts.
      */
     public static JkRepo ofMavenOssrhPublicDownload() {
         return of(MAVEN_OSSRH_PUBLIC_DOWNLOAD_RELEASE_AND_SNAPSHOT);
     }
 
     /**
-     * Creates a Maven repository for publishing locally under <code></code>[USER HOME]/.jeka/publish</code> folder.
+     * Creates a Maven repository for publishing locally, in the <code>maven-publish-dir</code> folder of the JeKa
+     * user home (<code>[USER HOME]/.jeka</code> by default).
      */
     public static JkRepo ofLocal() {
         final Path file = JkLocator.getJekaUserHomeDir().resolve("maven-publish-dir");
@@ -245,7 +257,8 @@ public final class JkRepo {
     }
 
     /**
-     * Creates an Ivy repository for publishing locally under <code></code>[USER HOME]/.jeka/publish</code> folder.
+     * Creates an Ivy repository for publishing locally, in the <code>ivy-publish-dir</code> folder of the JeKa
+     * user home (<code>[USER HOME]/.jeka</code> by default).
      */
     public static JkRepo ofLocalIvy() {
         final Path file = JkLocator.getJekaUserHomeDir().resolve("ivy-publish-dir");
@@ -265,7 +278,7 @@ public final class JkRepo {
     }
 
     /**
-     * Returns if this repository is in read-only mode.
+     * Returns <code>true</code> if this repository is read-only.
      * A repository is considered read-only if it does not have a publishing configuration.
      */
     public boolean isReadonly() {
@@ -280,14 +293,23 @@ public final class JkRepo {
     }
 
 
+    /**
+     * Returns the configuration specific to Ivy repositories.
+     */
     public JkRepoIvyConfig getIvyConfig() {
         return this.ivyConfig;
     }
 
+    /**
+     * Returns <code>true</code> if this repository is an Ivy one, <code>false</code> if it is a Maven one.
+     */
     public boolean isIvyRepo() {
         return this.ivyRepo;
     }
 
+    /**
+     * Returns <code>true</code> if this repository is located on the file system.
+     */
     public boolean isLocal() {
         return url.getProtocol().equals("file");
     }
@@ -302,7 +324,7 @@ public final class JkRepo {
     }
 
     /**
-     * Sets credentials to access to this repo.
+     * Sets the credentials to access this repository.
      */
     public JkRepo setCredentials(JkRepoCredentials credentials) {
         this.credentials = credentials;
@@ -319,6 +341,8 @@ public final class JkRepo {
     }
 
     /**
+     * Sets the credentials to access this repository.
+     *
      * @see #setCredentials(JkRepoCredentials)
      */
     public JkRepo setCredentials(String username, String password, String realm) {
@@ -326,6 +350,8 @@ public final class JkRepo {
     }
 
     /**
+     * Sets the credentials to access this repository, keeping the realm of the current credentials, if any.
+     *
      * @see #setCredentials(JkRepoCredentials)
      */
     public JkRepo setCredentials(String username, String password) {
@@ -333,27 +359,47 @@ public final class JkRepo {
         return this.setCredentials(username, password, realm);
     }
 
+    /**
+     * Returns the HTTP headers sent with each request to this repository.
+     */
     public Map<String, String> getHttpHeaders() {
         return Collections.unmodifiableMap(this.httpHeaders);
     }
 
+    /**
+     * Sets the HTTP headers sent with each request to this repository, replacing the current ones.
+     *
+     * @param keysAndValues Header names and values, alternately (name1, value1, name2, value2, ...).
+     */
     public JkRepo setHttpHeaders(String ...keysAndValues) {
         return setHttpHeaders(JkUtilsIterable.mapOfAny((Object[]) keysAndValues));
     }
 
+    /**
+     * Sets the HTTP headers sent with each request to this repository, replacing the current ones.
+     */
     public JkRepo setHttpHeaders(Map<String, String> headers) {
         this.httpHeaders = new HashMap<>(headers);
         return this;
     }
 
+    /**
+     * Same as {@link #getHttpHeaders()}.
+     */
     public Map<String, String> getHeaders() {
         return Collections.unmodifiableMap(this.httpHeaders);
     }
 
+    /**
+     * Returns a {@link JkRepoSet} containing only this repository.
+     */
     public JkRepoSet toSet() {
         return JkRepoSet.of(this);
     }
 
+    /**
+     * Returns <code>true</code> if an <i>Authorization</i> HTTP header is set on this repository.
+     */
     public boolean hasAuthorizationHeader() {
         return this.httpHeaders.containsKey("Authorization");
     }
@@ -366,7 +412,7 @@ public final class JkRepo {
      * unless the module is not found (HTTP 404 or 410).
      *
      * @param moduleId a string representing the module identifier in the format group:name
-     * @return a list of strings representing the available versions of the specified module in lastest first order
+     * @return the available versions of the specified module, latest first
      */
     public List<String> findVersionsOf(String moduleId) {
         JkModuleId jkModuleId = JkModuleId.of(moduleId);
@@ -403,6 +449,10 @@ public final class JkRepo {
         return url.equals(jkRepo.url);
     }
 
+    /**
+     * Returns a copy of this repository, with copies of its Ivy and publish configurations. HTTP headers are not
+     * copied.
+     */
     public JkRepo copy() {
         JkPublishConfig publishCopy = publishConfig == null ? null : publishConfig.copy();
         JkRepo result = new JkRepo(url, ivyRepo, ivyConfig.copy(), publishCopy );
@@ -429,6 +479,10 @@ public final class JkRepo {
         return sb.toString();
     }
 
+    /**
+     * Returns a multi-line description of this repository, with each line prefixed by the specified margin.
+     * Passwords are masked.
+     */
     public String toStringMultiline(String margin) {
         StringBuilder sb = new StringBuilder();
         sb.append(margin).append("url: ").append(url).append("\n");
@@ -457,6 +511,10 @@ public final class JkRepo {
         return sb.toString();
     }
 
+    /**
+     * Adds the authorization header (from credentials) and the HTTP headers of this repository to the specified
+     * connection.
+     */
     public void customizeUrlConnection(HttpURLConnection connection) {
         if (credentials != null) {
             String basicAuth = credentials.toAuthorizationHeader();
@@ -480,6 +538,9 @@ public final class JkRepo {
         }
     }
 
+    /**
+     * Credentials (user name, password and optional realm) to access a repository.
+     */
     public static final class JkRepoCredentials {
 
         private final String realm;
@@ -494,10 +555,16 @@ public final class JkRepo {
             this.password = password;
         }
 
+        /**
+         * Creates credentials with no realm.
+         */
         public static JkRepoCredentials of(String username, String password) {
             return new JkRepoCredentials(null, username, password);
         }
 
+        /**
+         * Creates credentials for the specified realm.
+         */
         public static JkRepoCredentials of(String username, String password, String realm) {
             return new JkRepoCredentials(realm, username, password);
         }
@@ -514,22 +581,38 @@ public final class JkRepo {
             return of(username ,password, realm);
         }
 
+        /**
+         * Returns the realm, or <code>null</code> if none is specified.
+         */
         public String getRealm() {
             return realm;
         }
 
+        /**
+         * Returns the user name.
+         */
         public String getUserName() {
             return userName;
         }
 
+        /**
+         * Returns the password.
+         */
         public String getPassword() {
             return password;
         }
 
+        /**
+         * Returns <code>true</code> if both the user name and the password are blank.
+         */
         public boolean isEmpty() {
             return JkUtilsString.isBlank(userName) && JkUtilsString.isBlank(password);
         }
 
+        /**
+         * Returns the value of a <i>Basic</i> HTTP authorization header for these credentials, or <code>null</code> if
+         * they are empty.
+         */
         public String toAuthorizationHeader() {
             if (isEmpty()) {
                 return null;
@@ -546,12 +629,19 @@ public final class JkRepo {
     }
 
     /**
-     * Configuration specific to Ivy. This has no effect on Maven repositories
+     * Configuration specific to Ivy repositories: the patterns locating artifacts and Ivy files. It has no effect
+     * on Maven repositories.
      */
     public static final class JkRepoIvyConfig {
 
+        /**
+         * Default pattern locating artifacts in an Ivy repository.
+         */
         public static final String DEFAULT_IVY_ARTIFACT_PATTERN = "[organisation]/[module]/[type]s/[artifact]-[revision](-[type]).[ext]";
 
+        /**
+         * Default pattern locating Ivy files in an Ivy repository.
+         */
         public static final String DEFAULT_IVY_IVY_PATTERN = "[organisation]/[module]/ivy-[revision].xml";
 
         private final List<String> artifactPatterns;
@@ -563,29 +653,47 @@ public final class JkRepo {
             this.ivyPatterns = new LinkedList<>(List.of(DEFAULT_IVY_IVY_PATTERN));
         }
 
+        /**
+         * Returns the patterns locating artifacts.
+         */
         public List<String> artifactPatterns() {
             return Collections.unmodifiableList(artifactPatterns);
         }
 
+        /**
+         * Returns the patterns locating Ivy files.
+         */
         public List<String> ivyPatterns() {
             return Collections.unmodifiableList(ivyPatterns);
         }
 
+        /**
+         * Removes all the artifact patterns, including the default one.
+         */
         public JkRepoIvyConfig emptyArtifactPatterns() {
             this.artifactPatterns.clear();
             return this;
         }
 
+        /**
+         * Adds the specified artifact patterns.
+         */
         public JkRepoIvyConfig addArtifactPatterns(String ... patterns) {
             this.artifactPatterns.addAll(Arrays.asList(patterns));
             return this;
         }
 
+        /**
+         * Removes all the Ivy file patterns, including the default one.
+         */
         public JkRepoIvyConfig emptyIvyPatterns() {
             this.ivyPatterns.clear();
             return this;
         }
 
+        /**
+         * Adds the specified Ivy file patterns.
+         */
         public JkRepoIvyConfig addIvyPatterns(String ... patterns) {
             this.ivyPatterns.addAll(Arrays.asList(patterns));
             return this;
@@ -630,50 +738,78 @@ public final class JkRepo {
         private JkFileSigner signer;
 
         /**
-         * Returns the filter used for this {@link JkPublishConfig}.
-         * Only modules accepted by this filter will pb published on this repo.
+         * Returns the version filter of this configuration.
+         * Only modules whose version is accepted by this filter are published on this repository.
          */
         public Predicate<JkVersion> getVersionFilter() {
             return versionFilter;
         }
 
+        /**
+         * Returns <code>true</code> if the published artifacts must be signed.
+         */
         public boolean isSignatureRequired() {
             return signatureRequired;
         }
 
+        /**
+         * Returns <code>true</code> if snapshots are published with a unique timestamped version (Maven
+         * <i>uniqueVersion</i>), rather than overwriting the same <i>-SNAPSHOT</i> files.
+         */
         public boolean isUniqueSnapshot() {
             return uniqueSnapshot;
         }
 
+        /**
+         * Returns the algorithms (e.g. "md5", "sha1") of the checksum files published along the artifacts.
+         */
         public Set<String> getChecksumAlgos() {
             return checksumAlgos;
         }
 
+        /**
+         * Returns the signer used to sign the published artifacts, or <code>null</code> if none is set.
+         */
         public JkFileSigner getSigner() {
             return signer;
         }
 
+        /**
+         * Sets whether snapshots are published with a unique timestamped version.
+         */
         public JkPublishConfig setUniqueSnapshot(boolean uniqueSnapshot) {
             this.uniqueSnapshot = uniqueSnapshot;
             return this;
         }
 
+        /**
+         * Sets whether the published artifacts must be signed.
+         */
         public JkPublishConfig setSignatureRequired(boolean signatureRequired) {
             this.signatureRequired = signatureRequired;
             return this;
         }
 
+        /**
+         * Sets the filter on versions: only modules whose version it accepts are published on this repository.
+         */
         public JkPublishConfig setVersionFilter(Predicate<JkVersion> versionFilter) {
             JkUtilsAssert.argument(versionFilter != null, "Filter cannot be null.");
             this.versionFilter = versionFilter;
             return this;
         }
 
+        /**
+         * Sets the algorithms (e.g. "md5", "sha1") of the checksum files published along the artifacts.
+         */
         public JkPublishConfig setChecksumAlgos(String... algos) {
             this.checksumAlgos = JkUtilsIterable.setOf(algos);
             return this;
         }
 
+        /**
+         * Sets the signer used to sign the published artifacts.
+         */
         public JkPublishConfig setSigner(JkFileSigner signer) {
             this.signer = signer;
             return this;

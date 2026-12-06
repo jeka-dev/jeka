@@ -24,9 +24,9 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /**
- * A mutable container for {@link Consumer}. From this object you can replace the underlying {@link Runnable} or
- * chain it with other ones.
- * @param <T> The type to be consumed by the consumers.
+ * A mutable, ordered chain of named {@link Consumer}s, itself acting as a single {@link Consumer}:
+ * {@link #accept(Object)} passes the argument to each consumer of the chain, in order.
+ * @param <T> The type consumed by the consumers.
  */
 public class JkConsumers<T> implements Consumer<T> {
 
@@ -36,14 +36,14 @@ public class JkConsumers<T> implements Consumer<T> {
     }
 
     /**
-     * Creates a {@link JkConsumers} delegating to the single specified {@link Consumer}.
+     * Creates an empty {@link JkConsumers}.
      */
     public static <T> JkConsumers<T> of() {
         return new JkConsumers<T>();
     }
 
     /**
-     * Appends the specified consumer to the consumer chain.
+     * Appends the specified consumer to the chain, named after its <code>toString()</code>.
      */
     public JkConsumers<T> append(Consumer<T> consumer) {
         return append(consumer.toString(), consumer);
@@ -58,8 +58,7 @@ public class JkConsumers<T> implements Consumer<T> {
     }
 
     /**
-     * Appends the specified {@code JkConsumers} instance to the current chain of consumers.
-     * The consumers from the provided {@code other} instance are added to the end of the existing chain.
+     * Appends the consumers of the specified {@code JkConsumers} to the end of this chain.
      */
     public JkConsumers<T> append(JkConsumers other) {
         this.entries.addAll(other.entries);
@@ -67,8 +66,7 @@ public class JkConsumers<T> implements Consumer<T> {
     }
 
     /**
-     * Chains this underlying {@link Consumer} with the specified one. The specified element will
-     * be executed at the beginning.
+     * Inserts the specified consumer at the beginning of the chain, named after its <code>toString()</code>.
      */
     public JkConsumers<T> prepend(Consumer<T> consumer) {
         this.entries.add(0, new Entry<>(consumer.toString(), consumer, null));
@@ -76,7 +74,7 @@ public class JkConsumers<T> implements Consumer<T> {
     }
 
     /**
-     * Returns the name of the {@link Runnable}s, in the order of execution chain.
+     * Returns the names of the consumers, in execution order.
      */
     public List<String> getConsumerNames() {
         return Entry.sort(entries).stream()
@@ -94,10 +92,16 @@ public class JkConsumers<T> implements Consumer<T> {
         return getConsumerNames().toString();
     }
 
+    /**
+     * Returns <code>true</code> if the chain contains no consumer.
+     */
     public boolean isEmpty() {
         return entries.isEmpty();
     }
 
+    /**
+     * Returns the consumers of the chain, keyed by name, in execution order.
+     */
     public Map<String, Consumer<T>> toMap() {
         LinkedHashMap<String, Consumer<T>> map = new LinkedHashMap<>();
         for (Entry<Consumer<T>> entry : entries) {

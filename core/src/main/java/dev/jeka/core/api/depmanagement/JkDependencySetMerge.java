@@ -21,8 +21,9 @@ import java.util.List;
 
 /**
  * Result of merging two {@link JkDependencySet}. <p>
- * Merging consists in taking the dependencies of 2 {@link JkDependencySet} and create a third one containing
- * dependencies of the two ones, eliminating duplicates and preserving order.
+ * Merging consists in taking the dependencies of two {@link JkDependencySet}s and creating a third one containing
+ * the dependencies of both, without duplicates and preserving order: the left dependencies come first, followed by
+ * the right ones not matching a left one. Global exclusions and version providers are merged too.
  */
 public final class JkDependencySetMerge {
 
@@ -39,18 +40,30 @@ public final class JkDependencySetMerge {
         this.result = result;
     }
 
+    /**
+     * Returns the dependencies of the right set that have no match in the left one.
+     */
     public List<JkDependency> getAbsentDependenciesFromLeft() {
         return absentDependenciesFromLeft;
     }
 
+    /**
+     * Returns the dependencies of the left set that have no match in the right one.
+     */
     public List<JkDependency> getAbsentDependenciesFromRight() {
         return absentDependenciesFromRight;
     }
 
+    /**
+     * Returns the merged dependency set.
+     */
     public JkDependencySet getResult() {
         return result;
     }
 
+    /**
+     * Merges the specified dependency sets.
+     */
     public static JkDependencySetMerge of(JkDependencySet left, JkDependencySet right) {
         List<JkDependency> result = new LinkedList<>();
         List<JkDependency> absentFromLeft = new LinkedList<>();

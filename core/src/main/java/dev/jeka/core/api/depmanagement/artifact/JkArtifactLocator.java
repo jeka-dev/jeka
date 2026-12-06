@@ -22,12 +22,12 @@ import java.nio.file.Path;
 import java.util.function.Supplier;
 
 /**
- * Defines methods for enumerating and locating artifacts files likely to be produced.
+ * Locates the artifact files produced by a project, from an output directory and a base file name.
  */
 public class JkArtifactLocator {
 
     /**
-     * Null-Case instance for {@link JkArtifactLocator}
+     * Null-object instance, locating no artifact.
      */
     public static final JkArtifactLocator VOID = JkArtifactLocator.of((Supplier<Path>) null, null);
 
@@ -41,7 +41,7 @@ public class JkArtifactLocator {
     }
 
     /**
-     * Creates a new JkArtifactLocator with the provided output directory supplier and base name supplier.
+     * Creates a {@link JkArtifactLocator} from the specified output directory and base name suppliers.
      *
      * @param outputDirSupplier A supplier that provides the output directory path.
      * @param baseNameSupplier  A supplier that provides the base name.
@@ -52,7 +52,7 @@ public class JkArtifactLocator {
     }
 
     /**
-     * Creates a new JkArtifactLocator with the provided output directory and artifact base name.
+     * Creates a {@link JkArtifactLocator} with the specified output directory and artifact base name.
      *
      * @param outputDir The output directory path.
      * @param artifactBaseName The base name of the artifact.
@@ -62,8 +62,10 @@ public class JkArtifactLocator {
     }
 
     /**
-     * Returns file system path where is supposed to be produced the specified artifact file id. This method is supposed
-     * to only returns the file reference and not generate it.
+     * Returns the path where the specified artifact is supposed to be produced. This method only returns the path:
+     * it does not generate the file.
+     *
+     * @throws IllegalStateException if this locator is {@link #VOID}.
      */
     public Path getArtifactPath(JkArtifactId artifactId) {
         JkUtilsAssert.state(outputDirSupplier != null,
@@ -73,23 +75,21 @@ public class JkArtifactLocator {
     }
 
     /**
-     * Returns the path where the specified artifact file is supposed to be produced. This method is intended
-     * to only return the file reference and not generate it.
+     * Same as {@link #getArtifactPath(JkArtifactId)} but taking the classifier and extension of the artifact.
      */
     public Path getArtifactPath(String qualifier, String extension) {
         return getArtifactPath(JkArtifactId.of(qualifier, extension));
     }
 
     /**
-     * Returns the main artifact file id for this producer. By default, it returns an artifact file id with no
-     * classifier and 'jar' getExtension.
+     * Returns the id of the main artifact: no classifier and the extension given by {@link #getMainArtifactExt()}.
      */
     public JkArtifactId getMainArtifactId() {
         return JkArtifactId.of(JkArtifactId.MAIN_ARTIFACT_CLASSIFIER, getMainArtifactExt());
     }
 
     /**
-     * Returns the extension used by the main artifact.
+     * Returns the extension of the main artifact: <i>jar</i>.
      */
     public String getMainArtifactExt() {
         return "jar";

@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Created by Jerome Angibaud on 20-06-17.
+ * Indexes the files downloaded by an Ivy resolution by module coordinate.
  */
 final class IvyArtifactContainer {
 

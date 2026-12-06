@@ -24,61 +24,54 @@ import java.util.Iterator;
 import java.util.function.Predicate;
 
 /**
- * A collection of pre-defined {@link PathMatcher}s, each associated with a label for human-readable identification.
+ * An immutable {@link PathMatcher} carrying a human-readable label, that can be combined with other matchers
+ * using <code>and</code>, <code>or</code> and <code>negate</code>.
  * <p>
- * <strong>Description:</strong>
+ * Matchers are typically built from <a href="https://fossil-scm.org/home/doc/tip/www/globs.md">glob patterns</a>:
  * <ul>
- *   <li>A {@link PathMatcher} is used to determine whether a {@code Path} matches a specific pattern.</li>
- *   <li>These matchers are typically based on <a href="https://fossil-scm.org/home/doc/tip/www/globs.md">glob patterns</a>,
- *       which define string-based rules for matching path components.</li>
- *   <li>Each matcher is designed with a clear label to describe its behavior, making it easier to understand its purpose and usage.</li>
+ *   <li><code>JkPathMatcher.of()</code>: matches all paths.</li>
+ *   <li><code>JkPathMatcher.of(boolean positive, FileSystem fileSystem, Iterable&lt;String&gt; globPatterns)</code>:
+ *       includes (<code>positive</code> = <code>true</code>) or excludes (<code>positive</code> = <code>false</code>)
+ *       the paths matching the glob patterns.</li>
+ *   <li><code>JkPathMatcher.of(boolean positive, String... globPatterns)</code>: same as above,
+ *       using the default file system.</li>
  * </ul>
  *
- * <strong>Common Path Matchers:</strong>
- * <ol>
- *   <li><code>JkPathMatcher.of()</code>: Matches all entries (accepts any path).</li>
- *   <li><code>JkPathMatcher.of(boolean positive, FileSystem fileSystem, Iterable&lt;String&gt; globPatterns)</code>:
- *       Matches entries based on one or more glob patterns, with optional inclusion or exclusion behavior
- *       (driven by the <code>positive</code> parameter).</li>
- *   <li><code>JkPathMatcher.of(boolean positive, String... globPattern)</code>: A convenient overload of the method above,
- *       using the default file system.</li>
- * </ol>
- *
- * <strong>Example of Usage:</strong>
+ * Example:
  * <pre>{@code
- * // Example: Creating a PathMatcher that accepts paths matching "*.java"
- * JkPathMatcher matcher = JkPathMatcher.of(true, "*.java");
+ * // Accepts the paths ending with ".java", in any folder ('**' crosses folder boundaries, '*' does not)
+ * JkPathMatcher matcher = JkPathMatcher.of(true, "**.java");
  *
- * // Example: Checking if a specific path matches
- * boolean isMatched = matcher.matches(Paths.get("src/main/MyClass.java"));  // Returns true
+ * boolean isMatched = matcher.matches(Paths.get("src/main/MyClass.java"));  // true
  * }</pre>
- *
- * <p>See individual method documentation for specific behavior and usage details.</p>
  */
 public final class JkPathMatcher implements PathMatcher {
 
     private static final String ALL_LABEL_PREFIX = "all && ";
 
+    /**
+     * A matcher accepting all paths.
+     */
     public static final JkPathMatcher ACCEPT_ALL = JkPathMatcher.of();
 
     // --------------------- Factory methods ------------------------------------------------
 
     /**
-     * Creates an instance from a {@link PathMatcher} instance.
+     * Creates an instance wrapping the specified {@link PathMatcher}.
      */
     public static JkPathMatcher of(PathMatcher matcher) {
         return new JkPathMatcher(matcher, "?");
     }
 
     /**
-     * A matcher accepting all entries.
+     * Creates a matcher accepting all paths.
      */
     public static JkPathMatcher of() {
         return new JkPathMatcher(path -> true, "all");
     }
 
     /**
-     * A matcher filtering out directories.
+     * Creates a matcher rejecting directories.
      */
     public static JkPathMatcher ofNoDirectory(LinkOption...linkOptions) {
         return new JkPathMatcher(path -> {
@@ -111,9 +104,11 @@ public final class JkPathMatcher implements PathMatcher {
     }
 
     /**
-     * A matcher accepting/refusing if path matches at least one of the specified glob patterns within specified file system.
-     * @param positive If <code>true</code> matcher will accept files matching at least one of the specified patterns.
-     *                 If <code>false</code> matcher will accept files matching none of the specified pattern.
+     * Creates a matcher accepting or rejecting the paths that match at least one of the specified glob patterns.
+     * An empty pattern list gives a matcher accepting all paths.
+     * @param positive If <code>true</code>, the matcher accepts paths matching at least one of the specified patterns.
+     *                 If <code>false</code>, it accepts paths matching none of the specified patterns.
+     * @param fileSystem The file system providing the glob syntax (e.g. a zip file system).
      */
     public static JkPathMatcher of(boolean positive, FileSystem fileSystem, Iterable<String> globPatterns) {
         Iterator<String> it = globPatterns.iterator();
@@ -154,7 +149,7 @@ public final class JkPathMatcher implements PathMatcher {
     }
 
     /**
-     * Returns this matcher as a {@link Predicate}
+     * Returns this matcher as a {@link Predicate}.
      */
     public Predicate<Path> toPredicate() {
         return matcher::matches;
@@ -168,6 +163,9 @@ public final class JkPathMatcher implements PathMatcher {
 
     // ---------------------------- adders ---------------------------------------
 
+    /**
+     * Returns a matcher accepting the paths accepted by both this matcher and the specified one.
+     */
     public JkPathMatcher and(PathMatcher other) {
         if (this == ACCEPT_ALL) {
             if (other == ACCEPT_ALL.matcher || other == ACCEPT_ALL) {
@@ -182,6 +180,9 @@ public final class JkPathMatcher implements PathMatcher {
                 this.label + " && " + other.toString());
     }
 
+    /**
+     * Returns a matcher accepting the paths accepted by this matcher or by the specified one.
+     */
     public JkPathMatcher or(PathMatcher other) {
         JkUtilsAssert.argument(other != null, "Combined path matcher cannot be null");
         if (this == ACCEPT_ALL || other == ACCEPT_ALL || other == ACCEPT_ALL.matcher) {
@@ -191,10 +192,17 @@ public final class JkPathMatcher implements PathMatcher {
                 this.label + " || " + other);
     }
 
+    /**
+     * Returns a matcher combining (logical AND) this matcher with the matcher created by
+     * {@link #of(boolean, FileSystem, String...)}.
+     */
     public JkPathMatcher and(boolean positive, FileSystem fileSystem, String ...patterns) {
         return this.and(JkPathMatcher.of(positive, fileSystem, patterns));
     }
 
+    /**
+     * Same as {@link #and(boolean, FileSystem, String...)}, using the default file system.
+     */
     public JkPathMatcher and(boolean positive, String ...patterns) {
         return this.and(positive, FileSystems.getDefault(), patterns);
     }
@@ -239,6 +247,9 @@ public final class JkPathMatcher implements PathMatcher {
 
     // ------------------------------------- Other
 
+    /**
+     * Returns a matcher accepting the paths this matcher rejects, and the reverse.
+     */
     public JkPathMatcher negate() {
         PathMatcher reversedMatcher = path -> !this.matcher.matches(path);
         return new JkPathMatcher(reversedMatcher, "Reverse of " + this.label);

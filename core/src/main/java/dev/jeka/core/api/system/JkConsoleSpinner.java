@@ -21,6 +21,12 @@ import dev.jeka.core.api.utils.JkUtilsSystem;
 import java.io.Console;
 import java.io.PrintStream;
 
+/**
+ * Displays an animated spinner on the console while a task runs. Logs emitted during the task are buffered and
+ * printed only if the task fails.<p>
+ * The spinner is not shown when there is no console, when the log is verbose or animations are disabled: the
+ * task then runs normally, after logging the alternative message, if any.
+ */
 public class JkConsoleSpinner {
 
     private final String message;
@@ -32,15 +38,24 @@ public class JkConsoleSpinner {
         this.alternativeMassage = alternativeMassage;
     }
 
+    /**
+     * Creates a spinner displaying the specified message.
+     */
     public static JkConsoleSpinner of(String message) {
         return new JkConsoleSpinner(message, null);
     }
 
+    /**
+     * Sets the message logged instead of the spinner, when the spinner can not be displayed.
+     */
     public JkConsoleSpinner setAlternativeMassage(String alternativeMassage) {
         this.alternativeMassage = alternativeMassage;
         return this;
     }
 
+    /**
+     * Runs the specified task while displaying the spinner.
+     */
     public void run(Runnable runnable) {
         Console console = JkUtilsSystem.CONSOLE;
         if (console == null || JkLog.isVerbose() || !JkLog.isAnimationAccepted()

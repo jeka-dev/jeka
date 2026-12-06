@@ -22,18 +22,23 @@ import dev.jeka.core.api.utils.JkUtilsString;
 import java.util.Objects;
 
 /**
- * Artifacts are files produced by projects in order to be published and reused by other projects. {@link JkArtifactId}
- * identifies artifacts within a project. <p>
- * The identifier is compound of a classifier and a file extension. The classifier maps with the Maven 'classifier' concept.<br/>
- * In a project, we distinguish the <i>main artifact</i> from the others : the main artifact classifier values to empty string.
+ * Identifies an artifact within a project. Artifacts are files produced by projects to be published and reused by
+ * other projects. <p>
+ * The identifier is made of a classifier and a file extension, both lower-cased. The classifier maps to the Maven
+ * 'classifier' concept.<br/>
+ * In a project, the <i>main artifact</i> is distinguished from the others: its classifier is the empty string.
  */
 public final class JkArtifactId {
 
+    /** The classifier of the main artifact: the empty string. */
     public static final String MAIN_ARTIFACT_CLASSIFIER = "";
 
+    /** The id of the main jar. */
     public static final JkArtifactId MAIN_JAR_ARTIFACT_ID = of(MAIN_ARTIFACT_CLASSIFIER, "jar");
 
+    /** The id of the sources jar. */
     public static final JkArtifactId SOURCES_ARTIFACT_ID = of("sources", "jar");
+    /** The id of the javadoc jar. */
     public static final JkArtifactId JAVADOC_ARTIFACT_ID = of("javadoc", "jar");
 
     private final String classifier;
@@ -47,8 +52,8 @@ public final class JkArtifactId {
 
     /**
      * Creates an artifact id with the specified classifier and extension. <p>
-     * The classifier cannot be null or be a string composed of spaces.
-     * An empty string extension generally means that the file has no extension.<br/>
+     * The classifier cannot be <code>null</code> or made of spaces only: use the empty string for the main artifact.
+     * The extension cannot be <code>null</code>; a blank extension means that the file has no extension.
      */
     public static JkArtifactId of(String classifier, String extension) {
         JkUtilsAssert.argument(classifier != null, "Artifact classifier cannot be null");
@@ -59,12 +64,15 @@ public final class JkArtifactId {
     }
 
     /**
-     * Shorthand for <code>of(MAIN_ARTIFACT_NAME, String)</code>.
+     * Shorthand for <code>of(MAIN_ARTIFACT_CLASSIFIER, extension)</code>.
      */
     public static JkArtifactId ofMainArtifact(String extension) {
         return JkArtifactId.of(MAIN_ARTIFACT_CLASSIFIER, extension);
     }
 
+    /**
+     * Returns <code>true</code> if this id stands for the main artifact.
+     */
     public boolean isMainArtifact() {
         return MAIN_ARTIFACT_CLASSIFIER.equals(this.classifier);
     }
@@ -77,15 +85,14 @@ public final class JkArtifactId {
     }
 
     /**
-     * Returns the file getExtension of this object.
+     * Returns the file extension of this object, or <code>null</code> if the file has no extension.
      */
     public String getExtension() {
         return extension;
     }
 
     /**
-     * Returns the filename of this artifactId, specifying the base filename for computing
-     * the final name.
+     * Returns the file name of this artifact, as <i>namePart[-classifier][.extension]</i>.
      * @param namePart The base name for computing the complete filename of the artifact.
      *                 This is generally the name (or moduleId) of the project generating this artifact.
      */

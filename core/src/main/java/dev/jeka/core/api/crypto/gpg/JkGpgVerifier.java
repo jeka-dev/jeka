@@ -25,7 +25,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 
 /**
- * Provides methods for verifying signature with GnuPG.
+ * Verifies GnuPG signatures against a public ring.
  *
  * @author Jerome Angibaud
  */
@@ -44,14 +44,14 @@ public final class JkGpgVerifier {
     }
 
     /**
-     * Creates a new instance of JkGpg with the specified public ring.
+     * Creates a {@link JkGpgVerifier} using the specified public ring.
      */
     public static JkGpgVerifier of(Path pubRing) {
         return new JkGpgVerifier(pubRing);
     }
 
     /**
-     * Returns the default path for the pubring.gpg file.
+     * Returns the default path of the GnuPG public ring file, in the user home.
      */
     public static Path getDefaultGpgPublicRingPath() {
         if (JkUtilsSystem.IS_WINDOWS) {
@@ -68,7 +68,9 @@ public final class JkGpgVerifier {
     }
 
     /**
-     * Verifies the specified file against the specified signature.
+     * Returns <code>true</code> if the specified signature file is a valid signature of the specified file.
+     *
+     * @throws IllegalStateException if the public ring file does not exist.
      */
     public boolean verify(Path fileToVerify, Path signature) {
         assertPublicRingExist();

@@ -23,7 +23,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 
 /**
- * Provides method to generate a project skeleton (folder structure, configuration files, ....)
+ * Options, common to the scaffolding KBeans, about the <code>jeka.properties</code> file to generate.
  */
 @JkDoc("Generates project skeletons (folder structure and basic build files).")
 public class JkScaffoldOptions {
@@ -39,16 +39,20 @@ public class JkScaffoldOptions {
     @JkDoc("Set a specific jeka.distrib.repo to include in jeka.properties.")
     private String jekaDistribRepo;
 
-    @JkDoc("Coma separated string representing properties to add to jeka.properties. " +
+    @JkDoc("Comma separated string representing properties to add to jeka.properties. " +
             "If this file already exists, they are appended to it, except the ones already declared.")
     private String extraJekaProps = "";
 
     @JkDoc(
-            "Set the path of a file containing the exact content of the jeka.properties file to generate.%n"
-        +   "An existing jeka.properties file is kept as is.%n"
+            "Set the path of a file containing the exact content of the jeka.properties file to generate.\n"
+        +   "An existing jeka.properties file is kept as is.\n"
         +   "If this field is set, all others related to jeka.properties generation are ignored.")
     private Path rawJekaPropsContentPath;
 
+    /**
+     * Applies these options to the specified scaffold. When a raw <code>jeka.properties</code> content file is set,
+     * the other options are ignored.
+     */
     public void applyTo(JkScaffold scaffold) {
 
         // add extra content to jeka.properties

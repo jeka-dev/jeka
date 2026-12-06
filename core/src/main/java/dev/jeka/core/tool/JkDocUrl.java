@@ -19,7 +19,7 @@ package dev.jeka.core.tool;
 import java.lang.annotation.*;
 
 /**
- * Indicates that the annotated KBean has documentation accessible at the specified value.
+ * Gives the URL of the online documentation of the annotated KBean. The URL is displayed in the KBean help.
  *
  * @author Jerome Angibaud
  */
@@ -29,7 +29,7 @@ import java.lang.annotation.*;
 public @interface JkDocUrl {
 
     /**
-     * The url of the documentation.
+     * The URL of the documentation.
      */
     String value() default "";
 

@@ -30,9 +30,9 @@ import java.util.stream.Collectors;
 public final class JkUtilsObject {
 
     /**
-     * Returns the objects of the specified array that is not <code>null</code>.
-     * Throw an {@link IllegalArgumentException} if all array elements are
-     * <code>null</code> or the specified array is empty.
+     * Returns the first element of the specified array that is not <code>null</code>.
+     *
+     * @throws IllegalArgumentException if all elements are <code>null</code> or the array is empty.
      */
     @SuppressWarnings("unchecked")
     public static <T> T firstNonNull(T... items) {
@@ -45,8 +45,8 @@ public final class JkUtilsObject {
     }
 
     /**
-     * Returns <code>true</true> if both object are <code>null</code> or the two
-     * objects are equals. Returns <code>false</code> otherwise.
+     * Returns <code>true</code> if both objects are <code>null</code> or if they are equal.
+     * Returns <code>false</code> otherwise.
      */
     public static boolean equals(Object object1, Object object2) {
         if (object1 == null) {
@@ -67,8 +67,8 @@ public final class JkUtilsObject {
     }
 
     /**
-     * Null safe for {@link Object#toString()}. If the specified object is
-     * <code>null</code> than this method returns "null".
+     * Null-safe version of {@link Object#toString()}: returns "null" if the specified object is
+     * <code>null</code>.
      */
     public static String toString(Object object) {
         if (object == null) {
@@ -77,6 +77,10 @@ public final class JkUtilsObject {
         return object.toString();
     }
 
+    /**
+     * Returns the constant of the specified enum type with the specified name, or <code>null</code> if the
+     * name is <code>null</code> or matches no constant.
+     */
     public static <T extends Enum<T>> T valueOfEnum(Class<T> enumType, String name) {
         try {
             return Enum.valueOf(enumType, name);
@@ -86,8 +90,9 @@ public final class JkUtilsObject {
     }
 
     /**
-     * Copies non null public instance fields for specified overrider instance into the specified source one.
-     * The copy is recursive for fields which have themselves public instance fields.
+     * Copies the non-null public instance fields of the overrider into the source object.
+     * When both values are non-null and the field type has public instance fields itself, the copy recurses into
+     * the field value instead of replacing it.
      */
     public static <T> void copyNonNullPublicFieldsInto(T source, T overrider) {
         List<Field> fields = getInstancePublicField(source.getClass());

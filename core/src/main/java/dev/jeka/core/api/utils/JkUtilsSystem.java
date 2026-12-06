@@ -31,7 +31,7 @@ import java.nio.file.Paths;
 import java.util.*;
 
 /**
- * Utility class to deal with the underlying ofSystem.
+ * Utility class to deal with the underlying system: OS, console, processor, threads.
  *
  * @author Jerome Angibaud
  */
@@ -41,13 +41,18 @@ public final class JkUtilsSystem {
     }
 
     /**
-     * Flag valuing <code>true</code> if the running underlying ofSystem is
-     * Windows.
+     * <code>true</code> if the underlying system is Windows.
      */
     public static final boolean IS_WINDOWS = isWindows();
 
+    /**
+     * <code>true</code> if the underlying system is macOS.
+     */
     public static final boolean IS_MACOS = isMacos();
 
+    /**
+     * <code>true</code> if the underlying system is Linux.
+     */
     public static final boolean IS_LINUX = isLinux();
 
     /**
@@ -91,8 +96,8 @@ public final class JkUtilsSystem {
 
 
     /**
-     * Returns the classpath of this classloader without mentioning classpath of
-     * the parent classloaders.
+     * Returns the classpath entries of the specified class loader, without those of its parents. Entries ending with
+     * '*' are expanded to the jars of their folder.
      */
     public static List<Path> classloaderEntries(URLClassLoader classLoader) {
         final List<Path> result = new ArrayList<>();
@@ -118,8 +123,8 @@ public final class JkUtilsSystem {
     }
 
     /**
-     * On Jdk 9+, a warning is emitted while attempting to access private fields by reflection. This hack aims at
-     * removing this warning.
+     * Tries to disable the warning emitted by JDK 9+ on illegal reflective access, using <code>sun.misc.Unsafe</code>.
+     * Does nothing if this fails.
      */
     public static void disableUnsafeWarning() {
         if (UNSAFE_CLASS == null) {
@@ -143,6 +148,10 @@ public final class JkUtilsSystem {
         }
     }
 
+    /**
+     * Same as {@link Thread#sleep(long)}, but rethrows {@link InterruptedException} as a {@link RuntimeException},
+     * after restoring the interrupted status.
+     */
     public static void sleep(long millis) {
         try {
             Thread.sleep(millis);
@@ -152,6 +161,10 @@ public final class JkUtilsSystem {
         }
     }
 
+    /**
+     * Same as {@link Thread#join()}, but rethrows {@link InterruptedException} as a {@link RuntimeException},
+     * after restoring the interrupted status.
+     */
     public static void join(Thread thread) {
         try {
             thread.join();;
@@ -241,32 +254,33 @@ public final class JkUtilsSystem {
     }
 
     /**
-     * Gets a {@link Processor} object of the current JVM.
-     *
+     * Returns the processor of the current JVM, or {@code null} if it is not supported.
      * <p>
-     * Important: The os.arch System Property returns the architecture used by the JVM
-     * not of the operating system.
-     * </p>
-     *
-     * @return A {@link Processor} when supported, else {@code null}.
+     * Important: the <code>os.arch</code> system property gives the architecture used by the JVM,
+     * not the one of the operating system.
      */
     public static Processor getProcessor() {
         return getProcessor(Processor.OS_ARCH);
     }
 
     /**
-     * Gets a {@link Processor} object the given value {@link String}. The {@link String} must be
-     * like a value returned by the {@code os.arch} System Property.
+     * Returns the processor matching the specified architecture name, or {@code null} if it is not supported.
      *
-     * @param value A {@link String} like a value returned by the {@code os.arch} System Property.
-     * @return A {@link Processor} when it exists, else {@code null}.
+     * @param value An architecture name, as given by the {@code os.arch} system property.
      */
     public static Processor getProcessor(final String value) {
         return ARCH_TO_PROCESSOR.get(value);
     }
 
+    /**
+     * A processor, defined by its architecture (32 or 64 bits) and its type (x86, AArch64, ...).
+     * Borrowed from Apache Commons Lang 3.
+     */
     public static class Processor {
 
+        /**
+         * The value of the <code>os.arch</code> system property.
+         */
         public static final String OS_ARCH = System.getProperty("os.arch");
 
         /**
@@ -331,8 +345,6 @@ public final class JkUtilsSystem {
 
             /**
              * ARM 64-bit.
-             *
-             * @since 3.13.0
              */
             AARCH_64("AArch64"),
 
@@ -369,7 +381,6 @@ public final class JkUtilsSystem {
              * Gets the label suitable for display.
              *
              * @return the label.
-             * @since 3.13.0
              */
             public String getLabel() {
                 return label;
@@ -405,8 +416,7 @@ public final class JkUtilsSystem {
 
         /**
          * Gets the processor type as {@link Type} enum.
-         * The processor type defines, if the processor is for example
-         * an x86 or PPA.
+         * The processor type tells, for example, if the processor is an x86 or a PPC.
          *
          * @return A {@link Type} enum.
          */
@@ -435,9 +445,7 @@ public final class JkUtilsSystem {
         /**
          * Tests if {@link Processor} is type of Aarch64.
          *
-         * @return {@code true}, if {@link Processor} is {@link Type#X86}, else {@code false}.
-         *
-         * @since 3.13.0
+         * @return {@code true}, if {@link Processor} is {@link Type#AARCH_64}, else {@code false}.
          */
         public boolean isAarch64() {
             return Type.AARCH_64 == type;
@@ -446,7 +454,7 @@ public final class JkUtilsSystem {
         /**
          * Tests if {@link Processor} is type of Intel Itanium.
          *
-         * @return {@code true}. if {@link Processor} is {@link Type#IA_64}, else {@code false}.
+         * @return {@code true}, if {@link Processor} is {@link Type#IA_64}, else {@code false}.
          */
         public boolean isIA64() {
             return Type.IA_64 == type;
@@ -455,7 +463,7 @@ public final class JkUtilsSystem {
         /**
          * Tests if {@link Processor} is type of Power PC.
          *
-         * @return {@code true}. if {@link Processor} is {@link Type#PPC}, else {@code false}.
+         * @return {@code true}, if {@link Processor} is {@link Type#PPC}, else {@code false}.
          */
         public boolean isPPC() {
             return Type.PPC == type;
@@ -477,6 +485,10 @@ public final class JkUtilsSystem {
             return builder.toString();
         }
 
+        /**
+         * Returns the architecture name as used in Maven classifiers (os-maven-plugin style), e.g. "x86_64" or
+         * "aarch_64".
+         */
         public String toMavenArch() {
             if (type == Type.AARCH_64) {
                 return "aarch_64";
@@ -490,9 +502,7 @@ public final class JkUtilsSystem {
     }
 
     /**
-     * Retrieves the system PATH environment variable as a {@link JkPathSequence}.
-     *
-     * @return the system PATH environment variable represented as a {@link JkPathSequence}.
+     * Returns the entries of the PATH environment variable.
      */
     public static JkPathSequence getSystemPath() {
         String pathString = System.getenv("PATH");

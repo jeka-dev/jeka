@@ -24,6 +24,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * Registry of the engines of the current build: the master engine and the engines of the base directories it
+ * depends on.
+ */
 class Engines {
 
     private static List<Engine> all;

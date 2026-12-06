@@ -26,9 +26,9 @@ import dev.jeka.core.api.utils.JkUtilsString;
 import java.util.function.Consumer;
 
 /**
- * A specialized implementation of JkApplicationTester for testing Spring Boot applications.
- * It provides mechanisms to start the application, verify its readiness, run tests, and stop it
- * gracefully, leveraging the Spring Boot actuator endpoints and customizable options.
+ * Tests a Spring Boot application end to end: starts its jar on a free port (or the specified one), waits until
+ * its actuator health endpoint responds, runs the tests, then stops it through the actuator shutdown endpoint.
+ * The application is started with these actuator endpoints enabled.
  */
 public class JkSpringbootAppTester extends JkApplicationTester {
 
@@ -57,8 +57,8 @@ public class JkSpringbootAppTester extends JkApplicationTester {
      * and tester.
      *
      * @param buildable the project or base under testing
-     * @param tester    the consumer responsible for handling the output from the application being tested.
-     *                  It consumes the base url of the application to test.
+     * @param tester    the tests to run. It receives the base URL of the running application, as
+     *                  <code>http://localhost:8080</code>.
      */
     public static JkSpringbootAppTester of(JkBuildable.Supplier buildable, Consumer<String> tester) {
         return new JkSpringbootAppTester(buildable, tester);
@@ -101,7 +101,7 @@ public class JkSpringbootAppTester extends JkApplicationTester {
     }
 
     /**
-     * Sets the port for the application to use. If left empty, a random port will be choosen.
+     * Sets the port of the application. If not set, a free port is chosen.
      */
     public JkSpringbootAppTester setPort(int port) {
         this.port = port;
@@ -117,9 +117,8 @@ public class JkSpringbootAppTester extends JkApplicationTester {
     }
 
     /**
-     * Sets additional Java options for the application testing process.
-     * These options are passed as arguments to the Java process and can be used
-     * to configure the runtime environment.
+     * Sets additional options of the <code>java</code> command running the application, as a command line
+     * (e.g. <code>-Xmx512m -Dspring.profiles.active=test</code>).
      */
     public JkSpringbootAppTester setExtraJavaOptions(String extraJavaOptions) {
         this.extraJavaOptions = extraJavaOptions;
@@ -127,7 +126,7 @@ public class JkSpringbootAppTester extends JkApplicationTester {
     }
 
     /**
-     * Configures whether application logs should be displayed during the testing process.
+     * Sets whether the application logs are displayed during the test. Default is <code>false</code>.
      */
     public JkSpringbootAppTester setShowAppLogs(boolean showAppLogs) {
         this.showAppLogs = showAppLogs;

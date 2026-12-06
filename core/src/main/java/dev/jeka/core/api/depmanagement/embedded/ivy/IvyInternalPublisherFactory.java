@@ -21,8 +21,8 @@ import dev.jeka.core.api.depmanagement.publication.JkInternalPublisher;
 
 import java.nio.file.Path;
 
-/*
- * This class is only used with Refection. Please do not remove.
+/**
+ * Creates the Ivy publisher. This class is only used through reflection: please do not remove.
  */
 final class IvyInternalPublisherFactory {
 

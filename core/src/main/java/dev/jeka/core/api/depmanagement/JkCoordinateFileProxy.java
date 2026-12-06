@@ -25,7 +25,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- *  Class behaving as a file supplier for a given dependency.
+ * Supplies the file of an artifact, downloading it from repositories if it is not already in the cache.
  */
 public final class JkCoordinateFileProxy {
 
@@ -38,19 +38,34 @@ public final class JkCoordinateFileProxy {
         this.coordinate = coordinate;
     }
 
+    /**
+     * Creates a proxy for the artifact of the specified coordinate, downloaded from the specified repositories.
+     */
     public static JkCoordinateFileProxy of(JkRepoSet repoSet, JkCoordinate coordinate) {
         return new JkCoordinateFileProxy(repoSet, coordinate);
     }
 
+    /**
+     * Same as {@link #of(JkRepoSet, JkCoordinate)} but taking the coordinate as a string.
+     */
     public static JkCoordinateFileProxy of(JkRepoSet repoSet, @JkDepSuggest String coordinate) {
         return of(repoSet, JkCoordinate.of(coordinate));
     }
 
+    /**
+     * Creates a proxy for the artifact of the specified coordinate, downloaded from the repositories defined
+     * in the specified properties (see {@link JkRepoProperties#getDownloadRepos()}).
+     */
     public static JkCoordinateFileProxy ofStandardRepos(JkProperties properties, @JkDepSuggest String coordinate) {
         JkRepoSet repos = JkRepoProperties.of(properties).getDownloadRepos();
         return of(repos, coordinate);
     }
 
+    /**
+     * Returns the path of the artifact file, downloading it first if it is not in the cache.
+     *
+     * @throws IllegalStateException if the artifact cannot be resolved.
+     */
     public Path get() {
         if (JkInternalDependencyResolver.isNativeEngine()) {
             // The native engine has its own cache, using the Maven repository layout
@@ -75,6 +90,9 @@ public final class JkCoordinateFileProxy {
         return result;
     }
 
+    /**
+     * Returns <code>true</code> if the artifact is in the cache or can be downloaded. It may download the file.
+     */
     public boolean exists() {
         if (JkInternalDependencyResolver.isNativeEngine()) {
             return repoSet.get(coordinate) != null;

@@ -18,7 +18,6 @@ package dev.jeka.plugins.nexus;
 
 import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
-import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.utils.JkUtilsAssert;
 import dev.jeka.core.api.utils.JkUtilsNet;
@@ -39,7 +38,8 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
- * A set of Nexus repos sharing the same base url and credentials.
+ * Client of the staging API of a Nexus server (such as OSSRH), to close and release the staging repositories
+ * created by a publication. All repositories share the same base URL and credentials.
  */
 public class JkNexusRepos {
 
@@ -74,7 +74,8 @@ public class JkNexusRepos {
     }
 
     /**
-     * Creates a {@link JkNexusRepos} from information contained in the specified repo, meaning baseUrl and credentials.
+     * Creates a {@link JkNexusRepos} from the URL and credentials of the specified repo. Only the protocol and
+     * host of the repo URL are kept as the base URL of the Nexus server.
      */
     public static JkNexusRepos ofRepo(JkRepo repo) {
         JkRepo.JkRepoCredentials repoCredentials = repo.getCredentials();
@@ -88,8 +89,8 @@ public class JkNexusRepos {
     }
 
     /**
-     * Convenient method for auto-closing publish repo of the specified
-     * project, right after publication.
+     * Makes the specified publication close and release its open staging repositories right after publishing.
+     * The Nexus server is the first remote repository of the publication.
      *
      * @param profileNames See {@link #setProfileNameFilters(String...)}
      */
@@ -100,7 +101,9 @@ public class JkNexusRepos {
     }
 
     /**
-     * Creates a {@link JkNexusRepos} from the publishing repo of the specified {@link JkProject}
+     * Creates a {@link JkNexusRepos} from the first remote repository of the specified publication.
+     *
+     * @throws IllegalArgumentException if the publication has no remote repository.
      */
     public static JkNexusRepos ofPublishRepo(JkMavenPublication mavenPublication) {
         JkRepo repo = mavenPublication.findFirstNonLocalRepo();
@@ -109,7 +112,8 @@ public class JkNexusRepos {
     }
 
     /**
-     * Sets read timeout, in millis, of the http connection. Default is zero, that leads to infinite.
+     * Sets the read timeout, in milliseconds, of the HTTP request listing the staging repositories.
+     * Default is zero, meaning no timeout. Other requests time out after 5 seconds.
      */
     public JkNexusRepos setReadTimeout(int readTimeout) {
         this.readTimeout = readTimeout;
@@ -117,9 +121,7 @@ public class JkNexusRepos {
     }
 
     /**
-     * Sets the timeout duration, in seconds, for closing repositories.
-     *
-     * @param closeTimeout the timeout duration, in milliseconds, to be used for the closing operation.
+     * Sets how long, in seconds, to wait for a repository to be closed. Default is 15 minutes.
      */
     public JkNexusRepos setCloseTimeout(int closeTimeout) {
         this.closeTimeout = closeTimeout;
@@ -127,7 +129,8 @@ public class JkNexusRepos {
     }
 
     /**
-     * Set filters to take in account only repositories having specified profile names. If empty, no filter applies.
+     * Restricts the repositories to close and release to those having one of the specified profile names.
+     * If empty, no filter applies.
      */
     public JkNexusRepos setProfileNameFilters(String... profileNames) {
         this.profileNameFilters = profileNames;
@@ -135,8 +138,8 @@ public class JkNexusRepos {
     }
 
     /**
-     * Closes then releases staging repositories in OPEN status.
-     * Repositories not in OPEN status at time of invoking this method won't be released.
+     * Closes the staging repositories in OPEN status, waits until they are closed, then releases them.
+     * Repositories not in OPEN status when this method is invoked are left as is.
      */
     public void closeAndReleaseOpenRepositories() {
         JkLog.startTask("Nexus: Closing and releasing staged repositories");
@@ -159,7 +162,8 @@ public class JkNexusRepos {
     }
 
     /**
-     * Closes repositories in OPEN Status, waits for all repos are closed then releases all repositories..
+     * Closes the staging repositories in OPEN status, waits until the closing ones are closed, then releases
+     * all the closed repositories, including those closed before this method is invoked.
      */
     public void closeAndRelease() {
         JkLog.startTask("Nexus: Closing and releasing staged repository");
@@ -192,6 +196,9 @@ public class JkNexusRepos {
         JkLog.endTask();
     }
 
+    /**
+     * Returns all the staging repositories of the Nexus server, without applying the profile name filters.
+     */
     public List<JkStagingRepo> findStagingRepositories() {
         try {
             return doFindStagingRepositories();
@@ -200,6 +207,9 @@ public class JkNexusRepos {
         }
     }
 
+    /**
+     * Sends a <i>close</i> command for the specified staging repositories, without waiting for completion.
+     */
     public void close(List<String> repositoryIds) {
         try {
             doClose(repositoryIds);
@@ -208,6 +218,11 @@ public class JkNexusRepos {
         }
     }
 
+    /**
+     * Waits until the specified staging repository is closed, checking every 10 seconds.
+     *
+     * @throws IllegalStateException if the close timeout is reached.
+     */
     public void waitForClosing(String repositoryId) {
         try {
             doWaitForClosing(repositoryId);
@@ -216,6 +231,9 @@ public class JkNexusRepos {
         }
     }
 
+    /**
+     * Releases (promotes) the specified closed staging repositories. They are dropped once released.
+     */
     public void release(List<String> repositoryIds) {
         try {
             doRelease(repositoryIds);
@@ -224,6 +242,9 @@ public class JkNexusRepos {
         }
     }
 
+    /**
+     * Makes the specified publication run {@link #closeAndReleaseOpenRepositories()} after publishing.
+     */
     public void autoReleaseAfterPublication(JkMavenPublication mavenPublication) {
         mavenPublication.postActions.replaceOrAppend(TASK_NAME, this::closeAndReleaseOpenRepositories);
     }
@@ -347,6 +368,9 @@ public class JkNexusRepos {
         return sb.toString();
     }
 
+    /**
+     * A staging repository of a Nexus server.
+     */
     public static class JkStagingRepo {
 
         enum Status {
@@ -379,6 +403,10 @@ public class JkNexusRepos {
                     JkUtilsXml.directChildText(el, "profileName"));
         }
 
+        /**
+         * Returns the status of this repository: CLOSING if it is open and transitioning, OPEN if it is open,
+         * CLOSED otherwise.
+         */
         public Status getStatus() {
             if ("open".equals(type)) {
                 return transitioning ? Status.CLOSING : Status.OPEN;
@@ -386,26 +414,32 @@ public class JkNexusRepos {
                 return Status.CLOSED;
         }
 
+        /** Returns the id of this repository. */
         public String getId() {
             return id;
         }
 
+        /** Returns the time this repository was last updated, in milliseconds since epoch. */
         public long getUpdatedTimestamp() {
             return updatedTimestamp;
         }
 
+        /** Returns the URL of this repository. */
         public String getUrl() {
             return url;
         }
 
+        /** Returns the type of this repository, as given by Nexus: <code>open</code>, <code>closed</code>, ... */
         public String getType() {
             return type;
         }
 
+        /** Returns <code>true</code> if this repository is changing state, as when being closed. */
         public boolean isTransitioning() {
             return transitioning;
         }
 
+        /** Returns the name of the staging profile of this repository. */
         public String getProfileName() {
             return profileName;
         }

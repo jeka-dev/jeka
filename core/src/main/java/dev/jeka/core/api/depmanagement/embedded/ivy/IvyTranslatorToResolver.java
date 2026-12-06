@@ -26,6 +26,9 @@ import org.apache.ivy.util.url.CredentialsStore;
 import java.io.File;
 import java.net.URL;
 
+/**
+ * Translates JeKa repositories to Ivy resolvers.
+ */
 class IvyTranslatorToResolver {
 
     private static final String MAVEN_ARTIFACT_PATTERN =

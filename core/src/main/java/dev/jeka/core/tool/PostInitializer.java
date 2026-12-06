@@ -26,6 +26,10 @@ import java.lang.reflect.Modifier;
 import java.util.*;
 import java.util.function.Consumer;
 
+/**
+ * Registers the {@link JkPostInit} methods of initialized KBeans, and applies them to the KBeans they
+ * post-initialize.
+ */
 class PostInitializer {
 
     //Key stands for the KBean class to postInit

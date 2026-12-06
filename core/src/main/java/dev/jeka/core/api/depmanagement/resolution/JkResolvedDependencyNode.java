@@ -31,7 +31,8 @@ import java.nio.file.Path;
 import java.util.*;
 
 /**
- * A representation of a node in a dependency tree.
+ * A node of a resolved dependency tree. A node stands either for a module or for files (file or computed
+ * dependency). The root node stands for the resolved module itself, possibly anonymous.
  *
  * @author Jerome Angibaud
  */
@@ -59,22 +60,30 @@ public class JkResolvedDependencyNode {
     }
 
     /**
-     * Constructs a node for the specified versioned module having the specified
-     * direct flatten.
+     * Creates a node for the specified module, having the specified children.
      */
     public static JkResolvedDependencyNode ofModuleDep(JkModuleNodeInfo moduleNodeInfo, List<JkResolvedDependencyNode> children) {
         return new JkResolvedDependencyNode(moduleNodeInfo, Collections.unmodifiableList(children));
     }
 
+    /**
+     * Creates an anonymous root node having the specified children.
+     */
     public static JkResolvedDependencyNode ofRoot(List<JkResolvedDependencyNode> children) {
         return ofModuleDep(JkModuleNodeInfo.ofAnonymousRoot(), children);
     }
 
+    /**
+     * Creates a node for the specified file dependency, declared in the specified configurations.
+     */
     public static JkResolvedDependencyNode ofFileDep(JkFileDependency dependency, Set<String> configurations) {
         final JkNodeInfo moduleInfo = JkFileNodeInfo.of(configurations, dependency);
         return new JkResolvedDependencyNode(moduleInfo, Collections.unmodifiableList(new LinkedList<>()));
     }
 
+    /**
+     * Creates a node from the specified file node information.
+     */
     public static JkResolvedDependencyNode ofFileDep(JkFileNodeInfo fileNodeInfo) {
         return new JkResolvedDependencyNode(fileNodeInfo, Collections.emptyList());
     }
@@ -93,7 +102,8 @@ public class JkResolvedDependencyNode {
     }
 
     /**
-     * Returns all files resulting of this dependency node (this node itself plus all descendants).
+     * Returns all files resulting from this dependency node (this node itself plus all its descendants), without
+     * duplicates.
      */
     public List<Path> getResolvedFiles() {
         final List<Path> list = new LinkedList<>();
@@ -105,7 +115,7 @@ public class JkResolvedDependencyNode {
     }
 
     /**
-     * Returns true if this node stands for a module dependency. It returns <code>false</code> if
+     * Returns <code>true</code> if this node stands for a module dependency, <code>false</code> if
      * it stands for a file dependency.
      */
     public boolean isModuleNode() {
@@ -113,7 +123,9 @@ public class JkResolvedDependencyNode {
     }
 
     /**
-     * Convenient method to get the ModuleNodeInfo when this dependency node is a module.
+     * Returns the module information of this node.
+     *
+     * @throws IllegalStateException if this node is not a module node.
      */
     public JkModuleNodeInfo getModuleNodeInfo() {
         JkUtilsAssert.state(this.isModuleNode(), "JkResolvedDependencyNode can only be used on module nodes");
@@ -121,7 +133,9 @@ public class JkResolvedDependencyNode {
     }
 
     /**
-     * Convenient method to return relative information about this node, assuming this node stands for a module dependency.
+     * Returns the module information of this node. Same as {@link #getModuleNodeInfo()}.
+     *
+     * @throws IllegalStateException if this node is not a module node.
      */
     public JkModuleNodeInfo getModuleInfo() {
         if (this.nodeInfo instanceof JkModuleNodeInfo) {
@@ -146,8 +160,8 @@ public class JkResolvedDependencyNode {
     }
 
     /**
-     * Returns <code>true</code> if this node or one of its descendant stand for the specified module.
-     * Evicted nodes are not taken in account.
+     * Returns <code>true</code> if this node or one of its descendants stands for the specified module.
+     * Evicted nodes are not taken into account.
      */
     public boolean contains(JkModuleId moduleId) {
         if (this.isModuleNode() && moduleId.equals(this.getModuleInfo().getModuleId()) && !this.getModuleInfo().isEvicted()) {
@@ -163,14 +177,15 @@ public class JkResolvedDependencyNode {
     }
 
     /**
-     * Returns the resolved version for this node and all its children.
+     * Returns the resolved versions of this node and all its descendants. The root and evicted nodes are not
+     * taken into account.
      */
     public JkVersionProvider getResolvedVersions() {
         return this.resolvedVersions;
     }
 
     /**
-     * Returns a set of module coordinates for all descendant modules of this dependency node.
+     * Returns the coordinates of the descendant modules of this node, evicted ones excluded.
      */
     public Set<JkCoordinate> getDescendantModuleCoordinates() {
         return resolvedModules(true);
@@ -188,7 +203,8 @@ public class JkResolvedDependencyNode {
     }
 
     /**
-     * Returns the children nodes for this node having the specified getModuleId.
+     * Returns the children of this node standing for the specified module. All children are expected to be module
+     * nodes.
      */
     public List<JkResolvedDependencyNode> getChildren(JkModuleId jkModuleId) {
         final List<JkResolvedDependencyNode> result = new LinkedList<>();
@@ -201,7 +217,7 @@ public class JkResolvedDependencyNode {
     }
 
     /**
-     * Returns the getChild node having the specified getModuleId.
+     * Returns the first child of this node standing for the specified module, or <code>null</code> if none.
      */
     public JkResolvedDependencyNode getChild(JkModuleId jkModuleId) {
         for (final JkResolvedDependencyNode node : children) {
@@ -213,8 +229,8 @@ public class JkResolvedDependencyNode {
     }
 
     /**
-     * Returns a merge of this dependency node with the specified one. The
-     * children of the merged node is a union of the two node children.
+     * Returns a merge of this node with the specified one. The children of the merged node are the children of
+     * this node plus those of the other node that are not module nodes already present among them.
      */
     public JkResolvedDependencyNode withMerging(JkResolvedDependencyNode other) {
         final List<JkResolvedDependencyNode> resultChildren = new LinkedList<>(this.children);
@@ -241,7 +257,7 @@ public class JkResolvedDependencyNode {
     }
 
     /**
-     * Returns all descendant nodes of this one, deep first.
+     * Returns all descendant nodes of this one, depth first.
      */
     public List<JkResolvedDependencyNode> toFlattenList() {
         final List<JkResolvedDependencyNode> result = new LinkedList<>();
@@ -253,7 +269,8 @@ public class JkResolvedDependencyNode {
     }
 
     /**
-     * Returns first node descendant of this one standing for the specified getModuleId, deep first.
+     * Returns the first node, among this one and its descendants (depth first), standing for the specified module.
+     * Returns <code>null</code> if none.
      */
     public JkResolvedDependencyNode getFirst(JkModuleId jkModuleId) {
         if (this.isModuleNode() && jkModuleId.equals(this.getModuleId())) {
@@ -277,8 +294,8 @@ public class JkResolvedDependencyNode {
     }
 
     /**
-     * Returns a list of lines standing for the representation of this
-     * dependency tree.
+     * Returns the lines of a textual representation of this dependency tree. Modules already expanded elsewhere
+     * in the tree are not expanded again.
      */
     public List<String> toStrings() {
         if (this.isModuleNode()) {
@@ -313,6 +330,11 @@ public class JkResolvedDependencyNode {
         return result;
     }
 
+    /**
+     * Returns an XML representation of this node and its descendants.
+     *
+     * @param root <code>true</code> if this node is to be represented as the root element.
+     */
     public Element toDomElement(Document document, boolean root) {
         Element element;
         if (root) {
@@ -357,16 +379,31 @@ public class JkResolvedDependencyNode {
         return this.getNodeInfo().toString();
     }
 
+    /**
+     * Information about a node of the dependency tree.
+     */
     public interface JkNodeInfo extends Serializable {
 
+        /**
+         * Returns the files of this node.
+         */
         List<Path> getFiles();
 
+        /**
+         * Returns the configurations this node is declared in.
+         */
         Set<String> getDeclaredConfigurations();
 
+        /**
+         * Returns a human-readable description of this node.
+         */
         String asString();
 
     }
 
+    /**
+     * Information about a module node: declared and resolved versions, configurations and artifact files.
+     */
     public static final class JkModuleNodeInfo implements Serializable, JkNodeInfo {
 
         private static final long serialVersionUID = 1L;
@@ -401,11 +438,22 @@ public class JkResolvedDependencyNode {
                     new HashSet<>(), new HashSet<>(), JkVersion.UNSPECIFIED, new LinkedList<>(), true);
         }
 
+        /**
+         * Creates the information of a root node standing for the specified module.
+         */
         public static JkModuleNodeInfo ofRoot(JkCoordinate versionedCoordinate) {
             return new JkModuleNodeInfo(versionedCoordinate.getModuleId(), versionedCoordinate.getVersion(),
                     new HashSet<>(), new HashSet<>(), versionedCoordinate.getVersion(), new LinkedList<>(), true);
         }
 
+        /**
+         * Creates the information of a module node.
+         *
+         * @param declaredConfigurations The configurations on the left side of the configuration mapping of the
+         *                               dependency declaring this module.
+         * @param rootConfigurations The root configurations fetching this module.
+         * @param resolvedVersion The resolved version, or <code>null</code> if the module is evicted.
+         */
         public static JkModuleNodeInfo of(JkModuleId moduleId, JkVersion declaredVersion,
                                           Set<String> declaredConfigurations,
                                           Set<String> rootConfigurations,
@@ -415,17 +463,23 @@ public class JkResolvedDependencyNode {
                     resolvedVersion, artifacts);
         }
 
+        /**
+         * Returns the module id.
+         */
         public JkModuleId getModuleId() {
             return jkModuleId;
         }
 
         /**
-         * Shorthand for {@link #jkModuleId} + {@link #getResolvedVersion()}
+         * Returns the coordinate of the module with its resolved version.
          */
         public JkCoordinate getResolvedCoordinate() {
             return jkModuleId.toCoordinate(resolvedVersion.getValue());
         }
 
+        /**
+         * Returns the version declared for this module.
+         */
         public JkVersion getDeclaredVersion() {
             return declaredVersion;
         }
@@ -435,14 +489,23 @@ public class JkResolvedDependencyNode {
             return declaredConfigurations;
         }
 
+        /**
+         * Returns the root configurations fetching this module.
+         */
         public Set<String> getRootConfigurations() {
             return rootConfigurations;
         }
 
+        /**
+         * Returns the resolved version, or <code>null</code> if the module is evicted.
+         */
         public JkVersion getResolvedVersion() {
             return resolvedVersion;
         }
 
+        /**
+         * Returns <code>true</code> if the resolved version differs from the declared one, or if the module is evicted.
+         */
         public boolean isUnselected() {
             return resolvedVersion == null || !resolvedVersion.equals(declaredVersion);
         }
@@ -470,6 +533,9 @@ public class JkResolvedDependencyNode {
             return asString();
         }
 
+        /**
+         * Returns <code>true</code> if this module has been evicted from the resolution (no resolved version).
+         */
         public boolean isEvicted() {
             return resolvedVersion == null;
         }
@@ -518,10 +584,17 @@ public class JkResolvedDependencyNode {
         return result;
     }
 
+    /**
+     * Information about a file node.
+     */
     public static final class JkFileNodeInfo implements Serializable, JkNodeInfo {
 
         private static final long serialVersionUID = 1L;
 
+        /**
+         * Creates the information of a node standing for the specified file dependency. For a computed dependency,
+         * the files are computed if missing.
+         */
         public static JkFileNodeInfo of(Set<String> configurations, JkFileDependency dependency) {
             if (dependency instanceof JkComputedDependency) {
                 final JkComputedDependency computedDependency = (JkComputedDependency) dependency;
@@ -544,14 +617,14 @@ public class JkResolvedDependencyNode {
         }
 
         /**
-         * Returns <code>true</code> if this node come from a computed dependency
+         * Returns <code>true</code> if this node comes from a computed dependency.
          */
         public boolean isComputed() {
             return computationOrigin != null;
         }
 
         /**
-         * If this node comes from a computed dependency, it returns computed dependency in question.
+         * Returns the computed dependency this node comes from, or <code>null</code> if it does not come from one.
          */
         public JkComputedDependency computationOrigin() {
             return computationOrigin;
@@ -572,6 +645,9 @@ public class JkResolvedDependencyNode {
             return asString();
         }
 
+        /**
+         * Returns the files of this node, flagged as computed if they come from a computed dependency.
+         */
         public String asString() {
             return files + (isComputed() ? " (computed)" : "");
         }

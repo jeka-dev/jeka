@@ -26,14 +26,16 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Not part of the public API.
+ * Publishes modules to repositories, using the dependency engine selected by the property
+ * {@value JkInternalDependencyResolver#ENGINE_PROPERTY}. Not part of the public API.
  */
 public interface JkInternalPublisher {
 
+    /** Name of the factory class of the Ivy publisher. */
     String FACTORY_CLASS_NAME = "dev.jeka.core.api.depmanagement.embedded.ivy.IvyInternalPublisherFactory";
 
     /**
-     * Publishes the specified module to the repository mentioned in the publication.
+     * Publishes the specified module, with an Ivy file, to the publish repositories.
      *
      * @param coordinate
      *            The module/version to publish.
@@ -45,17 +47,27 @@ public interface JkInternalPublisher {
     void publishIvy(JkCoordinate coordinate, List<JkIvyPublication.JkIvyPublishedArtifact> publishedArtifacts,
                     JkQualifiedDependencySet dependencies);
 
+    /**
+     * Publishes the specified module, with a POM, to the publish repositories.
+     *
+     * @param coordinate The module and version to publish.
+     * @param artifactPublisher The artifacts to publish.
+     * @param pomMetadata The project information written in the POM.
+     * @param dependencySet The dependencies written in the POM.
+     * @param managedDependencies The versions written in the <i>dependencyManagement</i> section of the POM.
+     */
     void publishMaven(JkCoordinate coordinate,
                       JkArtifactPublisher artifactPublisher,
                       JkPomMetadata pomMetadata,
                       JkDependencySet dependencySet,
                       Map<JkModuleId, JkVersion> managedDependencies);
 
+    /** Name of the factory class of the native publisher. */
     String NATIVE_FACTORY_CLASS_NAME = "dev.jeka.core.api.depmanagement.engine.NativeInternalPublisherFactory";
 
     /**
      * Returns the publisher of the dependency engine selected by the property
-     * {@value JkInternalDependencyResolver#ENGINE_PROPERTY}: Ivy by default, or the native one.
+     * {@value JkInternalDependencyResolver#ENGINE_PROPERTY}: the native one by default, or Ivy.
      */
     static JkInternalPublisher of(JkRepoSet publishRepos, Path artifactDir) {
         if (JkInternalDependencyResolver.isNativeEngine()) {

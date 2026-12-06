@@ -30,26 +30,27 @@ import static dev.jeka.core.api.utils.JkUtilsString.blankToNull;
 import static dev.jeka.core.api.utils.JkUtilsString.nullToEmpty;
 
 /**
- * Represents a set of identifiers for binary artifacts.<p>
+ * Identifies one or more binary artifacts of a module: a module id, a version and an artifact specification
+ * (classifiers and type).<p>
  *
- * The coordinate pattern is expressed as follows:
+ * The string notation accepts the following patterns:
  * <ul>
  *   <li><code>group:name</code></li>
  *   <li><code>group:name:version</code></li>
+ *   <li><code>group:name:version@pom</code> (a BOM)</li>
  *   <li><code>group:name:classifier(s):version</code></li>
  *   <li><code>group:name:classifier(s):type:version</code></li>
+ *   <li><code>group:name:classifier(s):type:</code> (unspecified version)</li>
  * </ul>
  *
  * <p><b>Notes:</b></p>
  * <ul>
- *   <li>Classifiers can be a single classifier or a comma-separated list (e.g., <i>linux,mac</i>).</li>. In this case,
- *   the coordinate stands for two artifacts.
+ *   <li>Classifiers can be a single classifier or a comma-separated list (e.g., <i>linux,mac</i>). In this case,
+ *   the coordinate stands for several artifacts.</li>
  *   <li>The empty string represents the default classifier.</li>
- *   <li>Version can be:</li>
- *   <ul>
- *     <li><code>'?'</code> if unspecified</li>
- *     <li><code>'+'</code> to select the highest available version</li>
- *   </ul>
+ *   <li>A missing version means the version is unspecified: it is then expected to be given by a
+ *   {@link JkVersionProvider}.</li>
+ *   <li>The version <code>'+'</code> selects the highest available version.</li>
  * </ul>
  */
 public final class JkCoordinate {
@@ -82,7 +83,7 @@ public final class JkCoordinate {
     }
 
     /**
-     * Creates a {@link JkCoordinate} to the specified getModuleId with unspecified version
+     * Creates a {@link JkCoordinate} for the main artifact of the specified module, with an unspecified version.
      */
     @SuppressWarnings("unchecked")
     public static JkCoordinate of(JkModuleId jkModuleId) {
@@ -90,8 +91,7 @@ public final class JkCoordinate {
     }
 
     /**
-     * Creates a {@link JkCoordinate} to the specified getModuleId and
-     * <code>JkVersion</code>.
+     * Creates a {@link JkCoordinate} for the main artifact of the specified module and version.
      */
     @SuppressWarnings("unchecked")
     public static JkCoordinate of(JkModuleId jkModuleId, JkVersion version) {
@@ -99,7 +99,7 @@ public final class JkCoordinate {
     }
 
     /**
-     * Creates a {@link JkCoordinate} of the specified moduleId and version range.
+     * Creates a {@link JkCoordinate} for the main artifact of the specified module and version (or version range).
      */
     @SuppressWarnings("unchecked")
     public static JkCoordinate of(JkModuleId jkModuleId, String version) {
@@ -107,8 +107,8 @@ public final class JkCoordinate {
     }
 
     /**
-     * Creates a {@link JkCoordinate} to its group, name and version
-     * range. The version range can be any string accepted by
+     * Creates a {@link JkCoordinate} for the main artifact of the specified group, name and version
+     * (or version range). The version can be any string accepted by
      * {@link JkVersion#of(String)}.
      */
     public static JkCoordinate of(String group, String name, String version) {
@@ -116,9 +116,11 @@ public final class JkCoordinate {
     }
 
     /**
-     * Creates a new {@link JkCoordinate} from the given string representation of a dependency coordinate.
-     * T
-     * @throws IllegalArgumentException if the coordinate format does not adhere to the expected pattern.
+     * Creates a {@link JkCoordinate} from its string notation (see the class description for the accepted patterns).
+     *
+     * @param coordinate The coordinate notation. It can contain <code>%s</code> placeholders, replaced by
+     *                   <code>tokens</code> as with {@link String#format(String, Object...)}.
+     * @throws IllegalArgumentException if the coordinate does not match any accepted pattern.
      */
     public static JkCoordinate of(@JkDepSuggest String coordinate, Object...tokens) {
         String formattedCoordinate = String.format(coordinate, tokens);
@@ -163,12 +165,17 @@ public final class JkCoordinate {
         throw new IllegalArgumentException(String.format(ERROR_MESSAGE, formattedCoordinate));
     }
 
+    /**
+     * Returns <code>true</code> if this coordinate stands for the main artifact of the module. Only such
+     * dependencies bring their transitive dependencies by default.
+     */
     public boolean isTransitiveByDefault() {
         return JkArtifactSpecification.MAIN.equals(artifactSpecification);
     }
 
     /**
-     * Returns <code>true</code> if the specified candidate matches to a module description.
+     * Returns <code>true</code> if the specified string looks like a coordinate: 2 to 5 parts separated with ':'
+     * and no space.
      */
     public static boolean isCoordinateDescription(String candidate) {
         final String[] strings = candidate.split( ":");
@@ -176,30 +183,29 @@ public final class JkCoordinate {
     }
 
     /**
-     * Returns the getModuleId of this dependency.
+     * Returns the module id of this coordinate.
      */
     public JkModuleId getModuleId() {
         return moduleId;
     }
 
     /**
-     * Returns the version of the module this dependency is constrained to.
+     * Returns the version of this coordinate.
      */
     public JkVersion getVersion() {
         return version;
     }
 
     /**
-     * Returns <code>true</code> if the version of the module for this dependency is not specified.
+     * Returns <code>true</code> if the version of this coordinate is not specified.
      */
     public boolean hasUnspecifiedVersion() {
         return this.version.isUnspecified();
     }
 
     /**
-     * Returns a JkModuleDependency identical to this one but with the specified
-     * static version. If the specified version is <code>null</code> then returned version is this one.
-     *
+     * Returns a copy of this coordinate with the specified version. Returns this object if the specified version
+     * is <code>null</code>.
      */
     public JkCoordinate withVersion(JkVersion version) {
         if (version == null) {
@@ -208,6 +214,9 @@ public final class JkCoordinate {
         return new JkCoordinate(moduleId, version, artifactSpecification);
     }
 
+    /**
+     * Same as {@link #withVersion(JkVersion)} but taking the version as a string.
+     */
     public JkCoordinate withVersion(String version) {
         if (version == null) {
             return this;
@@ -216,6 +225,8 @@ public final class JkCoordinate {
     }
 
     /**
+     * Returns a copy of this coordinate with the specified classifiers and no type.
+     *
      * @see #withClassifierAndType(String, String)
      */
     public JkCoordinate withClassifiers(String classifier) {
@@ -223,22 +234,27 @@ public final class JkCoordinate {
     }
 
     /**
-     * Returns a JkModuleDependency identical to this one but with the specified
-     * classifiers and type as the only {@link JkArtifactSpecification} for this dependency
-     * @param classifiers classifiers separated with ','. Example 'linux,max' stands for
-     *                    linux and mac classifier. ',mac' stands for the default classifier +
-     *                    mac classifier
+     * Returns a copy of this coordinate with the specified classifiers and type as artifact specification.
+     *
+     * @param classifiers Classifiers separated with ','. For example, 'linux,mac' stands for the
+     *                    linux and mac classifiers, and ',mac' for the default classifier plus the
+     *                    mac classifier.
      */
     public JkCoordinate withClassifierAndType(String classifiers, String type) {
         return new JkCoordinate(moduleId, version, JkArtifactSpecification.of(classifiers, type));
     }
 
+    /**
+     * Returns a copy of this coordinate with the specified type, keeping the current classifiers.
+     */
     public JkCoordinate withType(String type) {
         return new JkCoordinate(moduleId, version,
                 JkArtifactSpecification.of(this.artifactSpecification.classifier, type));
     }
 
     /**
+     * Returns a copy of this coordinate with the specified classifier and no type.
+     *
      * @see #withClassifierAndType(String, String)
      */
     public JkCoordinate withClassifier(String classifier) {
@@ -247,12 +263,15 @@ public final class JkCoordinate {
 
 
     /**
-     * Returns the {@link JkArtifactSpecification} for this module dependency.
+     * Returns the {@link JkArtifactSpecification} of this coordinate.
      */
     public JkArtifactSpecification getArtifactSpecification() {
         return this.artifactSpecification;
     }
 
+    /**
+     * Returns <code>true</code> if this coordinate stands for a BOM, i.e. its type is <i>pom</i>.
+     */
     public boolean isBom() {
         return artifactSpecification.type != null && artifactSpecification.type.equalsIgnoreCase("pom");
     }
@@ -274,9 +293,9 @@ public final class JkCoordinate {
 
 
     /**
-     * When declaring a module dependency, we implicitly request for the main artifact of this module. Nevertheless,
-     * we can request for getting others artifacts in place or additionally of the main one.
-     * This class aims at specifying which artifact are concerned for the dependency.
+     * Specifies which artifacts of a module a coordinate stands for. By default, a coordinate stands for the main
+     * artifact of the module, but it can stand for other artifacts instead, or in addition, using classifiers
+     * and a type.
      */
     public static class JkArtifactSpecification {
 
@@ -292,25 +311,43 @@ public final class JkCoordinate {
             this.type = type;
         }
 
+        /**
+         * Creates an artifact specification. Blank values are taken as <code>null</code>.
+         *
+         * @param classifier A classifier or a comma-separated list of classifiers.
+         * @param type The artifact type (e.g. <i>jar</i>, <i>pom</i>), or <code>null</code> for the default one.
+         */
         public static JkArtifactSpecification of(String classifier, String type) {
             return new JkArtifactSpecification(JkUtilsString.blankToNull(classifier),
                     JkUtilsString.blankToNull(type));
         }
 
+        /**
+         * Returns the classifier(s) as declared, possibly a comma-separated list, or <code>null</code>.
+         */
         public String getClassifier() {
             return classifier;
         }
 
+        /**
+         * Returns the list of classifiers. An empty string stands for the default classifier.
+         */
         public List<String> getClassifiers() {
             return Arrays.asList(JkUtilsString.nullToEmpty(classifier).split(",")).stream()
                     .map(String::trim)
                     .collect(Collectors.toList());
         }
 
+        /**
+         * Returns the type, or <code>null</code> for the default one.
+         */
         public String getType() {
             return type;
         }
 
+        /**
+         * Returns a copy of this specification with the specified classifier added.
+         */
         public JkArtifactSpecification withAdditionalClassifier(String classifier) {
             String newClassifier = JkUtilsString.nullToEmpty(this.classifier) + "," + classifier.trim();
             return JkArtifactSpecification.of(newClassifier, type);
@@ -359,6 +396,9 @@ public final class JkCoordinate {
         return result;
     }
 
+    /**
+     * Returns the location of this artifact in the JeKa repository cache.
+     */
     public Path cachePath() {
         String moduleName = this.moduleId.getName();
         JkCoordinate.JkArtifactSpecification artSpec = !this.getArtifactSpecification().equals(JkArtifactSpecification.MAIN) ?
@@ -374,6 +414,9 @@ public final class JkCoordinate {
         return path;
     }
 
+    /**
+     * Returns the file name of this artifact in the JeKa repository cache, as <i>name-version[-classifier].type</i>.
+     */
     public String cacheFileName() {
         String moduleName = this.moduleId.getName();
         JkCoordinate.JkArtifactSpecification artSpec = !this.getArtifactSpecification().equals(JkArtifactSpecification.MAIN) ?
@@ -384,6 +427,13 @@ public final class JkCoordinate {
         return moduleName + "-" + this.getVersion() + classifierElement + "." + type;
     }
 
+    /**
+     * Returns this coordinate with the version selected between its own and the specified one.
+     * A specified version wins over an unspecified one, and a release over a snapshot. Otherwise, the
+     * strategy decides.
+     *
+     * @throws IllegalStateException if the strategy is {@link ConflictStrategy#FAIL} and the versions differ.
+     */
     public JkCoordinate resolveConflict(JkVersion other, ConflictStrategy strategy) {
         if (version.isUnspecified()) {
             return withVersion(other);
@@ -408,6 +458,9 @@ public final class JkCoordinate {
                 this : this.withVersion(other);
     }
 
+    /**
+     * How to select a version when a module is declared with distinct versions.
+     */
     public enum ConflictStrategy {
         TAKE_FIRST, TAKE_HIGHEST, TAKE_LOWEST, FAIL
     }

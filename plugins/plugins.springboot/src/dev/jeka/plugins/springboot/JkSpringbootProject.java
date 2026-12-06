@@ -30,19 +30,27 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Class for adding Spring-Boot configuration to  {@link JkProject}s.
+ * Configures a {@link JkProject} to build a Spring Boot application.
  */
 public final class JkSpringbootProject {
 
+    /**
+     * Templates to scaffold Spring Boot projects. Not used anymore.
+     */
     public enum SpringbootScaffoldTemplate {
         LIB,
         PROPS
     }
 
+    /**
+     * Artifact id of the original jar: the jar containing the application classes, without dependencies.
+     */
     public static final JkArtifactId ORIGINAL_ARTIFACT = JkArtifactId.of("original", "jar");
 
-    // In some test scenario, we might want to inject a specific version of JeKA springboot plugin.
-    // In this case we generally refers to a jar file on file system
+    /**
+     * Name of the system property overriding the Spring Boot plugin dependency written in scaffolded projects.
+     * Used by tests to inject a specific build of the plugin, generally a jar file.
+     */
     public static final String OVERRIDE_SCAFFOLDED_SPRINGBOOT_PLUGIN_DEPENDENCY_PROP_NAME
             = "jeka.springboot.plugin.dependency";
 
@@ -63,10 +71,15 @@ public final class JkSpringbootProject {
     }
 
     /**
-     * Configures the underlying project for Spring-Boot.
-     * @param createBootJar       Should create or not, a bootable jar file. The bootable jar file will be set as the default artifact.
-     * @param createWarFile       Should create or not, a .war file to be deployed in application server
-     * @param createOriginalJar   Should create or not, the original jar, meaning the jar containing the application classes, without dependencies.
+     * Configures the underlying project for Spring Boot: tests run in a forked process, the main class is the one
+     * annotated with <code>@SpringBootApplication</code>, and packaging creates the specified artifacts instead of
+     * the regular jar. If no artifact is requested, the manifest is just copied into the class directory, which
+     * suits building container images from the exploded application.
+     *
+     * @param createBootJar       Whether to create an executable jar, as the main artifact.
+     * @param createWarFile       Whether to create a .war file, to deploy in an application server.
+     * @param createOriginalJar   Whether to create the original jar, containing the application classes without
+     *                            dependencies.
      */
     public JkSpringbootProject configure(boolean createBootJar, boolean createWarFile,
                           boolean createOriginalJar) {
@@ -118,7 +131,7 @@ public final class JkSpringbootProject {
     }
 
     /**
-     * Configures the underlying project for Spring-Boot using sensitive default
+     * Configures the underlying project for Spring Boot, creating only the executable jar.
      * @see #configure(boolean, boolean, boolean)
      */
     public JkSpringbootProject configure() {
@@ -126,10 +139,9 @@ public final class JkSpringbootProject {
     }
 
     /**
-     * Includes org.springframework.boot:spring-boot-dependencies BOM in project dependencies.
-     * This is the version that determines the effective Spring-Boot version to use.
-     * @param version The Spring-Boot version to use.
-     * @return This oject for chaining.
+     * Imports the org.springframework.boot:spring-boot-dependencies BOM in the project compile dependencies.
+     * Its version determines the Spring Boot version used.
+     * @param version The Spring Boot version to use.
      */
     public JkSpringbootProject includeParentBom(String version) {
         project.compilation.dependencies
@@ -138,8 +150,8 @@ public final class JkSpringbootProject {
     }
 
     /**
-     * Adds the specified Spring repository to the download repo. It may be necessary
-     * to use pre-release versions.
+     * Adds the specified Spring repository to the download repositories of the project. This is needed to use
+     * snapshot or milestone versions.
      */
     public JkSpringbootProject addSpringRepo(JkSpringRepo springRepo) {
         JkDependencyResolver dependencyResolver = project.dependencyResolver;
@@ -148,7 +160,7 @@ public final class JkSpringbootProject {
     }
 
     /**
-     * Creates the bootable jar at the conventional location.
+     * Creates the executable jar at the location of the main artifact, and returns its path.
      * @see #createBootJar(Path)
      */
     public Path createBootJar() {
@@ -158,7 +170,8 @@ public final class JkSpringbootProject {
     }
 
     /**
-     * Creates the bootable jar at the specified location.
+     * Creates the executable jar at the specified location. Compiles the project if its class directory does not
+     * exist.
      */
     public void createBootJar(Path target) {
         JkPathTree classTree = JkPathTree.of(project.compilation.layout.resolveClassDir());

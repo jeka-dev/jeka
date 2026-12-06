@@ -19,13 +19,18 @@ package dev.jeka.core.tool;
 import java.lang.annotation.*;
 
 /**
- * Injects the environment variable value if such a one exists and an option as not been already injected on.
+ * Sets the annotated KBean field from the property (or environment variable) named by {@link #value()}, when
+ * it is defined. This value takes precedence over a <code>@kbeanName.fieldName=</code> property, but a value
+ * passed on the command line still overrides it.
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ ElementType.FIELD })
 @Inherited
 public @interface JkPropValue {
 
+    /**
+     * The name of the property or environment variable to read the value from.
+     */
     String value() default "";
 
 

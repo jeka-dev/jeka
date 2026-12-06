@@ -16,8 +16,14 @@
 
 package dev.jeka.core.api.project;
 
+/**
+ * Supplies the {@link JkIdeSupport} used to generate IDE metadata (IntelliJ, Eclipse) for a project.
+ */
 public interface JkIdeSupportSupplier {
 
+    /**
+     * Returns the IDE support describing the sources and dependencies to declare in the IDE.
+     */
     JkIdeSupport getJavaIdeSupport();
 
 }
