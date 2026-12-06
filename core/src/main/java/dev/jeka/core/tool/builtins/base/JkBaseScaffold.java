@@ -19,7 +19,6 @@ package dev.jeka.core.tool.builtins.base;
 import dev.jeka.core.api.function.JkConsumers;
 import dev.jeka.core.api.scaffold.JkScaffold;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsIO;
 import dev.jeka.core.api.utils.JkUtilsIterable;
 import dev.jeka.core.tool.JkConstants;
 import dev.jeka.core.tool.JkDep;

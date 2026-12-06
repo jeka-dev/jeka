@@ -18,7 +18,6 @@ package dev.jeka.core.api.depmanagement.publication;
 
 import dev.jeka.core.api.crypto.JkFileSigner;
 import dev.jeka.core.api.depmanagement.*;
-import dev.jeka.core.api.depmanagement.artifact.JkArtifactId;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.function.JkRunnables;
 import dev.jeka.core.api.utils.JkUtilsAssert;

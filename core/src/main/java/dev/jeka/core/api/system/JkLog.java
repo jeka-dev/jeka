@@ -502,7 +502,7 @@ public final class JkLog implements Serializable {
      * Displays log events on output streams, and provides the streams replacing {@link System#out} and
      * {@link System#err}.
      */
-    public static abstract class JkLogDecorator implements Serializable {
+    public abstract static class JkLogDecorator implements Serializable {
 
         private transient PrintStream targetOut;
 

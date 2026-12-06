@@ -29,7 +29,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Properties;
 
-import static dev.jeka.core.api.utils.JkUtilsIterable.listOf;
 
 /**
  * Offers a fluent interface for launching Java processes. By default, the <code>java</code> command of the

@@ -67,7 +67,7 @@ public interface JkInternalJarShader {
         // Keyed by the resolved classpath: the repositories may differ from one call to another
         private static final Map<List<Path>, JkInternalJarShader> INSTANCES = new ConcurrentHashMap<>();
 
-        private final static String IMPL_CLASS = "dev.jeka.core.api.java.embedded.shade.AsmJarShader";
+        private static final String IMPL_CLASS = "dev.jeka.core.api.java.embedded.shade.AsmJarShader";
 
         private static JkInternalJarShader get(JkRepoSet repos) {
             JkDependencyResolver dependencyResolver = JkDependencyResolver

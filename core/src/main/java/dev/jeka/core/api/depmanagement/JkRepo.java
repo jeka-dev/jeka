@@ -27,7 +27,6 @@ import dev.jeka.core.api.utils.JkUtilsAssert;
 import dev.jeka.core.api.utils.JkUtilsIterable;
 import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsString;
-import org.apache.ivy.core.module.id.ModuleId;
 
 import java.io.File;
 import java.net.HttpURLConnection;
@@ -49,7 +48,7 @@ public final class JkRepo {
 
     private static final String LOCAL_NAME = "local";
 
-    private final static Predicate<JkVersion> SNAPSHOT_ONLY = new Predicate<JkVersion>() {
+    private static final Predicate<JkVersion> SNAPSHOT_ONLY = new Predicate<JkVersion>() {
 
         @Override
         public boolean test(JkVersion jkVersion) {
@@ -62,7 +61,7 @@ public final class JkRepo {
         }
     };
 
-    private final static Predicate<JkVersion> NO_SNAPSHOT = new Predicate<JkVersion>() {
+    private static final Predicate<JkVersion> NO_SNAPSHOT = new Predicate<JkVersion>() {
 
         @Override
         public boolean test(JkVersion jkVersion) {
@@ -717,7 +716,7 @@ public final class JkRepo {
      */
     public static class JkPublishConfig {
 
-        private final static Predicate<JkVersion> NO_FILTER = new Predicate<JkVersion>() {
+        private static final Predicate<JkVersion> NO_FILTER = new Predicate<JkVersion>() {
 
             @Override
             public boolean test(JkVersion jkVersion) {

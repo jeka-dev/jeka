@@ -502,7 +502,7 @@ class Engine {
         // -- Scan deps
         // If we skip jeka-src, we need look in KBean classes in parent classloaders as we are
         // probably relying on IDE classloader.
-        boolean ignoreParentClassloaders = !BehaviorSettings.INSTANCE.skipCompile;;
+        boolean ignoreParentClassloaders = !BehaviorSettings.INSTANCE.skipCompile;
         final List<String> depsKBeans;
         try (URLClassLoader depClassloader = JkUrlClassLoader.of(classpathSetupResult.kbeanClasspath).get()) {
             depsKBeans = scanner.findClassesExtending(

@@ -26,7 +26,6 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.net.MalformedURLException;
 import java.util.*;
-import java.util.function.Supplier;
 
 /**
  * A catalog of apps, loaded from a properties file where each app is described by

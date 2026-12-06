@@ -162,7 +162,7 @@ public class JkVersionFromGit  {
      */
     public static void handleVersioning(JkBuildable.Supplier buildableSupplier, String prefix) {
         JkVersionFromGit.ofShared(buildableSupplier.asBuildable().getBaseDir(), prefix)
-                .handleVersioning(buildableSupplier);;
+                .handleVersioning(buildableSupplier);
 
     }
 

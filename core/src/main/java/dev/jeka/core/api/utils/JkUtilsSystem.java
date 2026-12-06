@@ -171,7 +171,7 @@ public final class JkUtilsSystem {
      */
     public static void join(Thread thread) {
         try {
-            thread.join();;
+            thread.join();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new RuntimeException(e);

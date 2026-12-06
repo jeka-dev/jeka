@@ -30,7 +30,6 @@ import dev.jeka.core.api.system.JkProcResult;
 import dev.jeka.core.api.system.JkProcess;
 import dev.jeka.core.api.utils.*;
 import dev.jeka.core.tool.JkConstants;
-import dev.jeka.core.tool.JkRunbase;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -102,7 +101,7 @@ public class JkNativeCompilation {
     /**
      * The major version of GraalVM downloaded when no other GraalVM is available.
      */
-    public static final String DEFAULT_GRAALVM_VERSION = "25";;
+    public static final String DEFAULT_GRAALVM_VERSION = "25";
 
     /**
      * The default version of the GraalVM reachability metadata repository.

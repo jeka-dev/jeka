@@ -30,7 +30,7 @@ import static dev.jeka.core.tool.JkConstants.*;
  */
 class CmdLineArgs {
 
-    private final static List<String> NO_ANSI  = Arrays.asList("--no-ansi", "--no-ansi=true");
+    private static final List<String> NO_ANSI  = Arrays.asList("--no-ansi", "--no-ansi=true");
 
     private final String[] args;
 

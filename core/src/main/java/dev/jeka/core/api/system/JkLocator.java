@@ -37,9 +37,9 @@ public final class JkLocator {
         // Not meant to be instantiated
     }
 
-    private final static String JK_USER_HOME_ENV_NAME = "JEKA_USER_HOME";
+    private static final String JK_USER_HOME_ENV_NAME = "JEKA_USER_HOME";
 
-    private final static String JK_CACHE_DIR_ENV_NAME = "JEKA_CACHE_DIR";
+    private static final String JK_CACHE_DIR_ENV_NAME = "JEKA_CACHE_DIR";
 
     private static Path JEKA_JAR_FILE;
 

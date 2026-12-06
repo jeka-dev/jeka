@@ -21,7 +21,6 @@ import dev.jeka.core.tool.CommandLine.Help.Visibility;
 import dev.jeka.core.tool.CommandLine.Model.CommandSpec;
 import dev.jeka.core.tool.CommandLine.Model.OptionSpec;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 

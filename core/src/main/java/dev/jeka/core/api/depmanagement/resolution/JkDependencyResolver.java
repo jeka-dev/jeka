@@ -340,7 +340,7 @@ public final class JkDependencyResolver  {
         } else {
             JkLog.verbose("%s dependencies to resolve:", dependencyCount);
             bomResolvedDependencies.toResolvedModuleVersions().getEntries().forEach(
-                    dependency -> JkLog.verbose("   %s", dependency));;
+                    dependency -> JkLog.verbose("   %s", dependency));
         }
 
         // Actually resolve dependencies

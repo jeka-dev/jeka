@@ -359,7 +359,7 @@ public class JkProjectFlatFacade {
         public final JkDependencySetModifier test;
 
         private JkDependencyFacade() {
-            this.compile = project.compilation.dependencies;;
+            this.compile = project.compilation.dependencies;
             this.runtime = project.pack.runtimeDependencies;
             this.test = project.test.compilation.dependencies;
         }

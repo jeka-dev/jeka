@@ -16,7 +16,6 @@
 
 package dev.jeka.core.tool;
 
-import dev.jeka.core.api.java.JkUrlClassLoader;
 import dev.jeka.core.api.project.JkDependenciesTxt;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
@@ -135,7 +134,7 @@ class RunbaseGraph {
     // Only the base dir is set at init time, the values are populated afterward
     private static class Node implements Comparable<Node> {
 
-        private final static LinkedHashSet<Node> ALL = new LinkedHashSet<>();
+        private static final LinkedHashSet<Node> ALL = new LinkedHashSet<>();
 
         private final JkRunbase runbase;
 

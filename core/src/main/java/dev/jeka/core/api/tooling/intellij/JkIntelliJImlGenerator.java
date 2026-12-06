@@ -457,7 +457,7 @@ public final class JkIntelliJImlGenerator {
 
     private List<JkIntellijIml.OrderEntry> projectOrderEntries(JkIntellijModulesXml modulesXml, JkResolvedDependencyNode tree) {
         long t0 = System.currentTimeMillis();
-        OrderEntries orderEntries = new OrderEntries();;
+        OrderEntries orderEntries = new OrderEntries();
         for (final JkResolvedDependencyNode node : tree.toFlattenList()) {
 
             // Maven dependency
