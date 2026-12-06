@@ -49,8 +49,6 @@ public class NexusKBean extends KBean {
         JkMavenPublication mavenPublication = mavenKBean.getPublication();
         mavenPublication.postActions.replaceOrAppend(JkNexusRepos.TASK_NAME, () -> {
             JkNexusRepos nexusRepos = getJkNexusRepos(mavenPublication);
-            nexusRepos.setCloseTimeout(closeTimeout);
-            nexusRepos.setReadTimeout(readTimeout);
             nexusRepos.closeAndReleaseOpenRepositories();
         });
     }
@@ -92,8 +90,11 @@ public class NexusKBean extends KBean {
 
     private JkNexusRepos getJkNexusRepos(JkMavenPublication mavenPublication) {
         JkNexusRepos result = JkNexusRepos.ofPublishRepo(mavenPublication)
-                .setProfileNameFilters(profiles());
-        this.nexusReposConfigurators.accept(result);
+                .setProfileNameFilters(profiles())
+                .setCloseTimeout(closeTimeout)
+                .setReadTimeout(readTimeout);
+        this.nexusReposConfigurators.accept(result);  // after the fields, so configurators can override them
+
         return result;
     }
 

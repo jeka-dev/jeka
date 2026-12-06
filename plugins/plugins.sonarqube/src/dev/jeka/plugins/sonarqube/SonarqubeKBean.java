@@ -43,7 +43,8 @@ public class SonarqubeKBean extends KBean {
 
     @JkDoc("Version of the SonarQube client to run. It can be '+' for the latest one (at the price of a greater process time). " +
             "The version will be resolved against 'org.sonarsource.scanner.cli:sonar-scanner-cli' coordinate. " +
-            "Use a blank string to use the client embedded in the plugin.")
+            "Use a blank string to use the default version (" + JkSonarqube.DEFAULT_SCANNER__VERSION + ").")
+
     @JkDepSuggest(versionOnly = true , hint = "org.sonarsource.scanner.cli:sonar-scanner-cli:")
     public String scannerVersion = JkSonarqube.DEFAULT_SCANNER__VERSION;
 

@@ -99,7 +99,6 @@ for the javadoc, not checked a second time).
   not re-checked*.
 - **Wrong help texts**: `NativeKBean.compile` says the image is built from the main jar (it uses the class dir and the
   dependencies); `BundleKBean` suggests `--icon` and `--type` for jlink (they are jpackage options);
-  `SonarqubeKBean.version` says a blank version uses an embedded client (it downloads the default version);
   `AppKBean` prints the app name instead of the tag in "Remote tag ... has been delete". Evidence: *from source, not
   re-checked*.
 
@@ -149,18 +148,6 @@ for the javadoc, not checked a second time).
   `BcGpgDoer` logs the key with `%n`; `JkResourceProcessor.addInterpolators` takes a private type.
 
 ## Plugins
-
-- **nexus**: `NexusKBean` applies `closeTimeout`/`readTimeout` after the configurators (overwriting them), and
-  `closeAndRelease()` ignores both; the base URL drops a non-default port; with no credentials it sends
-  `Authorization: basic null`. Where: `plugins/plugins.nexus/src/dev/jeka/plugins/nexus/`. Evidence: *from source*
-  (port), *from source, not re-checked* (others).
-- **sonarqube**: `setLogOutput` (and `logOutput`) has no effect; `setPathProperty` throws an NPE when
-  `projectBaseDir` isn't set first. Evidence: *from source, not re-checked*.
-- **jacoco**: source dirs are never passed to the report (HTML report without sources); the XML report path is logged
-  even when no XML report is requested. Evidence: *from source, not re-checked*.
-- **nodejs**: `NodeJsKBean.clean()` throws an NPE when no project is configured; `JkNodeJsProject.test()` logs
-  "NodeJS build started". **kotlin**: `JkKotlinJvm.of()` creates an instance with a null compiler. Evidence: *from
-  source, not re-checked*.
 
 ## Tests and CI
 

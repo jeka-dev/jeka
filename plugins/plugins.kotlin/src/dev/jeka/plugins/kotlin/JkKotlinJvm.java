@@ -28,6 +28,8 @@ import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.project.JkProjectCompilation;
 import dev.jeka.core.api.system.JkConsoleSpinner;
 import dev.jeka.core.api.system.JkLog;
+import dev.jeka.core.api.utils.JkUtilsAssert;
+
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -124,6 +126,8 @@ public class JkKotlinJvm {
      * @param kotlinTestSourceDir the directory of the Kotlin test sources
      */
     public void configureProject(JkProject project, Path kotlinSourceDir, Path kotlinTestSourceDir) {
+        JkUtilsAssert.state(kotlinCompiler != null, "This JkKotlinJvm has no Kotlin compiler (created with of()): "
+                + "create it with of(JkKotlinCompiler) to configure a project.");
 
         JkPathTreeSet javaSourceTree = project.compilation.layout.getSources();
         JkPathTreeSet javaSourceTestTree = project.test.compilation.layout.getSources();
