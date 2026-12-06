@@ -110,7 +110,30 @@ class MainExecReleaseTest {
     }
 
     @Test
+    void release_lastBuild_isCollected() throws Exception {
+        WeakReference<ClassLoader> classloader = runScript(createScriptBase("base"));
+
+        Main.release();
+
+        assertTrue(areCollected(List.of(classloader)), "The classloader of the released build is still reachable.");
+        assertSame(initialClassloader, Thread.currentThread().getContextClassLoader());
+    }
+
+    @Test
+    void release_lastBuild_closesItsClassloader() throws Exception {
+        JkRunbase runbase = Main.exec(createScriptBase("base"), "hello", "--quiet");
+        java.net.URLClassLoader classloader = (java.net.URLClassLoader) scriptClassloader(runbase);
+        assertNotNull(classloader.findResource("Script.class"));
+
+        Main.release();
+
+        assertNull(classloader.findResource("Script.class"), "The classloader of the released build is open.");
+        Main.release();  // nothing kept: does nothing
+    }
+
+    @Test
     void releaseRun_restoresContextClassloader() throws Exception {
+
         runScript(createScriptBase("base"));
         assertNotSame(initialClassloader, Thread.currentThread().getContextClassLoader());
 

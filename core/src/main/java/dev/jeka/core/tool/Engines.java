@@ -19,7 +19,10 @@ package dev.jeka.core.tool;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.tooling.git.JkVersionFromGit;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -96,6 +99,26 @@ class Engines {
         }
         runClassLoader = null;
         replacedContextClassLoader = null;
+        lastArgs = null;
+    }
+
+    /*
+     * Releases the last build, as releaseRun() does, and closes its classloader, so that its jar files are closed
+     * (otherwise they stay locked on Windows until a GC). Its runbase and KBeans can't be used afterward.
+     */
+    static void releaseAndCloseRun() {
+        if (runsInProgress > 0) {
+            throw new IllegalStateException("Can't release a build while a build is running in this JVM.");
+        }
+        AppendableClassloader classloader = runClassLoader;
+        releaseRun();
+        if (classloader != null) {
+            try {
+                classloader.close();
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
     }
 
     /*
