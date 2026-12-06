@@ -14,6 +14,28 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class IntellijKBeanTest {
 
     @Test
+    void sync_excludeJekaLib_jekaJarNotInIml(@TempDir Path tempDir) throws Exception {
+        String jekaJar = dev.jeka.core.api.system.JkLocator.getJekaJarPath().getFileName().toString();
+        Path withLib = jekaSrcBase(tempDir.resolve("with-lib"));
+        KBeanTestLoader.load(withLib.toRealPath(), IntellijKBean.class).sync();
+        Path withoutLib = jekaSrcBase(tempDir.resolve("without-lib"));
+        KBeanTestLoader.load(withoutLib.toRealPath(), IntellijKBean.class).excludeJekaLib().sync();
+
+        assertTrue(Files.readString(withLib.resolve(".idea/with-lib.iml")).contains(jekaJar));
+        String iml = Files.readString(withoutLib.resolve(".idea/without-lib.iml"));
+        assertFalse(iml.contains(jekaJar), iml);
+    }
+
+    private static Path jekaSrcBase(Path baseDir) throws Exception {
+        Files.createDirectories(baseDir.resolve("jeka-src"));
+        Files.writeString(baseDir.resolve("jeka-src/Build.java"),
+                "import dev.jeka.core.tool.KBean;\npublic class Build extends KBean {}\n");
+        Files.createDirectories(baseDir.resolve(".idea"));
+        Files.writeString(baseDir.resolve(".idea/workspace.xml"), "");
+        return baseDir;
+    }
+
+    @Test
     void sync_jdkDownloadFails_imlGenerated(@TempDir Path tempDir) throws Exception {
         Path baseDir = tempDir.resolve("my-project");
         Files.createDirectories(baseDir.resolve("src/main/java/app"));

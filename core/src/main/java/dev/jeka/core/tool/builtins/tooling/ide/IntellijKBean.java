@@ -96,6 +96,8 @@ public final class IntellijKBean extends KBean {
 
     private final JkConsumers<JkIntellijIml> imlCustomizers = JkConsumers.of();
 
+    private boolean excludeJekaLib;
+
     @JkDoc("Generates IntelliJ [my-module].iml file.")
     public void sync() {
         JkLog.startTask("generate-iml");
@@ -207,7 +209,7 @@ public final class IntellijKBean extends KBean {
      * This method is meant to prevent adding the JeKa dependency directly to this module.
      */
     public IntellijKBean excludeJekaLib() {
-        imlGenerator().setExcludeJekaLib(true);
+        this.excludeJekaLib = true;
         return this;
     }
 
@@ -253,8 +255,10 @@ public final class IntellijKBean extends KBean {
                 .setFailOnDepsResolutionError(this.failOnDepsResolutionError)
                 .setDownloadSources(this.downloadSources)
                 .setRunbaseDependencies(this.getRunbase().getFullDependencies())
-                .setUseVarPath(useVarPath);
+                .setUseVarPath(useVarPath)
+                .setExcludeJekaLib(excludeJekaLib);
         return imlGenerator;
+
     }
 
     private void generateImlExec(Path moduleDir) {

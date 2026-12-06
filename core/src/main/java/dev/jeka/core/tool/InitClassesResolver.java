@@ -223,9 +223,10 @@ class InitClassesResolver {
                             throw new JkException(msg);
                         }
                     }
-                    if (!result.contains(invokeResult)) {
+                    if (invokeResult != null && !result.contains(invokeResult)) {  // null means nothing required
                         result.add(invokeResult);
                     }
+
                 }
             }
             return result;

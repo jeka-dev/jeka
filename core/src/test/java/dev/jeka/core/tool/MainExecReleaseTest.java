@@ -110,7 +110,41 @@ class MainExecReleaseTest {
     }
 
     @Test
+    void release_lastBuild_isCollected() throws Exception {
+        WeakReference<ClassLoader> classloader = runScript(createScriptBase("base"));
+
+        Main.release();
+
+        assertTrue(areCollected(List.of(classloader)), "The classloader of the released build is still reachable.");
+        assertSame(initialClassloader, Thread.currentThread().getContextClassLoader());
+    }
+
+    @Test
+    void release_lastBuild_closesItsClassloader() throws Exception {
+        JkRunbase runbase = Main.exec(createScriptBase("base"), "hello", "--quiet");
+        java.net.URLClassLoader classloader = (java.net.URLClassLoader) scriptClassloader(runbase);
+        assertNotNull(classloader.findResource("Script.class"));
+
+        Main.release();
+
+        assertNull(classloader.findResource("Script.class"), "The classloader of the released build is open.");
+        Main.release();  // nothing kept: does nothing
+    }
+
+    @Test
+    void release_whileBuildRunning_fails() throws Exception {
+        Engines.startRun(createScriptBase("running"));
+        try {
+            assertThrows(IllegalStateException.class, Main::release);
+        } finally {
+            Engines.endRun();
+        }
+    }
+
+    @Test
     void releaseRun_restoresContextClassloader() throws Exception {
+
+
         runScript(createScriptBase("base"));
         assertNotSame(initialClassloader, Thread.currentThread().getContextClassLoader());
 
@@ -142,13 +176,61 @@ class MainExecReleaseTest {
         assertEquals("1.0", projectVersion(Main.exec(baseB, "project:", "info", "--quiet")));
         assertEquals("1.0", JkVersionFromGit.ofShared(baseB, "").getVersion());
 
-        // The same base again: its runbase is reused, but the Git state is read again
+        // The same base again: the Git state is read again
         git(repo, "commit -q --allow-empty -m second");
         Main.exec(baseB, "hello", "--quiet");
         assertEquals("main-SNAPSHOT", JkVersionFromGit.ofShared(baseB, "").getVersion());
     }
 
+    @Test
+    void exec_sameBaseOtherCommands_runsTheNewCommands() throws Exception {
+        Path dir = tempDir.toRealPath().resolve("same");
+        write(dir.resolve("jeka-src/Script.java"),
+                "import dev.jeka.core.tool.KBean;\n" +
+                "import java.nio.file.*;\n" +
+                "public class Script extends KBean {\n" +
+                "  public void first() throws Exception { Files.writeString(getBaseDir().resolve(\"first.txt\"), \"\"); }\n" +
+                "  public void second() throws Exception { Files.writeString(getBaseDir().resolve(\"second.txt\"), \"\"); }\n" +
+                "}\n");
+
+        Main.exec(dir, "first", "--quiet");
+        Files.delete(dir.resolve("first.txt"));
+        Main.exec(dir, "second", "--quiet");
+
+        assertTrue(Files.exists(dir.resolve("second.txt")), "The second commands did not run");
+        assertFalse(Files.exists(dir.resolve("first.txt")), "The first commands ran again");
+    }
+
+    @Test
+    void exec_jkPropValueSetInJekaProperties_isInjected() throws Exception {
+        Path dir = tempDir.toRealPath().resolve("injected");
+        write(dir.resolve("jeka.properties"), "jk.test.injected.prop=my-value\n");
+        write(dir.resolve("jeka-src/Script.java"),
+                "import dev.jeka.core.tool.*;\n" +
+                "import java.nio.file.*;\n" +
+                "public class Script extends KBean {\n" +
+                "  @JkPropValue(\"jk.test.injected.prop\")\n" +
+                "  public String value;\n" +
+                "  public void hello() throws Exception {\n" +
+                "    Files.writeString(getBaseDir().resolve(\"value.txt\"), String.valueOf(value));\n" +
+                "  }\n" +
+                "}\n");
+
+        Main.exec(dir, "hello", "--quiet");
+
+        assertEquals("my-value", Files.readString(dir.resolve("value.txt")));
+    }
+
+    @Test
+    void exec_sameBaseSameCommands_reusesRunbase() throws Exception {
+
+        Path dir = createScriptBase("reused");
+        JkRunbase first = Main.exec(dir, "hello", "--quiet");
+        assertSame(first, Main.exec(dir, "hello", "--quiet"));
+    }
+
     private static String projectVersion(JkRunbase runbase) {
+
         return runbase.load(ProjectKBean.class).project.getVersion().getValue();
     }
 

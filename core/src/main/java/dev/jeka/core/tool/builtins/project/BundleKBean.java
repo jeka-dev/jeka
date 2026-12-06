@@ -239,15 +239,15 @@ public final class BundleKBean extends KBean {
         public JkMultiValue<String> all = JkMultiValue.of(String.class);
 
         @JkDoc("Extra options to pass to jlink only when running on Windows.")
-        @JkSuggest({"--launcher","--type"})
+        @JkSuggest({"--launcher", "--strip-debug", "--no-header-files", "--no-man-pages"})
         public JkMultiValue<String> windows = JkMultiValue.of(String.class);
 
         @JkDoc("Extra options to pass to jlink only when running on Linux.")
-        @JkSuggest({"--icon","--type"})
+        @JkSuggest({"--launcher", "--strip-debug", "--no-header-files", "--no-man-pages"})
         public JkMultiValue<String> linux = JkMultiValue.of(String.class);
 
         @JkDoc("Extra options to pass to jlink only when running on MacOS.")
-        @JkSuggest({"--icon","--type"})
+        @JkSuggest({"--launcher", "--strip-debug", "--no-header-files", "--no-man-pages"})
         public JkMultiValue<String> mac = JkMultiValue.of(String.class);
 
         private List<String[]> toOptions() {

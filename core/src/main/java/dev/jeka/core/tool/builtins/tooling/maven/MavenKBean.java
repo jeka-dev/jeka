@@ -297,7 +297,8 @@ public final class MavenKBean extends KBean {
                         item -> {
                             String[] devItems = item.split(":");
                             String devName = devItems[0];
-                            String devEmail = devItems[1];
+                            String devEmail = devItems.length > 1 ? devItems[1] : "";
+
                             publication.pomMetadata.addDeveloper(devName, devEmail, "", "");
                         }
                 );

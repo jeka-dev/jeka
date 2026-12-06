@@ -417,7 +417,7 @@ public class AppKBean extends KBean {
 
         AppManager.UpdateStatus status = appManager.getTagCommitStatus(appName, gitTag);
         if (status == AppManager.UpdateStatus.TAG_DELETED) {
-            JkLog.info("Remote tag `%s' has been delete. Existing tags are:", appName);
+            JkLog.info("Remote tag '%s' has been deleted. Existing tags are:", gitTag.value);
             appManager.getRemoteTags(appName).forEach(JkLog::info);
             boolean ok = false;
             while (!ok) {

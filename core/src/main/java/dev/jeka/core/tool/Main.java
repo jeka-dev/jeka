@@ -61,12 +61,27 @@ public class Main {
         exec(baseDir, args);
     }
 
-    // TODO Make non-public. Replace by a call creating a new OS process
+    /**
+     * Releases the build run last by {@link #exec(Path, String...)} in this JVM: its engine, runbases and KBeans,
+     * and closes its classloader, so its jar files are no longer open (nor locked, on Windows). Call it once the
+     * returned runbase is no longer used, e.g. in a JVM running many builds. The runbase and the KBeans of the
+     * released build must not be used afterward. Does nothing if no build is kept.
+     *
+     * @throws IllegalStateException if called while a build is running.
+     */
+    public static void release() {
+        Engines.releaseAndCloseRun();
+    }
+
     /**
      * Runs JeKa in the specified base directory with the specified command-line arguments, then returns the
      * master runbase. This method calls {@link System#exit(int)} on failure, and when the arguments only ask for
      * help or documentation.
+     * <p>
+     * The build stays in memory (engine, runbases, KBeans, classloader) so that the returned runbase can be used,
+     * until the next call on another base directory or with other arguments, or until {@link #release()}.
      */
+    // TODO Make non-public. Replace by a call creating a new OS process
     public static JkRunbase exec(Path baseDir, String ...args) {
 
         long startTime = System.currentTimeMillis();
@@ -158,7 +173,7 @@ public class Main {
 
             // Instantiate the Engine
             JkRepoSet downloadRepos = JkRepoProperties.of(props).getDownloadRepos();
-            Engines.startRun(baseDir);  // releases the build previously run in this JVM, if any
+            Engines.startRun(baseDir, args);  // releases the build previously run in this JVM, if any
             engine = Engine.of(true, baseDir, downloadRepos, dependencies);
 
             // Compile jeka-src and resolve the dependencies and kbeans
@@ -568,8 +583,10 @@ public class Main {
                 .filter(clazzName -> KBean.nameMatches(clazzName, kbeanName))
                 .findFirst().orElse(null);
         if (kbeanClassName == null) {
-            System.err.printf("No KBean named '%s' found in classpath. Execute 'jeka --doc' to see available KBeans.", kbeanName);
-            return true;
+            System.err.printf("No KBean named '%s' found in classpath. Execute 'jeka --doc' to see available KBeans.%n",
+                    kbeanName);
+            return false;
+
         }
         ClassLoader classLoader = PicocliHelp.helpClassLoader(engine.resolveClassPaths().runClasspath);
         Class<? extends KBean> defaultKBeanClass = JkClassLoader.of(classLoader).load(kbeanClassName);

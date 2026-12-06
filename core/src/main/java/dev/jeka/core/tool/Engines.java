@@ -19,8 +19,12 @@ package dev.jeka.core.tool;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.tooling.git.JkVersionFromGit;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Path;
+
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -41,6 +45,9 @@ class Engines {
     // The context classloader that the last build has replaced with its own
     private static ClassLoader replacedContextClassLoader;
 
+    // The arguments of the last build started when no other was running
+    private static List<String> lastArgs;
+
     private Engines() {
     }
 
@@ -51,14 +58,19 @@ class Engines {
      * Nothing is closed: the runbase returned by Main.exec (or JkInit) stays usable by the caller holding it,
      * and its classes are unloaded by the GC once the caller drops it.
      *
-     * The previous build is kept when the new one has the same base directory (the engine and the runbase are
-     * reused, as JkInit callers may expect), and when it is still running (a build running another one).
+     * The previous build is kept when the new one has the same base directory and the same arguments (the engine
+     * and the runbase are reused, as JkInit callers may expect), and when it is still running (a build running
+     * another one). Otherwise, the cached runbase would run the commands of the previous build.
      */
-    static void startRun(Path masterBaseDir) {
-        if (runsInProgress == 0 && all != null && !all.get(0).baseDir.equals(Engine.normalize(masterBaseDir))) {
+    static void startRun(Path masterBaseDir, String... args) {
+        List<String> argList = Arrays.asList(args);
+        if (runsInProgress == 0 && all != null && (!all.get(0).baseDir.equals(Engine.normalize(masterBaseDir))
+                || !argList.equals(lastArgs))) {
             releaseRun();
         }
         if (runsInProgress == 0) {
+            lastArgs = argList;
+
             // The repository may have changed since the previous build, by other means than JkGit.
             // Done for the same base directory too.
             JkVersionFromGit.clearSharedState();
@@ -87,6 +99,26 @@ class Engines {
         }
         runClassLoader = null;
         replacedContextClassLoader = null;
+        lastArgs = null;
+    }
+
+    /*
+     * Releases the last build, as releaseRun() does, and closes its classloader, so that its jar files are closed
+     * (otherwise they stay locked on Windows until a GC). Its runbase and KBeans can't be used afterward.
+     */
+    static void releaseAndCloseRun() {
+        if (runsInProgress > 0) {
+            throw new IllegalStateException("Can't release a build while a build is running in this JVM.");
+        }
+        AppendableClassloader classloader = runClassLoader;
+        releaseRun();
+        if (classloader != null) {
+            try {
+                classloader.close();
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
     }
 
     /*

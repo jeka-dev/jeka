@@ -298,7 +298,7 @@ class AppManager {
         Path artefact;
         try {
             RuntimeMode effectiveRuntimeMode = runtimeMode;
-            if (isBundle() && runtimeMode == RuntimeMode.JVM) {
+            if (isBundle(repoDir) && runtimeMode == RuntimeMode.JVM) {
                 effectiveRuntimeMode = RuntimeMode.BUNDLE;
             }
             artefact = AppBuilder.build(repoDir, effectiveRuntimeMode);
@@ -436,7 +436,7 @@ class AppManager {
     // non-private for testing
     RuntimeMode guessRuntimeMode(String appName) {
         RuntimeMode runtimeMode;
-        if (isBundle()) {
+        if (isBundle(repoDir(appName))) {
             runtimeMode = RuntimeMode.BUNDLE;
         }  else if (isNative(appName)) {
             runtimeMode = RuntimeMode.NATIVE;
@@ -465,9 +465,9 @@ class AppManager {
         return !content.trim().startsWith(AppBuilder.SHE_BANG);
     }
 
-    private boolean isBundle() {
-        return Files.exists(
-                this.repoCacheDir.resolve(JkConstants.OUTPUT_PATH).resolve(BundleKBean.JPACKAGE_TEMP_DIR_NAME));
+    private static boolean isBundle(Path repoDir) {
+        return Files.exists(repoDir.resolve(JkConstants.OUTPUT_PATH).resolve(BundleKBean.JPACKAGE_TEMP_DIR_NAME));
+
     }
 
     static class AppVersion {

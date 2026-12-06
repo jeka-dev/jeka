@@ -53,6 +53,8 @@ class MainDocMdTest {
         assertTrue(Main.performDocMdKBean(engine, "base"));
         assertTrue(out.toString().contains("jarType"), out.toString());
         assertFalse(Main.performDocMdKBean(engine, ""));
+        assertFalse(Main.performDocMdKBean(engine, "noSuchKBean"));
+
     }
 
 }
