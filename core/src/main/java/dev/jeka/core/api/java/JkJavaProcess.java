@@ -128,11 +128,11 @@ public class JkJavaProcess extends JkAbstractProcess<JkJavaProcess> {
      * Creates a process executing the specified jar with the java command of the specified JDK home.
      * The main class is the one declared in the jar manifest.
      *
-     * @param JdkHome the home directory of the JDK running the jar
+     * @param jdkHomeDir the home directory of the JDK running the jar
      * @param jar     the jar to execute
      */
-    public static JkJavaProcess ofJavaJarFromJdk(Path JdkHome, Path jar) {
-        return ofJavaJarFromJdk(JdkHome, jar, null);
+    public static JkJavaProcess ofJavaJarFromJdk(Path jdkHomeDir, Path jar) {
+        return ofJavaJarFromJdk(jdkHomeDir, jar, null);
     }
 
     /**

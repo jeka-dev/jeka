@@ -509,7 +509,7 @@ public final class JkUtilsReflect {
         }
         StringBuilder b = new StringBuilder("[" + object.getClass().getName() + "    ");
         for (Field f : object.getClass().getDeclaredFields()) {
-            b.append(f.getName() + "=" + getFieldValue(object, f.getName()) + " ");
+            b.append(f.getName()).append("=").append(getFieldValue(object, f.getName())).append(" ");
         }
         b.append(']');
         return b.toString();

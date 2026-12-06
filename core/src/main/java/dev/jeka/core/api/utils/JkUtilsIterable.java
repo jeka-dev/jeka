@@ -256,7 +256,7 @@ public final class JkUtilsIterable {
         StringBuilder sb = new StringBuilder();
         for (Iterator<?> it = items.iterator(); it.hasNext();) {
             Object item = it.next();
-            sb.append(margin + item);
+            sb.append(margin).append(item);
             if (it.hasNext()) {
                 sb.append("\n");
             }

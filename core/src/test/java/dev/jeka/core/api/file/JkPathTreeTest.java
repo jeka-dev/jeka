@@ -299,9 +299,9 @@ class JkPathTreeTest {
                 .getResource("samplefolder/subfolder/sample.txt");
         Path sampleFolder = Paths.get(sampleFileUrl.toURI()).getParent().getParent();
         sampleFolder = JkUtilsPath.relativizeFromWorkingDir(sampleFolder);
-        JkPathTree WorkingDirTree = JkPathTree.of("");
+        JkPathTree workingDirTree = JkPathTree.of("");
         String filter = sampleFolder.toString().replace('\\', '/') + "/subfolder/*.txt";
-        List<Path> files = WorkingDirTree.andMatching(filter).getFiles();
+        List<Path> files = workingDirTree.andMatching(filter).getFiles();
         assertFalse(files.isEmpty());
     }
 

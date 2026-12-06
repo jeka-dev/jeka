@@ -210,13 +210,13 @@ public final class JkEclipseClasspathGenerator {
      */
     public String generate() {
         try {
-            return _generate();
+            return generateContent();
         } catch (final Exception e) {
             throw JkUtilsThrowable.unchecked(e);
         }
     }
 
-    private String _generate() throws IOException, XMLStreamException, FactoryConfigurationError {
+    private String generateContent() throws IOException, XMLStreamException, FactoryConfigurationError {
         final ByteArrayOutputStream fos = new ByteArrayOutputStream();
         final XMLStreamWriter writer = XMLOutputFactory.newInstance().createXMLStreamWriter(fos, ENCODING);
         writer.writeStartDocument(ENCODING, "1.0");

@@ -70,7 +70,7 @@ public interface JkJson {
             if (CACHED_INSTANCE != null) {
                 return CACHED_INSTANCE;
             }
-            String IMPL_CLASS = "dev.jeka.core.api.marshalling.json.embedded.gson.JkJsonImpl";
+            String implClass = "dev.jeka.core.api.marshalling.json.embedded.gson.JkJsonImpl";
 
             // Another version of Gson may be present on the classpath.
             // For this library version we need to create a dedicated classloader
@@ -80,7 +80,7 @@ public interface JkJson {
             ClassLoader parentClassloader = JkJson.class.getClassLoader();
             JkInternalChildFirstClassLoader childFirstClassLoader = JkInternalChildFirstClassLoader.of(gsonJar.get(),
                     parentClassloader);
-            Class<?> clazz = JkClassLoader.of(childFirstClassLoader).load(IMPL_CLASS);
+            Class<?> clazz = JkClassLoader.of(childFirstClassLoader).load(implClass);
             CACHED_INSTANCE = JkUtilsReflect.invokeStaticMethod(clazz, "of");
 
             return CACHED_INSTANCE;

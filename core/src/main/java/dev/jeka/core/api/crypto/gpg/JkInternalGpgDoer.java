@@ -78,8 +78,8 @@ public interface JkInternalGpgDoer {
             if (CACHED_INSTANCE != null) {
                 return CACHED_INSTANCE;
             }
-            String IMPL_CLASS = "dev.jeka.core.api.crypto.gpg.embedded.bc.BcGpgDoer";
-            Class<JkInternalGpgDoer> clazz = JkClassLoader.ofCurrent().loadIfExist(IMPL_CLASS);
+            String implClass = "dev.jeka.core.api.crypto.gpg.embedded.bc.BcGpgDoer";
+            Class<JkInternalGpgDoer> clazz = JkClassLoader.ofCurrent().loadIfExist(implClass);
             if (clazz != null) {
                 return JkUtilsReflect.invokeStaticMethod(clazz, "of");
             }
@@ -96,7 +96,7 @@ public interface JkInternalGpgDoer {
             JkPathSequence paths = JkPathSequence.of(bcProviderJar.get(), bcUtilJar.get(), bcOpenPgpApiJar.get());
 
             ClassLoader classLoader = JkInternalChildFirstClassLoader.of(paths, JkInternalGpgDoer.class.getClassLoader());
-            clazz = JkClassLoader.of(classLoader).load(IMPL_CLASS);
+            clazz = JkClassLoader.of(classLoader).load(implClass);
             CACHED_INSTANCE = JkUtilsReflect.invokeStaticMethod(clazz, "of");
             return CACHED_INSTANCE;
         }
