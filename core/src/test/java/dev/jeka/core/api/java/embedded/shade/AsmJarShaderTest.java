@@ -21,7 +21,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 import javax.tools.JavaCompiler;
 import javax.tools.ToolProvider;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
@@ -254,6 +256,68 @@ class AsmJarShaderTest {
         Path shadedJar = dir.resolve("shaded.jar");
         AsmJarShader.of().shade(appJar, Set.of(libJar), shadedJar);
         return shadedJar;
+    }
+
+    // Unbuffered, each header field and each deflated chunk of each entry is a write system call
+    @Test
+    void shade_manyEntries_reachesTheOutputInFewWrites_withSameContent() throws Exception {
+        Path libClasses = compile("lib", null, Map.of(
+                "lib/Version.java", "package lib; public class Version { public static String get() { return \"v\"; } }"));
+        Path appClasses = compile("app", libClasses, Map.of(
+                "app/Main.java", "package app; public class Main { public static String run() { return lib.Version.get(); } }"));
+        Random random = new Random(42);
+        Map<String, byte[]> resources = new TreeMap<>();
+        for (int i = 0; i < 300; i++) {
+            byte[] content = new byte[i == 0 ? 300_000 : 700];   // the first is larger than the buffer
+            random.nextBytes(content);
+            resources.put("lib/res/r" + i + ".bin", content);
+        }
+        Map<String, byte[]> libEntries = classEntries(libClasses);
+        libEntries.putAll(resources);
+        Path libJar = jar("lib.jar", null, libEntries);
+        Path appJar = jar("app.jar", manifest("Main-Class", "app.Main"), classEntries(appClasses));
+        int[] writes = new int[1];
+        boolean[] closed = new boolean[1];
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        OutputStream output = new OutputStream() {
+
+            @Override
+            public void write(int b) {
+                writes[0]++;
+                bytes.write(b);
+            }
+
+            @Override
+            public void write(byte[] b, int off, int len) {
+                writes[0]++;
+                bytes.write(b, off, len);
+            }
+
+            @Override
+            public void close() {
+                closed[0] = true;
+            }
+        };
+
+        Relocation relocation = new Relocation(AsmJarShader.relocationPrefix(appJar),
+                ShadedPackages.ofJars(appJar, List.of(libJar)));
+        AsmJarShader.write(relocation, manifest("Main-Class", "app.Main"), List.of(appJar, libJar), output);
+
+        assertTrue(closed[0], "The output is closed");
+        Path shadedJar = Files.write(dir.resolve("shaded.jar"), bytes.toByteArray());
+        try (JarFile jarFile = new JarFile(shadedJar.toFile())) {
+            assertEquals("app.Main", jarFile.getManifest().getMainAttributes().getValue("Main-Class"));
+            for (Map.Entry<String, byte[]> resource : resources.entrySet()) {
+                JarEntry entry = jarFile.getJarEntry("app/_shaded/" + resource.getKey());
+                assertNotNull(entry, resource.getKey());
+                assertArrayEquals(resource.getValue(), jarFile.getInputStream(entry).readAllBytes(), resource.getKey());
+            }
+        }
+        try (URLClassLoader loader = new URLClassLoader(new URL[] {shadedJar.toUri().toURL()}, null)) {
+            assertEquals("v", loader.loadClass("app.Main").getMethod("run").invoke(null));
+        }
+        assertTrue(bytes.size() > 500_000, "Jar size: " + bytes.size());
+        assertTrue(writes[0] < 75, writes[0] + " writes reached the output, for " + bytes.size() + " bytes");
     }
 
     @Test
