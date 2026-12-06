@@ -69,4 +69,28 @@ public class SecurityCheckerTest {
         assertFalse(isTrustedBy("https://other.com/github.com/jeka-dev/repo", trusted));
         assertFalse(isTrustedBy("https://github.com:8443/jeka-dev/repo", trusted));
     }
+
+    @Test
+    public void isTrustedBy_hostIsTheOneGitConnectsTo() {
+        String trusted = "github.com/jeka-dev/";
+
+        // In 'user@host:path' notation, Git connects to the host preceding the first ':'
+        assertEquals("evil.com/x@github.com/jeka-dev/demo", parseGitUrl("git@evil.com:x@github.com/jeka-dev/demo"));
+        assertFalse(isTrustedBy("git@evil.com:x@github.com/jeka-dev/demo", trusted));
+        assertFalse(isTrustedBy("evil.com:x@github.com/jeka-dev/demo", trusted));
+        assertFalse(isTrustedBy("git@evil.com:@github.com/jeka-dev/demo", trusted));
+        assertFalse(isTrustedBy("user:pass@github.com/jeka-dev/demo", trusted));
+        assertFalse(isTrustedBy("git@evil.com:22@github.com/jeka-dev/demo", trusted));
+
+        // Ambiguous user info, or '@' in the path
+        assertFalse(isTrustedBy("https://a@evil.com@github.com/jeka-dev/demo", trusted));
+        assertFalse(isTrustedBy("ssh://git@evil.com:x@github.com/jeka-dev/demo", trusted));
+        assertFalse(isTrustedBy("https://github.com/jeka-dev/demo@evil.com", trusted));
+
+        // Regular urls are still trusted
+        assertTrue(isTrustedBy("git@github.com:jeka-dev/demo.git", trusted));
+        assertTrue(isTrustedBy("github.com:jeka-dev/demo", trusted));
+        assertTrue(isTrustedBy("ssh://git@github.com/jeka-dev/demo.git", trusted));
+        assertTrue(isTrustedBy("https://user:token@github.com/jeka-dev/demo.git", trusted));
+    }
 }

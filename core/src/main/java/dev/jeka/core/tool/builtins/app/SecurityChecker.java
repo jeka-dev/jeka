@@ -74,7 +74,8 @@ class SecurityChecker {
 
     // Such urls can be resolved by Git to another location than the one they start with.
     private static boolean isSuspicious(String url) {
-        if (url.contains("%") || url.contains("\\") || url.contains("//") || url.matches("(?s).*[\\s\\p{Cntrl}].*")) {
+        if (url.contains("%") || url.contains("\\") || url.contains("//") || url.contains("@")
+                || url.matches("(?s).*[\\s\\p{Cntrl}].*")) {
             return true;
         }
         return Arrays.stream(url.split("/")).anyMatch(segment -> segment.equals(".") || segment.equals(".."));
@@ -101,13 +102,30 @@ class SecurityChecker {
             url = url.substring(0, fragmentIndex);
         }
         int protocolIndex = url.indexOf("://");
-        if (protocolIndex >= 0) {
+        boolean scpLike = protocolIndex < 0;
+        if (!scpLike) {
             url = url.substring(protocolIndex + 3);
         }
         int slashIndex = url.indexOf('/');
         String authority = slashIndex < 0 ? url : url.substring(0, slashIndex);
         String path = slashIndex < 0 ? "" : url.substring(slashIndex);
-        authority = authority.substring(authority.lastIndexOf('@') + 1);
+
+        // In the 'user@host:path' notation, Git takes the host before the first ':'. What follows is the path,
+        // even if it contains a '@': 'git@evil.com:x@github.com/owner/repo' is located on evil.com.
+        String hostPart = authority;
+        String afterHost = "";
+        int scpColonIndex = scpLike ? authority.indexOf(':') : -1;
+        if (scpColonIndex >= 0) {
+            hostPart = authority.substring(0, scpColonIndex);
+            afterHost = authority.substring(scpColonIndex);
+        }
+
+        // The user info is removed only when unambiguous. Otherwise, the '@' is kept and the url is not trusted.
+        int atIndex = hostPart.indexOf('@');
+        if (atIndex >= 0 && atIndex == hostPart.lastIndexOf('@')) {
+            hostPart = hostPart.substring(atIndex + 1);
+        }
+        authority = hostPart + afterHost;
 
         // 'host:owner/repo' notation. The owner must be kept. A port number is part of the host.
         int colonIndex = authority.indexOf(':');
