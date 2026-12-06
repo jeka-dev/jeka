@@ -31,6 +31,10 @@ import java.net.URL;
  */
 class IvyTranslatorToResolver {
 
+    private IvyTranslatorToResolver() {
+        // Not meant to be instantiated
+    }
+
     private static final String MAVEN_ARTIFACT_PATTERN =
             "/[organisation]/[module]/[revision]/[artifact]-[revision](-[classifier]).[ext]";
 

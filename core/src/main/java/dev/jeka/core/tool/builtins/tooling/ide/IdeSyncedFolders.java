@@ -11,6 +11,10 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 final class IdeSyncedFolders {
 
+    private IdeSyncedFolders() {
+        // Not meant to be instantiated
+    }
+
     private static final Set<String> SYNCED = ConcurrentHashMap.newKeySet();
 
     /**

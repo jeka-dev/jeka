@@ -609,10 +609,6 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
                 .collect(Collectors.toList());
     }
 
-    private String fullCmdLine() {
-        return String.join(" ", processParams);
-    }
-
     private String shortenArgs(int maxWidth) {
         if (processParams.size() == 1) {
             return "";

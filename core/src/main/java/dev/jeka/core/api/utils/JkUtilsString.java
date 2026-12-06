@@ -30,6 +30,10 @@ import java.util.stream.Stream;
  */
 public final class JkUtilsString {
 
+    private JkUtilsString() {
+        // Not meant to be instantiated
+    }
+
     /**
      * Joins the elements of the given iterable into a single string using the specified separator.
      *

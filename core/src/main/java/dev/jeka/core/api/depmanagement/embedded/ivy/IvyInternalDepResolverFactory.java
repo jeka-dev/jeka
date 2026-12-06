@@ -24,7 +24,9 @@ import dev.jeka.core.api.depmanagement.resolution.JkInternalDependencyResolver;
  */
 final class IvyInternalDepResolverFactory {
 
-    private static final String IVYRESOLVER_CLASS_NAME = IvyInternalDependencyResolver.class.getName();
+    private IvyInternalDepResolverFactory() {
+        // Not meant to be instantiated
+    }
 
     /*
      * Dependency resolver based on Apache Ivy.

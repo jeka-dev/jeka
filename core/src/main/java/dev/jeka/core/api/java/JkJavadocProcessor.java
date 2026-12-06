@@ -105,22 +105,6 @@ public final class JkJavadocProcessor {
         }
     }
 
-    // https://www.programcreek.com/java-api-examples/index.php?api=javax.tools.DocumentationTool
-    private void executeTool(Iterable<Path> classpath, JkPathTreeSet srcDirs, Path outputDir) {
-        DocumentationTool tool = ToolProvider.getSystemDocumentationTool();
-        try (StandardJavaFileManager fm = tool.getStandardFileManager(null, null, null)) {
-            Files.createDirectories(outputDir);
-            fm.setLocation(DocumentationTool.Location.DOCUMENTATION_OUTPUT, List.of(outputDir.toFile()));
-            Writer writer = new PrintWriter(new OutputStreamWriter(JkLog.getOutPrintStream(), StandardCharsets.UTF_8));
-            List<String> options = computeOptions(classpath, srcDirs, outputDir);
-            DocumentationTool.DocumentationTask task = tool.getTask(writer, fm, null, null,
-                    options, null);
-            task.call();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
     // Returns the failure message when the javadoc tool fails and that must fail the build, null otherwise
     private String executeCommandLine(Iterable<Path> classpath, JkPathTreeSet srcDirs, Path outputDir) {
         String exeName = JkUtilsSystem.IS_WINDOWS ? "javadoc.exe" : "javadoc";

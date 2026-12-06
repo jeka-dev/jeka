@@ -29,6 +29,10 @@ import java.util.stream.Collectors;
  */
 public final class JkUtilsObject {
 
+    private JkUtilsObject() {
+        // Not meant to be instantiated
+    }
+
     /**
      * Returns the first element of the specified array that is not <code>null</code>.
      *

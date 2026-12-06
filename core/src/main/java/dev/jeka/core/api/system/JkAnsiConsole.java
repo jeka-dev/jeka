@@ -55,6 +55,10 @@ public interface JkAnsiConsole {
      */
     class Cache {
 
+        private Cache() {
+            // Not meant to be instantiated
+        }
+
         private static final JkAnsiConsole NO_OP = new JkAnsiConsole() {
 
             @Override

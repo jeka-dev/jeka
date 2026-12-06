@@ -30,6 +30,10 @@ import java.util.*;
  */
 class Catalogs {
 
+    private Catalogs() {
+        // Not meant to be instantiated
+    }
+
     static Catalog getCatalog(String name) {
         CatalogInfo catalogInfo = getAllCatalogs().get(name);
         if (catalogInfo == null) {

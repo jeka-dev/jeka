@@ -91,10 +91,6 @@ public final class JkTestProcessor {
 
     private static final String PLATFORM_LAUNCHER_CLASS_NAME = "org.junit.platform.launcher.Launcher";
 
-    // This class is absent from platform-engine 1.5.2,
-    // so if 1.5.2 is present in the classpath, we need to add 1.6 as well.
-    private static final String PLATFORM_ENGINE_CLASS_NAME = "org.junit.platform.engine.EngineDiscoveryListener";
-
     private static final String PLATFORM_REPORT_CLASS_NAME =
             "org.junit.platform.reporting.legacy.xml.LegacyXmlReportGeneratingListener";
 

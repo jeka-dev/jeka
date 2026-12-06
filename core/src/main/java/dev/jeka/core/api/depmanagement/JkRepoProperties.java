@@ -238,12 +238,6 @@ public class JkRepoProperties {
         return properties.getAllStartingWith(headersPropName, false);
     }
 
-    private static List<String> urlOrNames(String value) {
-        return Arrays.stream(value.trim().split(","))
-                .map(String::trim)
-                .collect(Collectors.toList());
-    }
-
     private static boolean isUrl(String nameOrUrl) {
         return JkUtilsString.startsWithAny(nameOrUrl, "http:", "https:", "file:");
     }

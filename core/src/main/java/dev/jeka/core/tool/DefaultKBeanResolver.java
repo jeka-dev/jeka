@@ -29,6 +29,10 @@ import java.util.List;
 // non-private for testing purpose
 class DefaultKBeanResolver {
 
+    private DefaultKBeanResolver() {
+        // Not meant to be instantiated
+    }
+
     // Replaced by 'jeka.kbean.default': still detected, to fail with a clear message
     private static final String LEGACY_KBEAN_DEFAULT_PROP = "jeka.default.kbean";
 

@@ -33,8 +33,6 @@ import java.util.stream.Collectors;
  */
 public final class JkNumberLogDecorator extends JkLog.JkLogDecorator {
 
-    private static final String HEADER_LINE = JkUtilsString.repeat("=", 120);
-
     private transient PrintStream out;
 
     private transient PrintStream err;

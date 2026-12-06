@@ -57,6 +57,10 @@ public interface JkInternalJarShader {
      */
     class Cache {
 
+        private Cache() {
+            // Not meant to be instantiated
+        }
+
         // Same version as the jars of core/libs/compile-only
         static final String ASM_VERSION = "9.11.1";
 

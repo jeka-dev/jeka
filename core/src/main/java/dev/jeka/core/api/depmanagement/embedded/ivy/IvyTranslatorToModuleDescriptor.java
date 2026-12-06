@@ -42,6 +42,10 @@ import static dev.jeka.core.api.depmanagement.embedded.ivy.IvyTranslatorToDepend
  */
 class IvyTranslatorToModuleDescriptor {
 
+    private IvyTranslatorToModuleDescriptor() {
+        // Not meant to be instantiated
+    }
+
     static DefaultModuleDescriptor toResolveModuleDescriptor(JkCoordinate coordinate,
                                                              JkQualifiedDependencySet dependencies) {
         final ModuleRevisionId thisModuleRevisionId = ModuleRevisionId.newInstance(

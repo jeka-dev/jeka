@@ -172,12 +172,6 @@ class RunbaseGraph {
             return injectedNodes;
         }
 
-        private static Optional<Node> find(JkRunbase searchedRunbase) {
-            return Node.ALL.stream()
-                    .filter(node -> searchedRunbase.getBaseDir().toAbsolutePath().equals(node.runbase.getBaseDir()))
-                    .findFirst();
-        }
-
         private static JkRunbase createRunbase(Path baseDir) {
             Engine engine = Engines.get(baseDir);
             engine.resolveKBeans();

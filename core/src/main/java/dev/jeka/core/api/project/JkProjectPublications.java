@@ -23,6 +23,10 @@ import dev.jeka.core.api.depmanagement.publication.JkIvyPublication;
  */
 public class JkProjectPublications {
 
+    private JkProjectPublications() {
+        // Not meant to be instantiated
+    }
+
     /**
      * Creates an Ivy publication for the specified project, publishing its main artifact with its version,
      * module id and dependencies.

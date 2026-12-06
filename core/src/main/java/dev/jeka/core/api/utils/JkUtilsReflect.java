@@ -29,6 +29,10 @@ import java.util.*;
  */
 public final class JkUtilsReflect {
 
+    private JkUtilsReflect() {
+        // Not meant to be instantiated
+    }
+
     /**
      * Sets the specified field to accessible if not already done.
      */
@@ -296,25 +300,6 @@ public final class JkUtilsReflect {
             throw JkUtilsThrowable.unchecked(e, "Error while invoking " + method + " with params "
                     + Arrays.toString(params));
         }
-    }
-
-    private static String[] detailedTypesOf(Object... params) {
-        final String[] result = new String[params.length];
-        for (int i = 0; i < params.length; i++) {
-            result[i] = params[i] == null ? null : params[i].getClass().getName() + ":"
-                    + params[i].getClass().getClassLoader();
-        }
-        return result;
-    }
-
-    private static String[] classloaderOf(Class<?>... params) {
-        final String[] result = new String[params.length];
-        for (int i = 0; i < params.length; i++) {
-            final ClassLoader classLoader = params[i].getClassLoader();
-            result[i] = params[i] == null ? null : params[i].getName() + ":"
-                    + classLoader.toString();
-        }
-        return result;
     }
 
     /**

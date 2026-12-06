@@ -41,6 +41,10 @@ import java.util.stream.Collectors;
  */
 class IvyTranslatorToDependency {
 
+    private IvyTranslatorToDependency() {
+        // Not meant to be instantiated
+    }
+
     static List<DefaultDependencyDescriptor> toDependencyDescriptors(JkQualifiedDependencySet dependencies) {
         return dependencies
                 .getEntries().stream()

@@ -423,17 +423,6 @@ class PomResolver {
         return JkUtilsXml.directChildText(rootElement, ARTIFACT_ID);
     }
 
-    private static boolean hasChildElements(Element element) {
-        NodeList childNodes = element.getChildNodes();
-        for (int i = 0; i < childNodes.getLength(); i++) {
-            Node node = childNodes.item(i);
-            if (node instanceof Element) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     private static boolean hasOnlyTextContent(Element element) {
         NodeList childNodes = element.getChildNodes();
         for (int i = 0; i < childNodes.getLength(); i++) {

@@ -185,23 +185,6 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
         return new JkCoordinateDependency(coordinate.withVersion(version), transitivity, exclusions, ideProjectDir);
     }
 
-    private static boolean equalsOrOneIsNull(Object first, Object second) {
-        if (first == null || second == null) {
-            return true;
-        }
-        return first.equals(second);
-    }
-
-    private static boolean equalsOrOneIsUnspecified(JkVersion first, JkVersion second) {
-        if (first == null || second == null) {
-            return true;
-        }
-        if (first.isUnspecified() || second.isUnspecified()) {
-            return true;
-        }
-        return first.equals(second);
-    }
-
 
     @Override
     public boolean matches(JkDependency other) {

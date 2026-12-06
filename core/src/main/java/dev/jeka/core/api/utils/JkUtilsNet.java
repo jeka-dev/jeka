@@ -26,6 +26,10 @@ import java.net.*;
  */
 public class JkUtilsNet {
 
+    private JkUtilsNet() {
+        // Not meant to be instantiated
+    }
+
     /**
      * Throws an {@link IllegalStateException} if the response status code of the specified connection is 400 or
      * above. The exception message contains the request body and the response error body.

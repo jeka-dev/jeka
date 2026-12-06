@@ -185,6 +185,10 @@ public interface JkInternalDependencyResolver {
      */
     class InternalIvyClassloader {
 
+        private InternalIvyClassloader() {
+            // Not meant to be instantiated
+        }
+
         private static ClassLoader IVY_CLASSLOADER;
 
         /**

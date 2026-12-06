@@ -30,6 +30,10 @@ import java.util.Objects;
  */
 class PicocliCommands {
 
+    private PicocliCommands() {
+        // Not meant to be instantiated
+    }
+
     static CommandLine mainCommandLine() {
         PicocliMainCommand mainCommand = new PicocliMainCommand();
         CommandSpec mainCommandSpec = CommandSpec.forAnnotatedObject(mainCommand);

@@ -36,6 +36,10 @@ import java.util.List;
  */
 class AppBuilder {
 
+    private AppBuilder() {
+        // Not meant to be instantiated
+    }
+
     private  static final String PROGRAM_BUILD_PROP = "jeka.program.build";
 
     private  static final String PROGRAM_BUILD_NATIVE_PROP = "jeka.program.build.native";

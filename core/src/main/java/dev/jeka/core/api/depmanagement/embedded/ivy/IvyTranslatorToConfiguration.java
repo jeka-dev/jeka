@@ -28,6 +28,10 @@ import java.util.stream.Collectors;
  */
 class IvyTranslatorToConfiguration {
 
+    private IvyTranslatorToConfiguration() {
+        // Not meant to be instantiated
+    }
+
     static final String DEFAULT = "default";
 
     static Set<Configuration> toMasterConfigurations(JkQualifiedDependencySet dependencies) {

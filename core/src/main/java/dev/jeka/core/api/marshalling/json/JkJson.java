@@ -60,6 +60,10 @@ public interface JkJson {
      */
     class Cache {
 
+        private Cache() {
+            // Not meant to be instantiated
+        }
+
         private static JkJson CACHED_INSTANCE;
 
         private static JkJson get(JkProperties properties) {

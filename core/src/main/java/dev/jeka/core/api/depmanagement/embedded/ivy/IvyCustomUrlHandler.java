@@ -305,28 +305,6 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
                 || status == HttpURLConnection.HTTP_SEE_OTHER;
     }
 
-    private boolean checkReturnedStatusCode(URL url, HttpURLConnection con) throws IOException {
-        final int status = con.getResponseCode();
-        if (status == HttpStatus.SC_OK) {
-            return true;
-        }
-
-        // IVY-1328: some servers return a 204 on a HEAD request
-        if ("HEAD".equals(con.getRequestMethod()) && (status == 204)) {
-            return true;
-        }
-
-        Message.debug("HTTP response status: " + status + URL_LABEL + url);
-        if (status == HttpStatus.SC_PROXY_AUTHENTICATION_REQUIRED) {
-            Message.warn("Your proxy requires authentication.");
-        } else if (String.valueOf(status).startsWith("4")) {
-            Message.verbose("CLIENT ERROR: " + con.getResponseMessage() + URL_LABEL + url);
-        } else if (String.valueOf(status).startsWith("5")) {
-            Message.error("SERVER ERROR: " + con.getResponseMessage() + URL_LABEL + url);
-        }
-        return false;
-    }
-
     private void disconnectQuietly(URLConnection con) {
         if (con instanceof HttpURLConnection) {
             if (!"HEAD".equals(((HttpURLConnection) con).getRequestMethod())) {

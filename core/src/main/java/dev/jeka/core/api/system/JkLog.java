@@ -504,8 +504,6 @@ public final class JkLog implements Serializable {
      */
     public static abstract class JkLogDecorator implements Serializable {
 
-        private final boolean acceptAnimation = true;
-
         private transient PrintStream targetOut;
 
         private transient PrintStream targetErr;
@@ -581,11 +579,11 @@ public final class JkLog implements Serializable {
      */
     public static class JkState {
 
+        private JkState() {
+            // Not meant to be instantiated
+        }
+
         private static JkLogDecorator decorator;
-
-        private static PrintStream stream;
-
-        private static PrintStream errorStream;
 
         private static Verbosity verbosity;
 
