@@ -780,15 +780,29 @@ is_remote_arg() {
 normalize_git_url() {
   local url="$1"
   url="${url%%#*}"
+  local scp_like="true"
   if [[ "$url" == *"://"* ]]; then
     url="${url#*://}"
+    scp_like="false"
   fi
   local authority="${url%%/*}"
   local path=""
   if [[ "$url" == */* ]]; then
     path="/${url#*/}"
   fi
-  authority="${authority##*@}"
+  # In the 'user@host:path' notation, Git takes the host before the first ':'. What follows is the path,
+  # even if it contains a '@': 'git@evil.com:x@github.com/owner/repo' is located on evil.com.
+  local host_part="$authority"
+  local after_host=""
+  if [[ "$scp_like" == "true" && "$authority" == *:* ]]; then
+    host_part="${authority%%:*}"
+    after_host=":${authority#*:}"
+  fi
+  # The user info is removed only when unambiguous. Otherwise, the '@' is kept and the url is not trusted.
+  if [[ "$host_part" == *@* && "${host_part#*@}" != *@* ]]; then
+    host_part="${host_part#*@}"
+  fi
+  authority="$host_part$after_host"
   # 'host:owner/repo' notation. The owner must be kept. A port number is part of the host.
   if [[ "$authority" == *:* ]]; then
     local after_colon="${authority#*:}"
@@ -818,7 +832,7 @@ is_url_trusted_by() {
     return 1
   fi
   # Such urls can be resolved by Git to another location than the one they start with
-  if [[ "$url" == *%* || "$url" == *\\* || "$url" == *//* || "$url" =~ [[:space:][:cntrl:]] ]]; then
+  if [[ "$url" == *%* || "$url" == *\\* || "$url" == *//* || "$url" == *@* || "$url" =~ [[:space:][:cntrl:]] ]]; then
     return 1
   fi
   if [[ "/$url/" == */../* || "/$url/" == */./* ]]; then

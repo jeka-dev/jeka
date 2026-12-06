@@ -760,7 +760,8 @@ class TrustedUrl {
   static [string] Normalize([string]$gitUrl) {
     $u = ($gitUrl.Trim() -split '#', 2)[0]
     $protocolIndex = $u.IndexOf('://')
-    if ($protocolIndex -ge 0) {
+    $scpLike = $protocolIndex -lt 0
+    if (-not $scpLike) {
       $u = $u.Substring($protocolIndex + 3)
     }
     $slashIndex = $u.IndexOf('/')
@@ -770,7 +771,26 @@ class TrustedUrl {
       $authority = $u.Substring(0, $slashIndex)
       $path = $u.Substring($slashIndex)
     }
-    $authority = $authority.Substring($authority.LastIndexOf('@') + 1)
+
+    # In the 'user@host:path' notation, Git takes the host before the first ':'. What follows is the path,
+    # even if it contains a '@': 'git@evil.com:x@github.com/owner/repo' is located on evil.com.
+    $hostPart = $authority
+    $afterHost = ''
+    $scpColonIndex = -1
+    if ($scpLike) {
+      $scpColonIndex = $authority.IndexOf(':')
+    }
+    if ($scpColonIndex -ge 0) {
+      $hostPart = $authority.Substring(0, $scpColonIndex)
+      $afterHost = $authority.Substring($scpColonIndex)
+    }
+
+    # The user info is removed only when unambiguous. Otherwise, the '@' is kept and the url is not trusted.
+    $atIndex = $hostPart.IndexOf('@')
+    if (($atIndex -ge 0) -and ($atIndex -eq $hostPart.LastIndexOf('@'))) {
+      $hostPart = $hostPart.Substring($atIndex + 1)
+    }
+    $authority = $hostPart + $afterHost
 
     # 'host:owner/repo' notation. The owner must be kept. A port number is part of the host.
     $colonIndex = $authority.IndexOf(':')
@@ -792,7 +812,7 @@ class TrustedUrl {
       return $false
     }
     # Such urls can be resolved by Git to another location than the one they start with
-    if ($u.Contains('%') -or $u.Contains('\') -or $u.Contains('//') -or ($u -match '[\s\p{Cc}]')) {
+    if ($u.Contains('%') -or $u.Contains('\') -or $u.Contains('//') -or $u.Contains('@') -or ($u -match '[\s\p{Cc}]')) {
       return $false
     }
     if ("/$u/".Contains('/../') -or "/$u/".Contains('/./')) {
