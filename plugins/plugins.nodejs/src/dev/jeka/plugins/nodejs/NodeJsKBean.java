@@ -130,7 +130,12 @@ public class NodeJsKBean extends KBean {
 
     @JkDoc("Deletes the build directory.")
     public void clean() {
+        if (nodeJsProject == null) {
+            JkLog.info("Nothing to clean: the project has not been configured to build with NodeJs.");
+            return;
+        }
         cleanBuildDir();
+
         JkLog.info("Build dir %s deleted.", getBaseDir().relativize(nodeJsProject.getBuildDir()));
     }
 

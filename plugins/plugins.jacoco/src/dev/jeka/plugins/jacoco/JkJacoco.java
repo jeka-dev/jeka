@@ -290,8 +290,10 @@ public final class JkJacoco {
                 });
             }
             for (Path sourceRoot : sourceDirs) {
-                // args.add("--sourcefiles");
-                // args.add(sourceRoot.toString());
+                if (Files.isDirectory(sourceRoot)) {  // the CLI only reads source directories
+                    args.add("--sourcefiles");
+                    args.add(sourceRoot.toString());
+                }
             }
             args.add("--encoding");
             args.add("utf-8");
@@ -304,7 +306,11 @@ public final class JkJacoco {
                     .setLogCommand(JkLog.isVerbose())
                     .addParams(args)
                     .exec();
-            JkLog.verbose("Jacoco XML report generated at : %s", OUTPUT_XML_RELATIVE_PATH);
+            int xmlIndex = reportOptions.indexOf("--xml");
+            if (xmlIndex >= 0 && xmlIndex + 1 < reportOptions.size()) {
+                JkLog.verbose("Jacoco XML report generated at : %s", reportOptions.get(xmlIndex + 1));
+            }
+
         }
     }
 

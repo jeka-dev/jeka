@@ -321,8 +321,8 @@ public final class JkSonarqube {
 
     /**
      * Sets a SonarQube property (aka analysis parameter) with a comma-separated list of paths. Paths under the
-     * project base directory are made relative to it, so this directory must be set first
-     * (see {@link #setProjectBaseDir(Path)}).
+     * project base directory are made relative to it, so this directory should be set first
+     * (see {@link #setProjectBaseDir(Path)}): otherwise, the working directory is used.
      *
      * @param key   The key of the property.
      * @param value The paths.
@@ -497,7 +497,7 @@ public final class JkSonarqube {
                 .setFailOnError(JkLog.isVerbose())
                 .addParams(toProperties())
                 .setLogCommand(JkLog.isVerbose())
-                .setLogWithJekaDecorator(JkLog.isVerbose() || !JkLog.isAnimationAccepted());
+                .setLogWithJekaDecorator(logOutput && (JkLog.isVerbose() || !JkLog.isAnimationAccepted()));
     }
 
     private List<String> toProperties() {
@@ -533,7 +533,10 @@ public final class JkSonarqube {
     }
 
     private Path projectDir() {
-        return Paths.get(this.params.get(PROJECT_BASE_DIR)).toAbsolutePath().normalize();
+        String baseDir = this.params.get(PROJECT_BASE_DIR);
+        Path dir = baseDir == null ? this.projectBaseDir : Paths.get(baseDir);
+        return dir.toAbsolutePath().normalize();
+
     }
 
     private Path getToolJar() {

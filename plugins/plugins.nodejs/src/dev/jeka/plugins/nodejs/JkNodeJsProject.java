@@ -130,7 +130,7 @@ public class JkNodeJsProject {
         }
         if (!JkLog.isVerbose()) {
             JkLog.info("Running JS project test with Node.js. This may take some time. Please be patient.");
-            JkLog.info("Use the `--verbose` option to show progress. NodeJS build started at %s.",
+            JkLog.info("Use the `--verbose` option to show progress. NodeJS tests started at %s.",
                     JkUtilsTime.now("HH:mm:ss"));
         }
         testCommands.forEach(nodeJs::exec);

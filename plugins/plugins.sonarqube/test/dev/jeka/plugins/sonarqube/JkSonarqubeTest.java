@@ -22,6 +22,13 @@ class JkSonarqubeTest {
     }
 
     @Test
+    void setPathProperty_withoutProjectBaseDir_isRelativeToWorkingDir() {
+        Path file = Paths.get("src/Foo.java");
+        JkSonarqube sonarqube = sonarqube().setPathProperty("my.paths", Collections.singletonList(file));
+        assertEquals(file.toString(), sonarqube.getProperty("my.paths"));
+    }
+
+    @Test
     void setters_setTheirProperty() {
         JkSonarqube sonarqube = sonarqube()
                 .setHostUrl("http://host")

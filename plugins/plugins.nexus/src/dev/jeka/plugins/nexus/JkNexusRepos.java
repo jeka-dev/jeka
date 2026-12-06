@@ -74,13 +74,13 @@ public class JkNexusRepos {
     }
 
     /**
-     * Creates a {@link JkNexusRepos} from the URL and credentials of the specified repo. Only the protocol and
-     * host of the repo URL are kept as the base URL of the Nexus server.
+     * Creates a {@link JkNexusRepos} from the URL and credentials of the specified repo. Only the protocol,
+     * host and port of the repo URL are kept as the base URL of the Nexus server.
      */
     public static JkNexusRepos ofRepo(JkRepo repo) {
         JkRepo.JkRepoCredentials repoCredentials = repo.getCredentials();
         URL url = repo.getUrl();
-        String baseUrl = url.getProtocol() + "://" + url.getHost();
+        String baseUrl = baseUrl(url);
         if (repo.getCredentials() == null || repo.getCredentials().isEmpty()) {
             JkLog.debug("No credentials set on publish repo " + repo);
             return new JkNexusRepos(baseUrl, null);
@@ -348,9 +348,17 @@ public class JkNexusRepos {
         return repo -> Arrays.asList(profileNames).contains(repo.profileName);
     }
 
+    static String baseUrl(URL url) {
+        String port = url.getPort() == -1 ? "" : ":" + url.getPort();
+        return url.getProtocol() + "://" + url.getHost() + port;
+    }
+
     private HttpURLConnection connection(URL url) throws IOException {
         HttpURLConnection con = (HttpURLConnection) url.openConnection();
-        con.setRequestProperty("Authorization", "basic " + basicCredential);
+        if (basicCredential != null) {
+            con.setRequestProperty("Authorization", "Basic " + basicCredential);
+        }
+
         con.setReadTimeout(5000);
         con.setInstanceFollowRedirects(true);
         return con;
