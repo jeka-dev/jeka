@@ -379,6 +379,7 @@ final class IvyPublisherForMaven {
             super(new HashMap<>());
         }
 
+        @Override
         public String getScope(String[] confs) {
             List<String> confLists = Arrays.asList(confs);
             if (confLists.contains("compile")) {

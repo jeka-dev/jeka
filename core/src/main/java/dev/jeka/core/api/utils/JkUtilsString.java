@@ -302,10 +302,8 @@ public final class JkUtilsString {
                 } else {
                     currentToken = currentToken + currentChar;
                 }
-            } else if (onDollar) {
-                if (currentChar == '{') {
-                    inToken = true;
-                }
+            } else if (onDollar && currentChar == '{') {
+                inToken = true;
             }
             onDollar = currentChar == '$';
         }

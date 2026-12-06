@@ -112,6 +112,7 @@ class ProgressListeners {
             }
         }
 
+        @Override
         public void executionSkipped(TestIdentifier testIdentifier, String reason) {
             if (testIdentifier.getType().isTest()) {
                 skippedCount++;
@@ -180,13 +181,11 @@ class ProgressListeners {
 
         @Override
         public void executionStarted(TestIdentifier testIdentifier) {
-            if(mustShow(testIdentifier)) {
-                if (bootingCharCount > 0) {
-                    silencer.silent(false);
-                    deleteLastChars(bootingCharCount);
-                    silencer.silent(true);
-                    bootingCharCount = 0;
-                }
+            if (mustShow(testIdentifier) && bootingCharCount > 0) {
+                silencer.silent(false);
+                deleteLastChars(bootingCharCount);
+                silencer.silent(true);
+                bootingCharCount = 0;
             }
         }
 

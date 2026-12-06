@@ -51,7 +51,7 @@ public class JkIntellijCompilerXml {
 
     private boolean useVarPath = true;
 
-    private Map<String, List<String>> javacOptions = new HashMap<>(); // key represents module name
+    private final Map<String, List<String>> javacOptions = new HashMap<>(); // key represents module name
 
     private JkIntellijCompilerXml(Path filePath) {
         this.filePath = filePath;

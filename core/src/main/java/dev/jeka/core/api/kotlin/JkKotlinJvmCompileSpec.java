@@ -193,10 +193,8 @@ public final class JkKotlinJvmCompileSpec {
         String value = null;
         while (it.hasNext() && value == null) {
             String option = it.next();
-            if (option.equals(CLASSPATH_OPTS)) {
-                if (it.hasNext()) {
-                    value = it.next();
-                }
+            if (option.equals(CLASSPATH_OPTS) && it.hasNext()) {
+                value = it.next();
             }
         }
         if (value == null) {

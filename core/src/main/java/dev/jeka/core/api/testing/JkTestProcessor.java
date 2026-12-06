@@ -325,14 +325,12 @@ public final class JkTestProcessor {
     private JkPathSequence addIfNeeded(JkPathSequence classpath, JkClassLoader classloader,
                                        String className, String moduleName) {
         JkPathSequence result = classpath;
-        if (!classloader.isDefined(className)) {
-            if (result.findEntryContainingClass(className) == null) {
-                String platformVersion = guessPlatformVersion(classpath);
-                JkLog.verbose("%s from %s not found in classpath: version %s will be appended to the classpath",
-                        className, moduleName, platformVersion);
-                Path path = resolvePlatformJar(moduleName, platformVersion);
-                result = result.and(path);
-            }
+        if (!classloader.isDefined(className) && result.findEntryContainingClass(className) == null) {
+            String platformVersion = guessPlatformVersion(classpath);
+            JkLog.verbose("%s from %s not found in classpath: version %s will be appended to the classpath",
+                    className, moduleName, platformVersion);
+            Path path = resolvePlatformJar(moduleName, platformVersion);
+            result = result.and(path);
         }
         return result;
     }

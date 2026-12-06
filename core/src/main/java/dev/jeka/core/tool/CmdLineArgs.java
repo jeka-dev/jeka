@@ -127,12 +127,10 @@ class CmdLineArgs {
         List<CmdLineArgs> result = new LinkedList<>();
         List<String> currentArgs = new LinkedList<>();
         for (String arg : args) {
-            if (isKbeanRef(arg)) {
-                if (!currentArgs.isEmpty()) {
-                    CmdLineArgs subArgs = new CmdLineArgs(currentArgs);
-                    result.add(subArgs);
-                    currentArgs.clear();
-                }
+            if (isKbeanRef(arg) && !currentArgs.isEmpty()) {
+                CmdLineArgs subArgs = new CmdLineArgs(currentArgs);
+                result.add(subArgs);
+                currentArgs.clear();
             }
             currentArgs.add(arg);
         }

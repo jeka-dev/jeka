@@ -143,7 +143,7 @@ public class JkDockerBuild {
 
     // Contains the copy or similar operation to be done, next the build context dir is created.
     // The "path" to consume stands for the build context dir.
-    private JkConsumers<Path> fsOperations = JkConsumers.of();
+    private final JkConsumers<Path> fsOperations = JkConsumers.of();
 
     // keeps the imported files into a set avoid duplicate names
     private final Set<String> importedFiles = new HashSet<>();

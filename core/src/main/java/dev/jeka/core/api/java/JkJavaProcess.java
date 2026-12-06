@@ -211,6 +211,7 @@ public class JkJavaProcess extends JkAbstractProcess<JkJavaProcess> {
     /**
      * Returns a copy of this process.
      */
+    @Override
     public JkJavaProcess copy() {
         return new JkJavaProcess(this)
                 .setInheritSystemProperties(this.inheritSystemProperties);

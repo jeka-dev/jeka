@@ -420,11 +420,9 @@ public final class JkKotlinCompiler {
         List<String> result = new LinkedList<>();
         for (Iterator<String> it = this.options.iterator(); it.hasNext();) {
             String option = it.next();
-            if (option.equals("-P")) {
-                if (it.hasNext()) {
-                    result.add(option);
-                    result.add(it.next());
-                }
+            if (option.equals("-P") && it.hasNext()) {
+                result.add(option);
+                result.add(it.next());
             }
         }
         return Collections.unmodifiableList(result);

@@ -72,9 +72,9 @@ public final class JkEclipseClasspathGenerator {
     // content for build class only
     private List<Path> importedProjects = new LinkedList<>();
 
-    private Map<JkDependency, Properties> attributes = new HashMap<>();
+    private final Map<JkDependency, Properties> attributes = new HashMap<>();
 
-    private Map<JkDependency, Properties> accessRules = new HashMap<>();
+    private final Map<JkDependency, Properties> accessRules = new HashMap<>();
 
     // --------------------- options --------------------------------
 
@@ -579,12 +579,7 @@ public final class JkEclipseClasspathGenerator {
             }
             return false;
         }
-        if (dep1 instanceof JkFileDependency) {
-            if (dep2 instanceof JkFileSystemDependency) {
-                return dep1.equals(dep2);
-            }
-        }
-        return false;
+        return dep1 instanceof JkFileDependency && dep2 instanceof JkFileSystemDependency && dep1.equals(dep2);
     }
 
 }

@@ -145,6 +145,7 @@ class IvyTranslatorToModuleDescriptor {
             this.explicitlyVersioned = explicitlyVersioned;
         }
 
+        @Override
         public DependencyDescriptor mediate(DependencyDescriptor dd) {
             ModuleRevisionId mrid = dd.getDependencyRevisionId();
             String fallbackVersion = getVersion();

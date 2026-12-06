@@ -592,10 +592,8 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
 
     private JkProcResult execAndCheck() {
         JkProcResult procResult = exec();
-        if (procResult.getExitCode() != 0) {
-            if (!copy().isOnGitRepo()) {
-                throw new JkException("Cannot find a Git repository from " + this.getWorkingDir());
-            }
+        if (procResult.getExitCode() != 0 && !copy().isOnGitRepo()) {
+            throw new JkException("Cannot find a Git repository from " + this.getWorkingDir());
         }
         return procResult;
     }
