@@ -79,11 +79,7 @@ public class JkUtilsNet {
                 connection.connect();
 
 
-                try {
-                    statusCode = connection.getResponseCode();
-                } catch (SocketTimeoutException e) {
-                    statusCode = -1;
-                }
+                statusCode = responseCodeOrMinusOneOnTimeout(connection);
                 JkLog.debug("Pinging %s returned %s%n", url, statusCode);
                 if (isOK(statusCode)) {
                     JkLog.verbose("Check ping on %s returned success code : %s", url, statusCode);
@@ -102,6 +98,14 @@ public class JkUtilsNet {
         throw new IllegalStateException("Request " + url + " failed with status code " + statusCode +
                 " for more than " + timeoutMillis +  " millis.");
 
+    }
+
+    private static int responseCodeOrMinusOneOnTimeout(HttpURLConnection connection) throws IOException {
+        try {
+            return connection.getResponseCode();
+        } catch (SocketTimeoutException e) {
+            return -1;
+        }
     }
 
     /**

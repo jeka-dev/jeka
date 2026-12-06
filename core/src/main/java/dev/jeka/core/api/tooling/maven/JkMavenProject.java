@@ -132,7 +132,7 @@ public class JkMavenProject {
         return baseDir.resolve("target");
     }
 
-    /*
+    /**
      * Creates a {@link JkDependencySet} from file describing dependencies the following way :
      * <pre>
      * <code>

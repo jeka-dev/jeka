@@ -156,11 +156,7 @@ final class IvyInternalPublisher implements JkInternalPublisher {
             while (it.hasNext()) {
                 JkIvyPublication.JkIvyPublishedArtifact artifact = it.next();
                 final Artifact ivyArtifact = IvyTranslatorToArtifact.toIvyArtifact(artifact, ivyModuleRevisionId, date);
-                try {
-                    resolver.publish(ivyArtifact, artifact.file.toFile(), true);
-                } catch (final IOException e) {
-                    throw new IllegalStateException(e);
-                }
+                publishArtifact(resolver, ivyArtifact, artifact.file.toFile());
             }
 
             // Publish Ivy file
@@ -176,6 +172,14 @@ final class IvyInternalPublisher implements JkInternalPublisher {
         }
         commitPublication(resolver);
         updateCache(moduleDescriptor, ivySettings);
+    }
+
+    private static void publishArtifact(DependencyResolver resolver, Artifact ivyArtifact, java.io.File file) {
+        try {
+            resolver.publish(ivyArtifact, file, true);
+        } catch (final IOException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private int publishMavenArtifacts(JkArtifactPublisher artifactPublisher,

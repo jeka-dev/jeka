@@ -296,18 +296,18 @@ public final class AsmJarShader implements JkInternalJarShader {
 
         @Override
         public String map(String internalName) {
-            return record(internalName, relocation.relocatePath(internalName));
+            return recordRelocation(internalName, relocation.relocatePath(internalName));
         }
 
         @Override
         public Object mapValue(Object value) {
             if (value instanceof String string) {
-                return record(string, relocation.relocateString(string));
+                return recordRelocation(string, relocation.relocateString(string));
             }
             return super.mapValue(value);
         }
 
-        private String record(String original, String relocated) {
+        private String recordRelocation(String original, String relocated) {
             if (!relocated.equals(original)) {
                 changed = true;
             }

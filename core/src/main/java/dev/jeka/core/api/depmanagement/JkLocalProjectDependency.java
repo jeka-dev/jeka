@@ -40,7 +40,7 @@ public class JkLocalProjectDependency extends JkComputedDependency
     // coordinate under which the artifact is published, to be referenced by published dependers
     private final Supplier<JkCoordinate> coordinateSupplier;
 
-    /*
+    /**
      * Constructs a {@link JkLocalProjectDependency} from an artifact producer and the artifact file id
      * one is interested on.
      */

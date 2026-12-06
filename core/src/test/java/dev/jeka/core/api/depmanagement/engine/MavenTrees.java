@@ -78,7 +78,7 @@ final class MavenTrees {
             for (Path file : list(SOURCE_DIR)) {
                 String platform = platformOf(file);
                 if (platform == null || platform.equals(currentPlatform())) {
-                    record(file, directDependencies(read(file)));
+                    recordTree(file, directDependencies(read(file)));
                 } else {
                     System.out.println("Skipped " + file + ": it must be recorded on " + platform);
                 }
@@ -89,7 +89,7 @@ final class MavenTrees {
                     && !fileName.endsWith(PLATFORM_SEPARATOR + currentPlatform())) {
                 throw new IllegalArgumentException(fileName + " cannot be recorded on " + currentPlatform());
             }
-            record(SOURCE_DIR.resolve(fileName + ".txt"), List.of(args).subList(1, args.length));
+            recordTree(SOURCE_DIR.resolve(fileName + ".txt"), List.of(args).subList(1, args.length));
         }
     }
 
@@ -202,7 +202,7 @@ final class MavenTrees {
         }
     }
 
-    private static void record(Path file, List<String> dependencies) throws IOException, InterruptedException {
+    private static void recordTree(Path file, List<String> dependencies) throws IOException, InterruptedException {
         Path projectDir = Files.createTempDirectory("jeka-maven-tree");
         StringBuilder pom = new StringBuilder("""
                 <project>

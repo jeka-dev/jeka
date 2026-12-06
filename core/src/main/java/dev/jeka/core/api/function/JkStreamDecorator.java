@@ -36,7 +36,7 @@ public abstract class JkStreamDecorator<T> implements Stream<T> {
     /**
      * Creates a decorator delegating to the specified stream.
      */
-    public JkStreamDecorator(Stream<T> stream) {
+    protected JkStreamDecorator(Stream<T> stream) {
         this.stream = stream;
     }
 

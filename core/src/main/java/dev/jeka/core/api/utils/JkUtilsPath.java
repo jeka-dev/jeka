@@ -114,17 +114,21 @@ public final class JkUtilsPath {
         final Map<String, String> env = JkUtilsIterable.mapOf("create", "true");
         FileSystem fileSystem;
         try {
-            try {
-                fileSystem = FileSystems.getFileSystem(uri);
-            } catch (FileSystemNotFoundException e) {
-                fileSystem = FileSystems.newFileSystem(uri, env);  //NOSONAR : this resource will be closed along JkZipRoot
-            }
+            fileSystem = existingOrNewFileSystem(uri, env);
         } catch (final IOException e) {
             throw new UncheckedIOException(e);
         } catch(Throwable e) {
             throw JkUtilsThrowable.unchecked(e, "Error while opening zip archive " + zipFile);
         }
         return new JkZipRoot(zipFile, fileSystem.getPath("/"));
+    }
+
+    private static FileSystem existingOrNewFileSystem(URI uri, Map<String, String> env) throws IOException {
+        try {
+            return FileSystems.getFileSystem(uri);
+        } catch (FileSystemNotFoundException e) {
+            return FileSystems.newFileSystem(uri, env);  //NOSONAR : this resource will be closed along JkZipRoot
+        }
     }
 
     /**
