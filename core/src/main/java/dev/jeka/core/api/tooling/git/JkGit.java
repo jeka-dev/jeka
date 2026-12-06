@@ -29,6 +29,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -46,8 +47,10 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
 
     private static final String REFS_HEADS= "refs/heads/";
 
+    private static final String REV_PARSE = "rev-parse";
+
     // For tests: notified of each git process started through this class.
-    static volatile Consumer<JkGit> execObserver;
+    static final AtomicReference<Consumer<JkGit>> EXEC_OBSERVER = new AtomicReference<>();
 
     // True for the commands known to only read the local repository. Not copied by copy().
     private boolean readOnly;
@@ -58,6 +61,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
 
     private JkGit(JkGit other) {
         super(other);
+        this.readOnly = false;  // a copy may be given any command
     }
 
     /**
@@ -121,7 +125,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
         if (!hasDotGitDirOrInParent(this.getWorkingDir().toAbsolutePath().normalize())) {
             return false;
         }
-        JkProcResult result = query("rev-parse", "--is-inside-work-tree")
+        JkProcResult result = query(REV_PARSE, "--is-inside-work-tree")
                 .setCollectStdout(true)
                 .setLogWithJekaDecorator(false)
                 .setFailOnError(false)
@@ -150,8 +154,8 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
      * Checks if the local branch is in sync with the remote branch.
      */
     public boolean isSyncWithRemote() {
-        String local = copy().addParams("rev-parse", "@").setCollectStdout(true).execAndCheck().getStdoutAsString();
-        String remote = copy().addParams("rev-parse", "@{u}").setCollectStdout(true).execAndCheck().getStdoutAsString();
+        String local = copy().addParams(REV_PARSE, "@").setCollectStdout(true).execAndCheck().getStdoutAsString();
+        String remote = copy().addParams(REV_PARSE, "@{u}").setCollectStdout(true).execAndCheck().getStdoutAsString();
         return local.equals(remote);
     }
 
@@ -179,7 +183,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
      * Returns the current commit of the Git repository.
      */
     public String getCurrentCommit() {
-        String commit = query("rev-parse", "HEAD")
+        String commit = query(REV_PARSE, "HEAD")
                 .setLogWithJekaDecorator(false)
                 .setCollectStdout(true)
                 .execAndCheck()
@@ -339,7 +343,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
     }
 
     String getShortCommit() {
-        String commit = query("rev-parse", "--short", "HEAD")
+        String commit = query(REV_PARSE, "--short", "HEAD")
                 .setLogWithJekaDecorator(false)
                 .setCollectStdout(true)
                 .execAndCheck()
@@ -553,7 +557,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
      */
     @Override
     public JkProcResult exec() {
-        Consumer<JkGit> observer = execObserver;
+        Consumer<JkGit> observer = EXEC_OBSERVER.get();
         if (observer != null) {
             observer.accept(this);
         }
@@ -571,7 +575,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
      * or no commit yet.
      */
     String findHeadCommit() {
-        JkProcResult result = query("rev-parse", "--verify", "--quiet", "HEAD")
+        JkProcResult result = query(REV_PARSE, "--verify", "--quiet", "HEAD")
                 .setLogWithJekaDecorator(false)
                 .setCollectStdout(true)
                 .setFailOnError(false)

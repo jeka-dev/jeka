@@ -35,7 +35,7 @@ class JkVersionFromGitTest {
 
     @AfterEach
     void removeObserver() {
-        JkGit.execObserver = null;
+        JkGit.EXEC_OBSERVER.set(null);
     }
 
     // ------------------------- number of git processes -------------------------
@@ -282,12 +282,12 @@ class JkVersionFromGitTest {
     private static List<String> observeGitCommands(Path dir) throws Exception {
         Path realDir = dir.toRealPath();
         List<String> commands = new CopyOnWriteArrayList<>();
-        JkGit.execObserver = git -> {
+        JkGit.EXEC_OBSERVER.set(git -> {
             Path workingDir = git.getWorkingDir().toAbsolutePath().normalize();
             if (workingDir.startsWith(dir.toAbsolutePath().normalize()) || workingDir.startsWith(realDir)) {
                 commands.add(String.join(" ", git.getParams()));
             }
-        };
+        });
         return commands;
     }
 
