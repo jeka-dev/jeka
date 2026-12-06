@@ -36,12 +36,14 @@ class JkProcessTest {
         for (int i = 0; i < 20; i++) {
             shortProcess().setDestroyAtJvmShutdown(true).exec();
         }
-        Assertions.assertEquals(initialCount, JkAbstractProcess.destroyHookCount());
+
+        // Not 'equals': the hook of a process started by another test may be removed meanwhile
+        int count = JkAbstractProcess.destroyHookCount();
+        Assertions.assertTrue(count <= initialCount, "Hooks left by exec(): " + (count - initialCount));
     }
 
     @Test
     void destroyAtJvmShutdown_asyncExec_removesShutdownHookWhenProcessEnds() throws Exception {
-        int initialCount = JkAbstractProcess.destroyHookCount();
         Process process = longProcess().setDestroyAtJvmShutdown(true).execAsync().getProcess();
         try {
             Thread hook = JkAbstractProcess.destroyHook(process);
@@ -49,13 +51,7 @@ class JkProcessTest {
             process.destroyForcibly();
             Assertions.assertTrue(process.waitFor(20, TimeUnit.SECONDS));
 
-            // The hook is removed by a callback, shortly after the process ended
-            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
-            while (JkAbstractProcess.destroyHook(process) != null && System.nanoTime() < deadline) {
-                Thread.sleep(20);
-            }
-            Assertions.assertNull(JkAbstractProcess.destroyHook(process));
-            Assertions.assertEquals(initialCount, JkAbstractProcess.destroyHookCount());
+            Assertions.assertTrue(awaitHookRemoved(process), "The hook of an ended process should be removed.");
 
             // 'removeShutdownHook' returns false when the hook is not registered in the JVM
             Assertions.assertFalse(Runtime.getRuntime().removeShutdownHook(hook),
@@ -82,7 +78,17 @@ class JkProcessTest {
             Assertions.assertTrue(process.waitFor(20, TimeUnit.SECONDS), "The hook should destroy the process.");
         } finally {
             process.destroyForcibly();
+            awaitHookRemoved(process);
         }
+    }
+
+    // The hook is removed by a callback, shortly after the process ended
+    private static boolean awaitHookRemoved(Process process) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+        while (JkAbstractProcess.destroyHook(process) != null && System.nanoTime() < deadline) {
+            Thread.sleep(20);
+        }
+        return JkAbstractProcess.destroyHook(process) == null;
     }
 
     private static JkProcess shortProcess() {
