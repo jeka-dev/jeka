@@ -16,8 +16,10 @@
 
 package dev.jeka.core.api.utils;
 
+import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.http.JkHttpRequest;
+import dev.jeka.core.api.http.JkHttpResponse;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 
@@ -25,11 +27,19 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Convenient methods to deal with running JDK.
  */
 public final class JkUtilsJdk {
+
+    private static final String DIRECT_URIS_ENDPOINT = "https://api.foojay.io/disco/v3.0/directuris?";
+
+    private static final String PACKAGES_ENDPOINT = "https://api.foojay.io/disco/v3.0/packages?";
+
+    private static final String PACKAGE_INFO_ENDPOINT = "https://api.foojay.io/disco/v3.0/ids/";
 
     private JkUtilsJdk() {
         // Can not instantiate
@@ -69,11 +79,22 @@ public final class JkUtilsJdk {
         JkLog.info("Downloading JDK " + distrib + " " + majorVersion
                 + ". It may take a while ...");
         String url = jdkUrl(distrib, majorVersion);
+
+        // The JDK is verified against the checksum foojay publishes for it, if any
+        JdkPackage jdkPackage = findPackage(url.replace(DIRECT_URIS_ENDPOINT, PACKAGES_ENDPOINT));
+        if (jdkPackage != null) {
+            url = jdkPackage.url;
+        } else {
+            JkLog.info("No checksum available for this JDK: it is downloaded without verification.");
+        }
         String ext = JkUtilsSystem.IS_WINDOWS ? ".zip" : ".tar.gz";
         String tempBaseName = "jeka-jdk-download-" + distrib + "-" + majorVersion;
         Path tempArchive = JkUtilsPath.createTempFile(tempBaseName, ext);
         JkUtilsPath.deleteIfExists(tempArchive);
         JkHttpRequest.of(url).downloadFile(tempArchive);
+        if (jdkPackage != null) {
+            assertChecksum(tempArchive, jdkPackage, url);
+        }
         Path expandDir = JkUtilsPath.createTempDirectory(tempBaseName);
         if (JkUtilsSystem.IS_WINDOWS) {
             JkUtilsZip.unzip(tempArchive, expandDir);
@@ -89,6 +110,82 @@ public final class JkUtilsJdk {
         JkUtilsPath.deleteFile(tempArchive);
         JkPathTree.of(expandDir).deleteRoot();
         return jdkDir;
+    }
+
+    // Deletes the file and fails if it has not the checksum of the package.
+    // Visible for testing
+    static void assertChecksum(Path file, JdkPackage jdkPackage, String url) {
+        String algorithm = "sha1".equals(jdkPackage.checksumType) ? "SHA-1" : "SHA-256";
+        String actual = JkPathFile.of(file).getChecksum(algorithm).toLowerCase(Locale.ROOT);
+        if (!actual.equals(jdkPackage.checksum)) {
+            JkUtilsPath.deleteIfExists(file);
+            throw new IllegalStateException("Checksum mismatch for " + url + ": expected " + algorithm + " "
+                    + jdkPackage.checksum + ", actual " + actual + ". The file has been discarded.");
+        }
+        JkLog.verbose("%s checksum verified for %s", algorithm, url);
+    }
+
+    /*
+     * Asks foojay for the JDK package matching the query: its download url and the checksum foojay publishes for it.
+     * The checksum comes from foojay, when the JDK itself is served by the site of its vendor.
+     * Returns null if the package or its checksum is unknown.
+     */
+    // Keep in sync with 'find_jdk_package' of the jeka bash script
+    private static JdkPackage findPackage(String packagesUrl) {
+        try {
+            JkHttpResponse packages = JkHttpRequest.of(packagesUrl)
+                    .setConnectionTimeout(30_000).setReadTimeout(30_000).execute();
+            if (packages.isError()) {
+                return null;
+            }
+            String id = jsonStringValue(packages.getBody(), "id");
+            if (id == null || !id.matches("[0-9a-f]+")) {
+                return null;
+            }
+            JkHttpResponse info = JkHttpRequest.of(PACKAGE_INFO_ENDPOINT + id)
+                    .setConnectionTimeout(30_000).setReadTimeout(30_000).execute();
+            return info.isError() ? null : parsePackageInfo(info.getBody());
+        } catch (RuntimeException e) {
+            JkLog.verbose("Cannot get the JDK checksum from foojay: %s", e.getMessage());
+            return null;
+        }
+    }
+
+    // Visible for testing
+    static JdkPackage parsePackageInfo(String json) {
+        String url = jsonStringValue(json, "direct_download_uri");
+        String checksum = jsonStringValue(json, "checksum");
+        String checksumType = jsonStringValue(json, "checksum_type");
+        if (url == null || checksum == null || checksumType == null || !url.matches("https://\\S+")) {
+            return null;
+        }
+        checksum = checksum.toLowerCase(Locale.ROOT);
+        checksumType = checksumType.toLowerCase(Locale.ROOT);
+        boolean sha256 = checksumType.equals("sha256") && checksum.matches("[0-9a-f]{64}");
+        boolean sha1 = checksumType.equals("sha1") && checksum.matches("[0-9a-f]{40}");
+        return sha256 || sha1 ? new JdkPackage(url, checksum, checksumType) : null;
+    }
+
+    // Returns the first value of the specified string field, or null
+    private static String jsonStringValue(String json, String field) {
+        Matcher matcher = Pattern.compile("\"" + Pattern.quote(field) + "\"\\s*:\\s*\"([^\"]*)\"").matcher(json);
+        return matcher.find() ? matcher.group(1) : null;
+    }
+
+    // Visible for testing
+    static final class JdkPackage {
+
+        final String url;
+
+        final String checksum;  // lower case hexadecimal
+
+        final String checksumType;  // sha256 or sha1
+
+        JdkPackage(String url, String checksum, String checksumType) {
+            this.url = url;
+            this.checksum = checksum;
+            this.checksumType = checksumType;
+        }
     }
 
     private static Path jdkPath(String distrib, String majorVersion) {

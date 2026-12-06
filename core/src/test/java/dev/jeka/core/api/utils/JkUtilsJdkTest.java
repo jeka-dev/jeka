@@ -42,4 +42,47 @@ class JkUtilsJdkTest {
         String url = JkUtilsJdk.jdkDownloadUrlUnix("temurin", "libc", "8", "mac", "x64");
         Assertions.assertTrue(url.endsWith("&architecture=x64&latest=available"), url);
     }
+
+    @Test
+    void parsePackageInfo_readsUrlAndChecksum() {
+        String sha256 = "48067f2b7c958ed104a9d8a5749be7d25220b0a356b4d2d1bcfaab3e16ad0b14";
+        String json = "{ \"result\":[ {\n \"filename\":\"jdk.tar.gz\",\n"
+                + " \"direct_download_uri\":\"https://example.com/jdk.tar.gz\",\n"
+                + " \"checksum_uri\":\"https://example.com/jdk.tar.gz.sha256.txt\",\n"
+                + " \"checksum\":\"%s\",\n \"checksum_type\":\"%s\"\n } ], \"message\":\"\" }";
+
+        JkUtilsJdk.JdkPackage jdkPackage = JkUtilsJdk.parsePackageInfo(String.format(json, sha256.toUpperCase(), "sha256"));
+        Assertions.assertEquals("https://example.com/jdk.tar.gz", jdkPackage.url);
+        Assertions.assertEquals(sha256, jdkPackage.checksum);
+        Assertions.assertEquals("sha256", jdkPackage.checksumType);
+
+        String sha1 = "e2a189572aabab4b1f88a50d4b4060c92c865ec7";
+        Assertions.assertEquals(sha1, JkUtilsJdk.parsePackageInfo(String.format(json, sha1, "sha1")).checksum);
+
+        // No checksum, a checksum that doesn't fit its type, an unknown type, or a url that is not https
+        Assertions.assertNull(JkUtilsJdk.parsePackageInfo(String.format(json, "", "sha256")));
+        Assertions.assertNull(JkUtilsJdk.parsePackageInfo(String.format(json, "", "")));
+        Assertions.assertNull(JkUtilsJdk.parsePackageInfo(String.format(json, sha1, "sha256")));
+        Assertions.assertNull(JkUtilsJdk.parsePackageInfo(String.format(json, sha256, "md5")));
+        Assertions.assertNull(JkUtilsJdk.parsePackageInfo(
+                String.format(json, sha256, "sha256").replace("https://example.com/jdk.tar.gz\"", "http://example.com/jdk\"")));
+        Assertions.assertNull(JkUtilsJdk.parsePackageInfo("{\"result\":[],\"message\":\"\"}"));
+    }
+
+    @Test
+    void assertChecksum_mismatch_failsAndDeletesTheFile() throws Exception {
+        String sha256OfHello = "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824";
+        Path file = Files.createTempFile("jk-jdk-checksum", ".bin");
+        Files.writeString(file, "hello");
+        JkUtilsJdk.assertChecksum(file, new JkUtilsJdk.JdkPackage("https://example.com/jdk", sha256OfHello, "sha256"),
+                "https://example.com/jdk");
+        Assertions.assertTrue(Files.exists(file));
+
+        JkUtilsJdk.JdkPackage other = new JkUtilsJdk.JdkPackage("https://example.com/jdk",
+                "0".repeat(40), "sha1");
+        IllegalStateException e = Assertions.assertThrows(IllegalStateException.class,
+                () -> JkUtilsJdk.assertChecksum(file, other, "https://example.com/jdk"));
+        Assertions.assertTrue(e.getMessage().contains("Checksum mismatch"), e.getMessage());
+        Assertions.assertFalse(Files.exists(file));
+    }
 }
