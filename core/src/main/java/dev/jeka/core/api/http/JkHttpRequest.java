@@ -27,6 +27,9 @@ import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiConsumer;
@@ -40,6 +43,8 @@ import java.util.function.Consumer;
 public class JkHttpRequest {
 
     private final HttpURLConnection connection;
+
+    private final List<MultipartPart> multipartParts = new ArrayList<>();
 
     private JkHttpRequest(HttpURLConnection connection) {
         this.connection = connection;
@@ -129,22 +134,36 @@ public class JkHttpRequest {
     }
 
     /**
-     * Adds a multipart part to the HTTP request. This method writes the content of the
-     * given {@code MultipartPart} to the underlying {@link HttpURLConnection}'s output stream.
+     * Adds a multipart part to the HTTP request. The parts are written to the underlying
+     * {@link HttpURLConnection}'s output stream, in the order they were added, when the request is executed.
      *
      * @param part the {@link MultipartPart} to be added to the HTTP request. The part
      *             must contain the necessary field name, file name, and file content to
      *             be included in the multipart request body.
      * @return this {@code JkHttpRequest} instance, allowing for method chaining.
-     * @throws UncheckedIOException if an I/O error occurs while flushing the part's content to the stream.
      */
     public JkHttpRequest addMultipartPart(MultipartPart part) {
+        multipartParts.add(part);
+        return this;
+    }
+
+    // Writes the multipart parts, then the closing boundary, if parts have been added
+    private void writeMultipartParts() {
+        if (multipartParts.isEmpty()) {
+            return;
+        }
         try {
-            part.doFlush(connection.getOutputStream());
+            OutputStream output = connection.getOutputStream();
+            for (MultipartPart part : multipartParts) {
+                part.writePart(output);
+            }
+            output.write(("--" + MultipartPart.MULTIPART_BOUNDARY + "--" + MultipartPart.LINE_FEED)
+                    .getBytes(StandardCharsets.UTF_8));
+            output.close();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        return this;
+        multipartParts.clear();
     }
 
     /**
@@ -280,6 +299,7 @@ public class JkHttpRequest {
      */
     public JkHttpResponse execute() {
         JkLog.debug("%s %s", connection.getRequestMethod(), connection.getURL());
+        writeMultipartParts();
         JkHttpResponse response = JkHttpResponse.get(connection);
         connection.disconnect();
         return response;
@@ -299,6 +319,7 @@ public class JkHttpRequest {
      */
     public int consumeResponseStream(BiConsumer<Integer, InputStream> consumer) {
         int statusCode;
+        writeMultipartParts();
         try {
             statusCode = connection.getResponseCode();
         } catch (IOException e) {
@@ -376,16 +397,9 @@ public class JkHttpRequest {
             return new MultipartPart(fieldName, fileName, file);
         }
 
-        private void flush(OutputStream os) {
-            try {
-                doFlush(os);
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
-            }
-        }
-
-        private void doFlush(OutputStream output) throws IOException {
-            PrintWriter writer = new PrintWriter(new OutputStreamWriter(output, "UTF-8"), true);
+        // Writes this part, without the closing boundary, and leaves the stream open
+        private void writePart(OutputStream output) throws IOException {
+            PrintWriter writer = new PrintWriter(new OutputStreamWriter(output, StandardCharsets.UTF_8), true);
             writer.append("--").append(MULTIPART_BOUNDARY).append(LINE_FEED);
             writer.append("Content-Disposition: form-data; name=\"").append(fieldName).append("\"");
             if (fileName != null) {
@@ -399,14 +413,12 @@ public class JkHttpRequest {
 
             if (file != null) {
                 try (InputStream inputStream = Files.newInputStream(file)) {
-                    JkUtilsIO.copy(JkUtilsIO.inputStream(file.toFile()), output);
+                    JkUtilsIO.copy(inputStream, output);
                 }
+                output.flush();
             }
             writer.append(LINE_FEED).flush();
-
-            // --- End multipart/form-data
-            writer.append("--").append(MULTIPART_BOUNDARY).append("--").append(LINE_FEED);
-            writer.close();
         }
+
     }
 }

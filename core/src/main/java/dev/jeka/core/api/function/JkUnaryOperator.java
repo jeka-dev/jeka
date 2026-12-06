@@ -28,6 +28,7 @@ public interface JkUnaryOperator<T> extends UnaryOperator<T>, Serializable {
      * Returns an operator applying this operator, then the specified one.
      */
     default JkUnaryOperator<T> andThen(JkUnaryOperator<T> other) {
-        return this.andThen(other);
+        return t -> other.apply(this.apply(t));
+
     }
 }

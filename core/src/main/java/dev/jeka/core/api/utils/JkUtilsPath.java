@@ -424,7 +424,7 @@ public final class JkUtilsPath {
             }
             Files.createFile(path, attrs);
         } catch (FileAlreadyExistsException e) {
-            JkLog.warn("File {} already exists", path); // Oddly happens time to time
+            JkLog.warn("File %s already exists", path); // Oddly happens time to time
         } catch (final IOException e) {
             throw new UncheckedIOException(e);
         }

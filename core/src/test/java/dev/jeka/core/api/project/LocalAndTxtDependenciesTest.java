@@ -11,6 +11,19 @@ import static org.junit.jupiter.api.Assertions.*;
 class LocalAndTxtDependenciesTest {
 
     @Test
+    void legacyFormat_doubleAt_isGlobalExclusion(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir)
+            throws Exception {
+        java.nio.file.Path file = dir.resolve("deps.txt");
+        String nl = System.lineSeparator();
+        java.nio.file.Files.write(file, ("== COMPILE ==" + nl + "org.acme:a:1.0" + nl + "@@ org.acme:excluded" + nl)
+                .getBytes());
+        LocalAndTxtDependencies deps = LocalAndTxtDependencies.ofTextDescription(file.toUri().toURL(), null, null,
+                new HashMap<>());
+        assertEquals(1, deps.getCompile().getGlobalExclusions().size());
+        assertEquals(1, deps.getCompile().getEntries().size());
+    }
+
+    @Test
     void testFromDescription()  {
         URL url = LocalAndTxtDependenciesTest.class.getResource(JkDependenciesTxt.PROJECT_DEPENDENCIES_FILE);
         LocalAndTxtDependencies commonDeps = LocalAndTxtDependencies.ofTextDescription(url, null, null, new HashMap<>());

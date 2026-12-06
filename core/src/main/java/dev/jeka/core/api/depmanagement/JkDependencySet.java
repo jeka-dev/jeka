@@ -110,18 +110,18 @@ public class JkDependencySet {
         final List<JkDependency> result = new LinkedList<>(this.entries);
         if (hint == null || hint == Hint.NONE) {
             result.addAll(others);
-            return new JkDependencySet(result, globalExclusions, versionProvider);
+            return new JkDependencySet(result, proto.globalExclusions, proto.versionProvider);
         }
         if (!hint.condition) {
             return this;
         }
         if (hint.first) {
             result.addAll(0, others);
-            return new JkDependencySet(result, globalExclusions, versionProvider);
+            return new JkDependencySet(result, proto.globalExclusions, proto.versionProvider);
         }
         if (hint.before == null) {
             result.addAll(others);
-            return new JkDependencySet(result, globalExclusions, versionProvider);
+            return new JkDependencySet(result, proto.globalExclusions, proto.versionProvider);
         }
         int index = firstIndexMatching(hint.before);
         if (index == -1) {
@@ -236,7 +236,7 @@ public class JkDependencySet {
      * inserted according to the hint.
      */
     public JkDependencySet and(Hint hint, @JkDepSuggest String coordinate, JkTransitivity transitivity, Object ...tokens) {
-        return and(hint, JkCoordinateDependency.of(coordinate).withTransitivity(transitivity));
+        return and(hint, JkCoordinateDependency.of(coordinate, tokens).withTransitivity(transitivity));
     }
 
     /**
@@ -981,11 +981,10 @@ public class JkDependencySet {
         }
 
         /**
-         * Appends dependencies at the end of the list. The condition is currently ignored: dependencies are
-         * always added.
+         * Appends dependencies at the end of the list, only if the specified condition is <code>true</code>.
          */
         public static Hint lastAndIf(boolean condition) {
-            return new Hint(null, true, false);
+            return new Hint(null, condition, false);
         }
 
         /**

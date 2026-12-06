@@ -169,7 +169,7 @@ public class JkCoordinateSearch {
         String query = createQuery();
         String encodedQuery = URLEncoder.encode(query, "UTF-8");
         String versionParam = showVersion() ? "&core=gav" : "";
-        URL aUrl = new URL(apiUrl + "?q=" + encodedQuery + versionParam + "&wt=xm&rows=200");
+        URL aUrl = new URL(apiUrl + "?q=" + encodedQuery + versionParam + "&wt=xml&rows=200");
         HttpURLConnection con = (HttpURLConnection) aUrl.openConnection();
         con.setRequestMethod("GET");
         con.setReadTimeout(timeout);

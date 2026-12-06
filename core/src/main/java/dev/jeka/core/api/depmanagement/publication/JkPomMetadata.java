@@ -218,7 +218,7 @@ public final class JkPomMetadata  implements Serializable {
      * @see #addLicense(JkLicenseInfo)
      */
     public JkPomMetadata addApache2License() {
-        return addLicense("Apache License V2.0", "https://www.apache.org/licenses/LICENSE-2.0.htmll");
+        return addLicense("Apache License V2.0", "https://www.apache.org/licenses/LICENSE-2.0.html");
     }
 
     /**

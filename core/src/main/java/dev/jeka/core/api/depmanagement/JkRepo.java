@@ -450,14 +450,15 @@ public final class JkRepo {
     }
 
     /**
-     * Returns a copy of this repository, with copies of its Ivy and publish configurations. HTTP headers are not
-     * copied.
+     * Returns a copy of this repository, with copies of its Ivy and publish configurations, and of its HTTP headers.
      */
     public JkRepo copy() {
         JkPublishConfig publishCopy = publishConfig == null ? null : publishConfig.copy();
         JkRepo result = new JkRepo(url, ivyRepo, ivyConfig.copy(), publishCopy );
         result.credentials = credentials;
+        result.httpHeaders = new HashMap<>(httpHeaders);
         return result;
+
     }
 
     @Override

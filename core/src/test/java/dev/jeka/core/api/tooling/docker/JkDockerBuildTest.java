@@ -98,6 +98,33 @@ class JkDockerBuildTest {
                 contextDir.resolve(reflectSource).resolve("reflect-config.json"))));
     }
 
+    @Test
+    void addCopy_chownNonroot_usesNonrootGroup(@TempDir Path tempDir) throws IOException {
+        Path file = Files.write(tempDir.resolve("a.txt"), "a".getBytes());
+        JkDockerBuild dockerBuild = JkDockerBuild.of();
+        dockerBuild.dockerfileTemplate.addCopy(file, "/app/a.txt", true);
+        Assertions.assertTrue(dockerBuild.renderDockerfile().contains("--chown=nonroot:nonrootgroup "));
+    }
+
+    @Test
+    void addCopy_optionalMissingFile_isLeftOut(@TempDir Path tempDir) {
+        JkDockerBuild dockerBuild = JkDockerBuild.of();
+        dockerBuild.dockerfileTemplate.addCopy(tempDir.resolve("missing.txt"), "/app/missing.txt", false, true);
+        Path contextDir = tempDir.resolve("context");
+
+        dockerBuild.generateContextDir(contextDir);  // does not throw
+
+        Assertions.assertFalse(dockerBuild.renderDockerfile().contains("/app/missing.txt"));
+    }
+
+    @Test
+    void addCopy_mandatoryMissingFile_fails(@TempDir Path tempDir) {
+        JkDockerBuild dockerBuild = JkDockerBuild.of();
+        dockerBuild.dockerfileTemplate.addCopy(tempDir.resolve("missing.txt"), "/app/missing.txt");
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> dockerBuild.generateContextDir(tempDir.resolve("context")));
+    }
+
     private static String copySource(String dockerfile, String containerPath) {
         return dockerfile.lines()
                 .filter(line -> line.startsWith("COPY ") && line.endsWith(" " + containerPath))

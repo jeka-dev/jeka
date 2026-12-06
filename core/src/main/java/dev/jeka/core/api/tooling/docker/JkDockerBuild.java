@@ -490,7 +490,7 @@ public class JkDockerBuild {
             return result;
         }
         String redoResult = interpolate(result, false);
-        if (redoResult.equals(redoResult)) {
+        if (redoResult.equals(result)) {
             return result;
         }
         return interpolate(result, true);
@@ -545,6 +545,9 @@ public class JkDockerBuild {
                     + buildContextDir +  ".";
             throw new IllegalArgumentException(msg);
         }
+        if (!Files.exists(ousideContextPath)) {
+            return;  // optional file missing: its COPY step is not rendered
+        }
         Path insideContextPath = buildContextDir.resolve(relativeInsidePath);
         JkUtilsPath.createDirectories(insideContextPath.getParent());
         if (Files.isDirectory(ousideContextPath)) {
@@ -581,6 +584,9 @@ public class JkDockerBuild {
 
         private final List<String> buildSteps = new LinkedList<>();
 
+        // COPY steps of optional files, with the file to copy: left out when the file does not exist
+        private final Map<String, Path> optionalCopies = new HashMap<>();
+
         private DockerfileTemplate() {
         }
 
@@ -606,17 +612,21 @@ public class JkDockerBuild {
          * The specified file or directory is copied into the build context when it is generated, and a COPY step
          * is added to the Dockerfile.
          *
-         * @param chownNonroot If true, includes the '--chown=nonroot:nonrootg' option in the COPY statement.
-         * @param optional Meant to tell whether a missing file is accepted. Currently ignored: an error is
-         *                 thrown when generating the context if the file or directory does not exist.
+         * @param chownNonroot If true, includes the '--chown=nonroot:nonrootgroup' option in the COPY statement.
+         * @param optional If true, a missing file or directory is accepted: the COPY step is then left out of the
+         *                 Dockerfile. Otherwise, an error is thrown when generating the context.
          */
         public final DockerfileTemplate addCopy(Path fileOrDirToCopy, String containerPath, boolean chownNonroot, boolean optional) {
             String insidePath = computeImportedFileRelativePath(fileOrDirToCopy, "imported-files");
             fsOperations.append(buildContextDir -> {
-                importFile(buildContextDir, insidePath, fileOrDirToCopy, false);
+                importFile(buildContextDir, insidePath, fileOrDirToCopy, optional);
             });
-            String ownArg = chownNonroot ? "--chown=nonroot:nonrootg " : "";
-            return add("COPY " + ownArg + insidePath + " " + containerPath);
+            String ownArg = chownNonroot ? "--chown=nonroot:nonrootgroup " : "";
+            String step = "COPY " + ownArg + insidePath + " " + containerPath;
+            if (optional) {
+                optionalCopies.put(step, fileOrDirToCopy);
+            }
+            return add(step);
         }
 
         /**
@@ -703,7 +713,10 @@ public class JkDockerBuild {
          * @param jkDockerBuild Not used.
          */
         public String render(JkDockerBuild jkDockerBuild) {
-            return String.join("\n", buildSteps);
+            return buildSteps.stream()
+                    .filter(step -> !optionalCopies.containsKey(step) || Files.exists(optionalCopies.get(step)))
+                    .collect(Collectors.joining("\n"));
+
         }
 
         private IllegalArgumentException noSuchStepFoundException(String step) {

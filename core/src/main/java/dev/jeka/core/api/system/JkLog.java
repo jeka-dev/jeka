@@ -417,9 +417,9 @@ public final class JkLog implements Serializable {
         if (event.getClass().getClassLoader() != decorator.getClass().getClassLoader()) {  // survive to classloader change
             final Object evt = JkUtilsIO.cloneBySerialization(event, decorator.getClass().getClassLoader());
             try {
-                Method accept = decorator.getClass().getMethod("accept", evt.getClass());
-                accept.setAccessible(true);
-                accept.invoke(decorator, evt);
+                Method handle = handleMethod(decorator.getClass(), evt.getClass());
+                handle.setAccessible(true);
+                handle.invoke(decorator, evt);
             } catch (ReflectiveOperationException e) {
                 throw new RuntimeException(e);
             }
@@ -428,9 +428,22 @@ public final class JkLog implements Serializable {
         }
     }
 
+    // The 'handle' method may be package-private, so it is searched in the class hierarchy
+    private static Method handleMethod(Class<?> decoratorClass, Class<?> eventClass) throws NoSuchMethodException {
+        for (Class<?> clazz = decoratorClass; clazz != null; clazz = clazz.getSuperclass()) {
+            try {
+                return clazz.getDeclaredMethod("handle", eventClass);
+            } catch (NoSuchMethodException e) {
+                // search in the superclass
+            }
+        }
+        throw new NoSuchMethodException("No handle(" + eventClass.getName() + ") method on " + decoratorClass);
+    }
+
     /**
      * Returns the current decorator.
      */
+
     public static JkLogDecorator getDecorator() {
         return decorator;
     }

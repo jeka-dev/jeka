@@ -270,7 +270,9 @@ public final class JkProperties {
      */
     public String getTrimmedNonBlank(String propertyName) {
         String value = get(propertyName);
-        return JkUtilsString.isBlank(value) ? null : value;
+        return value == null || value.trim().isEmpty() ? null : value.trim();
+
+
     }
 
     /**

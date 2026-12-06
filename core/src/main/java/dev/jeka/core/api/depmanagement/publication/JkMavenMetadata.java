@@ -18,6 +18,7 @@ package dev.jeka.core.api.depmanagement.publication;
 
 import dev.jeka.core.api.depmanagement.JkCoordinate;
 import dev.jeka.core.api.depmanagement.JkModuleId;
+import dev.jeka.core.api.depmanagement.JkVersion;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactId;
 import dev.jeka.core.api.depmanagement.publication.JkMavenMetadata.Versioning.JkSnapshot;
 import dev.jeka.core.api.utils.JkUtilsString;
@@ -35,6 +36,7 @@ import javax.xml.stream.XMLStreamWriter;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -169,7 +171,8 @@ public final class JkMavenMetadata {
     public void addVersion(String version, String timestamp) {
         if (!versioning.versions.contains(version)) {
             this.versioning.versions.add(version);
-            Collections.sort(this.versioning.versions);
+            this.versioning.versions.sort(Comparator.comparing(JkVersion::of));
+
             versioning.latest = version; // 'latest' field is intended only for
             // maven-plugins
             if (!version.endsWith("-SNAPSHOT")) {

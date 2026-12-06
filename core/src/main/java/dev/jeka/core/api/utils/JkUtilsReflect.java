@@ -49,7 +49,7 @@ public final class JkUtilsReflect {
             if (!method.getName().equals(original.getName())) {
                 continue;
             }
-            final Class<?>[] originalTypes = method.getParameterTypes();
+            final Class<?>[] originalTypes = original.getParameterTypes();
             final Class<?>[] types = method.getParameterTypes();
             if (types.length == 0 && originalTypes.length == 0) {
                 return method;
@@ -620,8 +620,8 @@ public final class JkUtilsReflect {
         PRIMITIVE_TO_WRAPPER.put(boolean.class, Boolean.class);
         PRIMITIVE_TO_WRAPPER.put(char.class, Character.class);
         PRIMITIVE_TO_WRAPPER.put(byte.class, Byte.class);
-        PRIMITIVE_TO_WRAPPER.put(void.class, Void.TYPE);
-        PRIMITIVE_TO_WRAPPER.put(short.class, Short.TYPE);
+        PRIMITIVE_TO_WRAPPER.put(void.class, Void.class);
+        PRIMITIVE_TO_WRAPPER.put(short.class, Short.class);
     }
 
     /**

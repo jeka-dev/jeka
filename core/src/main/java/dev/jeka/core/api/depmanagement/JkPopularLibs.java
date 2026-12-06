@@ -38,7 +38,7 @@ public final class JkPopularLibs {
 
     public static final JkModuleId JAVAX_INJECT = JkModuleId.of("javax.inject:javax.inject");
 
-    public static final JkModuleId JAVAX_CDI_API = JkModuleId.of("javax.enterprise:javax.inject");
+    public static final JkModuleId JAVAX_CDI_API = JkModuleId.of("javax.enterprise:cdi-api");
 
     public static final JkModuleId JAVAX_VALIDATION_API = JkModuleId.of("javax.validation:validation-api");
 
@@ -52,13 +52,13 @@ public final class JkPopularLibs {
 
     public static final JkModuleId JAVAX_JSR311_API = JkModuleId.of("javax.ws.rs:jsr311-api");
 
-    public static final JkModuleId JAVAX_JSR250_API = JkModuleId.of("javax.ws.rs:jsr250-api");
+    public static final JkModuleId JAVAX_JSR250_API = JkModuleId.of("javax.annotation:jsr250-api");
 
     public static final JkModuleId JAVAX_JTA = JkModuleId.of("javax.transaction:jta");
 
     public static final JkModuleId JAVAX_ACTIVATION = JkModuleId.of("javax.activation:activation");
 
-    public static final JkModuleId JAVAX_JAVAEE_API = JkModuleId.of("javax:avaee-api");
+    public static final JkModuleId JAVAX_JAVAEE_API = JkModuleId.of("javax:javaee-api");
 
     public static final JkModuleId JAVAX_JCR = JkModuleId.of("javax.jcr:jcr");
 
@@ -94,7 +94,7 @@ public final class JkPopularLibs {
 
     public static final JkModuleId SLF4J_JDK14_BINDING = JkModuleId.of("org.slf4j:slf4j-jdk14");
 
-    public static final JkModuleId LOGBACK_CLASSIC = JkModuleId.of("ch.qos.logback:logback-classicJava");
+    public static final JkModuleId LOGBACK_CLASSIC = JkModuleId.of("ch.qos.logback:logback-classic");
 
     public static final JkModuleId LOGBACK_CORE = JkModuleId.of("ch.qos.logback:logback-core");
 
@@ -114,7 +114,7 @@ public final class JkPopularLibs {
 
     public static final JkModuleId SPRING_ORM = JkModuleId.of("org.springframework:spring-orm");
 
-    public static final JkModuleId SPRING_SECURITY_CORE = JkModuleId.of("org.springframework:spring-security-core");
+    public static final JkModuleId SPRING_SECURITY_CORE = JkModuleId.of("org.springframework.security:spring-security-core");
 
     public static final JkModuleId GLIB = JkModuleId.of("cglib:cglib");
 
@@ -128,9 +128,9 @@ public final class JkPopularLibs {
 
     public static final JkModuleId APACHE_COMMONS_NET = JkModuleId.of("commons-net:commons-net");
 
-    public static final JkModuleId JACKSON_CORE = JkModuleId.of("com.fasterxml.jackson.core: jackson-core");
+    public static final JkModuleId JACKSON_CORE = JkModuleId.of("com.fasterxml.jackson.core:jackson-core");
 
-    public static final JkModuleId JACKSON_DATABIND = JkModuleId.of("com.fasterxml.jackson.core: jackson-databind");
+    public static final JkModuleId JACKSON_DATABIND = JkModuleId.of("com.fasterxml.jackson.core:jackson-databind");
 
     public static final JkModuleId JACKSON_ANNOTATIONS = JkModuleId.of("com.fasterxml.jackson.core:jackson-annotations");
 
@@ -150,11 +150,11 @@ public final class JkPopularLibs {
 
     public static final JkModuleId JERSEY_SERVER = JkModuleId.of("com.sun.jersey:jersey-server");
 
-    public static final JkModuleId MYSQL_CONNECTOR = JkModuleId.of("mysql:jmysql-connector-java");
+    public static final JkModuleId MYSQL_CONNECTOR = JkModuleId.of("mysql:mysql-connector-java");
 
-    public static final JkModuleId EHCACHE_CORE = JkModuleId.of("net.fs.ehcache:ehcache-core");
+    public static final JkModuleId EHCACHE_CORE = JkModuleId.of("net.sf.ehcache:ehcache-core");
 
-    public static final JkModuleId EHCACHE = JkModuleId.of("net.fs.ehcache:ehcache");
+    public static final JkModuleId EHCACHE = JkModuleId.of("net.sf.ehcache:ehcache");
 
     public static final JkModuleId SELENIUM_JAVA = JkModuleId.of("org.seleniumhq.selenium:selenium-java");
 

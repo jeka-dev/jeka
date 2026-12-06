@@ -191,7 +191,8 @@ public final class JkRepoSet {
     public JkRepoSet withDefaultSigner(JkFileSigner signer) {
         List<JkRepo> reposCopy = repos.stream()
                 .map(repo -> {
-                    if (repo.publishConfig.getSigner() == null
+                    if (repo.publishConfig != null && repo.publishConfig.getSigner() == null
+
                             && repo.publishConfig.isSignatureRequired()) {
                         JkRepo repoCopy = repo.copy();
                         repoCopy.publishConfig.setSigner(signer);

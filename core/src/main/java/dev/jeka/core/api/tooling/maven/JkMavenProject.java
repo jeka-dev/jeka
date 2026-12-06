@@ -173,7 +173,11 @@ public class JkMavenProject {
 
     private static JkQualifiedDependency mvnDep(String description) {
         final String[] items = description.trim().split(":");
+        if (items.length < 3) {
+            return null;  // not a dependency line
+        }
         if (items.length == 5) {
+
             final String classifier = items[2];
             final String scope = JkPom.toScope(items[4]);
             JkCoordinate coordinate = JkCoordinate.of(items[0], items[1], items[3]);

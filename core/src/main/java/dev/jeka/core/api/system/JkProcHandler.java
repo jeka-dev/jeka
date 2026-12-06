@@ -59,7 +59,8 @@ public class JkProcHandler {
      * @throws IllegalStateException if the process output is not collected.
      */
     public String getOutput() {
-        JkUtilsAssert.state(outputStream != null, JkProcResult.NO_COLLECT_MSG);
+        JkUtilsAssert.state(outputStream != null, JkProcResult.NO_COLLECT_MSG, "std out", "Stdout");
+
         return outputStream.toString();
     }
 

@@ -70,9 +70,10 @@ public class JkUtilsNet {
                 URL actualUrl = new URL(url);
                 HttpURLConnection connection = (HttpURLConnection) actualUrl.openConnection();
                 connection.setRequestMethod("GET");
-                connection.connect();
                 connection.setConnectTimeout(500);
                 connection.setReadTimeout(500);
+                connection.connect();
+
 
                 try {
                     statusCode = connection.getResponseCode();

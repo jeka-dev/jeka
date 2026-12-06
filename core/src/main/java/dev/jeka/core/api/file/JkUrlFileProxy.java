@@ -83,7 +83,8 @@ public class JkUrlFileProxy {
         JkHttpRequest.of(url.toString())
                 .customize(urlConnectionCustomizer)
                 .downloadFile(file);
-        return JkPathFile.of(file).createIfNotExist().fetchContentFrom(url).get();
+        return file;
+
     }
 
 }
