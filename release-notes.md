@@ -1,4 +1,46 @@
-# Next release
+# 0.11.76
+
+Fixes a security flaw in the trust check of remote Git URLs: **upgrading is recommended for everyone using `jeka -r` or
+`app: install`**. Also makes every command start about 380 ms faster (a regression of 0.11.75), speeds up Git
+versioning and fat and shade jars, adds the jib plugin, and runs the official `protoc` in the protobuf plugin.
+
+## Upgrade notes
+
+- **Protobuf plugin**: the default `protobuf-java` goes from 3.25.9 to 4.36.2, and protoc follows it. To stay on 3.x,
+  set `@protobuf.protobufVersion=3.25.9`. A protoc failure now fails the build.
+- **BouncyCastle**: JeKa embeds `bcprov`/`bcpg-jdk18on` 1.87 instead of `jdk15on` 1.70, and
+  `JkPopularLibs.BOUNCY_CASTLE_PROVIDER` points to `bcprov-jdk18on`.
+- **`SHADE` jars**: when several jars hold the same file, the application's one is kept, then the one of the first
+  dependency.
+- **`FAT` and `SHADE` jars** get `Multi-Release: true` when a dependency declares it. Set `Multi-Release: false` in
+  the project's manifest to keep the former behaviour.
+- **Native apps** (`app: install`) are each installed in their own directory, with their shared libraries.
+- **Downloaded JDKs are verified** against the checksum published by their vendor (foojay; the vendor `.sha256` for
+  GraalVM and Oracle): a mismatch fails the download.
+- **A repository declared with a plain `http://` URL** now raises a warning.
+
+## Security
+
+- The trust check of remote Git URLs (`jeka -r <url>`, `app: install`) parses scp-like URLs as Git does. Before, a
+  crafted URL could be judged trusted while Git connected to another host ([#440](https://github.com/jeka-dev/jeka/pull/440)).
+- XML parsers no longer read external DTDs, external entities nor XInclude.
+- JDK downloads are verified against their published checksum; new opt-in property `jeka.distrib.sha256` to verify
+  the JeKa distribution; downloads are unpacked atomically by the `jeka` and `jeka.ps1` scripts ([#439](https://github.com/jeka-dev/jeka/pull/439)).
+- The JeKa Docker image is built on a base image pinned by digest, in a single slimmer layer ([#439](https://github.com/jeka-dev/jeka/pull/439)).
+
+## Performance
+
+- **Faster startup**: the HTTP client of the native dependency engine is created only when a file must be downloaded,
+  and shut down when the JVM exits. Every command gains about 380 ms (`jeka --version`: about 510 ms to 135 ms on
+  macOS). Regression of 0.11.75 ([#436](https://github.com/jeka-dev/jeka/pull/436)).
+- **Git versioning** reads the Git state (commit, branch, dirtiness, tags) once per repository and per build, instead
+  of starting 9 `git` processes per base: on an 11-module build, `project: info` goes from 99 `git` processes to 4.
+  New `JkVersionFromGit.ofShared(...)` and `JkVersionFromGit.clearSharedState()`. `JkGit.isWorkspaceDirty()` uses
+  `git diff --quiet HEAD`, with the same result ([#437](https://github.com/jeka-dev/jeka/pull/437)).
+- **`FAT` and `SHADE` jars** are written through a buffered stream: packing a 9 MB fat jar takes about 40 % less time,
+  a shade jar about 35 % less. Jar content is unchanged ([#435](https://github.com/jeka-dev/jeka/pull/435)).
+- The in-memory resolution cache is hit for dependency sets with a BOM ([#423](https://github.com/jeka-dev/jeka/pull/423)).
+- A host that throttled a whole retry cycle is not retried for the next downloads ([#420](https://github.com/jeka-dev/jeka/pull/420)).
 
 ## Changes
 
@@ -26,6 +68,36 @@
   classes these libraries provide for recent Java versions (`META-INF/versions/<n>/`), as when they are on the
   classpath unpacked. Before, it ignored them and ran the base classes. A `Multi-Release` attribute set in the
   project's manifest prevails: set `Multi-Release: false` to keep the former behaviour.
+- New external plugins listed in the docs: checkstyle and pitest.
+- New property `native.metadataRepoExcludedModules`, to exclude libraries from the GraalVM reachability metadata
+  repository ([#412](https://github.com/jeka-dev/jeka/pull/412)); the springdoc metadata that breaks native executables on macOS is skipped ([#411](https://github.com/jeka-dev/jeka/pull/411)).
+- `jeka <kbean>: --doc` masks the values of sensitive KBean fields ([#424](https://github.com/jeka-dev/jeka/pull/424)).
+- `--version` and `--help` are honoured after other JeKa options ([#396](https://github.com/jeka-dev/jeka/pull/396)).
+- External plugins are versioned after the JeKa they are built with ([#392](https://github.com/jeka-dev/jeka/pull/392)).
+
+## Fixes
+
+- `SHADE` jars: multi-release entries are relocated and the application manifest is kept ([#425](https://github.com/jeka-dev/jeka/pull/425)).
+- `JkPathTree.streamBreathFirst()` no longer leaves a directory open for each directory traversed, which could end in
+  `Too many open files` in a JVM running many builds ([#433](https://github.com/jeka-dev/jeka/pull/433)).
+- A process started with `setDestroyAtJvmShutdown(true)` (forked tests, `project: run`, `base: run`) no longer leaves
+  a JVM shutdown hook behind once it has ended ([#434](https://github.com/jeka-dev/jeka/pull/434)).
+- Running several builds in the same JVM through `Main.exec` no longer keeps every build in memory: a build is
+  released when the next one, on another base directory, starts ([#438](https://github.com/jeka-dev/jeka/pull/438)).
+- The classes of deleted `jeka-src` sources are removed before compiling ([#395](https://github.com/jeka-dev/jeka/pull/395)).
+- Native engine: its factories are loaded from jeka-core's class loader ([#419](https://github.com/jeka-dev/jeka/pull/419)); `JkRepo.findVersionsOf` sends the
+  credentials and warns on errors ([#421](https://github.com/jeka-dev/jeka/pull/421)).
+- Native executables: the native-image argument file is quoted, so paths with `#` or spaces work ([#390](https://github.com/jeka-dev/jeka/pull/390)); shared
+  libraries are skipped when running or installing a native app ([#391](https://github.com/jeka-dev/jeka/pull/391)), and a warning is shown when an app is
+  installed without them ([#398](https://github.com/jeka-dev/jeka/pull/398), [#399](https://github.com/jeka-dev/jeka/pull/399)).
+- Hidden files of the apps directory are no longer listed as apps ([#402](https://github.com/jeka-dev/jeka/pull/402)).
+- `intellij: sync` generates an iml outside an IntelliJ project ([#417](https://github.com/jeka-dev/jeka/pull/417)).
+- `jeka` script: throttled downloads are retried, with curl or wget only ([#393](https://github.com/jeka-dev/jeka/pull/393), [#397](https://github.com/jeka-dev/jeka/pull/397)); the repository
+  credentials are sent with wget, redirections included ([#400](https://github.com/jeka-dev/jeka/pull/400), [#407](https://github.com/jeka-dev/jeka/pull/407)); long credentials are no longer
+  wrapped ([#403](https://github.com/jeka-dev/jeka/pull/403)).
+- `jeka.ps1`: throttled downloads are retried ([#401](https://github.com/jeka-dev/jeka/pull/401)); a git warning or a path with spaces no longer fails a git
+  clone ([#416](https://github.com/jeka-dev/jeka/pull/416)); a debug message is removed from the download ([#404](https://github.com/jeka-dev/jeka/pull/404)).
+- Windows: paths on another drive than the working directory no longer fail ([#415](https://github.com/jeka-dev/jeka/pull/415)).
 
 # 0.11.75
 
