@@ -488,19 +488,8 @@ final class RepoClient {
                     return false;
                 }
                 case RETRYABLE -> {
-                    boolean throttled = outcome.message().startsWith("HTTP 429");
-                    boolean hostThrottled = throttled && THROTTLED_HOSTS.contains(host);
-                    int maxAttempts = !throttled ? MAX_ATTEMPTS
-                            : hostThrottled ? 1 : MAX_THROTTLED_ATTEMPTS;
-                    if (attempt >= maxAttempts) {
-                        String failMsg = outcome.message() + " (" + attempt
-                                + (attempt == 1 ? " attempt" : " attempts") + ")";
-                        if (throttled) {
-                            THROTTLED_HOSTS.add(host);
-                            failMsg += hostThrottled ? "; the server has been rate-limiting requests in this run, "
-                                    + "not retried, re-run the build to retry"
-                                    : "; the server is rate-limiting requests, re-run the build to retry";
-                        }
+                    String failMsg = lastAttemptFailure(outcome, attempt, host);
+                    if (failMsg != null) {
                         failures.add("  " + url + " : " + failMsg);
                         return false;
                     }
@@ -508,16 +497,44 @@ final class RepoClient {
                             ? outcome.retryAfter() : delay;
                     JkLog.verbose("Downloading %s failed: %s. Retrying in %s ms.", url, outcome.message(),
                             sleep.toMillis());
-                    try {
-                        Thread.sleep(sleep.toMillis());
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
+                    if (!sleep(sleep)) {
                         failures.add("  " + url + " : interrupted");
                         return false;
                     }
                     delay = delay.multipliedBy(2);
                 }
             }
+        }
+    }
+
+    // Returns the failure message if the attempt of a retryable outcome is the last one, null otherwise.
+    // A host rate-limiting requests (HTTP 429) is not retried anymore in this run.
+    private static String lastAttemptFailure(Outcome outcome, int attempt, String host) {
+        boolean throttled = outcome.message().startsWith("HTTP 429");
+        boolean hostThrottled = throttled && THROTTLED_HOSTS.contains(host);
+        int maxAttempts = !throttled ? MAX_ATTEMPTS
+                : hostThrottled ? 1 : MAX_THROTTLED_ATTEMPTS;
+        if (attempt < maxAttempts) {
+            return null;
+        }
+        String failMsg = outcome.message() + " (" + attempt + (attempt == 1 ? " attempt" : " attempts") + ")";
+        if (!throttled) {
+            return failMsg;
+        }
+        THROTTLED_HOSTS.add(host);
+        return failMsg + (hostThrottled ? "; the server has been rate-limiting requests in this run, "
+                + "not retried, re-run the build to retry"
+                : "; the server is rate-limiting requests, re-run the build to retry");
+    }
+
+    // Returns false if interrupted
+    private static boolean sleep(Duration duration) {
+        try {
+            Thread.sleep(duration.toMillis());
+            return true;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
         }
     }
 

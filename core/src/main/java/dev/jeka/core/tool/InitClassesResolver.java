@@ -169,67 +169,71 @@ class InitClassesResolver {
             // Add Classes from postInit methods annotated with @JkPostInit(require=true)
             for (Method method : kBeanClass.getDeclaredMethods()) {
                 JkPostInit postInit = method.getAnnotation(JkPostInit.class);
-                if (postInit != null) {
-                    if (postInit.required()) {
-                        PostInitializer.assertPostInitMethodValid(method);
-                        Class<? extends KBean> postInitializedType = (Class<? extends KBean>) method.getParameterTypes()[0];
-                        if (!result.contains(postInitializedType)) {
-                            result.add(postInitializedType);
-                        }
+                if (postInit != null && postInit.required()) {
+                    PostInitializer.assertPostInitMethodValid(method);
+                    Class<? extends KBean> postInitializedType = (Class<? extends KBean>) method.getParameterTypes()[0];
+                    if (!result.contains(postInitializedType)) {
+                        result.add(postInitializedType);
                     }
                 }
             }
 
             // Add classes returned by methods annotated with @JkRequire
             for (Method method : kBeanClass.getDeclaredMethods()) {
-                JkRequire require = method.getAnnotation(JkRequire.class);
-
-                // check static
-                if (require != null) {
-                    if (!Modifier.isStatic(method.getModifiers())) {
-                        String msg = String.format("%s is not static. Method annotated with @%s should be static." +
-                                        " Please fix this in the code.",
-                                method,
-                                JkRequire.class.getSimpleName());
-                        throw new JkException(msg);
-                    }
-
-                    // check param
-                    Class[] paramTypes = method.getParameterTypes();
-                    if (paramTypes.length != 1 || !paramTypes[0].equals(JkRunbase.class)) {
-                        String msg = String.format("Method %s annotated with @%s should accept a unique parameter of type %s." +
-                                        "%nPlease fix in the code.",
-                                method, JkRequire.class.getSimpleName(),
-                                JkRunbase.class.getSimpleName());
-                        throw new JkException(msg);
-                    }
-
-                    // check return type
-                    Class<?> returnType = method.getReturnType();
-                    if (!Class.class.equals(returnType)) {
-                        String msg = String.format("Method annotated with @%s should should return an object of type " +
-                                        "`Class<? extends KBean>: was %s." +
-                                        "%nPlease fix in the code: %s.",
-                                JkRequire.class.getSimpleName(), returnType, method);
-                        throw new JkException(msg);
-                    }
-
-                    Class invokeResult = JkUtilsReflect.invoke(null, method, runbase);
-                    if (invokeResult != null) {
-                        if (!KBean.class.isAssignableFrom(invokeResult)) {
-                            String msg = String.format("Method %s annotated with @%s should should return an object of type `Class<? extends KBean>." +
-                                            "%nPlease fix in the code.",
-                                    method, JkRequire.class.getSimpleName());
-                            throw new JkException(msg);
-                        }
-                    }
-                    if (invokeResult != null && !result.contains(invokeResult)) {  // null means nothing required
-                        result.add(invokeResult);
-                    }
-
+                if (method.getAnnotation(JkRequire.class) == null) {
+                    continue;
+                }
+                Class<? extends KBean> required = requiredKBeanClass(method, runbase);
+                if (required != null && !result.contains(required)) {  // null means nothing required
+                    result.add(required);
                 }
             }
             return result;
+        }
+
+        // Invokes a method annotated with @JkRequire, after checking its declaration
+        private static Class<? extends KBean> requiredKBeanClass(Method method, JkRunbase runbase) {
+            checkRequireMethodDeclaration(method);
+            Class invokeResult = JkUtilsReflect.invoke(null, method, runbase);
+            if (invokeResult != null && !KBean.class.isAssignableFrom(invokeResult)) {
+                String msg = String.format("Method %s annotated with @%s should should return an object of type `Class<? extends KBean>." +
+                                "%nPlease fix in the code.",
+                        method, JkRequire.class.getSimpleName());
+                throw new JkException(msg);
+            }
+            return invokeResult;
+        }
+
+        private static void checkRequireMethodDeclaration(Method method) {
+
+            // check static
+            if (!Modifier.isStatic(method.getModifiers())) {
+                String msg = String.format("%s is not static. Method annotated with @%s should be static." +
+                                " Please fix this in the code.",
+                        method,
+                        JkRequire.class.getSimpleName());
+                throw new JkException(msg);
+            }
+
+            // check param
+            Class[] paramTypes = method.getParameterTypes();
+            if (paramTypes.length != 1 || !paramTypes[0].equals(JkRunbase.class)) {
+                String msg = String.format("Method %s annotated with @%s should accept a unique parameter of type %s." +
+                                "%nPlease fix in the code.",
+                        method, JkRequire.class.getSimpleName(),
+                        JkRunbase.class.getSimpleName());
+                throw new JkException(msg);
+            }
+
+            // check return type
+            Class<?> returnType = method.getReturnType();
+            if (!Class.class.equals(returnType)) {
+                String msg = String.format("Method annotated with @%s should should return an object of type " +
+                                "`Class<? extends KBean>: was %s." +
+                                "%nPlease fix in the code: %s.",
+                        JkRequire.class.getSimpleName(), returnType, method);
+                throw new JkException(msg);
+            }
         }
 
         private List<Class<? extends KBean>> getDirectPostInitializedKbeanClasses() {
