@@ -2,10 +2,13 @@ package dev.jeka.core.api.depmanagement;
 
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Paths;
+
 import static dev.jeka.core.api.depmanagement.JkPopularLibs.GUAVA;
 import static dev.jeka.core.api.depmanagement.JkPopularLibs.JAVAX_SERVLET_API;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.fail;
 
 class JkQualifiedDependencySetTest {
 
@@ -31,6 +34,35 @@ class JkQualifiedDependencySetTest {
         JkQualifiedDependencySet withBom2 = JkQualifiedDependencySet.of(deps
                 .withVersionProvider(JkVersionProvider.of().andBom("com.fasterxml.jackson:jackson-bom:2.18.0")));
         assertNotEquals(withBom1.md5(), withBom2.md5());
+    }
+
+    // "Aa" and "BB" have the same String.hashCode(): the key must not rely on hash codes
+    @Test
+    void md5_coordinatesWithSameHashCode_differs() {
+        JkQualifiedDependencySet aa = JkQualifiedDependencySet.of(JkDependencySet.of().and("com.example:Aa:1.0"));
+        JkQualifiedDependencySet bb = JkQualifiedDependencySet.of(JkDependencySet.of().and("com.example:BB:1.0"));
+        assertNotEquals(aa.md5(), bb.md5());
+    }
+
+    @Test
+    void md5_onlyDependencyExclusionChanges_differs() {
+        JkCoordinateDependency dep = JkCoordinateDependency.of("com.example:lib:1.0");
+        JkQualifiedDependencySet excludeAa = JkQualifiedDependencySet.of(
+                JkDependencySet.of().and(dep.andExclusion("com.example:Aa")));
+        JkQualifiedDependencySet excludeBb = JkQualifiedDependencySet.of(
+                JkDependencySet.of().and(dep.andExclusion("com.example:BB")));
+        JkQualifiedDependencySet noExclusion = JkQualifiedDependencySet.of(JkDependencySet.of().and(dep));
+        assertNotEquals(excludeAa.md5(), excludeBb.md5());
+        assertNotEquals(noExclusion.md5(), excludeAa.md5());
+    }
+
+    @Test
+    void md5_equalSets_same() {
+        JkDependencySet deps = JkDependencySet.of().and("com.example:lib:1.0")
+                .and(JkComputedDependency.of(() -> fail("Computing the key must not build the dependency"),
+                        Paths.get("build/lib.jar")))
+                .withGlobalExclusions("com.example:other");
+        assertEquals(JkQualifiedDependencySet.of(deps).md5(), JkQualifiedDependencySet.of(deps).md5());
     }
 
 }
