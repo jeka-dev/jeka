@@ -1,7 +1,9 @@
 package dev.jeka.core.api.depmanagement;
 
+import dev.jeka.core.api.marshalling.xml.JkDomDocument;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.utils.JkUtilsString;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
@@ -104,5 +106,17 @@ class JkSearchTest {
         System.out.println(max);
     }
 
+    @Test
+    void toResultFromLuceneSearch_withData_listsCoordinates() {
+        JkDomDocument doc = JkDomDocument.parse("<searchNGResponse><data><artifact>"
+                + "<groupId>g</groupId><artifactId>a</artifactId><version>1.0</version>"
+                + "</artifact></data></searchNGResponse>");
+        Assertions.assertEquals(List.of("g:a:1.0"), JkCoordinateSearch.toResultFromLuceneSearch(doc));
+    }
 
+    @Test
+    void toResultFromLuceneSearch_withoutData_isEmpty() {
+        JkDomDocument doc = JkDomDocument.parse("<searchNGResponse><totalCount>0</totalCount></searchNGResponse>");
+        Assertions.assertTrue(JkCoordinateSearch.toResultFromLuceneSearch(doc).isEmpty());
+    }
 }
