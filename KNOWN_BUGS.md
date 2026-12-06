@@ -9,24 +9,6 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 
 ## Build and packaging
 
-- **A `SHADE` jar can't be built when JeKa runs from `bootstrap.sh`.** Packing fails with
-  `NoClassDefFoundError: org/codehaus/plexus/util/io/CachingOutputStream`, so no module of the repo can use
-  `@project.pack.jarType=SHADE`, and CI (whose first step is `bootstrap.sh`) fails on such a module (e.g.
-  `plugins.jib`, PR #422). `bootstrap.sh` (line 46) puts the compiled core classes and `core/libs/compile-only` on the
-  system classpath; that folder holds `maven-shade-plugin` and `maven-plugin-api` but not their dependencies.
-  `JkInternalChildFirstClassLoader.loadClass` asks the system loader first, so `MavenJarShader` and `DefaultShader`
-  are loaded there and can't reach plexus-utils. Where: `bootstrap.sh`,
-  `core/src/main/java/dev/jeka/core/api/utils/JkInternalChildFirstClassLoader.java`, `JkInternalJarShader.Cache`.
-  Workaround: pack with a built distribution. Evidence: *reproduced* (plugin-developer agent).
-
-- **A shade jar's manifest gets the OSGi headers of the first dependency.** With `plugins.jib`, the jar's manifest has
-  `Bundle-SymbolicName: org.objectweb.asm` and its `Export-Package`. Where: `MavenJarShader.modifyManifest`, which
-  merges the shader's manifest. Evidence: *reproduced* (plugin-developer agent).
-
-- **`SHADE` doesn't relocate `META-INF/versions/<n>/…` entries, nor filter `META-INF/versions/9/module-info.class`.**
-  Unrelocated Jackson internal classes stay in the `plugins.jib` jar; harmless while the jar is not `Multi-Release`.
-  Where: `MavenJarShader` relocators and filter. Evidence: *reproduced* (plugin-developer agent).
-
 ## Versioning (Git)
 
 ## Engine and command line
