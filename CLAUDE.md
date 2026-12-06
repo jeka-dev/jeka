@@ -73,7 +73,9 @@ put the update in your report instead. End your report with one line: `KNOWN_BUG
   git-ignored `PERF_AUDIT.md`).
 - `.claude/RULES.md`: rules common to all agents (workspace, isolated JeKa home, autonomy, merging, end of report).
 - `.claude/skills/`: `/doc-cycle` (naive → doc-writer → naive) and `/sample-cycle`
-  (sample-maintainer → `KNOWN_BUGS.md` → known-bug-fixer) chain the agents. `/release-prep` runs the checks before a
+  (sample-maintainer → `KNOWN_BUGS.md` → known-bug-fixer) chain the agents. `/sonar-cycle` triages the SonarCloud
+  issues (project `dev.jeka.jeka-core`), records the real bugs in `KNOWN_BUGS.md`, has security-auditor check the
+  vulnerabilities and known-bug-fixer fix the bugs. `/release-prep` runs the checks before a
   release (version upgrades, full build, docs, samples and external plugins on the candidate, fixes, release notes) and
   reports go / no-go; it never creates the release. Agents can't launch each other: the session
   running the skill passes each one what the previous one found.

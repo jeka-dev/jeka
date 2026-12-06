@@ -95,7 +95,8 @@ What each agent may do with its changes, unless the caller explicitly asks for m
 | `perf-auditor` | only `PERF_AUDIT.md` in the user's checkout, ignored by Git (see its file); trial fixes in its clone, never committed | no | no | no |
 
 The skills that chain agents (`.claude/skills/`) keep these rights for each agent. Besides, `/sample-cycle` records the bugs
-found in `KNOWN_BUGS.md` with a PR it merges, and `/doc-cycle` adds them to `KNOWN_BUGS.md` in the checkout, uncommitted. `/release-prep` records the regressions it
+found in `KNOWN_BUGS.md` with a PR it merges, `/sonar-cycle` does the same with the SonarCloud bugs it confirms (it never
+writes to SonarCloud), and `/doc-cycle` adds them to `KNOWN_BUGS.md` in the checkout, uncommitted. `/release-prep` records the regressions it
 finds the same way as `/sample-cycle`, merges the upgrade PRs the user chooses, and leaves the release notes PR open; it
 runs `sample-maintainer` and `plugin-developer` in a validation mode that changes nothing.
 
