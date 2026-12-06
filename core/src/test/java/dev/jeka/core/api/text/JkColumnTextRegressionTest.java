@@ -20,5 +20,9 @@ class JkColumnTextRegressionTest {
         // A max size swapped with the middle size truncates the right column to the middle size
         String text = Jk3ColumnsText.of(5, 10, 80).add("left", "a right text longer than ten").toString();
         assertTrue(text.contains("a right text longer than ten"), text);
+        String withDelimiter = Jk3ColumnsText.of(5, 80, 10, " - ").add("left", "a right text longer than ten")
+                .toString();
+        assertTrue(withDelimiter.contains("a right text longer than ten"), withDelimiter);
     }
+
 }

@@ -21,5 +21,7 @@ class JkProcResultTest {
         IllegalStateException e = assertThrows(IllegalStateException.class,
                 () -> new JkProcResult(0, "out".getBytes(), null).getStderr());
         assertTrue(e.getMessage().contains("setCollectStderr"), e.getMessage());
+        assertThrows(IllegalStateException.class, () -> new JkProcResult(0, null, null).getStderrAsString());
+
     }
 }
