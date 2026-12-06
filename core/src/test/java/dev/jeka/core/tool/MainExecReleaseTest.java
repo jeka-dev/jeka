@@ -72,6 +72,21 @@ class MainExecReleaseTest {
         assertTrue(areCollected(classloaders), "The classloader of the released build is still reachable.");
     }
 
+    // The shutdown hook of a process started by a build must not keep the classloader of this build
+    @Test
+    void exec_buildsStartingProcess_areReleased() throws Exception {
+        String startProcess = "    dev.jeka.core.api.system.JkProcess.ofJavaTool(\"java\", \"-version\")\n"
+                + "        .setDestroyAtJvmShutdown(true).setLogWithJekaDecorator(false).exec();\n";
+        List<WeakReference<ClassLoader>> classloaders = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            classloaders.add(runScript(createScriptBase("base" + i, startProcess)));
+        }
+
+        List<WeakReference<ClassLoader>> previousOnes = classloaders.subList(0, 2);
+        assertTrue(areCollected(previousOnes), "The classloaders of the previous builds are still reachable: "
+                + reachableCount(previousOnes) + " of " + previousOnes.size());
+    }
+
     @Test
     void exec_afterAnotherBuild_returnsUsableRunbase() throws Exception {
         runScript(createScriptBase("first"));
@@ -117,11 +132,16 @@ class MainExecReleaseTest {
     }
 
     private Path createScriptBase(String name) throws IOException {
+        return createScriptBase(name, "");
+    }
+
+    private Path createScriptBase(String name, String helloBody) throws IOException {
         Path dir = tempDir.toRealPath().resolve(name);
         write(dir.resolve("jeka-src/Script.java"),
                 "import dev.jeka.core.tool.KBean;\n" +
                 "public class Script extends KBean {\n" +
                 "  public void hello() {\n" +
+                helloBody +
                 "  }\n" +
                 "}\n");
         return dir;
