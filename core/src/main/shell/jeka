@@ -216,6 +216,100 @@ resolve_location() {
 }
 
 #######################################
+# Computes the checksum of a file
+# Globals:
+#   none
+# Arguments:
+#   $1 : the algorithm, 'sha256' or 'sha1'
+#   $2 : the file
+# Outputs:
+#   Write the checksum to stdout, in lower case hexadecimal. Nothing if no tool is found to compute it.
+#######################################
+file_checksum() {
+  local algo=$1
+  local file=$2
+  local result=""
+  if [ -x "$(command -v "${algo}sum")" ]; then
+    result=$("${algo}sum" < "$file" 2>/dev/null) || true
+  elif [ -x "$(command -v shasum)" ]; then
+    result=$(shasum -a "${algo#sha}" < "$file" 2>/dev/null) || true
+  elif [ -x "$(command -v openssl)" ]; then
+    result=$(openssl dgst "-$algo" -r < "$file" 2>/dev/null) || true
+  fi
+  result=${result%% *}
+  result=$(printf '%s' "$result" | tr '[:upper:]' '[:lower:]')
+  if [[ "$result" =~ ^[0-9a-f]+$ ]]; then
+    printf '%s' "$result"
+  fi
+}
+
+#######################################
+# Fetches the content of a small text resource
+# Globals:
+#   none
+# Arguments:
+#   $1 : the url
+# Outputs:
+#   Write the content to stdout. Nothing if the request fails.
+#######################################
+http_get() {
+  if [ -x "$(command -v curl)" ]; then
+    curl -sLf --retry 2 --max-time 30 "$1" 2>/dev/null
+  elif [ -x "$(command -v wget)" ]; then
+    wget -q -T 30 -O - "$1" 2>/dev/null
+  fi
+}
+
+#######################################
+# Reads the first value of a string field in a JSON document passed on stdin
+# Globals:
+#   none
+# Arguments:
+#   $1 : the name of the field
+# Outputs:
+#   Write the value to stdout
+#######################################
+json_string_value() {
+  grep -o "\"$1\" *: *\"[^\"]*\"" | head -n 1 | sed 's/^[^:]*: *"\(.*\)"$/\1/'
+}
+
+#######################################
+# Asks foojay for the JDK package matching a query: its download url and the checksum foojay publishes for it.
+# The checksum comes from foojay, when the JDK itself is served by the site of its vendor.
+# Globals:
+#   JDK_PKG_URL (write) : empty if the package or its checksum is unknown
+#   JDK_PKG_CHECKSUM (write)
+#   JDK_PKG_CHECKSUM_ALGO (write) : 'sha256' or 'sha1'
+# Arguments:
+#   $1 : the query string, as for the 'directuris' endpoint
+#######################################
+find_jdk_package() {
+  JDK_PKG_URL=""
+  JDK_PKG_CHECKSUM=""
+  JDK_PKG_CHECKSUM_ALGO=""
+  local id
+  id=$(http_get "https://api.foojay.io/disco/v3.0/packages?$1" | json_string_value "id") || true
+  if ! [[ "$id" =~ ^[0-9a-f]+$ ]]; then
+    return 0
+  fi
+  local pkg_info
+  pkg_info=$(http_get "https://api.foojay.io/disco/v3.0/ids/$id") || true
+  local uri checksum algo
+  uri=$(printf '%s' "$pkg_info" | json_string_value "direct_download_uri") || true
+  checksum=$(printf '%s' "$pkg_info" | json_string_value "checksum" | tr '[:upper:]' '[:lower:]') || true
+  algo=$(printf '%s' "$pkg_info" | json_string_value "checksum_type" | tr '[:upper:]' '[:lower:]') || true
+  if ! [[ "$uri" =~ ^https://[^[:space:]]+$ ]]; then
+    return 0
+  fi
+  if { [ "$algo" == "sha256" ] && [[ "$checksum" =~ ^[0-9a-f]{64}$ ]]; } \
+      || { [ "$algo" == "sha1" ] && [[ "$checksum" =~ ^[0-9a-f]{40}$ ]]; }; then
+    JDK_PKG_URL=$uri
+    JDK_PKG_CHECKSUM=$checksum
+    JDK_PKG_CHECKSUM_ALGO=$algo
+  fi
+}
+
+#######################################
 # Download specified zip/tgz file and unpack it to the specified dir
 # Globals:
 #   none
@@ -223,12 +317,17 @@ resolve_location() {
 #   $1 : url to download file
 #   $2 : the target directory path to unzip/unpack content
 #   $3 : optional file type to unpack ('zip' or 'tar.gz'). Default is 'zip'.
+#   $4 : optional value of the Authorization header
+#   $5 : optional checksum the downloaded file must have, in hexadecimal. Nothing is unpacked if it differs.
+#   $6 : optional algorithm of the checksum, 'sha256' (default) or 'sha1'
 #######################################
 download_and_unpack() {
   local url=$1
   local dir=$2
   local file_type=$3  # 'zip' or 'tar.gz'
   local auth_header=$4
+  local expected_checksum=$5
+  local checksum_algo=${6:-sha256}
   local temp_file
   temp_file=$(mktemp)
   rm "$temp_file"
@@ -308,6 +407,27 @@ download_and_unpack() {
   else
     msg "Error: curl or wget not found, please make sure one of them is installed"
     exit 1
+  fi
+
+  ## verify
+  if [ -n "$expected_checksum" ]; then
+    expected_checksum=$(printf '%s' "$expected_checksum" | tr '[:upper:]' '[:lower:]')
+    local actual_checksum
+    actual_checksum=$(file_checksum "$checksum_algo" "$temp_file")
+    if [ -z "$actual_checksum" ]; then
+      rm -f "$temp_file"
+      msg "Cannot verify the checksum of $url: no ${checksum_algo}sum, shasum or openssl found."
+      exit 1
+    fi
+    if [ "$actual_checksum" != "$expected_checksum" ]; then
+      rm -f "$temp_file"
+      msg "Checksum mismatch for $url"
+      msg "  expected $checksum_algo: $expected_checksum"
+      msg "  actual   $checksum_algo: $actual_checksum"
+      msg "The file is not the expected one: it has been discarded."
+      exit 1
+    fi
+    debug "$checksum_algo checksum verified for $url"
   fi
 
   ## unpack
@@ -1008,8 +1128,17 @@ compute_JEKA_DIST_DIR() {
           fi
         fi
 
+        # When set, the distribution is used only if it has this checksum
+        local distrib_sha256
+        distrib_sha256=$(get_prop_value_from_base_dir "$base_dir" "jeka.distrib.sha256")
+        distrib_sha256=${distrib_sha256//[[:space:]]/}
+        if [ -n "$distrib_sha256" ] && ! [[ "$distrib_sha256" =~ ^[0-9a-fA-F]{64}$ ]]; then
+          msg "Invalid jeka.distrib.sha256 '$distrib_sha256': 64 hexadecimal characters expected."
+          exit 1
+        fi
+
         info "Download Jeka distrib from $url in $distrib_cache_dir"
-        download_and_unpack "$url" "$distrib_cache_dir" "zip" "$auth_header"
+        download_and_unpack "$url" "$distrib_cache_dir" "zip" "$auth_header" "$distrib_sha256" "sha256"
         JEKA_DIST_DIR=$distrib_cache_dir
       fi
     fi
@@ -1086,9 +1215,24 @@ get_or_download_jdk() {
       msg "You may workaround this problem by specifying a 'jeka.jdk.$JAVA_VERSION' env var or property in ~/jeka/global.properties file."
       exit 1
     fi
-    local download_url="https://api.foojay.io/disco/v3.0/directuris?distro=$JDK_DOWNLOAD_DISTRIB&javafx_bundled=false&libc_type=$JDK_DOWNLOAD_LIBC_TYPE&archive_type=$JDK_DOWNLOAD_FILE_TYPE&operating_system=$JDK_DOWNLOAD_OS&package_type=jdk&version=$JAVA_VERSION&architecture=$JDK_DOWNLOAD_ARCH&latest=available"
+    local jdk_query="distro=$JDK_DOWNLOAD_DISTRIB&javafx_bundled=false&libc_type=$JDK_DOWNLOAD_LIBC_TYPE&archive_type=$JDK_DOWNLOAD_FILE_TYPE&operating_system=$JDK_DOWNLOAD_OS&package_type=jdk&version=$JAVA_VERSION&architecture=$JDK_DOWNLOAD_ARCH&latest=available"
+    local download_url="https://api.foojay.io/disco/v3.0/directuris?$jdk_query"
     info "Downloading JDK $JDK_DOWNLOAD_DISTRIB $JAVA_VERSION to $jdk_cache_dir. It may take a while..."
-    download_and_unpack "$download_url" "$jdk_cache_dir" "$JDK_DOWNLOAD_FILE_TYPE"
+
+    # The JDK is verified against the checksum foojay publishes for it, if any and if a tool can compute it
+    JDK_PKG_URL=""
+    JDK_PKG_CHECKSUM=""
+    JDK_PKG_CHECKSUM_ALGO=""
+    if [ -n "$(file_checksum sha256 /dev/null)" ]; then
+      find_jdk_package "$jdk_query"
+    fi
+    if [ -n "$JDK_PKG_CHECKSUM" ]; then
+      download_url=$JDK_PKG_URL
+    else
+      info "No checksum available for this JDK: it is downloaded without verification."
+    fi
+    download_and_unpack "$download_url" "$jdk_cache_dir" "$JDK_DOWNLOAD_FILE_TYPE" "" "$JDK_PKG_CHECKSUM" \
+        "$JDK_PKG_CHECKSUM_ALGO"
 if [ "tar.gz" == "$JDK_DOWNLOAD_FILE_TYPE" ]; then
   pushd "$jdk_cache_dir" > /dev/null 2>&1
   

@@ -36,9 +36,16 @@ See [Multi-Modules](multi-modules.md) for examples.
 ### Standard properties
 
 * `jeka.version`: JeKa version used to run the project.
+* `jeka.distrib.sha256`: SHA-256 checksum that the JeKa distribution downloaded for `jeka.version` must have 
+   (the file `jeka-core-<version>-distrib.zip`). A distribution with another checksum is refused. 
+   It is checked when the distribution is downloaded, not when it is already in the cache. 
+   Change it along with `jeka.version`. Get the value with `shasum -a 256` (or `sha256sum`) on a distribution zip you trust.
 * `jeka.java.version`: Version of the JDK used to run JeKa and compile code located in *jeka-src*. 
    Projects target this version too, unless `@project.javaVersion` is specified.
-* `jeka.java.distrib`: Distribution of the JDK to download (`temurin` by default).
+* `jeka.java.distrib`: Distribution of the JDK to download (`temurin` by default). 
+   The downloaded JDK is checked against the checksum that [foojay](https://foojay.io) publishes for it. 
+   `temurin`, `zulu` and `liberica` have one. Distributions without a published checksum, such as `corretto` 
+   and `graalvm`, are downloaded without this check.
 * `jeka.jdk.X`: Location of the JDK version X _(e.g., jeka.jdk.11=/my/java/jdk11)_. It is used instead of downloading the JDK, 
    and to compile projects when the project JVM target version differs from the Jeka running version.
 * `jeka.kotlin.version`: Version of Kotlin used to compile both *jeka-src* and Kotlin project sources.

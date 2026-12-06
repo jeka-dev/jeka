@@ -172,6 +172,85 @@ class ShellDistribRepoTest {
     }
 
     @Test
+    void distribDownload_sha256Set_usedOnlyIfItMatches() throws Exception {
+
+        // Not run with jeka.ps1
+        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Path baseDir = Files.createTempDirectory("jk-shell-distrib-sha256");
+        String version = "0.0.1-sha256-test-" + System.nanoTime();
+        Path distribCacheDir = JkLocator.getCacheDir().resolve("distributions").resolve(version);
+
+        // A distribution holding the JeKa jar under test
+        Path coreJar = executor.getJekaShellPath().resolveSibling("dev.jeka.jeka-core.jar");
+        ByteArrayOutputStream zip = new ByteArrayOutputStream();
+        try (ZipOutputStream zipOut = new ZipOutputStream(zip)) {
+            zipOut.putNextEntry(new ZipEntry("bin/dev.jeka.jeka-core.jar"));
+            zipOut.write(Files.readAllBytes(coreJar));
+            zipOut.closeEntry();
+        }
+        byte[] zipBytes = zip.toByteArray();
+        String sha256 = java.util.HexFormat.of().formatHex(
+                java.security.MessageDigest.getInstance("SHA-256").digest(zipBytes));
+        String otherSha256 = "0".repeat(64);
+
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/my-repo/", exchange -> {
+            exchange.sendResponseHeaders(200, zipBytes.length);
+            exchange.getResponseBody().write(zipBytes);
+            exchange.close();
+        });
+        server.start();
+        try {
+            String props = "jeka.version=" + version + "\n"
+                    + "jeka.distrib.repo=http://127.0.0.1:" + server.getAddress().getPort() + "/my-repo\n";
+
+            // Another distribution than the pinned one: refused, and nothing is left in the cache
+            Files.writeString(baseDir.resolve("jeka.properties"), props + "jeka.distrib.sha256=" + otherSha256 + "\n");
+            JkProcResult result = executor.prepareJeka(false, baseDir, "--version")
+                    .setEnv("jeka.distrib.location", "")
+                    .setFailOnError(false)
+                    .setCollectStderr(true)
+                    .setCollectStdout(true)
+                    .exec();
+            String output = result.getStdoutAsString() + result.getStderrAsString();
+            Assertions.assertNotEquals(0, result.getExitCode(), output);
+            Assertions.assertTrue(output.contains("Checksum mismatch"), output);
+            Assertions.assertTrue(output.contains(sha256), output);
+            Assertions.assertFalse(Files.exists(distribCacheDir), output);
+
+            // Not a SHA-256: refused before downloading
+            Files.writeString(baseDir.resolve("jeka.properties"), props + "jeka.distrib.sha256=abc123\n");
+            result = executor.prepareJeka(false, baseDir, "--version")
+                    .setEnv("jeka.distrib.location", "")
+                    .setFailOnError(false)
+                    .setCollectStderr(true)
+                    .setCollectStdout(true)
+                    .exec();
+            output = result.getStdoutAsString() + result.getStderrAsString();
+            Assertions.assertNotEquals(0, result.getExitCode(), output);
+            Assertions.assertTrue(output.contains("Invalid jeka.distrib.sha256"), output);
+            Assertions.assertFalse(Files.exists(distribCacheDir), output);
+
+            // The pinned distribution, in upper case: used
+            Files.writeString(baseDir.resolve("jeka.properties"),
+                    props + "jeka.distrib.sha256=" + sha256.toUpperCase() + "\n");
+            result = executor.prepareJeka(false, baseDir, "--version")
+                    .setEnv("jeka.distrib.location", "")
+                    .setFailOnError(false)
+                    .setCollectStderr(true)
+                    .setCollectStdout(true)
+                    .exec();
+            output = result.getStdoutAsString() + result.getStderrAsString();
+            Assertions.assertEquals(0, result.getExitCode(), output);
+            Assertions.assertTrue(Files.exists(distribCacheDir.resolve("bin/dev.jeka.jeka-core.jar")), output);
+        } finally {
+            server.stop(0);
+            JkPathTree.of(distribCacheDir).deleteRootIfExist();
+            JkPathTree.of(baseDir).deleteRoot();
+        }
+    }
+
+    @Test
     void download_throttledWithWgetOnly_isRetried() throws Exception {
 
         Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
