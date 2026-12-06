@@ -24,8 +24,10 @@ import java.net.URLClassLoader;
 import java.nio.file.Path;
 import java.util.Enumeration;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Not part of the public API.<br/>
@@ -124,15 +126,20 @@ public class JkInternalChildFirstClassLoader extends URLClassLoader {
         }
 
         // then try finding resources from parent classloaders
-        Enumeration<URL> parentRes = super.findResources(name);
+        Enumeration<URL> parentRes = getParent() == null ? null : getParent().getResources(name);
         if (parentRes != null) {
             while (parentRes.hasMoreElements()) {
                 allRes.add(parentRes.nextElement());
             }
         }
 
+        // the system class loader is often an ancestor of the parent: remove the duplicates
+        Map<String, URL> distinctRes = new LinkedHashMap<>();
+        allRes.forEach(url -> distinctRes.putIfAbsent(url.toExternalForm(), url));
+
         return new Enumeration<URL>() {
-            Iterator<URL> it = allRes.iterator();
+            Iterator<URL> it = distinctRes.values().iterator();
+
 
             @Override
             public boolean hasMoreElements() {

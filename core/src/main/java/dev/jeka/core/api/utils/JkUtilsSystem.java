@@ -141,8 +141,9 @@ public final class JkUtilsSystem {
             Method staticFieldOffsetMethod = UNSAFE_CLASS.getMethod("staticFieldOffset", Field.class);
             long staticFieldOffset = (long) staticFieldOffsetMethod.invoke(unsafe, logger);
             Method putObjectVolatileMethod = UNSAFE_CLASS.getMethod("putObjectVolatile", Object.class,
-                    Long.class, Object.class);
-            putObjectVolatileMethod.invoke(cls, staticFieldOffset, null);
+                    long.class, Object.class);
+            putObjectVolatileMethod.invoke(unsafe, cls, staticFieldOffset, null);
+
         } catch (Exception e) {
             // ignore
         }

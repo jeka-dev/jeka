@@ -104,49 +104,6 @@ for the javadoc, not checked a second time).
 
 ## Public API
 
-- **`JkUnaryOperator.andThen(JkUnaryOperator)` calls itself: `StackOverflowError`.** Where:
-  `core/src/main/java/dev/jeka/core/api/function/JkUnaryOperator.java`. Evidence: *from source*.
-- **`JkProcResult.getStdout()`/`getStderr()` throw `MissingFormatArgumentException`** instead of the intended
-  `IllegalStateException` when the output wasn't collected (`NO_COLLECT_MSG` has `%s` but no argument is passed);
-  `getStderr` also tests `hasCollectedStdout()`. Same in `JkProcHandler.getOutput`. Where:
-  `core/src/main/java/dev/jeka/core/api/system/JkProcResult.java`. Evidence: *from source*.
-- **`JkCoordinate.resolveConflict` with `TAKE_LOWEST` always takes the other version**, even when higher. Where:
-  `core/src/main/java/dev/jeka/core/api/depmanagement/JkCoordinate.java`. Evidence: *from source*.
-- **`JkDependencySet`**: `Hint.lastAndIf(condition)` ignores `condition`; the `tokens` argument of `and(...)` is
-  ignored; `and(Hint, JkDependencySet)` drops the other set's exclusions and version provider unless the hint is
-  `before`. `JkQualifiedDependency.equals` compares qualifiers by reference. Evidence: *from source* (`lastAndIf`,
-  `equals`), *from source, not re-checked* (others).
-- **Wrong coordinates in `JkPopularLibs`**: `javax:avaee-api`, `logback-classicJava`, `jackson-core`/`jackson-databind`
-  with a leading space, `jmysql-connector-java`, group `net.fs.ehcache` (`net.sf`), and the groups of
-  `JAVAX_CDI_API`, `JAVAX_JSR250_API`, `SPRING_SECURITY_CORE`. `JkPomMetadata.addApache2License` uses a URL ending in
-  `.htmll`. Evidence: *from source*.
-- **`JkMvn.settingsXmlDoc()` reads `~/.m2/settings`, not `settings.xml`**, so it always returns null. Where:
-  `core/src/main/java/dev/jeka/core/api/tooling/maven/JkMvn.java`. Evidence: *from source*.
-- **`JkUtilsReflect`**: `PRIMITIVE_TO_WRAPPER` maps `short` and `void` to primitives, so `isCompatible` on a `short`
-  parameter recurses until `StackOverflowError`; `methodWithSameNameAndArgType` compares a method's types with
-  themselves. Evidence: *from source* (map), *from source, not re-checked* (method lookup).
-- **`Jk3ColumnsText.of(...)` swaps `maxSize` and `middleSize`.** Evidence: *from source*.
-- **`JkDockerBuild`**: `DockerfileTemplate.addCopy` ignores `optional` and uses `--chown=nonroot:nonrootg` (the group
-  is `nonrootgroup`); `interpolate` tests `redoResult.equals(redoResult)`, so nested tokens aren't resolved again.
-  Evidence: *from source, not re-checked*.
-- **Repositories**: `JkRepo.copy()` drops the HTTP headers; named repos ignore `jeka.repos.<name>.headers.*`; an
-  unknown name in `jeka.repos.download` puts `null` in the repo set; `JkRepoSet.withDefaultSigner` throws an NPE on
-  read-only repos. Evidence: *from source, not re-checked*.
-- **Publication and metadata**: `JkMavenPublication.publishLocal`/`publishLocalM2` skip the pre/post actions and the
-  default signer; `JkMavenMetadata.addVersion` sorts versions as strings and takes the last added as `latest`;
-  `JkCoordinateSearch.search` sends `wt=xm`; `JkResolvedDependencyNode.toStrings()`/`getChildren(JkModuleId)` throw on
-  file nodes; `PomResolver.RESOLVED_POMS` is a non-thread-safe static cache keyed by coordinate only. Evidence: *from
-  source, not re-checked*.
-- **Other API bugs** (*from source, not re-checked*): `JkProperties.getTrimmedNonBlank` doesn't trim;
-  `JkScaffold.lastJekaVersion()` returns the oldest version; `JkLog.consume` reflects on `accept` while decorators
-  have `handle`; the legacy dependency-file parser tests `@` before `@@`, so global exclusions are never recognized;
-  `JkColumnText` repeats the same text on wrapped lines; `JkHttpRequest.MultipartPart` can't hold a second part;
-  `JkUrlFileProxy.get()` downloads twice; `JkAbstractPathTree.getWatchKeys` matches absolute paths;
-  `JkInternalChildFirstClassLoader.getResources` misses parent resources; `JkUtilsNet.checkUntilOk` sets timeouts
-  after `connect()`; `JkUtilsSystem.disableUnsafeWarning` looks up `Long.class` instead of `long.class`;
-  `JkMavenProject.mvnDep` throws on lines with fewer than 3 parts; `JkUtilsPath.createFileSafely` logs with `{}`;
-  `BcGpgDoer` logs the key with `%n`; `JkResourceProcessor.addInterpolators` takes a private type.
-
 ## Plugins
 
 ## Tests and CI

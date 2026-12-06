@@ -138,6 +138,12 @@ public class JkRepoProperties {
         }
         JkRepo.JkRepoCredentials credentials = getCredentials(property);
         result.mergeCredential(credentials);
+        Map<String, String> headers = getHttpHeaders(property);
+        if (!headers.isEmpty()) {
+            Map<String, String> mergedHeaders = new HashMap<>(result.getHttpHeaders());
+            mergedHeaders.putAll(headers);
+            result.setHttpHeaders(mergedHeaders);
+        }
         applyPublishConfig(property, result);
         return result;
     }
@@ -182,8 +188,15 @@ public class JkRepoProperties {
             applyPublishConfig(repoNameProperty, repo);
             return repo;
         }
-        return getRepoByName(nameOrUrl);
+        JkRepo repo = getRepoByName(nameOrUrl);
+        if (repo == null) {
+            throw new IllegalArgumentException("Property " + repoNameProperty + " refers to repository '"
+                    + nameOrUrl + "', which is not defined. Define it with jeka.repos." + nameOrUrl
+                    + "=<url>, or use a URL.");
+        }
+        return repo;
     }
+
 
     // Overrides the repo's publish config only for the properties that are set, so presets keep their defaults
     private void applyPublishConfig(String prefix, JkRepo repo) {

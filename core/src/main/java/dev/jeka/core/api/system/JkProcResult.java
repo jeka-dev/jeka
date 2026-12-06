@@ -70,7 +70,7 @@ public class JkProcResult {
      * @throws IllegalStateException if the standard output is not collected.
      */
     public byte[] getStdout() {
-        JkUtilsAssert.state(hasCollectedStdout(), NO_COLLECT_MSG);
+        JkUtilsAssert.state(hasCollectedStdout(), NO_COLLECT_MSG, "std out", "Stdout");
         return collectedStdout;
     }
 
@@ -80,7 +80,7 @@ public class JkProcResult {
      * @throws IllegalStateException if the error output is not collected.
      */
     public byte[] getStderr() {
-        JkUtilsAssert.state(hasCollectedStdout(), NO_COLLECT_MSG);
+        JkUtilsAssert.state(hasCollectedStderr(), NO_COLLECT_MSG, "std err", "Stderr");
         return collectedStderr;
     }
 
@@ -127,7 +127,8 @@ public class JkProcResult {
      * @throws IllegalStateException if the error output is not collected.
      */
     public String getStderrAsString() {
-        JkUtilsAssert.state(hasCollectedStderr(), NO_COLLECT_MSG, "std err", "StdErr");
+        JkUtilsAssert.state(hasCollectedStderr(), NO_COLLECT_MSG, "std err", "Stderr");
+
         return new String(collectedStderr, StandardCharsets.UTF_8);
     }
 

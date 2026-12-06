@@ -203,13 +203,14 @@ public class JkResolvedDependencyNode {
     }
 
     /**
-     * Returns the children of this node standing for the specified module. All children are expected to be module
-     * nodes.
+     * Returns the children of this node standing for the specified module. Children that are not module nodes
+     * are ignored.
      */
     public List<JkResolvedDependencyNode> getChildren(JkModuleId jkModuleId) {
         final List<JkResolvedDependencyNode> result = new LinkedList<>();
         for (final JkResolvedDependencyNode child : getChildren()) {
-            if (child.getModuleInfo().getModuleId().equals(jkModuleId)) {
+            if (child.isModuleNode() && child.getModuleInfo().getModuleId().equals(jkModuleId)) {
+
                 result.add(child);
             }
         }
@@ -221,7 +222,8 @@ public class JkResolvedDependencyNode {
      */
     public JkResolvedDependencyNode getChild(JkModuleId jkModuleId) {
         for (final JkResolvedDependencyNode node : children) {
-            if (node.getModuleId().equals(jkModuleId)) {
+            if (node.isModuleNode() && node.getModuleId().equals(jkModuleId)) {
+
                 return node;
             }
         }
@@ -298,10 +300,10 @@ public class JkResolvedDependencyNode {
      * in the tree are not expanded again.
      */
     public List<String> toStrings() {
-        if (this.isModuleNode()) {
+        if (this.nodeInfo == null || this.isModuleNode()) {
             return this.toStrings(false, -1, new HashSet<>(), new HashSet<>());
         }
-        return Collections.singletonList(this.getModuleInfo().toString());
+        return Collections.singletonList(this.nodeInfo.toString());
     }
 
     private List<String> toStrings(boolean showRoot, int indentLevel, Set<JkModuleId> extendedModules,

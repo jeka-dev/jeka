@@ -178,7 +178,7 @@ public final class JkResourceProcessor {
      * Defines token values to interpolate (replacing each key with its value), and the files to apply them to.
      * Keys are generally formatted as <code>${keyName}</code> but can be of any form.
      */
-    private static class JkInterpolator {
+    public static class JkInterpolator {
 
         private final Map<String, String> keyValues;
 
@@ -190,15 +190,26 @@ public final class JkResourceProcessor {
             this.matcher = matcher;
         }
 
+        /**
+         * Creates an interpolator replacing the specified keys with their values, in the files matched by the
+         * specified matcher.
+         */
         public static JkInterpolator of(PathMatcher pathMatcher, Map<String, String> keyValues) {
             return new JkInterpolator(pathMatcher, keyValues);
         }
 
+        /**
+         * Creates an interpolator replacing the specified keys with their values, in all files.
+         */
         public static JkInterpolator of(Map<String, String> keyValues) {
             return of(JkPathMatcher.of(), keyValues);
         }
 
+        /**
+         * Creates an interpolator replacing nothing, in all files.
+         */
         public static JkInterpolator of() {
+
             return of(JkPathMatcher.of(), Collections.emptyMap());
         }
 

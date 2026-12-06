@@ -249,7 +249,7 @@ final class BcGpgDoer implements JkInternalGpgDoer {
             }
             while (keyIter.hasNext()) {
                 PGPSecretKey key = keyIter.next();
-                JkLog.verbose("Reading key %n", List.of(key.getUserIDs()));
+                JkLog.verbose("Reading key %s", Long.toHexString(key.getKeyID()));
                 if (key.isSigningKey()) {
                     return key;
                 }

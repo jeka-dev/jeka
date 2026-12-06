@@ -61,7 +61,7 @@ public class Jk3ColumnsText {
      * @param delimiter the delimiter separating the columns
      */
     public static Jk3ColumnsText of(int leftSize, int maxSize, int middleSize, String delimiter) {
-        return new Jk3ColumnsText(leftSize, maxSize, middleSize, delimiter);
+        return new Jk3ColumnsText(leftSize, middleSize, maxSize, delimiter);
     }
 
     /**
@@ -70,7 +70,7 @@ public class Jk3ColumnsText {
      * @see #of(int, int, int, String)
      */
     public static Jk3ColumnsText of(int leftSize, int middleSize, int maxSize) {
-        return new Jk3ColumnsText(leftSize, maxSize, middleSize, " : ");
+        return new Jk3ColumnsText(leftSize, middleSize, maxSize, " : ");
     }
 
     /**

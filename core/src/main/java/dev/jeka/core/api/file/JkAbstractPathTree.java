@@ -565,10 +565,12 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
         return fileChanges;
     }
 
+    // Watches every directory of the tree, as directories created later are: the matcher filters the file changes,
+    // and a directory path can't be matched against file patterns.
     List<WatchKey> getWatchKeys(WatchService watchService) {
         List<WatchKey> watchKeys = JkUtilsPath.walk(this.getRoot(), FileVisitOption.FOLLOW_LINKS)
                 .filter(Files::isDirectory)
-                .filter(path -> this.matcher.matches(path))
+
                 .map(dir -> JkUtilsPath.register(dir, watchService, ENTRY_CREATE, ENTRY_DELETE, ENTRY_MODIFY))
                 .collect(Collectors.toCollection(() -> new LinkedList<>()));
         return watchKeys;

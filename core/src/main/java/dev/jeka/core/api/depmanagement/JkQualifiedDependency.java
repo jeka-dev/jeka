@@ -16,6 +16,8 @@
 
 package dev.jeka.core.api.depmanagement;
 
+import java.util.Objects;
+
 /**
  * A dependency associated with a qualifier. Tools such as Maven, Ivy, Gradle or IntelliJ qualify dependencies
  * according to their purpose and how they are used for resolution or publication: Maven and IntelliJ use
@@ -71,7 +73,8 @@ public class JkQualifiedDependency {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         JkQualifiedDependency dependency = (JkQualifiedDependency) o;
-        if (qualifier != dependency.qualifier) return false;
+        if (!Objects.equals(qualifier, dependency.qualifier)) return false;
+
         return this.dependency.equals(dependency.dependency);
     }
 

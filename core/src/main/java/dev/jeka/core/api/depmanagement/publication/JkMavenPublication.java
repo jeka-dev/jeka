@@ -52,12 +52,15 @@ public final class JkMavenPublication {
     public final JkPomMetadata pomMetadata = JkPomMetadata.of();
 
     /**
-     * Actions run before {@link #publish()}.
+     * Actions run before {@link #publish()}. They are not run by {@link #publishLocal()} and
+     * {@link #publishLocalM2()}, as they are meant for remote repositories.
      */
     public final JkRunnables preActions = JkRunnables.of();
 
     /**
-     * Actions run after {@link #publish()}.
+     * Actions run after {@link #publish()}. They are not run by {@link #publishLocal()} and
+     * {@link #publishLocalM2()}, as they are meant for remote repositories: e.g. the Nexus plugin closes and
+     * releases the staging repositories here.
      */
     public final JkRunnables postActions = JkRunnables.of();
 
@@ -339,7 +342,8 @@ public final class JkMavenPublication {
 
     /**
      * Publishes this publication to the JeKa local repository (see {@link JkRepo#ofLocal()}). The pre and post
-     * actions are not run.
+     * actions are not run: they are meant for remote repositories (e.g. releasing Nexus staging repositories).
+
      */
     public JkMavenPublication publishLocal() {
         publish(JkRepoSet.ofLocal());

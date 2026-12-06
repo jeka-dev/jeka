@@ -113,7 +113,8 @@ public final class JkColumnText {
                 String[] row = rows.get(rowIndex);
                 for (int columnIndex = 0; columnIndex< numColumns; columnIndex++) {
                     int columnSize = computeColumnSize(columnIndex);
-                    String cellText = Optional.ofNullable(row[columnIndex]).orElse("");
+                    String[] cellLines = wrappedLines(row[columnIndex], columnSize);
+                    String cellText = nestedLineIndex < cellLines.length ? cellLines[nestedLineIndex] : "";
                     String ellipse = JkUtilsString.ellipse(cellText, columnSize);
                     String padded = JkUtilsString.padEnd(ellipse,  columnSize, ' ');
                     sb.append(padded).append(separator);
@@ -132,13 +133,17 @@ public final class JkColumnText {
         int result = 1;
         for (int i =0; i < numColumns; i++) {
             int columnSize = computeColumnSize(i);
-            String originalText = row[i];
-            String wrappedText = JkUtilsString.wrapStringCharacterWise(originalText, columnSize);
-            int lineCount = wrappedText.split("\n").length;
+            int lineCount = wrappedLines(row[i], columnSize).length;
             result = Math.max(lineCount, result);
         }
         return result;
     }
+
+    private static String[] wrappedLines(String text, int columnSize) {
+        String originalText = Optional.ofNullable(text).orElse("");
+        return JkUtilsString.wrapStringCharacterWise(originalText, columnSize).split("\n");
+    }
+
 
     private int computeColumnSize(int columnIndex) {
         int minSize = minColumnSizes.get(columnIndex);

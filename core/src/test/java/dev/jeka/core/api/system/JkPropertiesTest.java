@@ -14,6 +14,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class JkPropertiesTest {
 
     @Test
+    void getTrimmedNonBlank_trims() {
+        Map<String, String> map = new HashMap<>();
+        map.put("a", "  value  ");
+        map.put("b", "   ");
+        JkProperties props = JkProperties.ofMap("test", map);
+        assertEquals("value", props.getTrimmedNonBlank("a"));
+        assertEquals(null, props.getTrimmedNonBlank("b"));
+    }
+
+    @Test
     void get() {
         Map<String, String> map = new HashMap<>();
         map.put("foo", "fooValue");

@@ -28,6 +28,7 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Computes effective POMs: merges the content of the parent POMs into a POM, then interpolates its
@@ -36,12 +37,13 @@ import java.util.Objects;
  * Properties, managed dependencies and repositories of the parents are added only when the child does not
  * declare them already; dependencies of the parents are always added.
  * <p>
- * POM files are fetched from the repositories passed at construction. Effective POMs are cached, per coordinate,
- * for the life of the JVM.
+ * POM files are fetched from the repositories passed at construction. Effective POMs of released versions are
+ * cached, per coordinate, for the life of the JVM: a released POM is the same in every repository. Snapshot POMs
+ * are not cached.
  */
 class PomResolver {
 
-    private static final Map<JkCoordinate, Document> RESOLVED_POMS = new HashMap<>();
+    private static final Map<JkCoordinate, Document> RESOLVED_POMS = new ConcurrentHashMap<>();
 
     private final JkRepoSet repos;
 
@@ -61,7 +63,10 @@ class PomResolver {
         Path pomFile = JkCoordinateFileProxy.of(repos, coordinate.withClassifierAndType("", "pom")).get();
         Document document = JkDomDocument.parse(pomFile).getW3cDocument();
         resolve(document);
-        RESOLVED_POMS.put(coordinate, document);
+        if (!coordinate.getVersion().isSnapshot()) {
+            RESOLVED_POMS.put(coordinate, document);
+        }
+
         return document;
     }
 

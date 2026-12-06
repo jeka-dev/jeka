@@ -286,16 +286,16 @@ class LocalAndTxtDependencies {
                 String coordinate = line.substring(MINUS_SYMBOL.length()).trim();
                 return current.minus(coordinate);
             }
+            if (line.startsWith(GLOBAL_EXCLUDE_SYMBOL)) {
+                String coordinate = line.substring(GLOBAL_EXCLUDE_SYMBOL.length()).trim();
+                return current.withGlobalExclusions(coordinate);
+            }
             if (line.startsWith(LOCAL_EXCLUDE_SYMBOL)) {
                 String coordinate = line.substring(LOCAL_EXCLUDE_SYMBOL.length()).trim();
                 return current.withLocalExclusions(coordinate);
             }
-            if (line.startsWith(GLOBAL_EXCLUDE_SYMBOL)) {
-                String coordinate = line.substring(GLOBAL_EXCLUDE_SYMBOL.length()).trim();
-                return current.withGlobalExclusions(coordinate);
-            } else {
-                return current.and(line);
-            }
+            return current.and(line);
+
         }
 
         private static String readQualifier(String line) {

@@ -284,7 +284,8 @@ public abstract class JkScaffold {
             JkLog.warn("Will use current one : " + JkInfo.getJekaVersion());
             return JkInfo.getJekaVersion();
         }
-        return versions.get(versions.size() -1);
+        return versions.stream().max(Comparator.comparing(JkVersion::of)).get();
+
     }
 
     /**

@@ -454,8 +454,11 @@ public final class JkCoordinate {
         if (strategy == ConflictStrategy.TAKE_FIRST) {
             return this;
         }
-        return strategy == ConflictStrategy.TAKE_HIGHEST && version.isGreaterThan(other) ?
-                this : this.withVersion(other);
+        if (strategy == ConflictStrategy.TAKE_LOWEST) {
+            return version.isGreaterThan(other) ? this.withVersion(other) : this;
+        }
+        return version.isGreaterThan(other) ? this : this.withVersion(other);
+
     }
 
     /**

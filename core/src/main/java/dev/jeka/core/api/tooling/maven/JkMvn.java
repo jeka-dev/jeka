@@ -81,7 +81,7 @@ public final class JkMvn extends JkAbstractProcess<JkMvn> {
      * Returns the XML document of the user Maven settings file, or <code>null</code> if the file does not exist.
      */
     public static JkDomDocument settingsXmlDoc() {
-        Path file = USER_M2_DIR.resolve("settings");
+        Path file = USER_M2_DIR.resolve("settings.xml");
         if (!Files.exists(file)) {
             return null;
         }
