@@ -104,7 +104,7 @@ public final class JkUtilsSystem {
         for (final URL url : classLoader.getURLs()) {
             String pathName;
             try {
-                pathName = url.toURI().getPath().replaceAll("%20", " ").trim();
+                pathName = url.toURI().getPath().replace("%20", " ").trim();
             } catch (URISyntaxException e) {
                 throw JkUtilsThrowable.unchecked(e);
             }

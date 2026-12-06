@@ -610,7 +610,7 @@ public class JkResolvedDependencyNode {
 
         private final Set<String> configurations;
 
-        private final JkComputedDependency computationOrigin;
+        private final transient JkComputedDependency computationOrigin;
 
         private JkFileNodeInfo(List<Path> files, Set<String> configurations, JkComputedDependency origin) {
             this.files = Collections.unmodifiableList(new LinkedList<>(JkUtilsPath.toFiles(files)));

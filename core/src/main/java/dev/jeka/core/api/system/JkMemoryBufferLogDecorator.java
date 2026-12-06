@@ -33,13 +33,13 @@ public class JkMemoryBufferLogDecorator extends JkLog.JkLogDecorator {
 
     private final JkLog.JkLogDecorator delegate;
 
-    private final ByteArrayOutputStream byteArrayBufferStream = byteArrayBufferStream();
+    private final transient ByteArrayOutputStream byteArrayBufferStream = byteArrayBufferStream();
 
-    private final PrintStream bufferStream = new PrintStream(byteArrayBufferStream);
+    private final transient PrintStream bufferStream = new PrintStream(byteArrayBufferStream);
 
-    private final PrintStream originalOut;
+    private final transient PrintStream originalOut;
 
-    private final PrintStream originalErr;
+    private final transient PrintStream originalErr;
 
     private JkMemoryBufferLogDecorator(JkLog.JkLogDecorator delegate) {
         this.delegate = delegate;

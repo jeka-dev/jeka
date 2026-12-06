@@ -33,6 +33,7 @@ class PicocliHelpTest {
 
         @JkDoc("Method doc with ${method.var}")
         public void hi() {
+            // Only its doc is tested
         }
     }
 
@@ -50,6 +51,7 @@ class PicocliHelpTest {
 
         @JkPostInit
         private void postInit(AVeryLongNameForATargetedKBean kbean) {
+            // Only its presence in the help is tested
         }
     }
 
@@ -178,6 +180,7 @@ class PicocliHelpTest {
 
         @JkPreInit
         private static void preInit(AVeryLongNameForATargetedKBean kbean) {
+            // Only its presence in the help is tested
         }
     }
 

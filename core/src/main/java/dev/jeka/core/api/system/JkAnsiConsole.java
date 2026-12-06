@@ -59,10 +59,12 @@ public interface JkAnsiConsole {
 
             @Override
             public void systemInstall() {
+                // No ANSI console to install
             }
 
             @Override
             public void systemUninstall() {
+                // No ANSI console to uninstall
             }
         };
 

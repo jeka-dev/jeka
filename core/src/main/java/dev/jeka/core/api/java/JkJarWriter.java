@@ -17,7 +17,6 @@
 package dev.jeka.core.api.java;
 
 import dev.jeka.core.api.file.JkPathTree;
-import dev.jeka.core.api.utils.JkUtilsIO;
 import dev.jeka.core.api.utils.JkUtilsPath;
 
 import java.io.*;
@@ -131,20 +130,24 @@ import java.util.zip.ZipEntry;
         Enumeration<JarEntry> entries = jarFile.entries();
         while (entries.hasMoreElements()) {
             JarEntry entry = entries.nextElement();
-            ZipHeaderPeekInputStream inputStream = null;
             try {
-                inputStream = new ZipHeaderPeekInputStream(jarFile.getInputStream(entry));
-                if (inputStream.hasZipHeader() && entry.getMethod() != ZipEntry.STORED) {
-                    new CrcAndSize(inputStream).setupStoredEntry(entry);
-                    inputStream.close();
-                    inputStream = new ZipHeaderPeekInputStream(jarFile.getInputStream(entry));
+                boolean nestedArchive;
+                try (ZipHeaderPeekInputStream inputStream = new ZipHeaderPeekInputStream(jarFile.getInputStream(entry))) {
+                    nestedArchive = inputStream.hasZipHeader() && entry.getMethod() != ZipEntry.STORED;
+                    if (nestedArchive) {
+                        new CrcAndSize(inputStream).setupStoredEntry(entry);  // consumes the stream
+                    } else {
+                        writeEntry(entry, new InputStreamEntryWriter(inputStream, false, copyBuffer));
+                    }
                 }
-                EntryWriter entryWriter = new InputStreamEntryWriter(inputStream, true, copyBuffer);
-                writeEntry(entry, entryWriter);
+                if (nestedArchive) {
+                    try (ZipHeaderPeekInputStream inputStream =
+                                 new ZipHeaderPeekInputStream(jarFile.getInputStream(entry))) {
+                        writeEntry(entry, new InputStreamEntryWriter(inputStream, false, copyBuffer));
+                    }
+                }
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
-            } finally {
-                JkUtilsIO.closeQuietly(inputStream);
             }
         }
     }
