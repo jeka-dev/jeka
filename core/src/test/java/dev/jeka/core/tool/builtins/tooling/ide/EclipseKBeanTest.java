@@ -34,9 +34,11 @@ class EclipseKBeanTest {
     void sync_withProject_writesDotClasspathAndDotProject(@TempDir Path tempDir) throws Exception {
         Path baseDir = tempDir.toRealPath();
         Files.createDirectories(baseDir.resolve("src/main/java"));
+        Path lib = Files.createDirectories(baseDir.resolve("libs/compile")).resolve("my-lib.jar");
+        Files.write(lib, new byte[0]);
         ProjectKBean projectKBean = KBeanTestLoader.load(baseDir, ProjectKBean.class);
         projectKBean.getRunbase().load(EclipseKBean.class).sync();
-        assertTrue(Files.exists(baseDir.resolve(".classpath")));
+        assertTrue(Files.readString(baseDir.resolve(".classpath")).contains("libs/compile/my-lib.jar"));
         assertTrue(Files.readString(baseDir.resolve(".project")).contains("org.eclipse.jdt.core.javanature"));
     }
 }
