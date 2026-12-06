@@ -27,8 +27,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * workspace dirtiness. Each value is read once, by its own <code>git</code> process, the first time it is asked.
  * <p>
  * The instances returned by {@link #ofShared(Path)} are shared by all the base directories of a same repository,
- * as the answers are the same for all of them. They are discarded each time a command that may change a repository
- * is run through {@link JkGit}.
+ * as the answers are the same for all of them. They are discarded when a build starts, and each time a command
+ * that may change a repository is run through {@link JkGit}.
  */
 final class GitState {
 

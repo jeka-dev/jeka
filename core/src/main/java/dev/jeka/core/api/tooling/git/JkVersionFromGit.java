@@ -53,12 +53,21 @@ public class JkVersionFromGit  {
      * per repository, then shared by all the instances created by this method: the ones of the other base
      * directories of a multi-module build give the same answers, without starting <code>git</code> again.
      * <p>
-     * The shared state is read again after any command run through {@link JkGit} that may change a repository
-     * (commit, tag, checkout...). It does not see the changes made by other means while the JVM is running:
-     * use {@link #of(Path, String)} when this matters.
+     * The shared state lasts for one build: it is discarded when a build starts (<code>Main.exec</code>), and
+     * after any command run through {@link JkGit} that may change a repository (commit, tag, checkout...).
+     * It does not see the changes made by other means while the build is running: call
+     * {@link #clearSharedState()} after them, or use {@link #of(Path, String)}.
      */
     public static JkVersionFromGit ofShared(Path baseDir, String versionTagPrefix) {
         return new JkVersionFromGit(baseDir, versionTagPrefix, true);
+    }
+
+    /**
+     * Discards the Git state shared by the instances created with {@link #ofShared(Path, String)}: it is read
+     * again from the repository at the next use.
+     */
+    public static void clearSharedState() {
+        GitState.clearShared();
     }
 
     public static JkVersionFromGit of(String versionTagPrefix) {
