@@ -33,15 +33,32 @@ public class JkVersionFromGit  {
 
     private final Path baseDir;
 
+    // null when the state is the one shared for the repository
+    private final GitState ownState;
+
     private transient String cachedVersion;
 
-    private JkVersionFromGit(Path baseDir, String versionTagPrefix) {
+    private JkVersionFromGit(Path baseDir, String versionTagPrefix, boolean shared) {
         this.baseDir = baseDir;
         this.versionTagPrefix = versionTagPrefix;
+        this.ownState = shared ? null : GitState.of(baseDir);
     }
 
     public static JkVersionFromGit of(Path baseDir, String versionTagPrefix) {
-        return new JkVersionFromGit(baseDir, versionTagPrefix);
+        return new JkVersionFromGit(baseDir, versionTagPrefix, false);
+    }
+
+    /**
+     * Same as {@link #of(Path, String)}, but the Git state (commit, branch, tags, dirtiness) is read only once
+     * per repository, then shared by all the instances created by this method: the ones of the other base
+     * directories of a multi-module build give the same answers, without starting <code>git</code> again.
+     * <p>
+     * The shared state is read again after any command run through {@link JkGit} that may change a repository
+     * (commit, tag, checkout...). It does not see the changes made by other means while the JVM is running:
+     * use {@link #of(Path, String)} when this matters.
+     */
+    public static JkVersionFromGit ofShared(Path baseDir, String versionTagPrefix) {
+        return new JkVersionFromGit(baseDir, versionTagPrefix, true);
     }
 
     public static JkVersionFromGit of(String versionTagPrefix) {
@@ -67,14 +84,14 @@ public class JkVersionFromGit  {
         if (cachedVersion != null) {
             return cachedVersion;
         }
-        JkGit git = JkGit.of(baseDir);
-        assertHasCommit(git);
-        boolean dirty = git.isWorkspaceDirty();
+        GitState state = state(baseDir);
+        headCommit(state, baseDir);  // fails if there is no commit
+        boolean dirty = state.isDirty();
         if (dirty) {
             JkLog.verbose("Git workspace is dirty. Use SNAPSHOT for version.");
-            cachedVersion = git.getSnapshotVersion();
+            cachedVersion = state.snapshotVersion();
         } else {
-            cachedVersion =  git.getVersionFromTag(versionTagPrefix);
+            cachedVersion =  state.versionFromTag(versionTagPrefix);
         }
         JkLog.verbose("Version inferred from Git : %s", cachedVersion);
         return cachedVersion;
@@ -92,10 +109,10 @@ public class JkVersionFromGit  {
         if (buildable.getVersion().isUnspecified()) {
             buildable.setVersionSupplier(this::getVersionAsJkVersion);
         }
-        JkGit git = JkGit.of(buildable.getBaseDir());
-        assertHasCommit(git);
-        String commit = git.isWorkspaceDirty() ?  "dirty-" + git.getCurrentCommit() : git.getCurrentCommit();
-        String branch = git.getCurrentBranch();  // null on detached HEAD
+        GitState state = state(buildable.getBaseDir());
+        String headCommit = headCommit(state, buildable.getBaseDir());
+        String commit = state.isDirty() ?  "dirty-" + headCommit : headCommit;
+        String branch = state.branch();  // null on detached HEAD
         buildable.getManifestCustomizers().append(manifest -> {
             manifest.addMainAttribute("Git-commit", commit);
             if (branch != null) {
@@ -105,29 +122,32 @@ public class JkVersionFromGit  {
     }
 
     /**
-     * Convenient static method for handling versioning of both project and base.
+     * Convenient static method for handling versioning of both project and base. The Git state is shared
+     * as with {@link #ofShared(Path, String)}.
      */
     public static void handleVersioning(JkBuildable.Supplier buildableSupplier, String prefix) {
-        JkVersionFromGit.of(buildableSupplier.asBuildable().getBaseDir(), prefix)
+        JkVersionFromGit.ofShared(buildableSupplier.asBuildable().getBaseDir(), prefix)
                 .handleVersioning(buildableSupplier);;
 
     }
 
-
+    // The shared state is not kept: it is replaced when the repository may have changed.
+    private GitState state(Path dir) {
+        if (ownState == null) {
+            return GitState.ofShared(dir);
+        }
+        boolean sameDir = dir.toAbsolutePath().normalize().equals(baseDir.toAbsolutePath().normalize());
+        return sameDir ? ownState : GitState.of(dir);
+    }
 
     // Otherwise, Git commands referencing HEAD fail with a bare error code
-    private static void assertHasCommit(JkGit git) {
-        int exitCode = git.copy()
-                .addParams("rev-parse", "--verify", "--quiet", "HEAD")
-                .setLogWithJekaDecorator(false)
-                .setCollectStdout(true)
-                .setFailOnError(false)
-                .exec()
-                .getExitCode();
-        if (exitCode != 0) {
+    private static String headCommit(GitState state, Path dir) {
+        String result = state.headCommit();
+        if (result == null) {
             throw new IllegalStateException(String.format("Git versioning needs a Git repository with at least one commit in %s. "
-                    + "Commit, or disable Git versioning.", git.getWorkingDir().toAbsolutePath().normalize()));
+                    + "Commit, or disable Git versioning.", dir.toAbsolutePath().normalize()));
         }
+        return result;
     }
 
 }

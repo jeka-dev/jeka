@@ -38,3 +38,9 @@ System.out.println(versionFromGit.getVersion());
 
 versionFromGit.handleVersioning(project);
 ```
+
+Each instance reads the repository with its own `git` processes. In a multi-module build, the bases of a same
+repository get the same answers: `JkVersionFromGit.ofShared(baseDir, "v")` and the static
+`JkVersionFromGit.handleVersioning(project, "v")` read the Git state once per repository and share it. This is what
+the `project`, `base` and `maven` KBeans use. The shared state is read again after a command run through `JkGit`
+(commit, tag, checkout...), but it does not see the changes made by other means while the build is running.
