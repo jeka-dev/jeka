@@ -592,14 +592,14 @@ final class RepoClient {
                                    MessageDigest sha1Digest, MessageDigest md5Digest) throws InterruptedException {
         Checksum checksum = join(sha1Request);
         MessageDigest digest = sha1Digest;
-        if (checksum.absent()) {
+        if (checksum.isAbsent()) {
             checksum = join(requestChecksum(repo, url, "MD5"));
             digest = md5Digest;
         }
         if (checksum.error() != null) {
             return Outcome.retryable("cannot fetch checksum: " + checksum.error());
         }
-        if (checksum.absent()) {
+        if (checksum.isAbsent()) {
             JkLog.verbose("No checksum published for %s.", url);
             return Outcome.OK;
         }
@@ -620,7 +620,7 @@ final class RepoClient {
 
         static final Checksum ABSENT = new Checksum(null, null);
 
-        boolean absent() {
+        boolean isAbsent() {
             return value == null && error == null;
         }
     }

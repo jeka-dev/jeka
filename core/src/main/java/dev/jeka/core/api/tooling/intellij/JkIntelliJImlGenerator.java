@@ -193,7 +193,7 @@ public final class JkIntelliJImlGenerator {
      */
     public JkIntellijIml computeIml(boolean isForJekaSrc) {
         JkIdeSupport ideSupport = ideSupport();
-        Path dir = ideSupport == null ? baseDir : ideSupport.getProdLayout().getBaseDir();
+        Path dir = ideSupport == null ? baseDir() : ideSupport.getProdLayout().getBaseDir();
         JkIntellijIml iml = JkIntellijIml.of().setModuleDir(dir);
         iml.setIsModuleBaseJekaSrc(isForJekaSrc);
 
@@ -342,7 +342,14 @@ public final class JkIntelliJImlGenerator {
     }
 
     private Path baseDir() {
-        return baseDir != null ? baseDir : ideSupport().getProdLayout().getBaseDir();
+        if (baseDir != null) {
+            return baseDir;
+        }
+        JkIdeSupport ideSupport = ideSupport();
+        if (ideSupport == null) {
+            throw new IllegalStateException("Set an IDE support or a base dir before computing the iml.");
+        }
+        return ideSupport.getProdLayout().getBaseDir();
     }
 
     private JkIdeSupport ideSupport() {
