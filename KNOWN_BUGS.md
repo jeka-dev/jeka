@@ -2,7 +2,7 @@
 
 Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 2026-12-05, with the bugs found by the sample-maintainer and plugin-developer runs on 0.11.75; updated on
 2026-12-06, with the bugs found by the javadoc pass (*from source, not re-checked* = reported while reading the code
-for the javadoc, not checked a second time).
+for the javadoc, not checked a second time); updated on 2026-12-06, with the bug found by the SonarCloud cycle.
 
 - Read this before diagnosing a failure or documenting a feature: the problem may already be known.
 - Don't fix an entry as a side effect of another task. Report it instead.
@@ -27,6 +27,14 @@ for the javadoc, not checked a second time).
 ## KBeans
 
 ## Public API
+
+- **Different dependency sets can share a resolved-classpath cache file.** After a dependency change, a stale
+  classpath can be used until `--clean-work`. Cause: `JkQualifiedDependencySet.md5()` digests
+  `Integer.toString(hashCode())` of each entry, and string hash codes collide easily (`Aa`/`BB`). Where:
+  `core/src/main/java/dev/jeka/core/api/depmanagement/JkQualifiedDependencySet.java`, `md5()`, used by
+  `JkDependencyResolver.resolveFiles`. Workaround: `--clean-work`. Fix hint: digest each entry's `toString()` instead
+  (this also clears SonarCloud's MD5 warning). Evidence: *reproduced, security-auditor agent* (`com.example:Aa:1.0` and
+  `com.example:BB:1.0` give the same key `u1oofp37usO1-ahhPapQDA==`); SonarCloud java:S4790 (AaI9bYHq8Q4e_lKs4NHD).
 
 ## Plugins
 
