@@ -641,7 +641,10 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
                 }
                 try {
                     if (Files.isDirectory(current)) {
-                        Files.list(current).forEach(queue::offer);
+                        // Files.list holds the directory open until the stream is closed
+                        try (Stream<Path> children = Files.list(current)) {
+                            children.forEach(queue::offer);
+                        }
                     }
                 } catch (IOException e) {
                     e.printStackTrace();
