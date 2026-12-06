@@ -15,6 +15,11 @@
   generated code and runtime match. To stay on 3.x, set `@protobuf.protobufVersion=3.25.9`. `-v<version>` in
   `@protobuf.extraProtocOptions` and `setProtocJarVersion(...)` are deprecated: use `@protobuf.protocVersion` and
   `setProtocVersion(...)`. See the [plugin README](plugins/plugins.protobuf/README.md#changes).
+- **`SHADE` jars are built with ASM alone**, instead of `maven-shade-plugin`: shading no longer downloads
+  maven-shade-plugin, Maven, Plexus, JDOM, commons-io nor SLF4J, only `org.ow2.asm:asm-commons` (about 250 KB).
+  What gets relocated is unchanged. When several jars hold the same file, the application's one is now always kept,
+  then the one of the first dependency. Also, `JkJarPacker.makeShadeJar(...)` now uses the repositories passed at each call,
+  and no longer sets the `org.slf4j.simpleLogger.defaultLogLevel` system property.
 
 # 0.11.75
 

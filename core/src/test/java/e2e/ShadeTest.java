@@ -186,4 +186,63 @@ class ShadeTest {
         assertTrue(output.contains("logback:logged"), output);
     }
 
+    @Test
+    void shadeKotlinLibrary_relocatesKotlinMetadata() throws Exception {
+        Path dir = tempDir.toRealPath();
+        Files.writeString(dir.resolve("jeka.properties"), """
+                @project=on
+                @project.moduleId=org.example:shaded
+                @project.javaVersion=21
+                @project.pack.jarType=SHADE
+                @project.pack.mainClass=app.Main
+                """);
+
+        // Okio is written in Kotlin and depends on kotlin-stdlib
+        Files.writeString(dir.resolve("jeka.project.deps"), """
+                [compile]
+                com.squareup.okio:okio-jvm:3.18.2
+                """);
+        Path source = dir.resolve("src/main/java/app/Main.java");
+        Files.createDirectories(source.getParent());
+        Files.writeString(source, """
+                package app;
+                import java.lang.annotation.Annotation;
+                import java.util.Arrays;
+                import okio.Buffer;
+                public class Main {
+                    public static void main(String[] args) throws Exception {
+                        System.out.println("read:" + new Buffer().writeUtf8("okio").readUtf8());
+                        System.out.println("list:" + kotlin.collections.CollectionsKt.listOf("a", "b"));
+                        for (Annotation annotation : Buffer.class.getAnnotations()) {
+                            String type = annotation.annotationType().getName();
+                            if (type.endsWith(".Metadata")) {
+                                Object d2 = annotation.annotationType().getMethod("d2").invoke(annotation);
+                                System.out.println("metadata:" + type);
+                                Arrays.stream((String[]) d2)
+                                        .filter(value -> value.contains("okio/") && !value.contains("app/_shaded/"))
+                                        .forEach(value -> System.out.println("unrelocated:" + value));
+                            }
+                        }
+                    }
+                }
+                """);
+
+        new JekaCmdLineExecutor().runWithDistribJekaShell(dir, "project: pack");
+
+        Path jar = dir.resolve("jeka-output/org.example.shaded.jar");
+        try (JarFile jarFile = new JarFile(jar.toFile())) {
+            assertNotNull(jarFile.getEntry("app/_shaded/okio/Buffer.class"), "Dependency is not relocated");
+            assertNotNull(jarFile.getEntry("app/_shaded/kotlin/Metadata.class"), "Dependency is not relocated");
+            assertNull(jarFile.getEntry("kotlin/Metadata.class"), "Dependency is not relocated");
+        }
+        String output = JkProcess.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                        "-jar", jar.toString())
+                .setCollectStdout(true)
+                .exec().getStdoutAsString();
+        assertTrue(output.contains("read:okio"), output);
+        assertTrue(output.contains("list:[a, b]"), output);
+        assertTrue(output.contains("metadata:app._shaded.kotlin.Metadata"), output);
+        assertFalse(output.contains("unrelocated:"), output);
+    }
+
 }
