@@ -97,9 +97,9 @@ public final class JkArtifactId {
      *                 This is generally the name (or moduleId) of the project generating this artifact.
      */
     public String toFileName(String namePart) {
-        String classifier = isMainArtifact() ? "" : "-" + getClassifier();
+        String classifierSuffix = isMainArtifact() ? "" : "-" + getClassifier();
         String ext = JkUtilsString.isBlank(extension) ? "" : "." + getExtension();
-        return namePart + classifier + ext;
+        return namePart + classifierSuffix + ext;
     }
 
     @Override

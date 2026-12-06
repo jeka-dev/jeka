@@ -63,30 +63,30 @@ public final class JkNumberLogDecorator extends JkLog.JkLogDecorator {
      */
     public void handle(JkLog.JkLogEvent event) {
         JkLog.Type logType = event.getType();
-        PrintStream out = getOut();
-        PrintStream err = getErr();
+        PrintStream outStream = getOut();
+        PrintStream errStream = getErr();
         PrintStream stream = getOut();
         if (logType == JkLog.Type.ERROR || logType == JkLog.Type.WARN) {
-            out.flush();
-            stream = err;
+            outStream.flush();
+            stream = errStream;
         } else {
-            err.flush();
+            errStream.flush();
         }
         String message = event.getMessage();
         if (logType == JkLog.Type.END_TASK) {
             if (!event.getMessage().isEmpty()) {
-                err.flush();
-                out.println(event.getMessage());
+                errStream.flush();
+                outStream.println(event.getMessage());
             }
-            out.println();
+            outStream.println();
             endTask();
 
         } else if (logType == JkLog.Type.START_TASK) {
             startNewTask();
             String title = String.format("Task %s: %s", toNumber(), message);
-            err.flush();
-            out.println();
-            out.println(title);
+            errStream.flush();
+            outStream.println();
+            outStream.println(title);
         } else {
             stream.println(message);
         }

@@ -397,22 +397,22 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         public void applyTo(JkScaffold scaffold) {
             super.applyTo(scaffold);
             // Scaffold project structure including build class
-            JkProjectScaffold projectScaffold = (JkProjectScaffold) scaffold;
-            projectScaffold.setKind(kind);
-            projectScaffold.setUseSimpleStyle(ProjectKBean.this.layout.style == JkCompileLayout.Style.SIMPLE);
-            projectScaffold.setMixSourcesAndResources(ProjectKBean.this.layout.mixSourcesAndResources);
+            JkProjectScaffold jkProjectScaffold = (JkProjectScaffold) scaffold;
+            jkProjectScaffold.setKind(kind);
+            jkProjectScaffold.setUseSimpleStyle(ProjectKBean.this.layout.style == JkCompileLayout.Style.SIMPLE);
+            jkProjectScaffold.setMixSourcesAndResources(ProjectKBean.this.layout.mixSourcesAndResources);
 
             // Create 'jeka.project.deps' file if needed
             List<String> compileDeps = dependencies.toList(dependencies.compile);
             List<String> runtimeDeps = dependencies.toList(dependencies.runtime);
             List<String> testDeps = dependencies.toList(dependencies.test);
-            projectScaffold.compileDeps.addAll(compileDeps);
-            projectScaffold.runtimeDeps.addAll(runtimeDeps);
-            projectScaffold.testDeps.addAll(testDeps);
+            jkProjectScaffold.compileDeps.addAll(compileDeps);
+            jkProjectScaffold.runtimeDeps.addAll(runtimeDeps);
+            jkProjectScaffold.testDeps.addAll(testDeps);
 
             // Create local lib folder structure if needed
             if (generateLibsFolders) {
-                projectScaffold.setGenerateLibsFolders(true);
+                jkProjectScaffold.setGenerateLibsFolders(true);
             }
         }
     }
@@ -459,8 +459,8 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
                 .resolve("project-dep-resolution-cache"));
         project.dependencyResolver.setUseFileSystemCache(true);
         if (!JkUtilsString.isBlank(javaVersion)) {
-            JkJavaVersion version = JkJavaVersion.of(javaVersion);
-            project.setJvmTargetVersion(version);
+            JkJavaVersion jvmVersion = JkJavaVersion.of(javaVersion);
+            project.setJvmTargetVersion(jvmVersion);
         }
         if (!JkUtilsString.isBlank(run.jvmOptions)) {
             project.runJavaOptionCustomizer.append(options ->

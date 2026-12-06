@@ -241,20 +241,20 @@ class KBeanAction implements Comparable<KBeanAction> {
         }
 
         KBeanAction.Container withOnlyKBeanClasses(List<String> kbeanClassNames) {
-            List<KBeanAction> kBeanActions = this.kBeanActions.stream()
+            List<KBeanAction> filteredActions = this.kBeanActions.stream()
                     .filter(kBeanAction -> kbeanClassNames.contains(kBeanAction.beanClass.getName()))
                     .collect(Collectors.toList());
             KBeanAction.Container result = new KBeanAction.Container();
-            result.addAll(kBeanActions);
+            result.addAll(filteredActions);
             return result;
         }
 
         KBeanAction.Container withoutAnyOfKBeanClasses(List<String> kbeanClassNames) {
-            List<KBeanAction> kBeanActions = this.kBeanActions.stream()
+            List<KBeanAction> filteredActions = this.kBeanActions.stream()
                     .filter(kBeanAction -> !kbeanClassNames.contains(kBeanAction.beanClass.getName()))
                     .collect(Collectors.toList());
             KBeanAction.Container result = new KBeanAction.Container();
-            result.addAll(kBeanActions);
+            result.addAll(filteredActions);
             return result;
         }
 

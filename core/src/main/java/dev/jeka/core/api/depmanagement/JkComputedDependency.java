@@ -119,14 +119,14 @@ public class JkComputedDependency implements JkFileDependency {
      * Returns the missing files and empty directories of this dependency.
      */
     public final Set<Path> getMissingFilesOrEmptyDirs() {
-        final Set<Path> files = new LinkedHashSet<>();
+        final Set<Path> fileSet = new LinkedHashSet<>();
         for (final Path file : this.files) {
             if (!Files.exists(file)
                     || (Files.isDirectory(file) && JkPathTree.of(file).count(0, true) == 0)) {
-                files.add(file);
+                fileSet.add(file);
             }
         }
-        return files;
+        return fileSet;
     }
 
     @Override

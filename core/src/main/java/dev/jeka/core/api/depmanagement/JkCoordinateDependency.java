@@ -135,10 +135,10 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
      * @param moduleIds The modules to exclude, as <i>group:name</i>.
      */
     public JkCoordinateDependency andExclusions(@JkDepSuggest String...  moduleIds) {
-        List<JkDependencyExclusion> exclusions = Stream.of(moduleIds)
+        List<JkDependencyExclusion> addedExclusions = Stream.of(moduleIds)
                 .map(JkDependencyExclusion::of)
                 .collect(Collectors.toList());
-        return andExclusions(exclusions);
+        return andExclusions(addedExclusions);
     }
 
     /**

@@ -160,15 +160,15 @@ public class JkDockerJvmBuild extends JkDockerBuild {
             JkLog.verbose("No compiled classes found. Force compile.");
             buildable.compileIfNeeded();
         }
-        String mainClass = buildable.getMainClass();
-        JkUtilsAssert.state(mainClass != null, "No main class has been defined or found on this project. Please, set the @project.pack.mainClass property.");
+        String effectiveMainClass = buildable.getMainClass();
+        JkUtilsAssert.state(effectiveMainClass != null, "No main class has been defined or found on this project. Please, set the @project.pack.mainClass property.");
 
         // Agents are fetched from the repositories of the buildable, as its dependencies
         this.repos = buildable.getDependencyResolver().getRepos();
         return this
                 .setClasses(classTree)
                 .setClasspath(buildable.getRuntimeDependenciesAsFiles())
-                .setMainClass(mainClass);
+                .setMainClass(effectiveMainClass);
     }
 
     /**
@@ -330,9 +330,9 @@ public class JkDockerJvmBuild extends JkDockerBuild {
 
 
         // -- add class layer
-        Path classes = buildContextDir.resolve("classes");
-        JkUtilsPath.createDirectories(classes);
-        classFiles().copyTo(classes, StandardCopyOption.REPLACE_EXISTING);
+        Path classesDir = buildContextDir.resolve("classes");
+        JkUtilsPath.createDirectories(classesDir);
+        classFiles().copyTo(classesDir, StandardCopyOption.REPLACE_EXISTING);
 
 
         // Handle agents

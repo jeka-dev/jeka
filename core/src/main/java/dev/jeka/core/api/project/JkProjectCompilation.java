@@ -317,7 +317,7 @@ public class JkProjectCompilation {
      * @param generator generates the sources, taking the folder where to generate them
      */
     public JkProjectCompilation addSourceGenerator(String generatorName, Consumer<Path> generator) {
-        return addSourceGenerator(generatorName, (project, generatedSourceDir)
+        return addSourceGenerator(generatorName, (unusedProject, generatedSourceDir)
                 -> generator.accept(generatedSourceDir));
     }
 

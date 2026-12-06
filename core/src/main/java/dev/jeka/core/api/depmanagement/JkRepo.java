@@ -579,9 +579,9 @@ public final class JkRepo {
 
         private JkRepoCredentials merge(JkRepoCredentials other) {
             String username = Optional.ofNullable(this.userName).orElse(other.userName);
-            String password = Optional.ofNullable(this.password).orElse(other.password);
-            String realm = Optional.ofNullable(this.realm).orElse(other.realm);
-            return of(username ,password, realm);
+            String mergedPassword = Optional.ofNullable(this.password).orElse(other.password);
+            String mergedRealm = Optional.ofNullable(this.realm).orElse(other.realm);
+            return of(username ,mergedPassword, mergedRealm);
         }
 
         /**

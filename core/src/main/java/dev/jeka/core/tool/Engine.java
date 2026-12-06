@@ -245,7 +245,7 @@ class Engine {
 
         JkPathSequence addedClasspathFromSubDirs = subEngines.stream()
                 .map(Engine::resolveClassPaths)
-                .map(classpathSetupResult -> classpathSetupResult.runClasspath)
+                .map(setupResult -> setupResult.runClasspath)
                 .reduce(JkPathSequence.of(), JkPathSequence::and);
 
         // compute classpath to look in for finding KBeans

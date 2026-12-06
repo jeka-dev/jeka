@@ -799,11 +799,11 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
 
     String relativeLocationLabel() {
         Path workingDir = Paths.get("").toAbsolutePath();
-        Path baseDir = getBaseDir().toAbsolutePath().normalize();
-        if (workingDir.equals(baseDir)) {
+        Path absoluteBaseDir = getBaseDir().toAbsolutePath().normalize();
+        if (workingDir.equals(absoluteBaseDir)) {
             return "";
         }
-        return " [from " + JkUtilsPath.relativizeIfPossible(workingDir, baseDir) + "]";
+        return " [from " + JkUtilsPath.relativizeIfPossible(workingDir, absoluteBaseDir) + "]";
     }
 
     private Element xmlDeps(Document document, String purpose, JkDependencySet deps) {

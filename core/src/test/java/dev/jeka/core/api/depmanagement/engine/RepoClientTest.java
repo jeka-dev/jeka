@@ -433,13 +433,13 @@ class RepoClientTest {
 
     @Test
     void offline_cachedSnapshot_isUsedWithoutRefresh() throws Exception {
-        ArtifactRef snapshot = new ArtifactRef(group, "lib", "1.0-SNAPSHOT", null, "jar");
-        Path cached = cacheDir.resolve(snapshot.path());
+        ArtifactRef snapshotRef = new ArtifactRef(group, "lib", "1.0-SNAPSHOT", null, "jar");
+        Path cached = cacheDir.resolve(snapshotRef.path());
         Files.createDirectories(cached.getParent());
         Files.write(cached, CONTENT);
-        serve("/repo/" + snapshot.path(), ok("newer".getBytes(StandardCharsets.UTF_8)));
+        serve("/repo/" + snapshotRef.path(), ok("newer".getBytes(StandardCharsets.UTF_8)));
 
-        RepoClient.Fetch fetch = offlineClient().fetch(snapshot);
+        RepoClient.Fetch fetch = offlineClient().fetch(snapshotRef);
 
         assertEquals(cached, fetch.file());
         assertArrayEquals(CONTENT, Files.readAllBytes(cached));
