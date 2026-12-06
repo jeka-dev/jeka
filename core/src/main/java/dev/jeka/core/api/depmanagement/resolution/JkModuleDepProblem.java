@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.depmanagement.resolution;
 
+import java.io.Serializable;
 import dev.jeka.core.api.depmanagement.JkCoordinate;
 import dev.jeka.core.api.depmanagement.JkModuleId;
 import dev.jeka.core.api.depmanagement.JkVersion;
@@ -23,7 +24,10 @@ import dev.jeka.core.api.depmanagement.JkVersion;
 /**
  * A problem met on a module when resolving dependencies.
  */
-public class JkModuleDepProblem {
+public class JkModuleDepProblem implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
 
     private final JkModuleId jkModuleId;
 

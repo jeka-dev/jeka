@@ -378,7 +378,7 @@ public final class JkPathFile {
 
             lines.forEach(line -> {
                 try {
-                    writer.write(line.replaceAll("\r", ""));
+                    writer.write(line.replace("\r", ""));
                     writer.write("\n");
                 } catch (IOException | UncheckedIOException e) {
                     throw unchecked("Error while dos2unix file " + path, e);

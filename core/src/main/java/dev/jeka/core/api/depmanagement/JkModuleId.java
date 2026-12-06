@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.depmanagement;
 
+import java.io.Serializable;
 import dev.jeka.core.api.utils.JkUtilsAssert;
 import dev.jeka.core.api.utils.JkUtilsString;
 
@@ -28,7 +29,10 @@ import java.util.Comparator;
  * A module generally has many versions, and each version may contain many artifacts (identified
  * with {@link JkCoordinate}).
  */
-public final class JkModuleId implements Comparator<JkModuleId> {
+public final class JkModuleId implements Comparator<JkModuleId>, Serializable {
+
+    private static final long serialVersionUID = 1L;
+
 
     private final String group;
 

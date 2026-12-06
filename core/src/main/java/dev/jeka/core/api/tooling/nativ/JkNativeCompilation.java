@@ -112,7 +112,7 @@ public class JkNativeCompilation {
 
     private static final String JEKA_GRAALVM_HOME = "JEKA_GRAALVM_HOME";
 
-    private static final String DOWNLOAD_ = "DOWNLOAD_";
+    private static final String DOWNLOAD_PREFIX = "DOWNLOAD_";
 
     // Field of the index.json entries of the reachability metadata repository
     private static final String METADATA_VERSION = "metadata-version";
@@ -386,8 +386,8 @@ public class JkNativeCompilation {
         if (!JkUtilsString.isBlank(envValue)) {
 
             // If defined as DOWNLOAD_XX, then download from internet
-            if (envValue.startsWith(DOWNLOAD_)) {
-                String version = envValue.substring(DOWNLOAD_.length());
+            if (envValue.startsWith(DOWNLOAD_PREFIX)) {
+                String version = envValue.substring(DOWNLOAD_PREFIX.length());
                 Path graalvmHome = JkUtilsJdk.getJdk("graalvm", version);
                 JkLog.verbose("Honor environment variable %s=%s by downloading GraalVM from the internet, " +
                                 "if not present in cache.", JEKA_GRAALVM_HOME, envValue);

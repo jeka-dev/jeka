@@ -26,6 +26,7 @@ import org.apache.ivy.util.Message;
 import org.apache.ivy.util.url.BasicURLHandler;
 import org.apache.ivy.util.url.IvyAuthenticator;
 import org.apache.ivy.util.url.TimeoutConstrainedURLHandler;
+import org.apache.ivy.util.url.URLHandler;
 
 import java.io.*;
 import java.net.HttpURLConnection;
@@ -164,16 +165,16 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
                             + " did not indicate a success." + " See log for more detail.");
                 }
             }
-            InputStream inStream = getDecodingInputStream(conn.getContentEncoding(),
-                    conn.getInputStream());
-            ByteArrayOutputStream outStream = new ByteArrayOutputStream();
-
-            byte[] buffer = new byte[BUFFER_SIZE];
-            int len;
-            while ((len = inStream.read(buffer)) > 0) {
-                outStream.write(buffer, 0, len);
+            try (InputStream inStream = getDecodingInputStream(conn.getContentEncoding(),
+                    conn.getInputStream())) {
+                ByteArrayOutputStream outStream = new ByteArrayOutputStream();
+                byte[] buffer = new byte[BUFFER_SIZE];
+                int len;
+                while ((len = inStream.read(buffer)) > 0) {
+                    outStream.write(buffer, 0, len);
+                }
+                return new ByteArrayInputStream(outStream.toByteArray());
             }
-            return new ByteArrayInputStream(outStream.toByteArray());
         } finally {
             disconnect(conn);
         }
@@ -235,7 +236,7 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
             if (con instanceof HttpURLConnection) {
                 HttpURLConnection httpCon = (HttpURLConnection) con;
                 addHeaders(httpCon);
-                if (getRequestMethod() == TimeoutConstrainedURLHandler.REQUEST_METHOD_HEAD) {
+                if (getRequestMethod() == URLHandler.REQUEST_METHOD_HEAD) {
                     httpCon.setRequestMethod("HEAD");
                 }
                 if (checkStatusCode(normalizedURL, httpCon)) {

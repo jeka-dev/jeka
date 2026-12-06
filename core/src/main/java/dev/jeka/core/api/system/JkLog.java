@@ -507,9 +507,9 @@ public final class JkLog implements Serializable {
 
         private final boolean acceptAnimation = true;
 
-        private PrintStream targetOut;
+        private transient PrintStream targetOut;
 
-        private PrintStream targetErr;
+        private transient PrintStream targetErr;
 
         final void doInit(PrintStream targetOut, PrintStream targetErr) {
             this.targetOut = targetOut;
