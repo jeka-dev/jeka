@@ -2,12 +2,16 @@ package dev.jeka.core.api.file;
 
 import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsPathTest;
+import com.sun.management.UnixOperatingSystemMXBean;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.lang.management.ManagementFactory;
+import java.lang.management.OperatingSystemMXBean;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
@@ -381,6 +385,28 @@ class JkPathTreeTest {
         Path empty = Files.createDirectories(tempDir.resolve("empty"));
         assertEquals(JkPathTree.of(empty).checksum("SHA-256"),
                 JkPathTree.of(tempDir.resolve("missing")).checksum("SHA-256"));
+    }
+
+    // Files.list keeps a directory open until its stream is closed: a GC does not release it.
+    @Test
+    void streamBreathFirst_manyCalls_leavesNoDirectoryOpen(@TempDir Path tempDir) throws IOException {
+        OperatingSystemMXBean os = ManagementFactory.getOperatingSystemMXBean();
+        Assumptions.assumeTrue(os instanceof UnixOperatingSystemMXBean, "Open file descriptors can't be counted");
+        UnixOperatingSystemMXBean unixOs = (UnixOperatingSystemMXBean) os;
+        Path root = writeTree(tempDir.resolve("tree"), "a.txt", "a", "d1/b.txt", "b", "d1/d2/c.txt", "c",
+                "d1/d3/d.txt", "d", "d4/d5/d6/e.txt", "e");   // 7 directories, 5 files
+        assertEquals(12, JkPathTree.of(root).streamBreathFirst().count());   // warm up, and check the traversal
+        int calls = 200;
+
+        long before = unixOs.getOpenFileDescriptorCount();
+        for (int i = 0; i < calls; i++) {
+            JkPathTree.of(root).streamBreathFirst().count();
+            JkPathTree.of(root).streamBreathFirst().findFirst();   // partly consumed
+        }
+        long leaked = unixOs.getOpenFileDescriptorCount() - before;
+
+        // A leak means at least one descriptor per call. The margin is for what the JVM opens on its own.
+        assertTrue(leaked < calls / 4, leaked + " file descriptors left open by " + (2 * calls) + " calls");
     }
 
     private static Path writeTree(Path root, String... pathsAndContents) throws IOException {
