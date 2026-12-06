@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
+import java.util.List;
 
 class JkJ2eWarArchiverTest {
 
@@ -31,6 +32,20 @@ class JkJ2eWarArchiverTest {
             Assertions.assertTrue(Files.exists(zipTree.get("WEB-INF/classes/Kept.class")));
             Assertions.assertFalse(Files.exists(zipTree.get("WEB-INF/classes/Deleted.class")));
         }
+        JkPathTree.of(base).deleteRoot();
+    }
+
+    @Test
+    void generateWarDir_libs_areCopiedToWebInfLib() throws Exception {
+        Path base = Files.createTempDirectory("jk-war");
+        Path classDir = Files.createDirectories(base.resolve("classes"));
+        Path lib = Files.write(base.resolve("lib.jar"), new byte[] {0});
+        Path warDir = base.resolve("war");
+
+        JkJ2eWarArchiver.of().setClassDir(classDir).setLibs(List.of(lib)).generateWarDir(warDir);
+
+        Assertions.assertTrue(Files.exists(warDir.resolve("WEB-INF/lib/lib.jar")));
+        Assertions.assertFalse(Files.exists(warDir.resolve("lib")));
         JkPathTree.of(base).deleteRoot();
     }
 

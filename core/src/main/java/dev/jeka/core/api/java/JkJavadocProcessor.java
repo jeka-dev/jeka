@@ -21,7 +21,6 @@ import dev.jeka.core.api.file.JkPathTreeSet;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcResult;
 import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.api.utils.JkUtilsIterable;
 import dev.jeka.core.api.utils.JkUtilsJdk;
 import dev.jeka.core.api.utils.JkUtilsSystem;
 
@@ -72,7 +71,8 @@ public final class JkJavadocProcessor {
      * @see #addOptions(String...)
      */
     public JkJavadocProcessor addOptions(Iterable<String> options) {
-        JkUtilsIterable.addAllWithoutDuplicate(this.options, options);
+        options.forEach(this.options::add);  // duplicates are kept: options like -tag can be repeated
+
         return this;
     }
     /**

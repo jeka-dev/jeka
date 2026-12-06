@@ -294,7 +294,7 @@ public final class JkProjectScaffold extends JkScaffold {
                 JkUtilsIO.read(JkProjectScaffold.class.getResource("libs-readme.txt")));
         JkUtilsPath.createDirectories(libs.resolve("compile"));
         JkUtilsPath.createDirectories(libs.resolve("compile-only"));
-        JkUtilsPath.createDirectories(libs.resolve("runtime-only"));
+        JkUtilsPath.createDirectories(libs.resolve("runtime"));
         JkUtilsPath.createDirectories(libs.resolve("test"));
         JkUtilsPath.createDirectories(libs.resolve("sources"));
         return this;

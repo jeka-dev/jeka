@@ -382,8 +382,8 @@ public final class JkKotlinCompiler {
             return true;
         }
         final Path outputDir = compileSpec.getOutputDir();
-        List<String> effectiveOptions = compileSpec.getOptions();
-        effectiveOptions.addAll(0, this.options);
+        List<String> effectiveOptions = new LinkedList<>(this.options);
+        effectiveOptions.addAll(compileSpec.getOptions());
         if (outputDir == null) {
             throw new IllegalStateException("Output dir option (-d) has not been specified on the compiler. Specified options : " + effectiveOptions);
         }
@@ -392,7 +392,7 @@ public final class JkKotlinCompiler {
         JkLog.verboseStartTask("compile-kotlin-sources");
         JkLog.verbose("Compiling Kotlin sources " + compileSpec.getSources());
         if (JkLog.isVerbose()) {
-            JkLog.verbose("Options: " + JkUtilsString.formatOptions(compileSpec.getOptions()));
+            JkLog.verbose("Options: " + JkUtilsString.formatOptions(effectiveOptions));
 
         }
         final Result result = run(compileSpec);
@@ -419,17 +419,18 @@ public final class JkKotlinCompiler {
      * Returns the plugin options (<code>-P</code> options) used by this compiler.
      */
     public List<String> getPluginOptions() {
-        List<String> options = new LinkedList<>();
-        for (Iterator<String> it = options.iterator(); it.hasNext();) {
+        List<String> result = new LinkedList<>();
+        for (Iterator<String> it = this.options.iterator(); it.hasNext();) {
             String option = it.next();
             if (option.equals("-P")) {
                 if (it.hasNext()) {
-                    options.add(option);
-                    options.add(it.next());
+                    result.add(option);
+                    result.add(it.next());
                 }
             }
         }
-        return Collections.unmodifiableList(options);
+        return Collections.unmodifiableList(result);
+
     }
 
     /**

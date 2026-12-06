@@ -361,11 +361,10 @@ public final class JkJavaCompilerToolChain {
         final List<String> sourcePaths = new LinkedList<>();
         List<Path> sourceFiles = compileSpec.getSources().andMatcher(JAVA_SOURCE_MATCHER).getFiles();
         sourceFiles.forEach(file -> sourcePaths.add(file.toString()));
-        process
-                .addParams(compileSpec.getOptions())
-                .addParams(sourcePaths);
+        List<String> params = new LinkedList<>(compileSpec.getOptions());
+        params.addAll(sourcePaths);
         process.setPrintDetailsOnError(!JkLog.isVerbose()); // When verbose details are already printed
-        return process.exec().hasSucceed();
+        return process.execWith(params).hasSucceed();  // the process is reused: don't add params to it
     }
 
     @SuppressWarnings("rawtypes")
@@ -441,10 +440,12 @@ public final class JkJavaCompilerToolChain {
              } else if (compileProcess != null) {
                  // JDK 8 and below do not know about modules: their JVM fails on '--add-exports'
                  boolean supportsModules = processJdkVersion == null || processJdkVersion.isEqualOrGreaterThan(9);
+                 JkJavaCompileSpec effectiveSpec = compileSpec;
                  if (JkJavaCompilerToolChain.this.addCompilerModuleExportOptions && supportsModules) {
-                     compileSpec.addCompilerModuleExportOptions();
+                     effectiveSpec = compileSpec.copy().addCompilerModuleExportOptions();
                  }
-                 return runOnProcess(compileSpec, compileProcess);
+                 return runOnProcess(effectiveSpec, compileProcess);
+
              } else {
                  throw new IllegalStateException("Neither compilation tool or process has been specified.");
              }
@@ -457,10 +458,10 @@ public final class JkJavaCompilerToolChain {
         // Without it, the running JDK would produce classes of its own version, silently
         private JkJavaCompileSpec withToolRelease(JkJavaCompileSpec compileSpec) {
             if (toolReleaseVersion == null || compileSpec.minJavaVersion() != null
-                    || compileSpec.getOptions().contains("--release")) {
+                    || compileSpec.getOptions().contains(JkJavaCompileSpec.RELEASE_OPTS)) {
                 return compileSpec;
             }
-            return compileSpec.copy().addOptions("--release", toolReleaseVersion.toString());
+            return compileSpec.copy().addOptions(JkJavaCompileSpec.RELEASE_OPTS, toolReleaseVersion.toString());
         }
 
     }

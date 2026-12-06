@@ -109,7 +109,7 @@ class PropFile {
     void replaceProp(String propKey, String propRawValue) {
         String content = JkPathFile.of(path).readAsString();
         String newContent = updateProperty(content, propKey, propRawValue);
-        JkPathFile.of(path).write(newContent, StandardOpenOption.WRITE);
+        JkPathFile.of(path).write(newContent, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING);
     }
 
     // non-private for testing

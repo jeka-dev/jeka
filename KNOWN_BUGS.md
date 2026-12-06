@@ -11,37 +11,6 @@ for the javadoc, not checked a second time).
 
 ## Build and packaging
 
-- **Jars in `libs/runtime-only` are ignored.** The project scaffold creates `libs/runtime-only` (and `libs-readme.txt`
-  documents it), but the local-dependency parser reads `libs/runtime/*.jar`. Where:
-  `core/src/main/java/dev/jeka/core/api/project/scaffold/JkProjectScaffold.java` (`createDirectories(... "runtime-only")`),
-  `LocalAndTxtDependencies.Parser`. Workaround: put the jars in `libs/runtime`. Evidence: *from source*.
-- **SNAPSHOT jars are missing from the classpath of a JVM Docker image.** `JkDockerJvmBuild` copies `*-SNAPSHOT.jar`
-  libs to `/app/snapshot-libs`, but `classpath.txt` lists every lib under `/app/libs/`. Where:
-  `core/src/main/java/dev/jeka/core/api/tooling/docker/JkDockerJvmBuild.java` (`createClasspathArgs`). Workaround: none.
-  Evidence: *from source*.
-- **`JkJavaCompileSpec.setReleaseVersion` sets `-release`, which javac rejects** (javac expects `--release`). The
-  toolchain adds its own `--release`, which `getReleaseVersion()` doesn't see. Where:
-  `core/src/main/java/dev/jeka/core/api/java/JkJavaCompileSpec.java` (`RELEASE_OPTS`). Workaround: add the
-  `--release` option directly. Evidence: *from source*.
-- **WAR libraries are copied to `lib/` instead of `WEB-INF/lib/`.** Where:
-  `core/src/main/java/dev/jeka/core/api/j2e/JkJ2eWarArchiver.java` (`generateWarDir`). Evidence: *from source*.
-- **Kotlin compiler options are passed twice, and `getPluginOptions()` always returns an empty list.** `compile`
-  inserts the compiler options into the caller's spec, then `run()` adds them again; `getPluginOptions` loops over a new
-  empty local list. Where: `core/src/main/java/dev/jeka/core/api/kotlin/JkKotlinCompiler.java`. Evidence: *from source*
-  (`getPluginOptions`), *from source, not re-checked* (options twice).
-- **Forked compilation accumulates options**: `JkJavaCompilerToolChain` adds module-export options to the caller's spec
-  and parameters to a reused `JkProcess`. `JkJavadocProcessor.addOptions` drops duplicate items, breaking repeated
-  options (`-tag a -tag b`). `JkJdeps.getModuleDeps` never passes its added options. Where: `api/java/`. Evidence:
-  *from source, not re-checked*.
-- **`JkManifest.merge` throws an NPE** when the other manifest has a named section this one lacks. Where:
-  `core/src/main/java/dev/jeka/core/api/java/JkManifest.java` (`merge`). Evidence: *from source, not re-checked*.
-- **Native compilation never matches reachability metadata exactly**: `JkNativeCompilation.inferCoordinateFromPath`
-  keeps `.jar` in the version (`1.2.3.jar`), so it falls back to the latest metadata. Evidence: *from source, not
-  re-checked*.
-- **`JkPathFile.copyReplacingTokens` and `PropFile` (app and setup) write without `TRUNCATE_EXISTING`**: a shorter new
-  content leaves the old trailing bytes. Where: `api/file/JkPathFile.java`,
-  `tool/builtins/app/PropFile.java`, `tool/builtins/setup/PropFile.java`. Evidence: *from source* (`PropFile`).
-
 ## Versioning (Git)
 
 ## Engine and command line
