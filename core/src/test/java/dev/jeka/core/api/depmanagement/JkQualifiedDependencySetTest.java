@@ -3,6 +3,7 @@ package dev.jeka.core.api.depmanagement;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Paths;
+import java.util.Collections;
 
 import static dev.jeka.core.api.depmanagement.JkPopularLibs.GUAVA;
 import static dev.jeka.core.api.depmanagement.JkPopularLibs.JAVAX_SERVLET_API;
@@ -63,6 +64,26 @@ class JkQualifiedDependencySetTest {
                         Paths.get("build/lib.jar")))
                 .withGlobalExclusions("com.example:other");
         assertEquals(JkQualifiedDependencySet.of(deps).md5(), JkQualifiedDependencySet.of(deps).md5());
+    }
+
+    @Test
+    void md5_fileDependenciesDiffer_differs() {
+        JkQualifiedDependencySet fileA = JkQualifiedDependencySet.of(JkDependencySet.of()
+                .and(JkFileSystemDependency.of(Collections.singletonList(Paths.get("libs/a.jar")))));
+        JkQualifiedDependencySet fileB = JkQualifiedDependencySet.of(JkDependencySet.of()
+                .and(JkFileSystemDependency.of(Collections.singletonList(Paths.get("libs/b.jar")))));
+        assertNotEquals(fileA.md5(), fileB.md5());
+    }
+
+    @Test
+    void md5_onlyExportedDependencyOfLocalProjectChanges_differs() {
+        Runnable producer = () -> fail("Computing the key must not build the dependency");
+        JkLocalProjectDependency exportsAa = JkLocalProjectDependency.of(producer, Paths.get("sub/lib.jar"),
+                Paths.get("sub"), JkDependencySet.of().and("com.example:Aa:1.0"));
+        JkLocalProjectDependency exportsBb = JkLocalProjectDependency.of(producer, Paths.get("sub/lib.jar"),
+                Paths.get("sub"), JkDependencySet.of().and("com.example:BB:1.0"));
+        assertNotEquals(JkQualifiedDependencySet.of(JkDependencySet.of().and(exportsAa)).md5(),
+                JkQualifiedDependencySet.of(JkDependencySet.of().and(exportsBb)).md5());
     }
 
 }
