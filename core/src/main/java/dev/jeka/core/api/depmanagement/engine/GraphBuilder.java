@@ -454,26 +454,36 @@ final class GraphBuilder {
     }
 
     // Returns null if the POM is missing: the node then has no dependencies, as in Maven.
+    // Returns null if the POM can't be loaded
+    private EffectivePom loadPom(Node node) {
+        try {
+            return pomLoader.load(node.groupId, node.artifactId, node.version);
+        } catch (PomLoader.PomNotFoundException e) {
+            if (node.parent == null && !node.transitive) {
+                return null;  // a non-transitive direct dependency does not need its POM
+            }
+            JkLog.warn("The POM for %s is missing, no dependency information available. %s", node,
+                    JkLog.isVerbose() ? e.getMessage() : "");
+            return null;
+        } catch (RuntimeException e) {
+            addProblem(node.coordinate(), "Invalid POM: " + e.getMessage());
+            return null;
+        }
+    }
+
+    private static boolean isSameArtifact(ArtifactRef ref, Node node) {
+        return ref.groupId().equals(node.groupId) && ref.artifactId().equals(node.artifactId)
+                && ref.version().equals(node.version);
+    }
+
     private EffectivePom pomOf(Node node) {
         for (int i = 0; i <= MAX_RELOCATIONS; i++) {
-            EffectivePom pom;
-            try {
-                pom = pomLoader.load(node.groupId, node.artifactId, node.version);
-            } catch (PomLoader.PomNotFoundException e) {
-                if (node.parent == null && !node.transitive) {
-                    return null;  // a non-transitive direct dependency does not need its POM
-                }
-                JkLog.warn("The POM for %s is missing, no dependency information available. %s", node,
-                        JkLog.isVerbose() ? e.getMessage() : "");
-                return null;
-            } catch (RuntimeException e) {
-                addProblem(node.coordinate(), "Invalid POM: " + e.getMessage());
+            EffectivePom pom = loadPom(node);
+            if (pom == null) {
                 return null;
             }
             ArtifactRef relocation = pom.relocation();
-            if (relocation == null || (relocation.groupId().equals(node.groupId)
-                    && relocation.artifactId().equals(node.artifactId)
-                    && relocation.version().equals(node.version))) {
+            if (relocation == null || isSameArtifact(relocation, node)) {
                 node.pomPackaging = "pom".equals(pom.packaging());
                 return pom;
             }

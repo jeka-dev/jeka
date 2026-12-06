@@ -131,38 +131,46 @@ public final class JkCoordinate {
         final String[] strings = formattedCoordinate.split( ":");
         JkUtilsAssert.argument(isCoordinateDescription(formattedCoordinate), ERROR_MESSAGE, formattedCoordinate);
         int separatorCount = JkUtilsString.countOccurrence(formattedCoordinate, ':');
+        JkCoordinate result;
         try {
-
-
-            final JkModuleId jkModuleId = JkModuleId.of(strings[0], strings[1]);
-            if (separatorCount == 1 && strings.length == 2) {
-                return of(jkModuleId, JkVersion.UNSPECIFIED);
-            }
-            if (separatorCount == 2 && strings.length == 3) {
-                JkCoordinate result = of(jkModuleId, JkVersion.of(strings[2]));
-                if (isAtPom) {
-                    return result.withClassifierAndType(null, "pom");
-                }
-                return result;
-            }
-            if (separatorCount == 3 && strings.length == 4) {
-                return of(jkModuleId, JkVersion.of(strings[3])).withClassifiers(blankToNull(strings[2]));
-            }
-            if (separatorCount == 4 && strings.length == 3) {
-                return of(jkModuleId, JkVersion.UNSPECIFIED).withClassifierAndType(blankToNull(strings[2]), null);
-            }
-            if (separatorCount == 4 && strings.length == 4) {
-                return of(jkModuleId, JkVersion.UNSPECIFIED).withClassifierAndType(blankToNull(strings[2]),
-                        blankToNull(strings[3]));
-            }
-            if (separatorCount == 4 && strings.length == 5) {
-                return of(jkModuleId, JkVersion.of(strings[4])).withClassifierAndType(blankToNull(strings[2])
-                        , blankToNull(strings[3]));
-            }
+            result = ofParts(strings, separatorCount, isAtPom);
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException(String.format(ERROR_MESSAGE, formattedCoordinate), e);
         }
-        throw new IllegalArgumentException(String.format(ERROR_MESSAGE, formattedCoordinate));
+        if (result == null) {
+            throw new IllegalArgumentException(String.format(ERROR_MESSAGE, formattedCoordinate));
+        }
+        return result;
+    }
+
+    // Returns null if the parts don't match a known coordinate format
+    private static JkCoordinate ofParts(String[] strings, int separatorCount, boolean isAtPom) {
+        final JkModuleId jkModuleId = JkModuleId.of(strings[0], strings[1]);
+        if (separatorCount == 1 && strings.length == 2) {
+            return of(jkModuleId, JkVersion.UNSPECIFIED);
+        }
+        if (separatorCount == 2 && strings.length == 3) {
+            JkCoordinate result = of(jkModuleId, JkVersion.of(strings[2]));
+            return isAtPom ? result.withClassifierAndType(null, "pom") : result;
+        }
+        if (separatorCount == 3 && strings.length == 4) {
+            return of(jkModuleId, JkVersion.of(strings[3])).withClassifiers(blankToNull(strings[2]));
+        }
+        if (separatorCount != 4) {
+            return null;
+        }
+        if (strings.length == 3) {
+            return of(jkModuleId, JkVersion.UNSPECIFIED).withClassifierAndType(blankToNull(strings[2]), null);
+        }
+        if (strings.length == 4) {
+            return of(jkModuleId, JkVersion.UNSPECIFIED).withClassifierAndType(blankToNull(strings[2]),
+                    blankToNull(strings[3]));
+        }
+        if (strings.length == 5) {
+            return of(jkModuleId, JkVersion.of(strings[4])).withClassifierAndType(blankToNull(strings[2])
+                    , blankToNull(strings[3]));
+        }
+        return null;
     }
 
     /**

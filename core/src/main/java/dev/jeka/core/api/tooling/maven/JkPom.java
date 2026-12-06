@@ -262,23 +262,24 @@ public final class JkPom {
         // and the first imported BOM wins over the next ones.
         Set<JkModuleId> managedModules = new HashSet<>();
         coordinates.forEach(coordinate -> managedModules.add(coordinate.getModuleId()));
-        importedBoms.forEach(pomCoordinate -> {
-            pomCoordinate = pomCoordinate.withType("pom");
-            Document resolvedImportedBomDoc = new PomResolver(repos).effectivePom(pomCoordinate);
-            if (resolvedCoordinates.contains(pomCoordinate)) {
-                return;
-            }
-            resolvedCoordinates.add(pomCoordinate);
-            JkLog.debug("Resolving bom: " + pomCoordinate);
-            JkPom resolvedImportedBom = new JkPom(resolvedImportedBomDoc);
-            for (JkCoordinate coordinate : resolvedImportedBom.toVersionProvider(repos, resolvedCoordinates).toList()) {
-                if (managedModules.add(coordinate.getModuleId())) {
-                    coordinates.add(coordinate);
-                }
-            }
-        });
-
+        importedBoms.forEach(pomCoordinate ->
+                importBom(pomCoordinate.withType("pom"), repos, resolvedCoordinates, managedModules, coordinates));
         return JkVersionProvider.of(coordinates);
+    }
+
+    // Adds to coordinates the versions of the BOM for the modules not managed yet
+    private static void importBom(JkCoordinate pomCoordinate, JkRepoSet repos, Set<JkCoordinate> resolvedCoordinates,
+                                  Set<JkModuleId> managedModules, List<JkCoordinate> coordinates) {
+        if (!resolvedCoordinates.add(pomCoordinate)) {
+            return;
+        }
+        JkLog.debug("Resolving bom: " + pomCoordinate);
+        JkPom resolvedImportedBom = new JkPom(new PomResolver(repos).effectivePom(pomCoordinate));
+        for (JkCoordinate coordinate : resolvedImportedBom.toVersionProvider(repos, resolvedCoordinates).toList()) {
+            if (managedModules.add(coordinate.getModuleId())) {
+                coordinates.add(coordinate);
+            }
+        }
     }
 
     /**

@@ -339,12 +339,7 @@ public class Main {
             } else {
                 continue;
             }
-            for (String name : DEPENDENCY_ENGINE_PROPERTIES) {
-                String prefix = name + "=";
-                if (definition.startsWith(prefix)) {
-                    System.setProperty(name, definition.substring(prefix.length()));
-                }
-            }
+            applyDependencyEngineDefinition(definition);
         }
         JkProperties props;
         try {
@@ -356,6 +351,16 @@ public class Main {
             String value = props.get(name);
             if (value != null && System.getProperty(name) == null) {
                 System.setProperty(name, value);
+            }
+        }
+    }
+
+    // Sets the system property defined by a 'name=value' definition, if it is a dependency engine one
+    private static void applyDependencyEngineDefinition(String definition) {
+        for (String name : DEPENDENCY_ENGINE_PROPERTIES) {
+            String prefix = name + "=";
+            if (definition.startsWith(prefix)) {
+                System.setProperty(name, definition.substring(prefix.length()));
             }
         }
     }

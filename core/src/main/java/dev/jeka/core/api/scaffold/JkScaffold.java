@@ -413,20 +413,7 @@ public abstract class JkScaffold {
         Set<String> existingKeys = new HashSet<>(parseProps(existingContent).stringPropertyNames());
 
         if (rawJekaPropsPath == null) {
-            List<String> added = new LinkedList<>();
-            for (String propValue : requestedJekaProps) {
-                String content = interpolateLastVersionOf(propValue.replace("\\n", "\n"), 0, this.downloadRepos);
-                for (String line : content.split("\n")) {
-                    if (parseProps(line).stringPropertyNames().stream().anyMatch(existingKeys::add)) {
-                        added.add(line);
-                    }
-                }
-            }
-            if (!added.isEmpty()) {
-                String prefix = existingContent.isEmpty() || existingContent.endsWith("\n") ? "" : "\n";
-                file.write(prefix + String.join("\n", added) + "\n", StandardOpenOption.APPEND);
-                JkLog.info("Properties added to %s:\n%s", JkConstants.PROPERTIES_FILE, String.join("\n", added));
-            }
+            appendRequestedProps(file, existingContent, existingKeys);
         }
 
         Properties generated = parseProps(generatedContent);
@@ -436,6 +423,24 @@ public abstract class JkScaffold {
                 .map(key -> key + "=" + generated.getProperty(key))
                 .collect(Collectors.toList());
         warnMissingLines(jekaPropsFile, missing);
+    }
+
+    // Appends the requested properties whose keys are not in the file yet, and adds their keys to existingKeys
+    private void appendRequestedProps(JkPathFile file, String existingContent, Set<String> existingKeys) {
+        List<String> added = new LinkedList<>();
+        for (String propValue : requestedJekaProps) {
+            String content = interpolateLastVersionOf(propValue.replace("\\n", "\n"), 0, this.downloadRepos);
+            for (String line : content.split("\n")) {
+                if (parseProps(line).stringPropertyNames().stream().anyMatch(existingKeys::add)) {
+                    added.add(line);
+                }
+            }
+        }
+        if (!added.isEmpty()) {
+            String prefix = existingContent.isEmpty() || existingContent.endsWith("\n") ? "" : "\n";
+            file.write(prefix + String.join("\n", added) + "\n", StandardOpenOption.APPEND);
+            JkLog.info("Properties added to %s:\n%s", JkConstants.PROPERTIES_FILE, String.join("\n", added));
+        }
     }
 
     private static Properties parseProps(String content) {

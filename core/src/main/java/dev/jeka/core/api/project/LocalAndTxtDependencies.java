@@ -27,6 +27,7 @@ import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -238,50 +239,38 @@ class LocalAndTxtDependencies {
 
         static LocalAndTxtDependencies parseLegacyTxt(String description) {
             final String[] lines = description.split(System.lineSeparator());
-            List<String> compileEntries = new LinkedList<>();
-            List<String> runtimeEntries = new LinkedList<>();
-            List<String> testEntries = new LinkedList<>();
+            Map<String, List<String>> entries = new HashMap<>();
+            entries.put(COMPILE, new LinkedList<>());
+            entries.put(RUNTIME, new LinkedList<>());
+            entries.put(TEST, new LinkedList<>());
 
             String currentQualifier = COMPILE;
             for (final String line : lines) {
-                if (line.trim().startsWith("#")) {
-                    continue;
-                }
-                if (line.trim().isEmpty()) {
+                String trimmed = line.trim();
+                if (trimmed.isEmpty() || trimmed.startsWith("#")) {
                     continue;
                 }
                 if (line.startsWith("==")) {
                     currentQualifier = readQualifier(line);
                     continue;
                 }
-                String effectiveLine = line.trim();
-                if (line.contains("#")) {
-                    effectiveLine = JkUtilsString.substringBeforeFirst(line, "#").trim();
-                }
-                //final JkCoordinateDependency dependency = JkCoordinateDependency.of(effectiveLine.trim());
-                if (COMPILE.equals(currentQualifier)) {
-                    compileEntries.add(effectiveLine);
-                } else if (RUNTIME.equals(currentQualifier)) {
-                    runtimeEntries.add(effectiveLine);
-                } else if (TEST.equals(currentQualifier)) {
-                    testEntries.add(effectiveLine);
+                List<String> qualifierEntries = entries.get(currentQualifier);
+                if (qualifierEntries != null) {
+                    qualifierEntries.add(JkUtilsString.substringBeforeFirst(line + "#", "#").trim());
                 }
             }
-            JkDependencySet compile = JkDependencySet.of();
-            for (String line : compileEntries) {
-                compile = apply(line, compile);
-            }
-            JkDependencySet runtime = compile;
-            for (String line : runtimeEntries) {
-                runtime = apply(line, runtime);
-            }
-            JkDependencySet test = runtime.merge(compile).getResult();
-            for (String line : testEntries) {
-                test = apply(line, test);
-            }
-
-
+            JkDependencySet compile = applyAll(entries.get(COMPILE), JkDependencySet.of());
+            JkDependencySet runtime = applyAll(entries.get(RUNTIME), compile);
+            JkDependencySet test = applyAll(entries.get(TEST), runtime.merge(compile).getResult());
             return new LocalAndTxtDependencies(compile, runtime, test, JkDependencySet.of());
+        }
+
+        private static JkDependencySet applyAll(List<String> lines, JkDependencySet current) {
+            JkDependencySet result = current;
+            for (String line : lines) {
+                result = apply(line, result);
+            }
+            return result;
         }
 
         private static JkDependencySet apply(String line, JkDependencySet current) {

@@ -421,29 +421,7 @@ public class AppKBean extends KBean {
 
         AppManager.UpdateStatus status = appManager.getTagCommitStatus(appName, gitTag);
         if (status == AppManager.UpdateStatus.TAG_DELETED) {
-            JkLog.info("Remote tag '%s' has been deleted. Existing tags are:", gitTag.value);
-            appManager.getRemoteTags(appName).forEach(JkLog::info);
-            boolean ok = false;
-            while (!ok) {
-                String userResponse = ask("Do you want to abort (A), update on the last commit of default branch (D)," +
-                        " or choose a tag (T)?").trim().toUpperCase();
-                switch (userResponse) {
-                    case "A" -> {
-                        JkLog.info("Update aborted by user.");
-                        return false;
-                    }
-                    case "D" -> {
-                        appManager.updateWithTag(appName, null);
-                        return true;
-                    }
-                    case "T" -> {
-                        String tag = ask("Choose a tag from the list above:").trim();
-                        appManager.updateWithTag(appName, tag);
-                        return true;
-                    }
-                    default -> JkLog.info("Please answer A, D or T.");
-                }
-            }
+            return updateOnDeletedTag(appName, gitTag);
         }
         if (status == AppManager.UpdateStatus.UP_TO_DATE) {
             if (gitTag != null) {
@@ -463,6 +441,32 @@ public class AppKBean extends KBean {
             return true;
         }
         return true;
+    }
+
+    // Asks the user what to do as the tag has been deleted on the remote. Returns true if the app is updated.
+    private boolean updateOnDeletedTag(String appName, GitTag gitTag) {
+        JkLog.info("Remote tag '%s' has been deleted. Existing tags are:", gitTag.value);
+        appManager.getRemoteTags(appName).forEach(JkLog::info);
+        while (true) {
+            String userResponse = ask("Do you want to abort (A), update on the last commit of default branch (D)," +
+                    " or choose a tag (T)?").trim().toUpperCase();
+            switch (userResponse) {
+                case "A" -> {
+                    JkLog.info("Update aborted by user.");
+                    return false;
+                }
+                case "D" -> {
+                    appManager.updateWithTag(appName, null);
+                    return true;
+                }
+                case "T" -> {
+                    String tag = ask("Choose a tag from the list above:").trim();
+                    appManager.updateWithTag(appName, tag);
+                    return true;
+                }
+                default -> JkLog.info("Please answer A, D or T.");
+            }
+        }
     }
 
     private boolean updateToNewerTag(String appName, String currentTag) {

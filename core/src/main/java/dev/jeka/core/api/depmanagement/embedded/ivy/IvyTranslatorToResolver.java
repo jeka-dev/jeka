@@ -59,39 +59,47 @@ class IvyTranslatorToResolver {
             }
             return mavenFileSystemResolver(repo);
         }
-        final JkRepo.JkRepoIvyConfig ivyRepoConfig = repo.getIvyConfig();
         if (isFileSystem(repo.getUrl())) {
-            final FileRepository fileRepo = new FileRepository(new File(repo.getUrl().getPath()));
-            final FileSystemResolver result = new FileSystemResolver();
-            result.setRepository(fileRepo);
-            for (final String pattern : ivyRepoConfig.artifactPatterns()) {
-                result.addArtifactPattern(completePattern(repo.getUrl().getPath(), pattern));
-            }
-            for (final String pattern : ivyRepoConfig.ivyPatterns()) {
-                result.addIvyPattern(completePattern(repo.getUrl().getPath(), pattern));
-            }
-            return result;
+            return ivyFileSystemResolver(repo);
         }
         if (repo.getUrl().getProtocol().equals("http") || repo.getUrl().getProtocol().equals("https")) {
-            final IvyRepResolver result = new IvyRepResolver();
-            result.setIvyroot(repo.getUrl().toString());
-            result.setArtroot(repo.getUrl().toString());
-            result.setArtpattern(IvyRepResolver.DEFAULT_IVYPATTERN);
-            result.setIvypattern(IvyRepResolver.DEFAULT_IVYPATTERN);
-            result.setM2compatible(true);
-            if (isHttp(repo.getUrl())) {
-                final JkRepo.JkRepoCredentials credentials = repo.getCredentials();
-                if (!CredentialsStore.INSTANCE.hasCredentials(repo.getUrl().getHost()) && credentials != null) {
-                    CredentialsStore.INSTANCE.addCredentials(credentials.getRealm(), repo.getUrl().getHost(),
-                            credentials.getUserName(), credentials.getPassword());
-
-                }
-            }
-            result.setChangingPattern("\\*-SNAPSHOT");
-            result.setCheckmodified(true);
-            return result;
+            return ivyHttpResolver(repo);
         }
         throw new IllegalStateException(repo.getUrl() .getProtocol()+ " not handled for translating repo "+ repo);
+    }
+
+    private static FileSystemResolver ivyFileSystemResolver(JkRepo repo) {
+        final JkRepo.JkRepoIvyConfig ivyRepoConfig = repo.getIvyConfig();
+        final FileRepository fileRepo = new FileRepository(new File(repo.getUrl().getPath()));
+        final FileSystemResolver result = new FileSystemResolver();
+        result.setRepository(fileRepo);
+        for (final String pattern : ivyRepoConfig.artifactPatterns()) {
+            result.addArtifactPattern(completePattern(repo.getUrl().getPath(), pattern));
+        }
+        for (final String pattern : ivyRepoConfig.ivyPatterns()) {
+            result.addIvyPattern(completePattern(repo.getUrl().getPath(), pattern));
+        }
+        return result;
+    }
+
+    private static IvyRepResolver ivyHttpResolver(JkRepo repo) {
+        final IvyRepResolver result = new IvyRepResolver();
+        result.setIvyroot(repo.getUrl().toString());
+        result.setArtroot(repo.getUrl().toString());
+        result.setArtpattern(IvyRepResolver.DEFAULT_IVYPATTERN);
+        result.setIvypattern(IvyRepResolver.DEFAULT_IVYPATTERN);
+        result.setM2compatible(true);
+        if (isHttp(repo.getUrl())) {
+            final JkRepo.JkRepoCredentials credentials = repo.getCredentials();
+            if (!CredentialsStore.INSTANCE.hasCredentials(repo.getUrl().getHost()) && credentials != null) {
+                CredentialsStore.INSTANCE.addCredentials(credentials.getRealm(), repo.getUrl().getHost(),
+                        credentials.getUserName(), credentials.getPassword());
+
+            }
+        }
+        result.setChangingPattern("\\*-SNAPSHOT");
+        result.setCheckmodified(true);
+        return result;
     }
 
     private static boolean isFileSystem(URL url) {

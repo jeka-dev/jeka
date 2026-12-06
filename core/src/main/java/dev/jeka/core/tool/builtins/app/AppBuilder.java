@@ -179,6 +179,32 @@ class AppBuilder {
                 .get();
     }
 
+    private static List<String> defaultBuildArgs(Path base, RuntimeMode runtimeMode) {
+        List<String> args = new LinkedList<>();
+        if (runtimeMode == RuntimeMode.NATIVE) {
+            args.add("native:");
+            args.add("compile");
+        } else if (Files.exists(base.resolve("src"))) {  // this is a project
+            args.add("project:");
+            args.add("pack");
+            args.add("pack.jarType=FAT");
+            args.add("pack.detectMainClass=true");
+        } else {
+            args.add("base:");
+            args.add("pack");
+        }
+        if (runtimeMode == RuntimeMode.BUNDLE) {
+            args.add("bundle:");
+            args.add("pack");
+            if (JkUtilsSystem.IS_WINDOWS) {
+
+                // The default type requires specific installation tools present on the local machine.
+                args.add("jpackage.options.windows.--type=app-image");
+            }
+        }
+        return args;
+    }
+
     private static String[] buildArgs(Path base, RuntimeMode runtimeMode) {
         Path jekaProperties = base.resolve(JkConstants.PROPERTIES_FILE);
         List<String> args = new LinkedList<>();
@@ -190,29 +216,7 @@ class AppBuilder {
             }
         }
         if (args.isEmpty()) {
-            if (runtimeMode == RuntimeMode.NATIVE) {
-                args.add("native:");
-                args.add("compile");
-            } else {
-                if (Files.exists(base.resolve("src"))) {  // this is a project
-                    args.add("project:");
-                    args.add("pack");
-                    args.add("pack.jarType=FAT");
-                    args.add("pack.detectMainClass=true");
-                } else {
-                    args.add("base:");
-                    args.add("pack");
-                }
-            }
-            if (runtimeMode == RuntimeMode.BUNDLE) {
-                args.add("bundle:");
-                args.add("pack");
-                if (JkUtilsSystem.IS_WINDOWS) {
-
-                    // The default type requires specific installation tools present on the local machine.
-                    args.add("jpackage.options.windows.--type=app-image");
-                }
-            }
+            args.addAll(defaultBuildArgs(base, runtimeMode));
         }
         args.add("-Djeka.test.skip=true");
         args.add("--clean");
