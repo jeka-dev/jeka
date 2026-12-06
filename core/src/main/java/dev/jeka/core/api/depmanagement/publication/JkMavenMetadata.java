@@ -22,13 +22,13 @@ import dev.jeka.core.api.depmanagement.artifact.JkArtifactId;
 import dev.jeka.core.api.depmanagement.publication.JkMavenMetadata.Versioning.JkSnapshot;
 import dev.jeka.core.api.utils.JkUtilsString;
 import dev.jeka.core.api.utils.JkUtilsThrowable;
+import dev.jeka.core.api.utils.JkUtilsXml;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 import javax.xml.parsers.DocumentBuilder;
-import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.stream.XMLOutputFactory;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamWriter;
@@ -67,9 +67,8 @@ public final class JkMavenMetadata {
     }
 
     public static JkMavenMetadata of(InputStream inputStream) {
-        final DocumentBuilderFactory dbFactory = DocumentBuilderFactory.newInstance();
         try {
-            final DocumentBuilder dBuilder = dbFactory.newDocumentBuilder();  //NOSONAR
+            final DocumentBuilder dBuilder = JkUtilsXml.secureDocumentBuilder();
             Document doc;
             doc = dBuilder.parse(inputStream);
             doc.getDocumentElement().normalize();

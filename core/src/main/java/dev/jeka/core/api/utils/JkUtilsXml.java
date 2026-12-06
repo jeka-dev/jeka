@@ -22,6 +22,7 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 import org.xml.sax.InputSource;
 
+import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.transform.OutputKeys;
@@ -50,6 +51,26 @@ public final class JkUtilsXml {
     }
 
     /**
+     * Returns a {@link DocumentBuilder} hardened against XXE: no external DTD, no external entity,
+     * no XInclude, and the JDK limits of secure processing on entity expansion.
+     */
+    public static DocumentBuilder secureDocumentBuilder() {
+        final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        try {
+            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
+            factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+            factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+            factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+            factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
+            factory.setXIncludeAware(false);
+            return factory.newDocumentBuilder();
+        } catch (final Exception e) {
+            throw JkUtilsThrowable.unchecked(e);
+        }
+    }
+
+    /**
      * Creates an empty document.
      */
     public static Document createDocument() {
@@ -70,9 +91,8 @@ public final class JkUtilsXml {
         if (!documentFile.exists()) {
             throw new IllegalStateException(documentFile.getAbsolutePath() + " file not found.");
         }
-        final DocumentBuilderFactory dbFactory = DocumentBuilderFactory.newInstance();
         try {
-            final DocumentBuilder dBuilder = dbFactory.newDocumentBuilder();  //NOSONAR
+            final DocumentBuilder dBuilder = secureDocumentBuilder();
             Document doc;
             doc = dBuilder.parse(documentFile);
             doc.getDocumentElement().normalize();
@@ -86,9 +106,8 @@ public final class JkUtilsXml {
         if (!Files.exists(documentFile)) {
             throw new IllegalStateException(documentFile.toAbsolutePath().normalize() + " file not found.");
         }
-        final DocumentBuilderFactory dbFactory = DocumentBuilderFactory.newInstance();
         try {
-            final DocumentBuilder dBuilder = dbFactory.newDocumentBuilder();  //NOSONAR
+            final DocumentBuilder dBuilder = secureDocumentBuilder();
             Document doc;
             doc = dBuilder.parse(documentFile.toFile());
             doc.getDocumentElement().normalize();
@@ -109,9 +128,8 @@ public final class JkUtilsXml {
      * Creates a document from the specified xml string.
      */
     public static Document documentFrom(Reader reader) {
-        final DocumentBuilderFactory dbFactory = DocumentBuilderFactory.newInstance();
         try {
-            final DocumentBuilder dBuilder = dbFactory.newDocumentBuilder();  //NOSONAR
+            final DocumentBuilder dBuilder = secureDocumentBuilder();
             Document doc;
             doc = dBuilder.parse(new InputSource(reader));
             doc.getDocumentElement().normalize();

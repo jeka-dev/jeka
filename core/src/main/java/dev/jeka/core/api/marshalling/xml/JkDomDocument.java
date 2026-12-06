@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.marshalling.xml;
 
+import dev.jeka.core.api.utils.JkUtilsXml;
 import org.w3c.dom.DOMConfiguration;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -95,13 +96,7 @@ public final class JkDomDocument {
      * Same as {@link #parse(InputStream, DocumentBuilder)} but using a default {@link DocumentBuilder}.
      */
     public static JkDomDocument parse(InputStream inputStream) {
-        final DocumentBuilder builder;
-        try {
-            builder = DocumentBuilderFactory.newInstance().newDocumentBuilder();
-        } catch (ParserConfigurationException e) {
-            throw new RuntimeException(e);
-        }
-        return parse(inputStream, builder);
+        return parse(inputStream, JkUtilsXml.secureDocumentBuilder());
     }
 
     public static JkDomDocument parse(String xml) {
