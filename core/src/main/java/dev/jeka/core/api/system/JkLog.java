@@ -406,9 +406,6 @@ public final class JkLog implements Serializable {
     }
 
     private static void consume(JkLogEvent event) {
-        if (decorator == null) {
-            return;
-        }
         if (!shouldPrint(event.getType()) ){
             return;
         }

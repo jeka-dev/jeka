@@ -98,7 +98,7 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
      * Returns a copy of this process. Subclasses override it, as {@link #execCmd(String...)} relies on it.
      */
     protected T copy() {
-        return null;
+        throw new UnsupportedOperationException(getClass().getName() + " does not override copy().");
     }
 
     /**

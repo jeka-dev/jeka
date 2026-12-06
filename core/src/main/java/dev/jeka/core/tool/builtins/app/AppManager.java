@@ -35,6 +35,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -237,7 +238,7 @@ class AppManager {
             }
             i++;
             if (i > 30) {
-                candidate = randomName() + "-" + new Random().nextInt(999999999);
+                candidate = randomName() + "-" + ThreadLocalRandom.current().nextInt(999999999);
                 break;
             }
         }
@@ -405,14 +406,14 @@ class AppManager {
         return repoCacheDir.resolve(appName);
     }
 
-    private static String randomName() {
+    static String randomName() {
         String[] randomName = {
                 "apollo", "nova", "eclipse", "atlas", "orion",
                 "zephyr", "aquila", "nimbus", "lumen", "horizon",
                 "solace", "phoenix", "cosmos", "aurora", "vortex",
                 "pulse", "echo", "galaxy", "falcon", "summit"
         };
-        return randomName[new Random().nextInt(randomName.length - 1)];
+        return randomName[ThreadLocalRandom.current().nextInt(randomName.length)];
     }
 
     private static List<String> systemFiles() {
