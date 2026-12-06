@@ -26,7 +26,6 @@ for the javadoc, not checked a second time).
 
 ## KBeans
 
-
 ## Public API
 
 ## Plugins
