@@ -1,6 +1,8 @@
 package dev.jeka.core.tool;
 
 import dev.jeka.core.api.system.JkLog;
+import dev.jeka.core.api.tooling.git.JkVersionFromGit;
+import dev.jeka.core.tool.builtins.project.ProjectKBean;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -115,6 +117,45 @@ class MainExecReleaseTest {
         Engines.releaseRun();
 
         assertSame(initialClassloader, Thread.currentThread().getContextClassLoader());
+    }
+
+    // The Git state shared by the bases of a build must not outlive this build
+    @Test
+    void exec_repoChangedBetweenBuilds_gitVersionReadAgain() throws Exception {
+        Path repo = tempDir.toRealPath().resolve("repo");
+        Path baseA = createScriptBase("repo/a");
+        Path baseB = createScriptBase("repo/b");
+        for (Path base : List.of(baseA, baseB)) {
+            write(base.resolve("jeka.properties"), "@project.gitVersioning.enable=true\n");
+        }
+        write(repo.resolve(".gitignore"), "jeka-output\n.jeka-work\n");
+        for (String args : new String[] {"init -q", "symbolic-ref HEAD refs/heads/main", "config user.email a@b.c",
+                "config user.name a", "config commit.gpgsign false", "config tag.gpgsign false", "add .",
+                "commit -q -m first"}) {
+            git(repo, args);
+        }
+
+        assertEquals("main-SNAPSHOT", projectVersion(Main.exec(baseA, "project:", "info", "--quiet")));
+
+        // Another base of the same repository
+        git(repo, "tag 1.0");
+        assertEquals("1.0", projectVersion(Main.exec(baseB, "project:", "info", "--quiet")));
+        assertEquals("1.0", JkVersionFromGit.ofShared(baseB, "").getVersion());
+
+        // The same base again: its runbase is reused, but the Git state is read again
+        git(repo, "commit -q --allow-empty -m second");
+        Main.exec(baseB, "hello", "--quiet");
+        assertEquals("main-SNAPSHOT", JkVersionFromGit.ofShared(baseB, "").getVersion());
+    }
+
+    private static String projectVersion(JkRunbase runbase) {
+        return runbase.load(ProjectKBean.class).project.getVersion().getValue();
+    }
+
+    private static void git(Path dir, String args) throws Exception {
+        List<String> command = new ArrayList<>(List.of("git"));
+        command.addAll(List.of(args.split(" ")));
+        assertEquals(0, new ProcessBuilder(command).directory(dir.toFile()).inheritIO().start().waitFor());
     }
 
     // Runs in its own method, so that no local variable keeps the runbase reachable.

@@ -29,6 +29,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -43,12 +47,21 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
 
     private static final String REFS_HEADS= "refs/heads/";
 
+    private static final String REV_PARSE = "rev-parse";
+
+    // For tests: notified of each git process started through this class.
+    static final AtomicReference<Consumer<JkGit>> EXEC_OBSERVER = new AtomicReference<>();
+
+    // True for the commands known to only read the local repository. Not copied by copy().
+    private boolean readOnly;
+
     private JkGit() {
         this.addParams("git");
     }
 
     private JkGit(JkGit other) {
         super(other);
+        this.readOnly = false;  // a copy may be given any command
     }
 
     /**
@@ -84,8 +97,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
      * Returns the current branch name.
      */
     public String getCurrentBranch() {
-        String branch = this.copy()
-                .addParams("branch", "--show-current")
+        String branch = query("branch", "--show-current")
                 .setLogWithJekaDecorator(false)
                 .setCollectStdout(true)
                 .execAndCheck()
@@ -113,8 +125,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
         if (!hasDotGitDirOrInParent(this.getWorkingDir().toAbsolutePath().normalize())) {
             return false;
         }
-        JkProcResult result = this.copy()
-                .addParams("rev-parse", "--is-inside-work-tree")
+        JkProcResult result = query(REV_PARSE, "--is-inside-work-tree")
                 .setCollectStdout(true)
                 .setLogWithJekaDecorator(false)
                 .setFailOnError(false)
@@ -143,34 +154,36 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
      * Checks if the local branch is in sync with the remote branch.
      */
     public boolean isSyncWithRemote() {
-        String local = copy().addParams("rev-parse", "@").setCollectStdout(true).execAndCheck().getStdoutAsString();
-        String remote = copy().addParams("rev-parse", "@{u}").setCollectStdout(true).execAndCheck().getStdoutAsString();
+        String local = copy().addParams(REV_PARSE, "@").setCollectStdout(true).execAndCheck().getStdoutAsString();
+        String remote = copy().addParams(REV_PARSE, "@{u}").setCollectStdout(true).execAndCheck().getStdoutAsString();
         return local.equals(remote);
     }
 
     /**
-     * Checks if the workspace is dirty by executing the 'git diff HEAD --stat' command
-     * and checking if the output is empty.
+     * Checks if the workspace is dirty by executing the 'git diff --quiet HEAD' command
+     * and checking its exit code. Untracked files are not taken in account.
      *
      * @return true if the workspace is dirty, false otherwise.
      */
     public boolean isWorkspaceDirty() {
-        return !copy()
-                .addParams("diff", "HEAD", "--stat")
+        // Same answer as a non-empty 'git diff HEAD --stat', without computing the diff of each file.
+        int exitCode = query("diff", "--quiet", "HEAD")
                 .setLogWithJekaDecorator(false)
-                .setCollectStdout(true)
-                .execAndCheck()
-                .getStdoutAsString()
-                .replace("\n", "")
-                .isEmpty();
+                .setFailOnError(false)
+                .exec()
+                .getExitCode();
+        if (exitCode == 0 || exitCode == 1) {
+            return exitCode == 1;
+        }
+        throw new IllegalStateException("'git diff --quiet HEAD' has returned with error code " + exitCode
+                + " in " + getWorkingDir());
     }
 
     /**
      * Returns the current commit of the Git repository.
      */
     public String getCurrentCommit() {
-        String commit = copy()
-                .addParams("rev-parse", "HEAD")
+        String commit = query(REV_PARSE, "HEAD")
                 .setLogWithJekaDecorator(false)
                 .setCollectStdout(true)
                 .execAndCheck()
@@ -183,8 +196,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
      * Returns a list of tags associated with the current commit.
      */
     public List<String> getTagsOnCurrentCommit() {
-        return copy()
-                .addParams("tag", "-l", "--points-at", "HEAD")
+        return query("tag", "-l", "--points-at", "HEAD")
                 .setLogWithJekaDecorator(false)
                 .setCollectStdout(true)
                 .execAndCheck()
@@ -199,8 +211,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
      * Each line of the message is represented as a separate element in the list.
      */
     public List<String> getLastCommitMessageMultiLine() {
-        return copy()
-                .addParams("log", "--oneline", "--format=%B", "-n 1", "HEAD")
+        return query("log", "--oneline", "--format=%B", "-n 1", "HEAD")
                 .setLogWithJekaDecorator(false)
                 .setCollectStdout(true)
                 .execAndCheck()
@@ -296,19 +307,21 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
      * If <code>prefix</code> is empty, any tag will match.
      */
     public String getVersionFromTag(String prefix) {
-        List<String> tags;
-        String branch;
-        boolean dirty;
-        tags = getTagsOnCurrentCommit().stream()
+        return versionFromTag(prefix, getTagsOnCurrentCommit(), getCurrentBranch(), this::isWorkspaceDirty,
+                this::getShortCommit);
+    }
+
+    // The values are passed, so that they can come from this object or from a GitState
+    static String versionFromTag(String prefix, List<String> tagsOnCurrentCommit, String branch,
+                                 BooleanSupplier dirty, Supplier<String> shortCommit) {
+        List<String> tags = tagsOnCurrentCommit.stream()
                 .filter(tag -> tag.startsWith(prefix))
                 .toList();
-        branch = getCurrentBranch();
         if (branch == null) {   // detached HEAD, as on CI: the workspace state is not checked
             JkLog.verbose("Git detached HEAD. Infer version from the tags on current commit.");
-            return tags.isEmpty() ? getSnapshotVersion() : tags.getLast().substring(prefix.length());
+            return tags.isEmpty() ? snapshotVersion(null, shortCommit) : tags.getLast().substring(prefix.length());
         }
-        dirty = isWorkspaceDirty();
-        if (tags.isEmpty() || dirty) {
+        if (tags.isEmpty() || dirty.getAsBoolean()) {
             return snapshotVersionOfBranch(branch);
         } else {
             return tags.getLast().substring(prefix.length());
@@ -317,8 +330,11 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
 
     // There is no current branch on detached HEAD (e.g. pull request builds on CI).
     String getSnapshotVersion() {
-        String branch = getCurrentBranch();
-        return branch == null ? getShortCommit() + JkVersion.SNAPSHOT_SUFIX : snapshotVersionOfBranch(branch);
+        return snapshotVersion(getCurrentBranch(), this::getShortCommit);
+    }
+
+    static String snapshotVersion(String branch, Supplier<String> shortCommit) {
+        return branch == null ? shortCommit.get() + JkVersion.SNAPSHOT_SUFIX : snapshotVersionOfBranch(branch);
     }
 
     // '/' of branch names as 'feat/x' would create sub-directories in repositories and output dirs
@@ -326,9 +342,8 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
         return branch.replace('/', '-') + JkVersion.SNAPSHOT_SUFIX;
     }
 
-    private String getShortCommit() {
-        String commit = copy()
-                .addParams("rev-parse", "--short", "HEAD")
+    String getShortCommit() {
+        String commit = query(REV_PARSE, "--short", "HEAD")
                 .setLogWithJekaDecorator(false)
                 .setCollectStdout(true)
                 .execAndCheck()
@@ -534,6 +549,49 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
     @Override
     public JkGit copy() {
         return new JkGit(this);
+    }
+
+    /**
+     * Any command that may change the repository discards the Git state shared by
+     * {@link JkVersionFromGit#ofShared(Path, String)}, so that it is read again.
+     */
+    @Override
+    public JkProcResult exec() {
+        Consumer<JkGit> observer = EXEC_OBSERVER.get();
+        if (observer != null) {
+            observer.accept(this);
+        }
+        try {
+            return super.exec();
+        } finally {
+            if (!readOnly) {
+                GitState.clearShared();
+            }
+        }
+    }
+
+    /**
+     * Returns the commit HEAD points at, or <code>null</code> if there is none: no Git repository,
+     * or no commit yet.
+     */
+    String findHeadCommit() {
+        JkProcResult result = query(REV_PARSE, "--verify", "--quiet", "HEAD")
+                .setLogWithJekaDecorator(false)
+                .setCollectStdout(true)
+                .setFailOnError(false)
+                .exec();
+        if (result.getExitCode() != 0) {
+            return null;
+        }
+        String commit = result.getStdoutAsString().replace("\n", "").trim();
+        return commit.isEmpty() ? null : commit;
+    }
+
+    // A copy of this object, for a command that only reads the local repository
+    private JkGit query(String... params) {
+        JkGit git = copy().addParams(params);
+        git.readOnly = true;
+        return git;
     }
 
 

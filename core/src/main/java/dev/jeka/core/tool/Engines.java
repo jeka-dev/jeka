@@ -17,6 +17,7 @@
 package dev.jeka.core.tool;
 
 import dev.jeka.core.api.system.JkLog;
+import dev.jeka.core.api.tooling.git.JkVersionFromGit;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -52,6 +53,11 @@ class Engines {
     static void startRun(Path masterBaseDir) {
         if (runsInProgress == 0 && all != null && !all.get(0).baseDir.equals(Engine.normalize(masterBaseDir))) {
             releaseRun();
+        }
+        if (runsInProgress == 0) {
+            // The repository may have changed since the previous build, by other means than JkGit.
+            // Done for the same base directory too.
+            JkVersionFromGit.clearSharedState();
         }
         runsInProgress++;
     }
