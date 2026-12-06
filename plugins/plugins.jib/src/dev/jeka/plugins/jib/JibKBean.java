@@ -44,56 +44,57 @@ import java.util.regex.Matcher;
 @JkDocUrl("https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.jib")
 public class JibKBean extends KBean {
 
-    @JkDoc("Full name of the image, as 'ghcr.io/my-org/my-app:1.0'. It may include the placeholders '$groupId', " +
-            "'$artifactId' and '$version'.%n" +
-            "If not specified, it is inferred from the project, as the 'docker' KBean does. Required by 'buildToRegistry'.")
+    @JkDoc("Required by 'buildToRegistry', optional otherwise. Full name of the image, as " +
+            "'ghcr.io/my-org/my-app:1.0'. It may include the placeholders '$groupId', '$artifactId' and '$version'.%n" +
+            "If not specified, 'buildToDocker', 'buildToTar' and 'info' infer it from the project, as the 'docker' " +
+            "KBean does; 'buildToRegistry' fails, as the image must name its registry.")
     public String imageName;
 
-    @JkDoc("Space-separated list of additional tags of the image, as 'latest 1.0'.")
+    @JkDoc("Optional. Space-separated list of additional tags of the image, as 'latest 1.0'.")
     public String tags;
 
-    @JkDoc("Base image. Pulled from a registry, unless prefixed with 'docker://' (image of the local Docker daemon) " +
+    @JkDoc("Optional. Base image. Pulled from a registry, unless prefixed with 'docker://' (image of the local Docker daemon) " +
             "or 'tar://' (path of an image saved in a tar file).")
     public String baseImage = JkJib.DEFAULT_BASE_IMAGE;
 
-    @JkDoc("Space-separated list of options of the java command running the application, as '-Xmx512m -Dfoo=bar'.")
+    @JkDoc("Optional. Space-separated list of options of the java command running the application, as '-Xmx512m -Dfoo=bar'.")
     public String jvmOptions;
 
-    @JkDoc("Space-separated list of arguments passed to the main class, when the container runs without arguments.")
+    @JkDoc("Optional. Space-separated list of arguments passed to the main class, when the container runs without arguments.")
     public String programArgs;
 
-    @JkDoc("Space-separated list of ports to expose, as '8080 8443/tcp 53/udp 9000-9002'.")
+    @JkDoc("Optional. Space-separated list of ports to expose, as '8080 8443/tcp 53/udp 9000-9002'.")
     public String ports;
 
-    @JkDoc("Environment variables of the image, as 'jib.env.SPRING_PROFILES_ACTIVE=prod'.")
+    @JkDoc("Optional. Environment variables of the image, as 'jib.env.SPRING_PROFILES_ACTIVE=prod'.")
     public final JkMultiValue<String> env = JkMultiValue.of(String.class);
 
-    @JkDoc("Labels of the image. Their names may contain dots, so each one is given by an id of your choice, " +
+    @JkDoc("Optional. Labels of the image. Their names may contain dots, so each one is given by an id of your choice, " +
             "as 'jib.labels.src.name=org.opencontainers.image.source' and " +
             "'jib.labels.src.value=https://github.com/my-org/my-app'.")
     public final JkMultiValue<Label> labels = JkMultiValue.of(Label.class);
 
-    @JkDoc("Space-separated list of platforms of the image, as 'linux/amd64 linux/arm64'. The base image must " +
+    @JkDoc("Optional. Space-separated list of platforms of the image, as 'linux/amd64 linux/arm64'. The base image must " +
             "provide them. Defaults to 'linux/amd64'. 'buildToDocker' and 'buildToTar' accept only one platform.")
     public String platforms;
 
-    @JkDoc("User running the application in the container, as '1000', '1000:1000' or 'nobody'. " +
+    @JkDoc("Optional. User running the application in the container, as '1000', '1000:1000' or 'nobody'. " +
             "Defaults to the user of the base image.")
     public String user;
 
     @JkPropValue("JEKA_JIB_REGISTRY_USERNAME")
-    @JkDoc("Username to push to the registry of the image. Without it, the Docker configuration " +
+    @JkDoc("Optional. Username to push to the registry of the image. Without it, the Docker configuration " +
             "(~/.docker/config.json) and the Docker credential helpers are used. " +
             "Can be set with the JEKA_JIB_REGISTRY_USERNAME environment variable.")
     public String registryUsername;
 
     @JkPropValue("JEKA_JIB_REGISTRY_PASSWORD")
-    @JkDoc("Password or token to push to the registry of the image. Never logged. Set it with the " +
+    @JkDoc("Optional, with 'registryUsername'. Password or token to push to the registry of the image. Never logged. Set it with the " +
             "JEKA_JIB_REGISTRY_PASSWORD environment variable, or in ~/.jeka/global.properties, " +
             "rather than in the jeka.properties of the project.")
     public String registryPassword;
 
-    @JkDoc("If true, registries using HTTP or a self-signed certificate are allowed.")
+    @JkDoc("Optional. If true, registries using HTTP or a self-signed certificate are allowed.")
     public boolean allowInsecureRegistries;
 
     private final List<Consumer<JkJib>> customizers = new LinkedList<>();
@@ -183,10 +184,10 @@ public class JibKBean extends KBean {
 
     public static final class Label {
 
-        @JkDoc("Name of the label, as 'org.opencontainers.image.source'.")
+        @JkDoc("Required for each label. Name of the label, as 'org.opencontainers.image.source'.")
         public String name;
 
-        @JkDoc("Value of the label.")
+        @JkDoc("Required for each label. Value of the label.")
         public String value;
     }
 
