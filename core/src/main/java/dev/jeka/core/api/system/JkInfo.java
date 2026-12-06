@@ -41,6 +41,7 @@ public final class JkInfo {
      * Not meant to be instantiated: all members are static.
      */
     public JkInfo() {
+        // Not meant to be instantiated
     }
 
     /**

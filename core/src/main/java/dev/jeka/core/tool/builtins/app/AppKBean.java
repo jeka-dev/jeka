@@ -437,6 +437,7 @@ public class AppKBean extends KBean {
                         appManager.updateWithTag(appName, tag);
                         return true;
                     }
+                    default -> JkLog.info("Please answer A, D or T.");
                 }
             }
         }

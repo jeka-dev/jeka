@@ -62,8 +62,12 @@ class EngineCompilationUpdateTracker {
         }
         boolean result = isWorkOutdated();
         JkLog.debug("Cached compilation outdated : %s", result);
-        globallyOutdated = result;
+        setGloballyOutdated(result);
         return result;
+    }
+
+    private static void setGloballyOutdated(boolean outdated) {
+        globallyOutdated = outdated;
     }
 
     void updateJekaSrcHash() {

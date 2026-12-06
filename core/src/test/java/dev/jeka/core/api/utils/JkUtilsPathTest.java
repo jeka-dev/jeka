@@ -9,6 +9,7 @@ import java.nio.file.*;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 public class JkUtilsPathTest {
@@ -42,9 +43,6 @@ public class JkUtilsPathTest {
         pathMatcher = JkPathMatcher.of(false, "subfolder/**", "subfolder");
         JkUtilsPath.copyDirContent(source, target4, pathMatcher, StandardCopyOption.REPLACE_EXISTING);
         assertFalse(Files.exists(target4.resolve("subfolder")));
-    }
-
-    private void assertTrue(boolean exists) {
     }
 
     @Test
