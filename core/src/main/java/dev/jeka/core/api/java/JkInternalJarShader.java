@@ -28,7 +28,9 @@ import java.net.URLClassLoader;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 public interface JkInternalJarShader {
 
@@ -40,36 +42,35 @@ public interface JkInternalJarShader {
 
     class Cache {
 
-        private static JkInternalJarShader CACHED_INSTANCE;
+        // Same version as the jars of core/libs/compile-only
+        static final String ASM_VERSION = "9.11.1";
 
-        private final static String IMPL_CLASS = "dev.jeka.core.api.java.embedded.shade.MavenJarShader";
+        // Keyed by the resolved classpath: the repositories may differ from one call to another
+        private static final Map<List<Path>, JkInternalJarShader> INSTANCES = new ConcurrentHashMap<>();
+
+        private final static String IMPL_CLASS = "dev.jeka.core.api.java.embedded.shade.AsmJarShader";
 
         private static JkInternalJarShader get(JkRepoSet repos) {
-            if (CACHED_INSTANCE != null) {
-                return CACHED_INSTANCE;
-            }
-
             JkDependencyResolver dependencyResolver = JkDependencyResolver
                     .of(repos)
                     .setUseFileSystemCache(true);
             JkDependencySet dependencies = JkDependencySet.of()
-                    .and("org.slf4j:slf4j-simple:2.0.13")
-                    .and("org.apache.maven.plugins:maven-shade-plugin:3.6.2")
-                        .withLocalExclusions("org.slf4j:slf4j-simple")
-                    .and("org.apache.maven:maven-plugin-api:3.9.8");
+                    .and("org.ow2.asm:asm-commons:" + ASM_VERSION);
             List<Path> classpath = dependencyResolver.resolveFiles("shading jar", dependencies);
+            return INSTANCES.computeIfAbsent(classpath, Cache::load);
+        }
 
+        private static JkInternalJarShader load(List<Path> classpath) {
             ClassLoader classLoader = ShaderClassLoader.of(classpath);
             Class<?> clazz = JkClassLoader.of(classLoader).load(IMPL_CLASS);
-            CACHED_INSTANCE = JkUtilsReflect.invokeStaticMethod(clazz, "of");
-            return CACHED_INSTANCE;
+            return JkUtilsReflect.invokeStaticMethod(clazz, "of");
         }
     }
 
     /*
-     * Loads the shader and its dependencies child-first, and only the JDK and JeKa classes from the parent.
-     * The parent may hold maven-shade-plugin without its dependencies, as when JeKa runs from 'bootstrap.sh': loaded
-     * there, the shader could not reach them.
+     * Loads the shader and ASM child-first, and only the JDK and JeKa classes from the parent.
+     * The parent may hold ASM in another version, as when JeKa runs from 'bootstrap.sh' or from a build class path:
+     * the shader uses the one it was resolved with.
      */
     class ShaderClassLoader extends URLClassLoader {
 

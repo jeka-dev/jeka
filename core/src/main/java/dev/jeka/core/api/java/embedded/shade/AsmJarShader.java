@@ -1,0 +1,287 @@
+/*
+ * Copyright 2014-2024  the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *       https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+package dev.jeka.core.api.java.embedded.shade;
+
+import dev.jeka.core.api.java.JkInternalJarShader;
+import dev.jeka.core.api.java.JkManifest;
+import dev.jeka.core.api.system.JkLog;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.commons.ClassRemapper;
+import org.objectweb.asm.commons.Remapper;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
+import java.util.jar.JarOutputStream;
+import java.util.jar.Manifest;
+import java.util.regex.Pattern;
+
+/**
+ * Builds a shaded jar: the application jar plus the dependency jars, whose packages are relocated under
+ * <code>[app root package]._shaded</code>. Class files are rewritten with ASM.
+ * <p>
+ * Besides, it:
+ * <ul>
+ *     <li>keeps the first of the entries having the same name, the application ones first,</li>
+ *     <li>drops <code>module-info.class</code> files and signature files,</li>
+ *     <li>merges <code>META-INF/services</code> files, relocating their names and content,</li>
+ *     <li>writes the manifest of the application jar.</li>
+ * </ul>
+ */
+public final class AsmJarShader implements JkInternalJarShader {
+
+    private static final String MANIFEST = "META-INF/MANIFEST.MF";
+
+    private static final String SERVICES = "META-INF/services/";
+
+    private static final Pattern EXCLUDED = Pattern.compile(
+            "(META-INF/versions/\\d+/)?module-info\\.class|META-INF/INDEX\\.LIST|META-INF/[^/]+\\.(SF|DSA|RSA)",
+            Pattern.CASE_INSENSITIVE);
+
+    private AsmJarShader() {
+    }
+
+    static AsmJarShader of() {
+        return new AsmJarShader();
+    }
+
+    @Override
+    public void shade(Path mainJar, Set<Path> extraJars, Path outputJar) {
+        List<Path> dependencyJars = new ArrayList<>(extraJars);
+        dependencyJars.remove(mainJar);
+        ShadedPackages shadedPackages = ShadedPackages.ofJars(mainJar, dependencyJars);
+        Relocation relocation = new Relocation(relocationPrefix(mainJar), shadedPackages);
+        List<Path> jars = new ArrayList<>();
+        jars.add(mainJar);
+        jars.addAll(dependencyJars);
+        try (OutputStream os = Files.newOutputStream(outputJar);
+             JarOutputStream out = new JarOutputStream(os)) {
+            new Writer(out, relocation).write(appManifest(mainJar), jars);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /*
+     * Returns the path of the package receiving the relocated ones, as 'app/_shaded/': '_shaded' under the shallowest
+     * package of the application.
+     */
+    static String relocationPrefix(Path mainJar) {
+        try (JarFile jarFile = new JarFile(mainJar.toFile(), false)) {
+            String rootPackage = jarFile.stream()
+                    .map(JarEntry::getName)
+                    .filter(name -> name.endsWith(".class"))
+                    .filter(name -> !name.startsWith("META-INF/"))
+                    .filter(name -> name.lastIndexOf('/') > 0)
+                    .map(name -> name.substring(0, name.lastIndexOf('/')))
+                    .min(Comparator.comparingInt((String pack) -> pack.split("/").length)
+                            .thenComparing(Comparator.naturalOrder()))
+                    .orElse("");
+            return rootPackage.isEmpty() ? "_shaded/" : rootPackage + "/_shaded/";
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    // The application's: the one of a dependency may hold OSGi headers.
+    private static Manifest appManifest(Path mainJar) {
+        Manifest manifest;
+        try (JarFile jarFile = new JarFile(mainJar.toFile(), false)) {
+            manifest = jarFile.getManifest();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        if (manifest == null) {
+            throw new IllegalStateException("Cannot extract manifest from main jar " + mainJar);
+        }
+        return JkManifest.of().merge(manifest).getManifest();
+    }
+
+    private static final class Writer {
+
+        private final JarOutputStream out;
+
+        private final Relocation relocation;
+
+        private final Set<String> written = new HashSet<>();
+
+        private final List<String> duplicates = new ArrayList<>();
+
+        // Relocated service file name -> its lines
+        private final Map<String, Set<String>> services = new TreeMap<>();
+
+        Writer(JarOutputStream out, Relocation relocation) {
+            this.out = out;
+            this.relocation = relocation;
+        }
+
+        void write(Manifest manifest, List<Path> jars) throws IOException {
+            addDirectories(MANIFEST, 0);
+            putEntry(MANIFEST, 0);
+            manifest.write(out);
+            out.closeEntry();
+            written.add(MANIFEST);
+
+            for (Path jar : jars) {
+                try (JarFile jarFile = new JarFile(jar.toFile(), false)) {
+                    for (Enumeration<JarEntry> entries = jarFile.entries(); entries.hasMoreElements(); ) {
+                        JarEntry entry = entries.nextElement();
+                        if (!entry.isDirectory()) {
+                            try (InputStream is = jarFile.getInputStream(entry)) {
+                                addEntry(jar, entry, is);
+                            }
+                        }
+                    }
+                }
+            }
+            writeServices();
+            if (!duplicates.isEmpty()) {
+                JkLog.verbose("Shading: kept only the first of %s entries present in several jars: %s",
+                        duplicates.size(), duplicates);
+            }
+        }
+
+        private void addEntry(Path jar, JarEntry entry, InputStream is) throws IOException {
+            String name = entry.getName();
+            if (EXCLUDED.matcher(name).matches() || name.equalsIgnoreCase(MANIFEST)) {
+                return;
+            }
+            if (isServiceFile(name)) {
+                addService(name, is);
+                return;
+            }
+            String target = relocation.relocatePath(name);
+            if (written.contains(target)) {
+                duplicates.add(target);
+                return;
+            }
+            byte[] content = is.readAllBytes();
+            if (name.endsWith(".class")) {
+                content = relocateClass(content, jar, name);
+            }
+            long time = entry.getTime();
+            addDirectories(target, time);
+            putEntry(target, time);
+            out.write(content);
+            out.closeEntry();
+            written.add(target);
+        }
+
+        private byte[] relocateClass(byte[] content, Path jar, String name) {
+            try {
+                ClassReader reader = new ClassReader(content);
+                ClassWriter writer = new ClassWriter(0);
+                RelocatingRemapper remapper = new RelocatingRemapper(relocation);
+                reader.accept(new ClassRemapper(writer, remapper), 0);
+                return remapper.changed ? writer.toByteArray() : content;
+            } catch (RuntimeException e) {
+                throw new IllegalStateException("Cannot relocate " + name + " of " + jar + ": " + e.getMessage(), e);
+            }
+        }
+
+        private static boolean isServiceFile(String name) {
+            return name.startsWith(SERVICES) && name.length() > SERVICES.length()
+                    && name.indexOf('/', SERVICES.length()) < 0;
+        }
+
+        private void addService(String name, InputStream is) throws IOException {
+            String service = relocation.relocateClassName(name.substring(SERVICES.length()));
+            Set<String> lines = services.computeIfAbsent(SERVICES + service, key -> new LinkedHashSet<>());
+            String text = new String(is.readAllBytes(), StandardCharsets.UTF_8);
+            for (String line : text.split("\\R")) {
+                int commentIndex = line.indexOf('#');
+                String provider = (commentIndex < 0 ? line : line.substring(0, commentIndex)).trim();
+                if (!provider.isEmpty()) {
+                    lines.add(relocation.relocateClassName(provider));
+                }
+            }
+        }
+
+        private void writeServices() throws IOException {
+            for (Map.Entry<String, Set<String>> service : services.entrySet()) {
+                if (service.getValue().isEmpty() || written.contains(service.getKey())) {
+                    continue;
+                }
+                addDirectories(service.getKey(), 0);
+                putEntry(service.getKey(), 0);
+                out.write((String.join("\n", service.getValue()) + "\n").getBytes(StandardCharsets.UTF_8));
+                out.closeEntry();
+                written.add(service.getKey());
+            }
+        }
+
+        private void addDirectories(String name, long time) throws IOException {
+            for (int index = name.indexOf('/'); index > 0; index = name.indexOf('/', index + 1)) {
+                String directory = name.substring(0, index + 1);
+                if (written.add(directory)) {
+                    putEntry(directory, time);
+                    out.closeEntry();
+                }
+            }
+        }
+
+        private void putEntry(String name, long time) throws IOException {
+            JarEntry entry = new JarEntry(name);
+            if (time > 0) {
+                entry.setTime(time);
+            }
+            out.putNextEntry(entry);
+        }
+    }
+
+    private static final class RelocatingRemapper extends Remapper {
+
+        private final Relocation relocation;
+
+        private boolean changed;
+
+        RelocatingRemapper(Relocation relocation) {
+            super(Opcodes.ASM9);
+            this.relocation = relocation;
+        }
+
+        @Override
+        public String map(String internalName) {
+            return record(internalName, relocation.relocatePath(internalName));
+        }
+
+        @Override
+        public Object mapValue(Object value) {
+            if (value instanceof String string) {
+                return record(string, relocation.relocateString(string));
+            }
+            return super.mapValue(value);
+        }
+
+        private String record(String original, String relocated) {
+            if (!relocated.equals(original)) {
+                changed = true;
+            }
+            return relocated;
+        }
+    }
+
+}

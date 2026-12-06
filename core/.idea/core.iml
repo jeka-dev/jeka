@@ -53,7 +53,7 @@
     <orderEntry type="module-library" exported="">
       <library>
         <CLASSES>
-          <root url="jar://$MODULE_DIR$/libs/compile-only/maven-shade-plugin-3.6.2.jar!/" />
+          <root url="jar://$MODULE_DIR$/libs/compile-only/asm-9.11.1.jar!/" />
         </CLASSES>
         <JAVADOC />
         <SOURCES />
@@ -102,7 +102,7 @@
     <orderEntry type="module-library" exported="">
       <library>
         <CLASSES>
-          <root url="jar://$MODULE_DIR$/libs/compile-only/maven-plugin-api-3.9.8.jar!/" />
+          <root url="jar://$MODULE_DIR$/libs/compile-only/asm-commons-9.11.1.jar!/" />
         </CLASSES>
         <JAVADOC />
         <SOURCES />

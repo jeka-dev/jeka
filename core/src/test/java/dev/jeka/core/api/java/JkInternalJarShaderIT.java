@@ -23,9 +23,9 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.*;
 
 /*
- * Shades a jar with the real Maven shader, downloaded from Maven Central.
+ * Shades a jar with the shader loaded as in production: ASM downloaded from Maven Central, in a dedicated class loader.
  * The test classpath holds the core classes and the jars of 'libs/compile-only', as when JeKa runs from 'bootstrap.sh':
- * maven-shade-plugin is there, without its dependencies.
+ * ASM is there as well.
  */
 class JkInternalJarShaderIT {
 
