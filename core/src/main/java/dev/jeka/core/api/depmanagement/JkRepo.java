@@ -99,6 +99,8 @@ public final class JkRepo {
 
     private static final String IVY_PREFIX = "ivy:";
 
+    private static final Set<String> INSECURE_URLS_WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private final URL url;
 
     private JkRepoCredentials credentials;
@@ -138,10 +140,32 @@ public final class JkRepo {
         if (url.equals(LOCAL_NAME)) {
             return ofLocal();
         }
-        if (url.toLowerCase().startsWith(IVY_PREFIX)) {
-            return new JkRepo(toUrl(url.substring(4)), true);
+        boolean ivy = url.toLowerCase().startsWith(IVY_PREFIX);
+        URL repoUrl = toUrl(ivy ? url.substring(4) : url);
+        warnIfInsecure(repoUrl);
+        return new JkRepo(repoUrl, ivy);
+    }
+
+    // Warns once per url, as the same repository is generally declared many times in a build.
+    private static void warnIfInsecure(URL url) {
+        if (isInsecure(url) && INSECURE_URLS_WARNED.add(url.toString())) {
+            JkLog.warn("Repository %s uses plain HTTP: artifacts and credentials are neither encrypted nor "
+                    + "protected against tampering. Use HTTPS if the repository supports it.", url);
         }
-        return new JkRepo(toUrl(url), false);
+    }
+
+    /*
+     * Returns true if the url uses plain HTTP to reach another machine. The host name is not resolved.
+     */
+    // non-private for testing
+    static boolean isInsecure(URL url) {
+        if (!"http".equalsIgnoreCase(url.getProtocol())) {
+            return false;
+        }
+        String host = JkUtilsString.nullToEmpty(url.getHost()).toLowerCase(Locale.ROOT);
+        boolean loopback = host.equals("localhost") || host.endsWith(".localhost")
+                || host.matches("127(\\.\\d{1,3}){3}") || host.equals("[::1]") || host.equals("::1");
+        return !loopback;
     }
 
     /**

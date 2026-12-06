@@ -488,10 +488,54 @@ class Jdks {
 
   hidden Install([string]$distrib, [string]$version, [string]$targetDir) {
     MessageInfo "Downloading JDK $distrib $version. It may take a while..."
-    $jdkurl="https://api.foojay.io/disco/v3.0/directuris?distro=$distrib&javafx_bundled=false&libc_type=c_std_lib&archive_type=zip&operating_system=windows&package_type=jdk&version=$version&architecture=x64&latest=available"
-    MessageVerbose "Downloading from $jdkUrl"
+    $query="distro=$distrib&javafx_bundled=false&libc_type=c_std_lib&archive_type=zip&operating_system=windows&package_type=jdk&version=$version&architecture=x64&latest=available"
+    $jdkurl="https://api.foojay.io/disco/v3.0/directuris?$query"
+
+    # The JDK is verified against the checksum foojay publishes for it, if any
+    $package = $this.FindPackage($query)
+    if ($null -ne $package) {
+      $jdkurl = $package.url
+    } else {
+      MessageInfo "No checksum available for this JDK: it is downloaded without verification."
+    }
+    MessageVerbose "Downloading from $jdkurl"
     $zipExtractor = [ZipExtractor]::new($jdkurl, $targetDir)
+    if ($null -ne $package) {
+      $zipExtractor.checksum = $package.checksum
+      $zipExtractor.checksumAlgo = $package.algo
+    }
     $zipExtractor.ExtractRootContent()
+  }
+
+  # Asks foojay for the JDK package matching the query: its download url and the checksum foojay publishes for it.
+  # The checksum comes from foojay, when the JDK itself is served by the site of its vendor.
+  # Returns $null if the package or its checksum is unknown.
+  # Keep in sync with 'find_jdk_package' of the jeka bash script
+  hidden [hashtable] FindPackage([string]$query) {
+    $webClient = New-Object System.Net.WebClient
+    try {
+      $packages = $webClient.DownloadString("https://api.foojay.io/disco/v3.0/packages?$query") | ConvertFrom-Json
+      $id = [string]$packages.result[0].id
+      if ($id -notmatch '^[0-9a-f]+$') {
+        return $null
+      }
+      $info = ($webClient.DownloadString("https://api.foojay.io/disco/v3.0/ids/$id") | ConvertFrom-Json).result[0]
+      $uri = [string]$info.direct_download_uri
+      $checksum = ([string]$info.checksum).ToLowerInvariant()
+      $algo = ([string]$info.checksum_type).ToLowerInvariant()
+      if ($uri -notmatch '^https://\S+$') {
+        return $null
+      }
+      if ((($algo -eq 'sha256') -and ($checksum -match '^[0-9a-f]{64}$')) -or
+          (($algo -eq 'sha1') -and ($checksum -match '^[0-9a-f]{40}$'))) {
+        return @{ url = $uri; checksum = $checksum; algo = $algo }
+      }
+    } catch {
+      MessageVerbose "Cannot get the JDK checksum from foojay: $($_.Exception.Message)"
+    } finally {
+      $webClient.Dispose()
+    }
+    return $null
   }
 
   hidden [string] CachedJdkDir([string]$version, [string]$distrib) {
@@ -585,6 +629,17 @@ class JekaDistrib {
     $url = "$distRepo/dev/jeka/jeka-core/$jekaVersion/jeka-core-$jekaVersion-distrib.zip"
     $zipExtractor = [ZipExtractor]::new($url, $distDir)
 
+    # When set, the distribution is used only if it has this checksum
+    $distSha256 = $this.props.GetValue("jeka.distrib.sha256")
+    if (![String]::IsNullOrWhiteSpace($distSha256)) {
+      $distSha256 = $distSha256.Trim()
+      if ($distSha256 -notmatch '^[0-9a-fA-F]{64}$') {
+        Exit-Error "Invalid jeka.distrib.sha256 '$distSha256': 64 hexadecimal characters expected."
+      }
+      $zipExtractor.checksum = $distSha256
+      $zipExtractor.checksumAlgo = 'sha256'
+    }
+
     # Manage authorization
     $repoAuthHeader = $this.props.GetValue("jeka.repos.download.headers.Authorization")
     if (![String]::IsNullOrWhiteSpace($repoAuthHeader)) {
@@ -614,6 +669,12 @@ class ZipExtractor {
   [string]$url
   [string]$dir
   [string]$authorisationHeader
+
+  # Optional checksum the downloaded file must have, in hexadecimal. Nothing is extracted if it differs.
+  [string]$checksum
+
+  # 'sha256' (default) or 'sha1'
+  [string]$checksumAlgo
 
   ZipExtractor([string]$url, [string]$dir) {
     $this.url = $url
@@ -672,6 +733,22 @@ class ZipExtractor {
       }
     }
     $webClient.Dispose()
+    if (![String]::IsNullOrWhiteSpace($this.checksum)) {
+      $algo = 'SHA256'
+      if ($this.checksumAlgo -eq 'sha1') {
+        $algo = 'SHA1'
+      }
+      $expected = $this.checksum.Trim().ToLowerInvariant()
+      $actual = (Get-FileHash -LiteralPath $downloadFile -Algorithm $algo).Hash.ToLowerInvariant()
+      if ($actual -ne $expected) {
+        Remove-Item -LiteralPath $downloadFile
+        Write-ErrorLine "Checksum mismatch for $($this.url)"
+        Write-ErrorLine "  expected ${algo}: $expected"
+        Write-ErrorLine "  actual   ${algo}: $actual"
+        Exit-Error "The file is not the expected one: it has been discarded."
+      }
+      MessageVerbose "$algo checksum verified for $($this.url)"
+    }
     return $downloadFile
   }
 }
