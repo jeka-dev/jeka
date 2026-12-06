@@ -62,7 +62,7 @@ class Engine {
     // Replaced by 'jeka.classpath': still detected, to fail with a clear message
     private static final String LEGACY_CLASSPATH_PROP = "jeka.inject.classpath";
 
-    private static final String[] PRIVATE_GLOB_PATTERN = new String[]{UNDERSCORE_PATTERN, "_*"};
+    private static final String[] PRIVATE_GLOB_PATTERN = {UNDERSCORE_PATTERN, "_*"};
 
     private static final JkPathMatcher JAVA_JEKA_SRC_MATCHER = JkPathMatcher.of(true, "**.java")
             .and(false, PRIVATE_GLOB_PATTERN);
@@ -427,7 +427,7 @@ class Engine {
                 .setLogOutput(true)
                 .setFailOnError(!BehaviorSettings.INSTANCE.forceMode)
                 .addOption("-nowarn");
-        compileOptions.forEach(option -> kotlinCompiler.addOption(option));
+        compileOptions.forEach(kotlinCompiler::addOption);
         JkPathSequence kotlinClasspath = classpath.and(kotlinCompiler.getStdJdk8Lib());
         final JkKotlinJvmCompileSpec kotlinCompileSpec = JkKotlinJvmCompileSpec.of()
                 .setClasspath(kotlinClasspath)

@@ -55,7 +55,7 @@ class IvyTranslatorToModuleDescriptor {
         final DefaultModuleDescriptor result = newDefaultModuleDescriptor(thisModuleRevisionId);
 
         // Add configurations
-        toMasterConfigurations(dependencies).forEach(configuration -> result.addConfiguration(configuration));
+        toMasterConfigurations(dependencies).forEach(result::addConfiguration);
 
         // Add dependencies
         toDependencyDescriptors(dependencies).forEach(dep -> IvyTranslatorToDependency.bind(result, dep));
@@ -63,13 +63,13 @@ class IvyTranslatorToModuleDescriptor {
         // Add global exclusions
         dependencies.getGlobalExclusions().stream().map(exclusion -> toExcludeRule(exclusion,
                 result.getConfigurationsNames()))
-                .forEach(excludeRule -> result.addExcludeRule(excludeRule));
+                .forEach(result::addExcludeRule);
 
         // Collect modules for which the user explicitly declared a version.
         // The BOM mediator must not override these — direct declarations beat BOM (Maven semantics).
         Set<JkModuleId> explicitlyVersioned = dependencies.getEntries().stream()
                 .map(JkQualifiedDependency::getDependency)
-                .filter(dep -> dep instanceof JkCoordinateDependency)
+                .filter(JkCoordinateDependency.class::isInstance)
                 .map(dep -> ((JkCoordinateDependency) dep).getCoordinate())
                 .filter(coord -> !coord.getVersion().isUnspecified())
                 .map(JkCoordinate::getModuleId)

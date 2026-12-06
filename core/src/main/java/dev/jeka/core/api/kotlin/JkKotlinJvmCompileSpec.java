@@ -225,7 +225,7 @@ public final class JkKotlinJvmCompileSpec {
      * See {@link #addOptions(String...)}
      */
     public JkKotlinJvmCompileSpec addOptions(Iterable<String> options) {
-        options.forEach(option -> this.options.add(option));
+        options.forEach(this.options::add);
         return this;
     }
 

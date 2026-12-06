@@ -116,7 +116,7 @@ public final class JkUtilsSystem {
                 String parent = JkUtilsString.substringBeforeLast(fileName, "/*");
                 JkUtilsPath.listDirectChildren(Paths.get(parent)).stream()
                         .filter(item -> item.toString().toLowerCase().endsWith(".jar"))
-                        .forEach(item -> result.add(item));
+                        .forEach(result::add);
                 continue;
             }
 

@@ -74,7 +74,7 @@ public final class JkUtilsPath {
             return result;
         }
         LinkedList result = new LinkedList();
-        paths.forEach(path -> result.add(path));
+        paths.forEach(result::add);
         return result;
     }
 

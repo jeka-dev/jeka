@@ -37,7 +37,7 @@ import java.util.stream.Collectors;
  */
 class ClassGraphClasspathScanner implements JkInternalClasspathScanner {
 
-    private static final String[] REJECTED_PACKAGES = new String[] {
+    private static final String[] REJECTED_PACKAGES = {
             "java",
             "javax",
             "com.sun",

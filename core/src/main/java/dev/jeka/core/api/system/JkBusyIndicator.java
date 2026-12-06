@@ -78,7 +78,7 @@ public class JkBusyIndicator {
     }
 
     private void round() {
-        char[] ticSequence = new char[] {'/', '-', '\\', '|'};
+        char[] ticSequence = {'/', '-', '\\', '|'};
         while (!stopped) {
             for (char ticChar : ticSequence) {
                 tic(ticChar);

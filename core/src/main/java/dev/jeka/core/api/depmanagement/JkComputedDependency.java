@@ -94,7 +94,7 @@ public class JkComputedDependency implements JkFileDependency {
      */
     public static JkComputedDependency of(Iterable<Path> files, final JkJavaProcess process) {
         final List<Path> fileSet = JkUtilsIterable.listWithoutDuplicateOf(JkUtilsPath.disambiguate(files));
-        final Runnable runnable = () -> process.exec();
+        final Runnable runnable = process::exec;
         return new JkComputedDependency(runnable, null, fileSet);
     }
 

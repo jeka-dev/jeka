@@ -132,7 +132,7 @@ class IvyTranslatorToDependency {
         ModuleId moduleId = toModuleId(depExclude.getModuleId());
         ArtifactId artifactId = new ArtifactId(moduleId, "*", type, ext);
         DefaultExcludeRule result = new DefaultExcludeRule(artifactId, ExactPatternMatcher.INSTANCE, null);
-        Arrays.stream(configurationNames).forEach(name -> result.addConfiguration(name));
+        Arrays.stream(configurationNames).forEach(result::addConfiguration);
         return result;
     }
 

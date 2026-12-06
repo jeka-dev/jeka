@@ -154,7 +154,7 @@ class CmdLineArgs {
             return originalArgs;
         }
         List<String> result = new LinkedList<>(Arrays.asList(originalArgs));
-        String[] candidates = new String[] {"-r", "-ru", "-ur", "--remote"};
+        String[] candidates = {"-r", "-ru", "-ur", "--remote"};
         for (String candidate : candidates) {
             int index = result.indexOf(candidate);
             if (index != -1) {
@@ -208,7 +208,7 @@ class CmdLineArgs {
                 if (presetValue != null) {
                     String[] replacingItems = JkUtilsString.parseCommandline(presetValue);
                     it.remove();
-                    Arrays.stream(replacingItems).forEach(item -> it.add(item));
+                    Arrays.stream(replacingItems).forEach(it::add);
                 }
             }
         }

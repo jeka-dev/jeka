@@ -53,7 +53,7 @@ public final class JkIvyPublication {
 
     private final Set<JkIvyPublishedArtifact> extraArtifacts = new HashSet<>();
 
-    private Supplier<JkRepoSet> bomResolverRepoSupplier = () -> JkRepoSet.of();
+    private Supplier<JkRepoSet> bomResolverRepoSupplier = JkRepoSet::of;
 
     /** Actions run before publishing. */
     public final JkRunnables preActions = JkRunnables.of();

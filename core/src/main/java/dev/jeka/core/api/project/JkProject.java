@@ -526,7 +526,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
                 .add("Jmps module path", jpmsModules.getModulePaths())
                 .add("Jmps add modules", jpmsModules.getAddModules())
                 .add("Download Repositories", dependencyResolver.getRepos().getRepos().stream()
-                        .map(repo -> repo.getUrl()).collect(Collectors.toList()))
+                        .map(JkRepo::getUrl).collect(Collectors.toList()))
                 .add("Pack actions", this.pack.actions.getRunnableNames())
                 .add("Manifest Base", manifest); // manifest ad extra '' queuing char, this causes a extra empty line when displaying
         builder.append(columnsText.toString());
