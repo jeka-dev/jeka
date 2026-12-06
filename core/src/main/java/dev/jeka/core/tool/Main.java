@@ -145,6 +145,7 @@ public class Main {
 
             // Instantiate the Engine
             JkRepoSet downloadRepos = JkRepoProperties.of(props).getDownloadRepos();
+            Engines.startRun(baseDir);  // releases the build previously run in this JVM, if any
             engine = Engine.of(true, baseDir, downloadRepos, dependencies);
 
             // Compile jeka-src and resolve the dependencies and kbeans
@@ -170,7 +171,7 @@ public class Main {
 
             // Augment current classloader with resolved deps and compiled classes
             AppendableClassloader augmentedClassloader = new AppendableClassloader(classpathSetupResult.runClasspath);
-            Thread.currentThread().setContextClassLoader(augmentedClassloader);
+            Engines.setContextClassLoader(augmentedClassloader);
 
             // Handle 'jeka --doc-plugins'
             if (cmdArgs.isDocPluginsRequested()) {
@@ -259,6 +260,7 @@ public class Main {
         } finally {
             JkAnsiConsole.of().systemUninstall();
         }
+        Engines.endRun();
         return engine.getRunbase();
     }
 

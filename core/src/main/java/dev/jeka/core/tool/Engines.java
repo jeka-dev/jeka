@@ -27,7 +27,68 @@ class Engines {
 
     private static List<Engine> all;
 
+    // Number of Main.exec calls in progress in this JVM: more than one when a build runs another one
+    private static int runsInProgress;
+
+    // The classloader that the last build has set as context classloader
+    private static AppendableClassloader runClassLoader;
+
+    // The context classloader that the last build has replaced with its own
+    private static ClassLoader replacedContextClassLoader;
+
     private Engines() {
+    }
+
+    /*
+     * To call before a build creates its engine. It releases the build previously run in this JVM:
+     * otherwise, each base directory built keeps its engine, runbase, KBeans and classloader forever.
+     *
+     * Nothing is closed: the runbase returned by Main.exec (or JkInit) stays usable by the caller holding it,
+     * and its classes are unloaded by the GC once the caller drops it.
+     *
+     * The previous build is kept when the new one has the same base directory (the engine and the runbase are
+     * reused, as JkInit callers may expect), and when it is still running (a build running another one).
+     */
+    static void startRun(Path masterBaseDir) {
+        if (runsInProgress == 0 && all != null && !all.get(0).baseDir.equals(Engine.normalize(masterBaseDir))) {
+            releaseRun();
+        }
+        runsInProgress++;
+    }
+
+    static void endRun() {
+        runsInProgress--;
+    }
+
+    /*
+     * Forgets all the engines, runbases and KBean classes registered in static fields, and restores the
+     * context classloader of the current thread if the build has set it.
+     */
+    static void releaseRun() {
+        all = null;
+        Engine.forgetAll();
+        RunbaseGraph.forgetAll();
+        InitClassesResolver.forgetAll();
+        JkBeanDescription.forgetAll();
+        JkRunbase.setMaster(null);
+        Thread thread = Thread.currentThread();
+        if (runClassLoader != null && thread.getContextClassLoader() == runClassLoader) {
+            thread.setContextClassLoader(replacedContextClassLoader);
+        }
+        runClassLoader = null;
+        replacedContextClassLoader = null;
+    }
+
+    /*
+     * Sets the classloader of the build as context classloader.
+     */
+    static void setContextClassLoader(AppendableClassloader classloader) {
+        Thread thread = Thread.currentThread();
+        if (runClassLoader == null || thread.getContextClassLoader() != runClassLoader) {
+            replacedContextClassLoader = thread.getContextClassLoader();
+        }
+        runClassLoader = classloader;
+        thread.setContextClassLoader(classloader);
     }
 
     static void registerMaster(Engine master) {

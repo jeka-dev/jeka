@@ -105,6 +105,10 @@ public final class JkBeanDescription {
         this.docUlr = docUlr;
     }
 
+    static void forgetAll() {
+        CACHE.clear();
+    }
+
     public static JkBeanDescription of(Class<? extends KBean> kbeanClass, boolean includeHidden) {
         if (CACHE.containsKey(kbeanClass)) {
             return CACHE.get(kbeanClass);

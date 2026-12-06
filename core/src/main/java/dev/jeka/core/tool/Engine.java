@@ -37,6 +37,9 @@ import dev.jeka.core.api.utils.JkUtilsIterable;
 import dev.jeka.core.api.utils.JkUtilsString;
 
 import javax.tools.ToolProvider;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -160,12 +163,20 @@ class Engine {
     static Engine of(boolean isMaster, Path baseDir, JkRepoSet downloadRepos,
                      JkDependencySet commandLineDependencies) {
 
-        Path path = baseDir.toAbsolutePath().normalize();
+        Path path = normalize(baseDir);
 
 
         // ensure only 1 baseProcessor per base
         return MAP.computeIfAbsent(path,
                 key -> new Engine(isMaster, key, downloadRepos, commandLineDependencies));
+    }
+
+    static Path normalize(Path baseDir) {
+        return baseDir.toAbsolutePath().normalize();
+    }
+
+    static void forgetAll() {
+        MAP.clear();
     }
 
     Engine withBaseDir(Path baseDir) {
@@ -456,8 +467,12 @@ class Engine {
         if (JkPathTree.of(jekaSrcClassDir).withMatcher(JAVA_CLASS_MATCHER).containFiles()
                 && !BehaviorSettings.INSTANCE.skipCompile) {
 
-            ClassLoader srcClassloader = JkUrlClassLoader.of(jekaSrcClassDir).get();
-            jekaSrcKBeans = scanner.findClassesExtending(srcClassloader, KBean.class, jekaSrcClassDir);
+            // Only used for scanning: closed afterward, to not keep files open
+            try (URLClassLoader srcClassloader = JkUrlClassLoader.of(jekaSrcClassDir).get()) {
+                jekaSrcKBeans = scanner.findClassesExtending(srcClassloader, KBean.class, jekaSrcClassDir);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
         } else {
             jekaSrcKBeans = Collections.emptyList();
         }
@@ -482,17 +497,20 @@ class Engine {
         }
 
         // -- Scan deps
-        ClassLoader depClassloader = JkUrlClassLoader.of(classpathSetupResult.kbeanClasspath).get();
-
         // If we skip jeka-src, we need look in KBean classes in parent classloaders as we are
         // probably relying on IDE classloader.
         boolean ignoreParentClassloaders = !BehaviorSettings.INSTANCE.skipCompile;;
-        List<String> depsKBeans = scanner.findClassesExtending(
-                depClassloader,
-                KBean.class,
-                ignoreParentClassloaders,
-                true,
-                true);
+        final List<String> depsKBeans;
+        try (URLClassLoader depClassloader = JkUrlClassLoader.of(classpathSetupResult.kbeanClasspath).get()) {
+            depsKBeans = scanner.findClassesExtending(
+                    depClassloader,
+                    KBean.class,
+                    ignoreParentClassloaders,
+                    true,
+                    true);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
 
         // -- Update cache
         if (JkLocator.isJekaProject(baseDir)) {
