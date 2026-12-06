@@ -193,38 +193,38 @@ class PomResolver {
         Element parentDependencyManagementEl = JkUtilsXml.directChild(parentPom.getDocumentElement(),
                 DEPENDENCY_MANAGEMENT);
 
-        if (parentDependencyManagementEl != null) {
-            if (dependencyManagementEl == null) {
-                dependencyManagementEl = pom.createElement(DEPENDENCY_MANAGEMENT);
-                pom.getDocumentElement().appendChild(dependencyManagementEl);
+        if (parentDependencyManagementEl == null) {
+            return;
+        }
+        if (dependencyManagementEl == null) {
+            dependencyManagementEl = pom.createElement(DEPENDENCY_MANAGEMENT);
+            pom.getDocumentElement().appendChild(dependencyManagementEl);
+        }
+        Element dependenciesEl = JkUtilsXml.directChild(dependencyManagementEl, DEPENDENCIES);
+        if (dependenciesEl == null) {
+            dependenciesEl = pom.createElement(DEPENDENCIES);
+            dependencyManagementEl.appendChild(dependenciesEl);
+        }
+        Element parentDependenciesEl = JkUtilsXml.directChild(parentDependencyManagementEl, DEPENDENCIES);
+        if (parentDependenciesEl == null) {
+            return;
+        }
+        NodeList parentDependencyNodes = parentDependenciesEl.getChildNodes();
+        for (int i = 0; i < parentDependencyNodes.getLength(); i++) {
+            Node node = parentDependencyNodes.item(i);
+            if (node instanceof Element parentDependencyEl && DEPENDENCY.equals(parentDependencyEl.getTagName())) {
+                importManagedDependencyIfAbsent(pom, dependenciesEl, parentDependencyEl);
             }
+        }
+    }
 
-            Element dependenciesEl = JkUtilsXml.directChild(dependencyManagementEl, DEPENDENCIES);
-            if (dependenciesEl == null) {
-                dependenciesEl = pom.createElement(DEPENDENCIES);
-                dependencyManagementEl.appendChild(dependenciesEl);
-            }
-
-            Element parentDependenciesEl = JkUtilsXml.directChild(parentDependencyManagementEl, DEPENDENCIES);
-            if (parentDependenciesEl != null) {
-                NodeList parentDependencyNodes = parentDependenciesEl.getChildNodes();
-                for (int i = 0; i < parentDependencyNodes.getLength(); i++) {
-                    Node node = parentDependencyNodes.item(i);
-                    if (node instanceof Element) {
-                        Element parentDependencyEl = (Element) node;
-                        if (DEPENDENCY.equals(parentDependencyEl.getTagName())) {
-                            String groupId = JkUtilsXml.directChildText(parentDependencyEl, GROUP_ID);
-                            String artifactId = JkUtilsXml.directChildText(parentDependencyEl, ARTIFACT_ID);
-
-                            // Check if dependency management already exists (child overrides parent)
-                            if (!dependencyManagementExists(dependenciesEl, groupId, artifactId)) {
-                                Element importedDependency = (Element) pom.importNode(parentDependencyEl, true);
-                                dependenciesEl.appendChild(importedDependency);
-                            }
-                        }
-                    }
-                }
-            }
+    // The child POM managed dependencies override the parent ones for the same module
+    private static void importManagedDependencyIfAbsent(Document pom, Element dependenciesEl,
+                                                        Element parentDependencyEl) {
+        String groupId = JkUtilsXml.directChildText(parentDependencyEl, GROUP_ID);
+        String artifactId = JkUtilsXml.directChildText(parentDependencyEl, ARTIFACT_ID);
+        if (!dependencyManagementExists(dependenciesEl, groupId, artifactId)) {
+            dependenciesEl.appendChild(pom.importNode(parentDependencyEl, true));
         }
     }
 

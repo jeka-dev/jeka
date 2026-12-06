@@ -523,36 +523,12 @@ public final class JkRunbase {
 
         List<KBeanAction.Container> splitContainers = actionContainer.splitByKBean();
         final boolean needSplit;
-        if (master) {
-            if (runbaseGraph().declaresChildren()) {
-                List<JkRunbase> childRunbases = new LinkedList<>(runbaseGraph().getChildren());
-
-                if (childBaseFilter == null) {
-                    String msg = JkAnsi.of().fg(JkAnsi.Color.BLUE).a("Run child bases in sequence:").reset().toString();
-                    JkLog.info("%s %n    %s", msg, childRunbases.stream()
-                            .map(JkRunbase::toRelPathName).collect(Collectors.joining("\n    ")));
-                    JkLog.info("    *parent base*");
-                } else {
-                    List<String> allRelPaths = childRunbases.stream()
-                            .map(JkRunbase::toRelPathName)
-                            .map(JkRunbase::withSlashes)
-                            .collect(Collectors.toList());
-
-                    // Otherwise, nothing would run, and the command would succeed
-                    if (!childBaseFilter.equals(".") && !allRelPaths.contains(childBaseFilter)) {
-                        if (!BehaviorSettings.INSTANCE.forceMode) {
-                            throw new JkException("No child base found at location %s. Declared child bases are %s. "
-                                    + "Use --force to only warn.", childBaseFilter, allRelPaths);
-                        }
-                        JkLog.warn("No child base found at location %s. Declared child bases are %s",
-                                childBaseFilter, allRelPaths);
-                    }
-                }
-                needSplit = splitContainers.size() > 1;
-            } else {
-                needSplit = false;
-            }
+        if (master && !runbaseGraph().declaresChildren()) {
+            needSplit = false;
         } else {
+            if (master) {
+                announceChildBases(childBaseFilter);
+            }
             needSplit = splitContainers.size() > 1;
         }
 
@@ -564,6 +540,32 @@ public final class JkRunbase {
             });
         } else {
             runUnit(actionContainer, master);
+        }
+    }
+
+    // Lists the child bases to run, or checks that the '-cb=' filter matches one of them
+    private void announceChildBases(String childBaseFilter) {
+        List<JkRunbase> childRunbases = new LinkedList<>(runbaseGraph().getChildren());
+        if (childBaseFilter == null) {
+            String msg = JkAnsi.of().fg(JkAnsi.Color.BLUE).a("Run child bases in sequence:").reset().toString();
+            JkLog.info("%s %n    %s", msg, childRunbases.stream()
+                    .map(JkRunbase::toRelPathName).collect(Collectors.joining("\n    ")));
+            JkLog.info("    *parent base*");
+            return;
+        }
+        List<String> allRelPaths = childRunbases.stream()
+                .map(JkRunbase::toRelPathName)
+                .map(JkRunbase::withSlashes)
+                .collect(Collectors.toList());
+
+        // Otherwise, nothing would run, and the command would succeed
+        if (!childBaseFilter.equals(".") && !allRelPaths.contains(childBaseFilter)) {
+            if (!BehaviorSettings.INSTANCE.forceMode) {
+                throw new JkException("No child base found at location %s. Declared child bases are %s. "
+                        + "Use --force to only warn.", childBaseFilter, allRelPaths);
+            }
+            JkLog.warn("No child base found at location %s. Declared child bases are %s",
+                    childBaseFilter, allRelPaths);
         }
     }
 
@@ -580,34 +582,7 @@ public final class JkRunbase {
             // -- We remove from child actions, parent local KBeans
             KBeanAction.Container childActions = runActions
                     .withoutAnyOfKBeanClasses(kbeanResolution.localKBeanClassNames);
-            List<JkRunbase> childRunbases = new LinkedList<>(runbaseGraph().getChildren());
-
-            // filter if -cb= option
-            if (childBaseFilter != null) {
-                for (ListIterator<JkRunbase> it = childRunbases.listIterator(); it.hasNext(); ) {
-                    JkRunbase childBase = it.next();
-                    String relPath = withSlashes(childBase.toRelPathName());
-                    if (!childBaseFilter.equals(relPath)) {
-                        JkLog.verbose("Child base filtered on %s, skip child base %s", childBaseFilter, relPath);
-                        it.remove();
-                    }
-                }
-            }
-
-            childRunbases.forEach(runbase -> {
-                String relPath = runbase.toRelPathName();
-                KBeanAction.Container runChildActions =
-                        childActions.withoutAnyOfKBeanClasses(runbase.kbeansToExclude());
-                if (!runChildActions.toList().isEmpty()) {
-                    String msgPrefix = "run-child-base " + JkAnsi.of().fg(JkAnsi.Color.MAGENTA).a(relPath).reset();
-                    JkLog.startTask(msgPrefix + " " + runChildActions.toCmdLineRun());
-                    runbase.run(runChildActions, false);
-                    JkLog.endTask();
-                } else if (JkLog.isVerbose()) {
-                    String msgPrefix = "run-child-base " + JkAnsi.of().fg(JkAnsi.Color.MAGENTA).a(relPath);
-                    JkLog.verbose(msgPrefix + " -skipped-");
-                }
-            });
+            filteredChildRunbases(childBaseFilter).forEach(runbase -> runChildBase(runbase, childActions));
 
             // Guard on -cb= option
             if (childBaseFilter != null && !childBaseFilter.equals(".")) {
@@ -641,6 +616,37 @@ public final class JkRunbase {
         }
         if (master && runbaseGraph().declaresChildren()) {
             JkLog.endTask();
+        }
+    }
+
+    // The child runbases, filtered by the '-cb=' option if any
+    private List<JkRunbase> filteredChildRunbases(String childBaseFilter) {
+        List<JkRunbase> childRunbases = new LinkedList<>(runbaseGraph().getChildren());
+        if (childBaseFilter == null) {
+            return childRunbases;
+        }
+        for (ListIterator<JkRunbase> it = childRunbases.listIterator(); it.hasNext(); ) {
+            JkRunbase childBase = it.next();
+            String relPath = withSlashes(childBase.toRelPathName());
+            if (!childBaseFilter.equals(relPath)) {
+                JkLog.verbose("Child base filtered on %s, skip child base %s", childBaseFilter, relPath);
+                it.remove();
+            }
+        }
+        return childRunbases;
+    }
+
+    private static void runChildBase(JkRunbase runbase, KBeanAction.Container childActions) {
+        String relPath = runbase.toRelPathName();
+        KBeanAction.Container runChildActions = childActions.withoutAnyOfKBeanClasses(runbase.kbeansToExclude());
+        if (!runChildActions.toList().isEmpty()) {
+            String msgPrefix = "run-child-base " + JkAnsi.of().fg(JkAnsi.Color.MAGENTA).a(relPath).reset();
+            JkLog.startTask(msgPrefix + " " + runChildActions.toCmdLineRun());
+            runbase.run(runChildActions, false);
+            JkLog.endTask();
+        } else if (JkLog.isVerbose()) {
+            String msgPrefix = "run-child-base " + JkAnsi.of().fg(JkAnsi.Color.MAGENTA).a(relPath);
+            JkLog.verbose(msgPrefix + " -skipped-");
         }
     }
 
