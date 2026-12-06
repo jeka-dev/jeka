@@ -87,7 +87,7 @@ class PostInitializer {
     }
 
     // In force mode, the error is only logged
-    private static void handleError(String postInitializerName, KBean kbean, Throwable e) {
+    static void handleError(String postInitializerName, KBean kbean, Throwable e) {
         if (!BehaviorSettings.INSTANCE.forceMode) {
             if (e instanceof Error error) {
                 throw error;

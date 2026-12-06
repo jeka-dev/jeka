@@ -545,7 +545,7 @@ public class Main {
         System.err.println("=========================================================================================");
     }
 
-    private static void validateKBeanProps(JkProperties props, List<String> allKbeanClassNames) {
+    static void validateKBeanProps(JkProperties props, List<String> allKbeanClassNames) {
         Set<String> propNames = props.getAllStartingWith("@", false).keySet();
         for (String propName : propNames) {
             String beanName = propName.contains(".") ?

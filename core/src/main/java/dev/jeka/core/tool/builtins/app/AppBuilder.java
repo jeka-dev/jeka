@@ -169,7 +169,7 @@ class AppBuilder {
                 .get();
     }
 
-    private static List<String> defaultBuildArgs(Path base, RuntimeMode runtimeMode) {
+    static List<String> defaultBuildArgs(Path base, RuntimeMode runtimeMode) {
         List<String> args = new LinkedList<>();
         if (runtimeMode == RuntimeMode.NATIVE) {
             args.add("native:");

@@ -47,7 +47,7 @@ public class AppKBean extends KBean {
 
     private static final PropFile GLOBAL_PROP_FILE = new PropFile(JkLocator.getGlobalPropertiesFile());
 
-    private final AppManager appManager =  AppManager.of();
+    private AppManager appManager =  AppManager.of();
 
     private static final String COLUMN_SEPARATOR = JkUtilsSystem.IS_WINDOWS ? " | " : " │ ";
 
@@ -146,7 +146,7 @@ public class AppKBean extends KBean {
     }
 
     // Returns false if the repository is already installed and the user does not want another version
-    private boolean confirmIfAlreadyInstalled(String remoteUrl) {
+    boolean confirmIfAlreadyInstalled(String remoteUrl) {
         List<AppManager.AppVersion> installedAppsForRepo = appManager.getAppVersionsForRepo(remoteUrl);
         if (installedAppsForRepo.isEmpty() || !JkUtilsString.isBlank(tag)) {
             return true;
@@ -157,7 +157,7 @@ public class AppKBean extends KBean {
         return response.equalsIgnoreCase("y");
     }
 
-    private static String appNameFromRepo(String remoteUrl) {
+    static String appNameFromRepo(String remoteUrl) {
         String result = JkUtilsString.substringAfterLast(remoteUrl, "/").toLowerCase();
         if (result.endsWith(".git")) {
             result = JkUtilsString.substringBeforeLast(result, ".git");
@@ -165,7 +165,7 @@ public class AppKBean extends KBean {
         return result;
     }
 
-    private RepoAndTag chooseRepoAndTag(String remoteUrl, TagBucket tagBucket, String branch) {
+    RepoAndTag chooseRepoAndTag(String remoteUrl, TagBucket tagBucket, String branch) {
 
         // Tag set from options
         if (!JkUtilsString.isBlank(tag)) {
@@ -205,7 +205,7 @@ public class AppKBean extends KBean {
     }
 
     // Returns the chosen tag, or an empty string for the last commit
-    private String askTag(TagBucket tagBucket, String branch) {
+    String askTag(TagBucket tagBucket, String branch) {
         String highest = tagBucket.getHighestVersion();
         while (true) {
             String response = ask("Enter the version to install [%s = last commit /" +
@@ -231,7 +231,7 @@ public class AppKBean extends KBean {
         }
     }
 
-    private String chooseAppName(String suggestedAppName, boolean shouldAskAppName) {
+    String chooseAppName(String suggestedAppName, boolean shouldAskAppName) {
         if (runtime == RuntimeMode.BUNDLE) {
             return suggestedAppName;
         }
@@ -239,7 +239,7 @@ public class AppKBean extends KBean {
         return nameOk ? suggestedAppName : askAppName(suggestedAppName);
     }
 
-    private String askAppName(String suggestedAppName) {
+    String askAppName(String suggestedAppName) {
         boolean retry = false;
         while (true) {
             String response;
@@ -266,7 +266,7 @@ public class AppKBean extends KBean {
     }
 
     // Explains why the name is not accepted, if so
-    private boolean isAppNameAccepted(String appName) {
+    boolean isAppNameAccepted(String appName) {
         if (!AppManager.isAppNameValid(appName)) {
             JkLog.info("Sorry, application name should only contain alphanumeric characters or '-'.");
             return false;
@@ -434,7 +434,7 @@ public class AppKBean extends KBean {
     /**
      * @param gitTag Maybe null
      */
-    private boolean updateTagContentWorkflow(String appName, GitTag gitTag) {
+    boolean updateTagContentWorkflow(String appName, GitTag gitTag) {
         if (gitTag == null) {
             JkLog.info("Updating content to last commit.");
         } else {
@@ -466,7 +466,7 @@ public class AppKBean extends KBean {
     }
 
     // Asks the user what to do as the tag has been deleted on the remote. Returns true if the app is updated.
-    private boolean updateOnDeletedTag(String appName, GitTag gitTag) {
+    boolean updateOnDeletedTag(String appName, GitTag gitTag) {
         JkLog.info("Remote tag '%s' has been deleted. Existing tags are:", gitTag.value);
         appManager.getRemoteTags(appName).forEach(JkLog::info);
         while (true) {
@@ -511,6 +511,11 @@ public class AppKBean extends KBean {
     }
 
     // Non-private for testing
+    // For tests
+    void setAppManager(AppManager appManager) {
+        this.appManager = appManager;
+    }
+
     static RepoAndTag repoAndTagFromOption(String tagOption, String remoteUrl, TagBucket tagBucket, String branch) {
         String requestedTag = tagOption.trim();
         if ("@".equals(requestedTag)) {
