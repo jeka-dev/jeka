@@ -605,7 +605,7 @@ class ShellDistribRepoTest {
     // A PATH holding wget but not curl
     private static Path wgetOnlyBinDir() throws Exception {
         Path binDir = Files.createTempDirectory("jk-shell-wget-bin");
-        for (String command : List.of("wget", "mktemp", "rm", "cat", "grep", "tail", "cut", "sleep", "mkdir", "unzip")) {
+        for (String command : List.of("wget", "mktemp", "rm", "cat", "grep", "tail", "cut", "sleep", "mkdir", "unzip", "mv")) {
             Optional<Path> commandPath = findOnPath(command);
             if (commandPath.isEmpty()) {
                 JkPathTree.of(binDir).deleteRoot();
