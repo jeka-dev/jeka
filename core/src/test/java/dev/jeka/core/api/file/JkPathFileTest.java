@@ -39,4 +39,14 @@ class JkPathFileTest {
         Files.delete(file);
     }
 
+    @Test
+    void dos2Unix_removesCarriageReturns() throws Exception {
+        Path source = Files.createTempFile("dos", ".txt");
+        Path target = Files.createTempFile("unix", ".txt");
+        Files.write(source, "a\r\nb\r\n".getBytes(StandardCharsets.UTF_8));
+        JkPathFile.of(source).dos2Unix(target);
+        Assertions.assertEquals("a\nb\n", new String(Files.readAllBytes(target), StandardCharsets.UTF_8));
+        Files.delete(source);
+        Files.delete(target);
+    }
 }
