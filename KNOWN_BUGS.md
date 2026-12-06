@@ -28,14 +28,6 @@ for the javadoc, not checked a second time); updated on 2026-12-06, with the bug
 
 ## Public API
 
-- **Different dependency sets can share a resolved-classpath cache file.** After a dependency change, a stale
-  classpath can be used until `--clean-work`. Cause: `JkQualifiedDependencySet.md5()` digests
-  `Integer.toString(hashCode())` of each entry, and string hash codes collide easily (`Aa`/`BB`). Where:
-  `core/src/main/java/dev/jeka/core/api/depmanagement/JkQualifiedDependencySet.java`, `md5()`, used by
-  `JkDependencyResolver.resolveFiles`. Workaround: `--clean-work`. Fix hint: digest each entry's `toString()` instead
-  (this also clears SonarCloud's MD5 warning). Evidence: *reproduced, security-auditor agent* (`com.example:Aa:1.0` and
-  `com.example:BB:1.0` give the same key `u1oofp37usO1-ahhPapQDA==`); SonarCloud java:S4790 (AaI9bYHq8Q4e_lKs4NHD).
-
 ## Plugins
 
 ## Tests and CI

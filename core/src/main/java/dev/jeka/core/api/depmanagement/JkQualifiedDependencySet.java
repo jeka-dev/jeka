@@ -18,6 +18,8 @@ package dev.jeka.core.api.depmanagement;
 
 import dev.jeka.core.api.utils.JkUtilsAssert;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.*;
@@ -509,24 +511,62 @@ public class JkQualifiedDependencySet {
 
     /**
      * Returns a hash of this object, Base64-encoded with '/' replaced by '-', to be used in a file name.
-     * It is computed from the hash codes of the entries, exclusions and version provider.
+     * It is a SHA-256 digest of the content of the entries, exclusions and version provider: two sets resolving
+     * differently get different hashes. Despite its name, this method does not use MD5.
      */
     public String md5() {
         try {
-            final MessageDigest digest = MessageDigest.getInstance("MD5");
-            this.entries.forEach(dep -> digest.update(toHashByteArray(dep)));
-            this.globalExclusions.forEach(exclusion -> digest.update(toHashByteArray(exclusion)));
-            digest.update(toHashByteArray(this.versionProvider));
+            final MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            update(digest, this.entries.size());
+            this.entries.forEach(qualifiedDependency -> {
+                update(digest, qualifiedDependency.getQualifier());
+                updateWithDependency(digest, qualifiedDependency.getDependency());
+            });
+            updateWithExclusionsAndVersions(digest, this.globalExclusions, this.versionProvider);
             return Base64.getEncoder().encodeToString(digest.digest()).replace('/', '-');
         } catch (NoSuchAlgorithmException e) {
-            throw new RuntimeException(e);
+            throw new IllegalStateException(e);
         }
     }
 
-    private static byte[] toHashByteArray(Object object) {
-        if (object == null) {
-            return new byte[0];
+    private static void updateWithDependency(MessageDigest digest, JkDependency dependency) {
+        update(digest, dependency.getClass().getName());
+        update(digest, dependency.getIdeProjectDir());
+        if (dependency instanceof JkCoordinateDependency coordinateDependency) {
+            update(digest, coordinateDependency.getCoordinate());
+            update(digest, coordinateDependency.getTransitivity());
+            update(digest, coordinateDependency.getExclusions().size());
+            coordinateDependency.getExclusions().forEach(exclusion -> update(digest, exclusion));
+        } else if (dependency instanceof JkComputedDependency computedDependency) {
+
+            // The 'files' field, as getFiles() runs the computation
+            List<Path> files = new LinkedList<>();
+            computedDependency.files.forEach(files::add);
+            update(digest, files);
+            if (dependency instanceof JkLocalProjectDependency localProjectDependency) {
+                update(digest, localProjectDependency.getTransitivity());
+                JkDependencySet exported = localProjectDependency.getExportedDependencies();
+                update(digest, exported.getEntries().size());
+                exported.getEntries().forEach(exportedDependency -> updateWithDependency(digest, exportedDependency));
+                updateWithExclusionsAndVersions(digest, exported.getGlobalExclusions(), exported.getVersionProvider());
+            }
+        } else if (dependency instanceof JkFileSystemDependency fileSystemDependency) {
+            update(digest, fileSystemDependency.getFiles());
+        } else {
+            update(digest, dependency);
         }
-        return Integer.toString(object.hashCode()).getBytes();
+    }
+
+    private static void updateWithExclusionsAndVersions(MessageDigest digest,
+                                                        Collection<JkDependencyExclusion> exclusions,
+                                                        JkVersionProvider versionProvider) {
+        update(digest, exclusions.size());
+        exclusions.forEach(exclusion -> update(digest, exclusion));
+        update(digest, versionProvider);
+    }
+
+    private static void update(MessageDigest digest, Object value) {
+        digest.update(String.valueOf(value).getBytes(StandardCharsets.UTF_8));
+        digest.update((byte) 0);
     }
 }
