@@ -66,7 +66,7 @@ put the update in your report instead. End your report with one line: `KNOWN_BUG
 
 - `.claude/agents/`: `doc-writer`, `naive` (tests the docs as a newcomer), `known-bug-fixer`, `sample-maintainer`,
   `plugin-developer` (internal and external plugins, and updating external ones to a new JeKa release),
-  `tech-version-upgrader` (bumps Java LTS, Kotlin, Spring Boot, JaCoCo, SonarQube, Node.js, Protobuf, Gradle, Docker base images),
+  `tech-version-upgrader` (bumps Java LTS, Kotlin, Spring Boot, JaCoCo, SonarQube, Node.js, Protobuf, Gradle, Jib, Docker base images),
   `security-auditor` (read-only audit; findings go to the git-ignored `SECURITY_AUDIT.md`, never to a public place:
   don't copy them into `KNOWN_BUGS.md`, commits, PRs or issues).
   `perf-auditor` (read-only audit of startup time, memory leaks and heavy code, with measurements; findings go to the
@@ -98,6 +98,7 @@ plugins/        # Plugins released with JeKa but not bundled in core
   plugins.nexus/
   plugins.centralportal/
   plugins.gradle/
+  plugins.jib/
 samples/        # Example projects used for illustration and integration testing
 jeka-src/       # Root-level build KBeans: Build.java, Triage.java, MkDocsEnricher.java
 jeka.properties # Root multi-module config; child-bases: core, plugins/*

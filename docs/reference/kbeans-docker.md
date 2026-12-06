@@ -19,6 +19,10 @@
 - An application with a main class. It is detected, or set with `@project.pack.mainClass`.
 - No need to run `pack` before: classes are compiled if needed.
 
+!!! tip
+    No Docker daemon? The [jib plugin](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.jib) builds and
+    pushes images without one.
+
 **Example Invocation:**
 
 ```shell

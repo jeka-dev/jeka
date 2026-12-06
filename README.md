@@ -66,6 +66,7 @@ The following plugins are included in JeKa's monorepo and are released together,
 - [Nexus Plugin](plugins/plugins.nexus)
 - [Central Portal Plugin](plugins/plugins.centralportal)
 - [Gradle Plugin](plugins/plugins.gradle)
+- [Jib Plugin](plugins/plugins.jib) (container images without a Docker daemon)
 
 The following plugins are maintained in their own repository:
 - [OpenAPI Plugin](https://github.com/jeka-dev/openapi-plugin)

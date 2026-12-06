@@ -1,6 +1,6 @@
 ---
 name: tech-version-upgrader
-description: Upgrades the third-party technology versions that JeKa integrates: Java LTS, Kotlin, and the frameworks and tools supported by bundled plugins (Spring Boot, JaCoCo, SonarQube, Kotlin, Node.js, Protobuf, Gradle, Docker base images, etc.). Use when you want to bump what JeKa tests against and documents, or when a framework releases a new major version. Not for the JeKa version itself, samples (use sample-maintainer), external plugin repos (use plugin-developer), or docs prose (use doc-writer).
+description: Upgrades the third-party technology versions that JeKa integrates: Java LTS, Kotlin, and the frameworks and tools supported by bundled plugins (Spring Boot, JaCoCo, SonarQube, Kotlin, Node.js, Protobuf, Gradle, Jib, Docker base images, etc.). Use when you want to bump what JeKa tests against and documents, or when a framework releases a new major version. Not for the JeKa version itself, samples (use sample-maintainer), external plugin repos (use plugin-developer), or docs prose (use doc-writer).
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
@@ -24,6 +24,7 @@ The technologies you handle, and where their versions live:
 | Node.js | default version constant in `plugins/plugins.nodejs/jeka-src/` |
 | Protobuf | `DEFAULT_VERSION` in `plugins/plugins.protobuf/src/dev/jeka/plugins/protobuf/JkProtoc.java`: the default of both protoc (`com.google.protobuf:protoc`) and `protobuf-java`, published on Maven Central under the same version |
 | Gradle | default version constant in `plugins/plugins.gradle/jeka-src/` |
+| Jib | `JIB_CORE` in `plugins/plugins.jib/jeka-src/JibCustom.java` (`com.google.cloud.tools:jib-core`, embedded and relocated in the plugin jar); set `ZSTD_JNI` there to the `zstd-jni` version the new jib-core requires. The plugin's default base image is `JkDockerJvmBuild.DEFAULT_BASE_IMAGE`: see Docker base image |
 | Docker base image | default base image constant in the `DockerKBean` or its `Jk*` API in `core/src/main/java/dev/jeka/core/tool/builtins/docker/` |
 | GraalVM version | `DEFAULT_GRAALVM_VERSION` in `core/src/main/java/dev/jeka/core/api/tooling/nativ/JkNativeCompilation.java` (the Java version GraalVM is built on, e.g. `"25"`); check latest at `https://github.com/graalvm/graalvm-ce-builds/releases` |
 | GraalVM Reachability Metadata repo | `DEFAULT_REPO_VERSION` in `core/src/main/java/dev/jeka/core/api/tooling/nativ/JkNativeCompilation.java` (`org.graalvm.buildtools:graalvm-reachability-metadata`) |

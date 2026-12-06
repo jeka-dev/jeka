@@ -2,6 +2,10 @@
 
 ## Changes
 
+- New plugin [jib](plugins/plugins.jib/README.md): builds container images of a project with Jib, without a Docker
+  daemon nor a Dockerfile, and pushes them to a registry, loads them in Docker or writes them to a tar file
+  (`jeka.classpath=dev.jeka:jib-plugin`, then `jeka jib: buildToRegistry`). Jib and its dependencies are relocated in
+  the plugin jar.
 - New external plugin [findbugs](https://github.com/jeka-dev/findbugs-plugin): runs SpotBugs static analysis on
   compiled bytecode (`dev.jeka:findbugs-plugin:0.11.75-0`).
 - **Protobuf plugin runs the official `protoc`**, downloaded from Maven Central for the running platform
