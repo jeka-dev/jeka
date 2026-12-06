@@ -50,8 +50,13 @@ class DockerImageMaker {
         dockerBuild.setBaseImage(BASE_IMAGE);
         dockerBuild.setNonRootUserCreationMode(JkDockerBuild.NonRootMode.NEVER);
         dockerBuild.dockerfileTemplate
-                .add("RUN apt update")
-                .add("RUN apt install -y curl unzip git gcc libz-dev")  // gcc and libz-dev is for graalvm
+                // apt authenticates the packages (signed index, SHA-256): versions are not pinned, as Ubuntu keeps
+                // only the latest one of each package in the -updates and -security pockets.
+                // gcc, libc6-dev and libz-dev are for graalvm, openssh-client for cloning over SSH.
+                .add("RUN apt-get update \\\n"
+                        + "    && apt-get install -y --no-install-recommends ca-certificates curl unzip git \\\n"
+                        + "        openssh-client gcc libc6-dev libz-dev \\\n"
+                        + "    && rm -rf /var/lib/apt/lists/*")
 
                 .add("RUN mkdir /workdir && mkdir root/.jeka && mkdir /cache && ln -s /cache root/.jeka/cache")
                 .addCopy(jekaDist.resolve("jeka"), "/root/.jeka/bin/")

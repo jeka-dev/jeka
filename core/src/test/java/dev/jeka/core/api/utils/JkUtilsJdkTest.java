@@ -75,6 +75,39 @@ class JkUtilsJdkTest {
     }
 
     @Test
+    void parsePackageInfo_readsChecksumFileOfTheVendor() {
+        String sha256 = "b048069aaa3a99b84f5b957b162cc181a32a4330cbc35402766363c5be76ae48";
+        String json = "{ \"result\":[ {\n"
+                + " \"direct_download_uri\":\"https://github.com/graalvm/jdk.tar.gz\",\n"
+                + " \"checksum_uri\":\"%s\",\n"
+                + " \"checksum\":\"\",\n \"checksum_type\":\"sha256\"\n } ], \"message\":\"\" }";
+        java.util.List<String> read = new java.util.ArrayList<>();
+        java.util.function.UnaryOperator<String> reader = uri -> {
+            read.add(uri);
+            return sha256.toUpperCase() + "  jdk.tar.gz\n";
+        };
+
+        JkUtilsJdk.JdkPackage jdkPackage = JkUtilsJdk.parsePackageInfo(
+                String.format(json, "https://github.com/graalvm/jdk.tar.gz.sha256"), reader);
+        Assertions.assertEquals(sha256, jdkPackage.checksum);
+        Assertions.assertEquals(java.util.List.of("https://github.com/graalvm/jdk.tar.gz.sha256"), read);
+
+        // Not read from another host, nor over http
+        read.clear();
+        Assertions.assertNull(JkUtilsJdk.parsePackageInfo(
+                String.format(json, "https://evil.example/jdk.tar.gz.sha256"), reader));
+        Assertions.assertNull(JkUtilsJdk.parsePackageInfo(
+                String.format(json, "http://github.com/graalvm/jdk.tar.gz.sha256"), reader));
+        Assertions.assertTrue(read.isEmpty());
+
+        // A file that does not hold a checksum
+        Assertions.assertNull(JkUtilsJdk.parsePackageInfo(
+                String.format(json, "https://github.com/graalvm/jdk.tar.gz.sha256"), uri -> "<html>Not found</html>"));
+        Assertions.assertNull(JkUtilsJdk.parsePackageInfo(
+                String.format(json, "https://github.com/graalvm/jdk.tar.gz.sha256"), uri -> null));
+    }
+
+    @Test
     void assertChecksum_mismatch_failsAndDeletesTheFile() throws Exception {
         String sha256OfHello = "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824";
         Path file = Files.createTempFile("jk-jdk-checksum", ".bin");

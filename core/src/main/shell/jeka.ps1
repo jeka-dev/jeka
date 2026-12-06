@@ -526,6 +526,15 @@ class Jdks {
       if ($uri -notmatch '^https://\S+$') {
         return $null
       }
+
+      # Some vendors (graalvm, oracle) publish the checksum in a file next to the JDK: foojay gives its url only.
+      # It is taken only from the host serving the JDK.
+      $checksumUri = [string]$info.checksum_uri
+      if ([String]::IsNullOrEmpty($checksum) -and ($checksumUri -match '^https://\S+$') -and
+          (([Uri]$checksumUri).Authority -eq ([Uri]$uri).Authority)) {
+        $content = [string]$webClient.DownloadString($checksumUri)
+        $checksum = ($content.Trim() -split '\s+', 2)[0].ToLowerInvariant()
+      }
       if ((($algo -eq 'sha256') -and ($checksum -match '^[0-9a-f]{64}$')) -or
           (($algo -eq 'sha1') -and ($checksum -match '^[0-9a-f]{40}$'))) {
         return @{ url = $uri; checksum = $checksum; algo = $algo }
@@ -681,26 +690,45 @@ class ZipExtractor {
     $this.dir = $dir
   }
 
+  # The content is extracted in a temporary directory, moved into place once complete:
+  # an interrupted extraction leaves no partial directory.
   ExtractRootContent() {
     $zipFile = $this.Download()
-    $tempDir = [System.IO.Path]::GetTempFileName()
-    Remove-Item -Path $tempDir
-    Expand-Archive -Path $zipFile -DestinationPath $tempDir -Force
-    $subDirs = Get-ChildItem -Path $tempDir -Directory
-    $root = "$tempDir\$($subDirs[0])"
-    MessageVerbose "Copying downloaded JDK $root to $($this.dir)"
-    if (-not (Test-Path -Path $this.dir)) {
-      New-Item -ItemType Directory -Path $this.dir
-    }
-    Move-Item -Path "$root\*" -Destination $this.dir -Force
+    $partDir = $this.PartDir()
+    Expand-Archive -Path $zipFile -DestinationPath $partDir -Force
     Remove-Item -Path $zipFile
-    Remove-Item -Path $tempDir -Recurse
+    $subDirs = Get-ChildItem -Path $partDir -Directory
+    $root = "$partDir\$($subDirs[0])"
+    MessageVerbose "Moving downloaded JDK $root to $($this.dir)"
+    $this.MoveIntoPlace($root)
+    Remove-Item -Path $partDir -Recurse -Force
   }
 
   Extract() {
     $zipFile = $this.Download()
-    Expand-Archive -Path $zipFile -DestinationPath $this.dir -Force
+    $partDir = $this.PartDir()
+    Expand-Archive -Path $zipFile -DestinationPath $partDir -Force
     Remove-Item -Path $zipFile
+    $this.MoveIntoPlace($partDir)
+  }
+
+  hidden [string] PartDir() {
+    $partDir = "$($this.dir).part-$([System.Diagnostics.Process]::GetCurrentProcess().Id)"
+    if (Test-Path -LiteralPath $partDir) {
+      Remove-Item -LiteralPath $partDir -Recurse -Force
+    }
+    return $partDir
+  }
+
+  hidden MoveIntoPlace([string]$source) {
+    if (Test-Path -LiteralPath $this.dir) {
+      Remove-Item -LiteralPath $this.dir -Recurse -Force
+    }
+    $parent = Split-Path -Parent $this.dir
+    if (-not (Test-Path -LiteralPath $parent)) {
+      New-Item -ItemType Directory -Path $parent | Out-Null
+    }
+    Move-Item -LiteralPath $source -Destination $this.dir
   }
 
   hidden [string] Download() {

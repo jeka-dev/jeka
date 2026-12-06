@@ -294,12 +294,20 @@ find_jdk_package() {
   fi
   local pkg_info
   pkg_info=$(http_get "https://api.foojay.io/disco/v3.0/ids/$id") || true
-  local uri checksum algo
+  local uri checksum algo checksum_uri
   uri=$(printf '%s' "$pkg_info" | json_string_value "direct_download_uri") || true
   checksum=$(printf '%s' "$pkg_info" | json_string_value "checksum" | tr '[:upper:]' '[:lower:]') || true
   algo=$(printf '%s' "$pkg_info" | json_string_value "checksum_type" | tr '[:upper:]' '[:lower:]') || true
+  checksum_uri=$(printf '%s' "$pkg_info" | json_string_value "checksum_uri") || true
   if ! [[ "$uri" =~ ^https://[^[:space:]]+$ ]]; then
     return 0
+  fi
+
+  # Some vendors (graalvm, oracle) publish the checksum in a file next to the JDK: foojay gives its url only.
+  # It is taken only from the host serving the JDK.
+  if [ -z "$checksum" ] && [[ "$checksum_uri" =~ ^https://[^[:space:]]+$ ]] \
+      && [ "$(url_origin "$checksum_uri")" == "$(url_origin "$uri")" ]; then
+    checksum=$(http_get "$checksum_uri" | head -c 1024 | awk 'NR==1 {print $1}' | tr '[:upper:]' '[:lower:]') || true
   fi
   if { [ "$algo" == "sha256" ] && [[ "$checksum" =~ ^[0-9a-f]{64}$ ]]; } \
       || { [ "$algo" == "sha1" ] && [[ "$checksum" =~ ^[0-9a-f]{40}$ ]]; }; then
@@ -430,14 +438,24 @@ download_and_unpack() {
     debug "$checksum_algo checksum verified for $url"
   fi
 
-  ## unpack
-  mkdir -p "$dir"
+  ## unpack, in a temporary directory moved into place once complete: an interrupted unpack leaves no partial dir
+  local unpack_dir="$dir.part-$$"
+  rm -rf "$unpack_dir"
+  mkdir -p "$unpack_dir"
+  local unpacked="true"
   if [ "$file_type" == "tar.gz" ]; then
-    gzip -cd "$temp_file" | tar xf - -C "$dir"
+    gzip -cd "$temp_file" | tar xf - -C "$unpack_dir" || unpacked=""
   else
-    unzip -qq -o "$temp_file" -d "$dir"
+    unzip -qq -o "$temp_file" -d "$unpack_dir" || unpacked=""
   fi
   rm "$temp_file"
+  if [ -z "$unpacked" ]; then
+    rm -rf "$unpack_dir"
+    msg "Cannot unpack $url"
+    exit 1
+  fi
+  rm -rf "${dir:?}"
+  mv "$unpack_dir" "$dir"
 }
 
 #######################################

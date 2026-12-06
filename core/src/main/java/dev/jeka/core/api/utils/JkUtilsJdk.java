@@ -26,7 +26,9 @@ import dev.jeka.core.api.system.JkLog;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.net.URI;
 import java.util.Locale;
+import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -146,7 +148,7 @@ public final class JkUtilsJdk {
             }
             JkHttpResponse info = JkHttpRequest.of(packageInfoEndpoint + id)
                     .setConnectionTimeout(30_000).setReadTimeout(30_000).execute();
-            return info.isError() ? null : parsePackageInfo(info.getBody());
+            return info.isError() ? null : parsePackageInfo(info.getBody(), JkUtilsJdk::readChecksumFile);
         } catch (RuntimeException e) {
             JkLog.verbose("Cannot get the JDK checksum from foojay: %s", e.getMessage());
             return null;
@@ -155,17 +157,52 @@ public final class JkUtilsJdk {
 
     // Visible for testing
     static JdkPackage parsePackageInfo(String json) {
+        return parsePackageInfo(json, checksumUri -> null);
+    }
+
+    /*
+     * Some vendors (graalvm, oracle) publish the checksum in a file next to the JDK: foojay gives its url only.
+     * It is read with the specified reader, and only from the host serving the JDK.
+     */
+    // Visible for testing
+    static JdkPackage parsePackageInfo(String json, UnaryOperator<String> checksumFileReader) {
         String url = jsonStringValue(json, "direct_download_uri");
         String checksum = jsonStringValue(json, "checksum");
         String checksumType = jsonStringValue(json, "checksum_type");
         if (url == null || checksum == null || checksumType == null || !url.matches("https://\\S+")) {
             return null;
         }
+        String checksumUri = jsonStringValue(json, "checksum_uri");
+        if (checksum.isEmpty() && checksumUri != null && checksumUri.matches("https://\\S+")
+                && sameAuthority(url, checksumUri)) {
+            String content = checksumFileReader.apply(checksumUri);
+            checksum = content == null || content.isBlank() ? "" : content.trim().split("\\s+", 2)[0];
+        }
         checksum = checksum.toLowerCase(Locale.ROOT);
         checksumType = checksumType.toLowerCase(Locale.ROOT);
         boolean sha256 = checksumType.equals("sha256") && checksum.matches("[0-9a-f]{64}");
         boolean sha1 = checksumType.equals("sha1") && checksum.matches("[0-9a-f]{40}");
         return sha256 || sha1 ? new JdkPackage(url, checksum, checksumType) : null;
+    }
+
+    private static boolean sameAuthority(String url, String otherUrl) {
+        try {
+            String authority = URI.create(url).getRawAuthority();
+            return authority != null && authority.equals(URI.create(otherUrl).getRawAuthority());
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    // Returns the content of the checksum file, or null if it can't be read
+    private static String readChecksumFile(String url) {
+        JkHttpResponse response = JkHttpRequest.of(url)
+                .setConnectionTimeout(30_000).setReadTimeout(30_000).execute();
+        if (response.isError()) {
+            return null;
+        }
+        String body = response.getBody();
+        return body.length() > 1024 ? body.substring(0, 1024) : body;
     }
 
     // Returns the first value of the specified string field, or null
