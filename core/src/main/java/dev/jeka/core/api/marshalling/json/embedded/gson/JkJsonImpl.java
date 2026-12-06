@@ -19,6 +19,9 @@ package dev.jeka.core.api.marshalling.json.embedded.gson;
 import com.google.gson.Gson;
 import dev.jeka.core.api.marshalling.json.JkJson;
 
+/**
+ * Gson-based implementation of {@link JkJson}.
+ */
 class JkJsonImpl implements JkJson {
 
     private JkJsonImpl() {

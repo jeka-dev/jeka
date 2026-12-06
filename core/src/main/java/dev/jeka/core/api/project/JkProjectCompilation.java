@@ -42,41 +42,60 @@ import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
 /**
- * This class handles the compilation phase for a project, including source generation, resource
- * processing, dependency resolution, and Java source compilation. It provides a structured way to
- * customize and extend the compilation process through configurable actions, source generators,
- * and compiler options.
+ * Handles the compilation phase of a project: source generation, resource processing, dependency resolution
+ * and Java compilation. The process can be customized through actions, source generators and compiler options.
  */
 public class JkProjectCompilation {
 
+    /**
+     * Name of the action of {@link #preCompileActions} processing the resources.
+     */
     public static final String RESOURCES_PROCESS_ACTION = "process-resources";
 
+    /**
+     * Name of the action of {@link #compileActions} compiling the Java sources.
+     */
     public static final String JAVA_SOURCES_COMPILE_ACTION = "compile-java-sources";
 
     private final JkProject project;
 
     /**
-     * The {@link JkRunnables} to run after source and resource generation. User can chain its own runnable
-     * to customise the process. Contains {@link JkProjectCompilation#RESOURCES_PROCESS_ACTION} by default
+     * Actions run after source generation and before compilation. Contains
+     * {@link JkProjectCompilation#RESOURCES_PROCESS_ACTION} by default.
      */
     public final JkRunnables preCompileActions;
 
 
+    /**
+     * Actions compiling the sources. Contains {@link #JAVA_SOURCES_COMPILE_ACTION} by default: other
+     * languages can add their own compilation action.
+     */
     public final JkRunnables compileActions;
 
     /**
-     * The {@link JkRunnables} to be run after compilation. User can chain its own runnable
-     * to customise the process. Empty by default.
+     * Actions run after compilation. Empty by default.
      */
     public final JkRunnables postCompileActions;
 
+    /**
+     * Copies the resources to the class folder, interpolating them if configured to.
+     */
     public final JkResourceProcessor resourceProcessor;
 
+    /**
+     * The source, resource and output folders of this compilation.
+     */
     public final JkCompileLayout layout;
 
+    /**
+     * The dependencies of the compilation classpath.
+     */
     public final JkDependencySetModifier dependencies = JkDependencySetModifier.of()
             .modify(deps -> baseDependencies());
 
+    /**
+     * The dependencies of the annotation processor path.
+     */
     public final JkDependencySetModifier procDependencies = JkDependencySetModifier.of()
             .modify(deps -> baseProcessorDependencies());
 
@@ -112,11 +131,17 @@ public class JkProjectCompilation {
         return new JkProjectCompilation(project);
     }
 
+    /**
+     * Applies the specified consumer to this object, and returns this object.
+     */
     public JkProjectCompilation apply(Consumer<JkProjectCompilation> consumer) {
         consumer.accept(this);
         return this;
     }
 
+    /**
+     * Runs the registered source generators, each in its own folder under the generated source folder.
+     */
     public void generateSources() {
         if (!sourceGenerators.isEmpty()) {
             JkLog.startTask("generate-sources");
@@ -132,7 +157,8 @@ public class JkProjectCompilation {
     }
 
     /**
-     * Performs entire compilation phase. Java compilation is skipped when the classes are up to date.
+     * Runs the whole compilation phase: source generation, pre-compile, compile and post-compile actions.
+     * Java compilation is skipped when the classes are up to date.
      * @see #setSkipIfUpToDate(boolean)
      */
     public void run() {
@@ -185,7 +211,7 @@ public class JkProjectCompilation {
     }
 
     /**
-     * As #run but perform only if not already done.
+     * Same as {@link #run()}, but does nothing if the compilation has already been run.
      */
     public void runIfNeeded() {
         if (done) {
@@ -216,20 +242,23 @@ public class JkProjectCompilation {
         return this;
     }
 
+    /**
+     * Removes the Java compilation action, for projects without Java sources.
+     */
     public void skipJavaCompilation() {
         this.compileActions.remove(JAVA_SOURCES_COMPILE_ACTION);
     }
 
 
     /**
-     * Returns extra compile options passed to the compiler
+     * Returns the extra options passed to the Java compiler.
      */
     public List<String> getExtraJavaCompilerOptions() {
         return Collections.unmodifiableList(extraJavaCompilerOptions);
     }
 
     /**
-     * Adds options to be passed to Java compiler
+     * Adds options passed to the Java compiler.
      */
     public JkProjectCompilation addJavaCompilerOptions(String ... options) {
         this.extraJavaCompilerOptions.addAll(Arrays.asList(options));
@@ -237,19 +266,22 @@ public class JkProjectCompilation {
     }
 
 
+    /**
+     * Resolves the compile dependencies and returns their files.
+     */
     public List<Path> resolveDependenciesAsFiles() {
         return project.dependencyResolver.resolveFiles(this.purpose(), dependencies.get());
     }
 
+    /**
+     * Resolves the annotation processor dependencies and returns their files.
+     */
     public List<Path> resolveProcessorPathAsFiles() {
         return project.dependencyResolver.resolveFiles("processor", procDependencies.get());
     }
 
     /**
-     * Adds a source generator responsible for generating source files to the project compilation process.
-     *
-     * @param sourceGenerator the {@link JkProjectSourceGenerator} instance used for generating sources
-     * @return the current instance of {@link JkProjectCompilation} to allow method chaining
+     * Adds a source generator, run before compilation.
      */
     public JkProjectCompilation addSourceGenerator(JkProjectSourceGenerator sourceGenerator) {
         this.sourceGenerators.add(sourceGenerator);
@@ -257,14 +289,10 @@ public class JkProjectCompilation {
     }
 
     /**
-     * Adds a source generator responsible for generating source files to the project compilation process.
-     * The generator is defined by a name and a {@link BiConsumer} action that takes a {@link JkProject}
-     * and a {@link Path} representing the generated source directory.
+     * Adds a source generator, run before compilation.
      *
-     * @param generatorName the name assigned to the source generator
-     * @param generator a {@link BiConsumer} defining the generation behavior by taking a {@link JkProject}
-     *                  instance and the directory where sources will be generated
-     * @return the current instance of {@link JkProjectCompilation} to allow method chaining
+     * @param generatorName the name of the generator, also used as the name of its output folder
+     * @param generator generates the sources, taking the project and the folder where to generate them
      */
     public JkProjectCompilation addSourceGenerator(String generatorName, BiConsumer<JkProject, Path> generator) {
         return addSourceGenerator(new JkProjectSourceGenerator() {
@@ -283,23 +311,26 @@ public class JkProjectCompilation {
     }
 
     /**
-     * Adds a source generator responsible for generating source files to the project compilation process.
-     * The generator is defined by a name and an action that takes a directory where sources will be generated.
+     * Adds a source generator, run before compilation.
      *
-     * @param generatorName the name assigned to the source generator
-     * @param generator a {@link Consumer} defining the generation behavior by accepting the directory
-     *                  where sources will be generated
-     * @return the current instance of {@link JkProjectCompilation} to allow method chaining
+     * @param generatorName the name of the generator, also used as the name of its output folder
+     * @param generator generates the sources, taking the folder where to generate them
      */
     public JkProjectCompilation addSourceGenerator(String generatorName, Consumer<Path> generator) {
         return addSourceGenerator(generatorName, (project, generatedSourceDir)
                 -> generator.accept(generatedSourceDir));
     }
 
+    /**
+     * Returns <code>true</code> if the compilation has already been run.
+     */
     public boolean isDone() {
         return done;
     }
 
+    /**
+     * Returns the output folders of the registered source generators.
+     */
     public List<Path> getGeneratedSourceDirs() {
         return sourceGenerators.stream()
                 .map(sourceGenerator ->
@@ -391,20 +422,33 @@ public class JkProjectCompilation {
 
     // -------- methods to override for test compilation
 
+    /**
+     * Returns the initial layout of this compilation. Overridden for test compilation.
+     */
     protected JkCompileLayout initialLayout() {
         return JkCompileLayout.of()
                 .setBaseDirSupplier(project::getBaseDir)
                 .setOutputDirSupplier(project::getOutputDir);
     }
 
+    /**
+     * Returns the compilation classpath.
+     */
     protected JkPathSequence classpath() {
         return JkPathSequence.of(resolveDependenciesAsFiles());
     }
 
+    /**
+     * Returns the annotation processor path.
+     */
     protected JkPathSequence processorPath() {
         return JkPathSequence.of(resolveProcessorPathAsFiles());
     }
 
+    /**
+     * Returns the dependencies before modification by {@link #dependencies}: those of <i>jeka.project.deps</i>
+     * and of the local <i>libs</i> folders, if included.
+     */
     protected JkDependencySet baseDependencies() {
         if (project.isIncludeTextAndLocalDependencies()) {
             return project.textAndLocalDeps().getCompile();
@@ -419,6 +463,9 @@ public class JkProjectCompilation {
         return JkDependencySet.of();
     }
 
+    /**
+     * Returns the purpose of this compilation, as displayed in logs: <i>production</i> or <i>tests</i>.
+     */
     protected String purpose() {
         return "production";
     }

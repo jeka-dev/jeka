@@ -21,12 +21,24 @@ package dev.jeka.core.api.utils;
  */
 public final class JkUtilsAssert {
 
+    /**
+     * Throws an {@link IllegalArgumentException} if the specified condition is <code>false</code>.
+     *
+     * @param message The exception message, as a {@link String#format} pattern.
+     * @param args The arguments of the message pattern.
+     */
     public static void argument(boolean condition, String message, Object... args) {
         if (!condition) {
             throw new IllegalArgumentException(String.format(message, args));
         }
     }
 
+    /**
+     * Throws an {@link IllegalStateException} if the specified condition is <code>false</code>.
+     *
+     * @param message The exception message, as a {@link String#format} pattern.
+     * @param args The arguments of the message pattern.
+     */
     public static void state(boolean condition, String message, Object... args) {
         if (!condition) {
             throw new IllegalStateException(String.format(message, args));

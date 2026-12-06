@@ -23,6 +23,9 @@ import java.util.Collections;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/**
+ * Translates the qualifiers of JeKa dependencies to Ivy configurations.
+ */
 class IvyTranslatorToConfiguration {
 
     static final String DEFAULT = "default";

@@ -16,8 +16,14 @@
 
 package dev.jeka.core.api.depmanagement;
 
+/**
+ * A dependency that has a {@link JkTransitivity}, telling which of its transitive dependencies are fetched.
+ */
 public interface JkTransitivityDependency extends JkDependency {
 
+    /**
+     * Returns the transitivity of this dependency, or <code>null</code> to use the default one.
+     */
     JkTransitivity getTransitivity();
 
 }

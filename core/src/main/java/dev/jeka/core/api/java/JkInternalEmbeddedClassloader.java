@@ -32,7 +32,9 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Not part of the public API
+ * Not part of the public API.<br/>
+ * A class loader holding the libraries embedded in the JeKa jar (such as Ivy), which are extracted to the JeKa
+ * cache on first use.
  */
 public class JkInternalEmbeddedClassloader {
 
@@ -42,6 +44,9 @@ public class JkInternalEmbeddedClassloader {
         this.classLoader = classLoader;
     }
 
+    /**
+     * Directory where the embedded libraries are extracted.
+     */
     public static final Path URL_CACHE_DIR = JkLocator.getCacheDir().resolve("url-content");
 
     static {
@@ -52,10 +57,16 @@ public class JkInternalEmbeddedClassloader {
         return new JkInternalEmbeddedClassloader(classLoader);
     }
 
+    /**
+     * Creates a class loader on the embedded libraries plus the specified entries.
+     */
     public static JkInternalEmbeddedClassloader ofMainEmbeddedLibs(Path ... extraEntries) {
         return ofMainEmbeddedLibs(Arrays.asList(extraEntries));
     }
 
+    /**
+     * Creates a class loader on the embedded libraries plus the specified entries.
+     */
     public static JkInternalEmbeddedClassloader ofMainEmbeddedLibs(List<Path> extraEntries) {
         List<Path> pathList = embeddedLibs();
         pathList.addAll(extraEntries);
@@ -67,6 +78,10 @@ public class JkInternalEmbeddedClassloader {
         return of(classLoader);
     }
 
+    /**
+     * Returns the embedded library jar, extracted to the cache, or an empty list if JeKa runs without it
+     * (e.g. from its own class dir).
+     */
     public static List<Path> embeddedLibs() {
         JkUtilsSystem.disableUnsafeWarning();  // Avoiding unsafe warning due to Ivy.
         List<Path> pathList = new LinkedList<>();
@@ -80,6 +95,9 @@ public class JkInternalEmbeddedClassloader {
         return pathList;
     }
 
+    /**
+     * Extracts the specified class path resource to the cache dir, if not already done, and returns its path.
+     */
     public static Path getEmbeddedLibAsPath(String resourcePath) {
         URL url =  JkInternalEmbeddedClassloader.class.getClassLoader().getResource(resourcePath);
         final String name = resourcePath.contains("/") ? JkUtilsString.substringBeforeLast(resourcePath, "/")
@@ -91,13 +109,17 @@ public class JkInternalEmbeddedClassloader {
         return JkUtilsIO.copyUrlContentToCacheFile(url, null, URL_CACHE_DIR);
     }
 
+    /**
+     * Returns the underlying class loader.
+     */
     public JkClassLoader get() {
         return JkClassLoader.of(classLoader);
     }
 
     /**
-     * Creates an instance of the specified class in this classloader and
-     * callable from the current thread classloader.
+     * Creates an instance of the specified class in this class loader, by calling the specified static factory
+     * method, and returns a proxy implementing the specified interface, callable from the current class loader.
+     * Calls are delegated to the method having the same name and argument types on the target object.
      */
     @SuppressWarnings("unchecked")
     public <T> T createCrossClassloaderProxy(Class<T> interfaze, String className,

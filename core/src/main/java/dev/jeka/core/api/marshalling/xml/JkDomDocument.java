@@ -37,9 +37,8 @@ import java.nio.file.StandardOpenOption;
 import java.util.function.Consumer;
 
 /**
- * Borrowed from VincerDom https://github.com/djeang/vincer-dom
- *
- * Wrapper for {@link Document} offering a Parent-Chaining fluent interface.
+ * Wrapper around a w3c {@link Document}, offering a parent-chaining fluent interface.<p>
+ * Borrowed from <a href="https://github.com/djeang/vincer-dom">VincerDom</a>.
  *
  * @author Jerome Angibaud
  */
@@ -76,8 +75,8 @@ public final class JkDomDocument {
     }
 
     /**
-     * Creates a {@link JkDomDocument} by parsing the content of specified input stream.
-     * The stream content is parsed with the specified documentBuilder.
+     * Creates a {@link JkDomDocument} by parsing the content of the specified input stream with the specified
+     * document builder.
      */
     public static JkDomDocument parse(InputStream inputStream, DocumentBuilder documentBuilder) {
         Document doc;
@@ -93,12 +92,16 @@ public final class JkDomDocument {
 
 
     /**
-     * Same as {@link #parse(InputStream, DocumentBuilder)} but using a default {@link DocumentBuilder}.
+     * Same as {@link #parse(InputStream, DocumentBuilder)} but using a secure default {@link DocumentBuilder}
+     * (external entities disabled).
      */
     public static JkDomDocument parse(InputStream inputStream) {
         return parse(inputStream, JkUtilsXml.secureDocumentBuilder());
     }
 
+    /**
+     * Creates a {@link JkDomDocument} by parsing the specified XML string.
+     */
     public static JkDomDocument parse(String xml) {
         return parse(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)));
     }
@@ -115,7 +118,7 @@ public final class JkDomDocument {
     }
 
     /**
-     * Returns thd underlying w3c {@link Document}.
+     * Returns the underlying w3c {@link Document}.
      */
     public Document getW3cDocument() {
         return w3cDocument;
@@ -130,14 +133,14 @@ public final class JkDomDocument {
     }
 
     /**
-     * Outputs xml in the specified stream.
+     * Writes this document as pretty-printed XML, with an XML declaration, to the specified stream.
      */
     public void print(OutputStream out) {
         print(out, dom -> {});
     }
 
     /**
-     * Saves this document in the specified file.
+     * Saves this document as XML to the specified file, replacing its content.
      */
     public void save(Path file) {
         try (OutputStream os = Files.newOutputStream(file,
@@ -156,8 +159,8 @@ public final class JkDomDocument {
     }
 
     /**
-     * Same as {@link #print(OutputStream)} but caller can modify the default XML transformer using the
-     * specified {@link Consumer<javax.xml.transform.Transformer>}.
+     * Same as {@link #print(OutputStream)}, but lets the caller modify the configuration of the serializer
+     * through the specified consumer.
      */
     public void print(OutputStream out, Consumer<DOMConfiguration> domConfigurationConfigurer) {
         final DOMImplementationRegistry registry;
@@ -178,7 +181,7 @@ public final class JkDomDocument {
     }
 
     /**
-     * Returns an XML String representation of this document.
+     * Returns this document as a pretty-printed XML string.
      */
     public String toXml() {
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();

@@ -38,7 +38,7 @@ import java.util.stream.Collectors;
  *
  * This object provides interpolation and fallback features.
  * <p>
- *     Part of the value can be expressed by referencing the name of another property. For example, if we have
+ *     Part of a value can reference another property by its name. For example, with
  *     <pre>
  *         foo=bar
  *         foo2=${foo}${foo}
@@ -46,13 +46,13 @@ import java.util.stream.Collectors;
  *     then <code>foo2=barbar</code>
  *
  * <p>
- *     <code>JkProperties</code> objects can be combined to form a chain of resolution using a fallback mechanism.
+ *     <code>JkProperties</code> objects can be chained: a property not found in one is looked up in its fallback.
  */
 public final class JkProperties {
 
     /**
-     * A predicate used to determine if a given string is a sensitive key.
-     * A sensitive key is determined by its ending, which could be "password", "secret", "token", "pwd",
+     * Tells if a property name is sensitive, so that its value must not be displayed.
+     * A name is sensitive if it ends with "password", "secret", "token", "pwd",
      * "passphrase", "secret-key", "private-key", "signing-key" or "sign-key".
      * The comparison ignores case and the '-', '_' and '.' separators.
      */
@@ -71,9 +71,9 @@ public final class JkProperties {
 
     /**
      * Environment variables exposed as JkProperties.<p>
-     * Each environment variable is exposed with 2 names : <ul>
-     *     <li>Its original name as it is known by the OS (e.g MY_ENV_VAR)</li>
-     *     <li>Its dot-lowercase name counterpart (e.g. my.env.var)</li>
+     * Each environment variable is exposed with 2 names: <ul>
+     *     <li>its original name, as known by the OS (e.g. MY_ENV_VAR)</li>
+     *     <li>its lower-case, dot-separated counterpart (e.g. my.env.var)</li>
      * </ul>
      */
     public static final JkProperties ENVIRONMENT_VARIABLES = ofEnvironmentVariables();
@@ -82,6 +82,9 @@ public final class JkProperties {
 
     private static final String SYS_PROPS_NAME = "System Properties";
 
+    /**
+     * Properties holding no value.
+     */
     public static final JkProperties EMPTY = JkProperties.ofMap("", Collections.emptyMap());
 
     private final String source;
@@ -96,10 +99,18 @@ public final class JkProperties {
         this.fallback = fallback;
     }
 
+    /**
+     * Creates properties from the specified map.
+     *
+     * @param sourceName the name of the source of the properties, as displayed to the user.
+     */
     public static JkProperties ofMap(String sourceName, Map<String, String> props) {
         return new JkProperties(sourceName, Collections.unmodifiableMap(new HashMap<>(props)), null);
     }
 
+    /**
+     * Creates properties from the specified {@link Properties}.
+     */
     public static JkProperties ofProperties(Properties properties) {
         Map<String, String> map = new HashMap<>();
         properties.forEach((key, value) ->
@@ -108,6 +119,10 @@ public final class JkProperties {
         return JkProperties.ofMap(map);
     }
 
+    /**
+     * Loads properties, in the {@link Properties} format, from the stream given by the specified supplier.
+     * The stream is closed afterward.
+     */
     public static JkProperties load(Supplier<InputStream> inputStreamSupplier) {
         try (InputStream is = inputStreamSupplier.get()) {
             return load(is);
@@ -116,6 +131,9 @@ public final class JkProperties {
         }
     }
 
+    /**
+     * Loads properties, in the {@link Properties} format, from the specified stream. The stream is not closed.
+     */
     public static JkProperties load(InputStream inputStream) {
         Properties properties = new Properties();
         try {
@@ -126,6 +144,11 @@ public final class JkProperties {
         return ofProperties(properties);
     }
 
+    /**
+     * Loads properties, in the {@link Properties} format, from the specified URL.
+     *
+     * @throws IllegalArgumentException if the URL is malformed.
+     */
     public static JkProperties loadFromUrl(String url) {
         try (InputStream is = new URL(url).openStream()){
             return load(is);
@@ -136,17 +159,23 @@ public final class JkProperties {
         }
     }
 
+    /**
+     * Creates properties from the specified map.
+     */
     public static JkProperties ofMap(Map<String, String> props) {
         return ofMap("map", props);
     }
 
+    /**
+     * Returns the system properties, falling back to the environment variables.
+     */
     public static JkProperties ofSysPropsThenEnv() {
         return ofSystemProperties().withFallback(ENVIRONMENT_VARIABLES);
     }
 
     /**
-     * Returns an instance of JkProperties from system properties and environment variables,
-     * with fallback to global.properties if they exist.
+     * Returns the system properties, falling back to the environment variables, then to the
+     * <i>global.properties</i> file of the JeKa user home, if it exists.
      */
     public static JkProperties ofStandardProperties() {
         Path globalPropsFile = JkLocator.getGlobalPropertiesFile();
@@ -157,7 +186,9 @@ public final class JkProperties {
     }
 
     /**
-     * Returns an instance of JkProperties by loading properties from the specified file.
+     * Loads properties from the specified file, in the {@link Properties} format.
+     *
+     * @throws IllegalArgumentException if the file does not exist.
      */
     public static JkProperties ofFile(Path propertyFile) {
         Properties properties = new Properties();
@@ -177,7 +208,8 @@ public final class JkProperties {
     }
 
     /**
-     * Returns a JkProperties instance from this one plus the specified fallback.
+     * Returns a copy of these properties, with the specified properties appended at the end of the fallback
+     * chain.
      */
     public JkProperties withFallback(JkProperties fallback) {
         if (fallback == null || fallback == EMPTY) {
@@ -190,14 +222,8 @@ public final class JkProperties {
     }
 
     /**
-     * Creates a new {@code JkProperties} instance containing only the properties
-     * with keys that start with the specified prefix. The prefix is removed
-     * from the keys in the resulting properties.
-     *
-     * @param prefix the prefix to filter the properties by; only properties
-     *               with keys starting with this prefix will be included
-     * @return a new {@code JkProperties} instance with filtered properties
-     *         based on the specified prefix
+     * Returns the properties whose name starts with the specified prefix, including those of the fallbacks,
+     * with the prefix removed from their name. Values are interpolated.
      */
     public JkProperties sub(String prefix) {
         Map<String, String> subProps = this.getAllStartingWith(prefix, false);
@@ -206,8 +232,9 @@ public final class JkProperties {
     }
 
     /**
-     * Returns the value associated with the specified property name or <code>null</code> if no value has been
-     * specified for this name.
+     * Returns the value of the specified property, interpolated, or <code>null</code> if it is not defined.
+     * For the environment variables, a property name such as <code>my.prop</code> also finds the
+     * <code>MY_PROP</code> variable.
      * <p>
      * See <a href="https://google.github.io/styleguide/shellguide.html#s7.3-constants-and-environment-variable-names">Environment variable conventions</a>
      */
@@ -231,11 +258,7 @@ public final class JkProperties {
     }
 
     /**
-     * Retrieves the value associated with the specified property name, returning the value
-     * if non-blank, or null if the value is blank or not specified.
-     *
-     * @param propertyName the name of the property to retrieve
-     * @return the value associated with the specified property name if non-blank, or null otherwise
+     * Same as {@link #get(String)}, but returns <code>null</code> if the value is blank.
      */
     public String getNonBlank(String propertyName) {
         String value  = get(propertyName);
@@ -243,11 +266,7 @@ public final class JkProperties {
     }
 
     /**
-     * Retrieves the value associated with the specified property name, trims it, and
-     * returns it if non-blank. If the value is blank or not specified, returns null.
-     *
-     * @param propertyName the name of the property to retrieve
-     * @return the trimmed property value if it is non-blank, or null otherwise
+     * Same as {@link #getNonBlank(String)}. Despite its name, the value is not trimmed.
      */
     public String getTrimmedNonBlank(String propertyName) {
         String value = get(propertyName);
@@ -255,15 +274,14 @@ public final class JkProperties {
     }
 
     /**
-     * Returns the value associated with the specified property name or the defaultValue if no value has been
-     * specified for this name.
+     * Returns the value of the specified property, interpolated, or the default value if it is not defined.
      */
     public String get(String propertyName, String defaultValue) {
         return Optional.ofNullable(get(propertyName)).orElse(defaultValue);
     }
 
     /**
-     * Checks if the given property name exists in the properties.
+     * Returns <code>true</code> if the specified property is defined, in these properties or their fallbacks.
      */
     public boolean containsKey(String propName) {
         if (this == ENVIRONMENT_VARIABLES) {
@@ -343,10 +361,19 @@ public final class JkProperties {
         return propName.toUpperCase().replace('.', '_').replace('-', '_');
     }
 
+    /**
+     * Returns all the properties, including those of the fallbacks, with interpolated values.
+     */
     public Map<String,String> getAll() {
         return getAllStartingWith("", true);
     }
 
+    /**
+     * Returns the properties whose name starts with the specified prefix, including those of the fallbacks,
+     * with interpolated values.
+     *
+     * @param keepPrefix whether the returned names keep the prefix.
+     */
     public Map<String,String> getAllStartingWith(String prefix, boolean keepPrefix) {
         Map<String, String> result = new HashMap<>();
         for (String key : find(prefix)) {
@@ -357,8 +384,8 @@ public final class JkProperties {
     }
 
     /**
-     * Returns all keys with the specified prefix. If prefix is <code>null</code> or empty,
-     * then returns all keys.
+     * Returns the names of the properties starting with the specified prefix, including those of the fallbacks.
+     * If the prefix is <code>null</code> or empty, returns all the names.
      */
     public Set<String> find(String prefix) {
         Set<String> result = new HashSet<>();
@@ -377,7 +404,8 @@ public final class JkProperties {
     }
 
     /**
-     * Returns the source of the properties, it can be a file, system-properties or a simple map
+     * Returns the name of the source of these properties: a file path, system properties, environment
+     * variables or a map.
      */
     public String getSource() {
         return source;
@@ -395,11 +423,12 @@ public final class JkProperties {
     }
 
     /**
-     * Converts the properties to a formatted column text representation.
+     * Returns the properties, except system properties and environment variables, as a 3-column text: name,
+     * value and source. Values of sensitive properties are masked.
      *
-     * @param keyMaxLength The maximum length of the key column.
+     * @param keyMaxLength The maximum length of the name column.
      * @param valueMaxLength The maximum length of the value column.
-     * @param canTruncate Flag indicating whether the values can be truncated if they exceed the maximum length.
+     * @param canTruncate Whether names and values longer than their maximum length are truncated.
      */
     public JkColumnText toColumnText(int keyMaxLength, int valueMaxLength, boolean canTruncate) {
         Set<String> keys = find("");

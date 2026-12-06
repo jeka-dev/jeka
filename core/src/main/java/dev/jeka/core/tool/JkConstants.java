@@ -21,7 +21,7 @@ import dev.jeka.core.api.file.JkPathMatcher;
 import dev.jeka.core.api.system.JkInfo;
 
 /**
- * Holds constants about project structures
+ * Constants about JeKa file layout and standard property names.
  */
 public final class JkConstants {
 
@@ -30,54 +30,74 @@ public final class JkConstants {
     // ------------ Standard file names and locations --------------------------
 
     /**
-     * Relative path to the project base directory where output files are generated.
+     * Path of the folder where output files are generated, relative to the base directory.
      */
     public static final String OUTPUT_PATH = "jeka-output";
 
     /**
-     * Relative path to the project base directory where jeka work files are generated.
+     * Path of the folder where JeKa work files are generated, relative to the base directory.
      */
     public static final String JEKA_WORK_PATH = ".jeka-work";
 
     /**
-     * Relative path to put jars that will be automatically prepended to jeka classpath.
+     * Path of the folder whose jars are automatically prepended to the JeKa classpath, relative to the base directory.
      */
     static final String JEKA_BOOT_DIR = "jeka-boot";
 
     /**
-     * Relative path to the project where the jeka-src classes will be compiled.
+     * Path of the folder where the jeka-src classes are compiled, relative to the base directory.
      */
     public static final String JEKA_SRC_CLASSES_DIR = JEKA_WORK_PATH + "/jeka-src-classes";
 
     /**
-     * Relative path of jeka-src dir to the base dir.
+     * Path of the jeka-src folder, relative to the base directory.
      */
     public static final String JEKA_SRC_DIR = "jeka-src";
 
     /**
-     * Relative path to the jeka.properties.
+     * Path of the JeKa properties file, relative to the base directory.
      */
     public static final String PROPERTIES_FILE = "jeka.properties";
 
     // ------------ Jeka standard properties --------------------------
 
+    /**
+     * Property giving the Java version to run JeKa and compile with.
+     */
     public static final String JEKA_JAVA_VERSION_PROP = "jeka.java.version";
 
+    /**
+     * Property giving the JDK distribution to download when the Java version is not available locally.
+     */
     public static final String JEKA_JAVA_DISTRIB_PROP = "jeka.java.distrib";
 
     static final String CMD_PREFIX_PROP = "jeka.cmd.";
 
     static final String CMD_APPEND_SUFFIX_PROP =  "_append";
 
+    /**
+     * Property listing the dependencies to add to the jeka-src classpath, such as plugins.
+     */
     public static final String CLASSPATH_PROP = "jeka.classpath";
 
+    /**
+     * Property to skip tests when set to <code>true</code>.
+     */
     public static final String TEST_SKIP_PROP = "jeka.test.skip";
 
+    /**
+     * Property listing the child base directories of a multi-module build, separated with commas.
+     */
     public static final String JEKA_CHILD_BASES_PROP = "jeka.child-bases";
 
-    // used by external tools
+    /**
+     * Property telling IDE plugins not to synchronize the project. Used by external tools.
+     */
     public static final String JEKA_IDE_SKIP_SYNC_PROP = "jeka.ide.skip-sync";
 
+    /**
+     * Property naming the default KBean.
+     */
     public static final String KBEAN_DEFAULT_PROP = "jeka.kbean.default";
 
     static final String CMD_APPEND_PROP = CMD_PREFIX_PROP + CMD_APPEND_SUFFIX_PROP;
@@ -86,12 +106,18 @@ public final class JkConstants {
 
     // --------------------  Misc ----------------------------------------------
 
+    /**
+     * The JDK distribution used when none is specified.
+     */
     public static final String DEFAULT_JAVA_DISTRIB = "temurin";
 
+    /**
+     * Matches the private files of jeka-src, i.e. those under a top-level folder whose name starts with '_'.
+     */
     public static final JkPathMatcher PRIVATE_IN_DEF_MATCHER = JkPathMatcher.of("_*", "_*/**");
 
-    /*
-     * If version is not specified for dependencies of 'dev.jeka' group, then use the running Jeka version
+    /**
+     * Provides the running JeKa version to the dependencies of the 'dev.jeka' group that don't specify one.
      */
     public static final JkVersionProvider JEKA_VERSION_PROVIDER = JkVersionProvider.of("dev.jeka:*",
             JkInfo.getJekaVersion());
@@ -102,7 +128,13 @@ public final class JkConstants {
 
     static final String KBEAN_CLASSPATH_CACHE_FILE =  "jeka-kbean-classpath.txt";
 
+    /**
+     * System property set by JeKa to the OS of the running machine: <i>linux</i>, <i>windows</i> or <i>mac</i>.
+     */
     public static final String JEKA_PLATFORM_OS = "jeka.platform.os";
 
+    /**
+     * System property set by JeKa to the processor architecture of the running machine.
+     */
     public static final String JEKA_PLATFORM_ARCH = "jeka.platform.arch";
 }

@@ -27,7 +27,8 @@ import java.io.PrintStream;
 import java.nio.charset.Charset;
 
 /**
- * This decorator adds indentation for logs nested within a task.
+ * Log decorator that indents the logs nested in a task, and prefixes tasks, warnings and errors with a colored
+ * label. This is the default decorator.
  */
 public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
 
@@ -69,6 +70,9 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
         marginErr = new MarginStream(System.err);
     }
 
+    /**
+     * Prints the specified event, indented according to the current task nesting level.
+     */
     public void handle(JkLog.JkLogEvent event) {
         JkLog.Type logType = event.getType();
         PrintStream stream = out;

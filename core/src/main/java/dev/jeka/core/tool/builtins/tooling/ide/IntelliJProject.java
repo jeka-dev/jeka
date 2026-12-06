@@ -28,6 +28,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+/**
+ * An IntelliJ project, identified by its root dir, holding the <code>.idea</code> folder.
+ */
 class IntelliJProject {
 
     private static final String ENCODING = "UTF-8";
@@ -44,22 +47,32 @@ class IntelliJProject {
         this.rootDir = rootDir;
     }
 
+    /**
+     * Creates an IntelliJ project rooted at the specified directory.
+     */
     public static IntelliJProject of(Path rootDir) {
         rootDir = rootDir.toAbsolutePath();
         return new IntelliJProject(rootDir);
     }
 
+    /**
+     * Deletes the <code>.idea/workspace.xml</code> file, if it exists.
+     */
     public IntelliJProject deleteWorkspaceXml() {
         JkUtilsPath.deleteIfExists(rootDir.resolve(".idea/workspace.xml"));
         return this;
     }
 
+    /**
+     * Returns the path of the <code>.idea/modules.xml</code> file.
+     */
     public Path getModulesXmlPath() {
         return rootDir.resolve(".idea/modules.xml");
     }
 
     /**
-     * Regenerates the modules.xml file based on the .iml files found in the project  root directory and its subdirectories.
+     * Regenerates the <code>modules.xml</code> file, listing the .iml files found in the project root directory and
+     * its subdirectories.
      */
     public void regenerateModulesXml() {
         List<Path> imlFiles = findImlFiles();
@@ -67,7 +80,8 @@ class IntelliJProject {
     }
 
     /**
-     * Finds all .iml files in the specified root directory and its subdirectories.
+     * Finds all .iml files in the project root directory and its subdirectories, except those located in
+     * <code>.jeka-work</code> or <code>.idea/output</code>.
      */
     public List<Path> findImlFiles() {
         return JkPathTree.of(rootDir).andMatching(true, "**.iml")
@@ -77,7 +91,8 @@ class IntelliJProject {
     }
 
     /**
-     * Generates an XML file containing module information based on the provided .iml file paths.
+     * Generates the <code>.idea/modules.xml</code> file, declaring a module for each of the specified .iml files.
+     * An existing file is replaced.
      *
      * @param imlPaths A collection of .iml file paths, or a single path.
      */

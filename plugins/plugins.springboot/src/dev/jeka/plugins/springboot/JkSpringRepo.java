@@ -20,12 +20,17 @@ package dev.jeka.plugins.springboot;
 import dev.jeka.core.api.depmanagement.JkRepo;
 
 /**
- * Download repositories of <i>Spring IO</i> company.
+ * Download repositories of <i>Spring IO</i>.
  */
 public enum JkSpringRepo {
 
+    /** Repository of Spring snapshot versions. */
     SNAPSHOT("https://repo.spring.io/snapshot/"),
+
+    /** Repository of Spring milestone and release candidate versions. */
     MILESTONE("https://repo.spring.io/milestone/"),
+
+    /** Repository of Spring release versions. */
     RELEASE("https://repo.spring.io/release/");
 
     private final String url;
@@ -34,6 +39,9 @@ public enum JkSpringRepo {
         this.url = url;
     }
 
+    /**
+     * Returns this repository as a {@link JkRepo}.
+     */
     public JkRepo get() {
         return JkRepo.of(url);
     }

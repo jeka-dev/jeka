@@ -32,6 +32,9 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Properties;
 
+/**
+ * Edits a properties file in place, preserving its comments and layout.
+ */
 class PropFile {
 
     final Path path;

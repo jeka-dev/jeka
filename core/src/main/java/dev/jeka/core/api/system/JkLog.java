@@ -28,14 +28,13 @@ import java.util.LinkedList;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Provides static methods for logging events. <p>
+ * Provides static methods for logging. <p>
  *
- * Events are simply forwarded to an event consumer which has the responsibility to handle it. A basic handler may
- * simply display events on the console. That is the case for the Jeka tool.
- * By default, logging events turns in a no-op.<p>
+ * Log events are forwarded to a {@link JkLogDecorator}, which displays them, typically on the console, as the
+ * JeKa tool does. By default, the decorator does nothing, so logging is a no-op.<p>
  *
- * This class provides task concept for hierarchical logs. A log event happening during a task will be assigned a nested
- * task level (task can be nested). This feature mekes hierarchical logging possible.
+ * Logs can be grouped in tasks, which can be nested: a log emitted during a task gets the nesting level of
+ * this task, which makes hierarchical logging possible.
  */
 public final class JkLog implements Serializable {
 
@@ -45,24 +44,30 @@ public final class JkLog implements Serializable {
     public enum Type {
         ERROR, WARN, INFO, VERBOSE, DEBUG, PROGRESS, START_TASK, END_TASK, START_TASK_VERBOSE;
 
+        /**
+         * Returns <code>true</code> for the verbose, warn, error and debug types.
+         */
         public boolean isMessageType() {
             return this == VERBOSE || this == WARN || this == ERROR || this == DEBUG;
         }
     }
 
     /**
-     * Levels of logging
+     * Levels of logging.
      */
     public enum Verbosity {
         MUTE, WARN_AND_ERRORS, INFO, VERBOSE, DEBUG;
 
+        /**
+         * Returns <code>true</code> for the verbose and debug levels.
+         */
         public boolean isVerbose() {
             return this == VERBOSE || this == DEBUG;
         }
     }
 
     /**
-     * Available style of logging displaying.
+     * Available styles of log display.
      */
     public enum Style {
         INDENT(new JkIndentLogDecorator()),
@@ -112,10 +117,10 @@ public final class JkLog implements Serializable {
     }
 
     /**
-     * By default, events are not consumed, meaning nothing appends when {@link #info(String, Object...)} (String),
-     * {@link #error(String, Object...)} (String)}, {@link #warn(String, Object...)} (String)}
-     * or {@link #verbose(String, Object...)} (String)} are invoked.
-     * Therefore, users have to set explicitly a consumer using this method or {@link #setDecorator(Style)} ().
+     * Sets the decorator displaying the log events, and redirects {@link System#out} and {@link System#err} to it.
+     * By default, events are not displayed: nothing happens when {@link #info(String, Object...)},
+     * {@link #error(String, Object...)}, {@link #warn(String, Object...)} or {@link #verbose(String, Object...)}
+     * are invoked, until a decorator is set with this method or {@link #setDecorator(Style)}.
      */
     public static void setDecorator(JkLogDecorator newDecorator) {
         PrintStream out = logOnlyOnStdErr ? INITIAL_ERR : INITIAL_OUT;
@@ -126,7 +131,9 @@ public final class JkLog implements Serializable {
     }
 
     /**
-     * This set the default consumer. This consumer displays logs in the console in a hierarchical style.
+     * Sets the decorator of the specified style.
+     *
+     * @see #setDecorator(JkLogDecorator)
      */
     public static void setDecorator(Style style) {
         setDecorator(style.decorator);
@@ -134,8 +141,7 @@ public final class JkLog implements Serializable {
     }
 
     /**
-     * if true, all log will be printed to stderr instead og stdout.
-     * @param flag
+     * Sets whether all logs are printed on the standard error stream instead of the standard output.
      */
     public static void setLogOnlyOnStdErr(boolean flag) {
         boolean change = logOnlyOnStdErr != flag;
@@ -144,8 +150,8 @@ public final class JkLog implements Serializable {
     }
 
     /**
-     *  Let JkLog returns to its initial state, meaning events are not output and System.out/err are back to the
-     *  state found when this class was loaded.
+     * Restores the initial state: events are not displayed anymore, and {@link System#out} and {@link System#err}
+     * are back to the streams found when this class was loaded.
      */
     public static void restoreToInitialState() {
         System.setOut(INITIAL_OUT);
@@ -153,29 +159,47 @@ public final class JkLog implements Serializable {
         decorator = NO_OP_DECORATOR;
     }
 
+    /**
+     * Makes the current decorator write to the specified streams.
+     */
     public static void redirect(PrintStream out, PrintStream err) {
         if (decorator != null) {
             decorator.doInit(out, err);
         }
     }
 
+    /**
+     * Sets the verbosity level. Initial value is {@link Verbosity#INFO}.
+     */
     public static void setVerbosity(Verbosity verbosityArg) {
         JkUtilsAssert.argument(verbosityArg != null, "Verbosity can not be set to null.");
         verbosity = verbosityArg;
     }
 
+    /**
+     * Returns <code>false</code> if animations, such as progress bars or spinners, must not be displayed.
+     */
     public static boolean isAnimationAccepted() {
         return acceptAnimation;
     }
 
+    /**
+     * Sets whether animations, such as progress bars or spinners, can be displayed.
+     */
     public static void setAcceptAnimation(boolean acceptAnimation) {
         JkLog.acceptAnimation = acceptAnimation;
     }
 
+    /**
+     * Returns <code>true</code> if the duration of tasks is displayed at their end.
+     */
     public static boolean isShowTaskDuration() {
         return showTaskDuration;
     }
 
+    /**
+     * Sets whether the duration of tasks is displayed at their end.
+     */
     public static void setShowTaskDuration(boolean showTaskDuration) {
         JkLog.showTaskDuration = showTaskDuration;
     }
@@ -184,10 +208,16 @@ public final class JkLog implements Serializable {
         return decoratorStyle;
     }
 
+    /**
+     * Returns the nesting level of the current task: 0 when no task is running.
+     */
     public static int getCurrentNestedLevel() {
         return currentNestedTaskLevel.get();
     }
 
+    /**
+     * Returns the decorated output stream, or a no-op one if the verbosity is {@link Verbosity#MUTE}.
+     */
     public static PrintStream getOutPrintStream() {
         if (Verbosity.MUTE == verbosity()) {
             return NO_OP_STREAM;
@@ -195,6 +225,9 @@ public final class JkLog implements Serializable {
         return decorator.getOut();
     }
 
+    /**
+     * Returns the decorated error stream, or a no-op one if the verbosity is {@link Verbosity#MUTE}.
+     */
     public static PrintStream getErrPrintStream() {
         if (Verbosity.MUTE == verbosity()) {
             return NO_OP_STREAM;
@@ -202,12 +235,19 @@ public final class JkLog implements Serializable {
         return decorator.getErr();
     }
 
+    /**
+     * Logs a message, formatted as by {@link String#format(String, Object...)}, if the verbosity is
+     * {@link Verbosity#DEBUG}.
+     */
     public static void debug(String message, Object ...params) {
         if (verbosity() == Verbosity.DEBUG) {
             consume(JkLogEvent.ofRegular(Type.DEBUG, String.format(message, params)));
         }
     }
 
+    /**
+     * Same as {@link #debug(String, Object...)}, but wraps the message to lines of the specified maximum length.
+     */
     public static void debug(int maxLength, String message, Object ...params) {
         if (verbosity() == Verbosity.DEBUG) {
             consume(JkLogEvent.ofRegular(Type.DEBUG, JkUtilsString.wrapStringCharacterWise(
@@ -215,20 +255,36 @@ public final class JkLog implements Serializable {
         }
     }
 
+    /**
+     * Logs a message, formatted as by {@link String#format(String, Object...)}, if the verbosity is
+     * {@link Verbosity#VERBOSE} or {@link Verbosity#DEBUG}.
+     */
     public static void verbose(String message, Object ...params) {
         if (verbosity().isVerbose()) {
             consume(JkLogEvent.ofRegular(Type.VERBOSE, String.format(message, params)));
         }
     }
 
+    /**
+     * Logs a message, formatted as by {@link String#format(String, Object...)}, unless the verbosity is
+     * {@link Verbosity#MUTE} or {@link Verbosity#WARN_AND_ERRORS}.
+     */
     public static void info(String message, Object... params) {
         consume(JkLogEvent.ofRegular(Type.INFO, String.format(message, params)));
     }
 
+    /**
+     * Logs a warning, formatted as by {@link String#format(String, Object...)}, unless the verbosity is
+     * {@link Verbosity#MUTE}.
+     */
     public static void warn(String message, Object ... params) {
         consume(JkLogEvent.ofRegular(Type.WARN, String.format(message, params)));
     }
 
+    /**
+     * Logs an error, formatted as by {@link String#format(String, Object...)}, unless the verbosity is
+     * {@link Verbosity#MUTE}.
+     */
     public static void error(String message, Object ...params) {
         consume(JkLogEvent.ofRegular(Type.ERROR, String.format(message, params)));
     }
@@ -241,14 +297,15 @@ public final class JkLog implements Serializable {
     }
 
     /**
-     * Logs the start of the current task. Subsequent logs will be nested in this task log until #endTask is invoked.
+     * Logs the start of a task. Subsequent logs are nested in this task until {@link #endTask()} is invoked.
      */
     public static void startTask(String message, Object ... params) {
         doStartTask(Type.START_TASK, message, params);
     }
 
     /**
-     * Logs the start of the current task. !!!  Should be closed by {@link #verboseEndTask()}.
+     * Same as {@link #startTask(String, Object...)}, but only if the verbosity is verbose or debug.
+     * Must be closed by {@link #verboseEndTask()}.
      */
     public static void verboseStartTask(String message, Object ... params) {
         if (verbosity.isVerbose()) {
@@ -257,7 +314,8 @@ public final class JkLog implements Serializable {
     }
 
     /**
-     * Logs the start of the current task. !!!  Should be closed by {@link #verboseEndTask()}.
+     * Same as {@link #startTask(String, Object...)}, but only if the verbosity is debug.
+     * Must be closed by {@link #debugEndTask()}.
      */
     public static void debugStartTask(String message, Object ... params) {
         if (verbosity == Verbosity.DEBUG) {
@@ -266,9 +324,10 @@ public final class JkLog implements Serializable {
     }
 
     /**
-     * Logs the end of the current task with a specific message. The specified message is formatted by String#format passing
-     * the duration time in milliseconds as argument. So if your message contains '%d', it will be replaced by
-     * the duration taken to complete the current task.
+     * Logs the end of the current task with the specified message. If the message contains '%d', it is replaced
+     * by the duration of the task, in milliseconds.
+     *
+     * @throws IllegalStateException if no task has been started.
      */
     public static void endTask(String message) {
         if (shouldPrint(Type.END_TASK)) {
@@ -289,34 +348,51 @@ public final class JkLog implements Serializable {
     }
 
     /**
-     * Same as {@link #endTask(String)} but using the standard message.
+     * Same as {@link #endTask(String)}, with an empty message.
      */
     public static void endTask() {
         endTask("");
     }
 
+    /**
+     * Ends a task started with {@link #verboseStartTask(String, Object...)}.
+     */
     public static void verboseEndTask() {
         if (verbosity.isVerbose()) {
             endTask();
         }
     }
 
+    /**
+     * Ends a task started with {@link #debugStartTask(String, Object...)}.
+     */
     public static void debugEndTask() {
         if (verbosity == Verbosity.DEBUG) {
             endTask();
         }
     }
 
+    /**
+     * Ends a task started with {@link #debugStartTask(String, Object...)}, with the specified message.
+     *
+     * @see #endTask(String)
+     */
     public static void debugEndTask(String message) {
         if (verbosity == Verbosity.DEBUG) {
             endTask(message);
         }
     }
 
+    /**
+     * Returns <code>true</code> if the verbosity is verbose or debug.
+     */
     public static boolean isVerbose() {
         return isDebug() || verbosity == Verbosity.VERBOSE;
     }
 
+    /**
+     * Returns <code>true</code> if the verbosity is debug.
+     */
     public static boolean isDebug() {
         return  verbosity == Verbosity.DEBUG;
     }
@@ -352,10 +428,16 @@ public final class JkLog implements Serializable {
         }
     }
 
+    /**
+     * Returns the current decorator.
+     */
     public static JkLogDecorator getDecorator() {
         return decorator;
     }
 
+    /**
+     * A log event, passed to the decorator.
+     */
     public static class JkLogEvent implements Serializable {
 
         private JkLogEvent(Type type, String message, long duration) {
@@ -378,23 +460,39 @@ public final class JkLog implements Serializable {
 
         private final long duration;
 
+        /**
+         * Returns the type of this event.
+         */
         public Type getType() {
             return type;
         }
 
+        /**
+         * Returns the message, already formatted.
+         */
         public String getMessage() {
             return message;
         }
 
+        /**
+         * Returns the duration of the task, in milliseconds, for an end-of-task event; -1 otherwise.
+         */
         public long getDurationMs() {
             return duration;
         }
     }
 
+    /**
+     * Returns the current verbosity level.
+     */
     public static Verbosity verbosity() {
         return verbosity;
     }
 
+    /**
+     * Displays log events on output streams, and provides the streams replacing {@link System#out} and
+     * {@link System#err}.
+     */
     public static abstract class JkLogDecorator implements Serializable {
 
         private final boolean acceptAnimation = true;
@@ -410,32 +508,36 @@ public final class JkLog implements Serializable {
         }
 
         /**
-         * This method is invoked by JkLog when a new consumer is applied on.
-         * JkLog provides the 2 {@link PrintStream} for outputting decorated log events
+         * Invoked by JkLog when this decorator is set, passing the streams to write the decorated log events to.
          */
         protected abstract void init(PrintStream out, PrintStream err);
 
+        /**
+         * Returns the output stream passed at initialization.
+         */
         protected final PrintStream getTargetOut() {
             return targetOut;
         }
 
+        /**
+         * Returns the error stream passed at initialization.
+         */
         protected final PrintStream getTargetErr() {
             return targetErr;
         }
 
         /**
-         * Returns the decorated out {@link PrintStream} in order to be used as {@link System#out}
+         * Returns the decorated output {@link PrintStream}, to be used as {@link System#out}.
          */
         abstract PrintStream getOut();
 
         /**
-         * Returns the decorated out {@link PrintStream} in order to be used as {@link System#err}
+         * Returns the decorated error {@link PrintStream}, to be used as {@link System#err}.
          */
         abstract PrintStream getErr();
 
         /**
-         * Handle the specified decorator by outputting it on the streams injected in
-         * {@link #init(PrintStream, PrintStream)} method.
+         * Displays the specified event on the streams passed to {@link #init(PrintStream, PrintStream)}.
          */
         abstract void handle(JkLogEvent event);
 
@@ -464,6 +566,10 @@ public final class JkLog implements Serializable {
         }
     }
 
+    /**
+     * Saves and restores the state of {@link JkLog} (decorator, verbosity and task nesting level), for code that
+     * may change it, such as tests run in the same JVM.
+     */
     public static class JkState {
 
         private static JkLogDecorator decorator;
@@ -476,12 +582,18 @@ public final class JkLog implements Serializable {
 
         private static AtomicInteger currentNestedTaskLevel;
 
+        /**
+         * Saves the current state.
+         */
         public static void save() {
             decorator = JkLog.decorator;
             verbosity = JkLog.verbosity;
             currentNestedTaskLevel = JkLog.currentNestedTaskLevel;
         }
 
+        /**
+         * Restores the state saved by {@link #save()}. Does nothing if no state has been saved.
+         */
         public static void restore() {
             if (currentNestedTaskLevel == null) {  // state has never been saved
                 return;

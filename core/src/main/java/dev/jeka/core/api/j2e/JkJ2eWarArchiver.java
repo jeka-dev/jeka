@@ -25,6 +25,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+/**
+ * Creates a WAR archive, or its exploded directory, from compiled classes, a webapp directory
+ * and library jars.
+ */
 public class JkJ2eWarArchiver {
 
     private Path classDir;
@@ -38,31 +42,49 @@ public class JkJ2eWarArchiver {
     private JkJ2eWarArchiver() {
     }
 
+    /**
+     * Creates an unconfigured archiver.
+     */
     public static JkJ2eWarArchiver of() {
         return new JkJ2eWarArchiver();
     }
 
 
+    /**
+     * Sets the directory of the compiled classes, copied to <code>WEB-INF/classes</code>. Mandatory.
+     */
     public JkJ2eWarArchiver setClassDir(Path classDir) {
         this.classDir = classDir;
         return this;
     }
 
+    /**
+     * Sets the webapp directory, whose content is copied to the root of the archive. Optional.
+     */
     public JkJ2eWarArchiver setWebappDir(Path webappDir) {
         this.webappDir = webappDir;
         return this;
     }
 
+    /**
+     * Sets the library jars to include in the archive. Mandatory.
+     */
     public JkJ2eWarArchiver setLibs(List<Path> libs) {
         this.libs = libs;
         return this;
     }
 
+    /**
+     * Sets an extra directory of static resources, whose content is copied to the root of the archive. Optional.
+     */
     public JkJ2eWarArchiver setExtraStaticResourceDir(Path extraStaticResourceDir) {
         this.extraStaticResourceDir = extraStaticResourceDir;
         return this;
     }
 
+    /**
+     * Generates the exploded WAR content in the specified directory.
+     */
     public void generateWarDir(Path destDir) {
         JkPathTree webappTree = webappDir != null ? JkPathTree.of(webappDir) : null;
         if (webappTree == null || !webappTree.exists() || !webappTree.containFiles()) {
@@ -81,6 +103,9 @@ public class JkJ2eWarArchiver {
         libs.forEach(path -> JkPathFile.of(path).copyToDir(libDir));
     }
 
+    /**
+     * Generates the WAR archive at the specified location, replacing any existing file.
+     */
     public void generateWarFile(Path destFile) {
         Path temp = JkUtilsPath.createTempDirectory("jeka-war");
         generateWarDir(temp);

@@ -36,14 +36,17 @@ import java.lang.reflect.Modifier;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/*
- * This describes the methods and fields exposed by a KBean,
- * which are obtained through reflection
+/**
+ * Describes the methods, fields and initialization methods that a KBean exposes, as found by reflection.
+ * This description is used to display help and to generate KBean documentation.
  *
  * @author Jerome Angibaud
  */
 public final class JkBeanDescription {
 
+    /**
+     * The KBean classes bundled with JeKa core.
+     */
     public static final List<Class<? extends KBean>> STANDARD_KBEAN_CLASSES = List.of(
             SetupKBean.class,
             AppKBean.class,
@@ -62,14 +65,30 @@ public final class JkBeanDescription {
 
     final Class<? extends KBean> kbeanClass;
 
+    /**
+     * The first line of the KBean class {@link JkDoc}, or an empty string if there is none.
+     */
     public final String synopsisHeader;
 
+    /**
+     * The lines following the first one in the KBean class {@link JkDoc}, or an empty string if there are none.
+     */
     public final String synopsisDetail;
 
+    /**
+     * The methods invokable from the command line: public, non-static, non-abstract, with no parameter and
+     * returning <code>void</code>.
+     */
     public final List<BeanMethod> beanMethods;
 
+    /**
+     * The fields settable from the command line or properties, including nested ones.
+     */
     public final List<BeanField> beanFields;
 
+    /**
+     * The {@link JkDoc} text of the KBean <code>init()</code> method, or <code>null</code> if it has none.
+     */
     public final String initDescription;
 
     final boolean includeDefaultValues;
@@ -109,6 +128,12 @@ public final class JkBeanDescription {
         CACHE.clear();
     }
 
+    /**
+     * Returns the description of the specified KBean class, without computing the default values of its fields.
+     *
+     * @param kbeanClass The KBean class to describe.
+     * @param includeHidden If <code>true</code>, members annotated with <code>@JkDoc(hide = true)</code> are included.
+     */
     public static JkBeanDescription of(Class<? extends KBean> kbeanClass, boolean includeHidden) {
         if (CACHE.containsKey(kbeanClass)) {
             return CACHE.get(kbeanClass);
@@ -156,11 +181,10 @@ public final class JkBeanDescription {
     }
 
     /**
-     * Generates markdown content describing the bean, including its fields, methods,
-     * and initialization details. The generated content is formatted as a markdown table.
+     * Generates Markdown content describing the KBean: its synopsis as header, then tables for its
+     * pre-initializations, initialization, post-initializations, fields and methods.
      *
-     * @return A formatted string in markdown representing the bean's information
-     *         including its fields, methods, and initialization description if available.
+     * @return The Markdown content, split into a header and a body.
      */
     public MdContent toMdContent() {
         StringBuilder header = new StringBuilder();
@@ -401,14 +425,20 @@ public final class JkBeanDescription {
     }
 
     /**
-     * Definition of method in a given class that can be called by Jeka.
+     * Describes a KBean method that can be invoked from the command line.
      *
      * @author Jerome Angibaud
      */
     public static final class BeanMethod implements Comparable<BeanMethod> {
 
+        /**
+         * The name of the method.
+         */
         public final String name;
 
+        /**
+         * The {@link JkDoc} text of the method, or <code>null</code> if it has none.
+         */
         public final String description;
 
         private final Class<?> declaringClass;
@@ -445,8 +475,8 @@ public final class JkBeanDescription {
     }
 
     /**
-     * Definition for Jeka class option. Jeka class options are fields belonging to a
-     * Jeka class.
+     * Describes a KBean field that can be set from the command line or from properties. Nested fields are
+     * named with a dotted path, as <code>pack.jarType</code>.
      *
      * @author Jerome Angibaud
      */
@@ -644,12 +674,24 @@ public final class JkBeanDescription {
 
     }
 
+    /**
+     * Describes a method annotated with {@link JkPreInit} or {@link JkPostInit}.
+     */
     public static class InitMethodInfo {
 
+        /**
+         * The annotated method.
+         */
         public final Method declaringMethod;
 
+        /**
+         * The class of the KBean that the method initializes, i.e. the type of its parameter.
+         */
         public final Class<?> targetKBean;
 
+        /**
+         * The {@link JkDoc} text of the method, or <code>null</code> if it has none.
+         */
         public final String description;
 
         private InitMethodInfo(Method method, Class<?> targetKBean, String description) {
@@ -687,12 +729,24 @@ public final class JkBeanDescription {
 
     }
 
+    /**
+     * Markdown documentation of a KBean, split into a header and a body.
+     */
     public static class MdContent {
 
+        /**
+         * The synopsis of the KBean.
+         */
         public final String header;
 
+        /**
+         * The tables describing the initializations, fields and methods of the KBean.
+         */
         public final String body;
 
+        /**
+         * Creates a Markdown content with the specified header and body.
+         */
         public MdContent(String header, String body) {
             this.header = header;
             this.body = body;

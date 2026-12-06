@@ -21,8 +21,17 @@ import dev.jeka.core.api.system.JkLog;
 import java.io.*;
 import java.net.*;
 
+/**
+ * Utility methods to deal with network: HTTP checks and ports.
+ */
 public class JkUtilsNet {
 
+    /**
+     * Throws an {@link IllegalStateException} if the response status code of the specified connection is 400 or
+     * above. The exception message contains the request body and the response error body.
+     *
+     * @param body The body of the request, used in the error message only.
+     */
     public static void assertResponseOk(HttpURLConnection con, String body) throws IOException {
         int code = con.getResponseCode();
         if (code >= 400) {
@@ -45,7 +54,12 @@ public class JkUtilsNet {
     }
 
     /**
-     * Weak implementation of heath checker, but maybe good enough for certain scenario.
+     * Sends GET requests to the specified URL until it answers with a 2xx or 3xx status code.
+     * This is a simple health check.
+     *
+     * @param timeoutMillis The time after which this method gives up.
+     * @param sleepMillis The time to wait between two attempts.
+     * @throws IllegalStateException if no request succeeds within the timeout.
      */
     public static void checkUntilOk(String url, int timeoutMillis, int sleepMillis) {
         long start = System.currentTimeMillis();
@@ -85,6 +99,13 @@ public class JkUtilsNet {
 
     }
 
+    /**
+     * Sends a GET request to the specified URL and returns <code>true</code> if it answers with a 2xx or 3xx
+     * status code. Returns <code>false</code> if the connection is refused or times out (500 ms).
+     *
+     * @param log If <code>true</code>, the request and its status code are printed on the standard output.
+     * @throws UncheckedIOException on other I/O errors.
+     */
     public static boolean isStatusOk(String url, boolean log) {
         try {
             URL actualUrl = new URL(url);
@@ -113,6 +134,9 @@ public class JkUtilsNet {
         }
     }
 
+    /**
+     * Same as {@link #isStatusOk(String, boolean)} but returns <code>false</code> instead of throwing an exception.
+     */
     public static boolean isAvailableAndOk(String url, boolean log) {
         try {
             return isStatusOk(url, log);
@@ -123,10 +147,10 @@ public class JkUtilsNet {
     }
 
     /**
-     * Checks if a port is open on a specified host.
+     * Returns <code>true</code> if a connection can be opened on the specified host and port.
      *
-     * @param hostAndPort A string representing the host and port in the format "host:port"
-     * @param millis      The timeout value in milliseconds
+     * @param hostAndPort The host and port, in the format "host:port".
+     * @param millis      The connection timeout, in milliseconds.
      */
     public static boolean checkPortOpen(String hostAndPort, int millis) {
         String[] hostPort = hostAndPort.split(":");
@@ -135,7 +159,8 @@ public class JkUtilsNet {
     }
 
     /**
-     * Checks if a port is open on a specified host.
+     * Returns <code>true</code> if a connection can be opened on the specified host and port within the specified
+     * timeout.
      */
     public static boolean checkPortOpen(String host, int port, int timeoutMillis) {
         try (Socket socket = new Socket()) {
@@ -147,7 +172,9 @@ public class JkUtilsNet {
     }
 
     /**
-     * Finds a free port within the specified range.
+     * Returns the first free local port within the specified range, both bounds included.
+     *
+     * @throws IllegalStateException if no port of the range is free.
      */
     public static int findFreePort(int from, int to) {
         for (int port = from; port <= to; port++) {

@@ -24,7 +24,7 @@ import java.util.jar.Attributes;
 import java.util.jar.Manifest;
 
 /**
- * Provides information about Jeka running instance.
+ * Provides information about the running JeKa instance.
  */
 public final class JkInfo {
 
@@ -32,13 +32,20 @@ public final class JkInfo {
 
     private static boolean logIvyVerboseMessages;
 
+    /**
+     * Module id of the JeKa core library.
+     */
     public static final String JEKA_MODULE_ID = "dev.jeka:jeka-core";
 
+    /**
+     * Not meant to be instantiated: all members are static.
+     */
     public JkInfo() {
     }
 
     /**
-     * Returns the current Jeka version.
+     * Returns the version of the running JeKa, as read from the <i>Implementation-Version</i> entry of the
+     * JeKa manifest, unless already set with {@link #setVersion(String)}.
      */
     public static String getJekaVersion() {
         if (JkUtilsString.isBlank(version)) {
@@ -62,18 +69,31 @@ public final class JkInfo {
         return version;
     }
 
+    /**
+     * Returns the version explicitly set with {@link #setVersion(String)} or already read by
+     * {@link #getJekaVersion()}, without reading the manifest. It may be <code>null</code>.
+     */
     public static String getVersion() {
         return version;
     }
 
+    /**
+     * Sets the JeKa version, overriding the one read from the manifest.
+     */
     public static void setVersion(String version) {
         JkInfo.version = version;
     }
 
+    /**
+     * Returns <code>true</code> if Ivy verbose messages are logged.
+     */
     public static boolean isLogIvyVerboseMessages() {
         return logIvyVerboseMessages;
     }
 
+    /**
+     * Sets whether Ivy verbose messages are logged.
+     */
     public static void setLogIvyVerboseMessages(boolean logIvyVerboseMessages) {
         JkInfo.logIvyVerboseMessages = logIvyVerboseMessages;
     }

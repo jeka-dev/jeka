@@ -27,7 +27,7 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * Wrapper class around {@link ClassLoader} providing convenient methods.
+ * Wrapper around a {@link ClassLoader}, providing convenient methods to load, instantiate and find classes.
  */
 public class JkClassLoader {
 
@@ -37,6 +37,9 @@ public class JkClassLoader {
         this.delegate = delegate;
     }
 
+    /**
+     * Returns a {@link JkClassLoader} wrapping the specified class loader.
+     */
     public static JkClassLoader of(ClassLoader classLoader) {
         JkUtilsAssert.argument(classLoader != null, "Wrapped classloader cannot be null.");
         return new JkClassLoader(classLoader);
@@ -51,24 +54,24 @@ public class JkClassLoader {
 
     /**
      * Returns a {@link JkClassLoader} wrapping the class loader having loaded
-     * the specified class.
+     * the specified class, or the system class loader for classes loaded by the bootstrap class loader.
      */
     public static JkClassLoader ofLoaderOf(Class<?> clazz) {
         return of(clazz.getClassLoader() == null ? ClassLoader.getSystemClassLoader() : clazz.getClassLoader());
     }
 
     /**
-     * Return the {@link URLClassLoader} wrapped by this object.
+     * Returns the {@link ClassLoader} wrapped by this object.
      */
     public ClassLoader get() {
         return delegate;
     }
 
     /**
-     * Delegates the call to {@link ClassLoader#loadClass(String)} of this
-     * wrapped <code>class loader</code>.<br/>
-     * The specified class is supposed to be defined in this class loader,
-     * otherwise an {@link IllegalArgumentException} is thrown.
+     * Loads the class having the specified name, using {@link ClassLoader#loadClass(String)} of the
+     * wrapped class loader.
+     *
+     * @throws IllegalArgumentException if the class can not be loaded.
      */
     @SuppressWarnings("unchecked")
     public <T> Class<T> load(String className) {
@@ -81,7 +84,7 @@ public class JkClassLoader {
     }
 
     /**
-     * Returns if the specified class is defined in this <code>classloader</code>.
+     * Returns <code>true</code> if the specified class can be loaded by this class loader.
      */
     public boolean isDefined(String className) {
         try {
@@ -93,8 +96,8 @@ public class JkClassLoader {
     }
 
     /**
-     * Loads the class having the specified name or return <code>null</code> if
-     * no such class is defined in this <code>classloader</code>.
+     * Loads the class having the specified name, or returns <code>null</code> if
+     * this class loader can not find it.
      */
     @SuppressWarnings("unchecked")
     public <T> Class<T> loadIfExist(String className) {
@@ -106,8 +109,7 @@ public class JkClassLoader {
     }
 
     /**
-     * Creates an instance of the class having the specified name in this class
-     * loader.
+     * Loads the class having the specified name and creates an instance of it, using its no-arg constructor.
      */
     @SuppressWarnings("unchecked")
     public <T> T instantiate(String className) {
@@ -120,26 +122,33 @@ public class JkClassLoader {
         return toString(delegate, Integer.MAX_VALUE);
     }
 
+    /**
+     * Returns a description of this class loader and its parents, listing at most the specified number of
+     * classpath entries per class loader.
+     */
     public String toString(int maxEntryCount) {
         return toString(delegate, maxEntryCount);
     }
 
     /**
-     * Returns all class names having a <code>main</code> method.
+     * Returns the names of the classes, visible from this class loader, having a <code>main</code> method.
      */
     public List<String> findClassesHavingMainMethod() {
         return JkInternalClasspathScanner.of().findClassesWithMainMethod(this.delegate);
     }
 
     /**
-     * Returns all classes matching the specified annotation predicate.
+     * Returns the names of the classes whose annotation names match the specified predicate.
+     *
+     * @param annotationNamePredicate Predicate tested against the fully qualified names of the annotations
+     *                                of each class.
      */
     public List<String> findClassesMatchingAnnotations(Predicate<List<String>> annotationNamePredicate) {
         return JkInternalClasspathScanner.of().findClassesMatchingAnnotations(this.delegate, annotationNamePredicate);
     }
 
     /**
-     * Returns the classpath for this classloader excluding elements on the platform/system classloader.
+     * Returns the classpath of this class loader, excluding the entries of the platform/system class loader.
      */
     public JkPathSequence getClasspath() {
         return JkInternalClasspathScanner.of().getClasspath(this.delegate);

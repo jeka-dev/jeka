@@ -31,15 +31,17 @@ import java.nio.file.Path;
 import java.util.function.Consumer;
 
 /**
- * Handles project testing step. This involves both test compilation and run.
- * Users can configure inner phases by chaining runnables.
- * They also can modify {@link JkJavaCompilerToolChain}, {@link JkJavaCompileSpec} for test compilation and
- * {@link JkTestProcessor}, {@link JkTestSelection} for test run.
+ * Handles the test step of a project: test compilation and test execution.
+ * The test compilation is configured through {@link #compilation} ({@link JkJavaCompilerToolChain},
+ * {@link JkJavaCompileSpec}...), the execution through {@link #processor} and {@link #selection}.
  */
 public class JkProjectTesting {
 
     private final JkProject project;
 
+    /**
+     * The compilation of the test sources and resources.
+     */
     public final JkProjectCompilation compilation;
 
     /**
@@ -48,10 +50,13 @@ public class JkProjectTesting {
     public final JkTestProcessor processor;
 
     /**
-     * Tests to be run.
+     * The tests to run.
      */
     public final JkTestSelection selection;
 
+    /**
+     * Actions run after the tests are executed.
+     */
     public final JkRunnables postActions = JkRunnables.of().setLogTasks(true);
 
     // relative path from output dir
@@ -71,8 +76,7 @@ public class JkProjectTesting {
     }
 
     /**
-     * Applies the given consumer to the current instance of JkProjectTesting.
-     * This method allows you to modify the JkProjectTesting object using the provided consumer.
+     * Applies the specified consumer to this object, and returns this object.
      */
     public JkProjectTesting apply(Consumer<JkProjectTesting> consumer) {
         consumer.accept(this);
@@ -80,8 +84,8 @@ public class JkProjectTesting {
     }
 
     /**
-     * Returns the classpath to run the test. It consists in test classes + prod classes +
-     * dependencies defined in testing/compile.
+     * Returns the classpath to run the tests: test classes, production classes, test dependencies and
+     * runtime dependencies, without duplicates.
      */
     public JkPathSequence getTestClasspath() {
         JkProjectCompilation prodCompilation = project.compilation;
@@ -99,14 +103,14 @@ public class JkProjectTesting {
     }
 
     /**
-     * Returns if the tests should be skipped.
+     * Returns <code>true</code> if the tests are skipped.
      */
     public boolean isSkipped() {
         return skipped;
     }
 
     /**
-     * Specifies if the tests should be skipped.
+     * Sets whether the tests are skipped.
      */
     public JkProjectTesting setSkipped(boolean skipped) {
         this.skipped = skipped;
@@ -114,15 +118,14 @@ public class JkProjectTesting {
     }
 
     /**
-     * Returns if #run should fail (throwing a {@link IllegalArgumentException}) if test result has failures.
+     * Returns <code>true</code> if {@link #run()} fails, throwing a <code>JkException</code>, when some tests fail.
      */
     public boolean isBreakOnFailures() {
         return breakOnFailures;
     }
 
     /**
-     * Sets whether the execution of tests should break (throw an IllegalArgumentException)
-     * if there are test failures.
+     * Sets whether {@link #run()} fails, throwing a <code>JkException</code>, when some tests fail.
      */
     public JkProjectTesting setBreakOnFailures(boolean breakOnFailures) {
         this.breakOnFailures = breakOnFailures;
@@ -130,14 +133,14 @@ public class JkProjectTesting {
     }
 
     /**
-     * Returns the directory path where the test reports are stored.
+     * Returns the folder where the test reports are written.
      */
     public Path getReportDir() {
         return project.getOutputDir().resolve(reportDir);
     }
 
     /**
-     * Sets the directory path where the test reports are stored.
+     * Sets the folder where the test reports are written, relative to the project output folder.
      */
     public JkProjectTesting setReportDir(String reportDir) {
         this.reportDir = reportDir;
@@ -145,12 +148,11 @@ public class JkProjectTesting {
     }
 
     /**
-     * Performs entire test phase, including : <ul>
-     * <li>compile regular code if needed</li>
-     * <li>perform pre test tasks if present</li>
-     * <li>compile test code and process test resources</li>
-     * <li>execute compiled tests</li>
-     * <li>execute post tesks if present</li>
+     * Runs the whole test phase, unless tests are skipped: <ul>
+     * <li>compiles the production code if needed</li>
+     * <li>compiles the test code and processes the test resources</li>
+     * <li>executes the tests</li>
+     * <li>runs the post actions</li>
      * </ul>
      */
     public void run() {
@@ -167,7 +169,7 @@ public class JkProjectTesting {
     }
 
     /**
-     * As #run, but performs only if not already done.
+     * Same as {@link #run()}, but does nothing if the tests have already been run by this method.
      */
     public void runIfNeeded() {
         if (done) {
@@ -179,9 +181,8 @@ public class JkProjectTesting {
     }
 
     /**
-     * Creates a default test processor for running tests.
-     *
-     * @return a default {@link JkTestProcessor} object.
+     * Creates the default test processor of this project, running the tests on the test classpath and
+     * writing reports in the report folder.
      */
     public JkTestProcessor createDefaultProcessor() {
         JkTestProcessor result = JkTestProcessor.of(

@@ -20,6 +20,10 @@ import dev.jeka.core.api.utils.JkUtilsSystem;
 
 import java.io.PrintStream;
 
+/**
+ * Displays a spinning character after a message, in a background thread, to show that a task is running.
+ * Only one indicator can run at a time. Nothing is displayed when there is no console or animations are disabled.
+ */
 public class JkBusyIndicator {
 
     private static final long WAIT_TIME = 50L;
@@ -39,6 +43,11 @@ public class JkBusyIndicator {
         this.printStream = printStream;
     }
 
+    /**
+     * Prints the specified message on the specified stream and starts the spinner after it.
+     *
+     * @throws IllegalStateException if an indicator is already running.
+     */
     public static void start(PrintStream printStream, String message) {
         if (!JkLog.isAnimationAccepted() || JkUtilsSystem.CONSOLE == null) {  // no animation in redirected output
             return;
@@ -56,6 +65,9 @@ public class JkBusyIndicator {
         instance.thread.start();
     }
 
+    /**
+     * Stops the running indicator and erases it, along with its message. Does nothing if no indicator runs.
+     */
     public synchronized static void stop() {
         if (instance == null) {
             return;

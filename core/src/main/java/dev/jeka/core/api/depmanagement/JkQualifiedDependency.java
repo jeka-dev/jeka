@@ -17,11 +17,9 @@
 package dev.jeka.core.api.depmanagement;
 
 /**
- * Many tools as Maven, Ivy, Gradle or Intellij qualify dependencies according their purpose and how
- * they should be used for resolution or publication. <p>
- * Maven and Intellij use 'scope' concept for this purpose, while Gradle and Ivy use 'configuration'.
- * This class aims at representing one dependency associated with such a qualifier, in order to
- * help integration with those tools.
+ * A dependency associated with a qualifier. Tools such as Maven, Ivy, Gradle or IntelliJ qualify dependencies
+ * according to their purpose and how they are used for resolution or publication: Maven and IntelliJ use
+ * <i>scopes</i>, while Gradle and Ivy use <i>configurations</i>. This class helps integrating with those tools.
  */
 public class JkQualifiedDependency {
 
@@ -36,18 +34,34 @@ public class JkQualifiedDependency {
         this.dependency = dependency;
     }
 
+    /**
+     * Creates a qualified dependency.
+     *
+     * @param qualifier A scope or a configuration. Can be <code>null</code>.
+     */
     public static JkQualifiedDependency of(String qualifier, JkDependency dependency) {
         return new JkQualifiedDependency(qualifier, dependency);
     }
 
+    /**
+     * Returns the qualifier (a scope or a configuration), possibly <code>null</code>.
+     */
     public String getQualifier() {
         return qualifier;
     }
 
+    /**
+     * Returns the qualified dependency.
+     */
     public JkDependency getDependency() {
         return dependency;
     }
 
+    /**
+     * Returns the qualified dependency cast to {@link JkCoordinateDependency}.
+     *
+     * @throws ClassCastException if the dependency is not a {@link JkCoordinateDependency}.
+     */
     public JkCoordinateDependency getCoordinateDependency() {
         return (JkCoordinateDependency) dependency;
     }
@@ -75,6 +89,9 @@ public class JkQualifiedDependency {
         return qualifierName + dependency;
     }
 
+    /**
+     * Returns a copy of this object with the specified qualifier.
+     */
     public JkQualifiedDependency withQualifier(String qualifier) {
         return of(qualifier, this.dependency);
     }

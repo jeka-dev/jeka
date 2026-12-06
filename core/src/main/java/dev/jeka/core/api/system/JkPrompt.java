@@ -20,11 +20,20 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 
+/**
+ * Asks questions to the user on the console.
+ */
 public final class JkPrompt {
 
     private JkPrompt() {
     }
 
+    /**
+     * Prints the specified prompt on the standard output and returns the line typed by the user.
+     *
+     * @param prompt A format string, as for {@link String#format(String, Object...)}.
+     * @param items The arguments of the format string.
+     */
     public static String ask(String prompt, Object... items) {
         System.out.printf(prompt, items);
         System.out.flush();

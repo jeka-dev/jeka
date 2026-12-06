@@ -27,7 +27,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 
 /**
- * Provides location related to the running Jeka instance.
+ * Provides the locations used by the running JeKa instance: its jar, user home and cache folders.
  *
  * @author Jerome Angibaud
  */
@@ -39,11 +39,14 @@ public final class JkLocator {
 
     private static Path JEKA_JAR_FILE;
 
+    /**
+     * Name of the global properties file, located in the JeKa user home.
+     */
     public static final String GLOBAL_PROPERTIES_FILENAME = "global.properties";
 
     /**
-     * Returns the Jeka jar file currently used in the running process. Returns a folder if the classes
-     * are not packaged in jar.
+     * Returns the JeKa jar used by the running process, or the class folder if the classes are not
+     * packaged in a jar.
      */
     public static Path getJekaJarPath() {
         if (JEKA_JAR_FILE != null) {
@@ -69,14 +72,15 @@ public final class JkLocator {
     }
 
     /**
-     * Returns the directory where is installed the running Jeka instance.
+     * Returns the folder where the running JeKa is installed, meaning the folder containing its jar.
      */
     public static Path getJekaHomeDir() {
         return getJekaJarPath().getParent();
     }
 
     /**
-     * Returns the Jeka user directory.
+     * Returns the JeKa user home: the <code>JEKA_USER_HOME</code> environment variable if set,
+     * <i>[user home]/.jeka</i> otherwise. The folder is created if it does not exist.
      */
     public static Path getJekaUserHomeDir() {
         final Path result;
@@ -89,17 +93,24 @@ public final class JkLocator {
         return ensureCreated(result);
     }
 
+    /**
+     * Returns the global properties file, located in the JeKa user home. The file may not exist.
+     */
     public static Path getGlobalPropertiesFile() {
         return JkLocator.getJekaUserHomeDir().resolve(GLOBAL_PROPERTIES_FILENAME);
     }
 
     /**
-     * Returns the location of the artifact repository cache.
+     * Returns the cache folder of the artifacts downloaded from repositories, creating it if needed.
      */
     public static Path getJekaRepositoryCache() {
         return ensureCreated(getCacheDir().resolve("repo"));
     }
 
+    /**
+     * Returns the JeKa cache folder: the <code>JEKA_CACHE_DIR</code> environment variable if set,
+     * <i>[JeKa user home]/cache</i> otherwise. The folder is created if it does not exist.
+     */
     public static Path getCacheDir() {
         final Path result;
         final String env = System.getenv(JK_CACHE_DIR_ENV_NAME);
@@ -111,17 +122,18 @@ public final class JkLocator {
         return ensureCreated(result);
     }
 
+    /**
+     * Returns the cache folder of the files downloaded from URLs, creating it if needed.
+     */
     public static Path getCachedUrlContentDir() {
         return ensureCreated(getCacheDir().resolve("url-content"));
     }
 
     /**
-     * Determines whether the specified directory is a Jeka project.
-     * A directory is considered a Jeka project if it contains a file named
-     * "jeka.properties" or a subdirectory named "jeka-src".
+     * Returns <code>true</code> if the specified folder is a JeKa project, meaning it contains a
+     * <i>jeka.properties</i> file or a <i>jeka-src</i> folder.
      *
-     * @param baseDir the base directory to check, which must not be null
-     * @return true if the directory is identified as a Jeka project, false otherwise
+     * @param baseDir The folder to check, not <code>null</code>.
      */
     public static boolean isJekaProject(Path baseDir) {
         if (!Files.isDirectory(baseDir)) {

@@ -43,17 +43,9 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Handles native compilation to produce executables from a list of JAR files.
+ * Compiles a classpath (jars and class dirs) into a native executable, with GraalVM <code>native-image</code>.
  *
- * <p>
- * This class enables users to generate a native executable by providing:
- * <ul>
- *   <li>A list of JAR files</li>
- *   <li>Optional configuration parameters</li>
- * </ul>
- * </p>
- *
- * <h3>Native Compilation Flow</h3>
+ * <h2>Native Compilation Flow</h2>
  * <p>
  * The process of generating a native executable involves several steps:
  * </p>
@@ -61,14 +53,14 @@ import java.util.stream.Stream;
  *   <li>Fetch the AOT (Ahead Of Time) metadata repository.
  *       This provides additional metadata to help the compiler.</li>
  *   <li>Prepare the command-line arguments needed for the GraalVM
- *       <code>nativeImage</code> program.</li>
+ *       <code>native-image</code> program.</li>
  *   <li>Verify the availability of GraalVM on the system.
  *       Download it if not already present.</li>
- *   <li>Use the GraalVM <code>nativeImage</code> program to compile
- *       the JAR files into a native executable.</li>
+ *   <li>Use the GraalVM <code>native-image</code> program to compile
+ *       the classpath into a native executable.</li>
  * </ol>
  *
- * <h3>Configuration Options</h3>
+ * <h2>Configuration Options</h2>
  * <p>
  * Users can configure the native compilation process via the following options:
  * </p>
@@ -79,36 +71,42 @@ import java.util.stream.Stream;
  *       resulting native executable.</li>
  *   <li>Resource inclusion: Decide whether to bundle all runtime resources into the executable.</li>
  *   <li>Raw parameters: Provide custom arguments to the GraalVM
- *       <i>nativeImage</i> command for advanced setup.</li>
+ *       <i>native-image</i> command for advanced setup.</li>
  * </ul>
  *
- * <h3>GraalVM Setup</h3>
+ * <h2>GraalVM Setup</h2>
  * <p>
  * The GraalVM distribution used for native compilation is selected based on the following precedence:
  * </p>
  * <ul>
  *   <li>If the <code>JEKA_GRAALVM_HOME</code> environment variable is defined, its value is used as the GraalVM path.</li>
  *   <li>
- *     If the environment variable starts with <code>DOWNLOAD_</code> (e.g., <code>DOWNLOAD_21</code>),
- *     GraalVM is downloaded from the internet if it is not already present in the local Jeka cache.
+ *     If this variable starts with <code>DOWNLOAD_</code> (e.g., <code>DOWNLOAD_21</code>),
+ *     GraalVM of this version is downloaded from the internet if it is not already present in the JeKa cache.
  *   </li>
  *   <li>
- *     If running on an existing GraalVM, that version is used automatically unless otherwise specified.
+ *     Otherwise, if the running Java is a GraalVM, its <code>native-image</code> is used.
  *   </li>
- *   <li>If no other configuration is provided, a hardcoded GraalVM version is downloaded from the internet.</li>
+ *   <li>Otherwise, GraalVM {@value #DEFAULT_GRAALVM_VERSION} is downloaded from the internet.</li>
  * </ul>
  *
- * <h3>Using the Class</h3>
+ * <h2>Using the Class</h2>
  * <p>
- * After configuring the input JARs and compilation options, use the <code>make</code> method
- * to start the compilation process. The resulting executable will be produced in the output path.
+ * After configuring the compilation options, use the {@link #make(Path)} method
+ * to start the compilation. The executable is produced at the specified path.
  * </p>
  */
 public class JkNativeCompilation {
 
     // When changing this default version, don't forget to change the version mentioned in JkDockerNativeBuild as well.
+    /**
+     * The major version of GraalVM downloaded when no other GraalVM is available.
+     */
     public static final String DEFAULT_GRAALVM_VERSION = "25";;
 
+    /**
+     * The default version of the GraalVM reachability metadata repository.
+     */
     @JkDepSuggest(versionOnly = true, hint = "org.graalvm.buildtools:graalvm-reachability-metadata")
     public static final String DEFAULT_REPO_VERSION =  "1.1.20";
 
@@ -129,18 +127,25 @@ public class JkNativeCompilation {
     private static final Set<String> FAULTY_METADATA = Set.of(
             "org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.3");
 
+    /**
+     * Static linking mode of the native executable.
+     */
     public enum StaticLink {
 
-        /** No static linkage **/
+        /** No static linkage. **/
         NONE,
 
-        /** Static-link everything except  **/
+        /** Static-link everything except libc (<code>--static-nolibc</code>). **/
         MOSTLY,
 
-        /** Static-link everything using musl-libc **/
+        /** Static-link everything, using musl libc (<code>--static --libc=musl</code>). **/
         MUSL,
     }
 
+    /**
+     * Settings of the GraalVM reachability metadata repository, used to provide the native-image configuration
+     * of the libraries.
+     */
     public final ReachabilityMetadata reachabilityMetadata = new ReachabilityMetadata();
 
     private final List<Path> classpath;
@@ -157,44 +162,71 @@ public class JkNativeCompilation {
         this.classpath = classpath;
     }
 
+    /**
+     * Creates a native compilation of the specified classpath. The first entry is expected to be the
+     * main class dir or jar.
+     */
     public static JkNativeCompilation ofClasspath(List<Path> classpath) {
         return new JkNativeCompilation(classpath);
     }
 
+    /**
+     * Sets the static linking mode. Default is {@link StaticLink#NONE}.
+     */
     public JkNativeCompilation setStaticLinkage(StaticLink staticLink) {
         this.staticLink = staticLink;
         return this;
     }
 
+    /**
+     * Adds raw arguments to the <code>native-image</code> command.
+     */
     public JkNativeCompilation addExtraParams(String... params) {
         this.extraParams.addAll(Arrays.asList(params));
         return this;
     }
 
+    /**
+     * Sets the main class of the executable.
+     */
     public JkNativeCompilation setMainClass(String mainClass) {
         this.mainClass = mainClass;
         return this;
     }
 
+    /**
+     * Sets whether all the resources of the classpath are included in the executable. Default is
+     * <code>false</code>.
+     */
     public JkNativeCompilation setIncludesAllResources(boolean includesAllResources) {
         this.includesAllResources = includesAllResources;
         return this;
     }
 
+    /**
+     * Returns the classpath to compile.
+     */
     public List<Path> getClasspath() {
         return classpath;
     }
 
+    /**
+     * Returns the static linking mode.
+     */
     public StaticLink getStaticLinkage() {
         return staticLink;
     }
 
+    /**
+     * Returns the folders of the reachability metadata repository that apply to the classpath. The repository
+     * is downloaded and extracted first.
+     */
     public List<Path> getAotMetadataRepoPaths() {
         return reachabilityMetadata.repoDirsToInclude();
     }
 
     /**
-     * Generates a native image at the specified file location.
+     * Compiles the classpath into a native executable at the specified file location.
      */
     public void make(Path outputFile) {
         JkLog.startTask("compile-native-executable");
@@ -220,6 +252,12 @@ public class JkNativeCompilation {
         JkLog.endTask();
     }
 
+    /**
+     * Returns the arguments to pass to <code>native-image</code>.
+     *
+     * @param outputFile The path of the executable to produce.
+     * @param classpathAsString The classpath, as a path string. Can be blank.
+     */
     public List<String> getNativeImageParams(String outputFile, String classpathAsString) {
         List<String> params = new LinkedList<>();
 
@@ -470,6 +508,9 @@ public class JkNativeCompilation {
         return Arrays.stream(tokens).anyMatch(preReleaseQualifiers::contains);
     }
 
+    /**
+     * Settings of the GraalVM reachability metadata repository.
+     */
     public class ReachabilityMetadata {
 
         private boolean useRepo = true;
@@ -489,11 +530,18 @@ public class JkNativeCompilation {
         // Modules whose metadata of the repository is not applied
         private final Set<JkModuleId> excludedModules = new LinkedHashSet<>();
 
+        /**
+         * Sets whether the reachability metadata repository is used. Default is <code>true</code>.
+         */
         public ReachabilityMetadata setUseRepo(boolean useRepo) {
             this.useRepo = useRepo;
             return this;
         }
 
+        /**
+         * Sets the version of the reachability metadata repository to download. Default is
+         * {@value JkNativeCompilation#DEFAULT_REPO_VERSION}.
+         */
         public ReachabilityMetadata setRepoVersion(String repoVersion) {
             this.repoVersion = repoVersion;
             return this;
@@ -507,11 +555,18 @@ public class JkNativeCompilation {
             return this;
         }
 
+        /**
+         * Sets the dependencies, including the transitive runtime ones, to look up metadata for. If not set, they are
+         * inferred from the paths of the classpath jars in the JeKa cache.
+         */
         public ReachabilityMetadata setDependencies(Collection<JkCoordinate> dependencies) {
             this.dependencies =  dependencies;
             return this;
         }
 
+        /**
+         * Sets the repositories to download the metadata repository from. Default is Maven Central.
+         */
         public ReachabilityMetadata setDownloadRepos(JkRepoSet downloadRepos) {
             this.downloadRepos = downloadRepos;
             return this;

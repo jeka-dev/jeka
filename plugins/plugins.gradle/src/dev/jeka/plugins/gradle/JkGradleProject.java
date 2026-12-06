@@ -22,10 +22,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Represents a Gradle project with utility methods for performing common tasks.
+ * A Gradle project, with methods to run common Gradle tasks on it and to locate its outputs.
  */
 public class JkGradleProject {
 
+    /** The base directory of the project, holding the <code>build.gradle</code> or <code>build.gradle.kts</code> file. */
     public final Path baseDir;
 
     private JkGradleProject(Path baseDir) {
@@ -35,6 +36,12 @@ public class JkGradleProject {
         this.baseDir = baseDir;
     }
 
+    /**
+     * Creates a {@link JkGradleProject} for the specified base directory.
+     *
+     * @throws IllegalStateException if the directory contains no <code>build.gradle</code> nor
+     *                               <code>build.gradle.kts</code> file.
+     */
     public static JkGradleProject of(Path baseDir) {
         return new JkGradleProject(baseDir);
     }
@@ -69,21 +76,22 @@ public class JkGradleProject {
     }
 
     /**
-     * Returns the directory where Gradle places produced artifacts (jars, wars, etc.).
+     * Returns the directory where Gradle puts the produced artifacts (jars, wars, ...): <code>build/libs</code>.
      */
     public Path getBuildLibsDir() {
         return baseDir.resolve("build").resolve("libs");
     }
 
     /**
-     * Returns the Gradle build output directory.
+     * Returns the Gradle build output directory: <code>build</code>.
      */
     public Path getBuildDir() {
         return baseDir.resolve("build");
     }
 
     /**
-     * Returns the directory where GraalVM Native Build Tools places the compiled native executable.
+     * Returns the directory where GraalVM Native Build Tools puts the native executable:
+     * <code>build/native/nativeCompile</code>.
      */
     public Path getNativeCompileDir() {
         return baseDir.resolve("build").resolve("native").resolve("nativeCompile");

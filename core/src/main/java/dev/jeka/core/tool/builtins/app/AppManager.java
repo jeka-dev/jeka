@@ -38,6 +38,10 @@ import java.util.*;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * Installs, updates and uninstalls apps built from Git repositories. Repositories are cloned in the JeKa cache,
+ * and the built executables or launchers are placed in the apps directory.
+ */
 class AppManager {
 
     final Path appDir;
@@ -263,7 +267,10 @@ class AppManager {
     }
 
     /**
-     * @param gitTag Maybe null. If null, look at the latest commit.
+     * Tells whether the local clone of the app is up to date with its remote repository.
+     *
+     * @param gitTag The tag the app has been installed from. Can be <code>null</code>: the latest commit of the
+     *               remote repository is then compared.
      */
     UpdateStatus getTagCommitStatus(String appName, GitTag gitTag) {
         Path repoDir = repoDir(appName);
@@ -471,6 +478,9 @@ class AppManager {
 
         final boolean isNative;
 
+        /**
+         * Creates a version of an app.
+         */
         public AppVersion(String appName, String version, boolean isNative) {
             this.appName = appName;
             this.version = version;

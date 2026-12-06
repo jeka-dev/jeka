@@ -24,7 +24,8 @@ import dev.jeka.core.api.depmanagement.publication.JkIvyPublication;
 public class JkProjectPublications {
 
     /**
-     * Creates an Ivy publication from the specified
+     * Creates an Ivy publication for the specified project, publishing its main artifact with its version,
+     * module id and dependencies.
      */
     public static JkIvyPublication ivyPublication(JkProject project) {
         return JkIvyPublication.of()

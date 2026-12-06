@@ -28,20 +28,27 @@ import java.nio.file.Paths;
 import java.util.function.Predicate;
 
 /**
- * Convenient class wrapping maven process.
+ * Process wrapping the Maven command. It runs the Maven wrapper of the working dir when present,
+ * the <code>mvn</code> command of the PATH otherwise.
  *
  * @author Jerome Angibaud
  */
 public final class JkMvn extends JkAbstractProcess<JkMvn> {
 
+    /**
+     * Maven argument to run in debug (verbose) mode.
+     */
     public static final String VERBOSE_ARG = "-X";
 
+    /**
+     * Maven argument to force the update of snapshots and releases.
+     */
     public static final String FORCE_UPDATE_ARG = "-U";
 
     private static final Path USER_HOME = Paths.get(System.getProperty("user.home"));
 
     /**
-     * Path to the local Maven repository dir containing user configuration and local repo.
+     * Path of the user Maven dir (<code>~/.m2</code>), holding the user settings and the local repository.
      */
     public static final Path USER_M2_DIR = USER_HOME.resolve(".m2");
 
@@ -54,21 +61,24 @@ public final class JkMvn extends JkAbstractProcess<JkMvn> {
     }
 
     /**
-     * Creates a Maven command wrapper.
+     * Creates a Maven process running in the specified working dir.
+     *
+     * @throws IllegalStateException if neither a Maven wrapper nor <code>mvn</code> is found.
      */
     public static JkMvn of(Path workingDir) {
         return new JkMvn(workingDir).setWorkingDir(workingDir).addParams(mvnCmd(workingDir));
     }
 
     /**
-     * Returns the path to the local Maven repository.
+     * Returns the path of the local Maven repository. It is always <code>~/.m2/repository</code>:
+     * a location set in <code>settings.xml</code> is not taken into account.
      */
     public static Path getM2LocalRepo() {
         return USER_M2_DIR.resolve("repository");  // TODO naive implementation : handle settings.xml
     }
 
     /**
-     * Returns the XML document representing the Maven settings file, or null if the file does not exist.
+     * Returns the XML document of the user Maven settings file, or <code>null</code> if the file does not exist.
      */
     public static JkDomDocument settingsXmlDoc() {
         Path file = USER_M2_DIR.resolve("settings");
@@ -83,6 +93,9 @@ public final class JkMvn extends JkAbstractProcess<JkMvn> {
         return new JkMvn(this);
     }
 
+    /**
+     * Returns a new {@link JkProcess} running the Maven command in the working dir, logging its command.
+     */
     public JkProcess mvnProcess() {
         return JkProcess.of(mvnCmd(this.getWorkingDir()))
                 .setLogCommand(true)

@@ -23,6 +23,8 @@ import dev.jeka.core.api.utils.JkUtilsIterable;
 import java.util.*;
 
 /**
+ * Immutable set of transitive dependency exclusions, grouped by the module they apply to.
+ *
  * @author Jerome Angibaud
  */
 class DependencyExclusions {
@@ -34,6 +36,9 @@ class DependencyExclusions {
         this.exclusions = Collections.unmodifiableMap(exclusions);
     }
 
+    /**
+     * Creates an empty set of exclusions.
+     */
     public static DependencyExclusions of() {
         return new DependencyExclusions(Collections.emptyMap());
     }
@@ -46,7 +51,7 @@ class DependencyExclusions {
     }
 
     /**
-     * Returns the transitive dependency module to exclude to the specified module.
+     * Returns the transitive dependencies excluded from the specified module, or <code>null</code> if there is none.
      */
     public List<JkDependencyExclusion> get(JkModuleId jkModuleId) {
         return exclusions.get(jkModuleId);

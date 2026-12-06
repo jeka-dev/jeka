@@ -20,10 +20,18 @@ import dev.jeka.core.api.depmanagement.JkVersionProvider;
 import dev.jeka.core.api.utils.JkUtilsAssert;
 import dev.jeka.core.api.utils.JkUtilsString;
 
+/**
+ * Module coordinates (<code>group:name</code>, without version) of the Kotlin libraries and compiler plugins.
+ * Constants ending with <code>_ID</code> are the ids of compiler plugins, as passed to the Kotlin compiler.
+ */
 public class JkKotlinModules {
 
     private JkKotlinModules() {
     }
+
+    /**
+     * The group of the Kotlin modules.
+     */
     public static final String GROUP = "org.jetbrains.kotlin";
 
     public static final String STDLIB = "org.jetbrains.kotlin:kotlin-stdlib";
@@ -72,6 +80,10 @@ public class JkKotlinModules {
 
     public static final String COMPILER_PLUGIN_KOTLINX_SERIALIZATION = "org.jetbrains.kotlin:kotlin-serialization-unshaded";
 
+    /**
+     * Returns a version provider setting the specified Kotlin version on the standard libraries, test libraries
+     * and compiler modules.
+     */
     public static JkVersionProvider versionProvider(String kotlinVersion) {
         JkUtilsAssert.argument(!JkUtilsString.isBlank(kotlinVersion), "kotlin version cannot be blank.");
         return JkVersionProvider.of()

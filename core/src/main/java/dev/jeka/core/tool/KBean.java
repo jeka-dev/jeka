@@ -31,8 +31,11 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Base class for KBean. User code is not supposed to instantiate KBeans using 'new' but usinng
- * {@link JkRunbase#load(java.lang.Class)}.
+ * Base class for KBeans. A KBean exposes its public no-arg <code>void</code> methods as commands and its public
+ * fields as properties, settable from the command line or from <code>jeka.properties</code>.
+ * <p>
+ * KBeans are singletons within a runbase. User code must not instantiate them with <code>new</code>, but get
+ * them with {@link JkRunbase#load(java.lang.Class)} or {@link #load(Class)}.
  */
 public abstract class KBean {
 
@@ -45,10 +48,10 @@ public abstract class KBean {
     private final JkRunbase runbase;
 
     /**
-     * Use {@link #init()} instead!
+     * Don't put initialization code in constructors: use {@link #init()} instead.
      * <p>
-     * Code added here won't work as expected since public fields (such as those from command-line properties,
-     * basedir, and imported KBeans) are not yet initialized.
+     * Code in a constructor runs before the fields are injected (from properties, the command line or
+     * {@link JkInject}), so it sees default values only.
      */
     protected KBean() {
         this(JkRunbase.CURRENT.get());
@@ -59,30 +62,30 @@ public abstract class KBean {
     }
 
     /**
-     * This method is called by JeKa engine, right after public fields from command-line or properties have been injected.<p>
-     * Put your initialization/configuration code here.
+     * Called by the JeKa engine right after the fields have been injected from properties and from the
+     * command line.<p>
+     * Override it to put initialization and configuration code.
      */
     protected void init() {
     }
 
     /**
-     * Returns the base directory of the project. In single projects, base dir = working dir.
-     * When working in multi-project (aka multi-module project), the base dir will be
-     * the sub-project base directory.
+     * Returns the base directory of the runbase holding this KBean. For a single project, it is the working
+     * directory. In a multi-module project, it is the base directory of the module.
      */
     public final Path getBaseDir() {
         return runbase.getBaseDir();
     }
 
     /**
-     * Resolves the given relative path against the base directory of the project.
+     * Resolves the specified relative path against the base directory.
      */
     public final Path getBasePath(String relativePath) {
         return getBaseDir().resolve(relativePath);
     }
 
     /**
-     * Returns the name of the folder which stands for the project base directory.
+     * Returns the name of the base directory folder.
      */
     public final String getBaseDirName() {
         String result = getBaseDir().getFileName().toString();
@@ -90,20 +93,22 @@ public abstract class KBean {
     }
 
     /**
-     * Returns the output directory where all the final and intermediate artifacts are generated.
+     * Returns the output directory (<code>jeka-output</code>), where final and intermediate artifacts are generated.
      */
     public final Path getOutputDir() {
         return getBaseDir().resolve(JkConstants.OUTPUT_PATH);
     }
 
     /**
-     * Returns the {@link JkRunbase} where this KBean has been instantiated.
+     * Returns the {@link JkRunbase} in which this KBean has been instantiated.
      */
     public final JkRunbase getRunbase() {
         return runbase;
     }
 
     /**
+     * Returns the KBean of the specified class from the runbase of this KBean, instantiating it if needed.
+     *
      * @see JkRunbase#load(Class)
      */
     public final <T extends KBean> T load(Class<T> beanClass) {
@@ -111,6 +116,8 @@ public abstract class KBean {
     }
 
     /**
+     * Returns the KBean of the specified class from the runbase of this KBean, if it is present.
+     *
      * @see JkRunbase#find(Class)
      */
     public final <T extends KBean> Optional<T> find(Class<T> beanClass){
@@ -142,7 +149,9 @@ public abstract class KBean {
     }
 
     /**
-     * Cleans output directory.
+     * Deletes the content of the output directory.
+     *
+     * @return This object for call chaining.
      */
     public KBean cleanOutput() {
         Path output = getOutputDir();
@@ -195,6 +204,9 @@ public abstract class KBean {
     }
 
 
+    /**
+     * Marker annotation, not used by the engine.
+     */
     public @interface JkDirAgnostic {
 
     }

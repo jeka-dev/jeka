@@ -35,25 +35,29 @@ import java.nio.file.Paths;
 import java.util.*;
 
 /**
- * Compiler for Java source code. Underlying, it uses either a {@link JavaCompiler} instance either an external
- * process (forked mode).
- * The compiler selection follows these rules :
- * <li>
- *     <ul>If a compiler tool is specified then compilation will use it</ul>
- *     <ul>If a compiler process is specified then compilation will use it</ul>
- *     <ul>If the Java source version is same than running JDK then compilation will use it</ul>
- *     <ul>If the Java source version is different than running JDK then compilation will use best fitted compiler
- *         among the ones specified in jdkHomes</ul>
- * </li>
+ * Compiler for Java source code. It uses either a {@link JavaCompiler} instance (in-process) or an external
+ * <code>javac</code> process (forked mode).
+ * The compiler is selected according to these rules:
+ * <ul>
+ *     <li>If a compiler tool is specified, compilation uses it.</li>
+ *     <li>If a compiler process is specified, compilation uses it.</li>
+ *     <li>If the target Java version is unknown or is the version of the running JDK, compilation uses the
+ *         running JDK.</li>
+ *     <li>Otherwise, compilation uses the JDK specified for this version in the JDK hints, or a JDK downloaded
+ *         for this version. If the download fails, it falls back on the running JDK with <code>--release</code>.</li>
+ * </ul>
  */
 public final class JkJavaCompilerToolChain {
 
+    /**
+     * Outcome of a compilation.
+     */
     public enum Status {
         SUCCESS, FAILED, NO_SOURCES
     }
 
     /**
-     * Filter to consider only Java source
+     * Filter to consider only Java sources.
      */
     public static final PathMatcher JAVA_SOURCE_MATCHER = JkPathMatcher.of(true, "**/*.java", "*.java");
 
@@ -72,17 +76,15 @@ public final class JkJavaCompilerToolChain {
 
     /**
      * Creates a {@link JkJavaCompilerToolChain} without specifying a {@link JavaCompiler} instance or an external process.
-     * When nothing is specified, this compiler will try the default {@link JavaCompiler} instance provided
-     * by the running JDK.
+     * The compiler is then selected at compile time, according to the target Java version.
      */
     public static JkJavaCompilerToolChain of() {
         return new JkJavaCompilerToolChain();
     }
 
     /**
-     * Sets underlying java compiler tool to use.
-     * Since in-process compilers cannot be run in forking process mode, this method disables any
-     * previous fork options that may have been set.
+     * Sets the in-process Java compiler tool to use, with extra options passed to it.
+     * This replaces any compile process previously set.
      */
     public JkJavaCompilerToolChain setCompileTool(JavaCompiler tool, String... params) {
         this.toolOrProcess = new ToolOrProcess(tool, null);
@@ -91,7 +93,8 @@ public final class JkJavaCompilerToolChain {
     }
 
     /**
-     * Sets the underlying compiler with the specified process. The process is typically a 'javac' command.
+     * Sets the process used to compile. The process is typically a 'javac' command.
+     * This replaces any compiler tool previously set.
      */
     public JkJavaCompilerToolChain setJavacProcess(JkProcess compileProcess) {
         this.toolOrProcess = new ToolOrProcess(null, compileProcess);
@@ -99,12 +102,11 @@ public final class JkJavaCompilerToolChain {
     }
 
     /**
-     * Sets the JDK hints to specify the available JDKs and whether to prefer in-process tool for compilation.
+     * Sets the JDK hints: the available JDKs, and whether to prefer the in-process tool for compilation.
      *
-     * @param jdks A {@link JkJdks} instance defining the JDKs to be considered during compilation.
-     * @param preferInProcess If true, the compiler tool is preferred over process-based compilation;
-     *                   otherwise, the process is preferred.
-     * @return The current instance of {@link JkJavaCompilerToolChain} with updated JDK hints.
+     * @param jdks The JDKs to use for compiling to specific Java versions.
+     * @param preferInProcess If true, the in-process compiler tool is preferred over a <code>javac</code> process
+     *                        when compiling with the running JDK.
      */
     public JkJavaCompilerToolChain setJdkHints(JkJdks jdks, boolean preferInProcess) {
         JdkHints jdkHints = new JdkHints(jdks, preferInProcess);
@@ -112,22 +114,28 @@ public final class JkJavaCompilerToolChain {
         return this;
     }
 
+    /**
+     * Sets the distribution of the JDKs downloaded when no JDK is available for the target version.
+     * Default is <code>temurin</code>.
+     */
     public JkJavaCompilerToolChain setJavaDistrib(String distrib) {
         this.javaDistrib = distrib;
         return this;
     }
 
     /**
-     * Configures whether additional compiler module export options should be added during the Java compilation process.
-     *
-     * @param add Set to true to enable additional compiler module export options, or false to disable them.
-     * @return The current instance of {@link JkJavaCompilerToolChain} with updated module export options.
+     * Sets whether the options exporting the internal packages of <code>jdk.compiler</code> are added when compiling
+     * in a forked process (see {@link JkJavaCompileSpec#addCompilerModuleExportOptions()}). Default is
+     * <code>true</code>.
      */
     public JkJavaCompilerToolChain setAddCompilerModuleExportOptions(boolean add) {
         this.addCompilerModuleExportOptions = add;
         return this;
     }
 
+    /**
+     * Returns the distribution of the JDKs downloaded when no JDK is available for the target version.
+     */
     public String getJavaDistrib() {
         return javaDistrib;
     }
@@ -140,38 +148,35 @@ public final class JkJavaCompilerToolChain {
     }
 
     /**
-     * Configures whether the Java compilation process should be forked into
-     * an external process.
+     * Sets whether the compilation with the running JDK is forked into an external <code>javac</code> process.
+     * Compiling with another JDK is always forked.
      *
-     * @param forkCompiler If true, the compilation process will be forked into
-     *                     an external process. If false, the compilation will
-     *                     occur in-process.
-     * @return The current instance of {@link JkJavaCompilerToolChain} with the
-     *         updated fork configuration.
+     * @param forkCompiler If true, the compilation is forked into an external process. If false, it runs in-process.
      */
     public JkJavaCompilerToolChain setForkCompiler(boolean forkCompiler) {
         this.jdkHints = new JdkHints(this.jdkHints.jdks, !forkCompiler);
         return this;
     }
 
+    /**
+     * Returns <code>true</code> if a compiler tool or a compile process has been set explicitly.
+     */
     public boolean isToolOrProcessSpecified() {
         return toolOrProcess.isSpecified();
     }
 
     /**
-     * Actually compile the source files to the output directory. <br/>
-     * This toolchain will try to find the most suitable JDK for performing
-     * compilation.
+     * Compiles the source files to the output directory. <br/>
+     * This toolchain selects the most suitable JDK to perform the compilation.
      *
-     * @param targetVersion Can be <code>null</code>. Provides the version of JDK
-     *                    to use for <i>javac</i>. If <code>null</code>, it will try
-     *                    to infer JDK version from #compileSpec.
-     * @param compileSpec Contains options to pass to the Java compiler. It includes sources,
-     *                    versions, and other options specified for the compiler.
+     * @param targetVersion Can be <code>null</code>. The Java version to compile for, which selects the JDK
+     *                    running <i>javac</i>. If <code>null</code>, it is inferred from the compile spec.
+     * @param compileSpec Contains the sources, versions and other options to pass to the Java compiler.
      *
-     * @return <code>false</code> if a compilation error occurred.
+     * @return {@link Status#NO_SOURCES} if there is no Java source to compile, {@link Status#FAILED} if
+     * a compilation error occurred, {@link Status#SUCCESS} otherwise.
      *
-     * @throws IllegalStateException if a compilation error occurred and the 'withFailOnError' flag is <code>true</code>.
+     * @throws IllegalArgumentException if the compile spec has no output dir.
      */
     public Status compile(JkJavaVersion targetVersion, JkJavaCompileSpec compileSpec) {
         final Path outputDir = compileSpec.getOutputDir();
@@ -209,8 +214,9 @@ public final class JkJavaCompilerToolChain {
     }
 
     /**
-     * Runs annotation processors on the provided Java sources and classpath.
-     * No need to specify '-proc:only' as it will be automatically added.
+     * Runs the annotation processors on the sources of the compile spec, without compiling them.
+     * The <code>-proc:only</code> option is added automatically. The generated sources are written to the
+     * directory given by the <code>-s</code> option, which is mandatory.
      */
     public Status runAnnotationProcessors(JkJavaVersion targetVersion, JkJavaCompileSpec compileSpec) {
         final Path outputDir = compileSpec.getGeneratedSourceOutputDir();
@@ -244,8 +250,8 @@ public final class JkJavaCompilerToolChain {
     }
 
     /**
-     * Determines if the Java compilation process is forked into an external process.
-     * @return true if the compilation process is forked into an external process, false otherwise.
+     * Returns <code>true</code> if compiling the specified spec for the specified Java version would run in an
+     * external process, as selected by the toolchain. A compiler tool or process set explicitly is not considered.
      */
     public boolean isCompilationForked(JkJavaVersion javaVersion, JkJavaCompileSpec compileSpec) {
         JkJavaVersion effectiveJavaVersion = Optional.ofNullable(javaVersion)
@@ -468,6 +474,9 @@ public final class JkJavaCompilerToolChain {
         return javac;
     }
 
+    /**
+     * JDK homes to use for compiling to specific Java versions.
+     */
     public static class JkJdks {
 
         private final Map<JkJavaVersion, Path> explicitJdkHomes;
@@ -476,10 +485,17 @@ public final class JkJavaCompilerToolChain {
             this.explicitJdkHomes = explicitJdkHomes;
         }
 
+        /**
+         * Creates an instance with no explicit JDK.
+         */
         public static JkJdks of() {
             return new JkJdks(Collections.emptyMap());
         }
 
+        /**
+         * Creates an instance from a map of JDK homes keyed by Java version (e.g. "17" -&gt; "/path/to/jdk17").
+         * Entries whose key is not a Java version are ignored.
+         */
         public static JkJdks ofJdkHomeProps(Map<String, String> homes) {
             Map<JkJavaVersion, Path> map = new HashMap<>();
             for (Map.Entry<String, String> entry : homes.entrySet()) {
@@ -496,6 +512,10 @@ public final class JkJavaCompilerToolChain {
             return new JkJdks(map);
         }
 
+        /**
+         * Returns the home of the JDK for the specified Java version, or the running JDK home if it has this version.
+         * Returns <code>null</code> if none is known, or if the specified home does not exist.
+         */
         public Path getHome(JkJavaVersion javaVersion) {
             Path result = explicitJdkHomes.get(javaVersion);
             if (result == null && javaVersion.equals(JkJavaVersion.ofCurrent())) {

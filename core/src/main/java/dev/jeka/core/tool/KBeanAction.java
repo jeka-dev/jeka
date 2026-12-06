@@ -30,8 +30,7 @@ import java.util.stream.Collectors;
 import static dev.jeka.core.tool.KBeanAction.Action.*;
 
 /**
- * Represents an action to be taken on a bean, such as invoking a method,
- * injecting a property, or instantiating a bean.
+ * An action to perform on a KBean: initializing it, setting one of its fields, or invoking one of its methods.
  */
 class KBeanAction implements Comparable<KBeanAction> {
 
@@ -111,6 +110,10 @@ class KBeanAction implements Comparable<KBeanAction> {
         return JkUtilsReflect.getMethod(beanClass, member);
     }
 
+    /**
+     * Returns a comparator ordering, for a same KBean, the initialization first and the method invocations last.
+     * Actions on different KBeans are considered equal.
+     */
     public Comparator<KBeanAction> compareTo() {
 
         return (c1, c2) -> {
@@ -132,6 +135,10 @@ class KBeanAction implements Comparable<KBeanAction> {
         };
     }
 
+    /**
+     * An ordered list of actions. Initializations are not duplicated, and a later value set on a field replaces
+     * the former one.
+     */
     static class Container {
 
         private final List<KBeanAction> kBeanActions = new LinkedList<>();

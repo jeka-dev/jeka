@@ -27,10 +27,14 @@ import java.util.LinkedList;
 import java.util.List;
 
 /**
- * Represents a Maven project with various utility methods for performing common tasks.
+ * A Maven project on the local file system, offering methods to run Maven on it and to read its build
+ * information.
  */
 public class JkMavenProject {
 
+    /**
+     * The dir holding the <code>pom.xml</code> file.
+     */
     public final Path baseDir;
 
     private JkMavenProject(Path baseDir) {
@@ -39,6 +43,11 @@ public class JkMavenProject {
         this.baseDir = baseDir;
     }
 
+    /**
+     * Creates a Maven project for the specified dir.
+     *
+     * @throws IllegalStateException if the dir holds no <code>pom.xml</code> file.
+     */
     public static JkMavenProject of(Path baseDir) {
         return new JkMavenProject(baseDir);
     }
@@ -58,7 +67,7 @@ public class JkMavenProject {
     }
 
     /**
-     * Returns the dependencies of this Maven project
+     * Returns the dependencies of this Maven project, as listed by <code>mvn dependency:list</code>.
      */
     public JkQualifiedDependencySet readDependencies() {
         final Path file = JkUtilsPath.createTempFile("dependency", ".txt");
@@ -69,7 +78,7 @@ public class JkMavenProject {
     }
 
     /**
-     * Returns the project's dependencies as JeKa code.
+     * Returns the dependencies of the effective POM as JeKa Java code.
      *
      * @param codeIndent The number of spaces for each indentation level in the generated code.
      */
@@ -78,8 +87,8 @@ public class JkMavenProject {
     }
 
     /**
-     * Returns the dependencies of this Maven project as a formatted string suitable to be copy/pasted
-     * in <i>jeka.project.deps</i> file.
+     * Returns the dependencies of the effective POM as text, ready to be pasted in a
+     * <i>jeka.project.deps</i> file.
      */
     public String getDependenciesAsTxt()  {
         return PomMigration.of(baseDir, effectivePom()).toTxt();
@@ -104,12 +113,8 @@ public class JkMavenProject {
     }
 
     /**
-     * Retrieves the project's final file name by executing a Maven command.
-     * The method evaluates the Maven expression "project.build.finalName" and extracts
-     * its value using the standard output from the executed process. <b/>
-     * The build file name is generally formatted as <i>groupId-artifactId-version</i>.
-     *
-     * @return The final file name of the Maven project as a string.
+     * Returns the final name of the built file, as given by the Maven expression
+     * <i>project.build.finalName</i>. It is generally <i>artifactId-version</i>.
      */
     public String getBuildFileName() {
         return mvn().addParams("-q", "-DforceStdout", "help:evaluate", "-Dexpression=project.build.finalName")
@@ -120,6 +125,9 @@ public class JkMavenProject {
                 .getStdoutAsString();
     }
 
+    /**
+     * Returns the Maven <code>target</code> dir of this project.
+     */
     public Path getTargetDir() {
         return baseDir.resolve("target");
     }

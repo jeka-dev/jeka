@@ -28,6 +28,10 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
 
+/**
+ * Runs the <code>jpackage</code> tool, which packages a Java application as a native installer or
+ * application image.
+ */
 public final class JkJpackage {
 
     private static final String EXEC_NAME = "jpackage" + (JkUtilsSystem.IS_WINDOWS ? ".exe" : "");
@@ -42,14 +46,24 @@ public final class JkJpackage {
         this.execPath = execPath;
     }
 
+    /**
+     * Creates an instance running the <code>jpackage</code> of the running JDK.
+     */
     public static JkJpackage of() {
         return new JkJpackage(EXEC_PATH);
     }
 
+    /**
+     * Creates an instance running the specified <code>jpackage</code> executable.
+     */
     public static JkJpackage of(Path execPath) {
         return new JkJpackage(execPath);
     }
 
+    /**
+     * Creates an instance running the <code>jpackage</code> of a JDK of the specified version and distribution,
+     * downloaded if needed.
+     */
     public static JkJpackage ofJavaVersion(String javaVersion, String distribution) {
         Path jdkPath = JkUtilsJdk.getJdk(distribution, javaVersion);
         return new JkJpackage(jdkPath.resolve("bin").resolve(EXEC_NAME));
@@ -63,11 +77,18 @@ public final class JkJpackage {
                 .toList();
     }
 
+    /**
+     * Adds an option to pass to <code>jpackage</code>: the option name followed by its values, if any
+     * (e.g. <code>"--dest", "build/app"</code>).
+     */
     public JkJpackage addOptions(String... options) {
         this.options.add(OptionGroup.of(options));
         return this;
     }
 
+    /**
+     * Runs <code>jpackage</code> with the options added to this instance, printing its output to the console.
+     */
     public void run() {
         JkLog.info("Running jpackage %s with options:", execPath);
         options.forEach(option -> JkLog.info(String.join(" ", option.toList())));
@@ -78,12 +99,10 @@ public final class JkJpackage {
     }
 
     /**
-     * Returns the values passed with the specified options. Returns an optional with empty array if the
-     * option was specified without any value. Returns an empty optional if the option is not present.
+     * Returns the values passed with the specified option. Returns an optional holding an empty list if the
+     * option was specified without any value, and an empty optional if the option is not present.
      *
-     *
-     * @param optionName The option name, as "--dest'.
-     *
+     * @param optionName The option name, such as "--dest".
      */
     public Optional<List<String>> findOptionValues(String optionName) {
         return options.stream()
@@ -92,6 +111,9 @@ public final class JkJpackage {
                 .findFirst();
     }
 
+    /**
+     * Prints the help of <code>jpackage</code> to the console.
+     */
     public void printHelp() {
         JkProcess.of(execPath)
                 .setLogCommand(JkLog.isVerbose())
@@ -119,8 +141,9 @@ public final class JkJpackage {
     }
 
     /**
-     * For some packaging formats (such as --type=app-image), the output directory must be empty.
-     * This method removes the directory so the packaged app can be created safely.
+     * Deletes the application directory a previous run left at the destination, as <code>jpackage</code> fails if
+     * it already exists. Only acts for the <code>app-image</code> type, on the <code>[dest]/[name].app</code>
+     * directory (macOS layout).
      */
     public void prepareOutputDir() {
         String typeOption = getOptionValue("--type");

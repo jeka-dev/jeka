@@ -29,7 +29,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * A set of {@link JkRepo}
+ * An ordered set of {@link JkRepo}s, looked up in order to download dependencies, or used as targets to publish
+ * artifacts.
  *
  * @author Jerome Angibaud
  */
@@ -46,21 +47,23 @@ public final class JkRepoSet {
     }
 
     /**
-     * Creates a repository set from the specified configurations.
+     * Creates a repository set from the specified repositories.
      */
     public static JkRepoSet of(Iterable<JkRepo> configs) {
         return new JkRepoSet(JkUtilsIterable.listOf(configs));
     }
 
     /**
-     * Creates a repository set from the specified configurations.
+     * Creates a repository set from the specified repositories.
      */
     public static JkRepoSet of(JkRepo repo, JkRepo... others) {
         return new JkRepoSet(JkUtilsIterable.listOf1orMore(repo, others));
     }
 
     /**
-     * Crates a {@link JkRepoSet} from the specified {@link JkRepo}s
+     * Creates a {@link JkRepoSet} from the specified repository URLs.
+     *
+     * @see JkRepo#of(String)
      */
     public static JkRepoSet of(String ... urls) {
         final List<JkRepo> list = new LinkedList<>();
@@ -71,7 +74,7 @@ public final class JkRepoSet {
     }
 
     /**
-     * Returns a repo identical to this one but with the extra specified repository.
+     * Returns a copy of this set with the specified repository appended.
      */
     public JkRepoSet and(JkRepo other) {
         final List<JkRepo> list = new LinkedList<>(this.repos);
@@ -80,7 +83,8 @@ public final class JkRepoSet {
     }
 
     /**
-     * Returns a merge of this repository and the specified one.
+     * Returns a set made of the repositories of this set followed by those of the specified one, without
+     * duplicates.
      */
     public JkRepoSet and(JkRepoSet other) {
         final List<JkRepo> list = new LinkedList<>(this.repos);
@@ -89,12 +93,16 @@ public final class JkRepoSet {
         return new JkRepoSet(distinctRepos);
     }
 
+    /**
+     * Creates a set containing only the local Maven repository (see {@link JkRepo#ofLocal()}).
+     */
     public static JkRepoSet ofLocal() {
         return of(JkRepo.ofLocal());
     }
 
     /**
-     * Creates a JkRepoSet for publishing on <a href="http://central.sonatype.org/">OSSRH</a>
+     * Creates a {@link JkRepoSet} for publishing snapshots and releases on
+     * <a href="http://central.sonatype.org/">OSSRH</a>.
      */
     public static JkRepoSet ofOssrhSnapshotAndRelease(String userName, String password, JkFileSigner signer) {
         return of(JkRepo.ofMavenOssrhDownloadAndDeploySnapshot(userName, password),
@@ -102,7 +110,7 @@ public final class JkRepoSet {
     }
 
     /**
-     * Return the individual repository from this set having the specified url.
+     * Returns the repository of this set having the specified url.
      * Returns <code>null</code> if no such repository found.
      */
     public JkRepo getRepoConfigHavingUrl(String url) {
@@ -115,14 +123,14 @@ public final class JkRepoSet {
     }
 
     /**
-     * Returns the list of repositories configured in this repository set.
+     * Returns the repositories of this set.
      */
     public List<JkRepo> getRepos() {
         return repos;
     }
 
     /**
-     * Checks if the specified URL is present in the repository set.
+     * Returns <code>true</code> if a repository of this set has the specified URL.
      */
     public boolean contains(URL url) {
         return this.repos.stream().anyMatch(repo -> url.equals(repo.getUrl()));
@@ -133,6 +141,9 @@ public final class JkRepoSet {
         return repos.toString();
     }
 
+    /**
+     * Returns a multi-line description of the repositories, with each line prefixed by the specified margin.
+     */
     public String toStringMultiline(String margin) {
         StringBuilder sb = new StringBuilder();
         for (final JkRepo repo : this.repos) {
@@ -142,15 +153,15 @@ public final class JkRepoSet {
     }
 
     /**
-     * Returns an immutable copy of this repository set, ensuring that the underlying repositories
-     * are also marked as read-only.
+     * Returns a copy of this set where every repository is read-only.
      */
     public JkRepoSet toReadonly() {
         return new JkRepoSet(this.repos.stream().map(JkRepo::toReadonly).collect(Collectors.toList()));
     }
 
     /**
-     * Retrieves directly the file embodying the specified the external dependency.
+     * Returns the file of the artifact having the specified coordinate, downloading it if needed. Returns
+     * <code>null</code> if it cannot be resolved. Transitive dependencies are not fetched.
      */
     public Path get(JkCoordinate coordinate) {
         final JkInternalDependencyResolver depResolver = getInternalDependencyResolver();
@@ -173,6 +184,10 @@ public final class JkRepoSet {
         return get(JkCoordinate.of(coordinate));
     }
 
+    /**
+     * Returns a copy of this set where the repositories requiring signature but having no signer get the
+     * specified one.
+     */
     public JkRepoSet withDefaultSigner(JkFileSigner signer) {
         List<JkRepo> reposCopy = repos.stream()
                 .map(repo -> {

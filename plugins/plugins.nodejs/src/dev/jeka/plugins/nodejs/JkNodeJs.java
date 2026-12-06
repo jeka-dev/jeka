@@ -35,10 +35,12 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 
 /**
- * This class represents a wrapper for executing commands and managing the Node.js distribution.
+ * Runs <i>npm</i> and <i>npx</i> commands with a given Node.js distribution. When created from a version, the
+ * distribution is downloaded from nodejs.org into the JeKa cache on first use.
  */
 public class JkNodeJs {
 
+    /** The Node.js version used by default. */
     public static final String DEFAULT_NODE_VERSION = "26.14.0";
 
     private static final String DOWNLOAD_BASE_URL = "https://nodejs.org/dist/";
@@ -57,20 +59,20 @@ public class JkNodeJs {
     }
 
     /**
-     * Creates a {@link JkNodeJs} wrapping on a nodeJs distribution located in the specified install dir.
-     * @param nodeJsInstallDir Path to nodeJs installation directory
+     * Creates a {@link JkNodeJs} using the Node.js distribution installed in the specified directory.
+     * @param nodeJsInstallDir The Node.js installation directory
      */
     public static JkNodeJs of(Path nodeJsInstallDir) {
         return new JkNodeJs(nodeJsInstallDir);
     }
 
     /**
-     * Creates a {@link JkNodeJs} wrapping the specified version.</p>
+     * Creates a {@link JkNodeJs} using the specified Node.js version.
+     * <p>
+     * JeKa caches Node.js distributions in its cache directory. If the specified version is not
+     * in the cache, it is downloaded on first use.
      *
-     * Jeka caches nodeJs distribution in a specific directory. If the specified version is not
-     * present in cache, it is downloaded automatically.
-     *
-     * @param version Version of nodeJs to use.
+     * @param version The Node.js version to use.
      */
     public static JkNodeJs ofVersion(
             @JkDepSuggest(versionOnly = true, hint = "20.10.0,18.19.0,16.20.2") String version) {
@@ -80,15 +82,16 @@ public class JkNodeJs {
     }
 
     /**
-     * Creates a {@link JkNodeJs} wrapping the default version.
-     * @see #ofVersion(String) 
+     * Creates a {@link JkNodeJs} using {@link #DEFAULT_NODE_VERSION}.
+     * @see #ofVersion(String)
      */
     public static JkNodeJs ofDefaultVersion() {
         return ofVersion(DEFAULT_NODE_VERSION);
     }
 
     /**
-     * Sets the working directory from where {@link #npm(String, Object...)} and {@link #npx(String, Object...)} should be run.
+     * Sets the directory where {@link #npm(String, Object...)} and {@link #npx(String, Object...)} run.
+     * Defaults to the current directory.
      */
     public JkNodeJs setWorkingDir(Path workingDir) {
         this.workingDir = workingDir;
@@ -96,7 +99,8 @@ public class JkNodeJs {
     }
 
     /**
-     * Sets whether the output of npm and npx commands is displayed. By default, it is displayed in verbose mode only.
+     * Sets whether the output of npm and npx commands is displayed. Whatever this setting, it is displayed in
+     * verbose mode.
      */
     public JkNodeJs setShowOutput(boolean showOutput) {
         this.showOutput = showOutput;
@@ -104,14 +108,14 @@ public class JkNodeJs {
     }
 
     /**
-     * Returns the working directory from where npm and npx commands should be run.
+     * Returns the directory where npm and npx commands run.
      */
     public Path getWorkingDir() {
         return workingDir;
     }
 
     /**
-     * Returns the version of the nodeJs distribution.
+     * Returns the Node.js version used when no installation directory is specified.
      */
     public String getVersion() {
         return version;
@@ -119,8 +123,10 @@ public class JkNodeJs {
 
     /**
      * Executes the specified npm command line.
-     * @param commandLine Command line to be executed by <i>npm</i>. The 'npm' command should
-     *                    not be included in the command line.
+     * @param commandLine The arguments of the <i>npm</i> command, without 'npm' itself. It is a format string,
+     *                    as for {@link String#format(String, Object...)}.
+     * @param items The arguments of the format string.
+     * @throws IllegalStateException if the command fails.
      */
     public JkNodeJs npm(String commandLine, Object... items) {
         String cmd = JkUtilsSystem.IS_WINDOWS ? "npm.cmd" : "bin/npm";
@@ -131,8 +137,10 @@ public class JkNodeJs {
 
     /**
      * Executes the specified npx command line.
-     * @param commandLine Command line to be executed by <i>npx</i>. The 'npx' command should
-     *                    not be included in the command line.
+     * @param commandLine The arguments of the <i>npx</i> command, without 'npx' itself. It is a format string,
+     *                    as for {@link String#format(String, Object...)}.
+     * @param items The arguments of the format string.
+     * @throws IllegalStateException if the command fails.
      */
     public JkNodeJs npx(String commandLine, Object... items) {
         String cmd = JkUtilsSystem.IS_WINDOWS ? "npx.cmd" : "bin/npx";
@@ -142,9 +150,9 @@ public class JkNodeJs {
     }
 
     /**
-     * Executes the specified 'npm or npx' command line. The command line must include the 'npm'
-     * pr 'npx' command'.
-     * @param commandLine mMst start with either 'npm' nor 'npx'.
+     * Executes the specified npm or npx command line.
+     * @param commandLine The command line, starting with either 'npm' or 'npx'.
+     * @throws IllegalArgumentException if the command line starts with neither 'npm' nor 'npx'.
      */
     public JkNodeJs exec(String commandLine) {
         String command = JkUtilsString.substringBeforeFirst(commandLine," ").trim();

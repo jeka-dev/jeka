@@ -19,8 +19,8 @@ package dev.jeka.core.tool;
 import java.lang.annotation.*;
 
 /**
- * Documents the annotated element so that Jeka can display some information
- * when 'help' is invoked from command line.
+ * Documents a KBean, or one of its methods or fields, so that JeKa can display it in the command-line help
+ * (as <code>jeka project: --doc</code>) and in the generated KBean documentation.
  *
  * @author Jerome Angibaud
  */
@@ -30,12 +30,12 @@ import java.lang.annotation.*;
 public @interface JkDoc {
 
     /**
-     * The text to display when help is requested. The first line is for short description (or heading).
+     * The text to display in the help. The first line is a short description; the next lines give details.
      */
     String value() default "";
 
     /**
-     * If true, the method/field won't be displayed in 'help' command.
+     * If <code>true</code>, the annotated method or field is not displayed in the help.
      */
     boolean hide() default false;
 

@@ -32,6 +32,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
+/**
+ * A JavaScript application built with Node.js: a directory with build commands, test commands, and an action
+ * packing its build output, as copying it into the resources of a Java project.
+ */
 public class JkNodeJsProject {
 
     private static final String TEST_TASK_NAME = "test-js";
@@ -58,34 +62,50 @@ public class JkNodeJsProject {
         this.buildCommands = buildCommands;
     }
 
+    /**
+     * Creates a {@link JkNodeJsProject}. The working directory of the specified {@link JkNodeJs} is set to
+     * <code>baseJsDir</code>.
+     *
+     * @param nodeJs the Node.js distribution running the commands
+     * @param baseJsDir the root directory of the JavaScript application
+     * @param buildDir the directory of the build output, relative to <code>baseJsDir</code>
+     * @param buildCommands the npm or npx command lines building the application
+     */
     public static JkNodeJsProject of(JkNodeJs nodeJs, Path baseJsDir, String buildDir, List<String> buildCommands) {
         return new JkNodeJsProject(nodeJs, baseJsDir, buildDir, buildCommands);
     }
 
+    /**
+     * Same as {@link #of(JkNodeJs, Path, String, List)} but without build commands.
+     */
     public static JkNodeJsProject of(JkNodeJs nodeJs, Path baseJsDir, String buildDir) {
         return of(nodeJs, baseJsDir, buildDir, Collections.emptyList());
     }
 
+    /** Returns the Node.js distribution running the commands. */
     public JkNodeJs getNodeJs() {
         return nodeJs;
     }
 
+    /** Returns the npm or npx command lines building the application. */
     public List<String> getBuildCommands() {
         return buildCommands;
     }
 
+    /** Returns the npm or npx command lines testing the application. */
     public List<String> getTestCommands() {
         return testCommands;
     }
 
+    /** Returns the action run by {@link #pack()} on the build directory, or <code>null</code> if none is set. */
     public Consumer<Path> getPackAction() {
         return packAction;
     }
 
     /**
-     * Executes the build phase for the Node.js project using the specified build commands.
+     * Runs the build commands.
      *
-     * @throws JkException if no build commands are defined or there is a misconfiguration.
+     * @throws JkException if no build command is defined.
      */
     public JkNodeJsProject build() {
         if (buildCommands.isEmpty()) {
@@ -101,7 +121,7 @@ public class JkNodeJsProject {
     }
 
     /**
-     * Executes the test phase for the Node.js project.
+     * Runs the test commands. Does nothing if no test command is defined.
      */
     public JkNodeJsProject test() {
         if (testCommands.isEmpty()) {
@@ -118,8 +138,7 @@ public class JkNodeJsProject {
     }
 
     /**
-     * Executes the packaging phase for the Node.js project. If a packaging action
-     * has been defined, it will be applied to the build directory of the project.
+     * Runs the pack action on the build directory. Does nothing if no pack action is defined.
      */
     public JkNodeJsProject pack() {
         if (packAction == null) {
@@ -132,9 +151,7 @@ public class JkNodeJsProject {
     }
 
     /**
-     * Sets the build commands to be executed during the build phase
-     * of the Node.js project. The provided commands will replace
-     * any previously set build commands.
+     * Sets the npm or npx command lines run by {@link #build()}, replacing the previous ones.
      */
     public JkNodeJsProject setBuildCommands(String... buildCommands) {
         this.buildCommands = Arrays.asList(buildCommands);
@@ -142,9 +159,7 @@ public class JkNodeJsProject {
     }
 
     /**
-     * Sets the test commands to be executed during the test phase
-     * of the Node.js project. The provided commands will replace
-     * any previously set test commands.
+     * Sets the npm or npx command lines run by {@link #test()}, replacing the previous ones.
      */
     public JkNodeJsProject setTestCommands(String... testCommands) {
         this.testCommands = Arrays.asList(testCommands);
@@ -152,12 +167,7 @@ public class JkNodeJsProject {
     }
 
     /**
-     * Sets the packaging action for the Node.js project. This defines
-     * what happens during the packaging phase, working on the build
-     * directory of the project.
-     *
-     * @param packAction a Consumer<Path> that specifies the packaging logic
-     *                   for the build directory
+     * Sets the action run by {@link #pack()}. It receives the build directory.
      */
     public JkNodeJsProject setPackAction(Consumer<Path> packAction) {
         this.packAction = packAction;
@@ -165,12 +175,11 @@ public class JkNodeJsProject {
     }
 
     /**
-     * Sets an action to copy the build directory contents of the Node.js project
-     * to the specified relative path within the given JkProject's class output directory.
+     * Sets a pack action copying the content of the build directory into the class directory of the specified
+     * project, so it is packed in the jar as resources.
      *
-     * @param project the JkProject instance whose class output directory is the target for the copy
-     * @param relPath the relative path within the class output directory where the build contents will be copied
-     * @return this JkNodeJsProject instance for further configurations
+     * @param project the project whose class directory receives the files
+     * @param relPath the target directory, relative to the class directory (e.g. <code>static</code>)
      */
     public JkNodeJsProject setCopyToResourcesPackAction(JkProject project, String relPath) {
         Consumer<Path> action = buildDir -> {
@@ -182,11 +191,8 @@ public class JkNodeJsProject {
     }
 
     /**
-     * Registers this Node.js project within the provided JkProject instance,
-     * integrating build, test, and packaging tasks.
-     *
-     * @param project the JkProject instance to register this Node.js project in
-     * @return this JkNodeJsProject instance for further configurations
+     * Registers this Node.js project in the specified project: the tests run after the Java tests, and the build
+     * then the pack action run before the jar is created.
      */
      JkNodeJsProject registerIn(JkProject project) {
          project.test.postActions.remove(TEST_TASK_NAME);
@@ -201,25 +207,32 @@ public class JkNodeJsProject {
     }
 
     /**
-     * Retrieves the base directory for the Node.js project.
+     * Returns the root directory of the JavaScript application.
      */
     public Path getBaseJsDir() {
         return baseJsDir;
     }
 
+    /**
+     * Sets the root directory of the JavaScript application. It also becomes the working directory of the
+     * commands.
+     */
     public JkNodeJsProject setBaseJsDir(Path baseJsDir) {
         this.baseJsDir = baseJsDir;
         this.nodeJs.setWorkingDir(baseJsDir);
         return this;
     }
 
+    /**
+     * Sets the directory of the build output, relative to the root directory of the JavaScript application.
+     */
     public JkNodeJsProject setBuildDir(String buildDir) {
         this.buildDir = buildDir;
         return this;
     }
 
     /**
-     * Retrieves the build directory for the Node.js project.
+     * Returns the directory of the build output.
      */
     public Path getBuildDir() {
         return baseJsDir.resolve(buildDir);

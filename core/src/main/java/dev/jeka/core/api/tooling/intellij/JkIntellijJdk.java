@@ -18,6 +18,9 @@ package dev.jeka.core.api.tooling.intellij;
 
 import dev.jeka.core.api.java.JkJavaVersion;
 
+/**
+ * A JDK as referenced in IntelliJ module and project files, identified by its name.
+ */
 public class JkIntellijJdk {
 
     private static final String INHERITED = "$INHERITED$";
@@ -28,10 +31,16 @@ public class JkIntellijJdk {
         this.jdkName = jdkName;
     }
 
+    /**
+     * Creates a JDK standing for the project JDK, inherited by the module.
+     */
     public static JkIntellijJdk ofInherited() {
         return new JkIntellijJdk(INHERITED);
     }
 
+    /**
+     * Creates a JDK with the specified name. Same as {@link #of(String)}.
+     */
     public static JkIntellijJdk ofName(String jdkName) {
         return new JkIntellijJdk(jdkName);
     }
@@ -53,22 +62,38 @@ public class JkIntellijJdk {
         return of("jeka-" + distrib + "-" + jdkVersion);
     }
 
+    /**
+     * Creates a JDK with the specified name.
+     */
     public static JkIntellijJdk of(String jdkName) {
         return new JkIntellijJdk(jdkName);
     }
 
+    /**
+     * Returns the name of this JDK.
+     */
     public String getJdkName() {
         return jdkName;
     }
 
+    /**
+     * Returns <code>true</code> if this JDK stands for the inherited project JDK.
+     */
     public boolean isInherited() {
         return INHERITED.equals(getJdkName());
     }
 
+    /**
+     * Returns <code>true</code> if this JDK is managed by JeKa, meaning its name starts with "jeka-".
+     */
     public boolean isJekaManaged() {
         return jdkName.startsWith("jeka-");
     }
 
+    /**
+     * Returns the Java version guessed from the JDK name, or <code>null</code> if this JDK is inherited or the
+     * version cannot be guessed.
+     */
     public JkJavaVersion getJdkVersion() {
         if (isInherited()) {
             return null;
@@ -81,6 +106,10 @@ public class JkIntellijJdk {
         return jdkName;
     }
 
+    /**
+     * Returns <code>true</code> if the JDK name contains exactly one '-', as names created by
+     * {@link #ofJekaJdk(String, JkJavaVersion)} without a distribution (e.g. "jeka-21").
+     */
     public boolean isCustom() {
         return jdkName.chars().filter(ch -> ch == '-').count() == 1;
     }

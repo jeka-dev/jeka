@@ -38,6 +38,10 @@ import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 
+/**
+ * {@link JkInternalGpgDoer} implementation based on Bouncy Castle. Loaded by reflection, in a class loader
+ * holding the Bouncy Castle jars.
+ */
 final class BcGpgDoer implements JkInternalGpgDoer {
 
     private static final int HASH_ALGO = HashAlgorithmTags.SHA1;

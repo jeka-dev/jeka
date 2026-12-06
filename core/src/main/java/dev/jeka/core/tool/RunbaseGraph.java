@@ -30,9 +30,9 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/*
- * There's not nested parent-child structure.
- * All the children must be specified at root level.
+/**
+ * The runbases of a build: the parent (root) runbase, its children, and the runbases they inject.
+ * There is no nested parent-child structure: all the children must be declared at the root level.
  */
 class RunbaseGraph {
 

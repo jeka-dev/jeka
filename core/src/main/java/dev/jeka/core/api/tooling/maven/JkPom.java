@@ -34,8 +34,7 @@ import java.util.*;
 import static dev.jeka.core.api.depmanagement.JkQualifiedDependencySet.*;
 
 /**
- * Wraps a POM file (Ideally an effective POM file) and provides convenient methods to extract
- * information on.
+ * Wraps a POM file (ideally an effective POM) and provides methods to extract information from it.
  *
  * @author Jerome Angibaud
  */
@@ -56,7 +55,7 @@ public final class JkPom {
     }
 
     /**
-     * Creates a {@link JkPom} jump a POM file, ideally an effective POM file.
+     * Creates a {@link JkPom} from a POM file, ideally an effective POM.
      */
     public static JkPom of(Path file) {
         final Document document = JkUtilsXml.documentFrom(file);
@@ -69,11 +68,11 @@ public final class JkPom {
     }
 
     /**
-     * Creates an effective POM representation for the specified Maven coordinate using the provided repository set.
+     * Creates the effective POM of the specified Maven coordinate: the POM is downloaded with its parents,
+     * merged with them, then interpolated. Imported BOMs are handled by {@link #toVersionProvider(JkRepoSet)}.
      *
-     * @param coordinate the Maven coordinate for which to generate the effective POM
-     * @param repoSet the set of repositories to use for resolving dependencies and inheritance
-     * @return a {@code JkPom} instance representing the effective POM of the specified coordinate
+     * @param coordinate The Maven coordinate of the module.
+     * @param repoSet The repositories to download the POMs from.
      */
     public static JkPom ofEffectivePom(JkCoordinate coordinate, JkRepoSet repoSet) {
         Path pomFile = JkCoordinateFileProxy.of(repoSet, coordinate).get();
@@ -102,12 +101,15 @@ public final class JkPom {
     }
 
     /**
-     * The groupId for this POM.
+     * Returns the groupId declared in this POM, or <code>null</code> if it is inherited from the parent.
      */
     public String getGroupId() {
         return JkUtilsXml.directChildText(projectEl(), "groupId");
     }
 
+    /**
+     * Returns the groupId of the parent, or <code>null</code> if this POM has no parent.
+     */
     public String getParentGroupId() {
         Element parentEl = JkUtilsXml.directChild(projectEl(), "parent");
         if (parentEl != null) {
@@ -117,19 +119,22 @@ public final class JkPom {
     }
 
     /**
-     * The artifactId for this POM.
+     * Returns the artifactId of this POM.
      */
     public String getArtifactId() {
         return JkUtilsXml.directChildText(projectEl(), "artifactId");
     }
 
     /**
-     * The version for this POM.
+     * Returns the version declared in this POM, or <code>null</code> if it is inherited from the parent.
      */
     public String getVersion() {
         return JkUtilsXml.directChildText(projectEl(), "version");
     }
 
+    /**
+     * Returns the version of the parent, or <code>null</code> if this POM has no parent.
+     */
     public String getParentVersion() {
         Element parentEl = JkUtilsXml.directChild(projectEl(), "parent");
         if (parentEl != null) {
@@ -139,7 +144,8 @@ public final class JkPom {
     }
 
     /**
-     * The dependencies declared in this POM.
+     * Returns the dependencies declared in this POM, qualified with their Maven scope. Property placeholders are
+     * not interpolated: use an effective POM for this.
      */
     public JkQualifiedDependencySet getDependencies() {
         Element dependenciesEl = dependenciesElement();
@@ -205,18 +211,14 @@ public final class JkPom {
     }
 
     /**
-     * Converts the current POM representation into a {@link JkVersionProvider}, which manages
-     * version information for dependencies within the POM, including those defined in its
-     * dependency management section. If there is no dependency management section, an empty
-     * version provider is returned. Dependencies with a type of "pom" and a scope of "import" are
-     * identified as imported BOMs: their versions are included, unless this POM or a previously imported
-     * BOM already manages the same module.
+     * Returns the versions managed in the <code>dependencyManagement</code> section of this POM, as a
+     * {@link JkVersionProvider}. Returns an empty provider if there is no such section.
+     * Dependencies of type "pom" and scope "import" are imported BOMs: their managed versions are added,
+     * unless this POM or a previously imported BOM already manages the same module.
      * <p>
-     * Important: Ensure to use this method on an effectivePom (obtained with #toEffectivePom) to
-     * get full resolution.
+     * Use this method on an effective POM (see {@link #toEffectivePom(JkRepoSet)}) to get full resolution.
      *
-     * @return a {@link JkVersionProvider} containing the versions of dependencies defined in the
-     *         dependency management section of the POM, or an empty provider if no such section exists.
+     * @param repos The repositories to download the imported BOMs from.
      */
     public JkVersionProvider toVersionProvider(JkRepoSet repos) {
         return toVersionProvider(repos, new HashSet<>());
@@ -274,7 +276,7 @@ public final class JkPom {
     }
 
     /**
-     * Returns properties declared in this POM.
+     * Returns the properties declared in the <code>properties</code> section of this POM.
      */
     public Map<String, String> getProperties() {
         final Map<String, String> result = new HashMap<>();
@@ -294,8 +296,8 @@ public final class JkPom {
 
 
     /**
-     * The {@link DependencyExclusions} instance provided by the <code>dependencyManagement</code>
-     * section of this POM.
+     * Returns the exclusions declared on the dependencies of the <code>dependencyManagement</code> section of
+     * this POM.
      */
     public DependencyExclusions getDependencyExclusion() {
         DependencyExclusions result = DependencyExclusions.of();
@@ -318,7 +320,7 @@ public final class JkPom {
     }
 
     /**
-     * Repositories declared in this POM.
+     * Returns the repositories declared in the <code>repositories</code> section of this POM.
      */
     public JkRepoSet getRepos() {
         final List<String> urls = new LinkedList<>();
@@ -332,11 +334,11 @@ public final class JkPom {
     }
 
     /**
-     * Converts the current POM to its effective form, resolving any inherited or external dependencies
-     * using the specified repository set.
+     * Returns the effective form of this POM. The POM of the same coordinate is fetched from the specified
+     * repositories and resolved; if it cannot be found, this POM itself is resolved (merged with its parents,
+     * then interpolated).
      *
-     * @param repos the set of repositories to use for resolving dependencies and external properties
-     * @return the effective POM representation as a {@code JkPom} instance
+     * @param repos The repositories to download the POMs from.
      */
     public JkPom toEffectivePom(JkRepoSet repos) {
         JkCoordinate coordinate = getCoordinate();
@@ -352,9 +354,7 @@ public final class JkPom {
     }
 
     /**
-     * Converts the current instance's underlying POM document into a DOM {@code Document}.
-     *
-     * @return a deep-cloned {@code Document} representation of the POM.
+     * Returns a deep copy of the DOM document of this POM.
      */
     public Document toDocument() {
         return (Document) pomDoc.cloneNode(true);

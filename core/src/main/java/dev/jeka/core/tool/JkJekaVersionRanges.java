@@ -41,19 +41,19 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
- * A utility class to check if the Jeka related classes imported in Jeka classpath are compatible with
- * the running Jeka version.
+ * Checks whether the plugins on the JeKa classpath are compatible with the running JeKa version, from the
+ * compatibility information that plugins declare in their manifest.
  *
  * @author Jerome Angibaud
  */
 public final class JkJekaVersionRanges {
 
     /**
-     * When publishing a plugin, authors can not guess which future version of Jeka will break compatibility.
-     * To keep track of breaking change, a registry can be maintained to be accessible at the specified url.
+     * Manifest entry giving the URL of a file that lists breaking changes. When publishing a plugin, authors can't
+     * guess which future JeKa version will break compatibility, so they can maintain such a file at this URL.
      * <p>
-     * The register is expected to be a simple flat file.
-     * Each row is structured as <code>pluginVersion : jekaVersion</code>.
+     * The file is a flat text file.
+     * Each line is structured as <code>pluginVersion : jekaVersion</code>.
      * <p>
      * When a KBean of the plugin is instantiated, JeKa reads this file, caches the answer for one day in
      * <code>[JeKa cache]/plugins-compatibility</code>, and logs a warning if the running JeKa version breaks the
@@ -61,9 +61,11 @@ public final class JkJekaVersionRanges {
      * running JeKa is a SNAPSHOT, nor when the file can't be read (timeout of 3 seconds): it is tried again once the
      * cache expires.
      * <p>
-     * The example below means that :<ul>
-     *     <li>Every plugin version equal or lower than 1.2.1.RELEASE is incompatible with any version of jeka equals or greater than 0.9.1.RELEASE</li>
-     *     <li>Every plugin version equal or lower than 1.3.0.RELEASE is incompatible with any version of jeka equals or greater than 0.9.5.M1</li>
+     * The example below means that:<ul>
+     *     <li>Every plugin version lower than or equal to 1.2.1.RELEASE is incompatible with any JeKa version
+     *     greater than or equal to 0.9.1.RELEASE.</li>
+     *     <li>Every plugin version lower than or equal to 1.3.0.RELEASE is incompatible with any JeKa version
+     *     greater than or equal to 0.9.5.M1.</li>
      * </ul>
      *
      * <pre><code>
@@ -73,8 +75,8 @@ public final class JkJekaVersionRanges {
      */
     public static final String MANIFEST_BREAKING_CHANGE_URL_ENTRY = "Jeka-Breaking-Change-Url";
     /**
-     * Manifest entry containing the lowest Jeka version which is compatible with a plugin. If value not <code>null</code>  and
-     * running Jeka version is lower then a warning log will be emitted, when a KBean of the plugin is instantiated.
+     * Manifest entry giving the lowest JeKa version compatible with a plugin. If it is set and the running JeKa
+     * version is lower, a warning is logged when a KBean of the plugin is instantiated.
      */
     public static final String MANIFEST_LOWEST_JEKA_COMPATIBLE_VERSION_ENTRY = "Jeka-Lowest-Compatible-Version";
 
@@ -234,11 +236,11 @@ public final class JkJekaVersionRanges {
     }
 
     /**
-     * Convenient method to set a Jeka Plugin compatibility range with Jeka versions.
-     * @param lowestVersion Can be null
-     * @param breakingChangeUrl Can be null
+     * Adds the entries declaring the range of JeKa versions compatible with a plugin to the specified manifest.
+     * @param lowestVersion The lowest compatible JeKa version. If <code>null</code> or blank, no entry is added.
+     * @param breakingChangeUrl The URL of the breaking change file. If <code>null</code> or blank, no entry is added.
      * @see JkJekaVersionRanges#MANIFEST_LOWEST_JEKA_COMPATIBLE_VERSION_ENTRY
-     * @See JkBean#MANIFEST_BREAKING_CHANGE_URL_ENTRY
+     * @see JkJekaVersionRanges#MANIFEST_BREAKING_CHANGE_URL_ENTRY
      */
     public static void setCompatibilityRange(JkManifest manifest, String lowestVersion, String breakingChangeUrl) {
         // A null value would be written as the 'null' string
@@ -251,7 +253,8 @@ public final class JkJekaVersionRanges {
     }
 
     /**
-     * Sets the custom compatibility range for a JkManifest object.
+     * Returns a manifest customizer that adds the compatibility range entries, as
+     * {@link #setCompatibilityRange(JkManifest, String, String)} does.
      */
     public static Consumer<JkManifest> manifestCustomizer(String lowestVersion, String breakingChangeUrl) {
         return (manifest) -> setCompatibilityRange(manifest, lowestVersion, breakingChangeUrl);

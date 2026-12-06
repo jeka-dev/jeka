@@ -44,11 +44,11 @@ import java.util.regex.Matcher;
 @JkDocUrl("https://jeka-dev.github.io/jeka/reference/kbeans-docker/")
 public final class DockerKBean extends KBean {
 
-    @JkDoc("Explicit full name of the JVM image to build. It may include the placeholders '$groupId', '$artifactId', and '$version'.%n"
+    @JkDoc("Explicit full name of the JVM image to build. It may include the placeholders '$groupId', '$artifactId', and '$version'.\n"
             + "If not specified, the image name will be inferred from the project information.")
     public String jvmImageName;
 
-    @JkDoc("Explicit full name of the native image to build. It may include the placeholders '$groupId', '$artifactId', and '$version'.%n"
+    @JkDoc("Explicit full name of the native image to build. It may include the placeholders '$groupId', '$artifactId', and '$version'.\n"
             + "If not specified, the image name will be inferred from the project information.")
     public String nativeImageName;
 
@@ -142,9 +142,11 @@ public final class DockerKBean extends KBean {
     }
 
     /**
-     * Computes the name of the Docker image based on the specified project.
+     * Computes the default name of the JVM Docker image of the specified buildable, as <code>name:version</code>.
+     * The name comes from the module id (<code>group-name</code>, or <code>name</code> when both are equal) or,
+     * when there is none, from the base directory name. Snapshot versions are tagged <code>latest</code>.
      *
-     * @param buildable The JkProject ok baseKbean instance containing the module ID, version, and base directory.
+     * @param buildable The project or base providing the module id, version and base directory.
      * @return The computed image name.
      */
     public static String computeImageName(JkBuildable buildable) {
@@ -152,14 +154,14 @@ public final class DockerKBean extends KBean {
     }
 
     /**
-     * Adds a customizer function for customizing the Docker JVM image to build.
+     * Adds a customizer of the Docker build that creates the JVM image.
      */
     public void customizeJvmImage(Consumer<JkDockerJvmBuild> dockerBuildCustomizer) {
         jvmImageCustomizer.append(dockerBuildCustomizer);
     }
 
     /**
-     * Adds a customizer function for customizing the Dockerbuild that will generate the Native image.
+     * Adds a customizer of the Docker build that creates the native image.
      */
     public void customizeNativeImage(Consumer<JkDockerNativeBuild> dockerBuildCustomizer) {
         nativeImageCustomizer.append(dockerBuildCustomizer);
@@ -177,8 +179,8 @@ public final class DockerKBean extends KBean {
     }
 
     /**
-     * Returns the resolved name of the built native image, substituting placeholders and falling back to a
-     * default if no name is explicitly defined.
+     * Returns the resolved name of the built native image, substituting placeholders and falling back to
+     * <code>native-</code> followed by the default JVM image name if no name is explicitly defined.
      */
     public String resolveNativeImageName() {
         JkBuildable buildable = getBuildable(false);
@@ -189,9 +191,10 @@ public final class DockerKBean extends KBean {
 
     /**
      * Creates a {@link JkDockerAppTester} instance configured for testing a JVM-based Docker application.
+     * The image is built under the JVM image name suffixed with <code>-e2e-test</code>.
      *
-     * @param tester A consumer function that defines the tests to execute against the application,
-     *               consuming the base URL and port of the running application.
+     * @param tester The tests to execute against the running application. It receives the base URL of the
+     *               application, including the port.
      */
     public JkDockerAppTester createJvmAppTester(Consumer<String> tester) {
         JkDockerBuild dockerBuild = jvmDockerBuild(this.getBuildable(true));
@@ -204,9 +207,10 @@ public final class DockerKBean extends KBean {
 
     /**
      * Creates a {@link JkDockerAppTester} instance configured for testing a native Docker application.
+     * The image is built under the native image name suffixed with <code>-e2e-test</code>.
      *
-     * @param tester A consumer function that defines the tests to execute against the application,
-     *               consuming the base URL and port of the running application.
+     * @param tester The tests to execute against the running application. It receives the base URL of the
+     *               application, including the port.
      */
     public JkDockerAppTester createNativeAppTester(Consumer<String> tester) {
         JkDockerBuild dockerBuild = nativeDockerBuild(this.getBuildable(true));
@@ -217,6 +221,9 @@ public final class DockerKBean extends KBean {
                 .setContextPath(getOutputDir().resolve(dirName));
     }
 
+    /**
+     * A Java agent to bind to the JVM running in the container.
+     */
     public static final class JvmAgentOptions {
 
         @JkDepSuggest
@@ -305,21 +312,33 @@ public final class DockerKBean extends KBean {
                 .replaceAll("\\$" + name + "\\b", Matcher.quoteReplacement(value));
     }
 
+    /**
+     * Configuration of a JVM image. Not used by this KBean.
+     */
     public static class jvmConfig {
 
+        /** Name of the image. */
         public String imageName;
 
+        /** Base image to build from. */
         public String baseImage;
 
+        /** JVM options. */
         public String options;
 
+        /** Java agents to bind to the JVM. */
         public final JkMultiValue<Agent> agents = JkMultiValue.of(Agent.class);
 
+        /**
+         * A Java agent to bind to the JVM.
+         */
         public static class Agent {
 
+            /** Coordinate of the agent jar. */
             @JkDepSuggest
             public String coordinate;
 
+            /** Options to pass to the agent. */
             public String options;
         }
     }

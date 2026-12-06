@@ -24,6 +24,9 @@ import dev.jeka.core.api.utils.JkUtilsString;
 
 import java.nio.file.Path;
 
+/**
+ * A project source generator compiling the proto files of a directory to Java sources, with protoc.
+ */
 public class JkProtocSourceGenerator implements JkProjectSourceGenerator {
 
     private final String protoFilePath;
@@ -40,26 +43,43 @@ public class JkProtocSourceGenerator implements JkProjectSourceGenerator {
         this.repos = repos;
     }
 
+    /**
+     * Creates a generator compiling the proto files of the specified directory.
+     *
+     * @param repos the repositories to fetch the protoc executable from
+     * @param protoFilePath the directory of the proto files, relative to the project base directory
+     */
     public static JkProtocSourceGenerator of(JkRepoSet repos, String protoFilePath) {
         return new JkProtocSourceGenerator(repos, protoFilePath);
     }
 
+    /**
+     * Creates a generator compiling the proto files of <code>src/main/proto</code>.
+     *
+     * @param repos the repositories to fetch the protoc executable from
+     */
     public static JkProtocSourceGenerator of(JkRepoSet repos) {
         return new JkProtocSourceGenerator(repos, "src/main/proto");
     }
 
+    /**
+     * Sets extra options to pass to protoc, as a command line.
+     */
     public JkProtocSourceGenerator setExtraProtocOptions(String extraOptions) {
         this.extraProtocOptions = extraOptions;
         return this;
     }
 
+    /**
+     * Sets the repositories to fetch the protoc executable from.
+     */
     public JkProtocSourceGenerator setRepos(JkRepoSet repos) {
         this.repos = repos;
         return this;
     }
 
     /**
-     * The version of protoc, to be chosen from https://repo1.maven.org/maven2/com/google/protobuf/protoc/
+     * Sets the version of protoc, to choose from https://repo1.maven.org/maven2/com/google/protobuf/protoc/
      * (e.g. <code>4.36.2</code>). If blank, {@link JkProtoc#DEFAULT_VERSION} is used.
      */
     public JkProtocSourceGenerator setProtocVersion(String protocVersion) {

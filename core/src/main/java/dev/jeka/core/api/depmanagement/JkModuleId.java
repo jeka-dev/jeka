@@ -22,13 +22,11 @@ import dev.jeka.core.api.utils.JkUtilsString;
 import java.util.Comparator;
 
 /**
- * Identify a module (such as <a href="https://mvnrepository.com/artifact/com.google.guava/guava">Google Guava</a>).
- * in a binary repository (such as a Maren repository).
- *
- * The module is identified by a group and a name which are both mandatory.
- *
- * Each module have generally many versions, and each version may contain many artifacts (which are identified
- * using {@link JkCoordinate).}
+ * Identifies a module (such as <a href="https://mvnrepository.com/artifact/com.google.guava/guava">Google Guava</a>)
+ * in a binary repository (such as a Maven repository).<p>
+ * A module is identified by a group and a name, both mandatory.<p>
+ * A module generally has many versions, and each version may contain many artifacts (identified
+ * with {@link JkCoordinate}).
  */
 public final class JkModuleId implements Comparator<JkModuleId> {
 
@@ -37,7 +35,9 @@ public final class JkModuleId implements Comparator<JkModuleId> {
     private final String name;
 
     /**
-     * Creates a module id according the specified group and name.
+     * Creates a module id from the specified group and name.
+     *
+     * @throws IllegalArgumentException if the group or the name is blank.
      */
     public static JkModuleId of(String group, String name) {
         JkUtilsAssert.argument(!JkUtilsString.isBlank(group), "Group can't be empty");
@@ -46,12 +46,9 @@ public final class JkModuleId implements Comparator<JkModuleId> {
     }
 
     /**
-     * Creates a module id according a string supposed to be formatted as
-     * <code>group</code>.<code>name</code> or <code>group</code>:
-     * <code>name</code>. The last '.' is considered as the separator between
-     * the group and the name. <br/>
-     * If there is no '.' then the whole string will serve both for group and
-     * name.
+     * Creates a module id from a string formatted as <code>group:name</code> or <code>group.name</code>.
+     * In the latter form, the last '.' separates the group from the name. <br/>
+     * If there is neither ':' nor '.', the whole string serves as both group and name.
      */
     public static JkModuleId of(@JkDepSuggest String moduleId) {
         if (moduleId.contains(":")) {
@@ -75,21 +72,21 @@ public final class JkModuleId implements Comparator<JkModuleId> {
     }
 
     /**
-     * Group of this module.
+     * Returns the group of this module.
      */
     public String getGroup() {
         return group;
     }
 
     /**
-     * Name of this module.
+     * Returns the name of this module.
      */
     public String getName() {
         return name;
     }
 
     /**
-     * A concatenation of the group and name of the module as '[group].[name]'.
+     * Returns the group and name of this module as '[group].[name]', or only the name if both are equal.
      */
     public String getDotNotation() {
         if (group.equals(name)) {
@@ -99,7 +96,7 @@ public final class JkModuleId implements Comparator<JkModuleId> {
     }
 
     /**
-     * A concatenation of the group and name of this module as '[group]:[value]'.
+     * Returns the group and name of this module as '[group]:[name]'.
      */
     public String toColonNotation() {
         return group + ":" + name;
@@ -150,6 +147,9 @@ public final class JkModuleId implements Comparator<JkModuleId> {
     }
 
     @Override
+    /**
+     * Compares module ids by group, then by name.
+     */
     public int compare(JkModuleId o1, JkModuleId o2) {
         if (o1.group.equals(o2.group)) {
             return o1.name.compareTo(o2.name);

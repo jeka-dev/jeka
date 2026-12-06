@@ -27,6 +27,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+/**
+ * The KBean classes found for a base directory: all those of the classpath, those defined in jeka-src
+ * (local ones), and the default one.
+ */
 class KBeanResolution {
 
     private static final Comparator<Path> PATH_COMPARATOR = (o1, o2) -> {

@@ -33,9 +33,9 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
- * A utility class for constructing and executing HTTP requests using {@code HttpURLConnection}.
- * This class provides methods for configuring various aspects of the HTTP request such as headers,
- * body, connection timeouts, and more. It also supports multipart file uploads.
+ * Builds and executes an HTTP request, on top of {@code HttpURLConnection}.
+ * It configures headers, body, timeouts and redirects, and supports multipart file uploads.
+ * An instance stands for a single request.
  */
 public class JkHttpRequest {
 
@@ -46,11 +46,11 @@ public class JkHttpRequest {
     }
 
     /**
-     * Creates an instance of {@code HttpRequest} configured with the specified URL and HTTP method.
+     * Creates an instance of {@code JkHttpRequest} configured with the specified URL and HTTP method.
      *
      * @param url    the URL for the HTTP request.
      * @param method the HTTP method to be used for the request (e.g., "GET", "POST").
-     * @return a new {@code HttpRequest} object representing the HTTP request.
+     * @return a new {@code JkHttpRequest} object representing the HTTP request.
      * @throws UncheckedIOException if an I/O error occurs while creating the connection.
      */
     public static JkHttpRequest of(String url, String method) {
@@ -65,11 +65,11 @@ public class JkHttpRequest {
     }
 
     /**
-     * Creates an instance of {@code HttpRequest} configured with the specified URL
+     * Creates an instance of {@code JkHttpRequest} configured with the specified URL
      * and defaults to the "GET" HTTP method.
      *
      * @param url the URL for the HTTP request.
-     * @return a new {@code HttpRequest} object representing the HTTP request.
+     * @return a new {@code JkHttpRequest} object representing the HTTP request.
      * @throws UncheckedIOException if an I/O error occurs while creating the connection.
      */
     public static JkHttpRequest of(String url) {
@@ -77,10 +77,10 @@ public class JkHttpRequest {
     }
 
     /**
-     * Creates an instance of {@code HttpRequest} configured for a multipart/form-data POST request.
+     * Creates an instance of {@code JkHttpRequest} configured for a multipart/form-data POST request.
      *
      * @param url the URL for the HTTP request.
-     * @return a new {@code HttpRequest} object configured for multipart/form-data handling.
+     * @return a new {@code JkHttpRequest} object configured for multipart/form-data handling.
      * @throws UncheckedIOException if an I/O error occurs while creating the connection.
      */
     public static JkHttpRequest ofMultipart(String url) {
@@ -92,11 +92,11 @@ public class JkHttpRequest {
     }
 
     /**
-     * Sets the HTTP request method for this {@code HttpRequest}.
+     * Sets the HTTP request method for this {@code JkHttpRequest}.
      *
      * @param method the HTTP method to be used for the request (e.g., "GET", "POST").
      *               The provided method will be converted to upper case.
-     * @return this {@code HttpRequest} instance, allowing for method chaining.
+     * @return this {@code JkHttpRequest} instance, allowing for method chaining.
      * @throws UncheckedIOException if the specified method is invalid or an I/O error occurs.
      */
     public JkHttpRequest setRequestMethod(String method) {
@@ -113,13 +113,16 @@ public class JkHttpRequest {
      *
      * @param name  the name of the header to be added.
      * @param value the value of the header to be added.
-     * @return this {@code HttpRequest} instance, allowing for method chaining.
+     * @return this {@code JkHttpRequest} instance, allowing for method chaining.
      */
     public JkHttpRequest addHeader(String name, String value) {
         connection.setRequestProperty(name, value);
         return this;
     }
 
+    /**
+     * Adds the specified headers to the HTTP request.
+     */
     public JkHttpRequest addHeaders(Map<String, String> headers) {
         headers.forEach(this::addHeader);
         return this;
@@ -132,7 +135,7 @@ public class JkHttpRequest {
      * @param part the {@link MultipartPart} to be added to the HTTP request. The part
      *             must contain the necessary field name, file name, and file content to
      *             be included in the multipart request body.
-     * @return this {@code HttpRequest} instance, allowing for method chaining.
+     * @return this {@code JkHttpRequest} instance, allowing for method chaining.
      * @throws UncheckedIOException if an I/O error occurs while flushing the part's content to the stream.
      */
     public JkHttpRequest addMultipartPart(MultipartPart part) {
@@ -151,7 +154,7 @@ public class JkHttpRequest {
      * @param fieldName the field name for the file in the multipart request.
      * @param fileName  the name of the file to be sent in the multipart request.
      * @param file      the {@link Path} representing the file to be added.
-     * @return this {@code HttpRequest} instance, allowing for method chaining.
+     * @return this {@code JkHttpRequest} instance, allowing for method chaining.
      */
     public JkHttpRequest addMultipartFile(String fieldName, String fileName, Path file) {
         return addMultipartPart(MultipartPart.ofFile(fieldName, fileName, file));
@@ -164,21 +167,21 @@ public class JkHttpRequest {
      *
      * @param fieldName the field name for the file in the multipart request.
      * @param file      the {@link Path} representing the file to be added.
-     * @return this {@code HttpRequest} instance, allowing for method chaining.
+     * @return this {@code JkHttpRequest} instance, allowing for method chaining.
      */
     public JkHttpRequest addMultipartFile(String fieldName, Path file) {
         return addMultipartFile(fieldName, file.getFileName().toString(), file);
     }
 
     /**
-     * Sets the body content for this {@code HttpRequest}. The provided body is written to the
+     * Sets the body content for this {@code JkHttpRequest}. The provided body is written to the
      * output stream of the underlying {@link HttpURLConnection}.
      * The method enables output mode on the connection and ensures the body content is sent
      * in the request.
      *
-     * @param body the content to be used as the request body. The content is encoded as bytes
+     * @param body the content to be used as the request body. It is encoded
      *             using the platform's default charset.
-     * @return this {@code HttpRequest} instance, allowing for method chaining.
+     * @return this {@code JkHttpRequest} instance, allowing for method chaining.
      * @throws UncheckedIOException if an I/O error occurs while writing the body content to
      *                              the output stream.
      */
@@ -200,7 +203,7 @@ public class JkHttpRequest {
      *
      * @param useCaches a boolean indicating whether caching is enabled for this connection.
      *                  If {@code true}, the connection is allowed to use cached responses.
-     * @return this {@code HttpRequest} instance, allowing for method chaining.
+     * @return this {@code JkHttpRequest} instance, allowing for method chaining.
      */
     public JkHttpRequest useCaches(boolean useCaches) {
         connection.setUseCaches(useCaches);
@@ -213,28 +216,42 @@ public class JkHttpRequest {
      * to wait for a response from the server after the request has been sent.
      *
      * @param readTimeout the timeout value in milliseconds. A value of 0 means no timeout.
-     * @return this {@code HttpRequest} instance, allowing for method chaining.
+     * @return this {@code JkHttpRequest} instance, allowing for method chaining.
      */
     public JkHttpRequest setReadTimeout(int readTimeout) {
         connection.setReadTimeout(readTimeout);
         return this;
     }
 
+    /**
+     * Sets whether HTTP redirects (3xx) are followed automatically.
+     */
     public JkHttpRequest setFollowRedirect(boolean followRedirect) {
         connection.setInstanceFollowRedirects(followRedirect);
         return this;
     }
 
+    /**
+     * Sets the timeout, in milliseconds, for opening the connection. A value of 0 means no timeout.
+     */
     public JkHttpRequest setConnectionTimeout(int connectionTimeout) {
         connection.setConnectTimeout(connectionTimeout);
         return this;
     }
 
+    /**
+     * Sets whether the connection is used to read the response.
+     * @see HttpURLConnection#setDoInput(boolean)
+     */
     public JkHttpRequest setDoInput(boolean doInput) {
         connection.setDoInput(doInput);
         return this;
     }
 
+    /**
+     * Sets whether the connection is used to write a request body.
+     * @see HttpURLConnection#setDoOutput(boolean)
+     */
     public JkHttpRequest setDoOutput(boolean doOutput) {
         connection.setDoOutput(doOutput);
         return this;
@@ -243,12 +260,12 @@ public class JkHttpRequest {
     /**
      * Applies a customizer function to the underlying {@link HttpURLConnection}.
      * This allows for direct customization of the {@link HttpURLConnection} instance
-     * associated with this {@code HttpRequest}.
+     * associated with this {@code JkHttpRequest}.
      *
      * @param customizer a {@link Consumer} that accepts the {@link HttpURLConnection} to be customized.
      *                   The provided consumer can perform operations such as setting headers,
      *                   configuring connection properties, or manipulating the connection.
-     * @return this {@code HttpRequest} instance, allowing for method chaining.
+     * @return this {@code JkHttpRequest} instance, allowing for method chaining.
      */
     public JkHttpRequest customize(Consumer<HttpURLConnection> customizer) {
         customizer.accept(connection);
@@ -256,11 +273,10 @@ public class JkHttpRequest {
     }
 
     /**
-     * Executes the HTTP request configured for this {@code HttpRequest} instance
-     * and returns the corresponding {@code HttpResponse}.
+     * Executes the HTTP request and returns the response, then disconnects. Error status codes do not
+     * throw exceptions: check the returned response.
      *
-     * @return an {@code HttpResponse} object containing the status code, headers,
-     * and body of the response received from the server.
+     * @return the status code, headers and body of the response received from the server.
      */
     public JkHttpResponse execute() {
         JkLog.debug("%s %s", connection.getRequestMethod(), connection.getURL());
@@ -270,18 +286,16 @@ public class JkHttpRequest {
     }
 
     /**
-     * Consumes the response stream of an HTTP request, providing the status code and
-     * input stream to a specified {@link BiConsumer}. The method attempts to retrieve
-     * the response code and input stream from the underlying HTTP connection, and then
-     * applies the provided consumer to process them. The HTTP connection is disconnected
-     * after processing.
+     * Executes the HTTP request, and passes the status code and the response stream to the specified
+     * {@link BiConsumer}. The HTTP connection is disconnected after processing.
      *
      * @param consumer a {@link BiConsumer} that accepts the HTTP response status code
      *                 and the input stream representing the response content. The consumer
      *                 is responsible for handling the provided data.
      * @return the HTTP response status code received from the server.
      * @throws UncheckedIOException if an I/O error occurs while accessing the connection
-     *                              or input stream.
+     *                              or input stream. This includes error status codes (4xx, 5xx),
+     *                              for which no response stream is available.
      */
     public int consumeResponseStream(BiConsumer<Integer, InputStream> consumer) {
         int statusCode;
@@ -310,14 +324,13 @@ public class JkHttpRequest {
     }
 
     /**
-     * Downloads a file from the HTTP server and saves it to the specified file path.
+     * Downloads the response content and saves it to the specified file, replacing any existing file.
      *
-     * @param downloadFilePath the path where the downloaded file will be saved. The parent
+     * @param downloadFilePath the path where the downloaded file is saved. The parent
      *                         directories are created if they do not exist.
-     * @return the HTTP response status code from the server after the download attempt.
-     * @throws IllegalStateException if the server responds with a status code indicating
-     *                               an error (HTTP 4xx or 5xx) or if there is no file to
-     *                               download at the specified URL.
+     * @return the HTTP response status code.
+     * @throws UncheckedIOException if the server responds with an error status code (HTTP 4xx or 5xx),
+     *                              or if an I/O error occurs.
      */
     public int downloadFile(Path downloadFilePath) {
         BiConsumer<Integer, InputStream> consumer = (statusCode, inputStream) -> {
@@ -331,6 +344,9 @@ public class JkHttpRequest {
         return consumeResponseStream(consumer);
     }
 
+    /**
+     * A part of a <code>multipart/form-data</code> request body.
+     */
     public static class MultipartPart {
 
         private static final String MULTIPART_BOUNDARY = "----WebKitFormBoundary" + UUID.randomUUID();
@@ -349,6 +365,13 @@ public class JkHttpRequest {
             this.file = file;
         }
 
+        /**
+         * Creates a part holding the content of the specified file.
+         *
+         * @param fieldName The name of the form field.
+         * @param fileName The file name sent to the server.
+         * @param file The file whose content is sent.
+         */
         public static MultipartPart ofFile(String fieldName, String fileName, Path file) {
             return new MultipartPart(fieldName, fileName, file);
         }

@@ -62,10 +62,9 @@ public final class JkGpgSigner implements JkSigner {
      * Creates a new instance of {@link JkGpgSigner} with the specified secret ring, passphrase, and key name.
      *
      * @param secRing    the path to the secret ring file
-     * @param passphrase   the passphrase for the secret ring file
+     * @param passphrase the passphrase of the secret key
      * @param keyName    the name of the key to use within the secret ring file.
      *                   Can be empty if secRing contains a single key.
-     * @return a new instance of JkGpg
      */
     public static JkGpgSigner ofSecretRing(Path secRing, String passphrase, String keyName) {
         return new JkGpgSigner(secRing, passphrase, keyName, null);
@@ -82,24 +81,23 @@ public final class JkGpgSigner implements JkSigner {
     /**
      * Creates a new instance of {@link JkGpgSigner} with the specified ascii key and passphrase.
      *
-     * @param asciiKey The armored key to use for signing. It is generally by exporting key in asc format
-     * @param passphrase The passphrase for the armored key. The exported key is protected by a passphrase.
-     *                 This is the passphrase to use for decoding the armored key.
+     * @param asciiKey The armored secret key to use for signing, generally obtained by exporting a key in asc format.
+     * @param passphrase The passphrase protecting the armored key.
      */
     public static JkGpgSigner ofAsciiKey(String asciiKey, String passphrase) {
         return new JkGpgSigner(null, passphrase, null, asciiKey);
     }
 
     /**
-     * Creates a {@link JkGpgSigner} instance for a standard project.
+     * Creates a {@link JkGpgSigner} for a standard project.
      * <p>
-     * This method creates a {@link JkGpgSigner} instance using the specified base directory to locate
-     * the public and secret ring files. If the public or secret ring files are not found in the
-     * base directory, the default files will be used.
+     * The secret ring is <code>[baseDir]/gpg/secring.gpg</code> if it exists, otherwise the default GnuPG
+     * secret ring (see {@link #getDefaultGpgSecretRingPath()}). The passphrase is read from the
+     * <code>jeka.gpg.passphrase</code> system property or the <code>JEKA_GPG_PASSPHRASE</code> environment variable,
+     * and defaults to empty. The secret ring is expected to contain a single key.
      * </p>
      *
      * @param baseDir the base directory of the project
-     * @return a {@link JkGpgSigner} instance for the standard project
      */
     public static JkGpgSigner ofStandardProject(Path baseDir) {
         Path localSec = baseDir.resolve("gpg/secring.gpg");
@@ -113,12 +111,12 @@ public final class JkGpgSigner implements JkSigner {
     }
 
     /**
-     * Creates a new instance of {@link JkGpgSigner} with the standard properties.<br/>
-     * Use <code>jeka.gpg.secret-key</code> property or <code>JEKA_GPG_SECRET_KEY</code> for passing private ascii key.
-     * <br/>
-     * Use <code>jeka.gpg.passphrase</code> property or <code>JEKA_GPG_PASSPHRASE</code> for passing key password
-     *
-     * @return a new instance of JkGpgSigner
+     * Creates a {@link JkGpgSigner} using an armored key given by system properties or environment variables.<br/>
+     * The armored secret key is read from the <code>jeka.gpg.secret-key</code> system property or the
+     * <code>JEKA_GPG_SECRET_KEY</code> environment variable.<br/>
+     * The passphrase is read from the <code>jeka.gpg.passphrase</code> system property or the
+     * <code>JEKA_GPG_PASSPHRASE</code> environment variable.<br/>
+     * If no key is found, the signer is created anyway, and fails when signing.
      */
     public static JkGpgSigner ofStandardProperties() {
         String unset = "-- unset --";
@@ -134,16 +132,17 @@ public final class JkGpgSigner implements JkSigner {
     }
 
     /**
-     * Creates a {@link JkGpgSigner} with default GnuPgp file location.
+     * Creates a {@link JkGpgSigner} using the secret ring at the default GnuPG location.
      *
-     * @param keyName Can be empty if secret ring contains a single key.
+     * @param password The passphrase of the secret key.
+     * @param keyName Can be empty if the secret ring contains a single key.
      */
     public static JkGpgSigner ofDefaultGnuPg(String password, String keyName) {
         return ofSecretRing(getDefaultGpgSecretRingPath(), password, keyName);
     }
 
     /**
-     * Returns the default path for the secret ring file.
+     * Returns the default path of the GnuPG secret ring file, in the user home.
      */
     public static Path getDefaultGpgSecretRingPath() {
         if (JkUtilsSystem.IS_WINDOWS) {
@@ -153,7 +152,7 @@ public final class JkGpgSigner implements JkSigner {
     }
 
     /**
-     * Returns the secret ring of this object.
+     * Returns the secret ring of this signer, or <code>null</code> if it signs with an armored key.
      */
     public Path getSecretRingPath() {
         return secretRingPath;

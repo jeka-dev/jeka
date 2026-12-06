@@ -39,14 +39,18 @@ import java.util.LinkedList;
 import java.util.List;
 
 /**
- * Object representation of the maven-metadata.xml file found in Maven
- * repositories for describing available timestamped snapshot available for a
- * given version. This is a not used for Maven2 repositories.
+ * Object representation of the <i>maven-metadata.xml</i> files found in Maven
+ * repositories. At module level, they list the published versions; at version level, they describe the
+ * timestamped snapshots published for a snapshot version.
  * 
  * @author Jerome Angibaud
  */
 public final class JkMavenMetadata {
 
+    /**
+     * Creates the metadata of a snapshot version, with a first snapshot having the specified timestamp and build
+     * number 0.
+     */
     public static JkMavenMetadata of(JkCoordinate coordinate, String timestamp) {
         final JkMavenMetadata metadata = new JkMavenMetadata();
         metadata.groupId = coordinate.getModuleId().getGroup();
@@ -58,6 +62,9 @@ public final class JkMavenMetadata {
         return metadata;
     }
 
+    /**
+     * Creates empty module-level metadata for the specified module.
+     */
     public static JkMavenMetadata of(JkModuleId jkModuleId) {
         final JkMavenMetadata metadata = new JkMavenMetadata();
         metadata.groupId = jkModuleId.getGroup();
@@ -66,6 +73,9 @@ public final class JkMavenMetadata {
         return metadata;
     }
 
+    /**
+     * Parses metadata from the specified XML stream.
+     */
     public static JkMavenMetadata of(InputStream inputStream) {
         try {
             final DocumentBuilder dBuilder = JkUtilsXml.secureDocumentBuilder();
@@ -103,6 +113,9 @@ public final class JkMavenMetadata {
 
     }
 
+    /**
+     * Starts a new snapshot with the specified timestamp and the next build number, clearing the snapshot versions.
+     */
     public void updateSnapshot(String timestamp) {
         if (versioning == null) {
             this.versioning = new Versioning();
@@ -113,6 +126,9 @@ public final class JkMavenMetadata {
         this.versioning.snapshotVersions.clear();
     }
 
+    /**
+     * Returns the current snapshot, or <code>null</code> if none.
+     */
     public JkSnapshot currentSnapshot() {
         return this.versioning.snapshot;
     }
@@ -121,6 +137,11 @@ public final class JkMavenMetadata {
         this.versioning.snapshot = new Versioning.JkSnapshot(timestamp, 1);
     }
 
+    /**
+     * Adds a snapshot version entry for an artifact of the current snapshot.
+     *
+     * @param classifier The artifact classifier; the empty string stands for the main artifact.
+     */
     public void addSnapshotVersion(String extension, String classifier) {
         final Versioning.SnapshotVersion snapshotVersion = new Versioning.SnapshotVersion();
         snapshotVersion.classifier = JkArtifactId.MAIN_ARTIFACT_CLASSIFIER.equals(classifier) ? null : classifier;
@@ -132,14 +153,18 @@ public final class JkMavenMetadata {
         this.versioning.snapshotVersions.add(snapshotVersion);
     }
 
+    /**
+     * Returns the build number of the current snapshot, or 0 if none.
+     */
     public int currentBuildNumber() {
         return this.versioning.currentBuildNumber();
     }
 
-    /*
-     * see https://support.sonatype.com/entries/23778606-Why-are-the-latest-and-
-     * release-tags-in-maven-metadata-xml-not-being-updated-after-deploying-
-     * artifact
+    /**
+     * Adds the specified version, if absent, to the module-level versions, and sets it as <i>latest</i> (and as
+     * <i>release</i> if it is not a snapshot). The last update is set to the specified timestamp.
+     *
+     * @see <a href="https://support.sonatype.com/entries/23778606-Why-are-the-latest-and-release-tags-in-maven-metadata-xml-not-being-updated-after-deploying-artifact">Sonatype support</a>
      */
     public void addVersion(String version, String timestamp) {
         if (!versioning.versions.contains(version)) {
@@ -154,6 +179,9 @@ public final class JkMavenMetadata {
         this.versioning.lastUpdate = timestamp;
     }
 
+    /**
+     * Writes this metadata as XML to the specified stream.
+     */
     public void output(OutputStream outputStream) {
         try {
             final XMLStreamWriter writer = XMLOutputFactory.newInstance().createXMLStreamWriter(
@@ -185,6 +213,9 @@ public final class JkMavenMetadata {
         writer.writeEndElement();
     }
 
+    /**
+     * The <i>versioning</i> element of the metadata.
+     */
     public static class Versioning {
 
         private Versioning() {
@@ -292,8 +323,13 @@ public final class JkMavenMetadata {
             writer.writeEndElement();
         }
 
+        /**
+         * A snapshot: its timestamp and build number.
+         */
         public static class JkSnapshot {
+            /** The snapshot timestamp, as <i>yyyyMMdd.HHmmss</i>. */
             public final String timestamp;
+            /** The snapshot build number. */
             public final int buildNumber;
 
             JkSnapshot(String timestamp, int buildNumber) {
@@ -395,6 +431,9 @@ public final class JkMavenMetadata {
         writer.writeCharacters(JkUtilsString.repeat(" ", deep));
     }
 
+    /**
+     * Returns the last update timestamp.
+     */
     public String lastUpdateTimestamp() {
         return this.versioning.lastUpdate;
     }

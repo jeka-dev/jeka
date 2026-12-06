@@ -25,6 +25,9 @@ import dev.jeka.core.api.utils.JkUtilsPath;
 import java.nio.file.Path;
 import java.util.function.Consumer;
 
+/**
+ * Configures a {@link JkProject} to produce a WAR archive instead of a regular jar.
+ */
 public class JkJ2eWarProjectAdapter {
 
     private Path extraStaticResourcePath;
@@ -36,28 +39,42 @@ public class JkJ2eWarProjectAdapter {
     private JkJ2eWarProjectAdapter() {
     }
 
+    /**
+     * Creates an adapter with default settings.
+     */
     public static JkJ2eWarProjectAdapter of() {
         return new JkJ2eWarProjectAdapter();
     }
 
+    /**
+     * Sets an extra directory of static resources, whose content is copied to the root of the WAR.
+     */
     public JkJ2eWarProjectAdapter setExtraStaticResourcePath(Path extraStaticResourcePath) {
         this.extraStaticResourcePath = extraStaticResourcePath;
         return this;
     }
 
+    /**
+     * Sets the webapp directory, relative to the project base dir. By default, it is the <code>webapp</code>
+     * sibling of the first source directory (e.g. <code>src/main/webapp</code>).
+     */
     public JkJ2eWarProjectAdapter setWebappPath(String webappPath) {
         this.webappPath = webappPath;
         return this;
     }
 
 
+    /**
+     * Sets whether the exploded WAR directory is also generated, in <code>[output dir]/j2e-war</code>.
+     */
     public JkJ2eWarProjectAdapter setGenerateExploded(boolean generateExploded) {
         this.generateExploded = generateExploded;
         return this;
     }
 
     /**
-     * Configures the specified project to produce and publish WAR archive.
+     * Configures the specified project to produce a WAR archive, as its main artifact with the <code>war</code>
+     * extension, in place of the regular jar.
      */
     public void configure(JkProject project) {
         JkArtifactId warArtifact = JkArtifactId.ofMainArtifact("war");
@@ -67,6 +84,9 @@ public class JkJ2eWarProjectAdapter {
                 () -> warMaker.accept(warFile));
     }
 
+    /**
+     * Compiles the project if needed, then generates its WAR archive at the specified path.
+     */
     public void generateWar(JkProject project, Path targetPath) {
         final Path effectiveWebappPath;
         if (webappPath != null) {

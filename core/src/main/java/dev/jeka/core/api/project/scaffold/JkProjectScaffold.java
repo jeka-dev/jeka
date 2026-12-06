@@ -35,16 +35,29 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Provides features to scaffold projects.
+ * Scaffolds a {@link JkProject}: <i>jeka.properties</i>, <i>jeka.project.deps</i>, source folders, sample
+ * classes and README, according to the chosen {@link Kind}.
  */
 public final class JkProjectScaffold extends JkScaffold {
 
+    /**
+     * Path, relative to the project base folder, of the generated KBean class.
+     */
     public static final String BUILD_CLASS_PATH = JkConstants.JEKA_SRC_DIR + "/Custom.java";
 
+    /**
+     * Property written in <i>jeka.properties</i> when the simple layout style is used.
+     */
     public static final String SIMPLE_STYLE_PROP = "@project.layout.style=SIMPLE";
 
+    /**
+     * Property written in <i>jeka.properties</i> when sources and resources share the same folders.
+     */
     public static final String MIX_SOURCES_RES = "@project.layout.mixSourcesAndResources=true";
 
+    /**
+     * The kind of project to scaffold.
+     */
     public enum Kind {
         REGULAR, PLUGIN, EMPTY
     }
@@ -55,14 +68,30 @@ public final class JkProjectScaffold extends JkScaffold {
 
     private boolean mixSourcesAndResources;
 
+    /**
+     * Dependencies to write in the <code>[compile]</code> section of <i>jeka.project.deps</i>.
+     */
     public final List<String> compileDeps = new LinkedList<>();
 
+    /**
+     * Dependencies to write in the <code>[compile-only]</code> section of <i>jeka.project.deps</i>.
+     */
     public final List<String> compileOnlyDeps = new LinkedList<>();
 
+    /**
+     * Dependencies to write in the <code>[runtime]</code> section of <i>jeka.project.deps</i>.
+     */
     public final List<String> runtimeDeps = new LinkedList<>();
 
+    /**
+     * Dependencies to write in the <code>[test]</code> section of <i>jeka.project.deps</i>.
+     * If empty, JUnit 5 dependencies are written.
+     */
     public final List<String> testDeps = new LinkedList<>();
 
+    /**
+     * Coordinates to write in the <code>[version]</code> section of <i>jeka.project.deps</i>.
+     */
     public final List<String> versionDeps = new LinkedList<>();
 
     private boolean generateLibsFolders;
@@ -76,12 +105,16 @@ public final class JkProjectScaffold extends JkScaffold {
         this.project = project;
     }
 
+    /**
+     * Creates a scaffold for the specified project, in its base folder.
+     */
     public static JkProjectScaffold of(JkProject project) {
         return new JkProjectScaffold(project);
     }
 
     /**
-     * Registers for customizers that will be applied at #run execution.
+     * Registers a customizer applied when {@link #run()} is executed. When at least one customizer is
+     * registered, the default <i>jeka.properties</i> entries are not added.
      */
     public JkProjectScaffold addCustomizer(Consumer<JkProjectScaffold> customizer) {
         this.customizers.append(customizer);
@@ -89,14 +122,14 @@ public final class JkProjectScaffold extends JkScaffold {
     }
 
     /**
-     * Returns the template currently set for this scaffold
+     * Returns the kind of project to scaffold.
      */
     public Kind getTemplate() {
         return kind;
     }
 
     /**
-     * Sets the template for this scaffold.
+     * Sets the kind of project to scaffold. Initial value is {@link Kind#REGULAR}.
      */
     public JkProjectScaffold setKind(Kind kind) {
         this.kind = kind;
@@ -104,33 +137,55 @@ public final class JkProjectScaffold extends JkScaffold {
     }
 
 
+    /**
+     * Sets whether the project uses the simple layout style (<i>src</i>, <i>test</i>...) instead of the
+     * Maven one.
+     */
     public JkProjectScaffold setUseSimpleStyle(boolean useSimpleStyle) {
         this.useSimpleStyle = useSimpleStyle;
         return this;
     }
 
+    /**
+     * Sets whether sources and resources share the same folders.
+     */
     public JkProjectScaffold setMixSourcesAndResources(boolean mixSourcesAndResources) {
         this.mixSourcesAndResources = mixSourcesAndResources;
         return this;
     }
 
+    /**
+     * Sets whether the <i>libs</i> folders, holding local dependency jars by scope, are generated.
+     */
     public JkProjectScaffold setGenerateLibsFolders(boolean generateLibsFolders) {
         this.generateLibsFolders = generateLibsFolders;
         return this;
     }
 
+    /**
+     * Returns the path of the first production source folder, relative to the base folder.
+     */
     public String getSrcRelPath() {
         return project.compilation.layout.getSources().getRootDirsOrZipFiles().get(0).toString();
     }
 
+    /**
+     * Returns the path of the first production resource folder, relative to the base folder.
+     */
     public String getResRelPath() {
         return project.compilation.layout.getResources().getRootDirsOrZipFiles().get(0).toString();
     }
 
+    /**
+     * Returns the path of the first test source folder, relative to the base folder.
+     */
     public String getTestRelPath() {
         return project.test.compilation.layout.getSources().getRootDirsOrZipFiles().get(0).toString();
     }
 
+    /**
+     * Returns the path of the first test resource folder, relative to the base folder.
+     */
     public String getTestResPath() {
         return project.test.compilation.layout.getResources().getRootDirsOrZipFiles().get(0).toString();
     }
@@ -153,6 +208,9 @@ public final class JkProjectScaffold extends JkScaffold {
         JkLog.endTask("Project generated.");
     }
 
+    /**
+     * Adds the generation of the sample <i>Custom</i> KBean class at {@link #BUILD_CLASS_PATH}.
+     */
     public void addCustomKbeanFileEntry() {
         String code = readResource(JkProjectScaffold.class, "custom-class.snippet");
         addFileEntry(BUILD_CLASS_PATH, code);
@@ -193,7 +251,7 @@ public final class JkProjectScaffold extends JkScaffold {
     }
 
     /**
-     * Generate the jeka-agnostic project skeleton (src dirs)
+     * Generates the JeKa-agnostic project skeleton (source folders and sample classes).
      */
     private void generateProjectStructure() {
         JkCompileLayout prodLayout = project.compilation.layout;

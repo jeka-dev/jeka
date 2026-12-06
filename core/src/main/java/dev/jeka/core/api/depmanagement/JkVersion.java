@@ -24,22 +24,24 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Used to specify a module version. Versions are comparable.
+ * A module version, as "1.0.2", "2.0-SNAPSHOT" or a dynamic version as "1.4.+". Versions are comparable.
  *
  * @author Jerome Angibaud
  */
 public final class JkVersion implements Comparable<JkVersion> {
 
-    /** Mention that the version is unspecified */
+    /** Stands for an unspecified version. */
     public static final JkVersion UNSPECIFIED = new JkVersion("UNSPECIFIED-SNAPSHOT");
 
+    /** The suffix of snapshot versions. */
     public static final String SNAPSHOT_SUFIX = "-SNAPSHOT";
 
+    /** Compares version strings according to the Maven version ordering. */
     public static final Comparator<String> VERSION_COMPARATOR = ComparableVersion.versionComparator();
 
     /**
-     * Creates a {@link JkVersion} with the specified value. If specified name is null, then it creates
-     * an {@link #UNSPECIFIED} version.
+     * Creates a {@link JkVersion} with the specified value. Returns {@link #UNSPECIFIED} if the value is
+     * <code>null</code> or blank.
      */
     public static JkVersion of(String name) {
         if (JkUtilsString.isBlank(name)) {
@@ -71,6 +73,9 @@ public final class JkVersion implements Comparable<JkVersion> {
         return this.value.toLowerCase().endsWith("-snapshot");
     }
 
+    /**
+     * Returns the snapshot version of this version, adding the <i>-SNAPSHOT</i> suffix if absent.
+     */
     public JkVersion toSnapshot() {
         if (this.isSnapshot()) {
             return this;
@@ -92,16 +97,23 @@ public final class JkVersion implements Comparable<JkVersion> {
     }
 
     /**
-     * Returns <code>true</code> if this version is to be considered superior to the specified one.
+     * Returns <code>true</code> if this version is greater than the specified one. An unspecified version is
+     * lower than any other.
      */
     public boolean isGreaterThan(JkVersion other) {
         return this.compareTo(other) > 0;
     }
 
+    /**
+     * Returns the parts of this version separated by '.'.
+     */
     public List<String> toItems() {
         return Arrays.asList(this.value.split("\\."));
     }
 
+    /**
+     * Returns <code>true</code> if every '.'-separated part of this version is made of digits only.
+     */
     public boolean isDigitsOnly() {
         return !toItems().stream().anyMatch(item -> !JkUtilsString.isDigits(item));
     }
@@ -109,7 +121,7 @@ public final class JkVersion implements Comparable<JkVersion> {
     /**
      * Returns <code>true</code> if the definition stands for a dynamic version
      * (as "1.4.+", "[1.0,2.0[", "3.0-SNAPSHOT", ...) or <code>false</code> if
-     * it stands for a fixed one (as "1.4.0, "2.0.3-23654114", ...).
+     * it stands for a fixed one (as "1.4.0", "2.0.3-23654114", ...).
      */
     public boolean isDynamic() {
         if (value.endsWith("-SNAPSHOT")) {
@@ -119,17 +131,17 @@ public final class JkVersion implements Comparable<JkVersion> {
     }
 
     /**
-     * Returns <code>true</code> if this version range is unspecified.
+     * Returns <code>true</code> if this version is unspecified.
      */
     public boolean isUnspecified() {
         return this.equals(UNSPECIFIED);
     }
 
     /**
-     * Returns <code>true</code> if the definition stands for dynamic resolvable
-     * version (as 1.4.+, [1.0, 2.0[, ...).<br/>
+     * Returns <code>true</code> if the definition stands for a resolvable dynamic
+     * version (as "+", "1.4.+", "[1.0, 2.0[", "latest.release", ...).<br/>
      * Returns <code>false</code> if the version is static or snapshot (as
-     * 1.4.0, 3.1-SNAPSHOT) A snapshot is not considered as 'resolvable'.
+     * 1.4.0, 3.1-SNAPSHOT): a snapshot is not considered as 'resolvable'.
      */
     public boolean isDynamicAndResolvable() {
         if ("+".equals(value)) {
@@ -146,8 +158,9 @@ public final class JkVersion implements Comparable<JkVersion> {
     }
 
     /**
-     * If version name is formatted of blocks separated with '.', this methods returns the block at specified index.
-     * throw {@link IllegalArgumentException} if no such block found at specified index.
+     * Returns the block at the specified index, blocks being the parts of the version separated with '.'.
+     *
+     * @throws IllegalArgumentException if the version has no block at the specified index.
      */
     public String getBlock(int index) {
         String[] items = this.value.split("\\.");
@@ -158,7 +171,8 @@ public final class JkVersion implements Comparable<JkVersion> {
     }
 
     /**
-     * Returns true when {@link #getBlock(int)} won't throw an {@link IllegalArgumentException}.
+     * Returns <code>true</code> if the version has a block at the specified index, i.e. if {@link #getBlock(int)}
+     * won't throw an {@link IllegalArgumentException}.
      */
     public boolean hasBlockAt(int index) {
         String[] items = this.value.split("\\.");

@@ -39,7 +39,8 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
- * Provides method to generate and read Eclipse metadata files.
+ * Generates the IntelliJ module (.iml) model of a project or a base dir: source folders, dependencies resolved as
+ * module libraries or module references, and the jeka-src classpath.
  */
 public final class JkIntelliJImlGenerator {
 
@@ -70,13 +71,18 @@ public final class JkIntelliJImlGenerator {
     private JkIntelliJImlGenerator() {
     }
 
+    /**
+     * Creates an unconfigured generator. Set an IDE support or a base dir before computing the iml.
+     */
     public static JkIntelliJImlGenerator of() {
         return new JkIntelliJImlGenerator();
     }
 
     /**
-     * Returns the .iml file path for a module located at the specified root dir.
-     * @param moduleRootDir The path of module root dir
+     * Returns the .iml file path of the module located at the specified root dir: an existing .iml file found in
+     * the dir or in its <code>.idea</code> subdir, or <code>.idea/&lt;dir name&gt;.iml</code> otherwise.
+     *
+     * @param moduleRootDir The root dir of the module.
      */
     public static Path getImlFilePath(Path moduleRootDir) {
         JkLog.debug("Getting iml file path for module root dir " + moduleRootDir);
@@ -87,63 +93,104 @@ public final class JkIntelliJImlGenerator {
                 .orElse(moduleRootDir.resolve(".idea").resolve(fileName + ".iml"));
     }
 
+    /**
+     * Sets whether paths located in the JeKa cache are written relative to an IntelliJ path variable instead of
+     * absolute paths. Default is <code>true</code>.
+     */
     public JkIntelliJImlGenerator setUseVarPath(boolean useVarPath) {
         this.useVarPath = useVarPath;
         return this;
     }
 
+    /**
+     * Sets whether the source jars of the dependencies are downloaded. Default is <code>true</code>.
+     */
     public JkIntelliJImlGenerator setDownloadSources(boolean downloadSources) {
         this.downloadSources = downloadSources;
         return this;
     }
 
+    /**
+     * Sets the classpath of the jeka-src code, added to the module with the test scope.
+     */
     public JkIntelliJImlGenerator setJekaSrcClasspath(JkPathSequence jekaSrcClasspath) {
         this.jekaSrcClasspath = jekaSrcClasspath;
         return this;
     }
 
     /**
-     * Only needed to download sources declared od jeka-src dependencies
+     * Sets the dependencies of the jeka-src code. They are only used to download their sources, as the binaries
+     * come from {@link #setJekaSrcClasspath(JkPathSequence)}.
      */
     public JkIntelliJImlGenerator setRunbaseDependencies(JkDependencySet runbaseDependencies) {
         this.runbaseDependencies = runbaseDependencies;
         return this;
     }
 
+    /**
+     * Sets the module base dir. If not set, the base dir of the IDE support is used.
+     */
     public JkIntelliJImlGenerator setBaseDir(Path baseDir) {
         this.baseDir = baseDir;
         return this;
     }
 
+    /**
+     * Adds a configurer applied to the computed iml model, after the previously added ones.
+     */
     public JkIntelliJImlGenerator configureIml(Consumer<JkIntellijIml> imlConfigurer) {
         this.imlConfigurer = this.imlConfigurer.andThen(imlConfigurer);
         return this;
     }
 
+    /**
+     * Sets the supplier of the IDE support describing the project layout and dependencies. The supplier is
+     * invoked at most once, when needed.
+     */
     public JkIntelliJImlGenerator setIdeSupport(Supplier<JkIdeSupport> ideSupportSupplier) {
         this.ideSupportSupplier = ideSupportSupplier;
         return this;
     }
 
+    /**
+     * Sets the IDE support describing the project layout and dependencies.
+     */
     public JkIntelliJImlGenerator setIdeSupport(JkIdeSupport ideSupport) {
         this.ideSupportSupplier = () -> ideSupport;
         return this;
     }
 
+    /**
+     * Sets whether the JeKa jar is left out of the jeka-src classpath entries.
+     */
     public JkIntelliJImlGenerator setExcludeJekaLib(boolean excludeJekaLib) {
         this.excludeJekaLib = excludeJekaLib;
         return this;
     }
 
+    /**
+     * Sets whether a dependency resolution error makes the generation fail. Default is <code>true</code>.
+     * Otherwise, errors are logged as warnings.
+     */
     public JkIntelliJImlGenerator setFailOnDepsResolutionError(boolean failOnDepsResolutionError) {
         this.failOnDepsResolutionError = failOnDepsResolutionError;
         return this;
     }
 
+    /**
+     * Same as {@link #computeIml(boolean)} for a module that is not a jeka-src module.
+     */
     public JkIntellijIml computeIml() {
         return computeIml(false);
     }
 
+    /**
+     * Computes the iml model: JeKa standard folders, source and resource folders and dependencies of the IDE
+     * support (if any), then the jeka-src classpath. The configurers are applied last.
+     *
+     * @param isForJekaSrc <code>true</code> if the module is the jeka-src module of a base dir; the
+     *                     <code>.idea</code> folder is then excluded.
+     */
     public JkIntellijIml computeIml(boolean isForJekaSrc) {
         JkIdeSupport ideSupport = ideSupport();
         Path dir = ideSupport == null ? baseDir : ideSupport.getProdLayout().getBaseDir();
@@ -204,6 +251,12 @@ public final class JkIntelliJImlGenerator {
         return iml;
     }
 
+    /**
+     * Computes the iml model, choosing what it includes.
+     *
+     * @param includeJekaSrc Whether the JeKa standard folders and the jeka-src classpath are included.
+     * @param includeProject Whether the folders and dependencies of the IDE support are included.
+     */
     public JkIntellijIml computeIml2(boolean includeJekaSrc, boolean includeProject) {
         JkIdeSupport ideSupport = ideSupport();
         JkIntellijIml iml = JkIntellijIml.of().setModuleDir(baseDir());

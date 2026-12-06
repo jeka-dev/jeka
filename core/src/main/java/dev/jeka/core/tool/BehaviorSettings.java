@@ -18,6 +18,9 @@ package dev.jeka.core.tool;
 
 import java.util.Optional;
 
+/**
+ * Engine behavior settings, as specified by the command-line options.
+ */
 class BehaviorSettings {
 
     // Initialized for tests

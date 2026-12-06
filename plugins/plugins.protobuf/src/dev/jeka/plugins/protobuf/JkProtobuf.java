@@ -21,7 +21,8 @@ import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.utils.JkUtilsString;
 
 /**
- * Configurator for projects involving protobuf code generation.
+ * Configures a {@link JkProject} to generate Java sources from Protocol Buffers (.proto) files, and to depend on
+ * protobuf-java.
  */
 public final class JkProtobuf {
 
@@ -37,12 +38,16 @@ public final class JkProtobuf {
     private JkProtobuf() {
     }
 
+    /**
+     * Creates a {@link JkProtobuf} with default settings.
+     */
     public static JkProtobuf of() {
         return new JkProtobuf();
     }
 
     /**
-     * The path (relative to project root) of directory containing the proto files.
+     * Sets the directory containing the proto files, relative to the project base directory.
+     * Default is <code>src/main/proto</code>.
      */
     public JkProtobuf setProtoPath(String protoPath) {
         this.protoPath = protoPath;
@@ -50,8 +55,8 @@ public final class JkProtobuf {
     }
 
     /**
-     * Version of protoc compiler, as a version of module 'com.google.protobuf:protoc' (e.g. 4.36.2). <p>
-     *
+     * Sets the version of the protoc compiler, as a version of module 'com.google.protobuf:protoc' (e.g. 4.36.2).
+     * <p>
      * If blank (the default), it is the protobuf-java version set with {@link #setProtobufVersion(String)},
      * or {@link JkProtoc#DEFAULT_VERSION} if that one is blank: generated code and runtime then match.
      */
@@ -61,7 +66,7 @@ public final class JkProtobuf {
     }
 
     /**
-     * Extra options to pass to protoc compiler (see <code>protoc --help</code>).
+     * Sets extra options to pass to the protoc compiler, as a command line (see <code>protoc --help</code>).
      */
     public JkProtobuf setExtraProtocOptions(String extraProtocOptions) {
         this.extraProtocOptions = extraProtocOptions;
@@ -69,10 +74,9 @@ public final class JkProtobuf {
     }
 
     /**
-     * The version of com.google.protobuf:protobuf-java to include in compile-time dependencies. <p>
-     *
-     * If empty or null, this dependencies won't be included.
-     * The version will be resolved against coordinate 'com.google.protobuf:protobuf-java'.
+     * Sets the version of com.google.protobuf:protobuf-java to add to the compile dependencies.
+     * <p>
+     * If empty or null, this dependency is not added.
      * Default is {@link JkProtoc#DEFAULT_VERSION}.
      */
     public JkProtobuf setProtobufVersion(
@@ -95,7 +99,8 @@ public final class JkProtobuf {
     }
 
     /**
-     * Configures the specified project by appending a protobuf source generator.
+     * Configures the specified project: adds a source generator compiling the proto files, and the
+     * protobuf-java dependency if its version is set.
      */
     public void configure(JkProject project) {
         JkProtocSourceGenerator sourceGenerator = JkProtocSourceGenerator.of(project.dependencyResolver.getRepos(),

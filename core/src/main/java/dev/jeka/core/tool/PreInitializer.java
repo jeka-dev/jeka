@@ -25,6 +25,10 @@ import java.lang.reflect.Modifier;
 import java.util.*;
 import java.util.function.Consumer;
 
+/**
+ * Registers the {@link JkPreInit} methods of the KBeans to initialize, and applies them to the KBeans they
+ * pre-initialize, right after instantiation.
+ */
 class PreInitializer {
 
     // key is pre-initialized Kbean class

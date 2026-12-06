@@ -20,20 +20,20 @@ import java.lang.annotation.ElementType;
 import java.lang.annotation.Target;
 
 /**
- * Tag to let IDE recognise that the value can be suggested with specified values
+ * Lets IDEs suggest the specified values for the annotated element.
  */
 @Target({ElementType.PARAMETER, ElementType.METHOD, ElementType.FIELD})
 public @interface JkSuggest {
 
     /**
-     * Suggested values for the annotated field.
-     * If the annotated element is a {@link JkMultiValue} field, this stands for the key suggests.
+     * The values to suggest for the annotated element.
+     * If the annotated element is a {@link JkMultiValue} field, these are the suggested keys.
      */
     @JkSuggest
     String[] value() default {};
 
     /**
-     * If the annotated element is a {@link JkMultiValue} field, this stands for the value suggests.
+     * If the annotated element is a {@link JkMultiValue} field, these are the suggested values.
      */
     String[] multiValues() default {};
 

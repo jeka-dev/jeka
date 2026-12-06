@@ -18,7 +18,9 @@ package dev.jeka.core.tool;
 
 import dev.jeka.core.api.system.JkLog;
 
-// Log settings
+/**
+ * Log settings, as specified by the command-line options.
+ */
 class LogSettings {
 
     // Initialized for tests

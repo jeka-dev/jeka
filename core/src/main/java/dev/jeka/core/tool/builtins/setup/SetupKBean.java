@@ -42,7 +42,7 @@ public class SetupKBean extends KBean {
     @JkDoc("Argument for the 'addShorthand' method, formatted as '[shorthand-name]=[shorthand content]'.")
     public String content;
 
-    @JkDoc("Opens a file explorer window in the JeKA user home directory.")
+    @JkDoc("Opens a file explorer window in the JeKa user home directory.")
     public void openHomeDir() throws IOException {
         Desktop.getDesktop().open(JkLocator.getJekaUserHomeDir().toFile());
     }

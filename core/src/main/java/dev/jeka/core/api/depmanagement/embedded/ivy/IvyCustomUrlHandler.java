@@ -35,12 +35,9 @@ import java.net.UnknownHostException;
 import java.util.HashMap;
 import java.util.Map;
 
-/*
- * This implementation copy most of the code from its super class as this was not designed to be
- * friendly inherited.
- * The purpose is to:
- *   - add http headers to requests based upon the headers declared in JkRepo objects.
- *   - handle follow-redirect gracefully for download method
+/**
+ * Ivy URL handler adding the HTTP headers declared on JkRepo objects to requests, and following redirects
+ * when downloading. It copies most of the code of its super class, which was not designed for inheritance.
  */
 final class IvyCustomUrlHandler extends BasicURLHandler {
 

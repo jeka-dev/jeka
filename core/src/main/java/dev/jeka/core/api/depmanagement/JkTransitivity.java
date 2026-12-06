@@ -21,10 +21,9 @@ import dev.jeka.core.api.utils.JkUtilsIterable;
 import java.util.List;
 
 /**
- * In Maven repositories, modules are published along a pom.xml metadata containing
- * the transitive dependencies of the module. Here, transitive dependencies can be
- * published with only 2 scopes : either 'compile' nor 'runtime'.<p>
- * This enum specifies how a dependency must take in account its transitive ones.
+ * Tells which transitive dependencies of a dependency are fetched.<p>
+ * In Maven repositories, modules are published with a pom.xml declaring their
+ * transitive dependencies. These can be published with only 2 scopes: either 'compile' or 'runtime'.
  */
 public class  JkTransitivity {
 
@@ -35,23 +34,27 @@ public class  JkTransitivity {
     }
 
     /**
-     * Dependency will be fetched without any transitive dependencies
+     * The dependency is fetched without any transitive dependencies.
      */
     public static final JkTransitivity NONE = new JkTransitivity("NONE");
 
     /**
-     * Dependency will be fetched along transitive dependencies declared as 'compile'
+     * The dependency is fetched along with its transitive dependencies declared as 'compile'.
      */
     public static final JkTransitivity COMPILE = new JkTransitivity("COMPILE");
 
     /**
-     * Dependency will be fetched along transitive dependencies declared as 'runtime'
-     * or 'compile'
+     * The dependency is fetched along with its transitive dependencies declared as 'runtime'
+     * or 'compile'.
      */
     public static final JkTransitivity RUNTIME = new JkTransitivity("RUNTIME");
 
     private static final List<JkTransitivity> ORDER = List.of(NONE, COMPILE, RUNTIME);
 
+    /**
+     * Returns the transitivity bringing the most dependencies among the two specified ones
+     * (NONE &lt; COMPILE &lt; RUNTIME). A <code>null</code> argument is ignored.
+     */
     public static JkTransitivity ofDeepest(JkTransitivity left, JkTransitivity right) {
         if (left == null) {
             return right;

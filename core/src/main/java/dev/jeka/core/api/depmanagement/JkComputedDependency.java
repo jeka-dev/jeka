@@ -28,18 +28,16 @@ import java.nio.file.Path;
 import java.util.*;
 
 /**
- * Dependency on computed resource. More concretely, this is a {@link JkFileDependency }on files that might not
- * be present at the time of the build and that has to be generated. Instances of this class are
- * responsible to generate the missing files. <p>
+ * A dependency on computed resources: a {@link JkFileDependency} on files that might not
+ * exist at build time and have to be generated. Instances of this class generate the missing files. <p>
  *
- * Computed dependencies are instantiated by providing expected files and a {@link Runnable} that
- * generates these files in case one of them is missing. <p>
+ * Computed dependencies are created from the expected files and a {@link Runnable} that
+ * generates them when one is missing. <p>
  *
- * This is yet simple but quite powerful mechanism, cause the runnable can be anything as a Maven or an ANT build
- * of another project, a Jeka build of another project, ... <p>
+ * This simple mechanism is quite powerful, as the runnable can be anything, such as a Maven or an Ant build
+ * of another project, a JeKa build of another project, ... <p>
  *
- * This is the way to create multi-projects (and multi-techno) builds.
- *
+ * This is the way to create multi-project (and multi-technology) builds.
  */
 public class JkComputedDependency implements JkFileDependency {
 
@@ -50,7 +48,7 @@ public class JkComputedDependency implements JkFileDependency {
     private final Path ideProjectDir; // Helps to generate ide metadata
 
     /**
-     * Constructs a computed dependency to the specified files and the specified {@link Runnable} to run for
+     * Constructs a computed dependency on the specified files and the specified {@link Runnable} to run for
      * generating them.
      */
     protected JkComputedDependency(Runnable runnable, Path ideProjectBaseDir, Iterable<Path> files)  {
@@ -61,7 +59,7 @@ public class JkComputedDependency implements JkFileDependency {
     }
 
     /**
-     * Creates a computed dependency to the specified files and {@link JkProcess} to run for
+     * Creates a computed dependency on the specified files and the {@link JkProcess} to run for
      * generating them.
      */
     public static JkComputedDependency of(final JkProcess process, Path... files) {
@@ -83,7 +81,7 @@ public class JkComputedDependency implements JkFileDependency {
 
 
     /**
-     * Creates a computed dependency to the specified files and the specified {@link Runnable} to run for
+     * Creates a computed dependency on the specified files and the {@link Runnable} to run for
      * generating them.
      */
     public static JkComputedDependency of(Runnable runnable, Path... files) {
@@ -92,8 +90,7 @@ public class JkComputedDependency implements JkFileDependency {
     }
 
     /**
-     * Same as {@link #of(Path, JkJavaProcess)} but you must specify a set of files
-     * instead of a single one.
+     * Same as {@link #of(Path, JkJavaProcess)} but for several files.
      */
     public static JkComputedDependency of(Iterable<Path> files, final JkJavaProcess process) {
         final List<Path> fileSet = JkUtilsIterable.listWithoutDuplicateOf(JkUtilsPath.disambiguate(files));
@@ -102,8 +99,8 @@ public class JkComputedDependency implements JkFileDependency {
     }
 
     /**
-     * Creates a computed dependency to the specified file and the specified java program to run for
-     * generating them.
+     * Creates a computed dependency on the specified file and the Java process to run for
+     * generating it.
      */
     public static JkComputedDependency of(Path file, final JkJavaProcess process) {
         return of(JkUtilsIterable.setOf(file), process);
@@ -112,14 +109,14 @@ public class JkComputedDependency implements JkFileDependency {
 
 
     /**
-     * Returns <code>true</code> if at least one of these files is missing or one of these directory is empty.
+     * Returns <code>true</code> if at least one of the files is missing or one of the directories is empty.
      */
     public final boolean hasMissingFilesOrEmptyDirs() {
         return !getMissingFilesOrEmptyDirs().isEmpty();
     }
 
     /**
-     * Returns the missing files or empty directory for this dependency.
+     * Returns the missing files and empty directories of this dependency.
      */
     public final Set<Path> getMissingFilesOrEmptyDirs() {
         final Set<Path> files = new LinkedHashSet<>();
@@ -149,8 +146,8 @@ public class JkComputedDependency implements JkFileDependency {
     }
 
     /**
-     * If this dependency can be represented as a project dependency in an IDE,
-     * this field mentions the baseTree dir of the project.
+     * Returns the base directory of the project producing this dependency, if it can be represented as a project
+     * dependency in an IDE, or <code>null</code> otherwise.
      */
     public Path getIdeProjectDir() {
         return ideProjectDir;

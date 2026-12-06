@@ -46,6 +46,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/**
+ * Runs tests with the JUnit Platform launcher. Loaded in a dedicated class loader holding the JUnit libraries.
+ */
 class JunitPlatformDoer implements JkInternalJunitDoer {
 
     static JunitPlatformDoer of() {

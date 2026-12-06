@@ -18,11 +18,17 @@ package dev.jeka.core.tool.builtins.tooling.git;
 
 import dev.jeka.core.tool.JkDoc;
 
+/**
+ * Options, shared by several KBeans, to infer the version from Git tags.
+ */
 public class JkGitVersioning {
 
     private JkGitVersioning() {
     }
 
+    /**
+     * Creates an instance with Git versioning disabled and no tag prefix.
+     */
     public static JkGitVersioning of() {
         return new JkGitVersioning();
     }

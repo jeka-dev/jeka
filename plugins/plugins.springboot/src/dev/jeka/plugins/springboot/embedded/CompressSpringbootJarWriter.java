@@ -78,6 +78,9 @@ public class CompressSpringbootJarWriter implements  AutoCloseable, SpringbootJa
         this.jarOutput.setEncoding("UTF-8");
     }
 
+    /**
+     * Makes the specified file executable by its owner. Failures, as on non-POSIX file systems, are ignored.
+     */
     public void setExecutableFilePermission(Path path) {
         try {
             Set<PosixFilePermission> permissions = new HashSet<>(Files.getPosixFilePermissions(path));
@@ -92,7 +95,7 @@ public class CompressSpringbootJarWriter implements  AutoCloseable, SpringbootJa
     /**
      * Write the specified manifest.
      * @param manifest the manifest to write
-     * @throws IOException of the manifest cannot be written
+     * @throws UncheckedIOException if the manifest cannot be written
      */
     public void writeManifest(Manifest manifest)  {
         JarArchiveEntry entry = new JarArchiveEntry("META-INF/MANIFEST.MF");
@@ -102,12 +105,16 @@ public class CompressSpringbootJarWriter implements  AutoCloseable, SpringbootJa
     /**
      * Write all entries from the specified jar file.
      * @param jarFile the source jar file
-     * @throws IOException if the entries cannot be written
+     * @throws RuntimeException if the entries cannot be written
      */
     public void writeEntries(JarFile jarFile) {
         this.writeEntries(jarFile, new IdentityEntryTransformer(), NEVER_UNPACK);
     }
 
+    /**
+     * Writes the class files of the specified Spring Boot loader jar.
+     * @throws UncheckedIOException if the jar cannot be read or the entries cannot be written
+     */
     public void writeLoaderClasses(URL loaderJar)  {
         try {
             JarInputStream inputStream = new JarInputStream(new BufferedInputStream(loaderJar.openStream()));
@@ -167,10 +174,10 @@ public class CompressSpringbootJarWriter implements  AutoCloseable, SpringbootJa
     }
 
     /**
-     * Writes an entry. The {@code inputStream} is closed once the entry has been written
+     * Writes an entry. The {@code inputStream} is closed once the entry has been written.
      * @param entryName the name of the entry
      * @param inputStream the stream from which the entry's data can be read
-     * @throws IOException if the write fails
+     * @throws UncheckedIOException if the write fails
      */
     public void writeEntry(String entryName, InputStream inputStream)  {
         JarArchiveEntry entry = new JarArchiveEntry(entryName.replace('\\', '/'));
@@ -178,10 +185,10 @@ public class CompressSpringbootJarWriter implements  AutoCloseable, SpringbootJa
     }
 
     /**
-     * Write a nested library.
-     * @param destination the destination of the library
+     * Write a nested library, uncompressed.
+     * @param destination the destination folder of the library, ending with '/'
      * @param library the library
-     * @throws IOException if the write fails
+     * @throws RuntimeException if the write fails
      */
     public void writeNestedLibrary(String destination, Path library)  {
         File file = library.toFile();

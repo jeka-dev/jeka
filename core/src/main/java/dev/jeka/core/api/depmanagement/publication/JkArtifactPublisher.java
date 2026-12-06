@@ -30,14 +30,14 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /**
- * Container for artifact files to publish.
+ * Holds the artifacts to publish, each optionally associated with a function creating its file when missing.
  */
 public final class JkArtifactPublisher {
 
     private final Map<JkArtifactId, Consumer<Path>> consumers = new LinkedHashMap<>();
 
     /**
-     * Artifact locator to localize artifacts
+     * Locates the artifact files.
      */
     public final JkArtifactLocator artifactLocator;
 
@@ -45,20 +45,23 @@ public final class JkArtifactPublisher {
         this.artifactLocator = artifactLocator;
     }
 
+    /**
+     * Creates a {@link JkArtifactPublisher} with no artifact, locating artifact files with the specified locator.
+     */
     public static JkArtifactPublisher of(JkArtifactLocator artifactLocator) {
         return new JkArtifactPublisher(artifactLocator);
     }
 
     /**
-     * Returns all the artifact ids likely to be produced by this artifact producer. By default, it returns
-     * a single element list containing the main artifact file id
+     * Returns the ids of the artifacts to publish, in the order they were added.
      */
     public List<JkArtifactId> getArtifactIds() {
         return new LinkedList<>(consumers.keySet());
     }
 
     /**
-     * Returns a string representation the artifacts that will be published.
+     * Returns a description of the artifacts to publish: one path per line, mentioning whether JeKa can create
+     * the file.
      */
     public String info() {
         StringBuilder sb = new StringBuilder();

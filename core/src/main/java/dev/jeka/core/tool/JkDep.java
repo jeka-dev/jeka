@@ -21,9 +21,9 @@ import dev.jeka.core.api.depmanagement.JkDepSuggest;
 import java.lang.annotation.*;
 
 /**
- * Adds an element to jeka-src classpath. It can specify a library referenced in a repository (as
- * "com.google.guava:guava:18.0") or file pattern relative to the project
- * directory (as "../lib-folder/mylib.jar" or "libs/*.jar")
+ * Adds an entry to the classpath of the jeka-src code. It can be a library from a repository
+ * (as "com.google.guava:guava:18.0") or a file path or pattern relative to the base
+ * directory (as "../lib-folder/mylib.jar" or "libs/*.jar").
  *
  * @author Jerome Angibaud
  */
@@ -33,8 +33,8 @@ import java.lang.annotation.*;
 public @interface JkDep {
 
     /**
-     * The dependency to import. It can be a module dependency (as "com.google.guava:guava:18.0")
-     * or a file dependency (as "../lib-folder.mylib.jar").
+     * The dependency to add. It can be a module dependency (as "com.google.guava:guava:18.0")
+     * or a file dependency (as "../lib-folder/mylib.jar").
      */
     String value();
 
@@ -44,6 +44,9 @@ public @interface JkDep {
     @Target(ElementType.TYPE)
     @interface JkImports {
 
+        /**
+         * The repeated {@link JkDep} annotations.
+         */
         @JkDepSuggest
         JkDep[] value();
     }

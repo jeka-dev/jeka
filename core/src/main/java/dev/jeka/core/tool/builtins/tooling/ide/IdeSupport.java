@@ -31,6 +31,9 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+/**
+ * Helpers for the IDE KBeans, to find the project to sync and the classpath of <code>jeka-src</code>.
+ */
 final class IdeSupport {
 
     private IdeSupport() {

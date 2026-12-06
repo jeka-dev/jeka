@@ -23,6 +23,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+/**
+ * Reads information from an existing IntelliJ module (.iml) file.
+ */
 public class JkIntellijImlReader {
 
     private final JkDomDocument doc;
@@ -31,6 +34,10 @@ public class JkIntellijImlReader {
         this.doc = doc;
     }
 
+    /**
+     * Returns the JDK declared in the specified .iml file, or <code>null</code> if the file does not exist,
+     * cannot be parsed, or declares no JDK.
+     */
     public static JkIntellijJdk getJdk(Path imlFile) {
         JkIntellijImlReader imlReader = JkIntellijImlReader.of(imlFile);
         if (imlReader == null) {
@@ -40,6 +47,10 @@ public class JkIntellijImlReader {
 
     }
 
+    /**
+     * Creates a reader for the specified .iml file, or returns <code>null</code> if the file does not exist or
+     * cannot be parsed.
+     */
     public static JkIntellijImlReader of(Path imlFile) {
         if (!Files.exists(imlFile)) {
             return null;
@@ -51,6 +62,10 @@ public class JkIntellijImlReader {
         }
     }
 
+    /**
+     * Returns the JDK of this module: an inherited JDK if the module uses the project JDK,
+     * the declared Java SDK otherwise, or <code>null</code> if none is declared.
+     */
     public JkIntellijJdk specificJdkVersion() {
         List<JkDomElement> els =doc.root().xPath("/module/component/orderEntry[@type='inheritedJdk']");
         if (!els.isEmpty()) {

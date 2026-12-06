@@ -23,11 +23,15 @@ import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.utils.JkUtilsReflect;
 
 /**
- * Interface representing a utility for JSON serialization and deserialization.
- * Provides methods for converting objects to JSON and parsing JSON strings into objects.
+ * Serializes objects to JSON and parses JSON into objects.<p>
+ * The implementation relies on Gson, resolved and loaded in a dedicated class loader at the first call of
+ * {@link #of()}, so it does not conflict with another Gson version of the classpath.
  */
 public interface JkJson {
 
+    /**
+     * Returns the shared {@link JkJson} instance.
+     */
     static JkJson of() {
         return JkJson.Cache.get(JkProperties.ofStandardProperties());
     }
@@ -37,8 +41,8 @@ public interface JkJson {
      *
      * @param <T> the type of the object to return
      * @param json the JSON string to be parsed
-     * @param valueType the class representing the type of the object to return. It can be a generic Map witch
-     *                  leads in Map<String, Object> where numbers are mapped to `double`.
+     * @param valueType the class representing the type of the object to return. It can be <code>Map</code>,
+     *                  which gives a <code>Map&lt;String, Object&gt;</code> where numbers are mapped to <code>Double</code>.
      * @return an object of the specified type, created from the JSON string
      */
     <T> T parse(String json, Class<T> valueType);
@@ -51,6 +55,9 @@ public interface JkJson {
      */
     String toJson(Object value);
 
+    /**
+     * Holds the single instance of {@link JkJson}. Not part of the public API.
+     */
     class Cache {
 
         private static JkJson CACHED_INSTANCE;

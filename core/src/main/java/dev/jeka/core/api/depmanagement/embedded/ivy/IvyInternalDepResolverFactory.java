@@ -19,8 +19,8 @@ package dev.jeka.core.api.depmanagement.embedded.ivy;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.depmanagement.resolution.JkInternalDependencyResolver;
 
-/*
- * This class is only used with Refection. Please do not remove.
+/**
+ * Creates the Ivy dependency resolver. This class is only used through reflection: please do not remove.
  */
 final class IvyInternalDepResolverFactory {
 

@@ -44,7 +44,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * A path standing for a file (not a directory). This class provides path methods relevant for files only.
+ * A path standing for a file (not a directory). This class provides methods relevant for files only:
+ * reading, writing, copying, checksums, permissions...
  */
 public final class JkPathFile {
 
@@ -55,7 +56,9 @@ public final class JkPathFile {
     }
 
     /**
-     * Creates a {@link JkPathFile} instance from the specified path.
+     * Creates a {@link JkPathFile} instance from the specified path. The file does not need to exist.
+     *
+     * @throws IllegalArgumentException if the path is an existing directory.
      */
     public static JkPathFile of(Path path) {
         if (Files.isDirectory(path)) {
@@ -71,6 +74,10 @@ public final class JkPathFile {
         return of(Paths.get(path));
     }
 
+    /**
+     * Creates a {@link JkPathFile} from the specified URL, which must stand for a location on a file system
+     * (e.g. a <code>file:</code> URL).
+     */
     public static JkPathFile of(URL url) {
         try {
             return of(Paths.get(url.toURI()));
@@ -80,7 +87,7 @@ public final class JkPathFile {
     }
 
     /**
-     * Creates a temp file wrapped by a JkPathFile.
+     * Creates a temporary file and returns it wrapped in a <code>JkPathFile</code>.
      */
     public static JkPathFile ofTemp(String prefix, String extension, FileAttribute... fileAttributes) {
         Path tempFile = JkUtilsPath.createTempFile(prefix, extension, fileAttributes);
@@ -96,7 +103,7 @@ public final class JkPathFile {
 
 
     /**
-     * Creates a file at this location if such file does not exist yet.
+     * Creates an empty file at this location, with its missing parent directories, if no file exists there yet.
      */
     public JkPathFile createIfNotExist() {
         if (!Files.exists(path)) {
@@ -116,8 +123,10 @@ public final class JkPathFile {
     }
 
     /**
-     * Creates a copy of this file replacing all occurrences of specified map keys by their matching value.
-     * Keys may value '${my.key.1}', '[myKey]' or whatever.
+     * Copies this file to the specified location, replacing all occurrences of the map keys with their
+     * values. Keys can be any string, such as '${my.key.1}' or '[myKey]'.
+     *
+     * @return This file (not the copy).
      */
     public JkPathFile copyReplacingTokens(Path to, Map<String, String> tokens, Charset charset) {
         JkPathFile.of(to).createIfNotExist();
@@ -148,8 +157,9 @@ public final class JkPathFile {
     }
 
     /**
-     * Moves this file to the specified file location
-     * @param to The destination file path. This is not the parent directory destination.
+     * Moves this file to the specified location.
+     * @param to The destination file path, not its parent directory.
+     * @return The {@link JkPathFile} standing for the destination.
      */
     public JkPathFile move(Path to, CopyOption ... options) {
         try {
@@ -161,8 +171,8 @@ public final class JkPathFile {
     }
 
     /**
-     * Copies the content of the specified url into this file, replacing the previous content.
-     * A file is created silently if not already exists.
+     * Copies the content of the specified URL into this file, replacing its previous content.
+     * The file is created if it does not exist.
      */
     public JkPathFile fetchContentFrom(URL url) {
         createIfNotExist();
@@ -171,8 +181,7 @@ public final class JkPathFile {
     }
 
     /**
-     * Gets the contents of the specified url, and write it to this file.
-     * A file is created silently if not already exists.
+     * Same as {@link #fetchContentFrom(URL)}, taking the URL as a string.
      * @see #fetchContentFrom(URL)
      */
     public JkPathFile fetchContentFrom(String urlString) {
@@ -187,7 +196,7 @@ public final class JkPathFile {
     }
 
     /**
-     * Deletes this file if exists.
+     * Deletes this file if it exists.
      */
     public JkPathFile deleteIfExist() {
         if (exists()) {
@@ -198,8 +207,9 @@ public final class JkPathFile {
 
     /**
      * Returns the checksum of this file content for the specified algorithm, as a hexadecimal string.
-     * Use it to skip work when an input file is unchanged; for dirs, see {@link JkPathTree#checksum(String)}.
-     * @param algorithm Hashing algorithm as MD5, SHA-256, ...
+     * Use it to skip work when an input file is unchanged; for directories, see {@link JkPathTree#checksum(String)}.
+     * @param algorithm Hashing algorithm, such as MD5 or SHA-256.
+     * @throws IllegalStateException if the file does not exist.
      */
     public String getChecksum(String algorithm) {
         assertExist();
@@ -215,7 +225,8 @@ public final class JkPathFile {
     }
 
     /**
-     * Shorthand for {@link Files#write(Path, byte[], OpenOption...)}
+     * Writes the specified bytes to this file, as {@link Files#write(Path, byte[], OpenOption...)} does.
+     * Missing parent directories are created.
      */
     public JkPathFile write(byte[] bytes, OpenOption ... options) {
         Path parent = path.getParent();
@@ -227,29 +238,30 @@ public final class JkPathFile {
     }
 
     /**
-     * Writes the specified UTF-8 encoded String to this file.
+     * Writes the specified string to this file, encoded in UTF-8.
+     * @see #write(byte[], OpenOption...)
      */
     public JkPathFile write(String contentUtf8, OpenOption ... options) {
         return write(contentUtf8.getBytes(StandardCharsets.UTF_8), options);
     }
 
     /**
-     * Returns the content of this file as a String encoded in UTF-8
+     * Returns the content of this file as a string, decoded from UTF-8.
      */
     public String readAsString() {
         return new String(JkUtilsPath.readAllBytes(path), StandardCharsets.UTF_8);
     }
 
     /**
-     * Returns the content of this file as a List of strings, where each element represents a line in the file.
+     * Returns the lines of this file, decoded from UTF-8.
      */
     public List<String> readAsLines() {
         return Arrays.stream(readAsString().split("\r?\n")).collect(Collectors.toList());
     }
 
     /**
-     * Creates sibling files containing the checksum of this file.
-     * Checksum files are created in the same directory as this file.
+     * Creates a sibling file holding the checksum of this file for each specified algorithm. Each checksum file is
+     * named after this file, with the lower-cased algorithm name as extra extension (e.g. <code>my.jar.sha1</code>).
      */
     public JkPathFile createChecksumFiles(String ... algorithms) {
         assertExist();
@@ -262,7 +274,8 @@ public final class JkPathFile {
     }
 
     /**
-     * Adds execute permissions on this file. No effect on Windows system.
+     * Adds execute permissions on this file for the specified classes of users. On a file system that does not
+     * support POSIX permissions (e.g. on Windows), it only logs a warning.
      */
     public JkPathFile setPosixExecPermissions(boolean owner, boolean group, boolean other) {
         assertExist();
@@ -281,15 +294,18 @@ public final class JkPathFile {
         return this;
     }
 
+    /**
+     * Adds execute permissions on this file for owner, group and others.
+     * @see #setPosixExecPermissions(boolean, boolean, boolean)
+     */
     public JkPathFile setPosixExecPermissions() {
         return setPosixExecPermissions(true, true, true);
     }
 
     /**
-     * Updates the last modified time of the underlying file to the current time.
-     * If the file does not exist, this method has no effect.
+     * Sets the last modified time of the underlying file to the current time.
      *
-     * @return The current {@link JkPathFile} instance, allowing method chaining.
+     * @throws UncheckedIOException if the file does not exist.
      */
     public JkPathFile touch()  {
         try {
@@ -329,12 +345,18 @@ public final class JkPathFile {
         return result;
     }
 
+    /**
+     * Throws an {@link IllegalStateException} if this file does not exist.
+     */
     public void assertExist() {
         if (!this.exists()) {
             throw new IllegalStateException("File " + this.path.toAbsolutePath().normalize() + " does not exist.");
         }
     }
 
+    /**
+     * Returns the extension of the file name, without the dot, or <code>null</code> if the name has no dot.
+     */
     public String getExtension() {
         String filename = path.getFileName().toString();
         int index = filename.lastIndexOf(".");
@@ -346,6 +368,9 @@ public final class JkPathFile {
 
 
 
+    /**
+     * Writes a copy of this file to the specified target, converting Windows line endings (CRLF) to Unix ones (LF).
+     */
     public void dos2Unix(Path target) {
         try (Stream<String> lines = Files.lines(path);
              BufferedWriter writer = Files.newBufferedWriter(target)) {

@@ -32,9 +32,9 @@ import java.util.Map.Entry;
 public final class JkUtilsIterable {
 
     /**
-     * Returns a list form the specified {@link Iterable}.
-     * If the specified {@link Iterable} is yet a {@link List} than it
-     * is returned as is, otherwise a brand new {@link List} is created.
+     * Returns a list holding the elements of the specified {@link Iterable}.
+     * If the specified {@link Iterable} is already a {@link List}, it is returned as is; otherwise a new
+     * {@link List} is created.
      */
     public static <T> List<T> listOf(Iterable<T> it) {
         if (it instanceof List) {
@@ -49,9 +49,8 @@ public final class JkUtilsIterable {
     }
 
     /**
-     * @see #listOf(Iterable)
+     * Returns a new mutable list holding the specified items, in order.
      */
-
     @SafeVarargs
     public static <T> List<T> listOf2orMore(T item1, T item2, T... others) {
         ArrayList<T> result = new ArrayList<>(others.length + 2);
@@ -62,7 +61,7 @@ public final class JkUtilsIterable {
     }
 
     /**
-     * @see #listOf(Iterable)
+     * Returns a new mutable list holding the specified items, in order.
      */
     @SafeVarargs
     public static <T> List<T> listOf1orMore(T item1, T... others) {
@@ -73,7 +72,7 @@ public final class JkUtilsIterable {
     }
 
     /**
-     * Returns a duplicate free list of the given items
+     * Returns a list of the specified items without duplicates, keeping the first occurrence of each.
      */
     public static <T> List<T> listWithoutDuplicateOf(Iterable<T> items) {
         final Set<T> set = new HashSet<>();
@@ -88,7 +87,7 @@ public final class JkUtilsIterable {
     }
 
     /**
-     * Adds items to the specified recipient list. Only item not already present in the recipient list are added.
+     * Adds the specified items to the recipient collection, skipping those it already contains.
      */
     public static <T> void addAllWithoutDuplicate(Collection<T> recipientList, Iterable<? extends T> items) {
         for (final T item : items) {
@@ -99,7 +98,7 @@ public final class JkUtilsIterable {
     }
 
     /**
-     * Creates an array of the specified class and populate it with items of the specified {@link Iterable}.
+     * Creates an array of the specified component type holding the items of the specified {@link Iterable}.
      */
     @SuppressWarnings("unchecked")
     public static <T> T[] arrayOf(Iterable<T> it, Class<T> clazz) {
@@ -114,7 +113,7 @@ public final class JkUtilsIterable {
     }
 
     /**
-     * Creates a set of specified items.
+     * Creates a mutable set of the specified items.
      */
     @SafeVarargs
     public static <T> Set<T> setOf(T... items) {
@@ -124,7 +123,7 @@ public final class JkUtilsIterable {
     }
 
     /**
-     * Creates a set of specified items.
+     * Creates a mutable set of the specified items.
      */
     public static <T> Set<T> setOf(Iterable<T> items) {
         final HashSet<T> result = new HashSet<>();
@@ -135,8 +134,8 @@ public final class JkUtilsIterable {
     }
 
     /**
-     * Creates a map of specified key/value. Key of should be declared in sequence as
-     * <code>mapOf(key1, value1, key2, value2,...)</code>
+     * Creates a mutable map of the specified keys and values, passed in sequence as
+     * <code>mapOf(key1, value1, key2, value2, ...)</code>.
      */
     @SuppressWarnings("unchecked")
     public static <T, U> Map<T, U> mapOf(T key, U value, Object... others) {
@@ -151,8 +150,8 @@ public final class JkUtilsIterable {
     }
 
     /**
-     * Creates a map of specified key/value. Key of should be declared in sequence as
-     * <code>mapOf(key1, value1, key2, value2,...)</code>
+     * Creates a mutable map, keeping insertion order, of the specified keys and values, passed in sequence as
+     * <code>mapOfAny(key1, value1, key2, value2, ...)</code>.
      */
     @SuppressWarnings("unchecked")
     public static <T, U> Map<T, U> mapOfAny(Object... others) {
@@ -176,8 +175,7 @@ public final class JkUtilsIterable {
     }
 
     /**
-     * Convenient method to put several entry in a map having the same value at
-     * once.
+     * Puts an entry in the specified map for each specified key, all with the same value.
      */
     public static <K, V> void putMultiEntry(Map<K, V> map, Iterable<K> keys, V value) {
         for (final K key : keys) {
@@ -186,8 +184,8 @@ public final class JkUtilsIterable {
     }
 
     /**
-     * Returns a list that is a concatenation of the specified lists.
-     * The result is not backed by specified {@link Iterable}.
+     * Returns a new list concatenating the specified iterables.
+     * The result is not backed by the specified {@link Iterable}s.
      */
     @SafeVarargs
     public static <T> List<T> concatLists(Iterable<? extends T>... lists) {
@@ -201,7 +199,7 @@ public final class JkUtilsIterable {
     }
 
     /**
-     * Creates a {@link Map} and populates it with specified properties.
+     * Creates a {@link Map} holding the specified properties.
      */
     public static Map<String, String> propertiesToMap(Properties properties) {
         final Map<String, String> result = new HashMap<>();
@@ -212,8 +210,8 @@ public final class JkUtilsIterable {
     }
 
     /**
-     * Returns a string representation of the specified map constructed as
-     * [key0]=[value0], [key1]=[value1], ...
+     * Returns a string representation of the specified map, formatted as
+     * <code>key0=value0, key1=value1, ...</code>
      */
     @SuppressWarnings("unchecked")
     public static String toString(Map<?, ?> map) {
@@ -230,8 +228,7 @@ public final class JkUtilsIterable {
     }
 
     /**
-     * Returns a multi-line string representation of the specified map
-     * constructed as [key0]=[value0], [key1]=[value1], ...
+     * Returns the entries of the specified map as a list of strings, each formatted as <code>key=value</code>.
      */
     @SuppressWarnings("unchecked")
     public static List<String> toStrings(Map<?, ?> map) {
@@ -244,7 +241,7 @@ public final class JkUtilsIterable {
     }
 
     /**
-     * Concatenates two arrays
+     * Returns a new array concatenating the two specified arrays.
      */
     public static <T> T[] concat(T[] a, T[] b) {
         final int aLen = a.length;
@@ -258,6 +255,9 @@ public final class JkUtilsIterable {
         return c;
     }
 
+    /**
+     * Returns the specified items one per line, each prefixed with the specified margin.
+     */
     public static String toMultiLineString(Iterable<?> items, String margin) {
         StringBuilder sb = new StringBuilder();
         for (Iterator<?> it = items.iterator(); it.hasNext();) {
@@ -270,6 +270,10 @@ public final class JkUtilsIterable {
         return sb.toString();
     }
 
+    /**
+     * Writes the specified strings, joined with the specified delimiter, to the specified file in UTF-8,
+     * replacing its content. The file is created if needed.
+     */
     public static void writeStringsTo(Path path, String delimiter, List<String> strings) {
         JkUtilsPath.createFileSafely(path);
         String content = String.join(delimiter, strings);
@@ -277,11 +281,18 @@ public final class JkUtilsIterable {
                 StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING);
     }
 
+    /**
+     * Reads the specified UTF-8 file and splits its content with the specified delimiter. As the delimiter is
+     * a regular expression, special characters must be escaped.
+     */
     public static List<String> readStringsFrom(Path path, String delimiter) {
         String content = new String(JkUtilsPath.readAllBytes(path), StandardCharsets.UTF_8);
         return Arrays.asList(content.split(delimiter));
     }
 
+    /**
+     * Same as {@link #readStringsFrom(Path, String)} but returns an empty list if the file does not exist.
+     */
     public static List<String> readStringSafelyFrom(Path path, String delimiter) {
         if (!Files.exists(path)) {
             return Collections.emptyList();

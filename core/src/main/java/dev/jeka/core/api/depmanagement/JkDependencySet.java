@@ -29,9 +29,11 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * A set of {@link JkDependency} generally standing for a given purpose (compile, test, runtime) in a project build. <p>
- * {@link JkDependencySet} also holds a {@link JkVersionProvider} and a set of {@link JkDependencyExclusion}.
- *
+ * An ordered list of {@link JkDependency}, generally standing for a given purpose (compile, test, runtime) in a
+ * project build. <p>
+ * A {@link JkDependencySet} also holds a {@link JkVersionProvider}, giving versions to dependencies that don't
+ * specify one, and a set of global {@link JkDependencyExclusion}s.<p>
+ * Instances are immutable: methods return a modified copy.
  *
  * @author Jerome Angibaud.
  */
@@ -51,6 +53,11 @@ public class JkDependencySet {
         this.versionProvider = explicitVersions;
     }
 
+    /**
+     * Creates a {@link JkDependencySet} holding a single dependency.
+     *
+     * @param coordinateOrFile A coordinate (e.g. <i>group:name:version</i>) or, if it is not one, a file path.
+     */
     public static JkDependencySet of(String coordinateOrFile) {
         final JkDependency dependency;
         if (JkCoordinate.isCoordinateDescription(coordinateOrFile)) {
@@ -61,31 +68,41 @@ public class JkDependencySet {
         return of(List.of(dependency));
     }
 
+    /**
+     * Creates an empty {@link JkDependencySet}.
+     */
     public static JkDependencySet of() {
         return of(Collections.emptyList());
     }
 
     /**
-     * Creates a {@link JkDependencySet} to the specified scoped dependencies.
+     * Creates a {@link JkDependencySet} holding the specified dependencies.
      */
     public static JkDependencySet of(List<? extends JkDependency> dependencies) {
         return new JkDependencySet(dependencies, new LinkedHashSet<>(), JkVersionProvider.of());
     }
 
+    /**
+     * Creates a {@link JkDependencySet} holding the specified dependency.
+     */
     public static JkDependencySet of(JkDependency dependency) {
         return of(List.of(dependency));
     }
 
     /**
-     * Returns the unmodifiable list of scoped dependencies for this object.
+     * Returns the unmodifiable list of dependencies of this set.
      */
     public List<JkDependency> getEntries() {
         return this.entries;
     }
 
     /**
-     * Returns a clone of this object plus the specified {@link JkDependency}s, at the
-     * specified place and condition.
+     * Returns a copy of this object plus the dependencies of the specified set, inserted at the place and under the
+     * condition given by the hint. If the condition is <code>false</code>, this object is returned unchanged.
+     *
+     * @param hint Where and whether to insert the dependencies. <code>null</code> or {@link Hint#NONE} appends them
+     *             at the end.
+     * @throws IllegalArgumentException if the hint refers to a dependency absent from this set.
      */
     public JkDependencySet and(Hint hint, JkDependencySet other) {
         List<JkDependency> others = other.entries;
@@ -114,6 +131,9 @@ public class JkDependencySet {
         return new JkDependencySet(result, proto.globalExclusions, proto.versionProvider);
     }
 
+    /**
+     * Same as {@link #and(Hint, JkDependencySet)} but taking a list of dependencies.
+     */
     public JkDependencySet and(Hint hint, List<? extends JkDependency> others) {
         return and(hint, JkDependencySet.of(others));
     }
@@ -130,13 +150,16 @@ public class JkDependencySet {
     }
 
     /**
-     * Returns a clone of this object plus the specified {@link JkDependency}s at the tail of
-     * this one.
+     * Returns a copy of this object plus the specified dependencies appended at the end.
      */
     public JkDependencySet and(List<? extends JkDependency> others) {
         return and(Hint.NONE, others);
     }
 
+    /**
+     * Returns a copy of this object plus the dependencies of the specified set appended at the end. The global
+     * exclusions and version providers of both sets are merged.
+     */
     public JkDependencySet and(JkDependencySet other) {
         final List<JkDependency> deps = JkUtilsIterable.concatLists(this.entries, other.entries);
         LinkedHashSet<JkDependencyExclusion> newGlobalExcludes = new LinkedHashSet<>(this.globalExclusions);
@@ -145,46 +168,89 @@ public class JkDependencySet {
         return new JkDependencySet(deps, newGlobalExcludes, newVersionProvider);
     }
 
+    /**
+     * Same as {@link #and(Hint, JkDependencySet)} but taking dependencies as varargs.
+     */
     public JkDependencySet and(Hint hint, JkDependency... others) {
         return and(hint, Arrays.asList(others));
     }
 
+    /**
+     * Returns a copy of this object plus the specified dependencies appended at the end.
+     */
     public JkDependencySet and(JkDependency... others) {
         return and((Hint.NONE), others);
     }
 
+    /**
+     * Returns a copy of this object plus a dependency on the specified coordinate, inserted according to the hint.
+     *
+     * @param coordinate The coordinate, as <i>group:name:version</i>. It can contain <code>%s</code> placeholders
+     *                   replaced by <code>tokens</code>.
+     * @param tokens The values replacing the <code>%s</code> placeholders of the coordinate.
+     */
     public JkDependencySet and(Hint hint, @JkDepSuggest String coordinate, Object ...tokens) {
         return and(hint, JkCoordinate.of(coordinate, tokens));
     }
 
+    /**
+     * Returns a copy of this object plus a dependency on the specified module, with no version, inserted according
+     * to the hint.
+     */
     public JkDependencySet and(Hint hint, JkModuleId jkModuleId) {
         return and(hint, jkModuleId.toString());
     }
 
+    /**
+     * Returns a copy of this object plus a dependency on the specified coordinate, inserted according to the hint.
+     */
     public JkDependencySet and(Hint hint, JkCoordinate coordinate) {
         return and(hint, JkCoordinateDependency.of(coordinate));
     }
 
+    /**
+     * Returns a copy of this object plus a dependency on the specified coordinate, appended at the end.
+     */
     public JkDependencySet and(JkCoordinate coordinate) {
         return and(Hint.NONE, coordinate);
     }
 
+    /**
+     * Returns a copy of this object plus a dependency on the specified module, with no version, appended at the end.
+     */
     public JkDependencySet and(JkModuleId jkModuleId) {
         return and(jkModuleId.toCoordinate());
     }
 
+    /**
+     * Returns a copy of this object plus a dependency on the specified coordinate, appended at the end.
+     *
+     * @see #and(Hint, String, Object...)
+     */
     public JkDependencySet and(@JkDepSuggest String coordinate, Object... tokens) {
         return and(null, coordinate, tokens);
     }
 
+    /**
+     * Returns a copy of this object plus a dependency on the specified coordinate, with the specified transitivity,
+     * inserted according to the hint.
+     */
     public JkDependencySet and(Hint hint, @JkDepSuggest String coordinate, JkTransitivity transitivity, Object ...tokens) {
         return and(hint, JkCoordinateDependency.of(coordinate).withTransitivity(transitivity));
     }
 
+    /**
+     * Returns a copy of this object plus a dependency on the specified coordinate, with the specified transitivity,
+     * appended at the end.
+     */
     public JkDependencySet and(@JkDepSuggest String coordinate, JkTransitivity transitivity, Object ...tokens) {
         return and(null, coordinate, transitivity, tokens);
     }
 
+    /**
+     * Returns a copy of this object plus a file dependency for each of the specified paths, inserted according to
+     * the hint. Returns this object if <code>paths</code> is empty.
+     */
     public JkDependencySet andFiles(Hint hint, Iterable<Path> paths) {
         List<Path> effectivePaths = JkUtilsPath.disambiguate(paths);
         if (JkUtilsPath.disambiguate(paths).isEmpty()) {
@@ -196,18 +262,31 @@ public class JkDependencySet {
         return and(hint, fileSystemDeps);
     }
 
+    /**
+     * Returns a copy of this object plus a file dependency for each of the specified paths, appended at the end.
+     */
     public JkDependencySet andFiles(Iterable<Path> paths) {
         return andFiles(Hint.NONE, paths);
     }
 
+    /**
+     * Same as {@link #andFiles(Hint, Iterable)} but taking paths as strings.
+     */
     public JkDependencySet andFiles(Hint hint, String... paths) {
         return andFiles(hint, Stream.of(paths).map(Paths::get).collect(Collectors.toList()));
     }
 
+    /**
+     * Same as {@link #andFiles(Iterable)} but taking paths as strings.
+     */
     public JkDependencySet andFiles(String... paths) {
         return andFiles(Hint.NONE, paths);
     }
 
+    /**
+     * Returns a copy of this object without the dependencies matching the specified ones
+     * (see {@link JkDependency#matches(JkDependency)}).
+     */
     public JkDependencySet minus(List<JkDependency> dependencies) {
         List<JkDependency> result = new LinkedList<>(this.getEntries());
         for (JkDependency dependency : dependencies) {
@@ -219,28 +298,52 @@ public class JkDependencySet {
         return new JkDependencySet(result, this.globalExclusions, this.versionProvider);
     }
 
+    /**
+     * Returns a copy of this object without the dependency matching the specified one.
+     */
     public JkDependencySet minus(JkDependency dependency) {
         List<JkDependency> list = List.of(dependency);
         return minus(list);
     }
 
+    /**
+     * Returns a copy of this object without the file dependency on the specified path.
+     */
     public JkDependencySet minus(Path path) {
         return minus(JkFileSystemDependency.of(path));
     }
 
+    /**
+     * Returns a copy of this object without the dependency on the specified module.
+     */
     public JkDependencySet minus(JkModuleId jkModuleId) {
         return minus(JkCoordinateDependency.of(JkCoordinate.of(jkModuleId)));
     }
 
+    /**
+     * Returns a copy of this object without the dependency on the specified module.
+     *
+     * @param moduleId The module, as <i>group:name</i>.
+     */
     public JkDependencySet minus(@JkDepSuggest String moduleId) {
         return minus(JkModuleId.of(moduleId));
     }
 
+    /**
+     * Returns a copy of this object where the dependency on the specified module is moved to the place given by
+     * the hint.
+     *
+     * @param moduleId The module to move, as <i>group:name</i>.
+     */
     public JkDependencySet withMoving(@JkDepSuggest String moduleId, Hint hint) {
         JkDependency dependency = getMatching(JkCoordinateDependency.of(moduleId));
         return minus(dependency).and(hint, dependency);
     }
 
+    /**
+     * Returns a copy of this object where the coordinate dependencies having <code>formerTransitivity</code> get
+     * <code>newTransitivity</code> instead.
+     */
     public JkDependencySet withGlobalTransitivityReplacement(JkTransitivity formerTransitivity, JkTransitivity newTransitivity) {
         final List<JkDependency> list = new LinkedList<>();
         for (JkDependency dep : this.entries) {
@@ -255,6 +358,11 @@ public class JkDependencySet {
         return new JkDependencySet(list, this.globalExclusions, this.versionProvider);
     }
 
+    /**
+     * Returns a copy of this object where the dependency on the specified module gets the specified transitivity.
+     *
+     * @param moduleId The module, as <i>group:name</i>.
+     */
     public JkDependencySet withTransitivity(@JkDepSuggest String moduleId, JkTransitivity newTransitivity) {
         final List<JkDependency> list = new LinkedList<>();
         for (JkDependency dep : this.entries) {
@@ -270,9 +378,11 @@ public class JkDependencySet {
     }
 
     /**
-     * Add transitive dependency exclusions on the specified module.
-     * @param moduleId The module id where we want to add exclusions.
-     * @param excludedModules The modules to exclude from transitive dependencies.
+     * Returns a copy of this object where the dependency on the specified module excludes the specified modules
+     * from its transitive dependencies.
+     *
+     * @param moduleId The module whose dependency gets the exclusions, as <i>group:name</i>.
+     * @param excludedModules The modules to exclude from its transitive dependencies.
      */
     public JkDependencySet withLocalExclusionsOn(@JkDepSuggest String moduleId,
                                                  @JkDepSuggest String ... excludedModules) {
@@ -315,6 +425,11 @@ public class JkDependencySet {
         return new JkDependencySet(result, this.globalExclusions, this.versionProvider);
     }
 
+    /**
+     * Returns a copy of this dependency set where the dependencies exported by local project dependencies are
+     * added, recursively, unless already present. The local project dependencies are kept, without their exported
+     * dependencies, and their version providers are merged into the one of the result.
+     */
     public JkDependencySet mergeLocalProjectExportedDependencies() {
         List<JkDependency> result = new LinkedList<>();
         JkVersionProvider mergedVersionProvider = this.versionProvider;
@@ -340,16 +455,18 @@ public class JkDependencySet {
     }
 
     /**
-     * Returns a clone of this object but using specified version provider to override
-     * versions of transitive dependencies. The previous version provider is replaced
-     * by the specified one, there is no addition.
+     * Returns a copy of this object using the specified version provider to override
+     * versions of transitive dependencies. The current version provider is replaced
+     * by the specified one, not merged with it.
      */
     public JkDependencySet withVersionProvider(JkVersionProvider versionProvider) {
         return new JkDependencySet(this.entries, this.getGlobalExclusions(), versionProvider);
     }
 
     /**
-     * Returns a clone of this object but using this version provider with bom resolved.
+     * Returns a copy of this object where the BOMs are resolved. The dependencies on a <i>pom</i> artifact are
+     * removed and handled as BOMs of the version provider, then the versions declared by all the BOMs of the
+     * version provider are fetched from the specified repositories.
      */
     public JkDependencySet withResolvedBoms(JkRepoSet repos) {
         JkDependencySet result = this;
@@ -369,27 +486,25 @@ public class JkDependencySet {
     }
 
     /**
-     * Returns a clone of this object but using specified version provider to override
-     * versions of transitive dependencies. The specified version provider is added
-     * to the specified one.
+     * Returns a copy of this object where the specified version provider is merged into the current one
+     * (see {@link JkVersionProvider#and(JkVersionProvider)}).
      */
     public JkDependencySet andVersionProvider(JkVersionProvider versionProvider) {
         return new JkDependencySet(this.entries, this.getGlobalExclusions(), this.versionProvider.and(versionProvider));
     }
 
     /**
-     * Returns <code>true</code> if this object contains dependencies whose are
-     * {@link JkCoordinateDependency}.
+     * Returns <code>true</code> if this object contains at least one {@link JkCoordinateDependency}.
      */
     public boolean hasModules() {
         return entries.stream().filter(JkCoordinateDependency.class::isInstance).findAny().isPresent();
     }
 
     /**
-     * Returns overridden versions for transitive dependencies and direct dependencies with no version specified on. <p>
-     * Versions present here will overwrite versions found in transitive dependencies and un-versioned direct
-     * dependencies. <p>
-     * Versions present in direct dependencies won't be overridden.
+     * Returns the version provider, giving versions to transitive dependencies and to direct dependencies that don't
+     * specify one. <p>
+     * Its versions override those found in transitive dependencies. Versions explicitly declared in direct
+     * dependencies are not overridden.
      */
     public JkVersionProvider getVersionProvider() {
         return this.versionProvider;
@@ -401,9 +516,9 @@ public class JkDependencySet {
     }
 
     /**
-     * Returns the {@link JkDependency} declared for the specified
-     * {@link JkModuleId}. Returns <code>null</code> if no dependency on this
-     * module exists in this object.
+     * Returns the dependency declared on the specified module, or <code>null</code> if this object has none.
+     *
+     * @param moduleId The module, as <i>group:name</i>.
      */
     public JkCoordinateDependency get(@JkDepSuggest String moduleId) {
         return moduleDeps()
@@ -411,12 +526,20 @@ public class JkDependencySet {
                 .findFirst().orElse(null);
     }
 
+    /**
+     * Returns the first dependency of this set matching the specified one (see
+     * {@link JkDependency#matches(JkDependency)}), or <code>null</code> if none does.
+     */
     public <T extends JkDependency> T getMatching(T dependency) {
         return (T) this.entries.stream()
                 .filter(dep -> dep.matches(dependency))
                 .findFirst().orElse(null);
     }
 
+    /**
+     * Returns the {@link JkCoordinateDependency}s of this set, as declared (versions are not resolved from the
+     * version provider).
+     */
     public List<JkCoordinateDependency> getCoordinateDependencies() {
         return moduleDeps().collect(Collectors.toList());
     }
@@ -428,9 +551,9 @@ public class JkDependencySet {
     }
 
     /**
-     * Returns <code>true</code> if this object contains dependency on external
-     * module whose rely on dynamic version. It can be either dynamic version as
-     * "1.3.+", "[1.0, 2.0[" ,... or snapshot version as defined in Maven (as
+     * Returns <code>true</code> if this object contains a dependency on a module
+     * with a dynamic version. It can be either a dynamic version as
+     * "1.3.+", "[1.0, 2.0[", ... or a Maven snapshot version (as
      * "1.0-SNAPSHOT").
      */
     public boolean hasDynamicVersions() {
@@ -438,11 +561,11 @@ public class JkDependencySet {
     }
 
     /**
-     * Returns <code>true</code> if this object contains dependency on external
-     * module whose rely on dynamic version that are resolvable (Maven Snapshot
+     * Returns <code>true</code> if this object contains a dependency on a module
+     * with a dynamic version that is resolvable (Maven snapshot
      * versions are dynamic but not resolvable). It only stands for dynamic
-     * versions as "1.3.+", "[1.0, 2.0[" ,... If so, when resolving, dynamic
-     * versions are replaced by fixed resolved ones.
+     * versions as "1.3.+", "[1.0, 2.0[", ... When resolving, such
+     * versions are replaced by fixed ones.
      */
     public boolean hasDynamicAndResolvableVersions() {
         return moduleDeps().anyMatch(dep -> dep.getCoordinate().getVersion().isDynamicAndResolvable());
@@ -450,6 +573,11 @@ public class JkDependencySet {
 
 
 
+    /**
+     * Returns a copy of this object where every dependency is attached to the specified IDE project directory.
+     *
+     * @see JkDependency#withIdeProjectDir(Path)
+     */
     public JkDependencySet withIdeProjectDir(Path ideProjectDir) {
         List<JkDependency> result = new LinkedList<>();
         for (JkDependency dependency : this.entries) {
@@ -458,6 +586,9 @@ public class JkDependencySet {
         return new JkDependencySet(result, globalExclusions, versionProvider);
     }
 
+    /**
+     * Returns a copy of this object without the coordinate dependencies attached to an IDE project directory.
+     */
     public JkDependencySet minusModuleDependenciesHavingIdeProjectDir() {
         List<JkDependency> result = new LinkedList<>();
         for (JkDependency dependency : this.entries) {
@@ -468,10 +599,16 @@ public class JkDependencySet {
         return new JkDependencySet(result, globalExclusions, versionProvider);
     }
 
+    /**
+     * Returns the merge of this set with the specified one, which also tells the dependencies missing on each side.
+     */
     public JkDependencySetMerge merge(JkDependencySet other) {
         return JkDependencySetMerge.of(this, other);
     }
 
+    /**
+     * Returns the IDE project directories the dependencies of this set are attached to.
+     */
     public Set<Path> getIdePathDirs() {
         Set<Path> result = new LinkedHashSet<>();
         for (JkDependency dependency : this.entries) {
@@ -483,8 +620,8 @@ public class JkDependencySet {
     }
 
     /**
-     * Removes duplicates and select a version according the specified strategy in
-     * case of duplicate with distinct versions.
+     * Returns a copy of this object where all the coordinate dependencies on a same module get the same version,
+     * selected with the specified strategy when they declare distinct versions. Duplicates are not removed.
      */
     public JkDependencySet normalised(JkCoordinate.ConflictStrategy conflictStrategy) {
         Map<JkModuleId, JkVersion> moduleIdVersionMap = new HashMap<>();
@@ -517,12 +654,17 @@ public class JkDependencySet {
         return new JkDependencySet(result, this.globalExclusions, this.versionProvider);
     }
 
+    /**
+     * Same as {@link #normalised(JkCoordinate.ConflictStrategy)} with the {@link JkCoordinate.ConflictStrategy#FAIL}
+     * strategy.
+     */
     public JkDependencySet normalised() {
         return normalised(JkCoordinate.ConflictStrategy.FAIL);
     }
 
     /**
-     * Throws a <code>IllegalStateException</code> if one of the module dependencies has an unspecified version.
+     * Throws an <code>IllegalStateException</code> if a module dependency has no version, neither declared nor
+     * provided by the version provider. Returns this object otherwise.
      */
     public JkDependencySet assertNoUnspecifiedVersion() {
         final List<JkCoordinateDependency> unspecifiedVersionModules = getCoordinateDependencies().stream()
@@ -539,7 +681,8 @@ public class JkDependencySet {
     }
 
     /**
-     * Fills the dependencies without specified version with the version supplied by the {@link JkVersionProvider}.
+     * Returns a copy of this object where the module dependencies without version get the version supplied by the
+     * {@link JkVersionProvider}, if any.
      */
     public JkDependencySet toResolvedModuleVersions() {
         List<JkDependency> dependencies = entries.stream()
@@ -561,7 +704,7 @@ public class JkDependencySet {
 
     /**
      * Returns all dependencies, adding <code>versionProvider</code> versions to module dependencies
-     * that does not specify one.
+     * that do not specify one.
      */
     public List<JkDependency> getVersionedDependencies() {
         return entries.stream()
@@ -569,6 +712,10 @@ public class JkDependencySet {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Returns the {@link JkCoordinateDependency}s of this set, with versions taken from the version provider when
+     * they don't specify one.
+     */
     public List<JkCoordinateDependency> getVersionResolvedCoordinateDependencies() {
         return getVersionedDependencies().stream()
                 .filter(JkCoordinateDependency.class::isInstance)
@@ -577,7 +724,7 @@ public class JkDependencySet {
     }
 
     /**
-     * Returns all dependencies declared as {@link JkCoordinateDependency}.
+     * Returns a copy of this object holding only the {@link JkCoordinateDependency}s.
      */
     public JkDependencySet withModuleDependenciesOnly() {
         final List<JkDependency> result = moduleDeps().collect(Collectors.toList());
@@ -585,7 +732,8 @@ public class JkDependencySet {
     }
 
     /**
-     * Returns a clone of this dependencySet but adding dependency exclusion on the last element.
+     * Returns a copy of this object where the last dependency gets the specified exclusions. Returns this object
+     * if the last dependency is not a {@link JkCoordinateDependency}.
      */
     public JkDependencySet withLocalExclusions(JkDependencyExclusion... exclusions) {
         if (entries.isEmpty()) {
@@ -606,8 +754,9 @@ public class JkDependencySet {
     }
 
     /**
-     * @param moduleIds moduleIds to exclude (e.g. "a.group:a.name", "another.group:another.name", ...).
-     * @See #withLocalExclusion
+     * Same as {@link #withLocalExclusions(JkDependencyExclusion...)} but taking module ids.
+     *
+     * @param moduleIds The modules to exclude (e.g. "a.group:a.name", "another.group:another.name", ...).
      */
     public JkDependencySet withLocalExclusions(@JkDepSuggest String... moduleIds) {
         JkDependencyExclusion[] excludes = Arrays.stream(moduleIds).map(JkDependencyExclusion::of)
@@ -616,28 +765,44 @@ public class JkDependencySet {
     }
 
     /**
-     * Returns the dependencies to be excluded to the transitive chain when using this dependency.
+     * Returns the exclusions applied to the transitive dependencies of all the dependencies of this set.
      */
     public LinkedHashSet<JkDependencyExclusion> getGlobalExclusions() {
         return this.globalExclusions;
     }
 
+    /**
+     * Returns a copy of this object with the specified global exclusion added.
+     */
     public JkDependencySet andGlobalExclusion(JkDependencyExclusion exclusion) {
         final LinkedHashSet<JkDependencyExclusion> depExclusion = new LinkedHashSet<>(this.globalExclusions);
         depExclusion.add(exclusion);
         return new JkDependencySet(this.entries, depExclusion, this.versionProvider);
     }
 
+    /**
+     * Returns a copy of this object with a global exclusion of the specified module added.
+     *
+     * @param moduleId The module to exclude, as <i>group:name</i>.
+     */
     public JkDependencySet andGlobalExclusion(@JkDepSuggest String moduleId) {
         JkDependencyExclusion depExclusion = JkDependencyExclusion.of(moduleId);
         return andGlobalExclusion(depExclusion);
     }
 
+    /**
+     * Returns a copy of this object whose global exclusions are replaced with the specified ones.
+     */
     public JkDependencySet withGlobalExclusions(List<JkDependencyExclusion> excludes) {
         final LinkedHashSet<JkDependencyExclusion> depExcludes = new LinkedHashSet<>(excludes);
         return new JkDependencySet(this.entries, depExcludes, this.versionProvider);
     }
 
+    /**
+     * Returns a copy of this object whose global exclusions are replaced with exclusions of the specified modules.
+     *
+     * @param moduleIds The modules to exclude, as <i>group:name</i>.
+     */
     public JkDependencySet withGlobalExclusions(@JkDepSuggest String ...moduleIds) {
         final List<JkDependencyExclusion> depExcludes = Arrays.stream(moduleIds)
                 .map(JkModuleId::of)
@@ -646,17 +811,20 @@ public class JkDependencySet {
         return withGlobalExclusions(depExcludes);
     }
 
+    /**
+     * Returns a copy of this object without duplicate dependencies (according to <code>equals</code>), keeping
+     * the first occurrence.
+     */
     public JkDependencySet withoutDuplicate() {
         List<JkDependency> deps = this.entries.stream().distinct().collect(Collectors.toList());
         return new JkDependencySet(deps, this.globalExclusions, this.versionProvider);
     }
 
     /**
-     * Returns the java codes that declare these dependencies.
-     */
-    /**
      * Returns the Java code, applicable on a {@link JkDependencySetModifier}, for adding the specified coordinate
-     * dependencies, or removing them if <code>and</code> is <code>false</code>.
+     * dependencies, or removing them if <code>and</code> is <code>false</code>. Other dependencies are ignored.
+     *
+     * @param indentCount The number of spaces prefixing each line.
      */
     public static String toJavaCode(int indentCount, List<JkDependency> dependencies, boolean and) {
         final String indent = JkUtilsString.repeat(" ", indentCount);
@@ -760,8 +928,14 @@ public class JkDependencySet {
         return result;
     }
 
+    /**
+     * Tells where, and whether, dependencies are inserted when added to a {@link JkDependencySet}.
+     */
     public static class Hint {
 
+        /**
+         * No hint: dependencies are appended at the end.
+         */
         public static final Hint NONE =new Hint(null, false, false);
 
         private final JkDependency before;
@@ -776,31 +950,48 @@ public class JkDependencySet {
             this.first = first;
         }
 
+        /**
+         * Inserts dependencies before the one matching the specified dependency.
+         */
         public static Hint before(JkDependency dependency) {
             return new Hint(dependency, true, false);
         }
 
         /**
-         * Mention the a dependency shoud be inserted before the specified one.
-         * @param moduleIdCoordinate coordinate of the dependency we want to insert before.
-         *                           Use only moduleId as <i>my.group:my-module</i>
+         * Inserts dependencies before the specified one.
+         * @param moduleIdCoordinate The dependency to insert before. Use only the module id, as
+         *                           <i>my.group:my-module</i>.
          */
         public static Hint before(@JkDepSuggest String moduleIdCoordinate) {
             return before(JkCoordinateDependency.of(moduleIdCoordinate));
         }
 
+        /**
+         * Inserts dependencies at the start of the list, only if the specified condition is <code>true</code>.
+         */
         public static Hint firstAndIf(boolean condition) {
             return new Hint(null, condition, true);
         }
 
+        /**
+         * Inserts dependencies at the start of the list.
+         */
         public static Hint first() {
             return firstAndIf(true);
         }
 
+        /**
+         * Appends dependencies at the end of the list. The condition is currently ignored: dependencies are
+         * always added.
+         */
         public static Hint lastAndIf(boolean condition) {
             return new Hint(null, true, false);
         }
 
+        /**
+         * Inserts dependencies before the one matching the specified dependency, only if the specified condition is
+         * <code>true</code>.
+         */
         public static Hint beforeAndIf(JkDependency dependency, boolean condition) {
             return new Hint(dependency, condition, false);
         }

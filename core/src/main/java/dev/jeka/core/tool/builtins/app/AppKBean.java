@@ -364,7 +364,7 @@ public class AppKBean extends KBean {
 
 
 
-    @JkDoc("List application catalogs")
+    @JkDoc("Lists application catalogs.")
     public void catalog() {
         if (JkUtilsString.isBlank(name)) {
             Catalogs.print();

@@ -27,7 +27,8 @@ import java.util.LinkedList;
 import java.util.List;
 
 /**
- * Information necessary to generate metadata project file for IDE.
+ * Information needed to generate IDE project files (IntelliJ, Eclipse): source layouts, dependencies,
+ * Java version and compiler settings.
  */
 public class JkIdeSupport {
 
@@ -58,55 +59,93 @@ public class JkIdeSupport {
         this.dependencyResolver = JkDependencyResolver.of(JkRepo.ofMavenCentral());
     }
 
+    /**
+     * Creates an IDE support with a Maven-style layout rooted at the specified base directory, no dependency,
+     * Java 8 as source version and Maven Central as repository.
+     */
     public static JkIdeSupport of(Path baseDir) {
         return new JkIdeSupport(baseDir);
     }
 
+    /**
+     * Returns the layout of the production sources and resources.
+     */
     public JkCompileLayout getProdLayout() {
         return prodLayout;
     }
 
+    /**
+     * Returns the layout of the test sources and resources.
+     */
     public JkCompileLayout getTestLayout() {
         return testLayout;
     }
 
+    /**
+     * Returns the dependencies to declare in the IDE, qualified with their scope.
+     */
     public JkQualifiedDependencySet getDependencies() {
         return dependencies;
     }
 
+    /**
+     * Returns the Java version of the sources.
+     */
     public JkJavaVersion getSourceVersion() {
         return sourceVersion;
     }
 
+    /**
+     * Returns the resolver used to resolve the dependencies.
+     */
     public JkDependencyResolver getDependencyResolver() {
         return dependencyResolver;
     }
 
+    /**
+     * Returns the folders holding generated sources.
+     */
     public List<Path> getGeneratedSourceDirs() {
         return generatedSourceDirs;
     }
 
+    /**
+     * Returns the annotation processor path.
+     */
     public List<Path> getProcessorPath() {
         return processorPath;
     }
 
 
 
+    /**
+     * Sets the layout of the production sources and resources.
+     */
     public JkIdeSupport setProdLayout(JkCompileLayout prodLayout) {
         this.prodLayout = prodLayout;
         return this;
     }
 
+    /**
+     * Sets the layout of the test sources and resources.
+     */
     public JkIdeSupport setTestLayout(JkCompileLayout testLayout) {
         this.testLayout = testLayout;
         return this;
     }
 
+    /**
+     * Sets the dependencies to declare in the IDE.
+     */
     public JkIdeSupport setDependencies(JkQualifiedDependencySet dependencies) {
         this.dependencies = dependencies;
         return this;
     }
 
+    /**
+     * Sets the dependencies to declare in the IDE, computing their scope from the compile, runtime and test
+     * dependency sets.
+     */
     public JkIdeSupport setDependencies(
             JkDependencySet allCompileDeps,
             JkDependencySet allRuntimeDeps,
@@ -114,31 +153,49 @@ public class JkIdeSupport {
         return setDependencies(JkQualifiedDependencySet.computeIdeDependencies(allCompileDeps, allRuntimeDeps, allTestDeps));
     }
 
+    /**
+     * Sets the Java version of the sources.
+     */
     public JkIdeSupport setSourceVersion(JkJavaVersion sourceVersion) {
         this.sourceVersion = sourceVersion;
         return this;
     }
 
+    /**
+     * Sets the resolver used to resolve the dependencies.
+     */
     public JkIdeSupport setDependencyResolver(JkDependencyResolver dependencyResolver) {
         this.dependencyResolver = dependencyResolver;
         return this;
     }
 
+    /**
+     * Sets the folders holding generated sources.
+     */
     public JkIdeSupport setGeneratedSourceDirs(List<Path> generatedSourceDirs) {
         this.generatedSourceDirs = generatedSourceDirs;
         return this;
     }
 
 
+    /**
+     * Sets the annotation processor path.
+     */
     public JkIdeSupport setProcessorPath(List<Path> processorPath) {
         this.processorPath = processorPath;
         return this;
     }
 
+    /**
+     * Returns the options passed to the Java compiler.
+     */
     public List<String> getCompilerOptions() {
         return compilerOptions;
     }
 
+    /**
+     * Sets the options passed to the Java compiler.
+     */
     public JkIdeSupport setCompilerOptions(List<String> compilerOptions) {
         this.compilerOptions = compilerOptions;
         return this;

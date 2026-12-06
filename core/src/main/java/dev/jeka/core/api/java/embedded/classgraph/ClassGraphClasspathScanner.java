@@ -31,6 +31,10 @@ import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
+/**
+ * {@link JkInternalClasspathScanner} implementation based on ClassGraph. Loaded by reflection, in a class loader
+ * holding the ClassGraph jar. The packages of the JDK and of common libraries are not scanned.
+ */
 class ClassGraphClasspathScanner implements JkInternalClasspathScanner {
 
     private static final String[] REJECTED_PACKAGES = new String[] {
@@ -292,6 +296,9 @@ class ClassGraphClasspathScanner implements JkInternalClasspathScanner {
                 .anyMatch(parentClassInfo -> parentClassInfo.getName().equals(parentClassName));
     }
 
+    /**
+     * Returns <code>true</code> if the specified class is annotated with at least one of the specified annotations.
+     */
     public static boolean hasAnnotation(ClassInfo classInfo, Class<?>[] annotations) {
         for (Class<?> annotation  : annotations) {
             if (classInfo.hasAnnotation(annotation.getName())) {

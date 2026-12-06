@@ -24,8 +24,8 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 
 /**
- * Version calculator from git info.
- * The version is computed according current branch and git tags.
+ * Infers the version of a project from Git.
+ * The version is computed from the current branch, the tags on the current commit and the workspace state.
  */
 public class JkVersionFromGit  {
 
@@ -44,6 +44,12 @@ public class JkVersionFromGit  {
         this.ownState = shared ? null : GitState.of(baseDir);
     }
 
+    /**
+     * Creates a version calculator for the Git repository holding the specified dir.
+     *
+     * @param versionTagPrefix The prefix of the tags holding a version, e.g. "v" for "v1.2.0". Use an empty string
+     *                         for no prefix.
+     */
     public static JkVersionFromGit of(Path baseDir, String versionTagPrefix) {
         return new JkVersionFromGit(baseDir, versionTagPrefix, false);
     }
@@ -70,24 +76,40 @@ public class JkVersionFromGit  {
         GitState.clearShared();
     }
 
+    /**
+     * Same as {@link #of(Path, String)}, for the working dir.
+     */
     public static JkVersionFromGit of(String versionTagPrefix) {
         return of(Paths.get(""), versionTagPrefix);
     }
 
+    /**
+     * Same as {@link #of(Path, String)}, for the working dir and without tag prefix.
+     */
     public static JkVersionFromGit of() {
         return of("");
     }
 
+    /**
+     * Returns the prefix of the tags holding a version.
+     */
     public String getVersionTagPrefix() {
         return versionTagPrefix;
     }
 
+    /**
+     * Returns the dir in which Git is queried.
+     */
     public Path getBaseDir() {
         return baseDir;
     }
 
     /**
-     * Gets the current version either from commit message if specified nor from git tag.
+     * Returns the version inferred from Git: a snapshot version if the workspace is dirty, otherwise the version
+     * given by the tags on the current commit (see {@link JkGit#getVersionFromTag(String)}).
+     * The result is cached.
+     *
+     * @throws IllegalStateException if there is no Git repository or no commit yet.
      */
     public String getVersion() {
         if (cachedVersion != null) {
@@ -106,12 +128,16 @@ public class JkVersionFromGit  {
         return cachedVersion;
     }
 
+    /**
+     * Same as {@link #getVersion()}, but returns a {@link JkVersion}.
+     */
     public JkVersion getVersionAsJkVersion() {
         return JkVersion.of(getVersion());
     }
 
     /**
-     * Configures the specified baseKBean to use git version for publishing and adds git info to the manifest.
+     * Configures the specified buildable to use the version inferred from Git, unless it already has a version,
+     * and adds the <code>Git-commit</code> and <code>Git-branch</code> attributes to its manifest.
      */
     public void handleVersioning(JkBuildable.Supplier buildableSupplier) {
         JkBuildable buildable = buildableSupplier.asBuildable();
@@ -131,8 +157,8 @@ public class JkVersionFromGit  {
     }
 
     /**
-     * Convenient static method for handling versioning of both project and base. The Git state is shared
-     * as with {@link #ofShared(Path, String)}.
+     * Same as {@link #handleVersioning(JkBuildable.Supplier)}, on an instance created with
+     * {@link #ofShared(Path, String)} for the base dir of the buildable.
      */
     public static void handleVersioning(JkBuildable.Supplier buildableSupplier, String prefix) {
         JkVersionFromGit.ofShared(buildableSupplier.asBuildable().getBaseDir(), prefix)

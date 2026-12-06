@@ -37,7 +37,8 @@ import java.util.jar.JarFile;
 import java.util.jar.Manifest;
 
 /**
- * Utilities class to produce Jar files.
+ * Creates jar files: regular jars from class trees, fat jars merging the content of dependencies,
+ * and shaded jars whose dependencies are relocated. Instances are immutable.
  */
 public final class JkJarPacker {
 
@@ -61,29 +62,48 @@ public final class JkJarPacker {
         this.extraFiles = extraFiles;
     }
 
+    /**
+     * Creates a packer for the specified class trees, which hold compiled classes and resources.
+     *
+     * @throws IllegalArgumentException if the tree set is empty.
+     */
     public static JkJarPacker of(JkPathTreeSet classTrees) {
         JkUtilsAssert.argument(!classTrees.toList().isEmpty(), "Nothing to create jar from : " + classTrees);
         return new JkJarPacker(classTrees, null, null);
     }
 
+    /**
+     * Creates a packer for the specified class tree.
+     */
     public static JkJarPacker of(JkPathTree classTree) {
         return of(classTree.toSet());
     }
 
+    /**
+     * Creates a packer for the specified class dir.
+     */
     public static JkJarPacker of(Path classDir) {
         return of(JkPathTreeSet.ofRoots(classDir));
     }
 
+    /**
+     * Returns a copy of this packer using the specified manifest. Its attributes prevail over those of a
+     * <code>META-INF/MANIFEST.MF</code> file found in the class trees.
+     */
     public JkJarPacker withManifest(JkManifest manifest) {
         return new JkJarPacker(this.classtrees, manifest, this.extraFiles);
     }
 
+    /**
+     * Returns a copy of this packer adding the specified files to the jar.
+     */
     public JkJarPacker withExtraFiles(JkPathTreeSet extraFiles) {
         return new JkJarPacker(this.classtrees, this.manifest, extraFiles);
     }
 
     /**
-     * Creates a jar file including extra files and manifest.
+     * Creates a jar file made of the class trees, the extra files and the manifest. An existing file at the
+     * result location is replaced.
      * @param resultFile Result file
      */
     public void makeJar(Path resultFile) {
@@ -108,13 +128,12 @@ public final class JkJarPacker {
     }
 
     /**
-     * Creates a fat jar file according specified parameters. Fat jar file including the content of other jars.
-     * The result jar does not contain other jars as zip entry but content of the other jars is merged with the content
-     * of original jar.
+     * Creates a fat jar: a jar where the content of other jars and class dirs is merged with the content of
+     * the class trees (the other jars are not nested as entries). Signature files of the merged jars are excluded.
+     * If a merged jar is multi-release, the fat jar is declared multi-release too.
      * @param resultFile Result file
-     * @param extraEntries List of other jars or class dirs to merge with the original jar
-     * @param filter Only files matching this filter will be included in the resulting fat jar, either it comes from
-     *               dependencies or not.
+     * @param extraEntries Jars or class dirs to merge with the class trees.
+     * @param filter Filter applied to the files of the class trees. The merged entries are not filtered.
      */
     public void makeFatJar(Path resultFile, Iterable<Path> extraEntries, PathMatcher filter) {
         Path originalJar = JkUtilsPath.createTempFile("jk-jar-original", ".jar");
@@ -201,6 +220,10 @@ public final class JkJarPacker {
         return result;
     }
 
+    /**
+     * Creates a fat jar merging the content of the specified jars and class dirs. Signature files of class dirs
+     * are excluded.
+     */
     public static void makeFatJar(Iterable<Path> jarOrDirs, Path outputJar) {
         JkJarWriter jarWriter = JkJarWriter.of(outputJar);
         for (Path entry : jarOrDirs) {
@@ -217,11 +240,19 @@ public final class JkJarPacker {
         jarWriter.close();
     }
 
+    /**
+     * Creates a shaded jar: the original jar plus the content of the extra jars, whose packages are relocated
+     * so that they can not conflict with other versions on the classpath. The shading tool is downloaded from the
+     * repositories defined in the standard properties.
+     */
     public static void makeShadeJar(Path originalJar, Iterable<Path> extraJars, Path outputJar) {
         JkRepoSet repos = JkRepoProperties.of(JkProperties.ofStandardProperties()).getDownloadRepos();
         makeShadeJar(repos, originalJar, extraJars, outputJar);
     }
 
+    /**
+     * Same as {@link #makeShadeJar(Path, Iterable, Path)}, downloading the shading tool from the specified repos.
+     */
     public static void makeShadeJar(JkRepoSet repos, Path originalJar, Iterable<Path> extraJars, Path outputJar) {
         makeShadeJar(JkInternalJarShader.of(repos), originalJar, extraJars, outputJar);
     }

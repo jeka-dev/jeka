@@ -20,12 +20,15 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * Dependencies that can directly provide files without passing by an external medium.
+ * A dependency that provides its files directly, without resolution from a repository.
  *
  * @author Jerome Angibaud
  */
 public interface JkFileDependency extends JkDependency {
 
+    /**
+     * Returns the files provided by this dependency.
+     */
     List<Path> getFiles();
 
 }

@@ -102,6 +102,9 @@ public class SonarqubeKBean extends KBean {
         });
     }
 
+    /**
+     * Returns the {@link JkSonarqube} used by this KBean, to customize the analysis.
+     */
     public JkSonarqube getSonarqube() {
         return sonarqube;
     }

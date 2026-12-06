@@ -30,13 +30,14 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Result of a module dependency resolution for a given scope.<br/>
- * When resolving a module dependencies for a given scope, we expect to get
+ * Result of a dependency resolution. It gives access to
  * <ul>
- *   <li>The list of files constituting the resolved dependencies (the jar files for instance)</li>
- *   <li>The {@link JkVersionProvider} that specify which static version has been
- *        taken in account when a module dependency is declared using dynamic versions
- *        (as 1.0.+)</li>
+ *   <li>the resolved dependency tree,</li>
+ *   <li>the files of the resolved dependencies (the jar files, for instance),</li>
+ *   <li>the {@link JkVersionProvider} telling which static versions have been
+ *        selected, notably for dependencies declared with dynamic versions
+ *        (as 1.0.+),</li>
+ *   <li>the error report.</li>
  * </ul>
  */
 public final class JkResolveResult {
@@ -52,7 +53,8 @@ public final class JkResolveResult {
     }
 
     /**
-     * Creates an empty {@link JkResolveResult}
+     * Creates an empty {@link JkResolveResult} whose root is the specified module, or an anonymous root if
+     * <code>null</code>.
      */
     static JkResolveResult ofRoot(JkCoordinate coordinate) {
         final JkResolvedDependencyNode.JkModuleNodeInfo nodeInfo = coordinate == null ?
@@ -62,7 +64,7 @@ public final class JkResolveResult {
     }
 
     /**
-     * Creates a dependency resolve result object form a list of module dependency files and a list of resolved versions.
+     * Creates a resolve result from a resolved dependency tree and an error report.
      */
     public static JkResolveResult of(JkResolvedDependencyNode depTree, JkErrorReport errorReport) {
         return new JkResolveResult(depTree, errorReport);
@@ -73,42 +75,45 @@ public final class JkResolveResult {
     }
 
     /**
-     * Shorthand for {@link JkResolvedDependencyNode#getResolvedFiles()} on the tree root.
+     * Returns the files of the resolved dependencies, without duplicates
+     * (see {@link JkResolvedDependencyNode#getResolvedFiles()}).
      */
     public JkPathSequence getFiles() {
         return JkPathSequence.of(this.depTree.getResolvedFiles()).withoutDuplicates().resolvedTo(Paths.get(""));
     }
 
     /**
-     * Shorthand for <code>dependencyTree.contains(JkModuleId)</code>
+     * Returns <code>true</code> if the dependency tree contains the specified module.
      */
     public boolean contains(JkModuleId jkModuleId) {
         return this.depTree.contains(jkModuleId);
     }
 
     /**
-     * Shorthand for <code>resolvedVersion.getVersionOf(JkModuleId)</code>
+     * Returns the version the specified module has been resolved to, or <code>null</code> if it is not part of
+     * the resolution.
      */
     public JkVersion getVersionOf(JkModuleId jkModuleId) {
         return this.getResolvedVersionProvider().getVersionOf(jkModuleId);
     }
 
     /**
-     * Shorthand for <code>dependencyTree.childModules(JkModuleId)</code>
+     * Returns the coordinates of the modules of the dependency tree, excluding the root and evicted modules.
      */
     public Set<JkCoordinate> getInvolvedCoordinates() {
         return this.depTree.getDescendantModuleCoordinates();
     }
 
     /**
-     * Shorthand for <code>dependencyTree.getResolvedVersions(JkModuleId)</code>
+     * Returns the versions selected for the modules of the dependency tree.
      */
     public JkVersionProvider getResolvedVersionProvider() {
         return this.depTree.getResolvedVersions();
     }
 
     /**
-     * Returns files the specified module is resolved to.
+     * Returns the files the specified module is resolved to, or an empty sequence if it is not part of the
+     * resolution.
      */
     public JkPathSequence getFilesFor(JkModuleId jkModuleId) {
         final JkResolvedDependencyNode dependencyNode = this.depTree.getFirst(jkModuleId);
@@ -119,7 +124,7 @@ public final class JkResolveResult {
     }
 
     /**
-     * Returns a concatenation of this resolve result and the specified one.
+     * Returns the merge of this resolve result and the specified one: trees and error reports are merged.
      */
     public JkResolveResult and(JkResolveResult other) {
         return new JkResolveResult(this.depTree.withMerging(other.depTree),
@@ -138,8 +143,8 @@ public final class JkResolveResult {
     }
 
     /**
-     * Returns an error report if the resolution failed.
-     **/
+     * Returns the error report of the resolution.
+     */
     public JkErrorReport getErrorReport() {
         return errorReport;
     }
@@ -155,7 +160,7 @@ public final class JkResolveResult {
     }
 
     /**
-     *
+     * The problems met during a resolution.
      */
     public static class JkErrorReport implements Serializable {
 
@@ -165,10 +170,16 @@ public final class JkResolveResult {
 
         private final boolean hasErrors;
 
+        /**
+         * Creates a report with no problem.
+         */
         public static JkErrorReport allFine() {
             return new JkErrorReport(List.of(), false);
         }
 
+        /**
+         * Creates a failure report listing the specified problems.
+         */
         public static JkErrorReport failure(List<JkModuleDepProblem> missingArtifacts) {
             return new JkErrorReport(missingArtifacts, true);
         }
@@ -185,6 +196,9 @@ public final class JkResolveResult {
             return moduleProblems;
         }
 
+        /**
+         * Returns <code>true</code> if the resolution failed or met problems.
+         */
         public boolean hasErrors() {
             return this.hasErrors;
         }

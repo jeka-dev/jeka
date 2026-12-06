@@ -21,7 +21,7 @@ import dev.jeka.core.api.utils.JkUtilsString;
 import java.io.PrintStream;
 
 /**
- * This decorator shows minimalist task decoration...
+ * Log decorator with minimal task decoration: each task starts with a <i>Task: ...</i> line, without indentation.
  */
 public final class JkFlatLogDecorator extends JkLog.JkLogDecorator {
 
@@ -48,6 +48,9 @@ public final class JkFlatLogDecorator extends JkLog.JkLogDecorator {
     }
 
 
+    /**
+     * Prints the specified event: errors and warnings go to the error stream, other events to the output stream.
+     */
     public void handle(JkLog.JkLogEvent event) {
         JkLog.Type logType = event.getType();
         PrintStream out = getOut();

@@ -28,13 +28,19 @@ import java.util.LinkedList;
 import java.util.List;
 
 /**
- * The JkProcess class represents a process that can be executed on the system.
- * It provides various methods for configuring and executing the process.
+ * A process to execute on the system: a command and its parameters, with configuration inherited from
+ * {@link JkAbstractProcess} (working directory, environment, output collection...).
  */
 public class JkProcess extends JkAbstractProcess<JkProcess> {
 
+    /**
+     * Creates an empty process. Subclasses use it, others use the factory methods.
+     */
     protected JkProcess() {}
 
+    /**
+     * Creates a copy of the specified process.
+     */
     protected JkProcess(JkProcess other) {
         super(other);
     }
@@ -45,8 +51,7 @@ public class JkProcess extends JkAbstractProcess<JkProcess> {
     }
 
     /**
-     * Creates a <code>JkProcess</code> using the specified command and
-     * parameters.
+     * Creates a <code>JkProcess</code> from the specified command followed by its parameters.
      */
     public static JkProcess of(String... parameters) {
         return new JkProcess().addParams(parameters);
@@ -70,8 +75,9 @@ public class JkProcess extends JkAbstractProcess<JkProcess> {
     /**
      * Creates a new {@link JkProcess} object using the specified command line.
      *
-     * @param commandLine The command line to be executed. The command line is a space separated string
-     *                    that will be parsed in an array od arguments.
+     * @param commandLine The command line to execute, as a format string (see {@link String#format}). It is split
+     *                    into arguments on spaces, as a shell does.
+     * @param tokens The arguments of the format string.
      */
     public static JkProcess ofCmdLine(String commandLine, String ...tokens) {
         String[] params = JkUtilsString.parseCommandline(String.format(commandLine, (Object[]) tokens));
@@ -96,8 +102,10 @@ public class JkProcess extends JkAbstractProcess<JkProcess> {
     }
 
     /**
-     * Defines a <code>JkProcess</code> using the specified tool of the JDK and
-     * parameters. An example of JDK tool is 'javac'.
+     * Creates a <code>JkProcess</code> running the specified tool of the current JDK (e.g. 'javac') with the
+     * specified parameters.
+     *
+     * @throws IllegalArgumentException if the tool is not found in the JDK.
      */
     public static JkProcess ofJavaTool(String javaTool, String... parameters) {
         Path candidate = CURRENT_JAVA_DIR;

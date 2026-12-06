@@ -24,9 +24,9 @@ import java.nio.file.Path;
 import java.util.function.Supplier;
 
 /**
- * A {@link JkPathTree} for zip path tree located in a zip file.
- *  Instances are supposed to be closed by the user code, in a <i>try-with-resource</i> statement or
- *  in a <i>finally</i> clause.
+ * A path tree on the content of a zip file, seen as a regular folder.
+ * Instances must be closed by the user code, in a <i>try-with-resources</i> statement or
+ * in a <i>finally</i> clause.
  */
 public class JkZipTree extends JkAbstractPathTree<JkZipTree> implements Closeable {
 
@@ -35,8 +35,8 @@ public class JkZipTree extends JkAbstractPathTree<JkZipTree> implements Closeabl
     }
 
     /**
-     * Creates a path tree from a zip file. The zip file content will be seen as a regular folder.
-     * Warn : Don't forget to close this resource when you are finished with.
+     * Creates a path tree from a zip file. The zip file content is seen as a regular folder.
+     * Close this resource when finished with it.
      */
     public static JkZipTree of(Path zipFile) {
         return new JkZipTree(JkUtilsPath.zipRoot(zipFile), JkPathMatcher.ACCEPT_ALL);

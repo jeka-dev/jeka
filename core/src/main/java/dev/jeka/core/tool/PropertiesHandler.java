@@ -30,6 +30,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
 
+/**
+ * Builds the properties of a base directory from system properties, environment variables,
+ * <code>jeka.properties</code> files and the global properties file.
+ */
 class PropertiesHandler {
 
     static JkProperties constructRunbaseProperties(Path baseDir) {
@@ -47,10 +51,10 @@ class PropertiesHandler {
     }
 
     /**
-     * Reads the properties from the baseDir/jeka.properties and its ancestors.
-     * <p>
-     * Takes also in account properties defined in parent project dirs if any.
-     * The result does not include System, environment and global props, but values can reference them using '${xxx}'.
+     * Reads the properties from <code>baseDir/jeka.properties</code> and from the <code>jeka.properties</code> files
+     * of its ancestor directories, as long as each parent directory has one.
+     * The result does not include system, environment and global properties, but values can reference them
+     * using '${xxx}'.
      * <p>
      * Each file is resolved against its own parent chain, so that a child can't alter references declared in a parent.
      */

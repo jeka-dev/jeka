@@ -32,12 +32,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 /**
- * This processor basically copies some resource files to a target folder
- * (generally the class folder). It can also proceed to token replacement, i.e,
- * replacing strings between <code>${</code> and <code>}</code> by a specified
- * values.<br/>
- * The processor is constructed from a <code>{@link JkPathTreeSet}</code> and for
- * each of them, we can associate a token map for interpolation.<br/>
+ * Copies resource files to a target folder (generally the class folder), optionally replacing tokens
+ * on the way (interpolation). A token is any string, typically formatted as <code>${tokenName}</code>.<br/>
+ * Each set of token values can be restricted to the files matching a given path matcher.
  *
  * @author Jerome Angibaud
  */
@@ -61,14 +58,14 @@ public final class JkResourceProcessor {
     }
 
     /**
-     * Creates an empty resource processor
+     * Creates a resource processor with no interpolation.
      */
     public static JkResourceProcessor of() {
         return new JkResourceProcessor();
     }
 
     /**
-     * Adds specified interpolators to this resource processor.
+     * Adds the specified interpolators to this resource processor.
      */
     public JkResourceProcessor addInterpolators(Iterable<JkInterpolator> interpolators) {
         JkUtilsIterable.addAllWithoutDuplicate(this.interpolators, interpolators);
@@ -83,50 +80,53 @@ public final class JkResourceProcessor {
     }
 
     /**
-     * @see #addInterpolators(Iterable)
+     * Adds an interpolation of the specified token values, applied to the files matching the specified matcher.
+     * The matcher is tested against paths relative to the resource root.
      */
     public JkResourceProcessor addInterpolator(PathMatcher pathMatcher, Map<String, String> keyValues) {
         return addInterpolators(JkInterpolator.of(pathMatcher, keyValues));
     }
 
     /**
-     * @see #addInterpolators(Iterable)
+     * Same as {@link #addInterpolator(PathMatcher, Map)}, the files being selected by the specified glob pattern.
      */
     public JkResourceProcessor addInterpolator(String acceptPattern, Map<String, String> keyValues) {
         return addInterpolator(JkPathMatcher.of(true, acceptPattern), keyValues);
     }
 
     /**
-     * @see #addInterpolator(PathMatcher, Map)
+     * Same as {@link #addInterpolator(PathMatcher, Map)}, applied to all files.
      */
     public JkResourceProcessor addInterpolator(Map<String, String> keyValues) {
         return addInterpolator(JkPathMatcher.ACCEPT_ALL,  keyValues);
     }
 
     /**
-     * @see #addInterpolators(Iterable)
+     * Same as {@link #addInterpolator(String, Map)}, the token values being given as
+     * <code>key1, value1, key2, value2, ...</code>.
      */
     public JkResourceProcessor addInterpolator(String acceptPattern, String... keyValues) {
         return addInterpolator(acceptPattern, JkUtilsIterable.mapOfAny((Object[]) keyValues));
     }
 
     /**
-     * @see #addInterpolators(Iterable)
-     * @param keyValues a sequence of key-value as <code>key1, value1, ke2, value2</code>
+     * Adds an interpolation of the specified token values, applied to all files.
+     * @param keyValues A sequence of keys and values, as <code>key1, value1, key2, value2, ...</code>
      */
     public JkResourceProcessor addInterpolation(String... keyValues) {
         return addInterpolator(JkPathMatcher.ACCEPT_ALL, JkUtilsIterable.mapOfAny((Object[]) keyValues));
     }
 
     /**
-     * Returns the charset used for interpolation
+     * Returns the charset used to read and write the interpolated files.
      */
     public Charset getInterpolationCharset() {
         return interpolationCharset;
     }
 
     /**
-     * Set the charset used for interpolation. This charset is not used if no interpolation occurs.
+     * Sets the charset used to read and write the interpolated files. Files with no token to replace are
+     * copied as is.
      */
     public JkResourceProcessor setInterpolationCharset(Charset interpolationCharset) {
         JkUtilsAssert.argument(interpolationCharset != null, "interpolation charset cannot be null.");
@@ -135,15 +135,15 @@ public final class JkResourceProcessor {
     }
 
     /**
-     * @see #generate(Path, Path)
+     * Same as {@link #generate(JkPathTreeSet, Path)}, for a single resource directory.
      */
     public void generate(Path resourceDir, Path outputDir) {
         generate(JkPathTreeSet.ofRoots(resourceDir), outputDir);
     }
 
     /**
-     * Actually processes the resources, meaning copies the getResources to the
-     * specified output directory along replacing specified tokens.
+     * Processes the resources: copies the files of the specified trees to the output directory, keeping their
+     * relative paths and replacing the tokens defined by the interpolators.
      */
     public void generate(JkPathTreeSet resourceTrees, Path outputDir) {
         Path relativeOutputDir = JkUtilsPath.relativizeFromWorkingDir(outputDir);
@@ -175,9 +175,8 @@ public final class JkResourceProcessor {
     }
 
     /**
-     * Defines values to be interpolated (replacing key by their
-     * value), and the file filter to apply it. Keys are generally formatted as <code>${keyName}</code>
-     * but can be of any form.
+     * Defines token values to interpolate (replacing each key with its value), and the files to apply them to.
+     * Keys are generally formatted as <code>${keyName}</code> but can be of any form.
      */
     private static class JkInterpolator {
 

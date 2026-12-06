@@ -31,6 +31,9 @@ import dev.jeka.core.api.utils.JkUtilsString;
 import java.nio.file.Path;
 import java.util.List;
 
+/**
+ * Utilities to create Spring Boot executable jars.
+ */
 public class JkSpringbootJars {
 
      static final String SPRINGBOOT_APPLICATION_ANNOTATION_NAME =
@@ -38,7 +41,14 @@ public class JkSpringbootJars {
 
 
     /**
-     * Creates a bootable jar from class files and libraries to include in the bootable jar.
+     * Creates a Spring Boot executable jar from class files and libraries. The main class is the one annotated
+     * with <code>@SpringBootApplication</code>.
+     *
+     * @param classTree the class files and resources to include
+     * @param libsToInclude the library jars to nest in the jar
+     * @param downloadRepo the repositories to fetch the Spring Boot loader from
+     * @param targetJar the jar file to create
+     * @param originalManifest the manifest to complete with the Spring Boot entries
      */
     public static void createBootJar(JkPathTree classTree, List<Path> libsToInclude, JkRepoSet downloadRepo,
                                      Path targetJar, JkManifest originalManifest) {
@@ -50,7 +60,11 @@ public class JkSpringbootJars {
     }
 
     /**
-     * Finds the name of the Springboot application main class in the given class directory.
+     * Returns the name of the main class annotated with <code>@SpringBootApplication</code> in the specified
+     * class directory. For Kotlin, it is the <code>[class]Kt</code> class hosting the <code>main</code> function of
+     * the annotated class.
+     *
+     * @throws IllegalStateException if no such class is found.
      */
     public static String findMainClassName(Path classDir) {
         JkClassLoader classLoader = JkUrlClassLoader.of(classDir, ClassLoader.getSystemClassLoader().getParent())

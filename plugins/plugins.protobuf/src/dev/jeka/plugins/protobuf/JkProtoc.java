@@ -104,18 +104,25 @@ public class JkProtoc {
     private JkProtoc() {
     }
 
+    /**
+     * Creates a {@link JkProtoc} without option. An output option, as {@link #setJavaOutputDir(Path)}, must be set
+     * before compiling.
+     */
     public static JkProtoc of() {
         return new JkProtoc();
     }
 
+    /**
+     * Creates a {@link JkProtoc} generating Java sources into the specified directory.
+     */
     public static JkProtoc ofJava(Path outputPath) {
         return of().setJavaOutputDir(outputPath);
     }
 
     /**
-     * Compiles the specified proto files.
+     * Compiles the proto files of the specified tree set. The root of each tree is added to the proto path.
      * @param protoFiles The proto files to compile.
-     * @param extraOptions Extra options to path to the protoc compiler.
+     * @param extraOptions Extra options to pass to the protoc compiler.
      */
     public void compile(JkPathTreeSet protoFiles, String ... extraOptions) {
         List<String> extraOps = new LinkedList<>(Arrays.asList(extraOptions));
@@ -124,18 +131,20 @@ public class JkProtoc {
     }
 
     /**
-     * Compiles the specified proto files.
-     * @param protoFileDir The repository where lies proto files to compile.
-     * @param extraOptions Extra options to path to the protoc compiler.
+     * Compiles all the files of the specified directory, which is added to the proto path.
+     * @param protoFileDir The directory containing the proto files to compile.
+     * @param extraOptions Extra options to pass to the protoc compiler.
      */
     public void compile(Path protoFileDir, String ... extraOptions) {
         compile(JkPathTreeSet.ofRoots(protoFileDir), extraOptions);
     }
 
     /**
-     * Compiles the specified proto files.
+     * Compiles the specified proto files. The executable is downloaded on first use.
      * @param protoFiles The proto files to compile.
-     * @param extraOptions Extra options to path to the protoc compiler.
+     * @param extraOptions Extra options to pass to the protoc compiler.
+     * @throws IllegalStateException if no output directory option (<code>--java_out</code>,
+     *                               <code>--python_out</code> or <code>--cpp_out</code>) is set.
      * @throws JkException if protoc exits with an error, or if no protoc executable exists for the platform.
      */
     public void compile(List<Path> protoFiles, String ...extraOptions) {
@@ -302,21 +311,21 @@ public class JkProtoc {
     }
 
     /**
-     * The location of the generated Java sources.
+     * Sets the directory of the generated Java sources. Shortcut for option <code>--java_out=PATH</code>.
      */
     public JkProtoc setJavaOutputDir(Path path) {
         return addOptions("--java_out=" + path.normalize());
     }
 
     /**
-     * Add a location of which to search for import. Shortcut for option `--proto_path=PATH`.
+     * Adds a directory where to search for imports. Shortcut for option <code>--proto_path=PATH</code>.
      */
     public JkProtoc addProtoPath(Path path) {
         return addOptions("--proto_path=" + path.normalize());
     }
 
     /**
-     * Options to be passed to the protoc compiler (see <code>protoc --help</code>).<p>
+     * Adds options to pass to the protoc compiler (see <code>protoc --help</code>).<p>
      * For compatibility with protoc-jar, the former implementation, <code>-v&lt;version&gt;</code> sets the protoc
      * version (deprecated), and <code>--include_std_types</code> adds the well-known types
      * (<code>google/protobuf/*.proto</code>) to the proto path.
@@ -328,7 +337,7 @@ public class JkProtoc {
 
     /**
      * Sets the repositories to fetch the protoc executable from.
-     * Default is maven central
+     * Default is Maven Central.
      */
     public JkProtoc setRepos(JkRepoSet repos) {
         this.repos = repos;
@@ -355,11 +364,18 @@ public class JkProtoc {
         return setProtocVersion(protocJarVersion);
     }
 
+    /**
+     * Sets whether the protoc command line is logged. Default is <code>true</code>.
+     */
     public JkProtoc setLogCommand(boolean logCommand) {
         this.logCommand = logCommand;
         return this;
     }
 
+    /**
+     * Sets whether the output of protoc is logged as it runs. Default is <code>false</code>: the output is only
+     * shown when protoc fails.
+     */
     public JkProtoc setLogOutput(boolean logOutput) {
         this.logOutput = logOutput;
         return this;

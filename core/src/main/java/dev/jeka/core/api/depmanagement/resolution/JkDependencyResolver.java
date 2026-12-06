@@ -37,18 +37,23 @@ import java.util.function.UnaryOperator;
 import static dev.jeka.core.api.utils.JkUtilsString.pluralize;
 
 /**
- * Class to resolve dependencies to files or dependency tree. Resolution is made upon binary repositories.<p>
+ * Resolves dependencies to files or to a dependency tree, from binary repositories. The local repository
+ * (see {@link JkRepo#ofLocal()}) is always looked up, after the configured ones.<p>
  *
- * This cache results at 2 levels
+ * Results can be cached at 2 levels, both disabled by default:
  * <ul>
- *     <li>In Memory: stores the complete result tree in memory to not compute twice the same dependencies in a run.</li>
- *     <li>On Filesystem: stores the path sequence result on file system and persist to one run to another.</li>
+ *     <li>In memory: stores the complete result tree, so the same dependencies are not resolved twice in a run.</li>
+ *     <li>On the file system: stores the resolved files, so they persist from one run to another
+ *     (only for the <code>resolveFiles</code> methods).</li>
  * </ul>
  *
  * @author Jerome Angibaud
  */
 public final class JkDependencyResolver  {
 
+    /**
+     * The default resolution parameters, used when none is specified.
+     */
     public final JkResolutionParameters parameters;
 
     // Not necessary but may help Ivy to do some caching ???
@@ -70,21 +75,21 @@ public final class JkDependencyResolver  {
     }
 
     /**
-     * Creates an empty (without repo) dependency resolver fetching module dependencies.
+     * Creates a dependency resolver with no repository.
      */
     public static JkDependencyResolver of() {
         return new JkDependencyResolver();
     }
 
     /**
-     * Creates a JkDependencyResolver using the specified JkRepoSet.
+     * Creates a dependency resolver on the specified repositories.
      */
     public static JkDependencyResolver of(JkRepoSet repos) {
         return of().setRepos(repos);
     }
 
     /**
-     * Creates a JkDependencyResolver using the specified JkRepo.
+     * Creates a dependency resolver on the specified repository.
      */
     public static JkDependencyResolver of(JkRepo repo) {
         return of().setRepos(repo.toSet());
@@ -98,7 +103,7 @@ public final class JkDependencyResolver  {
     }
 
     /**
-     * Sets the repositories for the dependency resolver.
+     * Sets the repositories the resolution is made on, and clears the in-memory cache.
      */
     public JkDependencyResolver  setRepos(JkRepoSet repos) {
         JkUtilsAssert.argument(repos != null, "repos cannot be null");
@@ -122,7 +127,7 @@ public final class JkDependencyResolver  {
     }
 
     /**
-     * Sets whether to use an in-memory cache for dependency resolution.
+     * Sets whether to cache resolution results in memory. <code>false</code> by default.
      */
     public JkDependencyResolver setUseInMemoryCache(boolean useInMemoryCache) {
         this.useInMemoryCache = useInMemoryCache;
@@ -130,7 +135,8 @@ public final class JkDependencyResolver  {
     }
 
     /**
-     * Sets whether to use a file system cache for this dependency resolver.
+     * Sets whether to cache resolved files on the file system, for the <code>resolveFiles</code> methods.
+     * <code>false</code> by default.
      */
     public JkDependencyResolver setUseFileSystemCache(boolean useFileSystemCache) {
         this.useFileSystemCache = useFileSystemCache;
@@ -138,7 +144,7 @@ public final class JkDependencyResolver  {
     }
 
     /**
-     * Sets the file system cache directory for this dependency resolver.
+     * Sets the directory of the file system cache. It defaults to <i>.jeka-work/dep-cache</i>.
      */
     public JkDependencyResolver setFileSystemCacheDir(Path cacheDir) {
         this.fileSystemCacheDir = cacheDir;
@@ -146,14 +152,14 @@ public final class JkDependencyResolver  {
     }
 
     /**
-     * Returns whether the in-memory cache is used.se.
+     * Returns <code>true</code> if resolution results are cached in memory.
      */
     public boolean isUseInMemoryCache() {
         return this.useInMemoryCache;
     }
 
     /**
-     * Returns a boolean indicating whether the file system cache is used by the dependency resolver.
+     * Returns <code>true</code> if resolved files are cached on the file system.
      */
     public boolean isUseFileSystemCache() {
         return useFileSystemCache;
@@ -171,7 +177,7 @@ public final class JkDependencyResolver  {
     }
 
     /**
-     * Returns the default resolution parameters for this dependency resolver.
+     * Returns the default resolution parameters of this dependency resolver.
      */
     public JkResolutionParameters getDefaultParams() {
         return this.parameters;
@@ -180,10 +186,8 @@ public final class JkDependencyResolver  {
 
 
     /**
-     * The underlying dependency manager can cache the resolution on file system
-     * for faster result. To make this caching possible, you must set the
-     * module+version for which the resolution is made. This is only relevant
-     * for of dependencies and have no effect for of dependencies.
+     * Sets the module and version the resolution is made for. It is the root of the resolved dependency tree,
+     * and the underlying dependency engine may use it to cache the resolution.
      */
     public JkDependencyResolver setModuleHolder(JkCoordinate versionedModule) {
         this.moduleHolder = versionedModule;
@@ -191,16 +195,14 @@ public final class JkDependencyResolver  {
     }
 
     /**
-     * Resolves the specified JkCoordinateDependency by calling the resolve method with it,
-     * using the default resolution parameters of this dependency resolver.
+     * Resolves the specified coordinate dependency, using the default resolution parameters.
      */
     public JkResolveResult resolve(JkCoordinateDependency coordinateDependency) {
         return resolve(coordinateDependency, parameters);
     }
 
     /**
-     * Resolves the specified dependency by converting it
-     * to JkCoordinateDependency and calling the resolve method with it.
+     * Resolves the dependency on the specified coordinate, using the default resolution parameters.
      */
     public JkResolveResult resolve(@JkDepSuggest String coordinate) {
         return resolve(JkCoordinateDependency.of(coordinate));
@@ -224,7 +226,7 @@ public final class JkDependencyResolver  {
     }
 
     /**
-     * Resolves the specified dependencies and returns the resolve result with default params.
+     * Resolves the specified dependencies, using the default resolution parameters.
      *
      * @param purpose Label for logging.
      */
@@ -233,16 +235,18 @@ public final class JkDependencyResolver  {
     }
 
     /**
-     * Resolves the specified dependencies and returns the resolve result with default params.
+     * Resolves the specified dependencies, using the default resolution parameters.
      */
     public JkResolveResult resolve(JkDependencySet dependencies) {
         return resolve(null, dependencies, parameters);
     }
 
     /**
-     * Resolves the specified dependencies and returns the resolve result with default params.
+     * Resolves the specified dependencies with the specified resolution parameters. The dependencies exported
+     * by local project dependencies are resolved too.
      *
-     * @param purpose Label for logging
+     * @param purpose Label for logging.
+     * @throws IllegalStateException if a module is declared with distinct versions.
      */
     public JkResolveResult resolve(String purpose, JkDependencySet dependencies, JkResolutionParameters params) {
         JkDependencySet normalizedDeps = dependencies.normalised(JkCoordinate.ConflictStrategy.FAIL);
@@ -251,14 +255,15 @@ public final class JkDependencyResolver  {
     }
 
     /**
-     * Resolves the specified dependencies with specified resolution params.
+     * Resolves the specified dependencies with the specified resolution parameters.
      */
     public JkResolveResult resolve(JkDependencySet dependencies, JkResolutionParameters params) {
         return resolve(null, JkQualifiedDependencySet.of(dependencies), params);
     }
 
     /**
-     * Resolves the specified qualified dependencies. The qualification stands for dependency 'scope' or 'configuration'.
+     * Resolves the specified qualified dependencies. The qualifier stands for the dependency 'scope' or
+     * 'configuration'.
      *
      * @param qualifiedDependencies the dependencies to resolve
      * @return a result consisting in a dependency tree for modules and a set of files for non-module.
@@ -379,9 +384,12 @@ public final class JkDependencyResolver  {
     }
 
     /**
-     * Resolves the specified qualified dependencies and returns a sequence of resolved files.
+     * Resolves the specified qualified dependencies and returns the resolved files.
      * <p>
-     * This method can leverage of direct resolution caching, while <code>resolve</code> methods can not.
+     * Unlike the <code>resolve</code> methods, this method can use the file system cache. It is not used when
+     * the parameters have result customizers.
+     *
+     * @param purpose Label for logging.
      */
     public List<Path> resolveFiles(
             String purpose,
@@ -423,9 +431,11 @@ public final class JkDependencyResolver  {
     }
 
     /**
-     * Resolves the specified qualified dependencies and returns a sequence of resolved files.
+     * Resolves the specified dependencies and returns the resolved files.
      * <p>
-     * This method can leverage of direct resolution caching, while <code>resolve</code> methods can not.
+     * Unlike the <code>resolve</code> methods, this method can use the file system cache.
+     *
+     * @param purpose Label for logging.
      */
     public List<Path> resolveFiles(
             String purpose,
@@ -439,6 +449,9 @@ public final class JkDependencyResolver  {
                         .mergeLocalProjectExportedDependencies()), params);
     }
 
+    /**
+     * Resolves the specified dependencies with the specified parameters and returns the resolved files.
+     */
     public List<Path> resolveFiles(
             JkDependencySet dependencies,
             JkResolutionParameters params) {
@@ -446,35 +459,37 @@ public final class JkDependencyResolver  {
     }
 
     /**
-     * Resolves the specified dependencies and returns a sequence of resolved files.
+     * Resolves the specified dependencies, with the default parameters, and returns the resolved files.
+     *
+     * @param purpose Label for logging.
      */
     public List<Path> resolveFiles(String purpose, JkDependencySet dependencies) {
         return resolveFiles(purpose, dependencies, this.parameters);
     }
 
     /**
-     * Resolves the specified dependencies and returns a sequence of resolved files.
+     * Resolves the specified dependencies, with the default parameters, and returns the resolved files.
      */
     public List<Path> resolveFiles(JkDependencySet dependencies) {
         return resolveFiles(dependencies, this.parameters);
     }
 
     /**
-     * Resolves the specified coordinate and returns a sequence of resolved files.
+     * Resolves the specified coordinate (or file path), with the default parameters, and returns the resolved files.
      */
     public List<Path> resolveFiles(String coordinate) {
         return resolveFiles(JkDependencySet.of(coordinate), this.parameters);
     }
 
     /**
-     * Returns an alphabetical sorted list of groupId present in these repositories
+     * Returns the group ids present in the repositories, sorted alphabetically.
      */
     public List<String> searchGroups() {
         return JkInternalDependencyResolver.of(effectiveRepos()).searchGroups();
     }
 
     /**
-     * Searches for dependencies based on the specified criteria.
+     * Returns the coordinates matching the specified criteria.
      */
     public List<String> search(String groupCriteria, String moduleNameCriteria, String versionCriteria) {
         return JkInternalDependencyResolver.of(effectiveRepos()).search(groupCriteria, moduleNameCriteria, versionCriteria);

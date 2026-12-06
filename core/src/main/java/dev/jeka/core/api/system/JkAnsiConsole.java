@@ -30,6 +30,9 @@ import dev.jeka.core.api.utils.JkUtilsSystem;
  */
 public interface JkAnsiConsole {
 
+    /**
+     * Returns the console setup for the current platform: a Jansi-based one on Windows, a no-op one elsewhere.
+     */
     static JkAnsiConsole of() {
         if (!JkUtilsSystem.IS_WINDOWS) {
             return Cache.NO_OP;
@@ -37,10 +40,19 @@ public interface JkAnsiConsole {
         return Cache.get(JkProperties.ofStandardProperties());
     }
 
+    /**
+     * Installs the ANSI support on the system output streams.
+     */
     void systemInstall();
 
+    /**
+     * Restores the system output streams as they were before {@link #systemInstall()}.
+     */
     void systemUninstall();
 
+    /**
+     * Holds the single instance of {@link JkAnsiConsole}. Not part of the public API.
+     */
     class Cache {
 
         private static final JkAnsiConsole NO_OP = new JkAnsiConsole() {

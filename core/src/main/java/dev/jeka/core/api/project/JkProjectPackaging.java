@@ -47,17 +47,18 @@ import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 /**
- * Responsible to create binary, Javadoc and Source jars.
+ * Creates the binary, javadoc and source jars of a project, and manages its runtime dependencies and main class.
  */
 public class JkProjectPackaging {
 
     /**
-     * Represents the identifier for an action to create a JAR file in the project lifecycle.
-     * Used within the context of project execution to trigger the corresponding task or operation
-     * that handles the creation of the Java Archive (JAR) artifact.
+     * Name of the action of {@link #actions} creating the main jar.
      */
     public static final String CREATE_JAR_ACTION = "create-jar";
 
+    /**
+     * Kind of main jar.
+     */
     public enum JarType {
 
         @JkDoc("Jar containing only classes and resources of the project.")
@@ -71,28 +72,30 @@ public class JkProjectPackaging {
     }
 
     /**
-     * Actions to execute when {@link JkProject#pack()} is invoked.<p>
-     * By default, the build action creates a regular binary jar. It can be
-     * replaced by an action creating other jars/artifacts or doing special
-     * action as publishing a Docker image, for example.
+     * Actions executed by {@link #run()} (<code>project.pack.run()</code>).<p>
+     * By default, it holds a single action creating the main jar, as set by {@link #setJarMaker(Consumer)}.
+     * Other actions can be added, to create other artifacts or, for example, to build a Docker image.
      * <p>
-     * To insert before the JAR action, use {@link JkRunnables#insertBefore(String, String, Runnable)}
-     * by specifying the {@link #CREATE_JAR_ACTION} as action to insert before.
-     * </p>
+     * To insert an action before the jar creation, use {@link JkRunnables#insertBefore(String, String, Runnable)}
+     * with {@link #CREATE_JAR_ACTION}.
      */
     public final JkRunnables actions = JkRunnables.of().setLogTasks(true);
 
     /**
-     * Consumer container for customizing the manifest that will bbe included in constructed Jar files.
+     * Customizers applied to the manifest included in the created jar files.
      */
     public final JkConsumers<JkManifest> manifestCustomizer = JkConsumers.of();
 
     /**
-     * Provides fluent interface for producing Javadoc. It fails on javadoc errors, so that a Javadoc jar is never
+     * Generates the javadoc. It fails on javadoc errors, so that a Javadoc jar is never
      * built from a failed run: call <code>setFailOnError(false)</code> to only warn.
      */
     public final JkJavadocProcessor javadocProcessor;
 
+    /**
+     * The runtime dependencies. By default, the compile dependencies plus the runtime ones declared in
+     * <i>jeka.project.deps</i> and the local <i>libs</i> folders.
+     */
     public final JkDependencySetModifier runtimeDependencies = JkDependencySetModifier.of()
             .modify(deps -> baseDependencies());
 
@@ -124,8 +127,7 @@ public class JkProjectPackaging {
     }
 
     /**
-     * Executes the packing process for this project, which includes compiling (if needed) and creating JAR files.
-     * This does not run tests.
+     * Compiles the project if needed, then runs {@link #actions}, creating the jar files. Tests are not run.
      *
      * @see #actions
      */
@@ -135,17 +137,25 @@ public class JkProjectPackaging {
     }
 
     /**
-     * Sets a {@link Runnable} to create the JAR used by {@link JkProject#prepareRunJar(JkProject.RuntimeDeps)}
+     * Sets the function creating the main jar at the specified path, as done by the {@link #CREATE_JAR_ACTION}
+     * action. The main jar is also used by {@link JkProject#prepareRunJar(JkProject.RuntimeDeps)}.
      */
     public JkProjectPackaging setJarMaker(Consumer<Path> jarMaker) {
         this.jarMaker = jarMaker;
         return this;
     }
 
+    /**
+     * Returns the folder where the javadoc is generated.
+     */
     public Path getJavadocDir() {
         return project.getOutputDir().resolve("javadoc");
     }
 
+    /**
+     * Returns the manifest to include in the jars: the default one, holding implementation, main class and build
+     * information, modified by {@link #manifestCustomizer}.
+     */
     public JkManifest getManifest() {
         JkManifest manifest = defaultManifest();
         manifestCustomizer.accept(manifest);
@@ -153,7 +163,8 @@ public class JkProjectPackaging {
     }
 
     /**
-     * Creates a Javadoc jar at the specified location.
+     * Generates the javadoc and creates a javadoc jar at the specified location. Does nothing, with a warning,
+     * if there is no source.
      */
     public void createJavadocJar(Path target) {
         boolean created = createJavadocFiles();
@@ -167,7 +178,7 @@ public class JkProjectPackaging {
     }
 
     /**
-     * Creates a Javadoc jar at conventional location.
+     * Creates a javadoc jar at the conventional location, and returns this location.
      */
     public Path createJavadocJar() {
         Path path = project.artifactLocator.getArtifactPath(JkArtifactId.JAVADOC_ARTIFACT_ID);
@@ -176,7 +187,8 @@ public class JkProjectPackaging {
     }
 
     /**
-     * Creates a source jar at specified location.
+     * Creates a jar of the sources, including the generated ones, at the specified location. Does nothing,
+     * with a warning, if there is no source.
      */
     public void createSourceJar(Path target) {
         JkProjectCompilation compilation = project.compilation;
@@ -192,7 +204,7 @@ public class JkProjectPackaging {
     }
 
     /**
-     * Creates a source jar at the specified location.
+     * Creates a source jar at the conventional location, and returns this location.
      */
     public Path createSourceJar() {
         Path path = project.artifactLocator.getArtifactPath(JkArtifactId.SOURCES_ARTIFACT_ID);
@@ -201,7 +213,7 @@ public class JkProjectPackaging {
     }
 
     /**
-     * Creates a binary jar (without dependencies) at the specified location.
+     * Compiles if needed and creates a binary jar, without dependencies, at the specified location.
      */
     public void createBinJar(Path target) {
         boolean done = createBinJarQuiet(target);
@@ -211,7 +223,7 @@ public class JkProjectPackaging {
     }
 
     /**
-     * Creates a binary jar at conventional location.
+     * Creates a binary jar at the conventional location, and returns this location.
      */
     public Path createBinJar() {
         Path path = project.artifactLocator.getArtifactPath(JkArtifactId.ofMainArtifact("jar"));
@@ -220,7 +232,8 @@ public class JkProjectPackaging {
     }
 
     /**
-     * Creates a fat jar (jar containing all dependencies) at the specified location.
+     * Compiles if needed and creates a fat jar, containing all the runtime dependencies, at the specified
+     * location.
      */
     public void createFatJar(Path target) {
         project.compilation.runIfNeeded();
@@ -233,8 +246,8 @@ public class JkProjectPackaging {
     }
 
     /**
-     * Same as createFatJar but relocate packages of the dependency jars in
-     * order to not collide with dependencies in classpath.
+     * Same as {@link #createFatJar(Path)}, but relocates the packages of the dependencies, so that they do not
+     * collide with other versions of the same libraries in the classpath.
      */
     public void createShadeJar(Path target) {
         Path mainJar = JkUtilsPath.createTempFile("jk_original-shade-", ".jar");
@@ -248,7 +261,7 @@ public class JkProjectPackaging {
     }
 
     /**
-     * Creates a fat jar at conventional location.
+     * Creates a fat jar at the conventional location (classifier <i>fat</i>), and returns this location.
      */
     public Path createFatJar() {
         Path path = project.artifactLocator.getArtifactPath(JkArtifactId.of("fat", "jar"));
@@ -277,19 +290,22 @@ public class JkProjectPackaging {
     }
 
     /**
-     * Sets whether to detect the main class when running or building the project.
+     * Sets whether the main class is detected, by scanning the compiled classes, when it is not set explicitly.
      */
     public JkProjectPackaging setDetectMainClass(boolean detectMainClass) {
         this.detectMainClass = detectMainClass;
         return this;
     }
 
+    /**
+     * Returns <code>true</code> if the main class is detected when it is not set explicitly.
+     */
     public boolean isDetectMainClass() {
         return detectMainClass;
     }
 
     /**
-     * Sets the main class name to use in #runXxx and for building docker images.
+     * Sets the name of the main class, used to run the application and to build Docker images.
      */
     public JkProjectPackaging setMainClass(String mainClass) {
         this.mainClass = mainClass;
@@ -297,9 +313,8 @@ public class JkProjectPackaging {
     }
 
     /**
-     * Sets the main class finder for this project. The main class finder is responsible for
-     * providing the name of the main class to use in the project. This can be used for running
-     * the project or building Docker images.
+     * Sets the function finding the main class when it is not set explicitly. By default, it returns the
+     * first compiled class having a <code>main</code> method.
      */
     public JkProjectPackaging setMainClassFinder(Supplier<String> mainClassFinder) {
         this.mainClassFinder = mainClassFinder;
@@ -307,8 +322,8 @@ public class JkProjectPackaging {
     }
 
     /**
-     * Returns the main class name of the project. This might be <code>null</code> for
-     * library projects.
+     * Returns the name of the main class: the one set explicitly or, if none and detection is enabled, the one
+     * found by the main class finder. It may be <code>null</code>, typically for libraries.
      */
     public String getMainClass() {
         if (JkUtilsString.isBlank(mainClass) && detectMainClass) {
@@ -318,8 +333,8 @@ public class JkProjectPackaging {
     }
 
     /**
-     * Retrieves the main class name of the project. If the main class name is not provided,
-     * it will try to discover it.
+     * Returns the name of the main class set explicitly or, if none, the one found by the main class finder,
+     * whether detection is enabled or not.
      */
     public String getOrFindMainClass() {
         if (!JkUtilsString.isBlank(mainClass)) {
@@ -329,7 +344,7 @@ public class JkProjectPackaging {
     }
 
     /**
-     * Allows customizing thz content of produced fat jar.
+     * Customizes the extra content added to the fat jar.
      */
     public JkProjectPackaging customizeFatJarContent(Function<JkPathTreeSet, JkPathTreeSet> customizer) {
         this.fatJarExtraContent = customizer.apply(fatJarExtraContent);
@@ -349,14 +364,15 @@ public class JkProjectPackaging {
     }
 
     /**
-     * Retrieves the runtime dependencies as a sequence of files.
+     * Resolves the runtime dependencies and returns their files.
      */
     public List<Path> resolveRuntimeDependenciesAsFiles() {
         return project.dependencyResolver.resolveFiles("runtime", runtimeDependencies.get());
     }
 
     /**
-     * Copies the manifest file to the class directory.
+     * Compiles and runs the tests if needed, then writes the manifest in the <i>META-INF</i> folder of the
+     * class folder.
      */
     public void copyManifestInClassDir() {
         project.compilation.runIfNeeded();

@@ -30,7 +30,8 @@ import static dev.jeka.core.api.system.JkIndentLogDecorator.LINE_SEPARATOR;
 import static dev.jeka.core.api.system.JkIndentLogDecorator.MARGIN_UNIT;
 
 /**
- * Consumer behaving like {@link JkIndentLogDecorator} but displaying the source line where each log occurs.
+ * Log decorator behaving like {@link JkIndentLogDecorator}, but prefixing each line with the source location
+ * (class, method and line) of the code that emitted it.
  */
 public final class JkDebugLogDecorator extends JkLog.JkLogDecorator {
 
@@ -54,6 +55,9 @@ public final class JkDebugLogDecorator extends JkLog.JkLogDecorator {
         marginErr = new MarginStream(System.err);
     }
 
+    /**
+     * Prints the specified event, prefixed with its source location and its type.
+     */
     public void handle(JkLog.JkLogEvent event) {
         JkLog.Type logType = event.getType();
         PrintStream stream = out;

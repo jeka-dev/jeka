@@ -83,8 +83,9 @@ public class NativeKBean extends KBean {
 
     /**
      * Sets the directories containing ahead-of-time compilation assets for the native image.
+     * They are placed first in the classpath passed to native-image.
      *
-     * @param aotAssetDirs A supplier providing a list of paths to the AOT assets directories.
+     * @param aotAssetDirs A supplier providing the paths of the AOT asset directories.
      */
     public NativeKBean setAotAssetDirs(Supplier<List<Path>> aotAssetDirs) {
         this.aotAssetDirs = aotAssetDirs;
@@ -92,9 +93,8 @@ public class NativeKBean extends KBean {
     }
 
     /**
-     * Creates a native compilation configuration for the specified buildable object. This method
-     * prepares the classpath, includes dependencies for metadata repo, optionally adds extra arguments,
-     * and configures static linkage and resource inclusion options for the native compilation process.
+     * Creates a native compilation for the specified buildable, configured with the options of this KBean.
+     * The classpath is made of the AOT asset dirs, the class dir and the runtime dependencies.
      * <p>
      * This method triggers dependency resolution if the metadata repository is used.
      */

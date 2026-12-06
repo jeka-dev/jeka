@@ -50,6 +50,9 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Publishes modules to Ivy or Maven repositories using Ivy.
+ */
 final class IvyInternalPublisher implements JkInternalPublisher {
 
     private final JkRepoSet publishRepos;

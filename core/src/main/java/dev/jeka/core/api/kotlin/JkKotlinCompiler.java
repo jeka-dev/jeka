@@ -36,7 +36,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Represents a Kotlin compiler.
+ * A Kotlin compiler, either installed on the host machine (command line) or downloaded and managed by JeKa
+ * for a given Kotlin version.
  */
 public final class JkKotlinCompiler {
 
@@ -47,20 +48,41 @@ public final class JkKotlinCompiler {
         JAVA, JS
     }
 
+    /**
+     * Coordinates of the Kotlin compiler, without version.
+     */
     public static final String KOTLIN_COMPILER_COORDINATES = "org.jetbrains.kotlin:kotlin-compiler:";
 
+    /**
+     * Name of the property holding the Kotlin version used by {@link #ofJvm(JkRepoSet)}.
+     */
     public static final String KOTLIN_VERSION_OPTION = "jeka.kotlin.version";
 
+    /**
+     * Matcher accepting Kotlin source files.
+     */
     public static final JkPathMatcher KOTLIN_SOURCE_MATCHER = JkPathMatcher.of("**/*.kt", "*.kt");
 
     private static final String KOTLIN_HOME = "KOTLIN_HOME";
 
+    /**
+     * Coordinates of the <i>all-open</i> compiler plugin, without version.
+     */
     public static final String ALLOPEN_PLUGIN_COORDINATES = "org.jetbrains.kotlin:kotlin-allopen-compiler-plugin";
 
+    /**
+     * Id of the <i>all-open</i> compiler plugin, used in plugin options.
+     */
     public static final String ALLOPEN_PLUGIN_ID = "org.jetbrains.kotlin.allopen";
 
+    /**
+     * Id of the <i>no-arg</i> compiler plugin, used in plugin options.
+     */
     public static final String NOARG_PLUGIN_ID = "org.jetbrains.kotlin.noarg";
 
+    /**
+     * Id of the <i>kotlinx serialization</i> compiler plugin, used in plugin options.
+     */
     public static final String SERIALIZATION_PLUGIN_ID = "org.jetbrains.kotlin.plugin.serialization";
 
     private boolean failOnError = true;
@@ -92,8 +114,9 @@ public final class JkKotlinCompiler {
     }
 
     /**
-     * Creates a {@link JkKotlinCompiler} based on the specified command. The specified command is supposed to be
-     * accessible from the working directory. Examples of command are "kotlinc", "kotlinc-native", "/my/kotlin/home/kotlin-js", ...
+     * Creates a {@link JkKotlinCompiler} running the specified command. The command must be reachable from the
+     * working directory, or from the PATH. Examples of command are "kotlinc", "kotlinc-native",
+     * "/my/kotlin/home/kotlin-js", ... On Windows, ".bat" is appended if missing.
      */
     public static JkKotlinCompiler ofCommand(String command) {
         String effectiveCommand = command;
@@ -104,8 +127,10 @@ public final class JkKotlinCompiler {
     }
 
     /**
-     * Creates a {@link JkKotlinCompiler} based on the specified command located in `KOTLIN_HOME` directory.
-     * Examples of command are "kotlinc", "kotlin-jvm", "kotlin-js".
+     * Creates a {@link JkKotlinCompiler} running the specified command, located in the <code>bin</code> directory
+     * of <code>KOTLIN_HOME</code>. Examples of command are "kotlinc", "kotlin-jvm", "kotlin-js".
+     *
+     * @throws IllegalStateException if the <code>KOTLIN_HOME</code> environment variable is not defined.
      */
     public static JkKotlinCompiler ofKotlinHomeCommand(String command) {
         String kotlinHome = System.getenv(KOTLIN_HOME);
@@ -117,8 +142,8 @@ public final class JkKotlinCompiler {
     }
 
     /**
-     *  Creates a {@link JkKotlinCompiler} of the specified Kotlin version for the specified target platform. The
-     *  compiler matching the specified Kotlin version is downloaded from the specified repo.
+     * Creates a {@link JkKotlinCompiler} of the specified Kotlin version for the specified target platform. The
+     * compiler is downloaded from the specified repos, unless already present in the JeKa cache.
      */
     public static JkKotlinCompiler ofTarget(
             JkRepoSet repos,
@@ -145,12 +170,12 @@ public final class JkKotlinCompiler {
     }
 
     /**
-     * Creates a {@link JkKotlinCompiler} for JVM with the specified version and fetched from the specified repository .
+     * Creates a {@link JkKotlinCompiler} for the JVM, of the specified version, downloaded from the specified repos.
      *
      * @param repos The repository set to download the Kotlin compiler from.
      * @param version The version of Kotlin to use.
      *
-     * @throws IllegalArgumentException if `version` is null.
+     * @throws IllegalArgumentException if <code>version</code> is null.
      */
     public static JkKotlinCompiler ofJvm(
             JkRepoSet repos,
@@ -161,8 +186,9 @@ public final class JkKotlinCompiler {
     }
 
     /**
-     * Creates a {@link JkKotlinCompiler} for JVM with the specified by 'jeka.kotlin.version' property
-     * and fetched from the specified repository.
+     * Creates a {@link JkKotlinCompiler} for the JVM, of the version specified by the <code>jeka.kotlin.version</code>
+     * property, downloaded from the specified repos. If the property is not set, it uses the <code>kotlinc</code>
+     * command of <code>KOTLIN_HOME</code>.
      *
      * @param repos The repository set to download the Kotlin compiler from.
      */
@@ -178,15 +204,16 @@ public final class JkKotlinCompiler {
     }
 
     /**
-     * Returns true if this compiler is provided by the host machine, meaning it has not been downloaded and managed by Jeka.
+     * Returns <code>true</code> if this compiler is provided by the host machine, meaning it has not been
+     * downloaded and managed by JeKa.
      */
     public boolean isProvidedCompiler() {
         return command != null;
     }
 
     /**
-     * Returns the version of Kotlin this compiler stands for. If this compiler is coming the hosting machine, this method
-     * returns <code>null</code>.
+     * Returns the version of Kotlin this compiler stands for. If this compiler is provided by the host machine,
+     * the version is obtained by running the command with <code>-version</code>.
      */
     public String getVersion() {
         if (jarsVersionAndTarget != null) {
@@ -202,8 +229,8 @@ public final class JkKotlinCompiler {
     }
 
     /**
-     * Returns path of stdlib located in JEKA_HOME (if the compiler is provided by the platform) of from
-     * a repo (if the compiler is managed by JeKa, meaning the version is specified)
+     * Returns the path of the Kotlin stdlib jar: the one of <code>KOTLIN_HOME</code> if the compiler is provided by
+     * the host machine, otherwise the one of the compiler version, downloaded from the repos.
      */
     public Path getStdLib() {
         if (isProvidedCompiler()) {
@@ -216,7 +243,8 @@ public final class JkKotlinCompiler {
     }
 
     /**
-     * Returns the path of the standard JDK 8 libraries for the Kotlin compiler.
+     * Returns the jars of the Kotlin stdlib, including its JDK 7 and JDK 8 extensions, taken from
+     * <code>KOTLIN_HOME</code> or from the downloaded compiler.
      */
     public JkPathSequence getStdJdk8Lib() {
         final Path jarDir;
@@ -239,7 +267,7 @@ public final class JkKotlinCompiler {
     }
 
     /**
-     * Sets the flag to indicate whether compilation should fail on error or not.
+     * Sets whether a compilation error throws an exception. Default is <code>true</code>.
      */
     public JkKotlinCompiler setFailOnError(boolean fail) {
         this.failOnError = fail;
@@ -247,7 +275,7 @@ public final class JkKotlinCompiler {
     }
 
     /**
-     * Sets the flag to indicate whether the compiler command should be logged or not.
+     * Sets whether the compiler command is logged.
      */
     public JkKotlinCompiler setLogCommand(boolean log) {
         this.logCommand = log;
@@ -255,7 +283,7 @@ public final class JkKotlinCompiler {
     }
 
     /**
-     * Sets the flag to indicate whether the compiler output should be logged or not.
+     * Sets whether the compiler output is logged.
      */
     public JkKotlinCompiler setLogOutput(boolean log) {
         this.logOutput = log;
@@ -263,14 +291,14 @@ public final class JkKotlinCompiler {
     }
 
     /**
-     * Retrieves the set of repositories to fetch stdlib and plugins.
+     * Returns the repositories used to fetch the stdlib and plugins.
      */
     public JkRepoSet getRepos() {
         return repos;
     }
 
     /**
-     * Set the repo to fetch stdlib and plugins.
+     * Sets the repositories used to fetch the stdlib and plugins.
      */
     public JkKotlinCompiler setRepos(JkRepoSet repos) {
         this.repos = repos;
@@ -278,7 +306,7 @@ public final class JkKotlinCompiler {
     }
 
     /**
-     * Adds JVM options to pass to compiler program (which is a Java program).
+     * Adds an option to pass to the JVM running the compiler.
      */
     public JkKotlinCompiler addJvmOption(String option) {
         this.jvmOptions.add(toWindowsArg(option));
@@ -286,7 +314,7 @@ public final class JkKotlinCompiler {
     }
 
     /**
-     * Adds a plugin option to the Kotlin compiler.
+     * Adds a plugin option to the Kotlin compiler, as <code>-P plugin:[pluginId]:[name]=[value]</code>.
      */
     public JkKotlinCompiler addPluginOption(String pluginId, String name, String value) {
         this.options.addAll(toPluginOption(pluginId, name, value));
@@ -312,8 +340,8 @@ public final class JkKotlinCompiler {
 
     /**
      * Instructs this compiler to use the plugin identified by the specified coordinates.
-     * If the coordinate does not mention the version, the Kotlin version of this compiler is chosen.<p>
-     * {@link Plugin} class provides constants about most common plugin coordinates.
+     * If the coordinates do not mention the version, the Kotlin version of this compiler is used.<p>
+     * {@link JkKotlinModules} provides constants for the most common plugin coordinates.
      */
     public JkKotlinCompiler addPlugin(@JkDepSuggest(hint = "org.jetbrains.kotlin:") String coordinate) {
         Plugin plugin = new Plugin();
@@ -339,11 +367,13 @@ public final class JkKotlinCompiler {
     }
 
     /**
-     * Compiles the source files to the output directory.
+     * Compiles the sources of the specified spec to its output directory. Java sources of the spec are passed to
+     * the compiler too, so that Kotlin code can reference them.
      *
      * @return <code>false</code> if a compilation error occurred.
      *
-     * @throws IllegalStateException if a compilation error occurred and the 'withFailOnError' flag is <code>true</code>.
+     * @throws IllegalStateException if a compilation error occurred and the <code>failOnError</code> flag is
+     * <code>true</code>, or if the spec has no output dir.
      */
     @SuppressWarnings("unchecked")
     public boolean compile(JkKotlinJvmCompileSpec compileSpec) {
@@ -377,7 +407,7 @@ public final class JkKotlinCompiler {
     }
 
     /**
-     * Returns the list of plugins used by this compiler.
+     * Returns the plugins used by this compiler, as <code>-Xplugin=[jar path]</code> options.
      */
     public List<String> getPlugins() {
         return this.plugins.stream()
@@ -386,7 +416,7 @@ public final class JkKotlinCompiler {
     }
 
     /**
-     * Returns the list of plugin options used by this compiler.
+     * Returns the plugin options (<code>-P</code> options) used by this compiler.
      */
     public List<String> getPluginOptions() {
         List<String> options = new LinkedList<>();
@@ -402,6 +432,9 @@ public final class JkKotlinCompiler {
         return Collections.unmodifiableList(options);
     }
 
+    /**
+     * Returns the options passed to the compiler, including plugin options.
+     */
     public List<String> getOptions() {
         return Collections.unmodifiableList(this.options);
     }

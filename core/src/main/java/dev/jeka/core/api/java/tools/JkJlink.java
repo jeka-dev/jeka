@@ -29,6 +29,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.Supplier;
 
+/**
+ * Runs the <code>jlink</code> tool, which assembles a custom Java runtime image from a set of modules.
+ */
 public final class JkJlink {
 
     private static final String EXEC_NAME = "jlink" + (JkUtilsSystem.IS_WINDOWS ? ".exe" : "");
@@ -43,14 +46,24 @@ public final class JkJlink {
         this.execPath = execPath;
     }
 
+    /**
+     * Creates an instance running the <code>jlink</code> of the running JDK.
+     */
     public static JkJlink of() {
         return new JkJlink(EXEC_PATH);
     }
 
+    /**
+     * Creates an instance running the specified <code>jlink</code> executable.
+     */
     public static JkJlink of(Path execPath) {
         return new JkJlink(execPath);
     }
 
+    /**
+     * Creates an instance running the <code>jlink</code> of a JDK of the specified version and distribution,
+     * downloaded if needed.
+     */
     public static JkJlink ofJavaVersion(String javaVersion, String distribution) {
         Path jdkPath = JkUtilsJdk.getJdk(distribution, javaVersion);
         return new JkJlink(jdkPath.resolve("bin").resolve(EXEC_NAME));
@@ -62,11 +75,17 @@ public final class JkJlink {
                 .toList();
     }
 
+    /**
+     * Adds options to pass to <code>jlink</code>, typically an option name followed by its values.
+     */
     public JkJlink addOptions(String... options) {
         this.options.add(new ArrayOpts(options));
         return this;
     }
 
+    /**
+     * Runs <code>jlink</code> with the options added to this instance, printing its output to the console.
+     */
     public void run() {
         JkLog.info("Running jlink with options:");
         options.forEach(option -> JkLog.info(String.join(" ", option.get())));
@@ -76,6 +95,9 @@ public final class JkJlink {
                 .exec();
     }
 
+    /**
+     * Prints the help of <code>jlink</code> to the console.
+     */
     public void printHelp() {
         JkProcess.of(execPath)
                 .addParams("--help")

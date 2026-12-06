@@ -25,7 +25,7 @@ import java.util.LinkedList;
 import java.util.List;
 
 /**
- * A dependency on files located on file system.
+ * A dependency on files located on the file system.
  */
 public final class JkFileSystemDependency implements JkFileDependency {
 
@@ -51,6 +51,9 @@ public final class JkFileSystemDependency implements JkFileDependency {
         return files;
     }
 
+    /**
+     * Returns a copy of this dependency without the specified file.
+     */
     public JkFileSystemDependency minusFile(Path file) {
         List<Path> result = new LinkedList<>(files);
         result.remove(file);

@@ -35,7 +35,7 @@ import java.util.zip.ZipFile;
 
 
 /**
- * Low level utility method to deal with zip files.
+ * Low-level utility methods to deal with zip files.
  */
 public final class JkUtilsZip {
 
@@ -43,7 +43,7 @@ public final class JkUtilsZip {
     }
 
     /**
-     * Returns all zip entry of the specified zip file.
+     * Returns all the entries of the specified zip file.
      */
     @SuppressWarnings("unchecked")
     public static List<ZipEntry> getZipEntries(ZipFile zipFile) {
@@ -56,7 +56,7 @@ public final class JkUtilsZip {
     }
 
     /**
-     * Creates a {@link ZipFile} to file without checked exception.
+     * Opens the specified file as a {@link ZipFile}, throwing an unchecked exception on failure.
      */
     public static ZipFile getZipFile(File file) {
         try {
@@ -66,6 +66,9 @@ public final class JkUtilsZip {
         }
     }
 
+    /**
+     * Opens the specified file as a {@link JarFile}, throwing an {@link UncheckedIOException} on failure.
+     */
     public static JarFile jarFile(Path path) {
         try {
             return new JarFile(path.toFile());
@@ -75,11 +78,13 @@ public final class JkUtilsZip {
     }
 
     /**
-     * Unzips the contents of a URL to a specified target path.
+     * Downloads the zip file at the specified URL and extracts its content into the target folder,
+     * replacing existing files.
      *
-     * @param url The URL of the zip file to be unzipped.
-     * @param zipSubPath The subpath within the zip file to be unzipped. Pass null or empty string to unzip the entire zip file.
-     * @param target The destination path where the unzipped files will be copied to.
+     * @param url The URL of the zip file.
+     * @param zipSubPath The folder inside the zip file to extract. Pass <code>null</code> or an empty string to
+     *                   extract the whole zip file.
+     * @param target The folder where the files are extracted.
      */
     public static void unzipUrl(String url, String zipSubPath, Path target) {
         Path temp = JkPathFile.ofTemp("jk-unzip", ".zip").fetchContentFrom(url).get();
@@ -89,12 +94,19 @@ public final class JkUtilsZip {
         JkUtilsPath.deleteFile(temp);
     }
 
+    /**
+     * Extracts the content of the specified zip file into the target folder, replacing existing files.
+     */
     public static void unzip(Path zipFile, Path target) {
         try (JkZipTree zip = JkZipTree.of(zipFile)) {
             zip.copyTo(target, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 
+    /**
+     * Extracts the specified tar.gz file into the target folder, using the <code>tar</code> command of the
+     * system.
+     */
     public static void expandTarGz(Path tarGzFile, Path target) {
         JkProcess.of("tar", "-xf", tarGzFile.toString(), "-C", target.toString())
                 .setLogCommand(JkLog.isVerbose())

@@ -46,12 +46,14 @@ import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/*
- * Core of the execution engine. Responsible for :
- *     - Parse sources to extract compilation directive and dependencies
- *     - Compile code on the fly
- *     - Resolve command line actions to executable tasks
- *     - Run the requested actions
+/**
+ * Core of the execution engine, one instance per base directory. It:
+ * <ul>
+ *     <li>parses jeka-src to extract compilation options and dependencies,</li>
+ *     <li>resolves dependencies and compiles jeka-src on the fly,</li>
+ *     <li>finds the available KBeans,</li>
+ *     <li>creates the runbase and runs the requested actions.</li>
+ * </ul>
  */
 class Engine {
 
@@ -197,8 +199,8 @@ class Engine {
     }
 
     /*
-     * Resolves dependencies and compiles and sources classes contained in jeka-src.
-     * It returns a path sequence containing the resolved dependencies and result of compilation.
+     * Resolves the dependencies and compiles the sources of jeka-src, after doing the same for the base
+     * directories it depends on. The result holds the classpaths to run with and to scan for KBeans.
      */
     ClasspathSetupResult resolveClassPaths() {
 

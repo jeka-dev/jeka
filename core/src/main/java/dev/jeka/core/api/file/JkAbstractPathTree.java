@@ -41,14 +41,12 @@ import java.util.stream.StreamSupport;
 import static java.nio.file.StandardWatchEventKinds.*;
 
 /**
- * Provides a view on files and sub-folders contained in a given directory or zip file. A
- * <code>JkPathTree</code> may have some include/exclude filters to include only
- * or exclude specified files.<br/>
- * When speaking about files contained in a {@link JkAbstractPathTree}, we mean all
- * files contained in its root directory or subdirectories, matching positively
- * the filter defined on it.
+ * Provides a view on the files and sub-folders of a directory or of a zip file. A
+ * <code>JkPathTree</code> may have include/exclude filters to select the files it contains.<br/>
+ * The files <i>contained</i> in a {@link JkAbstractPathTree} are all the files of its root directory
+ * and subdirectories that match its filter.
  *
- * @param <T> for self returning keeping the actual type.
+ * @param <T> The concrete type, returned by the fluent methods.
  *
  * @author Jerome Angibaud
  */
@@ -58,6 +56,9 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
 
     private final JkPathMatcher matcher;
 
+    /**
+     * Creates a tree whose root is given lazily by the specified supplier, and filtered by the specified matcher.
+     */
     protected JkAbstractPathTree(Supplier<Path> rootSupplier, JkPathMatcher matcher) {
         this.rootSupplier = rootSupplier;
         this.matcher = matcher;
@@ -77,16 +78,23 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
         return of(Paths.get(rootDir));
     }
 
+    /**
+     * Creates an instance of the concrete type with the specified root and matcher. Subclasses override it
+     * so that the fluent methods return their own type.
+     */
     protected T newInstance(Supplier<Path> pathSupplier, JkPathMatcher pathMatcher) {
         return (T) new JkAbstractPathTree(pathSupplier, pathMatcher);
     }
 
+    /**
+     * Returns a copy of this tree with the specified root, keeping the same matcher.
+     */
     protected T withRoot(Path newRoot) {
         return newInstance(() -> newRoot, this.matcher);
     }
 
     /**
-     * Returns the root directory. In case of zip archive it returns a directory entry within the zip archive.
+     * Returns the root directory. For a zip archive, it returns a directory entry within the archive.
      */
     public Path getRoot() {
         return rootSupplier.get();
@@ -99,6 +107,9 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
         return matcher;
     }
 
+    /**
+     * Returns <code>true</code> if this tree has a filter other than {@link JkPathMatcher#ACCEPT_ALL}.
+     */
     public boolean  hasFilter() {
         return matcher != JkPathMatcher.ACCEPT_ALL;
     }
@@ -114,7 +125,7 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     }
 
     /**
-     * A decorator class for Stream<Path> that provides additional functionality specific to path trees.
+     * A decorator of <code>Stream&lt;Path&gt;</code> providing operations specific to path trees.
      */
     public class JkPathTreeStream extends JkStreamDecorator<Path> {
 
@@ -123,14 +134,14 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
         }
 
         /**
-         * Transforms to path relative o to the JkPathTree root dir.
+         * Transforms the paths to paths relative to the root dir of the tree.
          */
         public JkPathTreeStream relativizeFromRoot() {
             return new JkPathTreeStream(map(relativePathFunction()));
         }
 
         /**
-         * Filters to exclude directories.
+         * Removes directories from the stream.
          */
         public JkPathTreeStream excludeDirectories() {
             return new JkPathTreeStream(this.filter(path -> !Files.isDirectory(path)));
@@ -147,7 +158,7 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     }
 
     /**
-     * Creates root directory if not exists.
+     * Creates the root directory if it does not exist.
      */
     public T createIfNotExist() {
         if (!Files.exists(getRoot())) {
@@ -160,15 +171,17 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     // ----------------------- iterate over files ---------------------------------------------------
 
     /**
-     * Returns a stream of paths in the directory tree rooted at the specified directory,
-     * filtered by the specified options. The result contains folders, including root.
+     * Returns a stream of the paths of this tree that match its filter. The result contains folders,
+     * including the root if it matches. Returns an empty stream if the root does not exist.
      * <p>
-     * The tree is traversed using a <i>deep first</i> algorithm.
+     * The tree is traversed using a <i>depth-first</i> algorithm.
      * <p>
-     * The returned paths are <bold>NOT</bold> relatives to the root of this tree.
+     * The returned paths are <b>not</b> relative to the root of this tree.
      * <p>
-     * The returned stream provides means o filer file only, and transform to
-     * paths relative to root dir.
+     * The returned stream provides means to keep only files, and to transform paths to
+     * paths relative to the root dir.
+     *
+     * @param options Options used to walk the file tree, such as {@link FileVisitOption#FOLLOW_LINKS}.
      */
     public JkPathTreeStream stream(FileVisitOption ...options) {
         if(!exists()) {
@@ -182,7 +195,7 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     }
 
     /**
-     * Same as {@link #stream(FileVisitOption...)} but using a <i>breath-first</i>
+     * Same as {@link #stream(FileVisitOption...)} but using a <i>breadth-first</i>
      * traversal algorithm.
      */
     public JkPathTreeStream streamBreathFirst() {
@@ -199,7 +212,7 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
 
 
     /**
-     * Returns list of paths returned by {@link #stream(FileVisitOption...)} but excluding directories from the result.
+     * Returns the paths returned by {@link #stream(FileVisitOption...)}, excluding directories.
      */
     public List<Path> getFiles() {
         try (Stream<Path> stream = stream()) {
@@ -215,8 +228,10 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
 
 
     /**
-     * Creates a {@link JkAbstractPathTree} having the specified relative path to this root as getRoot directory.
-     * Note that the returned tree has no filter even if this tree has one.
+     * Returns a tree whose root is the specified path, relative to the root of this tree.
+     * The returned tree keeps the filter of this tree.
+     *
+     * @throws IllegalArgumentException if the specified path exists and is not a directory.
      */
     public T goTo(String relativePath) {
         final Path path = getRoot().resolve(relativePath).normalize();
@@ -227,8 +242,8 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     }
 
     /**
-     * Assuming the root folder is relative, this creates an identical {@link JkAbstractPathTree}
-     * but having the root as :  [specified new root]/[former root]
+     * Assuming the root folder is relative, returns an identical {@link JkAbstractPathTree}
+     * whose root is <code>[specified new root]/[former root]</code>.
      */
     public T resolvedTo(Path newRoot) {
         final Path path = newRoot.resolve(getRoot()).normalize();
@@ -236,7 +251,7 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     }
 
     /**
-     * Returns path relative to this root of the specified relative path.
+     * Returns the specified relative path resolved against the root of this tree.
      */
     public Path get(String relativePath) {
         return getRoot().resolve(relativePath);
@@ -246,17 +261,16 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
 
 
     /**
-     * Copies the specified directory and its content at the root of this tree.
+     * Copies the content of the specified directory to the root of this tree. The directory itself is not copied.
      */
     public T importDir(Path dirToCopy, CopyOption... copyOptions) {
         return importTree(JkAbstractPathTree.of(dirToCopy), copyOptions);
     }
 
     /**
-     * Copies the content of the specified tree at the root of this one.
-     * Specified dir to copy to might not exist. The structure of the specified tree
-     * is preserved.
-     * Note that the root of the specified tree is not part of the copied content.
+     * Copies the files of the specified tree to the root of this one, creating the root if needed.
+     * The structure of the specified tree is preserved.
+     * The root of the specified tree itself is not part of the copied content.
      */
     public T importTree(JkAbstractPathTree tree, CopyOption... copyOptions) {
         createIfNotExist();
@@ -277,7 +291,7 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     }
 
     /**
-     * Copies the specified files at the root of this tree. The copy is not recursive.
+     * Copies the specified files to the root of this tree, keeping their file names. The copy is not recursive.
      */
     public T importFiles(Iterable<Path> files, StandardCopyOption ... copyOptions) {
         createIfNotExist();
@@ -289,7 +303,8 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     }
 
     /**
-     * Copies the specified file at the specified path within this tree.
+     * Copies the specified file to the specified path, relative to the root of this tree. Missing parent
+     * directories are created.
      */
     public T importFile(Path src, String targetName, StandardCopyOption ... copyOptions) {
         createIfNotExist();
@@ -302,7 +317,8 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     }
 
     /**
-     * Deletes each and every file in this tree except the root and files not matching this tree filter.
+     * Deletes the files and folders of this tree that match its filter. The root is kept, and so are
+     * folders that are not empty after the deletion.
      */
     public T deleteContent() {
         if (!Files.exists(getRoot())) {
@@ -340,7 +356,8 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     }
 
     /**
-     * Deletes the root directory of the path tree. This method also deletes all the content inside the root directory.
+     * Deletes the root directory of this tree, with all its content, whatever the filter.
+     * Does nothing if the root does not exist.
      */
     public T deleteRoot() {
         if (!Files.exists(getRoot())) {
@@ -352,7 +369,7 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     }
 
     /**
-     * Deletes the root directory of the path tree. This method also deletes all the content inside the root directory.
+     * Same as {@link #deleteRoot()}.
      */
     public T deleteRootIfExist() {
         if (Files.exists(getRoot())) {
@@ -364,8 +381,8 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     // ----------------------- Write out ----------------------------------------------------------------
 
     /**
-     * Zips the content of this tree to the specified destination file. If the specified destination file
-     * already exists, the content of this tree is appended to the existing archive, overriding existing entries within the archive.
+     * Zips the content of this tree to the specified destination file. If the destination file
+     * already exists, the content of this tree is added to the archive, replacing the entries having the same path.
      */
     public T zipTo(Path destination) {
         if (destination.getParent() != null) {
@@ -386,7 +403,10 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     }
 
     /**
-     * Copies files contained in this {@link JkAbstractPathTree} to the specified directory.
+     * Copies the files of this {@link JkAbstractPathTree} to the specified directory, keeping their relative paths.
+     * The destination directory is created if needed.
+     *
+     * @return The number of copied files.
      */
     public int copyTo(Path destinationDir, CopyOption ... copyOptions) {
         if (!Files.exists(destinationDir)) {
@@ -396,8 +416,8 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     }
 
     /**
-     * Copies a single file contained in this {@link JkAbstractPathTree} to the specified directory. File name remains the same.
-     * @param sourcePath The relative path of the source file from this tree root.
+     * Copies a single file of this {@link JkAbstractPathTree} to the specified directory, keeping its file name.
+     * @param sourcePath The path of the source file, relative to the root of this tree.
      */
     public void copyFile(String sourcePath, Path destinationDir, CopyOption ... copyOptions) {
         if (!Files.exists(destinationDir)) {
@@ -411,22 +431,25 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     // ------------------------- Filter ----------------------------------------------
 
     /**
-     * Creates a copy of this {@link JkAbstractPathTree} augmented with the specified {@link JkPathMatcher}
+     * Returns a copy of this {@link JkAbstractPathTree} whose filter is the current one combined (logical AND) with
+     * the specified matcher.
      */
     public T andMatcher(PathMatcher pathMatcher) {
         return withMatcher(this.matcher.and(pathMatcher));
     }
 
     /**
-     * Creates a {@link JkAbstractPathTree} which is a copy of this {@link JkAbstractPathTree}
-     * but the matcher is replaced with the specified one.
+     * Returns a copy of this {@link JkAbstractPathTree} with its matcher replaced by the specified one.
      */
     public T withMatcher(JkPathMatcher pathMatcher) {
         return newInstance(rootSupplier, pathMatcher);
     }
 
     /**
-     * Creates a copy of this {@link JkAbstractPathTree} augmented with the specified pattern matcher.
+     * Returns a copy of this {@link JkAbstractPathTree} with its filter restricted by the specified glob patterns.
+     *
+     * @param positive If <code>true</code>, keeps only paths matching one of the patterns; if <code>false</code>,
+     *                 excludes paths matching any of the patterns.
      */
     public T andMatching(boolean positive, String... globPatterns) {
         return andMatching(positive, Arrays.asList(globPatterns));
@@ -440,7 +463,7 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     }
 
     /**
-     * Creates a copy of this {@link JkAbstractPathTree} augmented with the specified pattern matcher.
+     * @see #andMatching(boolean, String...)
      */
     public T andMatching(boolean positive, Iterable<String> globPatterns) {
         return andMatcher(JkPathMatcher.of(positive, this.getRoot().getFileSystem(), globPatterns));
@@ -449,9 +472,11 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     // ------------------------ Misc ---------------------------------------
 
     /**
-     * Returns the file count contained in this {@link JkAbstractPathTree} to concurrence to specified max count.
+     * Counts the files of this {@link JkAbstractPathTree}, up to the specified max count.
      * If the effective count is greater than max count, this method returns <code>max count + 1</code>.
-     * This method is designed to stop file traversal as soon as count is greater than max.
+     * The traversal stops as soon as the count exceeds max.
+     *
+     * @param includeDirectories If <code>true</code>, directories are counted too.
      */
     public int count(int max, boolean includeDirectories) {
         if (!exists()) {
@@ -460,6 +485,9 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
         return JkUtilsPath.childrenCount(getRoot(), max, includeDirectories, this.matcher);
     }
 
+    /**
+     * Returns <code>true</code> if this tree contains at least one file (directories excluded).
+     */
     public boolean containFiles() {
         return count(1, false) > 0;
     }
@@ -471,11 +499,11 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     }
 
     /**
-     * Watches file and directory changes involved in this path tree. This method blocks for the specified millis
-     * time to capture filesystem changes and pass them to the specified consumer.
-     * @param millis Time to wait for capturing file changes
-     * @param run Semaphore, this methods loop until this values false
-     * @param fileChangeConsumer The consumer to be invoked on file changes
+     * Watches the changes of the files of this tree. This method blocks: every <code>millis</code>
+     * milliseconds, it collects the file system changes and, if there are any, passes them to the specified consumer.
+     * @param millis Time to wait between two collections of file changes.
+     * @param run Loop condition: this method returns once it is <code>false</code>.
+     * @param fileChangeConsumer The consumer invoked on file changes.
      */
     public void watch(long millis, AtomicBoolean run, Consumer<List<FileChange>> fileChangeConsumer)  {
         try(WatchService watchService = FileSystems.getDefault().newWatchService()) {
@@ -494,7 +522,7 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     }
 
     /**
-     * Same as {@link #watch(long, AtomicBoolean, Consumer)} but just triggering a consumer on file changes.
+     * Same as {@link #watch(long, AtomicBoolean, Consumer)} but running the specified runnable on file changes.
      */
     public void watch(long millis, AtomicBoolean run, Runnable runnable) {
         watch(millis, run, cf -> runnable.run());
@@ -582,6 +610,9 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
         return Base64.getEncoder().encodeToString(digest.digest());
     }
 
+    /**
+     * A change of a file detected by {@link #watch(long, AtomicBoolean, Consumer)}.
+     */
     public static class FileChange {
 
         private final WatchEvent.Kind kind;
@@ -593,10 +624,16 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
             this.path = path;
         }
 
+        /**
+         * Returns the kind of change: creation, deletion or modification.
+         */
         public WatchEvent.Kind getKind() {
             return kind;
         }
 
+        /**
+         * Returns the path of the changed file.
+         */
         public Path getPath() {
             return path;
         }

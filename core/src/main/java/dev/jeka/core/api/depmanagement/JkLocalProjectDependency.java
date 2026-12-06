@@ -25,8 +25,9 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 
-/*
- * A dependency on a jar produced locally along its dependencies for consumers.
+/**
+ * A dependency on a jar produced locally by another project, along with the dependencies it exports to its
+ * consumers. The jar is built on demand by a runnable.
  */
 public class JkLocalProjectDependency extends JkComputedDependency
         implements JkTransitivityDependency {
@@ -59,13 +60,12 @@ public class JkLocalProjectDependency extends JkComputedDependency
     }
 
     /**
-     * Constructs a {@link JkLocalProjectDependency} from an artifact producer and the artifact file id
-     * one is interested on.
+     * Creates a {@link JkLocalProjectDependency} from the runnable producing the jar and the jar file.
      * @param producer The runnable producing the jar file.
-     * @param file The jar file
-     * @param basedir The base directory of the project producing the jar file. Optional (IDE support)
-     * @param dependencies The dependencies that will be consumed by the depender. It's not
-     *                     the dependencies needed to compile the jar but the ones that would be
+     * @param file The jar file.
+     * @param basedir The base directory of the project producing the jar file. Optional (IDE support).
+     * @param dependencies The dependencies consumed by the depender. These are not
+     *                     the dependencies needed to compile the jar, but the ones that would be
      *                     published.
      */
     public static JkLocalProjectDependency of(Runnable producer, Path file, Path basedir,
@@ -74,8 +74,10 @@ public class JkLocalProjectDependency extends JkComputedDependency
     }
 
     /**
-     * Returns the dependencies that will be consumed by the depender. This is not
-     * the dependencies needed to compile the jar but the ones that would be published.
+     * Returns the dependencies consumed by the depender. These are not
+     * the dependencies needed to compile the jar, but the ones that would be published.
+     * They are filtered according to the transitivity of this dependency: all with <code>null</code> or
+     * RUNTIME, only those declared with COMPILE transitivity with COMPILE, none with NONE.
      */
     public JkDependencySet getExportedDependencies() {
         if (this.transitivity == null || this.transitivity == JkTransitivity.RUNTIME) {
@@ -94,6 +96,9 @@ public class JkLocalProjectDependency extends JkComputedDependency
         return JkDependencySet.of();
     }
 
+    /**
+     * Returns the transitivity of this dependency, or <code>null</code> if not specified.
+     */
     public JkTransitivity getTransitivity() {
         return transitivity;
     }
@@ -104,11 +109,17 @@ public class JkLocalProjectDependency extends JkComputedDependency
                 transitivity, coordinateSupplier);
     }
 
+    /**
+     * Returns a copy of this dependency with the specified transitivity.
+     */
     public JkLocalProjectDependency withTransitivity(JkTransitivity transitivity) {
         return new JkLocalProjectDependency(runnable, files.iterator().next(), getIdeProjectDir(),
                 exportedDependencies, transitivity, coordinateSupplier);
     }
 
+    /**
+     * Returns a copy of this dependency without exported dependencies.
+     */
     public JkLocalProjectDependency withoutExportedDependencies() {
         return new JkLocalProjectDependency(runnable, files.iterator().next(), getIdeProjectDir(),
                 JkDependencySet.of(), transitivity, coordinateSupplier);

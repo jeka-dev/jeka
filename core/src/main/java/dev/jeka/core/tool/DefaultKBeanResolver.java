@@ -22,6 +22,10 @@ import dev.jeka.core.api.utils.JkUtilsString;
 
 import java.util.List;
 
+/**
+ * Determines the default KBean of a base: the one named by the <code>--kbean</code> option (master base only),
+ * otherwise by the <code>jeka.kbean.default</code> property, otherwise the first KBean found in jeka-src.
+ */
 // non-private for testing purpose
 class DefaultKBeanResolver {
 

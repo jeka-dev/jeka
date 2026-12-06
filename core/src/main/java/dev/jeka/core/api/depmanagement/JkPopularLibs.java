@@ -17,7 +17,8 @@
 package dev.jeka.core.api.depmanagement;
 
 /**
- * Constants on popular modules used in Java ecosystem.
+ * Module ids of popular libraries of the Java ecosystem, usable to declare dependencies without typing their
+ * <i>group:name</i>. They carry no version.
  *
  * @author Jerome Angibaud
  */

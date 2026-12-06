@@ -24,6 +24,9 @@ import org.jline.terminal.TerminalBuilder;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 
+/**
+ * Jansi-based implementation of {@link JkAnsiConsole}.
+ */
 class JkAnsiConsoleImpl implements JkAnsiConsole {
 
     static JkAnsiConsoleImpl of() {

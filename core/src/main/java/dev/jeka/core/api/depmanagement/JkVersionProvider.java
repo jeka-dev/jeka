@@ -24,7 +24,10 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Association between getModuleIds and version.
+ * Provides versions for modules, to be used for dependencies that don't declare a version, and to override the
+ * versions of transitive dependencies. Versions can be given explicitly, module by module, or come from BOMs.<p>
+ * A module name ending with '*' (e.g. <i>org.springframework:spring-*</i>) acts as a wildcard.<p>
+ * Instances are immutable.
  *
  * @author Jerome Angibaud
  */
@@ -41,6 +44,9 @@ public final class JkVersionProvider {
     }
 
     /**
+     * Creates a {@link JkVersionProvider} holding a single version.
+     *
+     * @param moduleId The module, as <i>group:name</i>.
      * @see #of(JkModuleId, JkVersion)
      */
     public static JkVersionProvider of(String moduleId, String version) {
@@ -48,6 +54,8 @@ public final class JkVersionProvider {
     }
 
     /**
+     * Creates a {@link JkVersionProvider} holding a single version.
+     *
      * @see #of(JkModuleId, JkVersion)
      */
     public static JkVersionProvider of(JkModuleId jkModuleId, String version) {
@@ -55,7 +63,7 @@ public final class JkVersionProvider {
     }
 
     /**
-     * Creates a {@link JkVersionProvider} holding a single version providing.
+     * Creates a {@link JkVersionProvider} holding a single version.
      */
     public static JkVersionProvider of(JkModuleId jkModuleId, JkVersion version) {
         final LinkedHashMap<JkModuleId, JkVersion> result = new LinkedHashMap<>();
@@ -71,7 +79,7 @@ public final class JkVersionProvider {
     }
 
     /**
-     * Creates a version provider from the specified versioned modules.
+     * Creates a version provider giving the version of each of the specified coordinates to its module.
      */
     public static JkVersionProvider of(Iterable<JkCoordinate> coordinates) {
         final LinkedHashMap<JkModuleId, JkVersion> result = new LinkedHashMap<>();
@@ -82,7 +90,9 @@ public final class JkVersionProvider {
     }
 
     /**
-     * Returns the version to use with specified module.
+     * Returns the version to use for the specified module, or <code>null</code> if this object provides none.
+     * Wildcard entries are looked up when no exact entry matches. BOMs are not looked up until resolved
+     * (see {@link #withResolvedBoms(JkRepoSet)}).
      */
     public JkVersion getVersionOf(JkModuleId moduleId) {
         JkVersion result = this.map.get(moduleId);
@@ -101,12 +111,18 @@ public final class JkVersionProvider {
                 .orElse(null);
     }
 
+    /**
+     * Same as {@link #getVersionOf(JkModuleId)} but returns {@link JkVersion#UNSPECIFIED} instead of
+     * <code>null</code>.
+     */
     public JkVersion getVersionOfOrUnspecified(JkModuleId moduleId) {
         return Optional.ofNullable(getVersionOf(moduleId)).orElse(JkVersion.UNSPECIFIED);
     }
 
     /**
-     * Returns the version to use with specified module.
+     * Returns the version to use for the specified module, or <code>null</code> if this object provides none.
+     *
+     * @param moduleId The module, as <i>group:name</i>.
      */
     public String getVersionOf(String moduleId) {
         JkVersion version = getVersionOf(JkModuleId.of(moduleId));
@@ -116,6 +132,10 @@ public final class JkVersionProvider {
         return version.getValue();
     }
 
+    /**
+     * Returns the specified dependency with the version provided by this object if it is a coordinate dependency
+     * without version. Returns the dependency unchanged otherwise.
+     */
     public JkDependency version(JkDependency dependency) {
         if (! (dependency instanceof JkCoordinateDependency)) {
             return dependency;
@@ -130,20 +150,26 @@ public final class JkVersionProvider {
     }
 
     /**
-     * Returns <code>true</code> if this provider is empty.
+     * Returns <code>true</code> if this provider holds no explicit version. BOMs are not taken into account.
      */
     public boolean isEmpty() {
         return this.map.isEmpty();
     }
 
     /**
-     * Returns a {@link JkVersionProvider} that is a union of this provider and the specified one.
-     * The versions present in the specified one will override versions specified in this one.
+     * Returns a {@link JkVersionProvider} that is the union of this provider and the specified one.
+     * The versions of the specified one override those of this one.
      */
     public JkVersionProvider and(JkVersionProvider other) {
         return and(other, true);
     }
 
+    /**
+     * Returns a {@link JkVersionProvider} that is the union of this provider and the specified one.
+     *
+     * @param override If <code>true</code>, the versions of the specified provider override those of this one.
+     *                 Otherwise, the versions of this one are kept.
+     */
     public JkVersionProvider and(JkVersionProvider other, boolean override) {
         final LinkedHashMap<JkModuleId, JkVersion> newMap = new LinkedHashMap<>(this.map);
         for (Map.Entry<JkModuleId, JkVersion> entry : other.map.entrySet()) {
@@ -159,7 +185,8 @@ public final class JkVersionProvider {
 
 
     /**
-     * Returns a {@link JkVersionProvider} that is the union of this provider and the specified one.
+     * Returns a copy of this provider with the specified version for the specified module, replacing any
+     * existing one.
      */
     public JkVersionProvider and(JkModuleId jkModuleId, JkVersion version) {
         final LinkedHashMap<JkModuleId, JkVersion> newMap = new LinkedHashMap<>(this.map);
@@ -168,15 +195,18 @@ public final class JkVersionProvider {
     }
 
     /**
-     * @see JkVersionProvider#and(JkModuleId, JkVersion)
+     * Same as {@link #and(JkModuleId, JkVersion)} but taking the version as a string.
      */
     public JkVersionProvider and(JkModuleId jkModuleId, String version) {
         return and(jkModuleId, JkVersion.of(version));
     }
 
     /**
-     * @param dependencyDescription Can be expressed as group:name::pom:version, group:name:version@pom
-     * or group:name:version. In last cases, it will be converted in the first expression
+     * Returns a copy of this provider with the specified BOM added.
+     *
+     * @param dependencyDescription The BOM coordinate, as <i>group:name::pom:version</i>,
+     *                              <i>group:name:version@pom</i> or <i>group:name:version</i>.
+     * @throws IllegalArgumentException if the description matches none of these forms.
      */
     public JkVersionProvider andBom(String dependencyDescription) {
         String[] items = dependencyDescription.split(":");
@@ -197,6 +227,10 @@ public final class JkVersionProvider {
         return andBom(coordinate);
     }
 
+    /**
+     * Returns a copy of this provider with the specified BOM added. The coordinate is expected to have the
+     * <i>pom</i> type.
+     */
     public JkVersionProvider andBom(JkCoordinate coordinate) {
         LinkedHashSet<JkCoordinate> newBoms = new LinkedHashSet<>(this.boms);
         newBoms.add(coordinate);
@@ -204,7 +238,9 @@ public final class JkVersionProvider {
     }
 
     /**
-     * @param versionedModule module group, name and version expressed as 'group:name:version'
+     * Returns a copy of this provider with the specified version for the specified module.
+     *
+     * @param versionedModule The module and version, as <i>group:name:version</i>.
      * @see JkVersionProvider#and(JkModuleId, JkVersion)
      */
     public JkVersionProvider and(String versionedModule) {
@@ -217,6 +253,9 @@ public final class JkVersionProvider {
 
 
     /**
+     * Returns a copy of this provider with the specified version for the specified module.
+     *
+     * @param moduleId The module, as <i>group:name</i>.
      * @see JkVersionProvider#and(JkModuleId, JkVersion)
      */
     public JkVersionProvider and(String moduleId, String version) {
@@ -224,7 +263,7 @@ public final class JkVersionProvider {
     }
 
     /**
-     * Returns all module ids that this object provides version for.
+     * Returns the module ids this object explicitly provides a version for.
      */
     public Set<JkModuleId> getModuleIds() {
         return map.keySet();
@@ -235,10 +274,16 @@ public final class JkVersionProvider {
         return this.map.toString() +  ", " + boms;
     }
 
+    /**
+     * Returns the explicit versions, by module id, as an unmodifiable map.
+     */
     public Map<JkModuleId, JkVersion> toMap() {
         return Collections.unmodifiableMap(map);
     }
 
+    /**
+     * Returns the explicit versions as a list of coordinates.
+     */
     public List<JkCoordinate> toList() {
         return map.entrySet().stream()
                 .map(entry -> JkCoordinate.of(entry.getKey(), entry.getValue()))
@@ -246,7 +291,9 @@ public final class JkVersionProvider {
     }
 
     /**
-     * Returns the java codes that declare these dependencies.
+     * Returns the Java code creating a {@link JkVersionProvider} with the explicit versions of this one.
+     *
+     * @param margin The number of spaces indenting each <code>.and(...)</code> line.
      */
     public String toJavaCode(int margin) {
         final String indent = JkUtilsString.repeat(" ", margin);
@@ -278,7 +325,9 @@ public final class JkVersionProvider {
     }
 
     /**
-     * Returns an equivalent version provider of this one but resolving its boms into internal version map.
+     * Returns a version provider without BOMs, holding the explicit versions of this one plus the versions declared
+     * by its BOMs, fetched from the specified repositories. Explicit versions win over BOM versions, and the
+     * first BOM wins over the next ones.
      */
     public JkVersionProvider withResolvedBoms(JkRepoSet repos) {
         JkVersionProvider provider = boms.stream()
@@ -292,6 +341,9 @@ public final class JkVersionProvider {
         return new JkVersionProvider(provider.map, new LinkedHashSet<>());
     }
 
+    /**
+     * Returns the BOMs of this provider.
+     */
     public Set<JkCoordinate> getBoms() {
         return Collections.unmodifiableSet(boms);
     }

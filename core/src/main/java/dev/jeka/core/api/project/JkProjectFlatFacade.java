@@ -33,11 +33,9 @@ import static dev.jeka.core.api.project.JkCompileLayout.Concern.PROD;
 import static dev.jeka.core.api.project.JkCompileLayout.Concern.TEST;
 
 /**
- * A simplified facade over {@link JkProject} to access its configuration
- * through a single entry point.
- *
- * This class organizes its methods into the following categories for easier exploration,
- * following a consistent naming convention:
+ * A simplified facade over {@link JkProject}, to access its most common settings from a single entry point.
+ * <p>
+ * Its methods follow a naming convention, for easier exploration:
  *
  * <ul>
  *   <li><b>Configuration Methods:</b> setXXX(), addXXX(), removeXXX()
@@ -52,6 +50,9 @@ public class JkProjectFlatFacade {
 
     private final JkProject project;
 
+    /**
+     * The compile, runtime and test dependencies of the project.
+     */
     public final JkDependencyFacade dependencies;
 
     JkProjectFlatFacade(JkProject project) {
@@ -60,7 +61,7 @@ public class JkProjectFlatFacade {
     }
 
     /**
-     * Sets the Java JVM version that will be used to compile sources and generate bytecode.
+     * Sets the JVM version targeted by the compiled bytecode.
      */
     public JkProjectFlatFacade setJvmTargetVersion(JkJavaVersion version) {
         project.setJvmTargetVersion(version);
@@ -68,7 +69,7 @@ public class JkProjectFlatFacade {
     }
 
     /**
-     * Sets if the project should produce regular or fat jar by default.
+     * Sets the kind of jar produced as the main artifact: regular, fat or shaded.
      */
     public JkProjectFlatFacade setMainArtifactJarType(JkProjectPackaging.JarType jarType) {
         if (jarType == JkProjectPackaging.JarType.REGULAR) {
@@ -83,6 +84,9 @@ public class JkProjectFlatFacade {
         return this;
     }
 
+    /**
+     * Adds the creation of a shaded jar, with the specified classifier, to the pack actions.
+     */
     public JkProjectFlatFacade addShadeJarArtifact(String classifier) {
         JkArtifactId artifactId = JkArtifactId.of(classifier, "jar");
         Path path = project.artifactLocator.getArtifactPath(artifactId);
@@ -100,7 +104,7 @@ public class JkProjectFlatFacade {
     }
 
     /**
-     * Sets the base directory for this Project.
+     * Sets the base folder of the project.
      */
     public JkProjectFlatFacade setBaseDir(Path baseDir) {
         project.setBaseDir(baseDir);
@@ -108,16 +112,14 @@ public class JkProjectFlatFacade {
     }
 
     /**
-     * Sets the base directory for this Project by specifying a String representing the
-     * base directory path.
+     * Sets the base folder of the project.
      */
     public JkProjectFlatFacade setBaseDir(String baseDir) {
         return setBaseDir(Paths.get(baseDir));
     }
 
     /**
-     * Sets the layout style for the project's compilation layout.
-     * <p>
+     * Sets the source layout style of both production and test code.
      */
     public JkProjectFlatFacade setLayoutStyle(JkCompileLayout.Style style) {
         if (style == JkCompileLayout.Style.SIMPLE) {
@@ -133,7 +135,7 @@ public class JkProjectFlatFacade {
     }
 
     /**
-     * The resources will be located in same the dir than the sources.
+     * Makes the resources the non-Java files of the source folders, for both production and test code.
      */
     public JkProjectFlatFacade setMixResourcesAndSources() {
         project.compilation.layout.setMixResourcesAndSources();
@@ -142,8 +144,8 @@ public class JkProjectFlatFacade {
     }
 
     /**
-     * Sets the main class name to use in #runXxx and for building docker images.
-     * The value <code>"auto"</code> means that it will e auto-discovered.
+     * Sets the name of the main class, used to run the application and to build Docker images.
+     * To discover it automatically, use {@link JkProjectPackaging#setDetectMainClass(boolean)} instead.
      *
      * @see JkProjectPackaging#setMainClass(String)
      */
@@ -154,9 +156,9 @@ public class JkProjectFlatFacade {
 
 
     /**
-     * Adds compile-only dependencies to the project.
+     * Adds a compile-only dependency: it is added to the compile dependencies and removed from the runtime ones.
      *
-     * @param coordinate the dependency to be added in the format of group:artifactId:version
+     * @param coordinate the dependency to add, formatted as group:artifactId:version
      */
     public JkProjectFlatFacade addCompileOnlyDeps(@JkDepSuggest String coordinate) {
         dependencies.compile.add(coordinate);
@@ -167,7 +169,7 @@ public class JkProjectFlatFacade {
 
 
     /**
-     * Sets whether to skip running tests for the project.
+     * Sets whether tests are skipped.
      */
     public JkProjectFlatFacade setTestsSkipped(boolean skipped) {
         project.test.setSkipped(skipped);
@@ -195,7 +197,7 @@ public class JkProjectFlatFacade {
     }
 
     /**
-     * The published version will be computed according the current git tag.
+     * Makes the project version computed from the current Git tag.
      *
      * @see JkGit#getVersionFromTag()
      */
@@ -204,7 +206,7 @@ public class JkProjectFlatFacade {
     }
 
     /**
-     * The published version will be computed according the last Git commit message.
+     * Makes the project version computed from the last Git commit message.
      *
      * @see JkGit#getVersionFromCommitMessage(String)
      */
@@ -214,8 +216,9 @@ public class JkProjectFlatFacade {
     }
 
     /**
-     * @param moduleId group + artifactId to use when publishing on a binary repository.
-     *                 Must be formatted as 'group:artifactId'
+     * Sets the module id, used when publishing to a binary repository.
+     *
+     * @param moduleId formatted as 'group:artifactId'
      */
     public JkProjectFlatFacade setModuleId(String moduleId) {
         project.setModuleId(JkModuleId.of(moduleId));
@@ -223,10 +226,10 @@ public class JkProjectFlatFacade {
     }
 
     /**
-     * By default, every class in test folder are run. If you add an exclude filter,
-     * tests accepting this filter won't be run.
+     * Excludes the test classes whose name ends with the specified suffix. By default, all the classes of the
+     * test folders are run.
      *
-     * @param condition : the filter will be added only if this parameter is <code>true</code>.
+     * @param condition the filter is added only if this parameter is <code>true</code>.
      */
     public JkProjectFlatFacade addTestExcludeSuffixIf(boolean condition, String suffix) {
         if (condition) {
@@ -236,10 +239,10 @@ public class JkProjectFlatFacade {
     }
 
     /**
-     * By default, every class in test folder are run. If you add an including filter, only
-     * tests accepting one of the declared filters will run.
+     * Includes the test classes whose name ends with the specified suffix. By default, all the classes of the
+     * test folders are run; once an include filter is added, only the classes matching one of them are run.
      *
-     * @param condition : the filter will be added only if this parameter is <code>true</code>.
+     * @param condition the filter is added only if this parameter is <code>true</code>.
      */
     public JkProjectFlatFacade addTestIncludeSuffixIf(boolean condition, String suffix) {
         project.test.selection.addIncludePatternsIf(condition, ".*" + suffix);
@@ -247,8 +250,8 @@ public class JkProjectFlatFacade {
     }
 
     /**
-     * Adds a test include filters for test classes named as <code>^(Test.*|.+[.$]Test.*|.*Tests?)$</code>.
-     * This is a standard filter in many tools.
+     * Adds the Maven Surefire default include filter, {@link JkTestSelection#MAVEN_INCLUDE_PATTERN}, if the
+     * condition is <code>true</code>.
      *
      * @see #addTestIncludeSuffixIf(boolean, String)
      */
@@ -259,8 +262,7 @@ public class JkProjectFlatFacade {
     }
 
     /**
-     * Removes all test include patterns, effectively clearing any previously set
-     * test class inclusion filters. This ensures that all class tests are included.
+     * Removes all test include patterns, so that all the test classes are included, except the excluded ones.
      */
     public JkProjectFlatFacade removeAllTestIncludePatterns() {
         project.test.selection.setIncludePatterns(Collections.emptySet());
@@ -268,7 +270,7 @@ public class JkProjectFlatFacade {
     }
 
     /**
-     * Sets the style for displaying test progress during test execution.
+     * Sets how the test progress is displayed.
      */
     public JkProjectFlatFacade setTestProgressStyle(JkTestProcessor.JkProgressStyle style) {
         project.test.processor.engineBehavior.setProgressDisplayer(style);
@@ -286,8 +288,7 @@ public class JkProjectFlatFacade {
     // ------------------------------ action methods ---------------------------------
 
     /**
-     * Executes the packing process for this project, which includes compiling (if needed) and creating JAR files.
-     * This does not run tests.
+     * Compiles the project if needed and runs the pack actions, creating the jar files. Tests are not run.
      *
      * @see JkProjectPackaging#run()
      */
@@ -337,12 +338,24 @@ public class JkProjectFlatFacade {
 
     // -------------------------------------------------------------------
 
+    /**
+     * Gives access to the dependencies of the project, by scope.
+     */
     public class JkDependencyFacade {
 
+        /**
+         * The compile dependencies.
+         */
         public final JkDependencySetModifier compile;
 
+        /**
+         * The runtime dependencies.
+         */
         public final JkDependencySetModifier runtime;
 
+        /**
+         * The test dependencies.
+         */
         public final JkDependencySetModifier test;
 
         private JkDependencyFacade() {

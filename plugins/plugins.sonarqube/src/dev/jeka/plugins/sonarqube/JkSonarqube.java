@@ -40,15 +40,20 @@ import java.nio.file.Paths;
 import java.util.*;
 
 /**
- * Sonar wrapper class for launching sonar analysis in a convenient way. This
- * Sonar wrapper is not specific to Java project so can be used for to analyse
- * any kind of project supported by SonarQube.
+ * Runs SonarQube analyses with the SonarScanner CLI, fetched from a Maven repository, and checks quality gates.
+ * It is not specific to Java projects: it can analyse any kind of project supported by SonarQube.
+ * <p>
+ * Analysis parameters are set with {@link #setProperty(String, String)}. The keys of the constants of this class
+ * are analysis parameters without their <code>sonar.</code> prefix.
  *
  * @author Jerome Angibaud
  */
 public final class JkSonarqube {
 
+    /** The SonarScanner CLI version used by default. */
     public static final String DEFAULT_SCANNER__VERSION = "8.5.0.16571";
+
+    // Analysis parameter keys, without the 'sonar.' prefix
 
     public static final String PROJECT_KEY = "projectKey";
     public static final String PROJECT_NAME = "projectName";
@@ -105,9 +110,9 @@ public final class JkSonarqube {
     }
 
     /**
-     * Creates a {@link JkSonarqube} object configured for the supplied scanner version, fetched from the specified repos.
-     * @param scannerVersion The scanner version to use. If <code>null</code>, the embedded scanner version will
-     *                       be used.
+     * Creates a {@link JkSonarqube} using the specified SonarScanner CLI version, fetched from the specified repos.
+     * @param scannerVersion The version of <code>org.sonarsource.scanner.cli:sonar-scanner-cli</code> to use,
+     *                       or '+' for the latest one.
      */
     public static JkSonarqube ofVersion(JkRepoSet repos,
                                         @JkDepSuggest(versionOnly = true, hint = "org.sonarsource.scanner.cli:sonar-scanner-cli:") String scannerVersion) {
@@ -115,7 +120,8 @@ public final class JkSonarqube {
     }
 
     /**
-     * @see #ofVersion(JkRepoSet, String)
+     * Same as {@link #ofVersion(JkRepoSet, String)} but fetches the scanner from the repositories of the specified
+     * resolver.
      */
     public static JkSonarqube ofVersion(JkDependencyResolver dependencyResolver,
                                         @JkDepSuggest(versionOnly = true, hint = "org.sonarsource.scanner.cli:sonar-scanner-cli:") String scannerVersion) {
@@ -123,16 +129,14 @@ public final class JkSonarqube {
     }
 
     /**
-     * Creates a {@link JkSonarqube} object configured for the supplied scanner version, fetched from Maven central.
-     * @param scannerVersion The scanner version to use. If <code>null</code>, the embedded scanner version will
-     *                       be used.
+     * Same as {@link #ofVersion(JkRepoSet, String)} but fetches the scanner from Maven Central.
      */
     public static JkSonarqube ofVersion(@JkDepSuggest(versionOnly = true, hint = "org.sonarsource.scanner.cli:sonar-scanner-cli:") String scannerVersion) {
         return ofVersion(JkRepo.ofMavenCentral().toSet(), scannerVersion);
     }
 
     /**
-     * Returns a copy of the current {@link JkSonarqube} object with the same field values.
+     * Returns a copy of this object, including its analysis parameters.
      */
     public JkSonarqube copyWithProperties() {
         JkSonarqube copy = copyWithoutProperties();
@@ -141,16 +145,15 @@ public final class JkSonarqube {
     }
 
     /**
-     * Returns the value of the property with the specified key.
+     * Returns the value of the specified analysis parameter, as set, or <code>null</code> if it is not set.
      */
     public String getProperty(String key) {
         return params.get(key);
     }
 
     /**
-     * Returns a copy of the current {@link JkSonarqube} object with the same field values, except for the properties
-     * "logOutput" and "pingServer" which are set to the same as the original object.
-     * This method is useful for creating immutable copies of the object.
+     * Returns a copy of this object without its analysis parameters: only the scanner version, the repositories,
+     * and the <i>logOutput</i> and <i>pingServer</i> settings are copied.
      */
     public JkSonarqube copyWithoutProperties() {
         JkSonarqube copy = new JkSonarqube(this.repos, this.scannerVersion);
@@ -163,7 +166,8 @@ public final class JkSonarqube {
      * Sets the version of the SonarQube scanner and the repositories from which to download it.
      *
      * @param downloadRepos The repositories from which to download the SonarQube scanner.
-     * @param scannerVersion The version of the SonarQube scanner. It should be in the format "org.sonarsource.scanner.cli:sonar-scanner-cli:VERSION".
+     * @param scannerVersion The version of <code>org.sonarsource.scanner.cli:sonar-scanner-cli</code>, as
+     *                       <code>8.5.0.16571</code>, or '+' for the latest one.
      */
     public JkSonarqube setVersion(JkRepoSet downloadRepos, @JkDepSuggest(versionOnly = true, hint = "org.sonarsource.scanner.cli:sonar-scanner-cli:") String scannerVersion) {
         this.repos = downloadRepos;
@@ -172,7 +176,8 @@ public final class JkSonarqube {
     }
 
     /**
-     * Sets the project ID for SonarQube analysis.
+     * Sets the key, name and version of the analysed project. Also sets the system properties starting with
+     * <code>sonar.</code> as analysis parameters.
      */
     public JkSonarqube setProjectId(String projectKey, String projectName, String version) {
         final Map<String, String> map = new HashMap<>();
@@ -191,10 +196,7 @@ public final class JkSonarqube {
     }
 
     /**
-     * Determines whether SonarQube scanner logs should be displayed.
-     *
-     * @param logOutput 'true' if the logs should be displayed, 'false' otherwise.
-     * @return an instance of JkSonarqube with the updated logOutput setting.
+     * Sets whether the SonarQube scanner logs should be displayed.
      */
     public JkSonarqube setLogOutput(boolean logOutput) {
         this.logOutput = logOutput;
@@ -202,7 +204,8 @@ public final class JkSonarqube {
     }
 
     /**
-     * Sets the flag whether to ping the server during SonarQube analysis.
+     * Sets whether {@link #run()} checks that the server is reachable before running the analysis.
+     * Default is <code>true</code>.
      */
     public JkSonarqube setPingServer(boolean pingServer) {
         this.pingServer = pingServer;
@@ -210,7 +213,10 @@ public final class JkSonarqube {
     }
 
     /**
-     * Executes SonarQube analysis.
+     * Runs the SonarQube analysis and sends the results to the server (<code>http://localhost:9000</code> if
+     * no host URL is set).
+     *
+     * @throws JkException if the server is not reachable or the analysis fails.
      */
     public void run() {
         String hostUrl = getHostUrl();
@@ -228,6 +234,13 @@ public final class JkSonarqube {
         JkLog.endTask();
     }
 
+    /**
+     * Checks whether the last analysis passes its quality gate. Waits for the server to finish processing the
+     * analysis if needed. The server is authenticated with the <code>token</code> parameter, or the
+     * <code>SONAR_TOKEN</code> environment variable.
+     *
+     * @throws IllegalStateException if no analysis report is found: run {@link #run()} first.
+     */
     public QualityGateResponse checkQualityGate() {
         JkLog.startTask("sonar-check-quality-gates");
         Path reportTask = reportTaskFile();
@@ -295,10 +308,11 @@ public final class JkSonarqube {
     }
 
     /**
-     * Sets a sonarqube property (aka analysis parameter) as listed <a href="https://docs.sonarsource.com/sonarqube/9.9/analyzing-source-code/analysis-parameters/">here</a>. <p/>
-     *
-     * Sonarqube properties all start with prefix 'sonar.' but you can omit it, as it will be
-     * prepended at launch time, if missing.
+     * Sets a SonarQube property (aka analysis parameter) as listed
+     * <a href="https://docs.sonarsource.com/sonarqube/9.9/analyzing-source-code/analysis-parameters/">here</a>.
+     * <p>
+     * SonarQube properties all start with prefix 'sonar.', but you can omit it: it is
+     * prepended at launch time if missing.
      */
     public JkSonarqube setProperty(String key, String value) {
         this.params.put(key, value);
@@ -306,11 +320,12 @@ public final class JkSonarqube {
     }
 
     /**
-     * Sets a sonarqube property (aka analysis parameter) with a list of paths.
+     * Sets a SonarQube property (aka analysis parameter) with a comma-separated list of paths. Paths under the
+     * project base directory are made relative to it, so this directory must be set first
+     * (see {@link #setProjectBaseDir(Path)}).
      *
      * @param key   The key of the property.
-     * @param value The iterable collection of paths.
-     * @return An instance of JkSonarqube with the updated property.
+     * @param value The paths.
      * @see <a href="https://docs.sonarsource.com/sonarqube/9.9/analyzing-source-code/analysis-parameters/">SonarQube Analysis Parameters</a>
      */
     public JkSonarqube setPathProperty(String key, Iterable<Path> value) {
@@ -318,7 +333,7 @@ public final class JkSonarqube {
     }
 
     /**
-     * Adds SonarQube analysis properties.
+     * Sets the specified SonarQube analysis properties, keeping the other ones.
      */
     public JkSonarqube setProperties(Map<String, String> props) {
         this.params.putAll(props);
@@ -326,7 +341,7 @@ public final class JkSonarqube {
     }
 
     /**
-     * Sets all properties stating with 'sonar." prefix from the specified {@link JkProperties object}.
+     * Sets all the properties starting with the 'sonar.' prefix of the specified {@link JkProperties} object.
      * @see #setProperty(String, String)
      */
     public JkSonarqube setProperties(JkProperties properties) {
@@ -334,41 +349,68 @@ public final class JkSonarqube {
         return this;
     }
 
+    /**
+     * Sets the base directory of the analysed project (<code>sonar.projectBaseDir</code>).
+     */
     public JkSonarqube setProjectBaseDir(Path baseDir) {
         return setProperty(PROJECT_BASE_DIR, baseDir.toAbsolutePath().normalize().toString());
     }
 
+    /**
+     * Sets the directories of the compiled classes (<code>sonar.binaries</code> and
+     * <code>sonar.java.binaries</code>).
+     */
     public JkSonarqube setBinaries(Iterable<Path> files) {
         String path = toPaths(JkUtilsPath.disambiguate(files));
         return setProperty(BINARIES, path).setProperty(JAVA_BINARIES, path);
     }
 
+    /**
+     * Same as {@link #setBinaries(Iterable)}.
+     */
     public JkSonarqube setBinaries(Path... files) {
         return setBinaries(Arrays.asList(files));
     }
 
+    /**
+     * Sets the <code>sonar.skipDesign</code> property.
+     */
     public JkSonarqube setSkipDesign(boolean skip) {
         return setProperty(SKIP_DESIGN, Boolean.toString(skip));
     }
 
+    /**
+     * Sets the URL of the SonarQube server (<code>sonar.host.url</code>). Default is
+     * <code>http://localhost:9000</code>.
+     */
     public JkSonarqube setHostUrl(String url) {
         return setProperty(HOST_URL, url);
     }
 
+    /**
+     * Sets the <code>sonar.jdbc.url</code> property, used by old SonarQube versions.
+     */
     public JkSonarqube setJdbcUrl(String url) {
         return setProperty(JDBC_URL, url);
     }
 
+    /**
+     * Sets the <code>sonar.jdbc.username</code> property, used by old SonarQube versions.
+     */
     public JkSonarqube setJdbcUserName(String userName) {
         return setProperty(JDBC_USERNAME, userName);
     }
 
+    /**
+     * Sets the <code>sonar.jdbc.password</code> property, used by old SonarQube versions.
+     */
     public JkSonarqube setJdbcPassword(String pwd) {
         return setProperty(JDBC_PASSWORD, pwd);
     }
 
     /**
-     * Configures Sonarqube for the supplied {@link JkProject}.
+     * Configures the analysis for the specified {@link JkProject}: project id, base directory, sources, binaries,
+     * test and coverage reports, encoding and libraries.
      * @param provideProdLibs If true, the list of production dependency files will be provided to sonarqube.
      * @param provideTestLibs If true, the list of test dependency files will be provided to sonarqube.
      */
@@ -425,7 +467,7 @@ public final class JkSonarqube {
     }
 
     /**
-     * @see #configureFor(JkProject, boolean, boolean)
+     * Same as {@link #configureFor(JkProject, boolean, boolean)}, providing the production libraries only.
      */
     public JkSonarqube configureFor(JkProject project) {
         return configureFor(project, true, false);
@@ -523,12 +565,20 @@ public final class JkSonarqube {
     }
 
 
+    /**
+     * The result of a quality gate check.
+     */
     public static class QualityGateResponse {
 
+        /** <code>true</code> if the quality gate status is not <code>ERROR</code>. */
         public final boolean success;
 
+        /** The JSON response of the server, detailing the quality gate status. */
         public final String details;
 
+        /**
+         * Creates a {@link QualityGateResponse}.
+         */
         public QualityGateResponse(boolean success, String details) {
             this.success = success;
             this.details = details;

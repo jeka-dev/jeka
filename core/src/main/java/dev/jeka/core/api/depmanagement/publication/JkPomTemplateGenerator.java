@@ -31,12 +31,19 @@ import java.io.StringWriter;
 import java.nio.file.Path;
 import java.util.List;
 
+/**
+ * Generates POM templates and XML fragments describing a project in a POM. For JeKa internal use.
+ */
 public final class JkPomTemplateGenerator {
 
     private static final String TOKEN = "____jeka.maven.extraInfo____";
 
     private static final String VERSION_TOKEN = "____jekaVersion____";
 
+    /**
+     * Generates a POM template file, in a temporary directory, filled with the specified project information and the
+     * JeKa version. Returns its path.
+     */
     public static Path generateTemplate(JkPomMetadata publicationInfo) {
         final String firstTemplate = JkUtilsIO.read(JkPomTemplateGenerator.class
                 .getResource("pom-full.template"));

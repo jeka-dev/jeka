@@ -38,17 +38,12 @@ import java.util.stream.Stream;
 public class NodeJsKBean extends KBean {
 
     /**
-     * Represents the action identifier for cleaning the build directory of a Node.js project.
-     * This constant is used to trigger or identify the clean operation within the context
-     * of the NodeJsKBean framework, typically removing generated artifacts in the build directory.
+     * Name of the clean action, registered in the runbase, that deletes the build directory of the JS application.
      */
     public static final String CLEAN_ACTION = "nodejs-clean";
 
     /**
-     * Holds the default directory name, "app-js", which is expected to contain
-     * JavaScript application-specific files in the project structure.
-     * This constant serves as a predefined value to standardize the default
-     * location of JavaScript resources within Node.js project configurations.
+     * Default directory of the JS application, relative to the base directory.
      */
     public static final String DEFAULT_APP_JS_DIR= "app-js";
 
@@ -149,11 +144,11 @@ public class NodeJsKBean extends KBean {
     }
 
     /**
-     * Configures the Node.js project by setting up the Node.js version,
-     * project paths, build commands, and test commands. Optionally sets
-     * the resource packing action if a target resource directory is specified.
+     * Creates the {@link JkNodeJsProject} from the properties of this KBean, and registers it in the project of
+     * {@link ProjectKBean}, so the JS application is built and tested along with the project.
+     * If {@link #targetResourceDir} is set, the build output is copied into the project resources.
      *
-     * @return the current instance of NodeJsKBean after configuring the project.
+     * @return the created {@link JkNodeJsProject}.
      */
     public JkNodeJsProject configureProject() {
         JkProject project = load(ProjectKBean.class).project;
@@ -161,7 +156,8 @@ public class NodeJsKBean extends KBean {
     }
 
     /**
-     * Retrieves the Node.js project associated with this configuration.
+     * Returns the {@link JkNodeJsProject} created by {@link #configureProject()}, or <code>null</code> if the
+     * project has not been configured.
      */
     public JkNodeJsProject getNodeJsProject() {
         return nodeJsProject;

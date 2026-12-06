@@ -89,24 +89,26 @@ import java.util.zip.ZipEntry;
     }
 
     /**
-     * Create a new {@link JkJarWriter} instance.
+     * Creates a {@link JkJarWriter} writing to the specified file. Missing parent directories are created,
+     * and an existing file is replaced.
      *
      * @param target
      *            the file to write
      * @throws UncheckedIOException
-     *             if the file cannot be opened or if the file cannot be found
+     *             if the file cannot be opened
      */
     public static JkJarWriter of(Path target) {
         return new JkJarWriter(target);
     }
 
     /**
-     * Write the specified manifest.
-     * 
+     * Writes the specified manifest. As duplicated entries are ignored, write it first so that manifests of
+     * merged jars are ignored.
+     *
      * @param manifest
      *            the manifest to write
      * @throws UncheckedIOException
-     *             of the manifest cannot be written
+     *             if the manifest cannot be written
      */
     public void writeManifest(final Manifest manifest) {
         JarEntry entry = new JarEntry("META-INF/MANIFEST.MF");
@@ -118,8 +120,8 @@ import java.util.zip.ZipEntry;
     }
 
     /**
-     * Write all entries from the specified jar file.
-     * 
+     * Writes all entries of the specified jar file. Nested jars are stored uncompressed.
+     *
      * @param jarFile
      *            the source jar file
      * @throws UncheckedIOException
@@ -148,7 +150,8 @@ import java.util.zip.ZipEntry;
     }
 
     /**
-     * Write entries from the specific directories and matching the specified matcher.
+     * Writes the files of the specified directory matching the specified matcher, as entries named after
+     * their path relative to the directory.
      */
     public void writeEntries(Path dir, PathMatcher matcher) {
         JkPathTree.of(dir).andMatcher(matcher).stream()
@@ -172,8 +175,8 @@ import java.util.zip.ZipEntry;
 
     /**
      * Writes an entry. The {@code inputStream} is closed once the entry has
-     * been written
-     * 
+     * been written.
+     *
      * @param entryName
      *            The name of the entry
      * @param inputStream
@@ -191,8 +194,8 @@ import java.util.zip.ZipEntry;
     }
 
     /**
-     * Close the writer.
-     * 
+     * Writes the merged service-like files, then closes the writer.
+     *
      * @throws UncheckedIOException
      *             if the file cannot be closed
      */
@@ -314,7 +317,7 @@ import java.util.zip.ZipEntry;
     }
 
     /**
-     * Interface used to write jar entry date.
+     * Interface used to write jar entry data.
      */
     private interface EntryWriter {
 

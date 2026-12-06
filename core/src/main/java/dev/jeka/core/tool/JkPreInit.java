@@ -22,18 +22,14 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Marks a static KBean method to run during KBean initialization.
- * The method must take one parameter: the KBean to pre-initialize.
+ * Marks a static KBean method that pre-initializes another KBean.
  * <p>
- * It runs after the KBean is created but before properties or
- * command-line arguments are injected.
+ * The method must be static and take exactly one parameter: the KBean to pre-initialize, whose type is a
+ * <code>KBean</code> subclass. It runs after the pre-initialized KBean is instantiated, but before properties
+ * and command-line arguments are injected into it, so it can set default values that users can still override.
  * <p>
- * The method must be static and accept one argument of type KBean
- * or its subclass.
- * <p>
- * To be detected, the method must be within a KBean class involved in
- * the setup phase (a KBean declared with @myKBean= property, present
- * on the command line, or identified as the 'init' bean).
+ * To be detected, the method must be declared in a KBean class involved in the initialization phase
+ * (a KBean activated with an <code>@myKBean=</code> property, present on the command line, or the default KBean).
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ ElementType.METHOD })

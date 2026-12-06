@@ -59,51 +59,87 @@ public final class JkAnsi {
         return enabled;
     }
 
+    /**
+     * Returns the specified text written in the specified foreground color.
+     */
     public static String colorize(Color color, String string) {
         return JkAnsi.of().fg(color).a(string).reset().toString();
     }
 
+    /**
+     * Returns the specified text written in yellow.
+     */
     public static String yellow(String string) {
         return colorize(Color.YELLOW, string);
     }
 
+    /**
+     * Returns the specified text written in magenta.
+     */
     public static String magenta(String string) {
         return colorize(Color.MAGENTA, string);
     }
 
+    /**
+     * Returns the specified text written in green.
+     */
     public static String green(String string) {
         return colorize(Color.GREEN, string);
     }
 
+    /**
+     * Erases the whole current line of the standard output.
+     */
     public static void eraseAllLine() {
         System.out.print(of().eraseLine(EraseKind.ALL));
     }
 
+    /**
+     * Moves the cursor of the standard output up by the specified number of lines.
+     */
     public static void moveCursorUp(int count) {
         System.out.print(of().cursorUp(count));
     }
 
+    /**
+     * Moves the cursor of the standard output left by the specified number of columns.
+     */
     public static void moveCursorLeft(int count) {
         System.out.print(of().cursorLeft(count));
     }
 
+    /**
+     * Sets the foreground color of the text appended afterward.
+     */
     public JkAnsi fg(Color color) {
         return escape(color.fg() + "m");
     }
 
+    /**
+     * Sets the bright variant of the foreground color of the text appended afterward.
+     */
     public JkAnsi fgBright(Color color) {
         return escape(color.fgBright() + "m");
     }
 
+    /**
+     * Appends the specified text.
+     */
     public JkAnsi a(String text) {
         sb.append(text);
         return this;
     }
 
+    /**
+     * Applies the specified attribute to the text appended afterward.
+     */
     public JkAnsi a(Attribute attribute) {
         return escape(attribute.value() + "m");
     }
 
+    /**
+     * Resets colors and attributes to their defaults.
+     */
     public JkAnsi reset() {
         return a(Attribute.RESET);
     }
@@ -129,6 +165,9 @@ public final class JkAnsi {
         return eraseLine(EraseKind.FORWARD);
     }
 
+    /**
+     * Erases the current line, or part of it, according to the specified kind.
+     */
     public JkAnsi eraseLine(EraseKind eraseKind) {
         return escape(eraseKind.ordinal() + "K");
     }
@@ -145,6 +184,9 @@ public final class JkAnsi {
         return this;
     }
 
+    /**
+     * The 8 standard ANSI colors, plus the terminal default one.
+     */
     public enum Color {
         BLACK(0, "BLACK"),
         RED(1, "RED"),
@@ -169,27 +211,45 @@ public final class JkAnsi {
             return name;
         }
 
+        /**
+         * Returns the ANSI index of this color.
+         */
         public int value() {
             return value;
         }
 
+        /**
+         * Returns the ANSI code of this color as foreground.
+         */
         public int fg() {
             return value + 30;
         }
 
+        /**
+         * Returns the ANSI code of this color as background.
+         */
         public int bg() {
             return value + 40;
         }
 
+        /**
+         * Returns the ANSI code of the bright variant of this color as foreground.
+         */
         public int fgBright() {
             return value + 90;
         }
 
+        /**
+         * Returns the ANSI code of the bright variant of this color as background.
+         */
         public int bgBright() {
             return value + 100;
         }
     }
 
+    /**
+     * ANSI text attributes (SGR parameters).
+     */
     public enum Attribute {
         RESET(0, "RESET"),
         INTENSITY_BOLD(1, "INTENSITY_BOLD"),
@@ -223,11 +283,17 @@ public final class JkAnsi {
             return name;
         }
 
+        /**
+         * Returns the ANSI code of this attribute.
+         */
         public int value() {
             return value;
         }
     }
 
+    /**
+     * The part of the line to erase: from the cursor to the end, from the start to the cursor, or all.
+     */
     public enum EraseKind {
         FORWARD, BACKWARD, ALL
     }

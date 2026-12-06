@@ -38,8 +38,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import static dev.jeka.core.api.project.JkProjectCompilation.JAVA_SOURCES_COMPILE_ACTION;
 
+/**
+ * Configures a {@link JkProject} to compile Kotlin sources for the JVM, along with its Java sources.
+ */
 public class JkKotlinJvm {
 
+    /** Name of the pre-compile action that compiles the Kotlin sources. */
     public static final String KOTLIN_JVM_SOURCES_COMPILE_ACTION = "compile-kotlin-jvm-sources";
 
     private final JkKotlinCompiler kotlinCompiler;
@@ -56,16 +60,23 @@ public class JkKotlinJvm {
         this.kotlinCompiler = kotlinCompiler;
     }
 
+    /**
+     * Creates a {@link JkKotlinJvm} compiling with the specified Kotlin compiler.
+     */
     public static JkKotlinJvm of(JkKotlinCompiler kotlinCompiler) {
         return new JkKotlinJvm(kotlinCompiler);
     }
 
+    /**
+     * Creates a {@link JkKotlinJvm} without Kotlin compiler. Such an instance can't configure a project.
+     */
     public static JkKotlinJvm of() {
         return new JkKotlinJvm(null);
     }
 
     /**
-     * Sets whether to add the standard Kotlin library to the classpath.
+     * Sets whether {@link #configureProject} adds the Kotlin standard library to the project dependencies.
+     * Default is <code>true</code>.
      */
     public JkKotlinJvm setAddStdlib(boolean addStdlib) {
         this.addStdlib = addStdlib;
@@ -73,7 +84,8 @@ public class JkKotlinJvm {
     }
 
     /**
-     * Sets the JVM target version to be used for compiling Kotlin code.
+     * Sets the JVM target version of the compiled Kotlin code, used when the project does not specify one.
+     * Defaults to the version of the running JVM.
      */
     public JkKotlinJvm setJvmVersion(String jvmVersion) {
         this.jvmVersion = jvmVersion;
@@ -81,22 +93,35 @@ public class JkKotlinJvm {
     }
 
     /**
-     * Retrieves the Kotlin compiler associated with this JkKotlinJvm.
+     * Returns the Kotlin compiler used to compile the Kotlin sources.
      */
     public JkKotlinCompiler getKotlinCompiler() {
         return kotlinCompiler;
     }
 
+    /**
+     * Returns the Kotlin source directory, or <code>null</code> if {@link #configureProject} has not been called.
+     */
     public Path kotlinSourceDir() {
         return kotlinSourceDir;
     }
 
+    /**
+     * Returns the Kotlin test source directory, or <code>null</code> if {@link #configureProject} has not been
+     * called.
+     */
     public Path getKotlinTestSourceDir() {
         return kotlinTestSourceDir;
     }
 
     /**
-     * Configures the specified project for Kotlin compilation and testing.
+     * Configures the specified project to compile and test Kotlin sources: adds actions compiling the Kotlin sources
+     * before the Java ones, adds the Java files of the Kotlin directories to the Java sources, adds the Kotlin
+     * standard library to the dependencies (if enabled), and removes the Java compile actions when there is no
+     * Java source.
+     *
+     * @param kotlinSourceDir the directory of the Kotlin sources
+     * @param kotlinTestSourceDir the directory of the Kotlin test sources
      */
     public void configureProject(JkProject project, Path kotlinSourceDir, Path kotlinTestSourceDir) {
 

@@ -39,13 +39,15 @@ import java.util.stream.Collectors;
 /**
  * Execution context associated with a base directory.
  * <p>
- * Each <i>runBase</i> has :
+ * Each <i>runbase</i> has:
  * <ul>
- *     <li>A base directory from which JeKa resolves file paths. This base directory might contains a <i>jeka-src</i> subdirectory and/or a <i>jeka.properties</i> file at its root.</li>
- *     <li>A KBean registry for holding KBeans involved in the run context.
- *     There can be only one KBean instance per class within a runBase.</li>
- *     <li>A set of properties defined in [baseDir]/jeka.properties file</li>
- *     <li>A set of imported runBase</li>
+ *     <li>A base directory from which JeKa resolves file paths. This base directory may contain a <i>jeka-src</i>
+ *     subdirectory and/or a <i>jeka.properties</i> file at its root.</li>
+ *     <li>A KBean registry holding the KBeans involved in the run.
+ *     There can be only one KBean instance per class within a runbase.</li>
+ *     <li>A set of properties, read mainly from the <i>[baseDir]/jeka.properties</i> file.</li>
+ *     <li>The runbases it injects with <code>@JkInject("path")</code>, and its child runbases if it is the
+ *     parent one.</li>
  * </ul>
  * Typically, there is one runbase per project to build, sharing the same base dir.
  */
@@ -117,7 +119,7 @@ public final class JkRunbase {
     }
 
     /**
-     * Returns the dependency resolver used to fetch 3rd party build dependencies.
+     * Returns the dependency resolver used to fetch the third-party dependencies of jeka-src.
      */
     public JkDependencyResolver getDependencyResolver() {
         return dependencyResolver;
@@ -131,36 +133,35 @@ public final class JkRunbase {
     }
 
     /**
-     * Returns the exported classpath used by the JkRunbase instance.
+     * Returns the exported classpath of this runbase, i.e. the jeka-src classpath minus the private dependencies.
      * <p>
-     * The exported classpath is the classpath minus 'private' dependencies. Private dependencies
-     * are declared using <code>@JkDep</code> in a class that is in package with root
-     * folder name stating with <code>_</code>.
+     * Private dependencies are those declared with <code>@JkDep</code> in a source file located under a
+     * top-level folder of jeka-src whose name starts with <code>_</code>.
      */
     public JkPathSequence getExportedClasspath() {
         return this.exportedClasspath;
     }
 
     /**
-     * Returns the exported dependencies of the JkRunbase instance.
+     * Returns the exported dependencies of this runbase, i.e. the jeka-src dependencies minus the private ones.
      * <p>
-     * The exported dependencies is the dependencies minus 'private' dependencies. Private dependencies
-     * are declared using <code>@JkDep</code> in a class that is in package with root
-     * folder name stating with <code>_</code>.
+     * Private dependencies are those declared with <code>@JkDep</code> in a source file located under a
+     * top-level folder of jeka-src whose name starts with <code>_</code>.
      */
     public JkDependencySet getExportedDependencies() {
         return this.exportedDependencies;
     }
 
     /**
-     * Returns the complete dependencies of the JkRunbase instance. This values to exported + private dependencies.
+     * Returns all the jeka-src dependencies of this runbase: the exported plus the private ones.
      */
     public JkDependencySet getFullDependencies() {
         return this.fullDependencies;
     }
 
     /**
-     * Returns the KBean of the exact specified class, present in this runbase.
+     * Returns the KBean of the exact specified class, if it is present in this runbase. A KBean involved in
+     * the command line or activated in properties is loaded if it is not yet.
      */
     public <T extends KBean> Optional<T> find(Class<T> beanClass) {
 
@@ -173,11 +174,13 @@ public final class JkRunbase {
     }
 
     /**
-     * Instantiates the specified KBean into the current runbase, if it is not already present. <p>
-     * Since KBeans are singletons within a runbase, calling this method has no effect if the bean is already loaded.
+     * Returns the KBean of the specified class from this runbase, instantiating and initializing it if it is not
+     * already present. <p>
+     * Since KBeans are singletons within a runbase, successive calls return the same instance.
+     * Calling this method while the runbase is initializing is deprecated: use {@link JkPostInit} methods instead.
      *
      * @param beanClass The class of the KBean to load.
-     * @return This object for call chaining.
+     * @return The KBean instance.
      */
     public <T extends KBean> T load(Class<T> beanClass) {
         if (!initialized) {
@@ -203,18 +206,20 @@ public final class JkRunbase {
     }
 
     /**
-     * Returns the list of registered KBeans. A KBean is registered when it has been identified as the default KBean or
-     * when {@link #load(Class)} is invoked.
+     * Returns the KBeans registered in this runbase. A KBean is registered when it is initialized with the
+     * runbase (default KBean, KBeans of the command line or activated in properties, and the KBeans they require)
+     * or when {@link #load(Class)} is invoked.
      */
     public List<KBean> getBeans() {
         return new LinkedList<>(beans.values());
     }
 
     /**
-     * Finds and returns a child JkRunbase instance with the specified name from the master runbase.
+     * Returns the runbase located at the specified path, relative to this runbase, among the runbases of the
+     * master runbase graph.
      *
-     * @param name the name (the relative path from this runbase) of the runbase to find.
-     * @return the child JkRunbase instance with the specified name, or null if no such child runbase exists
+     * @param name The path of the runbase to find, relative to this runbase.
+     * @return The runbase found, or <code>null</code> if there is none.
      */
     public JkRunbase findRunbase(String name) {
         Path masterRelativePath = this.relBaseDir().resolve(name).normalize();
@@ -222,10 +227,8 @@ public final class JkRunbase {
     }
 
     /**
-     * Retrieves a list of injected runbases associated with the current object's relative base directory.
-     *
-     * @return a list of injected {@link JkRunbase} objects derived from the runbase graph based on the
-     *         relative path of the master directory.
+     * Returns the runbases that this runbase injects, i.e. those referenced with <code>@JkInject("path")</code>
+     * in its KBeans.
      */
     public List<JkRunbase> getInjectedRunbases() {
         Path masterRelativePath = this.relBaseDir();
@@ -233,11 +236,10 @@ public final class JkRunbase {
     }
 
     /**
-     * Retrieves the list of child {@code JkRunbase} instances associated with the current runbase.
-     * This method should only be called on the parent runbase; otherwise, an exception will be thrown.
+     * Returns the child runbases of this runbase, as declared with the <code>_jeka.child-bases</code> property.
+     * This method can only be invoked on the parent runbase.
      *
-     * @return a list of {@code JkRunbase} objects representing the child runbases of the current runbase
-     * @throws IllegalStateException if the method is invoked on a non-parent runbase
+     * @throws IllegalStateException if invoked on another runbase than the parent one.
      */
     public List<JkRunbase> getChildRunbases() {
         JkUtilsAssert.state(MASTER.getBaseDir().equals(this.getBaseDir()),
@@ -248,13 +250,12 @@ public final class JkRunbase {
     }
 
     /**
-     * Finds and returns a child {@code JkRunbase} instance with the specified name.
-     * This method can only be invoked on the parent runbase. Otherwise, an exception will be thrown.
+     * Returns the child runbase located at the specified path.
+     * This method can only be invoked on the parent runbase.
      *
-     * @param name the name of the child runbase to retrieve
-     * @return the child {@code JkRunbase} instance with the specified name,
-     *         or {@code null} if no such child exists
-     * @throws IllegalStateException if invoked on a non-parent runbase
+     * @param name The path of the child runbase, relative to the parent base directory.
+     * @return The child runbase, or {@code null} if there is none.
+     * @throws IllegalStateException if invoked on another runbase than the parent one.
      */
     public JkRunbase getChildRunbase(String name) {
         JkUtilsAssert.state(MASTER.getBaseDir().equals(this.getBaseDir()),
@@ -263,13 +264,12 @@ public final class JkRunbase {
     }
 
     /**
-     * Loads KBeans of the specified type from all child runbases of the current runbase.
-     * This method must be invoked on the parent runbase; otherwise, an exception is thrown.
+     * Loads the KBean of the specified class in every child runbase, as {@link #load(Class)} does.
+     * This method can only be invoked on the parent runbase.
      *
-     * @param <T>       the type of KBean to load, which must extend the {@code KBean} class
-     * @param beanClass the {@code Class} object representing the type of KBean to load
-     * @return a list of KBeans of the specified type found in the child runbases
-     * @throws IllegalStateException if the method is invoked on a non-parent runbase
+     * @param beanClass The class of the KBean to load.
+     * @return The KBeans loaded, one per child runbase.
+     * @throws IllegalStateException if invoked on another runbase than the parent one.
      */
     public <T extends KBean> List<T> loadChildren(Class<T> beanClass) {
         JkUtilsAssert.state(MASTER.getBaseDir().equals(this.getBaseDir()),
@@ -278,12 +278,12 @@ public final class JkRunbase {
     }
 
     /**
-     * Finds and retrieves all child KBeans of the specified type from the current runbase's child runbases.
-     * This method should only be called on the parent runbase; otherwise, it will throw an exception.
+     * Returns the KBeans of the specified class present in the child runbases, as {@link #find(Class)} does.
+     * Child runbases where the KBean is absent are skipped.
+     * This method can only be invoked on the parent runbase.
      *
-     * @param <T>       the type of KBean being searched for, which must extend the {@code KBean} class
-     * @param beanClass the {@code Class} object representing the type of the KBean to find
-     * @return a list of KBeans of the specified type found in the child runbases
+     * @param beanClass The class of the KBean to find.
+     * @throws IllegalStateException if invoked on another runbase than the parent one.
      */
     public <T extends KBean> List<T> findChildren(Class<T> beanClass) {
         JkUtilsAssert.state(MASTER.getBaseDir().equals(this.getBaseDir()),
@@ -296,23 +296,25 @@ public final class JkRunbase {
     }
 
     /**
-     * Returns the JkProperties object associated with the current instance of JkRunBase.
-     * JkProperties is a class that holds key-value pairs of properties relevant to the execution of Jeka build tasks.
+     * Returns the properties of this runbase. By order of precedence: system properties, environment variables,
+     * the <code>jeka.properties</code> files of the base directory and its ancestors, then the global
+     * properties file.
      */
     public JkProperties getProperties() {
         return this.properties;
     }
 
+    /**
+     * Returns the base directory of this runbase.
+     */
     public Path getBaseDir() {
         return baseDir;
     }
 
     /**
-     * Get either a ProjectKBean or a BaseKBean present in this runbase.
-     * The result is returned as a JkBuildable abstraction.<p>
-     * This methods never returns <code>null</code>, if no such KBean is present in the runbase
-     * a ProjectKBean is created if the presence of *src* dir is detected, otherwise it returns
-     * a BaseKBean instance.
+     * Returns the {@link ProjectKBean} or the {@link BaseKBean} of this runbase, as a {@link JkBuildable}.<p>
+     * This method never returns <code>null</code>: the KBean class is chosen by {@link #getBuildableKBeanClass()},
+     * and the KBean is loaded if it is not yet.
      */
     public JkBuildable getBuildable() {
         Class<? extends KBean> clazz = getBuildableKBeanClass();
@@ -321,14 +323,10 @@ public final class JkRunbase {
     }
 
     /**
-     * Determines the class of the buildable KBean to use within the current run base.
-     * The method evaluates available KBean classes and directory structures in order
-     * to decide the appropriate KBean type.
-     *
-     * @return A class object representing a subclass of {@code KBean}. The possible
-     * return values are {@code ProjectKBean.class} or {@code BaseKBean.class},
-     * depending on the presence of the classes or a specific directory structure.
-     * Never returns <code>null</code>, but BaseKBean in last resort.
+     * Returns the class of the KBean that builds this runbase: {@code ProjectKBean.class} if a
+     * <code>ProjectKBean</code> is present, otherwise {@code BaseKBean.class} if a <code>BaseKBean</code>
+     * is present, otherwise {@code ProjectKBean.class} if the base directory has a <code>src</code> folder,
+     * otherwise {@code BaseKBean.class}. Never returns <code>null</code>.
      */
     public Class<? extends KBean> getBuildableKBeanClass() {
         if (isKBeanClassPresent(ProjectKBean.class)) {
@@ -345,14 +343,14 @@ public final class JkRunbase {
 
 
     /**
-     * Register extra file-system clean action to run when --clean option is specified.
-     * This is used for KBeans as nodeJS that needs to clean an extra folder that does not belong to jeka-output.
+     * Registers an extra clean action to run when the <code>--clean</code> option is specified.
+     * KBeans such as the Node.js one use it to clean folders outside <code>jeka-output</code>.
      * <p>
-     * Important: This method should be called inside the a KBean #init() method in order it
-     * can be taken in account by the execution engine.
+     * This method must be called from a KBean <code>init()</code> method, otherwise the engine does not take
+     * it into account.
      *
-     * @param name
-     * @param runnable
+     * @param name The name of the action, displayed in logs.
+     * @param runnable The clean action.
      */
     public void registerCLeanAction(String name, Runnable runnable) {
         cleanActions.append(name, runnable);
@@ -721,16 +719,17 @@ public final class JkRunbase {
         return path.replace('\\', '/');
     }
 
+    /**
+     * Returns the base directory of this runbase, relative to the master base directory when possible.
+     */
     public String toRelPathName() {
         return JkUtilsPath.relativizeIfPossible(MASTER.getBaseDir().toAbsolutePath().normalize(),
                 baseDir.toAbsolutePath()).toString();
     }
 
     /**
-     * Checks whether the force mode is enabled in the behavior settings.
-     * Force mode allows ignoring jeka-src compilation and dependency resolution failures.
-     *
-     * @return true if force mode is enabled, false otherwise.
+     * Returns <code>true</code> if the force mode (<code>--force</code>) is enabled. This mode ignores
+     * jeka-src compilation and dependency resolution failures.
      */
     public boolean isForceMode() {
         return BehaviorSettings.INSTANCE.forceMode;

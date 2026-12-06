@@ -23,8 +23,9 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * A mutable container for {@link Runnable}. From this object you can replace the underlying {@link Runnable} or
- * chain it with other ones.
+ * A mutable, ordered chain of named {@link Runnable}s, itself acting as a single {@link Runnable}:
+ * {@link #run()} runs each runnable of the chain, in order. Runnables can be inserted before or after
+ * another one, replaced or removed, using their names.
  */
 public class JkRunnables implements Runnable {
 
@@ -38,7 +39,7 @@ public class JkRunnables implements Runnable {
     }
 
     /**
-     * Creates a {@link JkRunnables} delegating to a no-op runnable.
+     * Creates an empty {@link JkRunnables}.
      */
     public static JkRunnables of() {
         return new JkRunnables();
@@ -47,8 +48,9 @@ public class JkRunnables implements Runnable {
     /**
      * Adds the specified {@link Runnable} at the end of the execution chain.
      * @param name The name referencing the runnable. The name can be used to
-     *             remove the runnable form the chain or add others with place
+     *             remove the runnable from the chain, or to insert others
      *             relative to this one.
+     * @throws IllegalArgumentException if the chain already contains a runnable with this name.
      * @see #remove(String)
      * @see #insertBefore(String, String, Runnable)
      * @see #insertAfter(String, String, Runnable)
@@ -59,7 +61,8 @@ public class JkRunnables implements Runnable {
     }
 
     /**
-     * Adds the specified {@link Runnable}s at the end of the execution chain.
+     * Adds the specified {@link Runnable}s at the end of the execution chain, each one named after its
+     * <code>toString()</code>.
      */
     public JkRunnables append(Runnable ... runnables) {
         for (Runnable runnable : runnables) {
@@ -69,7 +72,7 @@ public class JkRunnables implements Runnable {
     }
 
     /**
-     * Same as {@link #append(String, Runnable)} but effective only the specified condition
+     * Same as {@link #append(String, Runnable)}, but only if the specified condition is <code>true</code>.
      */
     public JkRunnables appendIf(boolean condition, String name, Runnable runnable) {
         if (condition) {
@@ -89,8 +92,8 @@ public class JkRunnables implements Runnable {
     }
 
     /**
-     * Replaces a Runnable with the same name in the execution chain if exists,
-     * otherwise inserts it before a specified runnable.
+     * Replaces the runnable having the same name in the execution chain if it exists;
+     * otherwise inserts it before the specified runnable.
      *
      * @param name              The name referencing the runnable.
      * @param beforeRunnableName The name of the runnable that the new runnable should be inserted before.
@@ -116,7 +119,7 @@ public class JkRunnables implements Runnable {
     }
 
     /**
-     * Removes the runnable having the specified name, from the execution list.
+     * Removes the runnable having the specified name from the execution chain, if present.
      * @param runnableName The name of the runnable to remove.
      */
     public JkRunnables remove(String runnableName) {
@@ -155,7 +158,7 @@ public class JkRunnables implements Runnable {
     }
 
     /**
-     * Returns the name of the {@link Runnable}s, in the order of execution chain.
+     * Returns the names of the {@link Runnable}s, in execution order.
      */
     public List<String> getRunnableNames() {
         return Entry.sort(entries).stream()
@@ -172,7 +175,7 @@ public class JkRunnables implements Runnable {
     }
 
     /**
-     * Sets if each runnable execution should be wrapped in a log task.
+     * Sets whether each runnable execution is wrapped in a log task, named after the runnable.
      */
     public JkRunnables setLogTasks(boolean log) {
         this.log = log;
@@ -180,7 +183,8 @@ public class JkRunnables implements Runnable {
     }
 
     /**
-     * Sets the displayed suffix for the task.
+     * Sets the suffix appended to the name of the log tasks.
+     * @see #setLogTasks(boolean)
      */
     public  JkRunnables setTaskSuffix(String suffix) {
         this.taskSuffix = suffix;
@@ -195,7 +199,7 @@ public class JkRunnables implements Runnable {
     }
 
     /**
-     * Retrieves the {@link Runnable} stored at the specified index in the execution chain.
+     * Returns the {@link Runnable} stored at the specified index, in insertion order.
      */
     public Runnable getRunnable(int index) {
         return this.entries.get(index).runnable;
@@ -220,11 +224,10 @@ public class JkRunnables implements Runnable {
     }
 
     /**
-     * Replaces the current entries, log, and task suffix of this {@code JkRunnables}
-     * instance with the entries, log, and task suffix of the specified {@code JkRunnables} instance.
+     * Adds the runnables of the specified {@code JkRunnables} to this one, and copies its log flag
+     * and task suffix. The runnables already present in this chain are kept.
      *
-     * @param runnables The {@code JkRunnables} instance whose properties will
-     *                  replace the properties in this instance.
+     * @param runnables The {@code JkRunnables} to copy from.
      */
     public void fillWith(JkRunnables runnables) {
         this.entries.addAll(runnables.entries);

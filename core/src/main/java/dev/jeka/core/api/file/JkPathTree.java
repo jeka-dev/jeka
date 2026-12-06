@@ -21,12 +21,10 @@ import java.nio.file.Paths;
 import java.util.function.Supplier;
 
 /**
- * Provides a view on files and sub-folders contained in a given directory or zip file. A
- * <code>JkPathTree</code> may have some include/exclude filters to include only
- * or exclude specified files.<br/>
- * When speaking about files contained in a {@link JkPathTree}, we mean all
- * files contained in its root directory or subdirectories, matching positively
- * the filter defined on it.
+ * Provides a view on the files and sub-folders of a directory. A
+ * <code>JkPathTree</code> may have include/exclude filters to select the files it contains.<br/>
+ * The files <i>contained</i> in a {@link JkPathTree} are all the files of its root directory
+ * and subdirectories that match its filter.
  * <p>
  * Path matchers generally rely on <a href="https://fossil-scm.org/home/doc/tip/www/globs.md">glob patterns</a>.
  *
@@ -34,20 +32,22 @@ import java.util.function.Supplier;
  */
 public class JkPathTree extends JkAbstractPathTree<JkPathTree> {
 
+    /**
+     * Creates a tree with the specified root directory and filter.
+     */
     protected JkPathTree(Path rootDir, JkPathMatcher matcher) {
         super(() -> rootDir, matcher);
     }
 
     /**
-     * Creates a {@link JkPathTree} having the specified root directory.
+     * Creates a {@link JkPathTree} having the specified root directory and no filter.
      */
     public static JkPathTree of(Path rootDir) {
         return new JkPathTree(rootDir, JkPathMatcher.ACCEPT_ALL);
     }
 
     /**
-     * Same as {@link #of(Path) but speciying the root dir with a String.
-     * @see #of(Path)
+     * Same as {@link #of(Path)}, specifying the root dir as a string.
      */
     public static JkPathTree of(String rootDir) {
         return of(Paths.get(rootDir));

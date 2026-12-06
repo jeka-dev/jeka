@@ -21,7 +21,7 @@ import dev.jeka.core.api.depmanagement.JkModuleId;
 import dev.jeka.core.api.depmanagement.JkVersion;
 
 /**
- * Information about problem when resolving dependencies
+ * A problem met on a module when resolving dependencies.
  */
 public class JkModuleDepProblem {
 
@@ -37,10 +37,16 @@ public class JkModuleDepProblem {
         this.problemText = problemText;
     }
 
+    /**
+     * Creates a problem on the specified module and version, explained by the specified text.
+     */
     public static JkModuleDepProblem of(JkModuleId jkModuleId, String version, String text) {
         return new JkModuleDepProblem(jkModuleId, JkVersion.of(version), text);
     }
 
+    /**
+     * Creates a problem on the specified coordinate, explained by the specified text.
+     */
     public static JkModuleDepProblem of(JkCoordinate coordinate, String text) {
         return of(coordinate.getModuleId(), coordinate.getVersion().getValue(), text);
     }
@@ -53,7 +59,7 @@ public class JkModuleDepProblem {
     }
 
     /**
-     * Returns the version range for which the problematic module dependency has been declared.
+     * Returns the version (or version range) the problematic module dependency has been declared with.
      */
     public JkVersion getVersion() {
         return version;

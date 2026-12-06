@@ -25,7 +25,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 
 /**
- * Interface standing for a dependency. It can be either :
+ * A dependency. It can be either:
  * <ul>
  * <li>An external module as <code>org.hibernate:hibernate-core:3.0.1</code></li>
  * <li>A project inside a multi-project build</li>
@@ -38,32 +38,34 @@ import java.nio.file.Paths;
 public interface JkDependency {
 
     /**
-     * In the IDE, a dependency can be provided by a project exporting it. When generating IDE metadata files
-     * (.classpath, xxx.iml), it's preferable to mention only the project exporting it rather than dependency
+     * Returns the directory of the project providing this dependency in the IDE, or <code>null</code> if the
+     * dependency does not come from another project.<p>
+     * In an IDE, a dependency can be provided by a project exporting it. When generating IDE metadata files
+     * (.classpath, xxx.iml), it's preferable to mention only the project exporting it, rather than the dependency
      * itself.
-     * This method simply returns <code>null</code> when the dependency is not coming from another project.
      */
     Path getIdeProjectDir();
 
     /**
-     * Returns a dependency identical to this one but with the specified project base dir.
+     * Returns a copy of this dependency with the specified IDE project directory.
      * @see #getIdeProjectDir()
      */
     JkDependency withIdeProjectDir(Path path);
 
     /**
-     * Returns <code>true</code> if the specified dependency matches with this one. <p>
-     * Matching means that two matching dependencies can not be declared in a same dependency set
-     * as it will be considered as a duplicate or result in a conflict. <p>
-     * For example "com.google:guava:21.0" is matching with "com.google:guava:23.0" even if they are not equals.
+     * Returns <code>true</code> if the specified dependency matches this one. <p>
+     * Two matching dependencies cannot be declared in the same dependency set,
+     * as they are considered duplicates or conflicting. <p>
+     * For example, "com.google:guava:21.0" matches "com.google:guava:23.0" even if they are not equal.
+     * By default, matching means being equal.
      */
     default boolean matches(JkDependency other) {
         return this.equals(other);
     }
 
     /**
-     * Returns either a {@link JkCoordinateDependency} or a {@link JkFileSystemDependency}
-     * depending on the specified parameter stands for a path or a coordinate.
+     * Returns either a {@link JkCoordinateDependency} or a {@link JkFileSystemDependency},
+     * depending on whether the specified string stands for a coordinate or a path.
      */
     static JkDependency of(String pathOrCoordinate) {
         if (isCoordinate(pathOrCoordinate)) {
@@ -73,7 +75,7 @@ public interface JkDependency {
     }
 
     /**
-     * Same as {@link #of(String)} but resolve relative paths against the specified base directory.
+     * Same as {@link #of(String)} but resolves relative paths against the specified base directory.
      */
     static JkDependency of(Path baseDir, String pathOrCoordinate) {
         if (isCoordinate(pathOrCoordinate)) {
@@ -85,7 +87,8 @@ public interface JkDependency {
     }
 
     /**
-     * Determines whether the given String represents a coordinate or a file path.
+     * Returns <code>true</code> if the specified string stands for a coordinate, <code>false</code> if it stands
+     * for a file path. A string is a coordinate if it contains ':', unless it is a Windows absolute path.
      */
     static boolean isCoordinate(String pathOrCoordinate) {
         boolean hasColon = pathOrCoordinate.contains(":");

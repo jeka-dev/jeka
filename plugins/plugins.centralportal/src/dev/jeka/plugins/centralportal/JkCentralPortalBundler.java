@@ -26,9 +26,9 @@ import dev.jeka.core.api.utils.JkUtilsPath;
 import java.nio.file.Path;
 
 /**
- * Handles the bundling process for deploying Maven publications onto a central portal.
- * This class provides functionality to sign and bundle Maven artifacts into a specified
- * zip path, using a temporary local repository.
+ * Creates the bundle to upload to Maven Central through the Central Portal: a zip of the Maven publication
+ * artifacts, with their signatures and checksums.
+ * The artifacts are first published to a local repository, then zipped.
  */
 public class JkCentralPortalBundler {
 
@@ -45,37 +45,32 @@ public class JkCentralPortalBundler {
     }
 
     /**
-     * Creates a new instance of {@code JkCentralPortalBundler} with the specified local
-     * temporary repository path and file signer.
+     * Creates a {@code JkCentralPortalBundler} that publishes the artifacts to the specified local repository
+     * before zipping them. This repository is kept after bundling.
      *
-     * @param localTempRepo the path to the local temporary repository where the files
-     *                      to be bundled will be stored
-     * @param signer the {@code JkFileSigner} used to sign the files to be bundled
-     * @return a new instance of {@code JkCentralPortalBundler} initialized with the provided
-     *         local repository path and file signer
+     * @param localTempRepo the local repository where the artifacts to bundle are published
+     * @param signer the signer used to sign the artifacts
      */
     public static JkCentralPortalBundler of(Path localTempRepo, JkFileSigner signer) {
         return new JkCentralPortalBundler(localTempRepo, signer, false);
     }
 
     /**
-     * Creates a new instance of {@code JkCentralPortalBundler} using a temporary local
-     * repository and the specified file signer.
+     * Creates a {@code JkCentralPortalBundler} that publishes the artifacts to a new temporary directory before
+     * zipping them. This directory is deleted after bundling.
      *
-     * @param signer the {@code JkFileSigner} used to sign the files to be bundled
-     * @return a new instance of {@code JkCentralPortalBundler} initialized with a temporary
-     *         local repository and the given file signer
+     * @param signer the signer used to sign the artifacts
      */
     public static JkCentralPortalBundler of(JkFileSigner signer) {
         return new JkCentralPortalBundler(JkUtilsPath.createTempDirectory("jeka-central-portal"), signer, true);
     }
 
     /**
-     * Bundles a specified Maven publication by signing it, storing it in a temporary local
-     * repository, and creating a zip archive at the specified path.
+     * Bundles the specified Maven publication: publishes a copy of it, signed and with SHA-1 and MD5 checksums, to
+     * the local repository, then zips the published files into the specified path.
      *
-     * @param mavenPublication the Maven publication to be bundled
-     * @param bundlePath the path where the zip bundle should be created
+     * @param mavenPublication the Maven publication to bundle. It is not modified.
+     * @param bundlePath the path of the zip file to create
      */
     public void bundle(JkMavenPublication mavenPublication, Path bundlePath) {
         JkMavenPublication publication = mavenPublication.copy();
@@ -93,7 +88,7 @@ public class JkCentralPortalBundler {
     }
 
     /**
-     * Returns the path to the local temporary repository directory used for storing files.
+     * Returns the local repository where the artifacts are published before being zipped.
      */
     public Path getTempRepoDir() {
         return localTempRepo;

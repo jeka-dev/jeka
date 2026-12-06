@@ -27,21 +27,46 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Path;
 
+/**
+ * Not part of the public API: performs GnuPG operations, using a Bouncy Castle based implementation.
+ * Bouncy Castle is downloaded on first use, if not already on the classpath.
+ */
 public interface JkInternalGpgDoer {
 
+    /**
+     * Returns <code>true</code> if the signature file is a valid signature of the specified file, according to
+     * the public keys of the specified public ring.
+     */
     boolean verify(Path fileToVerify, Path signatureFile,
                    Path publicRingPath);
 
+    /**
+     * Signs the content of the input stream with a key of the specified secret ring, and writes the armored
+     * signature to the output stream.
+     *
+     * @param keyName The name of the key to use. Can be empty if the secret ring contains a single key.
+     */
     void sign(InputStream streamToSign, OutputStream signatureStream,
               Path secretRingPath, String keyName, char[] pass);
 
+    /**
+     * Signs the content of the input stream with the specified armored secret key, and writes the armored
+     * signature to the output stream.
+     */
     void sign(InputStream streamToSign, OutputStream signatureStream,
               String asciiKey, char[] keyPassphrase);
 
+    /**
+     * Returns the implementation, downloading Bouncy Castle from the repositories defined in the specified
+     * properties if needed. The instance is cached.
+     */
     static JkInternalGpgDoer of(JkProperties properties) {
         return Cache.get(properties);
     }
 
+    /**
+     * Holds the cached implementation instance.
+     */
     class Cache {
 
         private Cache() {

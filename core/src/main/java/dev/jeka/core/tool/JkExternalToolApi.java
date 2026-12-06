@@ -42,48 +42,57 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Exported methods to integrate with external tools.
+ * Methods exported for external tools, such as IDE plugins. Their signatures must stay stable.
  */
 public final class JkExternalToolApi {
 
     // The following fields and methods are part of the API used by external tools
     // Please don't remove.
 
+    /**
+     * Prefix of the properties defining command shorthands, as <code>jeka.cmd.build=...</code>.
+     */
     public static final String CMD_PREFIX_PROP = JkConstants.CMD_PREFIX_PROP;
 
+    /**
+     * Name, after {@link #CMD_PREFIX_PROP}, of the property whose arguments are appended to every command.
+     */
     public static final String CMD_APPEND_SUFFIX_PROP =  JkConstants.CMD_APPEND_SUFFIX_PROP;
 
+    /**
+     * Symbol prefixing a command shorthand on the command line, as <code>jeka ::build</code>.
+     */
     public static final String CMD_SUBSTITUTE_SYMBOL = JkConstants.CMD_SUBSTITUTE_SYMBOL;
 
     private JkExternalToolApi(){
     }
 
     /**
-     * Converts the given templated text to ANSI escape sequences.
-     *
-     * @param templatedText the input text to be converted to ANSI escape sequences
-     * @return the converted text with ANSI escape sequences
+     * Converts the specified text, written with picocli markup (as <code>@|bold text|@</code>), into text
+     * with ANSI escape sequences. Markup is removed when ANSI is not supported.
      */
     public static String ansiText(String templatedText) {
         return CommandLine.Help.Ansi.AUTO.string(templatedText);
     }
 
     /**
-     * Retrieves the bean name for the given fully qualified class name.
+     * Returns the KBean name for the specified fully qualified class name (e.g. <code>project</code> for
+     * <code>ProjectKBean</code>).
      */
     public static String getBeanName(String fullyQualifiedClassName) {
         return KBean.name(fullyQualifiedClassName);
     }
 
     /**
-     * Returns the cached bean class names for the given base dir.
+     * Returns the KBean class names cached for the specified base directory, or an empty list if there is no cache.
      */
     public static List<String> getCachedBeanClassNames(Path baseDir) {
         return new EngineClasspathCache(baseDir).readKbeanClasses();
     }
 
     /**
-     * Returns download repositories for the specified base directory.
+     * Returns the repositories to download dependencies from, as configured by the properties of the specified
+     * base directory.
      */
     public static JkRepoSet getDownloadRepos(Path baseDir) {
         JkProperties properties = PropertiesHandler.constructRunbaseProperties(baseDir);
@@ -91,7 +100,9 @@ public final class JkExternalToolApi {
     }
 
     /**
-     * Returns <code>true</code> if the specified path is the root directory of a Jeka project.
+     * Returns <code>true</code> if the specified path is the root directory of a JeKa project, i.e. if it contains
+     * a <code>jeka-src</code> folder, a <code>jeka.properties</code> file, a <code>jeka.project.deps</code> file,
+     * a <code>libs</code> folder, or a <code>jeka</code> or <code>jeka.ps1</code> script.
      */
     public static boolean isJekaProject(Path candidate) {
         Path jekaSrc = candidate.resolve(JkConstants.JEKA_SRC_DIR);
@@ -114,7 +125,7 @@ public final class JkExternalToolApi {
     }
 
     /**
-     * Retrieves the path of the iml file for the given module directory.
+     * Returns the path of the IntelliJ iml file for the specified module directory.
      */
     public static Path getImlFile(Path moduleDir) {
         return getImlFile(moduleDir, false);
@@ -126,8 +137,9 @@ public final class JkExternalToolApi {
     }
 
     /**
-     * Returns the command shorthand properties defined in properties files, from
-     * the specified base dir context.
+     * Returns the command shorthands defined in the <code>jeka.properties</code> files of the specified base
+     * directory and its ancestors, keyed by name (without the {@link #CMD_PREFIX_PROP} prefix).
+     * The <code>_append</code> entries are excluded.
      */
     public static Map<String, String> getCmdShorthandsProperties(Path baseDir) {
         Map<String, String> result = PropertiesHandler.readJekaPropertiesRecursively(baseDir)
@@ -139,21 +151,24 @@ public final class JkExternalToolApi {
     }
 
     /**
-     * Returns the properties defined from the specifies base dir..
+     * Returns the properties as seen from the specified base directory: system properties, environment variables,
+     * <code>jeka.properties</code> files of the directory and its ancestors, then global properties.
      */
     public static JkProperties getProperties(Path baseDir) {
         return PropertiesHandler.constructRunbaseProperties(baseDir);
     }
 
     /**
-     * Returns the global properties.
+     * Returns the properties that don't depend on a base directory: system properties, environment variables,
+     * then global properties.
      */
     public static JkProperties getGlobalProperties() {
         return JkProperties.ofStandardProperties();
     }
 
     /**
-     * Returns the default dependencies classpath for the specified project directory..
+     * Returns the jeka-src classpath cached for the specified project directory, as resolved by the last
+     * JeKa run.
      */
     public static List<Path> getDefDependenciesClasspath(Path projectDir) {
         return new EngineClasspathCache(projectDir).readCachedResolvedClasspath(EngineClasspathCache.Scope.ALL)
@@ -161,45 +176,34 @@ public final class JkExternalToolApi {
     }
 
     /**
-     * Checks if the specified className matches the given candidate name.
+     * Returns <code>true</code> if the specified name designates the specified KBean class. The name can be the
+     * fully qualified class name, the simple class name, or the KBean name (as <code>project</code>).
      *
-     * @param className The fully qualified class name to compare.
-     * @param candidate The name candidate to match against the class name.
-     * @return True if the candidate matches the class name, false otherwise.
+     * @param className The fully qualified class name of the KBean.
+     * @param candidate The name to check.
      */
     public static boolean kbeanNameMatches(String className, String candidate) {
         return KBean.nameMatches(className, candidate);
     }
 
     /**
-     * Resolves and retrieves the path to the KBean class name cache file located in the specified base directory.
-     *
-     * @param baseDir the root directory from which the path will be resolved
-     * @return the resolved path to the KBean class name cache file
+     * Returns the path of the file caching the KBean class names of the specified base directory.
      */
     public static Path getKBeanClassnameCacheFile(Path baseDir) {
         return baseDir.resolve(JkConstants.JEKA_WORK_PATH).resolve(JkConstants.KBEAN_CLASS_NAMES_CACHE_FILE);
     }
 
     /**
-     * Resolves the path to the KBean classpath cache file located in the specified base directory.
-     *
-     * @param baseDir the base directory from which the path to the KBean classpath cache file will be resolved
-     * @return the resolved path to the KBean classpath cache file
+     * Returns the path of the file caching the KBean classpath of the specified base directory.
      */
     public static Path getKBeanClasspathCacheFile(Path baseDir) {
         return baseDir.resolve(JkConstants.JEKA_WORK_PATH).resolve(JkConstants.KBEAN_CLASSPATH_CACHE_FILE);
     }
 
     /**
-     * Retrieves a list of available command-line options for the annotated class.
-     * Each option is represented as an array of strings, containing the following information:
-     * - The option's longest name.
-     * - The option's description.
-     * - The type name of the option.
-     * - The parameter label of the option.
-     *
-     * @return a list of string arrays, each representing an available option's details
+     * Returns the options accepted by the <code>jeka</code> command line.
+     * Each option is an array holding, in order: its longest name, its description, the name of its type and
+     * its parameter label.
      */
     public static List<String[]> availableOptions() {
         List<CommandLine.Model.OptionSpec> options =CommandLine.Model.CommandSpec
@@ -217,11 +221,8 @@ public final class JkExternalToolApi {
     }
 
     /**
-     * Retrieves the default and initialization KBean class names for the specified base directory.
-     *
-     * @param baseDir the base directory from which to read and determine the KBean class names
-     * @return an instance of {@code EngineClasspathCache.DefafaulAndInitKBeans} containing the default
-     *         and initialization KBean class names
+     * Returns the default KBean class name and the class names of the KBeans initialized by the last JeKa
+     * run in the specified base directory.
      */
     public static InitKBeans getDefaultAndInitKBeans(Path baseDir) {
         KBeanInitStore store = KBeanInitStore.read(baseDir);
@@ -229,23 +230,21 @@ public final class JkExternalToolApi {
     }
 
     /**
-     * Retrieves the JDK information including version, distribution name, and the JDK home directory
-     * based on the provided base directory.
-     *
-     * @param baseDir the base directory used to resolve JDK properties and paths
-     * @return an instance of JdkInfo containing the resolved JDK information
+     * Returns the JDK that JeKa uses for the specified base directory: its version, distribution and
+     * home directory, as configured by the <code>jeka.java.version</code>, <code>jeka.java.distrib</code> and
+     * <code>jeka.jdk.[version]</code> properties.
      */
     public static JdkInfo getJdkInfo(Path baseDir) {
         return JdkInfo.of(baseDir);
     }
 
     /**
-     * Updates the misc.xml file in the specified project directory with the provided SDK name.
-     * This method locates the misc.xml file in the project base directory, and if found, updates
-     * the JDK configuration with the given SDK name.
+     * Sets the project SDK and language level in the IntelliJ <code>misc.xml</code> file of the specified
+     * project. Does nothing if the file is not found.
      *
-     * @param projectBaseDir the root directory of the project where the misc.xml file is located
-     * @param sdkName the name of the SDK to be set in the misc.xml file
+     * @param projectBaseDir The root directory of the project.
+     * @param sdkName The name of the SDK to set.
+     * @param languageLevel The language level to set.
      */
     public static void setMiscXmlWithSdk(Path projectBaseDir, String sdkName, String languageLevel) {
         JkIntellijMiscXml miscXml = JkIntellijMiscXml.find(projectBaseDir);
@@ -254,13 +253,17 @@ public final class JkExternalToolApi {
         }
     }
 
+    /**
+     * Returns <code>true</code> unless the <code>@intellij.manageRootSdk</code> property is set to
+     * <code>false</code> for the specified project.
+     */
     public static boolean isJekaManagingIntelliJRootSdk(Path projectBaseDir) {
         return !"false".equals(getProperties(projectBaseDir).getTrimmedNonBlank("@intellij.manageRootSdk"));
     }
 
     /**
-     * Returns the jeka jdk names used into generated iml, so that Jeka IDE can add
-     * it in its SDK table
+     * Returns the JeKa-managed JDKs referenced in the iml files of the specified directory and of its
+     * <code>.idea</code> folder, so that the IDE plugin can add them to its SDK table.
      */
     public static List<SdkInfo> readJdkInfoFromIml(Path baseDir) {
         List<Path> imlFiles = JkUtilsPath.listDirectChildren(baseDir).stream()
@@ -281,6 +284,9 @@ public final class JkExternalToolApi {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Downloads the specified JDK into the JeKa cache, if it is not already there.
+     */
     public static void installJdk(String version, String distrib) {
         JkUtilsJdk.getJdk(distrib, version);
     }
@@ -296,10 +302,8 @@ public final class JkExternalToolApi {
     }
 
     /**
-     * Retrieves the child paths based on the given base directory.
-     *
-     * @param baseDir the base directory from which to determine child paths
-     * @return a list of paths representing the child paths of the specified base directory
+     * Returns the child base directories declared with the <code>_jeka.child-bases</code> property of the
+     * specified base directory.
      */
     public static List<Path> getChildPaths(Path baseDir) {
         JkProperties props = getProperties(baseDir);
@@ -350,6 +354,10 @@ public final class JkExternalToolApi {
         return element;
     }
 
+    /**
+     * Returns the KBeans activated in the properties of the specified base directory, i.e. those declared
+     * with an <code>@kbeanName=</code> property whose value is not <code>off</code>.
+     */
     public static List<String> getKbeansDeclaredInJekaProperties(Path baseDir) {
         JkProperties properties = getProperties(baseDir);
         return properties.getAllStartingWith(JkRunbase.PROP_KBEAN_PREFIX, false).keySet().stream()
@@ -362,14 +370,26 @@ public final class JkExternalToolApi {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Same as {@link #kbeanNameMatches(String, String)}. Kept for compatibility with external tools.
+     */
     public static boolean KbeanNameMatches(String className, String candidate) {
         return KBean.nameMatches(className, candidate);
     }
 
+    /**
+     * The KBeans initialized by a JeKa run.
+     */
     public static class InitKBeans {
 
+        /**
+         * The class name of the default KBean.
+         */
         public final String defaultClassName;
 
+        /**
+         * The class names of the KBeans initialized by the run.
+         */
         public final List<String> involvedClassNames;
 
         InitKBeans(String defaultClassName, List<String> involvedClassNames) {
@@ -383,12 +403,24 @@ public final class JkExternalToolApi {
         }
     }
 
+    /**
+     * A JeKa-managed JDK referenced in an iml file.
+     */
     public static class SdkInfo {
 
+        /**
+         * The name of the SDK, as written in the iml file.
+         */
         public final String sdkName;
 
+        /**
+         * The Java version of the SDK.
+         */
         public final String sdkVersion;
 
+        /**
+         * The home directory of the JDK.
+         */
         public final Path javaHome;
 
         SdkInfo(String sdkName, String sdkVersion, Path javaHome) {
@@ -398,18 +430,36 @@ public final class JkExternalToolApi {
         }
     }
 
+    /**
+     * The JDK that JeKa uses for a base directory.
+     */
     public static class JdkInfo {
 
+        /**
+         * The distribution name used when the JDK path is set explicitly with a <code>jeka.jdk.[version]</code>
+         * property.
+         */
         public static final String LOCAL = "local";
 
+        /**
+         * The Java version of the JDK.
+         */
         public final String version;
 
-        // values 'local' when the path is specified in 'jeka.jdk.xxx='
+        /**
+         * The distribution of the JDK, as <code>temurin</code>, or {@link #LOCAL} when the path is set with a
+         * <code>jeka.jdk.[version]</code> property.
+         */
         public final String distribName;
 
-        // 'java' bin lies in jkdHome/bin
+        /**
+         * The home directory of the JDK: the <code>java</code> executable lies in its <code>bin</code> folder.
+         */
         public final Path jdkHome;
 
+        /**
+         * Creates a JDK description.
+         */
         public JdkInfo(String version, String distribName, Path jdkHome) {
             this.version = version;
             this.distribName = distribName;
@@ -444,6 +494,9 @@ public final class JkExternalToolApi {
             return new JdkInfo(version, effectiveDistrib, distribPath);
         }
 
+        /**
+         * Returns the SDK name of this JDK, as <code>jeka-temurin-21</code>.
+         */
         public String getSdkName() {
             return "jeka-" + distribName + "-" + version;
         }

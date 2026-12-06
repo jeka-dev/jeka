@@ -21,9 +21,8 @@ import javax.xml.xpath.XPathExpressionException;
 import javax.xml.xpath.XPathFactory;
 
 /**
- * Borrowed from VincerDom https://github.com/djeang/vincer-dom
- *
- * Utility class to create {@link XPathExpression} avoiding checked exceptions.
+ * Utility class to compile {@link XPathExpression}s without checked exceptions.<p>
+ * Borrowed from <a href="https://github.com/djeang/vincer-dom">VincerDom</a>.
  */
 public final class JkDomXPath {
 
@@ -31,7 +30,9 @@ public final class JkDomXPath {
     }
 
     /**
-     * Compiles a string to a {@link XPathExpression}.
+     * Compiles the specified string into an {@link XPathExpression}.
+     *
+     * @throws IllegalStateException if the expression is not valid.
      */
     public static XPathExpression compile(String expression) {
         try {

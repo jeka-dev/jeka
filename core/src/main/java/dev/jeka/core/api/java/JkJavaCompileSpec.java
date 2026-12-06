@@ -33,21 +33,40 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Stands for a compilation settings as source and target version, encoding, annotation processing
- * or any option supported by the compileRunner.
+ * Settings of a Java compilation: sources, output dir, classpath, source/target/release versions, encoding,
+ * annotation processing, and any other option supported by the compiler. The settings are stored as
+ * <code>javac</code> command-line options.
  */
 public final class JkJavaCompileSpec {
 
+    /**
+     * Option name for the source version.
+     */
     public static final String SOURCE_OPTS = "-source";
 
+    /**
+     * Option name for the target version.
+     */
     public static final String TARGET_OPTS = "-target";
 
+    /**
+     * Option name for the release version.
+     */
     public static final String RELEASE_OPTS = "-release";
 
+    /**
+     * Option name for the annotation processors.
+     */
     public static final String PROCESSOR_OPTS = "-processor";
 
+    /**
+     * Option name for the annotation processor path.
+     */
     public static final String PROCESSORPATH_OPTS = "-processorpath";
 
+    /**
+     * Option name for the source encoding.
+     */
     public static  final String ENCODING_OPTS = "-encoding";
 
     private static final String CLASSPATH_OPTS = "-cp";
@@ -63,10 +82,16 @@ public final class JkJavaCompileSpec {
     private JkJavaCompileSpec() {
     }
 
+    /**
+     * Creates an empty compilation spec.
+     */
     public static JkJavaCompileSpec of() {
         return new JkJavaCompileSpec();
     }
 
+    /**
+     * Returns a copy of this spec. Modifying the copy does not affect this spec.
+     */
     public JkJavaCompileSpec copy() {
         JkJavaCompileSpec copy = JkJavaCompileSpec.of();
         copy.sources = this.sources;
@@ -75,8 +100,8 @@ public final class JkJavaCompileSpec {
     }
 
     /**
-     * Returns the specifications as a list of string directly usable in the {@link JkJavaCompilerToolChain} except
-     * source path
+     * Returns the settings as <code>javac</code> options, sources excepted, usable by
+     * {@link JkJavaCompilerToolChain}. The returned list is the internal mutable one.
      */
     public List<String> getOptions() {
         return this.options;
@@ -84,42 +109,64 @@ public final class JkJavaCompileSpec {
 
     // ------------ Output dir ------------------------
 
+    /**
+     * Returns the directory where the compiled classes are written (<code>-d</code> option), or <code>null</code>
+     * if not set.
+     */
     public Path getOutputDir() {
         final String path = findValueAfter(OUTPUT_DIR_OPTS);
         return path == null ? null : Paths.get(path);
     }
 
-    // Used by annotation-processor
+    /**
+     * Returns the directory where annotation processors write the generated sources (<code>-s</code> option),
+     * or <code>null</code> if not set.
+     */
     public Path getGeneratedSourceOutputDir() {
         final String path = findValueAfter(GENERATED_SOURCE_OUTPUT_DIR_OPTS);
         return path == null ? null : Paths.get(path);
     }
 
+    /**
+     * Sets the directory where the compiled classes are written (<code>-d</code> option).
+     */
     public JkJavaCompileSpec setOutputDir(Path outputDir) {
         return addOptions(OUTPUT_DIR_OPTS, outputDir.toString());
     }
 
+    /**
+     * Sets the directory where annotation processors write the generated sources (<code>-s</code> option).
+     */
     public JkJavaCompileSpec setGeneratedSourceOutputDir(Path generatedSourceOutputDir) {
         return addOptions(GENERATED_SOURCE_OUTPUT_DIR_OPTS, generatedSourceOutputDir.toString());
     }
 
     // ------- Java version & encoding ----------------
 
+    /**
+     * Returns the value of the <code>-source</code> option, or <code>null</code> if not set.
+     */
     public String getSourceVersion() {
         return getNextValue(SOURCE_OPTS);
     }
 
+    /**
+     * Returns the value of the {@link #RELEASE_OPTS} option, or <code>null</code> if not set.
+     */
     public String getReleaseVersion() {
         return getNextValue(RELEASE_OPTS);
     }
 
+    /**
+     * Returns the value of the <code>-target</code> option, or <code>null</code> if not set.
+     */
     public String getTargetVersion() {
         return getNextValue(TARGET_OPTS);
     }
 
     /**
-     * Returns the minimum version of Java suitable for compiling, according
-     * <i>source</i>, <i>target</i> and <i>release</i> options. <p>
+     * Returns the minimum Java version suitable for compiling, according to the
+     * <i>release</i>, <i>target</i> and <i>source</i> options, checked in this order. <p>
      * Returns <code>null</code> if none of these options is present.
      */
     public JkJavaVersion minJavaVersion() {
@@ -139,34 +186,36 @@ public final class JkJavaCompileSpec {
     }
 
     /**
-     * Sets option <code>-source</code>
+     * Sets the <code>-source</code> option.
      */
     public JkJavaCompileSpec setSourceVersion(String version) {
         return setOption(SOURCE_OPTS, version);
     }
 
     /**
-     * Sets option <code>-target</code>
+     * Sets the <code>-target</code> option.
      */
     public JkJavaCompileSpec setTargetVersion(String version) {
         return setOption(TARGET_OPTS, version);
     }
 
     /**
-     * Sets option <code>-release</code>
+     * Sets the {@link #RELEASE_OPTS} option.
      */
     public JkJavaCompileSpec setReleaseVersion(String version) {
         return setOption(RELEASE_OPTS, version);
     }
 
+    /**
+     * Returns the source encoding, or <code>null</code> if not set.
+     */
     public String getEncoding() {
         return getNextValue(ENCODING_OPTS);
     }
 
     /**
-     * Creates a copy of this {@link JkJavaCompileSpec} but using the
-     * specified source encoding (e.g. UTF-8). If <code>null</code> is specified,
-     * then default plateform encoding will be used.
+     * Sets the source encoding (e.g. UTF-8). Does nothing if <code>null</code> is passed: the default
+     * platform encoding is then used.
      */
     public JkJavaCompileSpec setEncoding(String encoding) {
         if (encoding == null) {
@@ -178,21 +227,30 @@ public final class JkJavaCompileSpec {
     // ----------------- source files -----------------------------------------
 
     /**
-     * Adds specified source files to the set of java sources to compile.
+     * Replaces the sources with the result of the specified function applied to the current sources.
      */
     public JkJavaCompileSpec setSources(Function<JkPathTreeSet, JkPathTreeSet> modifier) {
         return setSources(modifier.apply(this.sources));
     }
 
+    /**
+     * Sets the sources to compile. Trees having the same root are merged.
+     */
     public JkJavaCompileSpec setSources(JkPathTreeSet sources) {
         this.sources = sources.mergeDuplicateRoots();
         return this;
     }
 
+    /**
+     * Returns the sources to compile.
+     */
     public JkPathTreeSet getSources() {
         return sources;
     }
 
+    /**
+     * Returns the root dirs of the sources, relative to the working dir when possible.
+     */
     public List<Path> getSourceDirs() {
         return sources.toList().stream()
                 .map(JkAbstractPathTree::getRoot)
@@ -203,7 +261,7 @@ public final class JkJavaCompileSpec {
     // ------------------ classpath --------------------------------
 
     /**
-     * Set the compiler classpath with the specified files
+     * Sets the compilation classpath. Does nothing if the specified list is empty.
      */
     public JkJavaCompileSpec setClasspath(Iterable<Path> files) {
 
@@ -215,6 +273,9 @@ public final class JkJavaCompileSpec {
         return this.setOption(CLASSPATH_OPTS, classpath);
     }
 
+    /**
+     * Returns the compilation classpath, or an empty sequence if not set.
+     */
     public JkPathSequence getClasspath() {
         Iterator<String> it = options.iterator();
         String value = null;
@@ -243,7 +304,7 @@ public final class JkJavaCompileSpec {
     // ------------------ processorPath ----------------------------
 
     /**
-     * Set the compiler processorpath with the specified files
+     * Sets the path where annotation processors are looked up. Does nothing if the specified list is empty.
      */
     public JkJavaCompileSpec setProcessorPath(Iterable<Path> files) {
 
@@ -255,6 +316,9 @@ public final class JkJavaCompileSpec {
         return this.setOption(PROCESSORPATH_OPTS, processorpath);
     }
 
+    /**
+     * Returns the annotation processor path, or an empty sequence if not set.
+     */
     public JkPathSequence getProcessorPath() {
         Iterator<String> it = options.iterator();
         String value = null;
@@ -284,11 +348,9 @@ public final class JkJavaCompileSpec {
     // ------------------ generic options -------------------------
 
     /**
-     * Adds specified options to pass to the compileRunner.
-     * Options are option you pass in javac command line as
-     * -deprecation, -nowarn, ... For example, if you want something equivalent
-     * to <code>javac -deprecation -cp path1 path2</code>, you should pass "-deprecation",
-     * "-cp", "path1", "path2" parameters.
+     * Adds the specified options to pass to the compiler, as you would pass them on the
+     * <code>javac</code> command line. Options taking a value are passed as two items: for example,
+     * the equivalent of <code>javac -deprecation -cp path1</code> is "-deprecation", "-cp", "path1".
      */
     public JkJavaCompileSpec addOptions(String... options) {
         return this.addOptions(Arrays.asList(options));
@@ -302,6 +364,9 @@ public final class JkJavaCompileSpec {
         return this;
     }
 
+    /**
+     * Inserts the specified options at the beginning of the option list, keeping their order.
+     */
     public JkJavaCompileSpec prependOptions(String... options) {
         for (int i = options.length-1; i >= 0; i--) {
             this.options.add(0, options[i]);
@@ -310,9 +375,8 @@ public final class JkJavaCompileSpec {
     }
 
     /**
-     * Some options of a compileRunner are set in a couple of name/value (version, classpath, .....).
-     * So if you want to explicitly set such an option it is desirable to remove current value
-     * instead of adding it at the queue of options. This method does this for you.
+     * Sets an option made of a name and a value (version, classpath, ...), replacing the value
+     * already set for this option name, if any.
      */
     public JkJavaCompileSpec setOption(String optionName, String optionValue) {
         addOrReplace(optionName, optionValue);
@@ -322,7 +386,7 @@ public final class JkJavaCompileSpec {
     // --------------------------- Annotation processing -----------------------------------
 
     /**
-     * Sets specified annotation classes instead of using the ones discovered by default Java 6 mechanism.
+     * Sets the annotation processors to run, instead of the ones discovered by the default service loader mechanism.
      */
     public JkJavaCompileSpec setAnnotationProcessors(String... annotationProcessorClassNames) {
         return setOption(PROCESSOR_OPTS, String.join(",", annotationProcessorClassNames));
@@ -330,17 +394,17 @@ public final class JkJavaCompileSpec {
 
     // ----- options as key/values
 
+    /**
+     * Returns the value following the specified option name, or <code>null</code> if the option is not present.
+     */
     public String getNextValue(String optionName) {
         return findValueAfter(optionName);
     }
 
     /**
-     * Configures the compiler options to add module export declarations for the `jdk.compiler` package.
-     * Each export declaration allows access to specific internal packages of the `jdk.compiler` module
-     * by unnamed modules.
-     * This is necessary to work with some compiler plugin as <i>ErrorProne</i>.
-     *
-     * @return the current {@link JkJavaCompileSpec} instance with updated compiler options to allow module exports.
+     * Adds options exporting the internal packages of the <code>jdk.compiler</code> module to unnamed modules,
+     * as JVM options of the compiler (<code>-J--add-exports=...</code>).
+     * This is needed by some compiler plugins, such as <i>ErrorProne</i>.
      */
     public JkJavaCompileSpec addCompilerModuleExportOptions() {
         return this.addOptions("-J--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED")

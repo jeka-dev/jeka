@@ -31,6 +31,10 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.function.Supplier;
 
+/**
+ * Runs the <code>jdeps</code> tool, which analyzes the dependencies of Java classes, mainly to find the JDK
+ * modules a jar needs.
+ */
 public final class JkJdeps {
 
     private static final String EXEC_NAME = "jdeps" + (JkUtilsSystem.IS_WINDOWS ? ".exe" : "");
@@ -47,14 +51,24 @@ public final class JkJdeps {
         this.execPath = execPath;
     }
 
+    /**
+     * Creates an instance running the <code>jdeps</code> of the running JDK.
+     */
     public static JkJdeps of() {
         return new JkJdeps(EXEC_PATH);
     }
 
+    /**
+     * Creates an instance running the specified <code>jdeps</code> executable.
+     */
     public static JkJdeps of(Path execPath) {
         return new JkJdeps(execPath);
     }
 
+    /**
+     * Creates an instance running the <code>jdeps</code> of a JDK of the specified version and distribution,
+     * downloaded if needed.
+     */
     public static JkJdeps ofJavaVersion(String javaVersion, String distribution) {
         Path jdkPath = JkUtilsJdk.getJdk(distribution, javaVersion);
         return new JkJdeps(jdkPath.resolve("bin").resolve(EXEC_NAME));
@@ -69,11 +83,17 @@ public final class JkJdeps {
         return this;
     }
 
+    /**
+     * Adds options to pass to <code>jdeps</code> when calling {@link #run()}.
+     */
     public JkJdeps addOptions(String... options) {
         this.options.addAll(Arrays.asList(options));
         return this;
     }
 
+    /**
+     * Runs <code>jdeps</code> with the options added to this instance, printing its output to the console.
+     */
     public void run() {
         options.forEach(JkLog::info);
         JkProcess.of(execPath)
@@ -82,6 +102,12 @@ public final class JkJdeps {
                 .exec();
     }
 
+    /**
+     * Returns the names of the JDK modules the specified jar depends on, as given by
+     * <code>jdeps --print-module-deps</code>. Missing dependencies are ignored.
+     *
+     * @param modulePaths The jars the specified jar depends on, passed as module path and classpath.
+     */
     public List<String> getModuleDeps(Path jar, JkPathSequence modulePaths) {
         JkLog.verbose("Running jdeps with options:");
         options.forEach(JkLog::verbose);
@@ -102,6 +128,9 @@ public final class JkJdeps {
                     .toList();
     }
 
+    /**
+     * Prints the help of <code>jdeps</code> to the console.
+     */
     public void printHelp() {
         JkProcess.of(execPath)
                 .addParams("--help")

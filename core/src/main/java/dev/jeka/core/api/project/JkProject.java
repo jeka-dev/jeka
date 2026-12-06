@@ -56,20 +56,20 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
- * Stands for the whole project model for building purpose. It has the same purpose and scope than the Maven <i>POM</i> but
+ * The model of a Java project for building purpose. It has the same purpose and scope as the Maven <i>POM</i>, but
  * it also holds methods to actually perform builds.<br/>
  * A complete overview is available <a href="https://jeka-dev.github.io/jeka/reference/api-project/">here</a>.
- * <p/>
- *
- * A <code>JkProject</code> consists in 4 main parts : <ul>
- *    <li>{@link JkProjectCompilation} : responsible to generate compile production sources</li>
- *    <li>{@link JkProjectTesting} : responsible to compile test sources and run tests </li>
- *    <li>{@link JkProjectPackaging} : responsible to creates javadoc, sources and jars</li>
- *    <li>{@link JkMavenPublication} : responsible to publish the artifacts on Maven repositories</li>
+ * <p>
+ * A <code>JkProject</code> consists of 3 main parts: <ul>
+ *    <li>{@link JkProjectCompilation}: generates and compiles production sources</li>
+ *    <li>{@link JkProjectTesting}: compiles test sources and runs tests</li>
+ *    <li>{@link JkProjectPackaging}: creates javadoc, source and binary jars</li>
  * </ul>
- * The <code>project.pack.run()</code> method is supposed to generate the artifacts
- * (or simply perform actions as deploying docker image) locally. By default, it generates
- * a regular binary jar, but it can be customized for your needs. It does not run tests.
+ * Publication to Maven repositories is handled by {@link JkMavenPublication}, outside of this class.
+ * <p>
+ * The <code>project.pack.run()</code> method generates the artifacts locally (or performs other actions, such as
+ * building a Docker image). By default, it generates a regular binary jar, but this can be customized. It does
+ * not run tests.
  * <p>
  * The following represents a tree of the JkProject API.
  * <pre><code>
@@ -115,66 +115,77 @@ import java.util.stream.Collectors;
 public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Supplier {
 
     /**
-     * Flag to indicate if we need to include, or not, runtime dependencies in some scenario.
+     * Whether runtime dependencies are added to the classpath when running the main jar.
      */
     public enum RuntimeDeps {
 
         INCLUDE, EXCLUDE;
 
+        /**
+         * Returns {@link #INCLUDE} if <code>include</code> is <code>true</code>, {@link #EXCLUDE} otherwise.
+         */
         public static RuntimeDeps of(boolean include) {
             return include ? INCLUDE : EXCLUDE;
         }
     }
 
+    /**
+     * Name of the file, in the base folder, declaring the project dependencies.
+     *
+     * @see JkDependenciesTxt
+     */
     public static final String PROJECT_DEPENDENCIES_FILE = "jeka.project.deps";
 
     // Replaced by PROJECT_DEPENDENCIES_FILE: still detected, to fail with a clear message
     private static final String LEGACY_DEPENDENCIES_FILE = "dependencies.txt";
 
+    /**
+     * Name of the folder, in the base folder, holding local dependency jars, in one sub-folder per scope.
+     */
     public static final String PROJECT_LIBS_DIR = "libs";
 
     private static final String DEFAULT_ENCODING = "UTF-8";
 
     /**
-     * Provides conventional path where artifact files are supposed to be generated.
+     * Provides the conventional paths where artifact files are generated.
      */
     public final JkArtifactLocator artifactLocator;
 
     /**
-     * Object responsible for resolving dependencies.
+     * Resolves the dependencies. Uses Maven Central by default.
      */
     public final JkDependencyResolver dependencyResolver;
 
     /**
-     * Defines the tool for compiling both production and test Java sources for this project.
+     * The tool compiling both production and test Java sources.
      */
     public final JkJavaCompilerToolChain compilerToolChain;
 
     /**
-     * Object responsible for generating and compiling production sources.
+     * Generates and compiles the production sources.
      */
     public final JkProjectCompilation compilation;
 
     /**
-     * Object responsible for creating binary, fat, javadoc and sources jars.
+     * Creates the binary, fat, javadoc and source jars.
      * It also defines the runtime dependencies of this project.
      */
     public final JkProjectPackaging pack;
 
     /**
-     * Object responsible for compiling and running tests.
+     * Compiles and runs the tests.
      */
     public final JkProjectTesting test;
 
     /**
-     * Object responsible for running end-to-end tests. It simply consists in a runnable container where users
-     * can register e2e tests and run it a later phase.
+     * Runs the end-to-end tests: a container where end-to-end tests are registered, to run them in a later
+     * phase.
      */
     public final JkProjectE2eTest e2eTest = new JkProjectE2eTest();
 
     /**
-     * Object responsible for running quality checkers. It simply consists in a runnable container where users
-     * can register quality-checkers and run it a later phase.
+     * Runs the quality checkers: a container where quality checkers are registered, to run them in a later
+     * phase.
      */
     public final JkRunnableContainer qualityCheck = new JkRunnableContainer("check-quality");
 
@@ -189,12 +200,15 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     public final JkRunnables cleanExtraActions = JkRunnables.of();
 
     /**
-     * Customizes the Java options for running the main method of the project.
-     * This variable allows consumers to modify the JVM arguments or other settings
-     * in a flexible and programmatic way during the execution of the main method.
+     * Customizes the Java options used to run the application (main method or jar).
+     *
+     * @see #getRunJavaOptions()
      */
     public final JkConsumers<List<String>> runJavaOptionCustomizer = JkConsumers.of();
 
+    /**
+     * The JPMS module path and modules added to run the application.
+     */
     public final JpmsModules jpmsModules = new JpmsModules();
 
     /**
@@ -243,11 +257,19 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         this.properties = properties;
     }
 
+    /**
+     * Creates a project having the current working directory as base folder.
+     *
+     * @param projectPathMapper Returns the project located in a given folder, to resolve the project dependencies
+     *                          declared by path in <i>jeka.project.deps</i>.
+     * @param properties Values used to interpolate <code>${...}</code> expressions of <i>jeka.project.deps</i>.
+     */
     public static JkProject of(Function<Path, JkProject> projectPathMapper, Map<String, String> properties) {
         return new JkProject(projectPathMapper, properties);
     }
+
     /**
-     * Creates a new project having the current working directory as base dir.
+     * Creates a project having the current working directory as base folder.
      */
     public static JkProject of() {
         return new JkProject(path -> null, JkProperties.ofSysPropsThenEnv().getAll());
@@ -264,15 +286,14 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     // ---------------------------- Getters / setters --------------------------------------------
 
     /**
-     * Returns the base directory from where are resolved all relative path concerning this
-     * project (source folder, ...)
+     * Returns the base folder, against which the relative paths of this project (source folders...) are resolved.
      */
     public Path getBaseDir() {
         return this.baseDir;
     }
 
     /**
-     * Sets the base directory for this project.
+     * Sets the base folder of this project. It is stored relative to the working directory, when possible.
      *
      * @see #getBaseDir()
      */
@@ -282,14 +303,14 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     }
     
     /**
-     * Returns path of the directory under which are produced build files
+     * Returns the folder where build files are generated.
      */
     public Path getOutputDir() {
         return baseDir.resolve(outputDir);
     }
 
     /**
-     * Sets the output path dir relative to base dir.
+     * Sets the output folder, relative to the base folder. Initial value is <i>jeka-output</i>.
      */
     public JkProject setOutputDir(String relativePath) {
         this.outputDir = relativePath;
@@ -297,16 +318,16 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     }
 
     /**
-     * Returns the Java JVM version that will be used to compile sources and
-     * generate bytecode.
+     * Returns the JVM version targeted by the compiled bytecode, or <code>null</code> if not set: the version
+     * of the JDK running JeKa is then used.
      */
     public JkJavaVersion getJvmTargetVersion() {
         return jvmTargetVersion;
     }
 
     /**
-     * Sets the Java JVM version that will be used to compile sources and
-     * generate bytecode.
+     * Sets the JVM version targeted by the compiled bytecode. It also selects the JDK used to compile, test and
+     * run.
      */
     public JkProject setJvmTargetVersion(JkJavaVersion jvmTargetVersion) {
         this.jvmTargetVersion = jvmTargetVersion;
@@ -314,14 +335,14 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     }
 
     /**
-     * Returns the source encoding of source files.
+     * Returns the encoding of the source files. Initial value is UTF-8.
      */
     public String getSourceEncoding() {
         return sourceEncoding;
     }
 
     /**
-     * Sets the source encoding of source files.
+     * Sets the encoding of the source files.
      */
     public JkProject setSourceEncoding(String sourceEncoding) {
         this.sourceEncoding = sourceEncoding;
@@ -329,16 +350,16 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     }
 
     /**
-     * Returns the strategy to use when twi dependencies with distinct versions
-     * are declared in the project dependencies.
+     * Returns the strategy applied when two dependencies with distinct versions of the same module are declared
+     * in the project dependencies. Initial value is <code>FAIL</code>.
      */
     public JkCoordinate.ConflictStrategy getDuplicateConflictStrategy() {
         return duplicateConflictStrategy;
     }
 
     /**
-     * Sets the strategy to use when twi dependencies with distinct versions
-     * are declared in the project dependencies.
+     * Sets the strategy applied when two dependencies with distinct versions of the same module are declared
+     * in the project dependencies.
      */
     public JkProject setDuplicateConflictStrategy(JkCoordinate.ConflictStrategy duplicateConflictStrategy) {
         this.duplicateConflictStrategy = duplicateConflictStrategy;
@@ -348,7 +369,10 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     // ------------------------- Run ---------------------------
 
     /**
-     * Creates {@link JkProcess} to execute the main method for this project.
+     * Creates a {@link JkJavaProcess} running the main class of this project on the class folder and runtime
+     * dependencies. Compiles first if the class folder is empty.
+     *
+     * @throws IllegalStateException if no main class is defined or found.
      */
     public JkJavaProcess prepareRunMain() {
         String mainClass = pack.getMainClass();
@@ -385,11 +409,11 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     }
 
     /**
-     * Creates {@link JkJavaProcess} to execute the jar having the specified artifact name.
-     * The jar is created on the fly if it is not already present.
-
-     * @param runtimeDepInclusion If <code>INCLUDE</code>, the runtime dependencies will be added to the classpath. This should
-     *                           values <code>EXCLUDE</code> in case of <i>fat</i> jar.
+     * Creates a {@link JkJavaProcess} running the main jar of this project. The jar is created first, by the
+     * pack actions, if it does not exist.
+     *
+     * @param runtimeDepInclusion If <code>INCLUDE</code>, the runtime dependencies are added to the classpath.
+     *                            Use <code>EXCLUDE</code> for a <i>fat</i> jar.
      */
     public JkJavaProcess prepareRunJar(RuntimeDeps runtimeDepInclusion) {
         Path artifactPath = artifactLocator.getMainArtifactPath();
@@ -423,8 +447,8 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     }
 
     /**
-     * Cleans directories where are generated files output by the project builds
-     * (jars, generated sources, classes, reports, ...)
+     * Deletes the content of the output folder (jars, generated sources, classes, reports...), then runs
+     * {@link #cleanExtraActions}.
      */
     public JkProject clean() {
         Path output = getOutputDir();
@@ -450,6 +474,9 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         }
     }
 
+    /**
+     * Same as {@link #fullBuild()}, logged as a task.
+     */
     public void fullBuildTask() {
         JkLog.startTask("full-build: " + this.baseDir);
         fullBuild();
@@ -457,8 +484,8 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     }
 
     /**
-     * Returns a human-readable text that mentions various settings for this project
-     * (source locations, file count, declared dependencies, ...).
+     * Returns a human-readable text describing the settings of this project (source locations, file count,
+     * declared dependencies...).
      */
     public String getInfo() {
         JkDependencySet compileDependencies = compilation.dependencies.get();
@@ -516,7 +543,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     }
 
     /**
-     * Displays the resolved dependency tree on the console.
+     * Displays the resolved dependency trees and classpaths of the compile, runtime, test and processor scopes.
      */
     public void displayDependencyTree() {
         displayDependencyTree("compile", compilation.dependencies.get());
@@ -525,6 +552,12 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         displayDependencyTree("processor", compilation.procDependencies.get());
     }
 
+    /**
+     * Displays the resolved dependency tree and classpath of the specified scope.
+     *
+     * @param scope One of <i>compile</i>, <i>runtime</i>, <i>test</i> or <i>processor</i>.
+     * @throws IllegalArgumentException if the scope is unknown.
+     */
     public void displayDependencyTree(String scope) {
         if ("compile".equals(scope)) {
             displayDependencyTree("compile", compilation.dependencies.get());
@@ -542,7 +575,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     }
 
     /**
-     * Returns an ideSupport for this project.
+     * Returns the IDE support of this project, modified by {@link #ideSupportModifier}.
      */
     @Override
     public JkIdeSupport getJavaIdeSupport() {
@@ -564,7 +597,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     }
 
     /**
-     * Creates a dependency o the regular bin jar created by this project. <p/>
+     * Creates a dependency on the regular binary jar of this project, with runtime transitivity.
      * @see #toDependency(JkTransitivity)
      */
     public JkLocalProjectDependency toDependency() {
@@ -572,9 +605,9 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     }
 
     /**
-     * Creates a dependency o the regular bin jar of this project, with the specified transitivity. <p/>
-     * If the project produces a fat jar, you may prefer to use {@link #toDependency(Runnable, Path, JkTransitivity)}
-      * to have more control on the provided dependency artifact.
+     * Creates a dependency on the regular binary jar of this project, with the specified transitivity. <p>
+     * If the project produces a fat jar, you may prefer {@link #toDependency(Runnable, Path, JkTransitivity)},
+     * to control the provided artifact.
      * @see #toDependency(Runnable, Path, JkTransitivity)
      */
     public JkLocalProjectDependency toDependency(JkTransitivity transitivity) {
@@ -583,8 +616,11 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     }
 
     /**
-     * Creates a dependency on an artifact created by this project. The created dependency
-     * is meant to be consumed by an external project.
+     * Creates a dependency on an artifact created by this project, meant to be consumed by another project.
+     * It carries the compile and runtime dependencies of this project, except compile-only ones.
+     *
+     * @param artifactMaker Creates the artifact.
+     * @param artifactPath The path of the created artifact.
      */
     public JkLocalProjectDependency toDependency(Runnable artifactMaker, Path artifactPath, JkTransitivity transitivity) {
        JkDependencySet compileDependencies = compilation.dependencies.get();
@@ -601,15 +637,16 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     }
 
     /**
-     * Returns if the project dependencies include those mentioned in <i>jeka.project.deps</i> flat file.
+     * Returns <code>true</code> if the project dependencies include those of the <i>jeka.project.deps</i> file
+     * and of the <i>libs</i> folder.
      */
     public boolean isIncludeTextAndLocalDependencies() {
         return includeTextAndLocalDependencies;
     }
 
     /**
-     * Specifies if the project dependencies should include those mentioned in <i>jeka.project.deps</i> flat file.
-     * Values <code>true</code> by default.
+     * Sets whether the project dependencies include those of the <i>jeka.project.deps</i> file and of the
+     * <i>libs</i> folder. Initial value is <code>true</code>.
      */
     public JkProject setIncludeTextAndLocalDependencies(boolean includeTextAndLocalDependencies) {
         this.includeTextAndLocalDependencies = includeTextAndLocalDependencies;
@@ -636,7 +673,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     }
 
     /**
-     * Returns the moduleId of this project. The moduleId is used to :
+     * Returns the module id of this project, possibly <code>null</code>. The module id is used to:
      * <ul>
      *     <li>Publish artifact to Maven/Ivy repository</li>
      *     <li>Populate Manifest</li>
@@ -651,23 +688,25 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     }
 
     /**
-     * Sets the moduleId for this project.
+     * Sets the module id of this project.
      */
     public JkProject setModuleId(JkModuleId moduleId) {
         this.moduleId = moduleId;
         return this;
     }
 
+    /**
+     * Sets the module id of this project, formatted as <i>group:name</i>.
+     */
     public JkProject setModuleId(String moduleId) {
         return setModuleId(JkModuleId.of(moduleId));
     }
 
     /**
-     * Returns the version of the projects. It returns version explicitly set
-     * by {@link #setVersion(String)} if one has been set. Otherwise, it uses
-     * the version returned by the version supplier.
-     *
-     * The version is used to :
+     * Returns the version of this project: the one set by {@link #setVersion(String)}, if any; otherwise the one
+     * returned by the version supplier, or {@link JkVersion#UNSPECIFIED}.
+     * <p>
+     * The version is used to:
      * <ul>
      *     <li>Publish artifact to Maven/Ivy repository</li>
      *     <li>Populate Manifest</li>
@@ -684,8 +723,8 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     }
 
     /**
-     * Sets the supplier for computing the project version. It can consist in returning an
-     * hard-coded version or computing a version number from VCS.
+     * Sets the supplier of the project version, used when no version is set explicitly. It can return a
+     * hard-coded version or compute one from the VCS.
      */
     public JkProject setVersionSupplier(Supplier<JkVersion> versionSupplier) {
         this.versionSupplier = versionSupplier;
@@ -693,13 +732,17 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     }
 
     /**
-     * Sets the explicit version of this project.
+     * Sets the version of this project, overriding the version supplier.
      */
     public JkProject setVersion(String version) {
         this.version = JkVersion.of(version);
         return this;
     }
 
+    /**
+     * Returns the Java options to run the application: the JPMS options, then those added by
+     * {@link #runJavaOptionCustomizer}.
+     */
     public List<String> getRunJavaOptions() {
         List<String> javaOptions = new LinkedList<>();
         JkPathSequence modulePath = jpmsModules.getModulePaths();
@@ -717,7 +760,8 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     }
 
     /**
-     *  Returns the Java version effectively used for compiling and running.
+     * Returns the Java version used for compiling and running: the target version, or the version of the running
+     * JDK if not set.
      */
     public String getEffectiveJavaVersion() {
         return Optional.ofNullable(this.jvmTargetVersion).orElse(JkJavaVersion.ofCurrent()).toString();
@@ -790,6 +834,9 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         );
     }
 
+    /**
+     * Returns this project as a {@link JkBuildable}.
+     */
     public JkBuildable asBuildable() {
 
         return new JkBuildable() {
@@ -917,24 +964,32 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         };
     }
 
+    /**
+     * A named container of runnables, run in a task.
+     */
     public static class JkRunnableContainer {
 
         private final String containerName;
 
         private final JkRunnables runnables = JkRunnables.of().setLogTasks(true);
 
+        /**
+         * Creates a container with the specified name, used as task name.
+         */
         public JkRunnableContainer(String containerName) {
             this.containerName = containerName;
         }
 
+        /**
+         * Registers a runnable under the specified name.
+         */
         public JkRunnableContainer add(String name, Runnable runnable) {
             runnables.append(name, runnable);
             return this;
         }
 
         /**
-         * Executes all registered runners for this project in the order of their execution chain.
-         * Each tester is represented by a {@link Runnable} and executed sequentially.
+         * Runs the registered runnables, in their registration order.
          */
         public void run() {
             JkLog.startTask(containerName);
@@ -952,18 +1007,21 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
 
     }
 
+    /**
+     * Container of the end-to-end tests of the project.
+     */
     public class JkProjectE2eTest extends JkRunnableContainer{
 
+        /**
+         * Creates an empty container of end-to-end tests.
+         */
         public JkProjectE2eTest() {
             super("test-end-to-end");
         }
 
         /**
-         * Configures the standard end-to-end testing setup for the project.
-         * <p>
-         * This method adjusts the test selection to exclude the predefined end-to-end test pattern (tests located in `e2e` root package).
-         * and register them to be run with `e2eTest` method.
-         * </p>
+         * Configures the standard end-to-end test setup: the tests of the <i>e2e</i> root package are excluded from
+         * the regular tests, and registered to run in this container.
          */
         public void setupBasic() {
             test.selection.addExcludePatterns(JkTestSelection.E2E_PATTERN);
@@ -976,10 +1034,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         }
 
         /**
-         * Creates and configures a JkTestProcessor instance for running tests.
-         * The processor is set to use the full progress display style.
-         *
-         * @return a configured instance of JkTestProcessor ready for test execution
+         * Creates a test processor configured as the default one of the project, with the full progress style.
          */
         public JkTestProcessor createProcessor() {
             JkTestProcessor processor = test.createDefaultProcessor();
@@ -989,20 +1044,35 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
 
     }
 
+    /**
+     * The JPMS module path and modules added to run the application.
+     */
     public final static class JpmsModules {
 
         private JpmsModules() {}
 
+        /**
+         * Customizers adding entries to the module path.
+         */
         public final JkConsumers<List<Path>> modulePathCustomizer = JkConsumers.of();
 
+        /**
+         * Customizers adding modules to pass as <code>--add-modules</code>.
+         */
         public final JkConsumers<List<String>> addModulesCustomizer = JkConsumers.of();
 
+        /**
+         * Returns the module path built by the customizers.
+         */
         public JkPathSequence getModulePaths() {
             List<Path> paths = new LinkedList<>();
             modulePathCustomizer.accept(paths);
             return JkPathSequence.of(paths);
         }
 
+        /**
+         * Returns the modules to add, built by the customizers.
+         */
         public List<String> getAddModules() {
             List<String> modules = new LinkedList<>();
             addModulesCustomizer.accept(modules);

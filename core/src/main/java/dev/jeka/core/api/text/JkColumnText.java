@@ -25,7 +25,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Utility class for formatting text into columns.
+ * Formats text into columns. Each column has a minimum and a maximum size: it takes the size of its longest
+ * text, within these bounds. Longer texts are truncated with an ellipsis.
  */
 public final class JkColumnText {
 
@@ -45,7 +46,7 @@ public final class JkColumnText {
     }
 
     /**
-     * Creates a new instance with a single column, specified by the minimum and maximum sizes.
+     * Creates an instance with a single column of the specified minimum and maximum sizes.
      */
     public static JkColumnText ofSingle(int minSize, int maxSize) {
         JkColumnText result = new JkColumnText();
@@ -54,7 +55,7 @@ public final class JkColumnText {
     }
 
     /**
-     * Adds a column to this object with the specified minimum and maximum sizes.
+     * Adds a column with the specified minimum and maximum sizes.
      */
     public JkColumnText addColumn(int minSize, int maxSize) {
         JkUtilsAssert.argument(minSize <= maxSize, "Max size %s can't be lesser than min size %s", maxSize, minSize);
@@ -65,14 +66,14 @@ public final class JkColumnText {
     }
 
     /**
-     * Adds a column to this object with the specified size.
+     * Adds a column with a fixed size.
      */
     public JkColumnText addColumn(int size) {
         return addColumn(size, size);
     }
 
     /**
-     * Sets the separator to separate columns.
+     * Sets the string separating columns. Initial value is two spaces.
      */
     public JkColumnText setSeparator(String separator) {
         this.separator = separator;
@@ -80,7 +81,7 @@ public final class JkColumnText {
     }
 
     /**
-     * Sets the left margin to lead the whole result
+     * Sets the string prefixing each line of the result.
      */
     public JkColumnText setMarginLeft(String marginLeft) {
         this.marginLeft = marginLeft;
@@ -88,7 +89,7 @@ public final class JkColumnText {
     }
 
     /**
-     * Adds a row by providing text for each column.
+     * Adds a row, with one text per column.
      */
     public JkColumnText add(String ... row) {
         rows.add(row);

@@ -30,6 +30,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * Reads and updates the <code>.idea/modules.xml</code> file of an IntelliJ project, which lists the modules
+ * (.iml files) of the project.
+ */
 public class JkIntellijModulesXml {
 
     private static final String MODULES_XML_PATH = ".idea/modules.xml";
@@ -43,10 +47,16 @@ public class JkIntellijModulesXml {
         this.modulesXmlFile = projectBaseDir.resolve(MODULES_XML_PATH);
     }
 
+    /**
+     * Creates an instance for the <code>.idea/modules.xml</code> file of the specified project dir.
+     */
     public static JkIntellijModulesXml of(Path baseDir) {
         return new JkIntellijModulesXml(baseDir);
     }
 
+    /**
+     * Creates an empty <code>modules.xml</code> file if it does not exist or cannot be parsed.
+     */
     public JkIntellijModulesXml createIfAbsentOrInvalid() {
         if (!Files.exists(modulesXmlFile)) {
             JkLog.verbose("Re-creating modules.xml file at " + modulesXmlFile);
@@ -79,6 +89,11 @@ public class JkIntellijModulesXml {
         return find(moduleBaseDir.getParent());
     }
 
+    /**
+     * Adds the specified .iml file to the modules, if it is not already listed.
+     *
+     * @param imlFile The .iml file, absolute or relative to the project dir.
+     */
     public void addImlIfNeeded(Path imlFile) {
         String moduleRelPath = imlFile.toString();
         if (imlFile.isAbsolute()) {
@@ -101,6 +116,11 @@ public class JkIntellijModulesXml {
         }
     }
 
+    /**
+     * Removes the specified .iml file from the modules, if it is listed.
+     *
+     * @param imlFile The .iml file, absolute or relative to the project dir.
+     */
     public void removeIfNeeded(Path imlFile) {
         String moduleRelPath = imlFile.toString();
         if (imlFile.isAbsolute()) {
@@ -184,6 +204,9 @@ public class JkIntellijModulesXml {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Updates the modification time of the <code>modules.xml</code> file, so that IntelliJ reloads it.
+     */
     public void touch() {
         JkUtilsPath.touch(modulesXmlFile);
     }

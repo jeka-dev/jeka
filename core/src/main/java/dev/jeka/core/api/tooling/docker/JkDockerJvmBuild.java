@@ -35,19 +35,32 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
- * Docker Builder assistant for creating Docker images that run JVM applications.<br/>
+ * Docker build creating images that run JVM applications.<br/>
  *
- * Provides functionality tailored to JVM programs, such as setting classes, classpaths,
- * agents, and Maven repositories for fetching tools.
+ * Provides settings tailored to JVM programs, such as classes, classpath, main class, JVM options and
+ * agents, plus the Maven repositories to fetch agents from. Released libraries, snapshot libraries, resources and
+ * classes are copied in distinct layers.
  */
 public class JkDockerJvmBuild extends JkDockerBuild {
 
+    /**
+     * Common base images for JVM applications.
+     */
     public enum PopularBaseImage {
 
+        /**
+         * Eclipse Temurin JRE on a minimal Red Hat UBI image.
+         */
         TEMURIN_JRE_MINIMAL_IMAGE ("eclipse-temurin:25-jre-ubi10-minimal"),
 
+        /**
+         * Eclipse Temurin JRE on Alpine. This is the default.
+         */
         TEMURIN_JRE_ALPINE_IMAGE("eclipse-temurin:25-jre-alpine");
 
+        /**
+         * The name of the image.
+         */
         public final String imageName;
 
         PopularBaseImage(String imageName) {
@@ -55,6 +68,9 @@ public class JkDockerJvmBuild extends JkDockerBuild {
         }
     }
 
+    /**
+     * The default base image.
+     */
     public static final String DEFAULT_BASE_IMAGE = PopularBaseImage.TEMURIN_JRE_ALPINE_IMAGE.imageName;
 
     private static final Predicate<Path> CHANGING_LIB = path -> path.toString().endsWith("-SNAPSHOT.jar");
@@ -69,6 +85,9 @@ public class JkDockerJvmBuild extends JkDockerBuild {
 
     private String mainClass;
 
+    /**
+     * The repositories to download agents from.
+     */
     protected JkRepoSet repos = JkRepo.ofMavenCentral().toSet();
 
     //. agent jar or coordinate -> agent option string
@@ -103,14 +122,16 @@ public class JkDockerJvmBuild extends JkDockerBuild {
     }
 
     /**
-     * Creates a {@link JkDockerJvmBuild instannce.}
+     * Creates an empty {@link JkDockerJvmBuild}: classes, classpath and main class remain to be set.
      */
     public static JkDockerJvmBuild of() {
         return new JkDockerJvmBuild();
     }
 
     /**
-     * Creates a JkDockerBuild instance for the specified JkProject.
+     * Creates a {@link JkDockerJvmBuild} for the specified buildable (project or base).
+     *
+     * @see #adaptTo(JkBuildable)
      */
     public static JkDockerJvmBuild of(JkBuildable buildable) {
         return of().adaptTo(buildable);
@@ -128,7 +149,10 @@ public class JkDockerJvmBuild extends JkDockerBuild {
     }
 
     /**
-     * Adapts this JkDockerBuild instance to build the specified JkProject.
+     * Configures this build from the specified buildable: classes, runtime classpath, main class and
+     * repositories. Compiles the buildable first if it has no compiled classes.
+     *
+     * @throws IllegalStateException if the buildable has no main class.
      */
     public JkDockerJvmBuild adaptTo(JkBuildable buildable) {
         JkPathTree classTree = JkPathTree.of(buildable.getClassDir());
@@ -148,7 +172,7 @@ public class JkDockerJvmBuild extends JkDockerBuild {
     }
 
     /**
-     * Sets the compiled Java classes that constitute the Java program to be executed.
+     * Sets the compiled classes and resources of the program to run.
      */
     public JkDockerJvmBuild setClasses(JkPathTree classes) {
         this.classes = classes;
@@ -156,7 +180,7 @@ public class JkDockerJvmBuild extends JkDockerBuild {
     }
 
     /**
-     * Sets the jar files that constitute the classpath of the program to be executed.
+     * Sets the jar files making the classpath of the program to run. Folders are ignored.
      */
     public JkDockerJvmBuild setClasspath(List<Path> classpath) {
         this.classpath = classpath;
@@ -164,7 +188,7 @@ public class JkDockerJvmBuild extends JkDockerBuild {
     }
 
     /**
-     * Specifies the main class to run to execute the Program.
+     * Sets the main class of the program to run.
      */
     public JkDockerJvmBuild setMainClass(String mainClass) {
         this.mainClass = mainClass;
@@ -172,9 +196,10 @@ public class JkDockerJvmBuild extends JkDockerBuild {
     }
 
     /**
-     * Adds the specified agent to the running JVM
-     * @param file The agent jar file in the host system
-     * @param agentOptions The agent options that will be prepended to '-javaagent:' option
+     * Adds the specified agent to the JVM running the program.
+     *
+     * @param file The agent jar file on the host system.
+     * @param agentOptions The agent options, appended to the '-javaagent:' option after a '='. Can be empty.
      */
     public JkDockerJvmBuild addAgent(Path file, String agentOptions) {
         this.agents.put(new PathOrCoordinate(file), agentOptions);
@@ -182,9 +207,10 @@ public class JkDockerJvmBuild extends JkDockerBuild {
     }
 
     /**
-     * Adds the specified agent to the running JVM
-     * @param agentCoordinate The agent maven coordinate to download agent.
-     * @param agentOptions The agent options that will be prepended to '-javaagent:' option
+     * Adds the specified agent to the JVM running the program.
+     *
+     * @param agentCoordinate The Maven coordinate of the agent, downloaded from {@link #getDownloadMavenRepos()}.
+     * @param agentOptions The agent options, appended to the '-javaagent:' option after a '='. Can be empty.
      */
     public JkDockerJvmBuild addAgent(@JkDepSuggest String agentCoordinate, String agentOptions) {
         this.agents.put(new PathOrCoordinate(agentCoordinate), agentOptions);
@@ -192,15 +218,16 @@ public class JkDockerJvmBuild extends JkDockerBuild {
     }
 
     /**
-     * Adds the specified agent to the running JVM, without passing any option.
-     * @param agentCoordinate The agent maven coordinate to download agent.
+     * Adds the specified agent to the JVM running the program, without options.
+     *
+     * @param agentCoordinate The Maven coordinate of the agent, downloaded from {@link #getDownloadMavenRepos()}.
      */
     public JkDockerJvmBuild addAgent(@JkDepSuggest String agentCoordinate) {
         return addAgent(agentCoordinate, "");
     }
 
     /**
-     * Adds the specified JVM options to the Java process.
+     * Adds the specified JVM options to the <code>java</code> command running the program.
      */
     public JkDockerJvmBuild addJvmOptions(List<String> jvmOptions) {
         this.jvmOptions.addAll(jvmOptions);
@@ -215,8 +242,8 @@ public class JkDockerJvmBuild extends JkDockerBuild {
     }
 
     /**
-     * Sets the Maven repository used for downloading agent jars. Initial value is
-     * Maven central, replaced by the repositories of the buildable when {@link #adaptTo(JkBuildable)} is invoked.
+     * Sets the Maven repositories used for downloading agent jars. Initial value is
+     * Maven Central, replaced by the repositories of the buildable when {@link #adaptTo(JkBuildable)} is invoked.
      */
     public final JkDockerBuild setDownloadMavenRepos(JkRepoSet repos) {
         this.repos = repos;
@@ -224,7 +251,8 @@ public class JkDockerJvmBuild extends JkDockerBuild {
     }
 
     /**
-     * Returns a formatted string that contains information about this Docker build.
+     * Returns a human-readable description of this Docker build: agents, libraries, files, main class and
+     * classpath, followed by the generic build information.
      */
     @Override
     public String renderInfo() {

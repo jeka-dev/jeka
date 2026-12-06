@@ -28,33 +28,31 @@ import java.nio.file.Path;
 import java.util.*;
 
 /**
- * Mutable object to specify a set of test to run according class root dirs, file patterns and tags.<p>
+ * Mutable object specifying the tests to run, by class name patterns and tags.<p>
  *
- * By default, when no include/exclude pattern/tag are specified, the selector get all classes
- * under defined class root dirs.
+ * When no include/exclude pattern or tag is specified, all the test classes found in the test class root
+ * folders are selected.
  */
 public final class JkTestSelection implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
+    /**
+     * The class name pattern selecting tests as Maven Surefire does by default: classes whose simple name
+     * starts with <i>Test</i>, or ends with <i>Test</i> or <i>Tests</i>.
+     */
     public static final String MAVEN_INCLUDE_PATTERN = "^(Test.*|.+[.$]Test.*|.*Tests?)$";
 
     /**
-     * A regular expression pattern for selecting integration test classes.
-     * The pattern `.*IT` matches test class names ending with "IT".<p>
-     * Integration tests are tests run within the regular test phase but
-     * running slower than regular unit tests.
+     * The class name pattern selecting integration test classes: those whose name ends with <i>IT</i>.<p>
+     * Integration tests run within the regular test phase, but are slower than unit tests.
      */
     public static final String IT_PATTERN = ".*IT";
 
     /**
-     * A regular expression that matches strings beginning with "e2e.".
-     * <p>
-     * This regular expression is commonly used to identify fully qualified
-     * end-to-end (E2E) classes that belong to the <i>e2e</i> package.
-     * <p>
-     * End-to-end tests are tests running in <i>e2eTest</i> after the
-     * application or library has been packaged.
+     * The class name pattern selecting end-to-end test classes: those of the <i>e2e</i> package and its
+     * sub-packages.<p>
+     * End-to-end tests run in <i>e2eTest</i>, after the application or library has been packaged.
      */
     public static final String E2E_PATTERN = "^e2e\\..*";
 
@@ -83,41 +81,55 @@ public final class JkTestSelection implements Serializable {
     }
 
     /**
-     * Creates an empty <i>testSet</t>
-     * The created instance does not include any include filter nor class root dirs
-     * so no test will be included out of the box.
+     * Creates an empty selection: no pattern, no tag and no test class root folder. The test class root
+     * folders are set by the {@link JkTestProcessor} running the selection.
      */
     public static JkTestSelection of() {
         return new JkTestSelection();
     }
 
     /**
-     * Returns the test class rot dirs to discover the tests from.
+     * Returns the folders where the test classes are discovered.
      */
     public JkPathSequence getTestClassRoots() {
         return testClassRoots;
     }
 
     /**
-     * Returns an unmodifiable set of include classname patterns (ex : ".*IT")
+     * Returns an unmodifiable set of the include class name patterns (e.g. ".*IT").
      */
     public Set<String> getIncludePatterns() {
         return Collections.unmodifiableSet(includePatterns);
     }
 
+    /**
+     * Adds the specified include patterns. Include patterns are regular expressions on the fully qualified
+     * class name: a class is selected if it matches at least one of them.
+     */
     public JkTestSelection addIncludePatterns(Iterable<String> patterns) {
         JkUtilsIterable.addAllWithoutDuplicate(this.includePatterns, patterns);
         return this;
     }
 
+    /**
+     * Adds {@link #MAVEN_INCLUDE_PATTERN} to the include patterns.
+     */
     public JkTestSelection addIncludeMavenPatterns() {
         return addIncludePatterns(MAVEN_INCLUDE_PATTERN);
     }
 
+    /**
+     * @see #addIncludePatterns(Iterable)
+     */
     public JkTestSelection addIncludePatterns(String ...patterns) {
         return addIncludePatterns(Arrays.asList(patterns));
     }
 
+    /**
+     * Adds the specified include patterns if the condition is <code>true</code>.
+     *
+     * @see #addIncludePatterns(Iterable)
+     */
     public JkTestSelection addIncludePatternsIf(boolean condition, String ...patterns) {
         if (!condition) {
             return this;
@@ -126,27 +138,32 @@ public final class JkTestSelection implements Serializable {
     }
 
     /**
-     * Returns an unmodifiable set of exclude classname patterns.
+     * Returns an unmodifiable set of the exclude class name patterns.
      */
     public Set<String> getExcludePatterns() {
         return Collections.unmodifiableSet(excludePatterns);
     }
 
+    /**
+     * Adds the specified exclude patterns. Exclude patterns are regular expressions on the fully qualified
+     * class name: a class matching one of them is not selected.
+     */
     public JkTestSelection addExcludePatterns(Iterable<String> patterns) {
         JkUtilsIterable.addAllWithoutDuplicate(this.excludePatterns, patterns);
         return this;
     }
 
     /**
-     * Adds the specified exclude patterns to the current test selection.
-     * Exclude patterns are regular expressions used to filter test class names.
+     * @see #addExcludePatterns(Iterable)
      */
     public JkTestSelection addExcludePatterns(String ...patterns) {
         return addExcludePatterns(Arrays.asList(patterns));
     }
 
     /**
-     * @see #addExcludePatterns
+     * Adds the specified exclude patterns if the condition is <code>true</code>.
+     *
+     * @see #addExcludePatterns(Iterable)
      */
     public JkTestSelection addExcludePatternsIf(boolean condition, String ...patterns) {
         if (condition) {
@@ -155,40 +172,63 @@ public final class JkTestSelection implements Serializable {
         return this;
     }
 
+    /**
+     * Returns an unmodifiable set of the include tags.
+     */
     public Set<String> getIncludeTags() {
         return Collections.unmodifiableSet(includeTags);
     }
 
+    /**
+     * Adds the specified include tags or tag expressions: only the tests having one of them are selected.
+     */
     public JkTestSelection addIncludeTags(Iterable<String> patterns) {
         JkUtilsIterable.addAllWithoutDuplicate(this.includeTags, patterns);
         return this;
     }
 
+    /**
+     * @see #addIncludeTags(Iterable)
+     */
     public JkTestSelection addIncludeTags(String ...patterns) {
         return addIncludeTags(Arrays.asList(patterns));
     }
 
+    /**
+     * Returns the exclude tags.
+     */
     public Set<String> getExcludeTags() {
         return excludeTags;
     }
 
+    /**
+     * Adds the specified exclude tags or tag expressions: the tests having one of them are not selected.
+     */
     public JkTestSelection addExcludeTags(Iterable<String> patterns) {
         JkUtilsIterable.addAllWithoutDuplicate(this.excludeTags, patterns);
         return this;
     }
 
+    /**
+     * @see #addExcludeTags(Iterable)
+     */
     public JkTestSelection addExcludeTags(String ...patterns) {
         return addExcludeTags(Arrays.asList(patterns));
     }
 
+    /**
+     * Returns the JUnit Platform discovery configurer, or <code>null</code> if none is set.
+     *
+     * @see #setDiscoveryConfigurer(JkUnaryOperator)
+     */
     public JkUnaryOperator<LauncherDiscoveryRequestBuilder> getDiscoveryConfigurer() {
         return discoveryConfigurer;
     }
 
     /**
-     * Sets the include patterns for selecting test classes. Include patterns are
-     * regular expressions used to filter test class names. Only test classes
-     * whose names match at least one of the specified patterns will be included.
+     * Replaces the include patterns with the specified ones.
+     *
+     * @see #addIncludePatterns(Iterable)
      */
     public JkTestSelection setIncludePatterns(Collection<String> includePatterns) {
         this.includePatterns = new LinkedHashSet<>(includePatterns);
@@ -196,12 +236,12 @@ public final class JkTestSelection implements Serializable {
     }
 
     /**
-     * Set a native Junit-platform configurer to build the {@link org.junit.platform.launcher.LauncherDiscoveryRequest}
-     * passed to Junit-platform. The configurer will apply on a builder instance created from
-     * patterns, tags and class root dirs defined in this instance.
+     * Sets a native JUnit Platform configurer to build the {@link org.junit.platform.launcher.LauncherDiscoveryRequest}
+     * passed to JUnit Platform. The configurer applies to a builder already set up with the patterns, tags and
+     * test class root folders of this selection.
      * <pre>
      *     <code>
-     *         setDiscoveryConfigurer(classpath, builder -> builder
+     *         setDiscoveryConfigurer(builder -> builder
      *                 .filters(
      *                         ClassNameFilter.includeClassNamePatterns(ClassNameFilter.STANDARD_INCLUDE_PATTERN)
      *                 )
@@ -216,6 +256,9 @@ public final class JkTestSelection implements Serializable {
         return this;
     }
 
+    /**
+     * Returns a copy of this selection.
+     */
     public JkTestSelection copy() {
         return new JkTestSelection(this);
     }
@@ -244,8 +287,8 @@ public final class JkTestSelection implements Serializable {
     }
 
     /**
-     * Adds specified dir to the test class root directories. It can be a collection of path or
-     * a single path (as Path implements Iterable<Path>)
+     * Returns a copy of this selection with the specified test class root folders. The argument can be a
+     * collection of paths or a single path (as <code>Path</code> implements <code>Iterable&lt;Path&gt;</code>).
      */
     JkTestSelection withTestClassRoots(Iterable<Path> paths) {
         List<Path> pathList = JkUtilsPath.disambiguate(paths);

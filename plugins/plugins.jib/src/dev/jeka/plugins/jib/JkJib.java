@@ -167,6 +167,9 @@ public final class JkJib {
         return this;
     }
 
+    /**
+     * Returns the base image, as set with {@link #setBaseImage(String)}.
+     */
     public String getBaseImage() {
         return baseImage;
     }
@@ -189,6 +192,9 @@ public final class JkJib {
         return this;
     }
 
+    /**
+     * Sets the fully qualified name of the class run by the container. Required to build the image.
+     */
     public JkJib setMainClass(String mainClass) {
         this.mainClass = mainClass;
         return this;
