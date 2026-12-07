@@ -26,6 +26,7 @@ You can find some examples below to learn more about JeKa:
 ### Reuse Build Conventions
 
 - [Spring Boot - ReactJS - built with only 3 lines of configuration](https://github.com/jeka-dev/demo-build-conventions-consumer)
+- [Source of the build convention used above (`dev.jeka:convention-examples`)](https://github.com/jeka-dev/demo-build-conventions)
 
 ### Combine with Maven
 
