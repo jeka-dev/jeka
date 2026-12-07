@@ -22,10 +22,12 @@ import dev.jeka.core.api.depmanagement.JkVersion;
 import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.java.JkClassLoader;
+import dev.jeka.core.api.java.JkInternalClassFile;
 import dev.jeka.core.api.java.JkManifest;
 import dev.jeka.core.api.java.JkUrlClassLoader;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.utils.JkUtilsAssert;
+import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsString;
 
 import java.nio.file.Path;
@@ -64,7 +66,8 @@ public class JkSpringbootJars {
      * class directory. For Kotlin, it is the <code>[class]Kt</code> class hosting the <code>main</code> function of
      * the annotated class.
      *
-     * @throws IllegalStateException if no such class is found.
+     * @throws IllegalStateException if no such class is found, or if its main method is not static: Spring Boot's
+     * launcher can't invoke the instance main methods that Java 25 allows.
      */
     public static String findMainClassName(Path classDir) {
         JkClassLoader classLoader = JkUrlClassLoader.of(classDir, ClassLoader.getSystemClassLoader().getParent())
@@ -74,7 +77,7 @@ public class JkSpringbootJars {
                 annotationNames -> annotationNames.contains(SPRINGBOOT_APPLICATION_ANNOTATION_NAME));
         for (String name : mainClasses) {
             if (classWithSpringbootAppAnnotation.contains(name)) {
-                return name;
+                return checkStaticMain(classDir, name);
             }
         }
 
@@ -88,6 +91,22 @@ public class JkSpringbootJars {
             }
         }
         throw new IllegalStateException("No class annotated with @SpringBootApplication found.");
+    }
+
+    // Spring Boot's launcher invokes 'main(String[])' statically: an instance one (Java 25) fails at startup
+    private static String checkStaticMain(Path classDir, String className) {
+        Path classFile = classDir.resolve(className.replace('.', '/') + ".class");
+        JkInternalClassFile classInfo = JkInternalClassFile.read(JkUtilsPath.readAllBytes(classFile));
+        boolean staticMain = classInfo != null && classInfo.getMethods().stream()
+                .anyMatch(method -> "main".equals(method.getName())
+                        && "([Ljava/lang/String;)V".equals(method.getDescriptor())
+                        && (method.getAccessFlags() & JkInternalClassFile.ACC_STATIC) != 0);
+        if (!staticMain) {
+            throw new IllegalStateException(String.format("The main method of %s is not 'static void main(String[])': "
+                    + "Spring Boot's launcher can't invoke it. Declare it as 'static void main(String[] args)'.",
+                    className));
+        }
+        return className;
     }
 
 }

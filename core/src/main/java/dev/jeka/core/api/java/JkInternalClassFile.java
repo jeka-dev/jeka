@@ -43,7 +43,16 @@ public final class JkInternalClassFile {
 
     private static final int ACC_MODULE = 0x8000;
 
+    private static final int ACC_PRIVATE = 0x0002;
+
     private static final int MAGIC = 0xCAFEBABE;
+
+    // Class file major version of Java 25, the first whose launcher implements JEP 512
+    private static final int JAVA_25_MAJOR_VERSION = 69;
+
+    private static final String MAIN_WITH_ARGS = "([Ljava/lang/String;)V";
+
+    private static final String MAIN_WITHOUT_ARGS = "()V";
 
     private final String internalName;
 
@@ -51,15 +60,18 @@ public final class JkInternalClassFile {
 
     private final int accessFlags;
 
+    private final int majorVersion;
+
     private final List<Method> methods;
 
     private final List<String> annotationNames;
 
-    private JkInternalClassFile(String internalName, String superInternalName, int accessFlags, List<Method> methods,
-                                List<String> annotationNames) {
+    private JkInternalClassFile(String internalName, String superInternalName, int accessFlags, int majorVersion,
+                                List<Method> methods, List<String> annotationNames) {
         this.internalName = internalName;
         this.superInternalName = superInternalName;
         this.accessFlags = accessFlags;
+        this.majorVersion = majorVersion;
         this.methods = methods;
         this.annotationNames = annotationNames;
     }
@@ -103,6 +115,11 @@ public final class JkInternalClassFile {
         return accessFlags;
     }
 
+    /** Returns the class file major version, as 65 for Java 21 or 69 for Java 25. */
+    public int getMajorVersion() {
+        return majorVersion;
+    }
+
     /** Returns <code>true</code> if the class is public. */
     public boolean isPublic() {
         return (accessFlags & ACC_PUBLIC) != 0;
@@ -131,8 +148,43 @@ public final class JkInternalClassFile {
      */
     public boolean hasMainMethod() {
         return methods.stream().anyMatch(method -> "main".equals(method.name)
-                && "([Ljava/lang/String;)V".equals(method.descriptor)
+                && MAIN_WITH_ARGS.equals(method.descriptor)
                 && (method.accessFlags & (ACC_PUBLIC | ACC_STATIC)) == (ACC_PUBLIC | ACC_STATIC));
+    }
+
+    /**
+     * Returns <code>true</code> if the <code>java</code> launcher of Java 25 and later can launch this class with a
+     * main method it declares, as JEP 512 allows: a non-private <code>void main(String[])</code>, or else
+     * <code>void main()</code>, static or instance. An instance method needs a concrete class with a non-private
+     * no-argument constructor. Classic <code>public static void main(String[])</code> methods qualify too.
+     * <p>
+     * Only class files compiled for Java 25 or later qualify: in older code, a method named <code>main</code> is not
+     * necessarily an entry point. Inherited main methods are not considered.
+     */
+    public boolean hasJava25MainMethod() {
+        if (majorVersion < JAVA_25_MAJOR_VERSION
+                || (accessFlags & (ACC_INTERFACE | ACC_ANNOTATION | ACC_MODULE)) != 0) {
+            return false;
+        }
+        Method main = nonPrivateMethod("main", MAIN_WITH_ARGS);
+        if (main == null) {
+            main = nonPrivateMethod("main", MAIN_WITHOUT_ARGS);
+        }
+        if (main == null) {
+            return false;
+        }
+        if ((main.accessFlags & ACC_STATIC) != 0) {
+            return true;
+        }
+        return isConcreteClass() && nonPrivateMethod("<init>", MAIN_WITHOUT_ARGS) != null;
+    }
+
+    private Method nonPrivateMethod(String name, String descriptor) {
+        return methods.stream()
+                .filter(method -> name.equals(method.name) && descriptor.equals(method.descriptor))
+                .filter(method -> (method.accessFlags & ACC_PRIVATE) == 0)
+                .findFirst()
+                .orElse(null);
     }
 
     @Override
@@ -184,7 +236,7 @@ public final class JkInternalClassFile {
                 return null;
             }
             in.readUnsignedShort();  // minor version
-            in.readUnsignedShort();  // major version
+            int majorVersion = in.readUnsignedShort();
             ConstantPool constantPool = ConstantPool.read(in);
             if (constantPool == null) {
                 return null;
@@ -197,15 +249,15 @@ public final class JkInternalClassFile {
                 return null;
             }
             if (!full) {
-                return new JkInternalClassFile(name, superName, accessFlags, Collections.emptyList(),
+                return new JkInternalClassFile(name, superName, accessFlags, majorVersion, Collections.emptyList(),
                         Collections.emptyList());
             }
             in.skipBytes(2 * in.readUnsignedShort());  // interfaces
             readMembers(in, constantPool);  // fields
             List<Method> methods = readMembers(in, constantPool);
             List<String> annotationNames = readClassAnnotationNames(in, constantPool);
-            return new JkInternalClassFile(name, superName, accessFlags, Collections.unmodifiableList(methods),
-                    Collections.unmodifiableList(annotationNames));
+            return new JkInternalClassFile(name, superName, accessFlags, majorVersion,
+                    Collections.unmodifiableList(methods), Collections.unmodifiableList(annotationNames));
         } catch (IOException | RuntimeException e) {
             return null;  // truncated or malformed
         }

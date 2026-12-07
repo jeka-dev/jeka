@@ -330,7 +330,8 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
 
     /**
      * Returns the main class used for launching the application or the executable jar.
-     * By default, it is the first class having a main method found in the compiled <code>jeka-src</code> classes
+     * By default, it is the first class having a main method found in the compiled <code>jeka-src</code> classes,
+     * as {@link JkClassLoader#findClassesHavingMainMethod()} finds them
      * (classes in packages starting with '_' excepted), or <code>dev.jeka.core.tool.Main</code> if none is found.
      */
     public String getMainClass() {

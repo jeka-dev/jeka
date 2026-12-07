@@ -31,6 +31,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class JkInternalClassFileTest {
 
@@ -115,6 +116,51 @@ class JkInternalClassFileTest {
         }
     }
 
+    // JEP 512: class files of Java 25+ only (major version 69), so the sources are compiled then marked as such
+    @Test
+    void hasJava25MainMethod_launcherRules() throws Exception {
+        Path classes = compile(Map.of(
+                "Instance.java", "public class Instance { void main() {} }",
+                "InstanceArgs.java", "public class InstanceArgs { protected void main(String[] args) {} }",
+                "PackageStatic.java", "class PackageStatic { static void main(String[] args) {} }",
+                "Classic.java", "public class Classic { public static void main(String[] args) {} }",
+                "NoCtor.java", "public class NoCtor { private NoCtor() {} void main() {} }",
+                "AbstractInstance.java", "public abstract class AbstractInstance { void main() {} }",
+                "AbstractStatic.java", "public abstract class AbstractStatic { static void main() {} }",
+                "PrivateMain.java", "public class PrivateMain { private void main() {} }",
+                "NotVoid.java", "public class NotVoid { int main() { return 0; } }",
+                "ArgsFirst.java", "public class ArgsFirst { private ArgsFirst() {}"
+                        + " void main(String[] a) {} static void main() {} }"));
+
+        for (String name : List.of("Instance", "InstanceArgs", "PackageStatic", "Classic", "AbstractStatic")) {
+            assertTrue(readAsJava25(classes, name).hasJava25MainMethod(), name);
+            assertFalse(read(classes.resolve(name + ".class")).hasJava25MainMethod(), name + " compiled for Java 21");
+        }
+
+        // The launcher takes main(String[]) first: here an instance method without usable constructor
+        for (String name : List.of("NoCtor", "AbstractInstance", "PrivateMain", "NotVoid", "ArgsFirst")) {
+            assertFalse(readAsJava25(classes, name).hasJava25MainMethod(), name);
+        }
+        assertTrue(readAsJava25(classes, "Classic").hasMainMethod());
+        assertFalse(readAsJava25(classes, "Instance").hasMainMethod());
+    }
+
+    // Needs a Java 25+ compiler, as for a compact source file 'void main() {}'
+    @Test
+    void hasJava25MainMethod_compactSourceFile() throws Exception {
+        assumeTrue(Runtime.version().feature() >= 25, "Needs a Java 25+ compiler");
+        Path sourceDir = Files.createDirectories(dir.resolve("compact-src"));
+        Path classDir = Files.createDirectories(dir.resolve("compact-classes"));
+        Path source = Files.writeString(sourceDir.resolve("Hello.java"), "void main() { IO.println(\"hi\"); }");
+        assertEquals(0, ToolProvider.getSystemJavaCompiler().run(null, null, null,
+                "--release", "25", "-d", classDir.toString(), source.toString()));
+
+        JkInternalClassFile classFile = read(classDir.resolve("Hello.class"));
+
+        assertFalse(classFile.isPublic());
+        assertTrue(classFile.hasJava25MainMethod());
+    }
+
     @Test
     void read_notAClassFile_null() {
         assertNull(JkInternalClassFile.read("not a class".getBytes(StandardCharsets.UTF_8)));
@@ -146,6 +192,17 @@ class JkInternalClassFileTest {
 
     private static int order(String annotationName) {
         return List.of("org.acme.Visible", "java.lang.Deprecated", "org.acme.Invisible").indexOf(annotationName);
+    }
+
+    // Reads the class as if compiled for Java 25: same bytes but the major version
+    static JkInternalClassFile readAsJava25(Path classDir, String className) throws IOException {
+        byte[] bytes = Files.readAllBytes(classDir.resolve(className + ".class"));
+        bytes[6] = 0;
+        bytes[7] = 69;
+        JkInternalClassFile result = JkInternalClassFile.read(bytes);
+        assertNotNull(result, className);
+        assertEquals(69, result.getMajorVersion());
+        return result;
     }
 
     private static JkInternalClassFile read(Path classFile) throws IOException {

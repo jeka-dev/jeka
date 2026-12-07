@@ -134,6 +134,11 @@ public class JkClassLoader {
      * Returns the names of the classes declaring <code>public static void main(String[])</code>, sorted. Only the
      * class dirs of this class loader are searched: not its jars nor its parents. Public classes are returned if
      * some have such a method, otherwise non-public ones. Class files are read, not loaded.
+     * <p>
+     * If no class has such a method, returns the classes compiled for Java 25 or later declaring a main method that
+     * the Java 25 launcher accepts (JEP 512): a non-private <code>void main(String[])</code> or
+     * <code>void main()</code>, static or instance (the class then needs a non-private no-argument constructor), as
+     * in compact source files.
      */
     public List<String> findClassesHavingMainMethod() {
         return ClassFiles.findClassesHavingMainMethod(this.delegate);
