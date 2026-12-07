@@ -147,7 +147,6 @@ class JkRepoTest {
         String log = logOf(() -> {
             JkRepo.of(url);
             JkRepo.of(url);
-            JkRepo.of("ivy:" + url);
             JkRepo.of("https://h2-warning-test.example.com/maven");
             JkRepo.of("http://localhost:8081/repo");
         });
@@ -171,6 +170,13 @@ class JkRepoTest {
         org.junit.jupiter.api.Assertions.assertEquals(repo1.hashCode(), repo2.hashCode());
         org.junit.jupiter.api.Assertions.assertNotEquals(repo1, JkRepo.of("https://host.invalid/other"));
         org.junit.jupiter.api.Assertions.assertTrue(repo1.toSet().contains(new java.net.URL("https://host.invalid/repo")));
+    }
+
+    @Test
+    void of_ivyRepo_refused() {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> JkRepo.of("ivy:https://repo.example.com/ivy"));
+        assertTrue(e.getMessage().contains("Ivy repositories are no longer supported"), e.getMessage());
     }
 
 }

@@ -24,7 +24,6 @@ import dev.jeka.core.api.depmanagement.artifact.JkArtifactLocator;
 import dev.jeka.core.api.depmanagement.publication.JkInternalPublisher;
 import dev.jeka.core.api.depmanagement.publication.JkMavenMetadata;
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
-import dev.jeka.core.api.depmanagement.resolution.JkInternalDependencyResolver;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -44,49 +43,53 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Checks the native publisher against the Ivy one: each case publishes the same module with both engines, into
- * two file repositories, and compares them.
+ * Checks the publication of modules to file repositories.
  */
 class NativeMavenPublisherTest {
 
     private static final String MODULE = "org.example:lib";
 
-    // The module maven-metadata.xml of releases, that only the native publisher writes, as Maven does
+    // The module maven-metadata.xml, listing the published versions
     private static final String MODULE_METADATA = "org/example/lib/maven-metadata.xml";
 
     @TempDir
     Path tempDir;
 
     @Test
-    void release_sameFilesAsIvy_plusModuleMetadata() {
-        Path ivyRepo = publish("ivy", "1.0", false);
-        Path nativeRepo = publish("native", "1.0", false);
+    void release_artifactsPomAndModuleMetadataPublished() {
+        Path repo = publish("1.0", false);
 
-        Map<String, String> ivyFiles = contents(ivyRepo);
-        Map<String, String> nativeFiles = contents(nativeRepo);
-        assertTrue(nativeFiles.containsKey(MODULE_METADATA), nativeFiles.keySet().toString());
-        nativeFiles.keySet().removeIf(path -> path.startsWith(MODULE_METADATA));
-        assertEquals(ivyFiles, nativeFiles);
-        assertChecksumsMatch(nativeRepo);
+        Map<String, String> files = contents(repo);
+        assertEquals(withChecksums("org/example/lib/1.0/lib-1.0.jar", "org/example/lib/1.0/lib-1.0.pom",
+                "org/example/lib/1.0/lib-1.0-sources.jar", MODULE_METADATA), files.keySet());
+        assertEquals("main jar", files.get("org/example/lib/1.0/lib-1.0.jar"));
+        assertEquals("sources jar", files.get("org/example/lib/1.0/lib-1.0-sources.jar"));
+        String pom = files.get("org/example/lib/1.0/lib-1.0.pom");
+        assertTrue(pom.contains("/project/dependencies/dependency/artifactId = gson"), pom);
+        assertTrue(pom.contains("/project/dependencies/dependency/artifactId = postgresql"), pom);
+        assertTrue(pom.contains("/project/dependencyManagement/dependencies/dependency/artifactId = slf4j-api"), pom);
+        assertChecksumsMatch(repo);
     }
 
     @Test
-    void uniqueSnapshot_sameFilesAsIvy() {
-        Path ivyRepo = publish("ivy", "1.0-SNAPSHOT", true);
-        Path nativeRepo = publish("native", "1.0-SNAPSHOT", true);
+    void uniqueSnapshot_timestampedArtifactsAndVersionMetadataPublished() {
+        Path repo = publish("1.0-SNAPSHOT", true);
 
-        assertEquals(contents(ivyRepo), contents(nativeRepo));
-        assertChecksumsMatch(nativeRepo);
+        Map<String, String> files = contents(repo);
+        String dir = "org/example/lib/1.0-SNAPSHOT/";
+        assertEquals(withChecksums(dir + "lib-1.0-T-1.jar", dir + "lib-1.0-T-1.pom",
+                dir + "lib-1.0-T-1-sources.jar", dir + "maven-metadata.xml", MODULE_METADATA), files.keySet());
+        assertEquals("main jar", files.get(dir + "lib-1.0-T-1.jar"));
+        assertChecksumsMatch(repo);
     }
 
     @Test
     void uniqueSnapshot_publishedAgain_buildNumberIncrements() {
         Path repo = tempDir.resolve("repo");
 
-        // Starts from a snapshot published by Ivy, to check that the native publisher carries on its numbering
-        withEngine("ivy", () -> publication("1.0-SNAPSHOT", repo(repo, true)).publish());
-        withEngine("native", () -> publication("1.0-SNAPSHOT", repo(repo, true)).publish());
-        withEngine("native", () -> publication("1.0-SNAPSHOT", repo(repo, true)).publish());
+        publication("1.0-SNAPSHOT", repo(repo, true)).publish();
+        publication("1.0-SNAPSHOT", repo(repo, true)).publish();
+        publication("1.0-SNAPSHOT", repo(repo, true)).publish();
 
         Path versionDir = repo.resolve("org/example/lib/1.0-SNAPSHOT");
         JkMavenMetadata metadata = readMetadata(versionDir.resolve("maven-metadata.xml"));
@@ -103,18 +106,18 @@ class NativeMavenPublisherTest {
     @Test
     void release_publishedTwice_refused() {
         Path repo = tempDir.resolve("repo");
-        withEngine("native", () -> publication("1.0", repo(repo, false)).publish());
+        publication("1.0", repo(repo, false)).publish();
 
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> withEngine("native", () -> publication("1.0", repo(repo, false)).publish()));
+                () -> publication("1.0", repo(repo, false)).publish());
         assertTrue(e.getMessage().contains("already exist"), e.getMessage());
     }
 
     @Test
     void releases_moduleMetadataListsThem() {
         Path repo = tempDir.resolve("repo");
-        withEngine("native", () -> publication("1.0", repo(repo, false)).publish());
-        withEngine("native", () -> publication("1.1", repo(repo, false)).publish());
+        publication("1.0", repo(repo, false)).publish();
+        publication("1.1", repo(repo, false)).publish();
 
         String metadata = XmlElements.of(read(repo.resolve(MODULE_METADATA)));
         assertTrue(metadata.contains("/metadata/versioning/versions/version = 1.0\n"
@@ -128,7 +131,7 @@ class NativeMavenPublisherTest {
         JkRepo repo = repo(repoDir, false);
         repo.publishConfig.setSigner(JkGpgSigner.ofSecretRing(gpgFile("secring.gpg"), "jerkar", ""))
                 .setSignatureRequired(true);
-        withEngine("native", () -> publication("1.0", repo).publish());
+        publication("1.0", repo).publish();
 
         JkGpgVerifier verifier = JkGpgVerifier.of(gpgFile("pubring.gpg"));
         try (Stream<Path> files = Files.walk(repoDir)) {
@@ -145,13 +148,10 @@ class NativeMavenPublisherTest {
     }
 
     @Test
-    void of_nativeEngine_returnsNativePublisher() {
+    void of_returnsNativePublisher() {
         JkRepoSet repos = JkRepo.of(tempDir).toSet();
 
-        assertEquals(NativeMavenPublisher.class,
-                withEngine("native", () -> JkInternalPublisher.of(repos, null)).getClass());
-        assertNotEquals(NativeMavenPublisher.class,
-                withEngine("ivy", () -> JkInternalPublisher.of(repos, null)).getClass());
+        assertEquals(NativeMavenPublisher.class, JkInternalPublisher.of(repos, null).getClass());
     }
 
     @Test
@@ -166,34 +166,20 @@ class NativeMavenPublisherTest {
 
     // ------------------------------------------------------------------------------------------------------
 
-    /**
-     * Runs the action with the specified dependency engine, then restores the previous one.
-     */
-    static <T> T withEngine(String engine, java.util.function.Supplier<T> action) {
-        String previous = System.getProperty(JkInternalDependencyResolver.ENGINE_PROPERTY);
-        System.setProperty(JkInternalDependencyResolver.ENGINE_PROPERTY, engine);
-        try {
-            return action.get();
-        } finally {
-            if (previous == null) {
-                System.clearProperty(JkInternalDependencyResolver.ENGINE_PROPERTY);
-            } else {
-                System.setProperty(JkInternalDependencyResolver.ENGINE_PROPERTY, previous);
-            }
-        }
-    }
-
-    static void withEngine(String engine, Runnable action) {
-        withEngine(engine, () -> {
-            action.run();
-            return null;
-        });
-    }
-
-    private Path publish(String engine, String version, boolean uniqueSnapshot) {
-        Path repoDir = tempDir.resolve(engine + "-repo");
-        withEngine(engine, () -> publication(version, repo(repoDir, uniqueSnapshot)).publish());
+    private Path publish(String version, boolean uniqueSnapshot) {
+        Path repoDir = tempDir.resolve("repo");
+        publication(version, repo(repoDir, uniqueSnapshot)).publish();
         return repoDir;
+    }
+
+    private static java.util.Set<String> withChecksums(String... paths) {
+        java.util.Set<String> result = new java.util.TreeSet<>();
+        for (String path : paths) {
+            result.add(path);
+            result.add(path + ".md5");
+            result.add(path + ".sha1");
+        }
+        return result;
     }
 
     private JkMavenPublication publication(String version, JkRepo repo) {

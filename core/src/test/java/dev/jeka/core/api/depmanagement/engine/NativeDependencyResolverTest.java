@@ -338,13 +338,11 @@ class NativeDependencyResolverTest {
     }
 
     @Test
-    void of_withEngineProperty_returnsNativeResolver() {
+    void of_ivyEngineProperty_ignored_returnsNativeResolver() {
         String previous = System.getProperty(JkInternalDependencyResolver.ENGINE_PROPERTY);
         try {
-            System.setProperty(JkInternalDependencyResolver.ENGINE_PROPERTY, "native");
+            System.setProperty(JkInternalDependencyResolver.ENGINE_PROPERTY, "ivy");
             assertInstanceOf(NativeDependencyResolver.class, JkInternalDependencyResolver.of(JkRepoSet.of()));
-            System.setProperty(JkInternalDependencyResolver.ENGINE_PROPERTY, "foo");
-            assertThrows(IllegalArgumentException.class, JkInternalDependencyResolver::isNativeEngine);
         } finally {
             if (previous == null) {
                 System.clearProperty(JkInternalDependencyResolver.ENGINE_PROPERTY);

@@ -32,6 +32,14 @@ for the javadoc, not checked a second time); updated on 2026-12-06, with the bug
 
 ## Tests and CI
 
+- **`PackageCyclicDependencyTest` is disabled: the code base has package cycles.** The test located the classes to
+  analyze with `org.apache.ivy.Main`, so it analyzed the Ivy jar and never found a `dev.jeka.core` package: it passed
+  without checking anything. Once pointed at the JeKa classes (when Ivy was removed), it fails, first on
+  `tool.builtins.tooling.docker -> tool -> api.system -> api.utils -> api.system` (`JkUtilsZip` uses `JkProcess` and
+  `JkLog`). Other cycles may follow once this one is broken. Where: `core/src/test/java/dev/jeka/core/PackageCyclicDependencyTest.java`.
+  Workaround: none; the test is `@Disabled`. Evidence: *reproduced* (local core build).
+
+
 
 ## Not bugs, but to plan
 - Material for MkDocs reaches end of life on 2027-05-05.

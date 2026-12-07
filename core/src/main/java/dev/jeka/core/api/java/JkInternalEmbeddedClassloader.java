@@ -33,8 +33,8 @@ import java.util.stream.Collectors;
 
 /**
  * Not part of the public API.<br/>
- * A class loader holding the libraries embedded in the JeKa jar (such as Ivy), which are extracted to the JeKa
- * cache on first use.
+ * A class loader holding the libraries embedded in the JeKa jar (such as Bouncy Castle or Gson), which are extracted
+ * to the JeKa cache on first use.
  */
 public class JkInternalEmbeddedClassloader {
 
@@ -83,7 +83,7 @@ public class JkInternalEmbeddedClassloader {
      * (e.g. from its own class dir).
      */
     public static List<Path> embeddedLibs() {
-        JkUtilsSystem.disableUnsafeWarning();  // Avoiding unsafe warning due to Ivy.
+        JkUtilsSystem.disableUnsafeWarning();  // Avoids illegal reflective access warnings of embedded libraries
         List<Path> pathList = new LinkedList<>();
         URL embeddedNameUrl =  JkInternalEmbeddedClassloader.class.getClassLoader()
                 .getResource("META-INF/jeka-embedded-name");

@@ -105,10 +105,11 @@ public final class JkLocator {
     }
 
     /**
-     * Returns the cache folder of the artifacts downloaded from repositories, creating it if needed.
+     * Returns the cache folder of the artifacts downloaded from repositories, creating it if needed. It follows the
+     * Maven repository layout.
      */
     public static Path getJekaRepositoryCache() {
-        return ensureCreated(getCacheDir().resolve("repo"));
+        return ensureCreated(getCacheDir().resolve("maven-repo"));
     }
 
     /**

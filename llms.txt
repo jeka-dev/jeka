@@ -18,8 +18,8 @@ Key facts for working with JeKa:
   base mode). Build code lives in `jeka-src/`.
 - **Two build modes:** `project` for Maven/Gradle-like projects (`src/main/java`, `src/test/java`), `base` for a
   codebase kept in `jeka-src/` alone, between a script and a project.
-- **Dependency engine:** Apache Ivy by default. `jeka.dep.engine=native` selects JeKa's own engine (experimental,
-  since 0.11.73), which resolves as Maven does and publishes without Ivy.
+- **Dependency engine:** JeKa's own engine, relying on the JDK only, resolves dependencies as Maven does and
+  publishes to Maven repositories. Ivy is no longer supported.
 - **Maven coordinates:** `dev.jeka:jeka-core`; plugins are `dev.jeka:<name>-plugin`.
 
 The documentation site is https://jeka-dev.github.io/jeka/, and the source is https://github.com/jeka-dev/jeka. Links

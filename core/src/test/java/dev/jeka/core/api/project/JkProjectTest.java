@@ -2,7 +2,6 @@ package dev.jeka.core.api.project;
 
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.JkDependencySet.Hint;
-import dev.jeka.core.api.depmanagement.publication.JkIvyPublication;
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.file.JkZipTree;
@@ -243,29 +242,6 @@ class JkProjectTest {
         assertNotNull(exportedDeps.get("com.google.guava:guava"));
         assertNotNull(exportedDeps.get("org.postgresql:postgresql"));
         Assertions.assertNull(exportedDeps.get("org.projectlombok:lombok"), exportedDeps.toString());
-    }
-
-    @Test
-    void getPublishIvyDependencies_ok() {
-        JkProject project = JkProject.of();
-        project.compilation.dependencies
-                .add("com.google.guava:guava:23.0", JkTransitivity.NONE)
-                .add("javax.servlet:javax.servlet-api:4.0.1");
-        project.pack.runtimeDependencies
-                .add("org.postgresql:postgresql:42.2.19")
-                .modify(deps -> deps.withTransitivity("com.google.guava:guava", JkTransitivity.RUNTIME))
-                .remove("javax.servlet:javax.servlet-api");
-        project.compilation.dependencies.modify(deps -> deps
-                .and(Hint.first(), "org.mockito:mockito-core:2.10.0")
-                .and(Hint.first(), "io.rest-assured:rest-assured:4.3.3")
-        );
-
-        JkIvyPublication ivyPublication = JkProjectPublications.ivyPublication(project)
-                .setModuleId("my:module")
-                .setVersion("0.1");
-        System.out.println(project.compilation.dependencies.get());
-        JkQualifiedDependencySet publishDeps = ivyPublication.getDependencies();
-        publishDeps.getEntries().forEach(System.out::println);
     }
 
     @Test

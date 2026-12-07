@@ -49,49 +49,38 @@ class HttpPublishTest {
     @TempDir
     Path tempDir;
 
-    private FakeHttpRepo ivyServer;
-
     private FakeHttpRepo nativeServer;
 
     @BeforeEach
     void setUp() throws IOException {
-        ivyServer = new FakeHttpRepo("ivy");
         nativeServer = new FakeHttpRepo("native");
     }
 
     @AfterEach
     void tearDown() {
-        ivyServer.close();
         nativeServer.close();
     }
 
     @Test
-    void release_sameFilesAsIvy_plusModuleMetadata() {
-        NativeMavenPublisherTest.withEngine("ivy", () -> publication("1.0", repo(ivyServer)).publish());
-        NativeMavenPublisherTest.withEngine("native", () -> publication("1.0", repo(nativeServer)).publish());
+    void release_sameFilesAsFileRepo() {
+        publication("1.0", repo(nativeServer)).publish();
 
-        Map<String, String> ivyFiles = contents(ivyServer);
-        Map<String, String> nativeFiles = contents(nativeServer);
-        assertTrue(nativeFiles.containsKey("org/example/lib/maven-metadata.xml"), nativeFiles.keySet().toString());
-        nativeFiles.keySet().removeIf(path -> path.startsWith("org/example/lib/maven-metadata.xml"));
-        assertEquals(ivyFiles, nativeFiles);
+        Map<String, String> httpFiles = contents(nativeServer.files);
+        assertTrue(httpFiles.containsKey("org/example/lib/maven-metadata.xml"), httpFiles.keySet().toString());
+        assertEquals(contents(publishToFileRepo("1.0")), httpFiles);
     }
 
     @Test
-    void uniqueSnapshot_sameFilesAsIvy() {
-        NativeMavenPublisherTest.withEngine("ivy", () -> publication("1.0-SNAPSHOT", repo(ivyServer)).publish());
-        NativeMavenPublisherTest.withEngine("native",
-                () -> publication("1.0-SNAPSHOT", repo(nativeServer)).publish());
+    void uniqueSnapshot_sameFilesAsFileRepo() {
+        publication("1.0-SNAPSHOT", repo(nativeServer)).publish();
 
-        assertEquals(contents(ivyServer), contents(nativeServer));
+        assertEquals(contents(publishToFileRepo("1.0-SNAPSHOT")), contents(nativeServer.files));
     }
 
     @Test
     void uniqueSnapshot_publishedAgain_buildNumberIncrements() {
-        NativeMavenPublisherTest.withEngine("native", () -> {
-            publication("1.0-SNAPSHOT", repo(nativeServer)).publish();
-            publication("1.0-SNAPSHOT", repo(nativeServer)).publish();
-        });
+        publication("1.0-SNAPSHOT", repo(nativeServer)).publish();
+        publication("1.0-SNAPSHOT", repo(nativeServer)).publish();
 
         String metadata = new String(nativeServer.files.get("org/example/lib/1.0-SNAPSHOT/maven-metadata.xml"),
                 StandardCharsets.UTF_8);
@@ -103,7 +92,7 @@ class HttpPublishTest {
     @Test
     void credentialsAndHeaders_sentWithEveryRequest() {
         JkRepo repo = repo(nativeServer).setCredentials("user", "pass").setHttpHeaders("X-Token", "abc");
-        NativeMavenPublisherTest.withEngine("native", () -> publication("1.0", repo).publish());
+        publication("1.0", repo).publish();
 
         assertFalse(nativeServer.requests.isEmpty());
         for (FakeHttpRepo.Request request : nativeServer.requests) {
@@ -116,8 +105,7 @@ class HttpPublishTest {
     void release_alreadyPublished_refusedWithoutUpload() {
         nativeServer.files.put("org/example/lib/1.0/lib-1.0.pom", new byte[0]);
 
-        assertThrows(IllegalArgumentException.class, () -> NativeMavenPublisherTest.withEngine("native",
-                () -> publication("1.0", repo(nativeServer)).publish()));
+        assertThrows(IllegalArgumentException.class, () -> publication("1.0", repo(nativeServer)).publish());
         assertTrue(nativeServer.requests("PUT").isEmpty());
     }
 
@@ -245,14 +233,31 @@ class HttpPublishTest {
     }
 
     // Stored files by path, timestamps replaced; POMs and metadata by content, checksums checked against their file
-    private Map<String, String> contents(FakeHttpRepo server) {
+    // Publishes to a file repository configured as the HTTP one, and returns its files by relative path
+    private Map<String, byte[]> publishToFileRepo(String version) {
+        Path dir = tempDir.resolve("file-repo");
+        JkRepo repo = JkRepo.of(dir);
+        repo.publishConfig.setChecksumAlgos("md5", "sha1").setUniqueSnapshot(true);
+        publication(version, repo).publish();
+        Map<String, byte[]> result = new TreeMap<>();
+        try (java.util.stream.Stream<Path> files = Files.walk(dir)) {
+            for (Path file : files.filter(Files::isRegularFile).toList()) {
+                result.put(dir.relativize(file).toString().replace('\\', '/'), Files.readAllBytes(file));
+            }
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        return result;
+    }
+
+    private Map<String, String> contents(Map<String, byte[]> files) {
         Map<String, String> result = new TreeMap<>();
-        server.files.forEach((path, bytes) -> {
+        files.forEach((path, bytes) -> {
             String content = new String(bytes, StandardCharsets.UTF_8);
             String key = path.replaceAll("\\d{8}\\.?\\d{6}", "T");
             if (path.endsWith(".md5") || path.endsWith(".sha1")) {
                 String algo = path.substring(path.lastIndexOf('.') + 1);
-                byte[] file = server.files.get(path.substring(0, path.lastIndexOf('.')));
+                byte[] file = files.get(path.substring(0, path.lastIndexOf('.')));
                 assertNotNull(file, "checksum without file: " + path);
                 assertEquals(checksum(file, algo), content.trim(), path);
                 result.put(key, "checksum");

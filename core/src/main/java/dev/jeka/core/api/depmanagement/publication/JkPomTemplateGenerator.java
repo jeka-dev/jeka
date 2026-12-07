@@ -18,21 +18,16 @@ package dev.jeka.core.api.depmanagement.publication;
 
 import dev.jeka.core.api.depmanagement.publication.JkPomMetadata.JkDeveloperInfo;
 import dev.jeka.core.api.depmanagement.publication.JkPomMetadata.JkLicenseInfo;
-import dev.jeka.core.api.system.JkInfo;
-import dev.jeka.core.api.utils.JkUtilsIO;
-import dev.jeka.core.api.utils.JkUtilsObject;
-import dev.jeka.core.api.utils.JkUtilsPath;
 
 import javax.xml.stream.FactoryConfigurationError;
 import javax.xml.stream.XMLOutputFactory;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamWriter;
 import java.io.StringWriter;
-import java.nio.file.Path;
 import java.util.List;
 
 /**
- * Generates POM templates and XML fragments describing a project in a POM. For JeKa internal use.
+ * Generates the XML fragments describing a project in a POM. For JeKa internal use.
  */
 public final class JkPomTemplateGenerator {
 
@@ -42,30 +37,7 @@ public final class JkPomTemplateGenerator {
 
     private static final String INDENT_6 = "      ";
 
-    private static final String TOKEN = "____jeka.maven.extraInfo____";
 
-    private static final String VERSION_TOKEN = "____jekaVersion____";
-
-    /**
-     * Generates a POM template file, in a temporary directory, filled with the specified project information and the
-     * JeKa version. Returns its path.
-     */
-    public static Path generateTemplate(JkPomMetadata publicationInfo) {
-        final String firstTemplate = JkUtilsIO.read(JkPomTemplateGenerator.class
-                .getResource("pom-full.template"));
-        String extraXml;
-        try {
-            extraXml = extraXml(publicationInfo);
-        } catch (final XMLStreamException e) {
-            throw new RuntimeException(e);
-        }
-        String completeTemplate = firstTemplate.replace(TOKEN, extraXml);
-        final String JekaVersion = JkUtilsObject.firstNonNull(JkInfo.getJekaVersion(), "Development version");
-        completeTemplate = completeTemplate.replace(VERSION_TOKEN, JekaVersion);
-        final Path result = JkUtilsPath.createTempFile("jeka-pom", ".template");
-        JkUtilsPath.write(result, completeTemplate.getBytes());
-        return result;
-    }
 
     /**
      * Returns the XML elements describing the project in a POM (name, description, url, licenses, developers,

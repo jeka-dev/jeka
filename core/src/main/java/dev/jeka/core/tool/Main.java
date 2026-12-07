@@ -111,8 +111,8 @@ public class Main {
 
         CmdLineArgs cmdArgs = new CmdLineArgs(args);
 
-        // Must run before anything can resolve a dependency (e.g. JkAnsiConsole fetching Jansi on Windows),
-        // otherwise Ivy is downloaded even when the native engine is selected.
+        // Must run before anything can resolve a dependency (e.g. JkAnsiConsole fetching Jansi on Windows), so that
+        // the dependency engine settings (offline mode, update policy) apply to it.
         applyDependencyEngineSettings(baseDir, cmdArgs);
 
         if (cmdArgs.isNoAnsi()) {
@@ -120,7 +120,7 @@ public class Main {
             System.setProperty("picocli.ansi", "false");
         }
 
-        // Need to setup a default log decorator to display verbose messages when installing Jansi and Ivy
+        // Need to setup a default log decorator to display verbose messages when installing Jansi
         JkLog.setDecorator(JkLog.Style.INDENT);
 
         // Install Jansi emulator for Windows. JkAnsiConsole does nothing on other platforms.
@@ -456,7 +456,6 @@ public class Main {
         JkLog.setAcceptAnimation(logAnimation);
         JkLog.setShowTaskDuration(logSettings.duration);
 
-        JkInfo.setLogIvyVerboseMessages(logSettings.logIvyVerbose);
     }
 
     private static void displayDuration(long startTs) {

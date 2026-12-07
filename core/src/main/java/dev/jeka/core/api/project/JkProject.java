@@ -677,7 +677,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     /**
      * Returns the module id of this project, possibly <code>null</code>. The module id is used to:
      * <ul>
-     *     <li>Publish artifact to Maven/Ivy repository</li>
+     *     <li>Publish artifact to Maven repository</li>
      *     <li>Populate Manifest</li>
      *     <li>Reference additional reports</li>
      *     <li>Infer produced artifact file name</li>
@@ -710,7 +710,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
      * <p>
      * The version is used to:
      * <ul>
-     *     <li>Publish artifact to Maven/Ivy repository</li>
+     *     <li>Publish artifact to Maven repository</li>
      *     <li>Populate Manifest</li>
      *     <li>Reference additional reports</li>
      *     <li>Name Docker images</li>
