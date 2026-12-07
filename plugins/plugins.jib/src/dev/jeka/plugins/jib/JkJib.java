@@ -64,7 +64,7 @@ import java.util.logging.Logger;
  * <p>
  * The application is laid out in layers, from the least to the most likely to change: dependencies, resources and
  * classes, so that rebuilding an image after a code change only rebuilds and pushes the last layers.
- * The image runs <code>java [jvmOptions] -cp /app/libs/*:/app/resources:/app/classes [mainClass]</code>.
+ * The image runs <code>java [jvmOptions] -cp /app/resources:/app/classes:/app/libs/* [mainClass]</code>.
  * <p>
  * The image can be pushed to a registry ({@link #buildToRegistry(String, List)}), loaded in the local Docker
  * daemon ({@link #buildToDocker(String, List)}), or written to a tar file ({@link #buildToTar(Path, String)}),
@@ -361,13 +361,17 @@ public final class JkJib {
         JkUtilsAssert.state(!JkUtilsString.isBlank(mainClass), "No main class has been set.");
         try {
             JavaContainerBuilder javaBuilder = javaContainerBuilder();
-            if (!classpath.isEmpty()) {
-                javaBuilder.addDependencies(new ArrayList<>(classpath));
-            }
+            // The classpath of the image follows the order of these calls: resources and classes come before the
+            // dependencies, as in the Jib Maven and Gradle plugins, so the project's own files take precedence. With the
+            // dependencies first, 'classpath:graphql/' (Spring GraphQL's schema location) resolves to the 'graphql'
+            // package of graphql-java, and the schemas of the project are not found.
             if (Files.isDirectory(classDir)) {
                 javaBuilder
                         .addResources(classDir, path -> !path.toString().endsWith(".class"))
                         .addClasses(classDir, path -> path.toString().endsWith(".class"));
+            }
+            if (!classpath.isEmpty()) {
+                javaBuilder.addDependencies(new ArrayList<>(classpath));
             }
             javaBuilder.addJvmFlags(jvmOptions).setMainClass(mainClass);
             JibContainerBuilder builder = javaBuilder.toContainerBuilder();

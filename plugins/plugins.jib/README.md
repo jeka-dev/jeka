@@ -5,7 +5,7 @@ daemon nor a Dockerfile. The image can be pushed to a registry, loaded in the lo
 
 The image holds the runtime dependencies, resources and classes of the project (`project` or `base` KBean) in separate
 layers, so that a code change only rebuilds and pushes the last layer. It runs
-`java [jvmOptions] -cp /app/libs/*:/app/resources:/app/classes [mainClass]`.
+`java [jvmOptions] -cp /app/resources:/app/classes:/app/libs/* [mainClass]` (the project's own files first, as with the Jib Maven and Gradle plugins).
 
 Compared to the [`docker` KBean](https://jeka-dev.github.io/jeka/reference/kbeans-docker/), which builds with a
 Dockerfile and needs a Docker daemon, Jib pushes directly to a registry, which suits CI: no Docker-in-Docker. Images

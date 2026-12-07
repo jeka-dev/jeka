@@ -103,7 +103,8 @@ class JkJibTest {
 
         String config = new String(entries.get("config.json"), StandardCharsets.UTF_8);
         assertTrue(config.contains("\"-Xmx256m\""), config);
-        assertTrue(config.contains("\"/app/libs/*:/app/resources:/app/classes\""), config);
+        // The project's resources and classes come before the dependencies, so they take precedence over them
+        assertTrue(config.contains("\"/app/resources:/app/classes:/app/libs/*\""), config);
         assertTrue(config.contains("\"app.Main\""), config);
         assertTrue(config.contains("\"8080/tcp\""), config);
         assertTrue(config.contains("\"53/udp\""), config);
