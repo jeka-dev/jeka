@@ -34,7 +34,7 @@ class JkDockerAppTesterTest {
         }
     }
 
-    // A container that fails at start is not removed by the tester: remove it, so that its image can be removed
+    // Also removes the containers, in case the tester leaves one: an image can't be removed while a container uses it
     private void removeContainersAndImages() {
         List<String> containerIds = docker.copy()
                 .addParams("ps", "-aq", "--filter", "name=^" + PREFIX)
@@ -72,6 +72,15 @@ class JkDockerAppTesterTest {
         RuntimeException e = assertThrows(RuntimeException.class, () -> logOf(tester));
 
         assertTrue(e.getMessage().contains("error code 3"), e.getMessage());
+        assertTrue(containerIdsOf(PREFIX + "failing-").isEmpty(), "The stopped container should be removed");
+        assertFalse(docker.hasLocalImage(PREFIX + "failing"), "The image should be removed");
+    }
+
+    private List<String> containerIdsOf(String namePrefix) {
+        return docker.copy()
+                .addParams("ps", "-aq", "--filter", "name=^" + namePrefix)
+                .setInheritIO(false).setLogWithJekaDecorator(false).setCollectStdout(true)
+                .exec().getStdoutAsMultiline().stream().filter(id -> !id.isBlank()).toList();
     }
 
     // A container answering 200 to any request on port 8080, using only the busybox tools of Alpine
