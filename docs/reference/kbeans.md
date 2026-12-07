@@ -201,6 +201,10 @@ layout, `jeka-src/META-INF/jeka-kbeans` for a plugin built with the `base` KBean
     the lowest JeKa version the plugin is compatible with (`Jeka-Lowest-Compatible-Version`) to the first JeKa version
     reading it.
 
+    The breaking versions file of a plugin (`Jeka-Breaking-Change-Url`) can't warn the users of such a release: JeKa
+    checks the compatibility of a plugin when it creates one of its KBeans, and it never finds the KBeans of a jar
+    without `META-INF/jeka-kbeans`. These users only get `No KBean found`, or a `WARN` for an `@<kbean>=on` property.
+
 ## Official Plugins
 
 Official plugins are KBeans published on Maven Central, under the `dev.jeka` group. Add one to the classpath as shown above,
