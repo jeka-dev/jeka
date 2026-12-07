@@ -37,6 +37,7 @@ class JkDockerBuildTest {
             .add("## 3")
             .add("## 4");
         String result = getResult(dockerBuild);
+        Assertions.assertTrue(result.contains("## 1\n## 2\n## 3\n## 4"));
 
         // Remove Last
         dockerBuild.dockerfileTemplate

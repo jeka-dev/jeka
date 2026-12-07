@@ -224,11 +224,9 @@ public final class JkUtilsIterable {
     /**
      * Returns the entries of the specified map as a list of strings, each formatted as <code>key=value</code>.
      */
-    @SuppressWarnings("unchecked")
     public static List<String> toStrings(Map<?, ?> map) {
         final List<String> result = new LinkedList<>();
-        for (final Object name : map.entrySet()) {
-            final Map.Entry<Object, Object> entry = (Entry<Object, Object>) name;
+        for (final Map.Entry<?, ?> entry : map.entrySet()) {
             result.add(entry.getKey() + "=" + JkUtilsObject.toString(entry.getValue()));
         }
         return result;

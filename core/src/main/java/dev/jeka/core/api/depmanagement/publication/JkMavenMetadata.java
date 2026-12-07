@@ -49,7 +49,7 @@ import java.util.List;
 public final class JkMavenMetadata {
 
     private static final String SNAPSHOT_VERSIONS = "snapshotVersions";
-    private static final String VERSION = "version";
+    private static final String VERSION_TAG = "version";
     private static final String VERSIONS = "versions";
 
     /**
@@ -94,7 +94,7 @@ public final class JkMavenMetadata {
             result.modelVersion = modelVersion;
             result.groupId = subValue(metadata, "groupId");
             result.artifactId = subValue(metadata, "artifactId");
-            result.version = subValue(metadata, VERSION);
+            result.version = subValue(metadata, VERSION_TAG);
             final Element versioningEl = (Element) metadata.getElementsByTagName("versioning")
                     .item(0);
             result.versioning = new Versioning(versioningEl);
@@ -210,7 +210,7 @@ public final class JkMavenMetadata {
         ln(writer);
         indent(writer, 2);
         if (version != null) {
-            writeElement(writer, VERSION, version);
+            writeElement(writer, VERSION_TAG, version);
             ln(writer);
             indent(writer, 2);
         }
@@ -237,7 +237,7 @@ public final class JkMavenMetadata {
             final NodeList versionsNodeList = element.getElementsByTagName(VERSIONS);
             if (versionsNodeList.getLength() > 0) {
                 final Element versionsEl = (Element) element.getElementsByTagName(VERSIONS).item(0);
-                final NodeList nodeList = versionsEl.getElementsByTagName(VERSION);
+                final NodeList nodeList = versionsEl.getElementsByTagName(VERSION_TAG);
                 for (int i = 0; i < nodeList.getLength(); i++) {
                     final Element versionEl = (Element) nodeList.item(i);
                     this.versions.add(versionEl.getTextContent());
@@ -303,7 +303,7 @@ public final class JkMavenMetadata {
                 for (final String version : this.versions) {
                     ln(writer);
                     indent(writer, 6);
-                    writeElement(writer, VERSION, version);
+                    writeElement(writer, VERSION_TAG, version);
                 }
                 ln(writer);
                 indent(writer, 4);

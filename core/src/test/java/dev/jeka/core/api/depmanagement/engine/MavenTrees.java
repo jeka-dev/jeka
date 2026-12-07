@@ -247,7 +247,7 @@ final class MavenTrees {
             start++;
         }
         String[] items = mavenLine.substring(start).split(" ")[0].split(":");
-        String version = items.length == 6 ? items[4] : items[3];  // group:artifact:type[:classifier]:version:scope
+        String version = items[items.length == 6 ? 4 : 3];  // group:artifact:type[:classifier]:version:scope
         return mavenLine.substring(0, start) + items[0] + ":" + items[1] + ":" + version + ":"
                 + items[items.length - 1];
     }

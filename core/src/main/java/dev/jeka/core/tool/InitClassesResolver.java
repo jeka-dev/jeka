@@ -117,7 +117,7 @@ class InitClassesResolver {
         static RequiringClass of(Class<? extends KBean> kBeanClass, JkRunbase runbase) {
             KBeanClassRunbase kBeanClassRunbase = new KBeanClassRunbase(kBeanClass, runbase);
             return MAP.computeIfAbsent(kBeanClassRunbase,
-                    (key) -> new RequiringClass(kBeanClass, runbase));
+                    key -> new RequiringClass(kBeanClass, runbase));
         }
 
         @Override

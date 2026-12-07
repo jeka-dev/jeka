@@ -149,8 +149,8 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
 
             // update modification date
             long lastModified = srcConn.getLastModified();
-            if (lastModified > 0) {
-                dest.setLastModified(lastModified);
+            if (lastModified > 0 && !dest.setLastModified(lastModified)) {
+                Message.verbose("Cannot set the modification date of " + dest);
             }
         } finally {
             closeConnection(srcConn);

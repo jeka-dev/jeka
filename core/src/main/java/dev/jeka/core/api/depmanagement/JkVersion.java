@@ -119,7 +119,7 @@ public final class JkVersion implements Comparable<JkVersion>, Serializable {
      * Returns <code>true</code> if every '.'-separated part of this version is made of digits only.
      */
     public boolean isDigitsOnly() {
-        return !toItems().stream().anyMatch(item -> !JkUtilsString.isDigits(item));
+        return toItems().stream().allMatch(JkUtilsString::isDigits);
     }
 
     /**

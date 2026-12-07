@@ -108,9 +108,6 @@ public final class JkUtilsObject {
                     JkUtilsReflect.setFieldValue(source, field, overriderValue);
                     continue;
                 }
-                if (sourceFieldValue == null) {
-                    continue;
-                }
                 // both field values are not null
                 boolean isTerminal = getInstancePublicField(sourceFieldValue.getClass()).isEmpty();
                 if (isTerminal) {

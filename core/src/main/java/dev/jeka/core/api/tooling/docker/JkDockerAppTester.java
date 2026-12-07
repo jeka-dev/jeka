@@ -114,11 +114,6 @@ public class JkDockerAppTester extends JkApplicationTester {
         }
     }
 
-    @Override
-    protected void stopForcefully() {
-        super.stopForcefully();
-    }
-
     /**
      * Sets the local port mapped to the container port 8080. If not set, a free port is chosen.
      */

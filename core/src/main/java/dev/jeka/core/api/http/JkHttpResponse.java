@@ -19,6 +19,7 @@ package dev.jeka.core.api.http;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.utils.JkUtilsAssert;
 
+import java.nio.charset.StandardCharsets;
 import java.io.*;
 import java.net.HttpURLConnection;
 import java.util.List;
@@ -131,7 +132,7 @@ public class JkHttpResponse {
             return "";
         }
 
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream, "UTF-8"))) {
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8))) {
             StringBuilder response = new StringBuilder();
             String line;
             while ((line = reader.readLine()) != null) {

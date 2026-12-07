@@ -496,7 +496,7 @@ public class JkDependencySet {
      * Returns <code>true</code> if this object contains at least one {@link JkCoordinateDependency}.
      */
     public boolean hasModules() {
-        return entries.stream().filter(JkCoordinateDependency.class::isInstance).findAny().isPresent();
+        return entries.stream().anyMatch(JkCoordinateDependency.class::isInstance);
     }
 
     /**

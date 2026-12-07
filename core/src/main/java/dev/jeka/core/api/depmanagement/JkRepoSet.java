@@ -37,7 +37,7 @@ import java.util.stream.Collectors;
 public final class JkRepoSet {
 
     // Cached resolver
-    private transient JkInternalDependencyResolver internalDependencyResolver;
+    private JkInternalDependencyResolver internalDependencyResolver;
 
     private final List<JkRepo> repos;
 

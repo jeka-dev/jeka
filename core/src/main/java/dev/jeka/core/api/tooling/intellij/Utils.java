@@ -54,6 +54,6 @@ class Utils {
                 break;
             }
         }
-        return (firstDigitIndex != -1) ? input.substring(firstDigitIndex) : "";
+        return (firstDigitIndex == -1) ? "" : input.substring(firstDigitIndex);
     }
 }

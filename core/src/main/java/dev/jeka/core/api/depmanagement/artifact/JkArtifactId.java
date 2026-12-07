@@ -47,7 +47,7 @@ public final class JkArtifactId {
 
     private JkArtifactId(String classifier, String extension) {
         this.classifier = classifier.toLowerCase();
-        this.extension = extension == null || extension.trim().length() == 0 ? null : extension.trim().toLowerCase();
+        this.extension = extension == null || extension.trim().isEmpty() ? null : extension.trim().toLowerCase();
     }
 
     /**
