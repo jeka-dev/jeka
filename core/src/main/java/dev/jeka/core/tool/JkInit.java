@@ -43,7 +43,7 @@ public final class JkInit {
         String[] extraArg = skipCompile ? new String[] {"-sk"} : new String[0];
         String[] effectiveArgs = JkUtilsIterable.concat(args, extraArg);
         Path baseDir = Paths.get("");
-        return Main.exec(baseDir, effectiveArgs);
+        return Main.run(baseDir, effectiveArgs);
     }
 
     /**
@@ -64,6 +64,19 @@ public final class JkInit {
     public static <T extends KBean> T kbean(Class<T> clazz, String[] args, String... extraArgs) {
         String[] effectiveArgs = JkUtilsIterable.concat(args, extraArgs);
         return kbean(clazz, effectiveArgs);
+    }
+
+    /**
+     * Releases the build run last by this class in this JVM: its engine, runbases and KBeans, and the class loaders
+     * of their jeka-src classes. A build is released anyway when the next one, on another base directory or with
+     * other arguments, starts: call this method when the returned runbase is no longer used, e.g. in a JVM running
+     * many builds. The runbase and the KBeans of the released build must not be used afterward. Does nothing if no
+     * build is kept.
+     *
+     * @throws IllegalStateException if called while a build is running.
+     */
+    public static void release() {
+        Engines.releaseAndCloseRun();
     }
 
 }
