@@ -32,9 +32,11 @@ structure and conventions rather than inventing new ones. When they differ from 
 mention the difference in the report. What they share today:
 
 **Internal plugin** (`plugins/plugins.<name>/`):
-- `src/` and `test/` in the SIMPLE layout (no `src/main/java`); resources in `res/`, or next to the sources when the
-  plugin's `jeka-src` calls `setMixResourcesAndSources()` after `setLayoutStyle(SIMPLE)` (only kotlin does).
-- `res/META-INF/jeka-kbeans` (`src/` for kotlin): the class name of its KBean. JeKa doesn't scan jars: without it,
+- `src/` and `test/` in the SIMPLE layout (no `src/main/java`), with resources mixed with the sources (no `res/`):
+  `plugins/jeka.properties` sets `@project.layout.mixSourcesAndResources=true`, and a `jeka-src` that calls
+  `setLayoutStyle(SIMPLE)` must call `setMixResourcesAndSources()` after it, as the style resets the resource folders.
+  `.java` files are never resources: give a template a `.snippet` extension (see springboot's `snippet/`).
+- `src/META-INF/jeka-kbeans`: the class name of its KBean. JeKa doesn't scan jars: without it,
   the KBean is not found. Check that the built jar holds it.
 - `src/dev/jeka/plugins/<name>/<Name>KBean.java`: the KBean, with a class-level `@JkDoc` (first line = one-sentence summary
   shown by `jeka --doc`) and `@JkDocUrl("https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.<name>")`.

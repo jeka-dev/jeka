@@ -17,6 +17,7 @@
 package dev.jeka.core.api.tooling.docker;
 
 import dev.jeka.core.api.system.JkLog;
+import dev.jeka.core.api.system.JkProcResult;
 import dev.jeka.core.api.testing.JkApplicationTester;
 import dev.jeka.core.api.utils.JkUtilsNet;
 import dev.jeka.core.api.utils.JkUtilsString;
@@ -54,6 +55,9 @@ public class JkDockerAppTester extends JkApplicationTester {
 
     private boolean removeImage = true;
 
+    // Set when the container is removed on purpose, so that the exit of 'docker run' is not reported as a failure
+    private volatile boolean stopping;
+
     private JkDockerAppTester(JkDockerBuild dockerBuild, Consumer<String> tester) {
         this.dockerBuild = dockerBuild;
         this.tester = tester;
@@ -86,12 +90,21 @@ public class JkDockerAppTester extends JkApplicationTester {
 
     @Override
     protected void startApp() {
-        JkDocker.of().addParams("run", "-p", String.format("%s:8080", port), "--name",
+        JkProcResult result = JkDocker.of().addParams("run", "-p", String.format("%s:8080", port), "--name",
                         containerName, effectiveImageName)
                 .setLogCommand(JkLog.isVerbose())
                 .setLogWithJekaDecorator(false)
                 .setInheritIO(JkLog.isVerbose() || showAppLogs)
+                .setFailOnError(false)
                 .exec();
+
+        // 'docker rm -f' kills the container, so 'docker run' exits with 137 when the application is stopped
+        if (!result.hasSucceed() && !stopping) {
+            String message = String.format("Container %s of image %s exited with error code %s",
+                    containerName, effectiveImageName, result.getExitCode());
+            JkLog.error(message);
+            throw new IllegalStateException(message);
+        }
     }
 
     @Override
@@ -106,6 +119,7 @@ public class JkDockerAppTester extends JkApplicationTester {
 
     @Override
     protected void stopGracefully() {
+        stopping = true;
         JkDocker.of().addParams("rm", "-f", containerName)
                 .setInheritIO(false).setLogWithJekaDecorator(true)
                 .exec();

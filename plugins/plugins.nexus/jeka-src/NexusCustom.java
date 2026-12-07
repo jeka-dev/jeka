@@ -37,6 +37,7 @@ class NexusCustom extends KBean {
         projectKBean.project.flatFacade
                 .setModuleId("dev.jeka:nexus-plugin")
                 .setLayoutStyle(JkCompileLayout.Style.SIMPLE)
+                .setMixResourcesAndSources()
                 .dependencies.compile.add(JkLocator.getJekaJarPath());
     }
 

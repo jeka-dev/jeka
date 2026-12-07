@@ -40,6 +40,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
@@ -553,17 +554,33 @@ class Engine {
                 }
             }
         }
-        String applicationClasspath = System.getProperty("java.class.path", "");
-        for (String entry : applicationClasspath.split(java.io.File.pathSeparator)) {
-            if (!entry.isBlank()) {
-                entries.add(Paths.get(entry));
-            }
-        }
+        entries.addAll(classPathDirCandidates(System.getProperty("java.class.path", "")));
         return entries.stream()
                 .filter(Files::isDirectory)
                 .map(path -> path.toAbsolutePath().normalize())
                 .distinct()
                 .collect(Collectors.toList());
+    }
+
+    /*
+     * The entries of a class path string that may be class dirs. An entry whose last element is '*' stands for the
+     * jars of its directory (the JeKa scripts put 'jeka-boot/*' in the class path), so it is skipped, as are entries
+     * that are not valid paths: on Windows, Paths.get rejects '*'.
+     */
+    static List<Path> classPathDirCandidates(String classPath) {
+        List<Path> result = new ArrayList<>();
+        for (String entry : classPath.split(java.io.File.pathSeparator)) {
+            if (entry.isBlank() || entry.equals("*") || entry.endsWith("/*")
+                    || entry.endsWith(java.io.File.separator + "*")) {
+                continue;
+            }
+            try {
+                result.add(Paths.get(entry));
+            } catch (InvalidPathException e) {
+                JkLog.debug("Class path entry %s skipped: %s", entry, e.getMessage());
+            }
+        }
+        return result;
     }
 
     static class ClasspathSetupResult {

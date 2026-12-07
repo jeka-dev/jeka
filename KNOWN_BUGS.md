@@ -2,7 +2,8 @@
 
 Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 2026-12-05, with the bugs found by the sample-maintainer and plugin-developer runs on 0.11.75; updated on
 2026-12-06, with the bugs found by the javadoc pass (*from source, not re-checked* = reported while reading the code
-for the javadoc, not checked a second time); updated on 2026-12-06, with the bug found by the SonarCloud cycle.
+for the javadoc, not checked a second time); updated on 2026-12-06, with the bug found by the SonarCloud cycle; updated on 2026-12-07, with the bugs found by
+the sample-maintainer run on 0.11.77.
 
 - Read this before diagnosing a failure or documenting a feature: the problem may already be known.
 - Don't fix an entry as a side effect of another task. Report it instead.
@@ -28,7 +29,24 @@ for the javadoc, not checked a second time); updated on 2026-12-06, with the bug
 
 ## Public API
 
+- **The Docker e2e app tester leaves the container and the image when the application fails to start.** When the
+  container exits before the application is ready (e.g. a crash at start-up), `JkDockerAppTester.run()` fails with
+  `Application start failed: ... error code N` but doesn't remove the stopped container nor, as `removeImage` asks,
+  the image: `docker ps -a` still lists `<image>-<8 chars>` (`Exited (N)`), and `docker rmi <image>` fails while it
+  exists. A timeout is not affected: it calls `stopForcefully()`. Where:
+  `core/src/main/java/dev/jeka/core/api/testing/JkApplicationTester.java`, `checkUntilReady()` (around line 123),
+  throws without calling `stopForcefully()`. Workaround: `docker rm -f <container>` then `docker rmi <image>`.
+  Evidence: *reproduced* on master after #485, with an Alpine image whose entrypoint is `sh -c 'exit 3'`
+  (`JkDockerAppTesterTest.run_containerFailsAtStart_failureReported` removes the container itself for this reason).
+
 ## Plugins
+
+- **nodejs: a native executable or image misses the front-end (404 on `/`).** With `@nodeJs.configureProject=true`,
+  the JS build output is copied into `jeka-output/classes/static` by `pack` only. A later `process-resources` (run by
+  `native: compile`, `project: compile`...) empties it, and `native: compile` / `docker: buildNative` don't run the JS
+  build again. Where: `plugins/plugins.nodejs`, the project configuration. Workaround: run `pack` right before the
+  native build. Evidence: *sample-maintainer agent* (demo-project-springboot-angular, release-prep of 0.11.77); same on
+  0.11.76; reproduced on 0.11.77 (demo-project-springboot-angular and working-examples springboot-kotlin-reactjs).
 
 ## Tests and CI
 

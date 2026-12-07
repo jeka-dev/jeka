@@ -23,6 +23,7 @@ class ProtobufCustom extends KBean {
         project.flatFacade
                 .setModuleId("dev.jeka:protobuf-plugin")
                 .setLayoutStyle(JkCompileLayout.Style.SIMPLE)
+                .setMixResourcesAndSources()
                 .dependencies.compile.add(JkLocator.getJekaJarPath());
         project.flatFacade.dependencies.test
                 .add("org.junit.platform:junit-platform-launcher:1.12.0")
