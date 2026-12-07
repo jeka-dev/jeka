@@ -113,7 +113,7 @@ public class Main {
             JkAnsiConsole.of().systemInstall();
         }
 
-        exitIfHelpOrVersionRequested(cmdArgs);
+        exitIfCodeGiven(helpOrVersionExitCode(cmdArgs));
 
         // Interpolate command line with values found in properties
         final JkProperties props;
@@ -167,7 +167,11 @@ public class Main {
             AppendableClassloader augmentedClassloader = new AppendableClassloader(classpathSetupResult.runClasspath);
             Engines.setContextClassLoader(augmentedClassloader);
 
-            String docKbeanName = exitIfGlobalDocRequested(cmdArgs, engine, kBeanResolution, props);
+            exitIfCodeGiven(globalDocExitCode(cmdArgs, engine, kBeanResolution, props));
+            String docKbeanName = cmdArgs.kbeanDoc("--doc");
+            if (docKbeanName != null) {           // when jeka kbean: doc, should run in force mode
+                BehaviorSettings.setForceMode();
+            }
 
             // Validate KBean properties
             if (!BehaviorSettings.INSTANCE.forceMode) {
@@ -186,7 +190,7 @@ public class Main {
             // Init runbase
             JkRunbase runbase = engine.getOrCreateRunbase(actionContainer, true);
 
-            exitIfKBeanDocRequested(cmdArgs, engine, docKbeanName);
+            exitIfCodeGiven(kbeanDocExitCode(cmdArgs, engine, docKbeanName));
 
             // Run
             engine.run();
@@ -228,17 +232,25 @@ public class Main {
     }
 
     // Handles --help and --version. It needs to be fast and safe: only loads KBeans found in current classpath
-    private static void exitIfHelpOrVersionRequested(CmdLineArgs cmdArgs) {
+    // Exits the JVM with the specified code, if any
+    private static void exitIfCodeGiven(Integer exitCode) {
+        if (exitCode != null) {
+            JkAnsiConsole.of().systemUninstall();
+            System.exit(exitCode);
+        }
+    }
+
+    // Prints the help or the version if requested, and returns the exit code; null if nothing is requested
+    static Integer helpOrVersionExitCode(CmdLineArgs cmdArgs) {
         if (cmdArgs.isUsageHelpRequested()) {
             PicocliHelp.printUsageHelp(System.out);
-            JkAnsiConsole.of().systemUninstall();
-            System.exit(0);
+            return 0;
         }
         if (cmdArgs.isVersionHelpRequested()) {
             PicocliHelp.printVersionHelp(System.out);
-            JkAnsiConsole.of().systemUninstall();
-            System.exit(0);
+            return 0;
         }
+        return null;
     }
 
     // Compiles jeka-src and resolves the dependencies and KBeans
@@ -258,12 +270,12 @@ public class Main {
     }
 
     // Handles 'jeka --doc-plugins' and 'jeka --doc'. Returns the KBean name of 'jeka kbean: --doc', if any.
-    private static String exitIfGlobalDocRequested(CmdLineArgs cmdArgs, Engine engine,
-                                                   KBeanResolution kBeanResolution, JkProperties props) {
+    // Handles 'jeka --doc-plugins' and 'jeka --doc': returns the exit code, or null if not requested
+    static Integer globalDocExitCode(CmdLineArgs cmdArgs, Engine engine, KBeanResolution kBeanResolution,
+                                     JkProperties props) {
         if (cmdArgs.isDocPluginsRequested()) {
             PicocliHelp.printPluginsHelp(kBeanResolution.allKbeanClassNames, System.out);
-            JkAnsiConsole.of().systemUninstall();
-            System.exit(0);
+            return 0;
         }
         String docKbeanName = cmdArgs.kbeanDoc("--doc");
         if (docKbeanName != null && JkUtilsString.isBlank(docKbeanName)) {
@@ -272,27 +284,22 @@ public class Main {
                     kBeanResolution,
                     props,
                     System.out);
-            JkAnsiConsole.of().systemUninstall();
-            System.exit(0);
+            return 0;
         }
-        if (docKbeanName != null) {           // when jeka kbean: doc, should run in force mode
-            BehaviorSettings.setForceMode();
-        }
-        return docKbeanName;
+        return null;
     }
 
     // Handles 'jeka kbean: --doc' and 'jeka kbean: --doc-md'
-    private static void exitIfKBeanDocRequested(CmdLineArgs cmdArgs, Engine engine, String docKbeanName) {
+    // Handles 'jeka kbean: --doc' and 'jeka kbean: --doc-md': returns the exit code, or null if not requested
+    static Integer kbeanDocExitCode(CmdLineArgs cmdArgs, Engine engine, String docKbeanName) {
         if (docKbeanName != null) {
-            boolean success = performDocKBean(engine, docKbeanName);
-            JkAnsiConsole.of().systemUninstall();
-            System.exit(success ? 0 : 1);
+            return performDocKBean(engine, docKbeanName) ? 0 : 1;
         }
         String docMdKbeanName = cmdArgs.kbeanDoc("--doc-md");
         if (!JkUtilsString.isBlank(docMdKbeanName)) {
-            boolean success = performDocMdKBean(engine, docMdKbeanName);
-            System.exit(success ? 0 : 1);
+            return performDocMdKBean(engine, docMdKbeanName) ? 0 : 1;
         }
+        return null;
     }
 
     private static void printParameterError(CommandLine.ParameterException e) {
