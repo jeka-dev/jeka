@@ -215,4 +215,24 @@ class JkClassLoaderClassFilesTest {
         return result;
     }
 
+    @Test
+    void classPathEntries_wildcard_expandsToJarsOfDir() throws IOException {
+        Path boot = Files.createDirectories(dir.resolve("boot"));
+        Files.writeString(boot.resolve("b.jar"), "");
+        Files.writeString(boot.resolve("a.JAR"), "");
+        Files.writeString(boot.resolve("notes.txt"), "");
+        Files.createDirectories(boot.resolve("sub.jar"));
+        Path classes = dir.resolve("classes");
+
+        List<Path> entries = ClassFiles.classPathEntries(String.join(java.io.File.pathSeparator,
+                boot + java.io.File.separator + "*", "", classes.toString()));
+
+        assertEquals(List.of(boot.resolve("a.JAR"), boot.resolve("b.jar"), classes), entries);
+    }
+
+    @Test
+    void classPathEntries_wildcardOfMissingDir_empty() {
+        assertEquals(List.of(), ClassFiles.classPathEntries(dir.resolve("missing") + java.io.File.separator + "*"));
+    }
+
 }
