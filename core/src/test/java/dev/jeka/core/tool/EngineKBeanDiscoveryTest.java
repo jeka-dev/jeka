@@ -19,14 +19,11 @@ package dev.jeka.core.tool;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.system.JkLocator;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import javax.tools.ToolProvider;
 import java.io.IOException;
-import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -36,41 +33,25 @@ import java.util.jar.JarOutputStream;
 import static org.junit.jupiter.api.Assertions.*;
 
 /*
- * Loading ClassGraph (resolving its jar, creating its class loader) costs startup time: KBean discovery must not
- * do it. jeka-src classes are found by reading their class file headers.
+ * KBeans of jeka-src are found by reading the headers of their class files; KBeans of jars by their
+ * META-INF/jeka-kbeans file.
  */
-class EngineLazyScannerTest {
-
-    private static final String CACHE_CLASS = "dev.jeka.core.api.java.JkInternalClasspathScanner$Cache";
+class EngineKBeanDiscoveryTest {
 
     @TempDir
     Path baseDir;
 
-    private Object initialScanner;
-
-    @BeforeEach
-    void resetScanner() throws Exception {
-        initialScanner = cachedScannerField().get(null);
-        cachedScannerField().set(null, null);
-    }
-
-    @AfterEach
-    void restoreScanner() throws Exception {
-        cachedScannerField().set(null, initialScanner);
-    }
-
     @Test
-    void resolveKBeans_noJekaSrc_classpathScannerNotLoaded() throws Exception {
+    void resolveKBeans_noJekaSrc_coreKBeansFound() throws Exception {
         KBeanResolution resolution = Engine.of(true, baseDir, JkRepoSet.ofLocal(), JkDependencySet.of())
                 .resolveKBeans();
 
         assertTrue(resolution.allKbeanClassNames.contains(
                 "dev.jeka.core.tool.builtins.project.ProjectKBean"), resolution.allKbeanClassNames.toString());
-        assertNull(cachedScannerField().get(null), "ClassGraph scanner loaded without jeka-src");
     }
 
     @Test
-    void resolveKBeans_withJekaSrc_classpathScannerNotLoaded() throws Exception {
+    void resolveKBeans_withJekaSrc_found() throws Exception {
         Path source = baseDir.resolve("jeka-src/Hello.java");
         Files.createDirectories(source.getParent());
         writeKBean(source);
@@ -79,10 +60,9 @@ class EngineLazyScannerTest {
                 .resolveKBeans();
 
         assertTrue(resolution.allKbeanClassNames.contains("Hello"), resolution.allKbeanClassNames.toString());
-        assertNull(cachedScannerField().get(null), "ClassGraph scanner loaded to find jeka-src KBeans");
     }
 
-    // The superclass, in a jar of the classpath, is not in jeka-src: the ClassGraph scan of jeka-src missed it
+    // The superclass, in a jar of the classpath, is not in jeka-src: the former ClassGraph scan missed it
     @Test
     void resolveKBeans_jekaSrcKBeanExtendingAKBeanOfAJar_found() throws Exception {
         Path pluginSource = baseDir.resolve("plugin-src/org/plugin/PluginKBean.java");
@@ -129,7 +109,6 @@ class EngineLazyScannerTest {
                     .resolveKBeans();
 
             assertTrue(resolution.allKbeanClassNames.contains("IdeKBean"), resolution.allKbeanClassNames.toString());
-            assertNull(cachedScannerField().get(null), "ClassGraph scanner loaded to scan the IDE class dirs");
         } finally {
             BehaviorSettings.INSTANCE = initialSettings;
         }
@@ -137,12 +116,6 @@ class EngineLazyScannerTest {
 
     private static void writeKBean(Path source) throws IOException {
         Files.writeString(source, "public class Hello extends dev.jeka.core.tool.KBean {}\n");
-    }
-
-    private static Field cachedScannerField() throws Exception {
-        Field field = Class.forName(CACHE_CLASS).getDeclaredField("CACHED_INSTANCE");
-        field.setAccessible(true);
-        return field;
     }
 
 }

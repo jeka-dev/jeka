@@ -49,7 +49,7 @@ unless the caller asks.
 
 1. **Startup** (highest priority). Time spent in the shell script (JDK lookup, distrib check), JVM start, `Main`,
    command-line parsing (picocli), `jeka-src` compilation and its up-to-date check (`EngineCompilationUpdateTracker`),
-   classpath scanning (`JkInternalClasspathScanner`, Classgraph), KBean resolution and reflection (`BeanUtils`,
+   class file reading (`KBeanClassScanner`, `JkInternalClassFile`), KBean resolution and reflection (`BeanUtils`,
    `JkBeanDescription`, `PicocliHelp`), properties loading (`PropertiesHandler`, `JkRunbase`), dependency resolution of
    `jeka-src` when nothing changed. Look for work done on every run that could be skipped, cached or done lazily.
 2. **Memory leaks.** Class loaders (`JkUrlClassLoader`, `JkClassLoader`, `AppendableClassloader`,

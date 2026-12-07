@@ -37,5 +37,5 @@ for the javadoc, not checked a second time); updated on 2026-12-06, with the bug
 - Material for MkDocs reaches end of life on 2027-05-05.
 - Update the old JARs vendored in `core/libs/`: the Jupiter 5.9.3 test jars of `core/libs/test` (the Platform 1.9.3
   jars of `core/libs/compile-only` stay old on purpose, see `JunitCompatibilityTest`) and the stale `-sources` jars
-  (e.g. `classgraph-4.8.41-sources.jar` next to `classgraph-4.8.180.jar`).
+  (e.g. `hamcrest-core-1.3-sources.jar`, whose jar is no longer in `core/libs`).
 - Known limitation: core tests fail with `test.fork=false` (`IllegalAccessError` on package-private classes). In-process, `JkTestProcessor.launch` loads tests in a child of the JeKa classloader, so core main classes come from the running JeKa: two runtime packages. Only projects on the JeKa classpath, as core, are affected; `test.fork=true` (the default) avoids it. A fix would need child-first loading, which loads JeKa twice.

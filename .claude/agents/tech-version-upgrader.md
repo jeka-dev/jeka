@@ -40,7 +40,7 @@ grep -rE '(Version|VERSION)\s*=' plugins/ core/src/ core/jeka-src/ --include='*.
 Add any you find that are not in the table above, and put them in the report.
 
 **Out of scope:**
-- Vendored JARs in `core/libs/` (JUnit 5, Bouncycastle, Classgraph, Jansi, Gson): flag a stale one as a
+- Vendored JARs in `core/libs/` (JUnit 5, Bouncycastle, ASM, Jansi, Gson): flag a stale one as a
   **Decision** item, don't replace it.
   Exception: the JUnit Platform 1.9.3 jars of `core/libs/compile-only` and `DEFAULT_PLATFORM_VERSION` in
   `JkTestProcessor` are not stale. JeKa's test launcher is compiled against an old Platform so that it calls only
