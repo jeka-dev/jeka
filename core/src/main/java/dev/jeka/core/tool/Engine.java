@@ -483,16 +483,16 @@ class Engine {
 
     private List<String> findKBeanClassNames() {
 
-        JkInternalClasspathScanner scanner = JkInternalClasspathScanner.of();
-
-        // Find classes in jeka-src-classes. As it is small scope, we don't need caching
+        // Find classes in jeka-src-classes. As it is small scope, we don't need caching.
+        // The scanner is got only when there is something to scan: loading ClassGraph costs startup time.
         final List<String> jekaSrcKBeans;
         if (JkPathTree.of(jekaSrcClassDir).withMatcher(JAVA_CLASS_MATCHER).containFiles()
                 && !BehaviorSettings.INSTANCE.skipCompile) {
 
             // Only used for scanning: closed afterward, to not keep files open
             try (URLClassLoader srcClassloader = JkUrlClassLoader.of(jekaSrcClassDir).get()) {
-                jekaSrcKBeans = scanner.findClassesExtending(srcClassloader, KBean.class, jekaSrcClassDir);
+                jekaSrcKBeans = JkInternalClasspathScanner.of()
+                        .findClassesExtending(srcClassloader, KBean.class, jekaSrcClassDir);
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
@@ -509,7 +509,8 @@ class Engine {
             // jeka-src is not compiled by JeKa but probably by the IDE, in class dirs of the parent classloaders:
             // these dirs are scanned, as jeka-src-classes is. Jars of the IDE classpath declare their KBeans.
             try (URLClassLoader depClassloader = JkUrlClassLoader.of(kbeanClasspath).get()) {
-                ideKBeans = scanner.findClassesExtending(depClassloader, KBean.class, false, false, true);
+                ideKBeans = JkInternalClasspathScanner.of()
+                        .findClassesExtending(depClassloader, KBean.class, false, false, true);
                 declaringEntries.addAll(KBeanDeclarations.entriesHavingDeclaration(depClassloader));
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
