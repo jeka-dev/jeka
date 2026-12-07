@@ -128,12 +128,12 @@ public class JkInternalEmbeddedClassloader {
         return ((T) Proxy.newProxyInstance(
                 classLoader,
                 new Class[]{interfaze},
-                new CrossClassloaderInvocationHandler(target, classLoader)));
+                new CrossClassloaderInvocationHandler(target)));
     }
 
     private class CrossClassloaderInvocationHandler implements InvocationHandler {
 
-        CrossClassloaderInvocationHandler(Object target, ClassLoader fromClassLoader) {
+        CrossClassloaderInvocationHandler(Object target) {
             this.targetObject = target;
         }
 
