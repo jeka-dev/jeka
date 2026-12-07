@@ -29,13 +29,15 @@ the sample-maintainer run on 0.11.77.
 
 ## Public API
 
-- **The Docker e2e app tester logs an error when it stops the container.** After the end-to-end tests pass on
-  Docker, JeKa prints `Error: Process exited with error code 137`, with the `docker run` command, before `Application
-  stopped`. The build still succeeds (exit 0). Cause: `stopGracefully()` runs `docker rm -f <container>`, which kills
-  the `docker run` started in `startApp()`; that `docker run` exits with 137 and `exec()` logs it as an error. Where:
-  `core/src/main/java/dev/jeka/core/api/tooling/docker/JkDockerAppTester.java`, `startApp()` (around line 89) and
-  `stopGracefully()` (around line 108). Workaround: none; it is cosmetic. Evidence: *sample-maintainer agent*,
-  reproduced on 0.11.75 and 0.11.77 with demo-project-springboot-angular, `./jeka e2eTest custom: e2eTestOnDocker=true`.
+- **The Docker e2e app tester leaves the container and the image when the application fails to start.** When the
+  container exits before the application is ready (e.g. a crash at start-up), `JkDockerAppTester.run()` fails with
+  `Application start failed: ... error code N` but doesn't remove the stopped container nor, as `removeImage` asks,
+  the image: `docker ps -a` still lists `<image>-<8 chars>` (`Exited (N)`), and `docker rmi <image>` fails while it
+  exists. A timeout is not affected: it calls `stopForcefully()`. Where:
+  `core/src/main/java/dev/jeka/core/api/testing/JkApplicationTester.java`, `checkUntilReady()` (around line 123),
+  throws without calling `stopForcefully()`. Workaround: `docker rm -f <container>` then `docker rmi <image>`.
+  Evidence: *reproduced* on master after #485, with an Alpine image whose entrypoint is `sh -c 'exit 3'`
+  (`JkDockerAppTesterTest.run_containerFailsAtStart_failureReported` removes the container itself for this reason).
 
 ## Plugins
 
