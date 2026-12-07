@@ -180,12 +180,13 @@ public final class AsmJarShader implements JkInternalJarShader {
             out.closeEntry();
             written.add(MANIFEST);
 
-            boolean mainJar = true;
+            Path mainJar = jars.get(0);
             for (Path jar : jars) {
+                boolean dependencyJar = !jar.equals(mainJar);
                 try (JarFile jarFile = new JarFile(jar.toFile(), false)) {
                     for (Enumeration<JarEntry> entries = jarFile.entries(); entries.hasMoreElements(); ) {
                         JarEntry entry = entries.nextElement();
-                        if (!mainJar && KBEAN_DECLARATION.equals(entry.getName())) {
+                        if (dependencyJar && KBEAN_DECLARATION.equals(entry.getName())) {
                             continue;
                         }
                         if (!entry.isDirectory()) {
@@ -195,7 +196,6 @@ public final class AsmJarShader implements JkInternalJarShader {
                         }
                     }
                 }
-                mainJar = false;
             }
             writeServices();
             if (!duplicates.isEmpty()) {
