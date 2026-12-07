@@ -61,12 +61,14 @@ final class ClassFiles {
 
     /*
      * Names of the classes declaring 'public static void main(String[])', in the class dirs of the class loader
-     * (its parents and its jars are not searched), sorted. Public classes only, or all classes if no public class
-     * has one.
+     * (its parents and its jars are not searched), sorted: the public classes having one, else the non-public ones,
+     * else the classes compiled for Java 25 or later having a main method that its launcher accepts (JEP 512).
      */
     static List<String> findClassesHavingMainMethod(ClassLoader classLoader) {
-        List<JkInternalClassFile> mainClasses = read(ownEntries(classLoader), false).stream()
+        List<JkInternalClassFile> classFiles = read(ownEntries(classLoader), false).stream()
                 .filter(classFile -> !isInRejectedPackage(classFile.getClassName()))
+                .collect(Collectors.toList());
+        List<JkInternalClassFile> mainClasses = classFiles.stream()
                 .filter(JkInternalClassFile::hasMainMethod)
                 .collect(Collectors.toList());
         List<String> publicOnes = mainClasses.stream()
@@ -76,7 +78,13 @@ final class ClassFiles {
         if (!publicOnes.isEmpty()) {
             return publicOnes;
         }
-        return mainClasses.stream().map(JkInternalClassFile::getClassName).collect(Collectors.toList());
+        if (!mainClasses.isEmpty()) {
+            return mainClasses.stream().map(JkInternalClassFile::getClassName).collect(Collectors.toList());
+        }
+        return classFiles.stream()
+                .filter(JkInternalClassFile::hasJava25MainMethod)
+                .map(JkInternalClassFile::getClassName)
+                .collect(Collectors.toList());
     }
 
     /*

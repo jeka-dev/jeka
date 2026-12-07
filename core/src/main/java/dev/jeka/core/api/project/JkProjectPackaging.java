@@ -27,6 +27,7 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.file.JkPathTreeSet;
 import dev.jeka.core.api.function.JkConsumers;
 import dev.jeka.core.api.function.JkRunnables;
+import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.java.JkJarPacker;
 import dev.jeka.core.api.java.JkJavadocProcessor;
 import dev.jeka.core.api.java.JkManifest;
@@ -288,7 +289,10 @@ public class JkProjectPackaging {
     }
 
     /**
-     * Sets whether the main class is detected, by scanning the compiled classes, when it is not set explicitly.
+     * Sets whether the main class is detected, by reading the compiled classes, when it is not set explicitly.
+     * A class with <code>public static void main(String[])</code> is preferred; for code compiled for Java 25 or
+     * later, a main method that the Java 25 launcher accepts is taken otherwise (see
+     * {@link JkClassLoader#findClassesHavingMainMethod()}).
      */
     public JkProjectPackaging setDetectMainClass(boolean detectMainClass) {
         this.detectMainClass = detectMainClass;

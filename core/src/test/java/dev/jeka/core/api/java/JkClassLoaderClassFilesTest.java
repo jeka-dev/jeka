@@ -80,6 +80,30 @@ class JkClassLoaderClassFilesTest {
         }
     }
 
+    // JEP 512 main methods, only taken when no class has a classic one, and only in Java 25+ class files
+    @Test
+    void findClassesHavingMainMethod_java25MainMethods_fallback() throws Exception {
+        Path classes = compile("app", Map.of(
+                "a/Instance.java", "package a; public class Instance { void main() {} }",
+                "a/PackageStatic.java", "package a; class PackageStatic { static void main(String[] args) {} }",
+                "a/Old.java", "package a; public class Old { void main() {} }",
+                "a/Plain.java", "package a; public class Plain {}"));
+        markJava25(classes.resolve("a/Instance.class"));
+        markJava25(classes.resolve("a/PackageStatic.class"));
+
+        try (URLClassLoader loader = new URLClassLoader(urls(classes), null)) {
+            assertEquals(List.of("a.Instance", "a.PackageStatic"),
+                    JkClassLoader.of(loader).findClassesHavingMainMethod());
+        }
+
+        // A classic main method prevails
+        Path classic = compile("classic", Map.of(
+                "b/Classic.java", "package b; class Classic { public static void main(String[] args) {} }"));
+        try (URLClassLoader loader = new URLClassLoader(urls(classes, classic), null)) {
+            assertEquals(List.of("b.Classic"), JkClassLoader.of(loader).findClassesHavingMainMethod());
+        }
+    }
+
     @Test
     void findClassesMatchingAnnotations_publicClassesOfDirsAndJars_inheritedAnnotationsIncluded() throws Exception {
         Path annotationClasses = compile("ann", Map.of(
@@ -173,6 +197,14 @@ class JkClassLoaderClassFilesTest {
             }
         }
         return jar;
+    }
+
+    // Same bytes, but marked as compiled for Java 25
+    private static void markJava25(Path classFile) throws IOException {
+        byte[] bytes = Files.readAllBytes(classFile);
+        bytes[6] = 0;
+        bytes[7] = 69;
+        Files.write(classFile, bytes);
     }
 
     private static URL[] urls(Path... paths) throws IOException {

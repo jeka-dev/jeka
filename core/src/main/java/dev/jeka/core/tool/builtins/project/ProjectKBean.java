@@ -257,7 +257,9 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         @JkDoc("Main class name to include in Manifest.")
         public String mainClass;
 
-        @JkDoc("If true and no mainClass specified, it will be detected and added to the Manifest.")
+        @JkDoc("If true and no mainClass specified, it will be detected and added to the Manifest. A class with " +
+                "'public static void main(String[])' is preferred; for code compiled for Java 25+, a main method " +
+                "accepted by its launcher (instance or non-public main, compact source file) is taken otherwise.")
         public boolean detectMainClass;
 
         @JkDoc("Options to pass to javadoc tool when invoked. e.g '--notimestamp -doctitle \"My Project API\"'")
