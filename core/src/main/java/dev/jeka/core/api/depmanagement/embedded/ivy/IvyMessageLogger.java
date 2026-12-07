@@ -33,8 +33,7 @@ final class IvyMessageLogger extends AbstractMessageLogger {
         String originalTrimmedMessage = message.trim();
         message = "[Ivy] " + originalTrimmedMessage;
 
-        // Trick to avoid 'unknown resolver ur' messages
-        // TODO fix the settings properly to avoid this message
+        // Trick to avoid 'unknown resolver url' messages
         if (originalTrimmedMessage.startsWith("unknown resolver url") ||
             originalTrimmedMessage.equals(":: problems summary ::") ||
             originalTrimmedMessage.equals(":::: ERRORS")) {
