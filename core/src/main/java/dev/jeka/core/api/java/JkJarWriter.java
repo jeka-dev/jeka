@@ -25,6 +25,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.PathMatcher;
 import java.util.*;
+import java.util.function.Predicate;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.jar.JarOutputStream;
@@ -127,9 +128,27 @@ import java.util.zip.ZipEntry;
      *             if the entries cannot be written
      */
     public void writeEntries(JarFile jarFile)  {
+        writeEntries(jarFile, entryName -> true);
+    }
+
+    /**
+     * Writes the entries of the specified jar file whose name matches the specified filter. Nested jars are stored
+     * uncompressed.
+     *
+     * @param jarFile
+     *            the source jar file
+     * @param entryNameFilter
+     *            the filter on entry names, as <code>META-INF/MANIFEST.MF</code>
+     * @throws UncheckedIOException
+     *             if the entries cannot be written
+     */
+    public void writeEntries(JarFile jarFile, Predicate<String> entryNameFilter)  {
         Enumeration<JarEntry> entries = jarFile.entries();
         while (entries.hasMoreElements()) {
             JarEntry entry = entries.nextElement();
+            if (!entryNameFilter.test(entry.getName())) {
+                continue;
+            }
             try {
                 boolean nestedArchive;
                 try (ZipHeaderPeekInputStream inputStream = new ZipHeaderPeekInputStream(jarFile.getInputStream(entry))) {

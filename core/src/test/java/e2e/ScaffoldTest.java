@@ -17,6 +17,7 @@
 package e2e;
 
 import dev.jeka.core.api.file.JkPathFile;
+import dev.jeka.core.api.java.JkJarPacker;
 import dev.jeka.core.api.java.JkManifest;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLog;
@@ -25,9 +26,14 @@ import dev.jeka.core.tool.JkJekaVersionRanges;
 import dev.jeka.core.tool.builtins.tooling.ide.IntellijKBean;
 import org.junit.jupiter.api.*;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
 
 /**
  * End-to-end tests about scaffolding.
@@ -91,14 +97,18 @@ class ScaffoldTest {
     void scaffoldProject_plugin_ok() {
         jeka("project: scaffold scaffold.kind=PLUGIN scaffold.jekaVersion=NO");
         jeka("test pack");
-        assertCompatibilityRangeInManifest(runDir.resolve("jeka-output/your.org.plugin-name.jar"));
+        Path jar = runDir.resolve("jeka-output/your.org.plugin-name.jar");
+        assertCompatibilityRangeInManifest(jar);
+        assertKBeanDeclaredAndFound(jar, "your.basepackage.XxxxxKBean", "xxxxx");
     }
 
     @Test
     void scaffoldBase_plugin_ok() {
         jeka("base: scaffold scaffold.kind=PLUGIN scaffold.jekaVersion=NO");
         jeka("base: test pack");
-        assertCompatibilityRangeInManifest(runDir.resolve("jeka-output").resolve(runDir.getFileName() + ".jar"));
+        Path jar = runDir.resolve("jeka-output").resolve(runDir.getFileName() + ".jar");
+        assertCompatibilityRangeInManifest(jar);
+        assertKBeanDeclaredAndFound(jar, "org.example.MyPlugin", "myPlugin");
     }
 
     @Test
@@ -133,6 +143,21 @@ class ScaffoldTest {
         Assertions.assertNotNull(manifest.getMainAttribute(
                 JkJekaVersionRanges.MANIFEST_BREAKING_CHANGE_URL_ENTRY),
                 "Manifest lacks the breaking change URL.");
+    }
+
+    // The jar declares its KBean in META-INF/jeka-kbeans, so that JeKa finds it when the jar is on its classpath
+    private void assertKBeanDeclaredAndFound(Path jar, String kbeanClassName, String kbeanName) {
+        try (JarFile jarFile = new JarFile(jar.toFile())) {
+            JarEntry entry = jarFile.getJarEntry(JkJarPacker.KBEAN_DECLARATION_ENTRY);
+            Assertions.assertNotNull(entry, "No KBean declaration in " + jar);
+            String declaration = new String(jarFile.getInputStream(entry).readAllBytes(), StandardCharsets.UTF_8);
+            Assertions.assertTrue(declaration.lines().anyMatch(kbeanClassName::equals), declaration);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        Path userDir = newTempDir();
+        executor.runWithDistribJekaShell(userDir, "-cp=" + jar.toAbsolutePath() + " " + kbeanName + ": --doc");
+        JkUtilsPath.deleteIfExistsSafely(userDir);
     }
 
     private void jeka(String cmdLine) {

@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.java;
 
+import dev.jeka.core.api.file.JkPathMatcher;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -100,6 +101,42 @@ class JkJarPackerFatJarTest {
 
         try (JarFile jarFile = new JarFile(fatJar.toFile())) {
             assertEquals(content, content(jarFile, SERVICE));
+        }
+    }
+
+    @Test
+    void makeFatJar_keepsOnlyTheKBeanDeclarationOfTheClassTrees() throws IOException {
+        String declaration = JkJarPacker.KBEAN_DECLARATION_ENTRY;
+        Path classes = tempDir.resolve("plugin-classes");
+        Files.createDirectories(classes.resolve("META-INF"));
+        Files.writeString(classes.resolve(declaration), "com.example.PluginKBean\n");
+        Path depJar = jar("dep.jar", declaration, "com.example.DepKBean\n", "com/example/Dep.class", "d");
+        Path depDir = tempDir.resolve("dep-classes");
+        Files.createDirectories(depDir.resolve("META-INF"));
+        Files.writeString(depDir.resolve(declaration), "com.example.DirKBean\n");
+        Path fatJar = tempDir.resolve("fat.jar");
+
+        JkJarPacker.of(classes).makeFatJar(fatJar, Arrays.asList(depJar, depDir), JkPathMatcher.of());
+
+        try (JarFile jarFile = new JarFile(fatJar.toFile())) {
+            assertEquals(Arrays.asList("com.example.PluginKBean"), lines(jarFile, declaration));
+            assertNotNull(jarFile.getEntry("com/example/Dep.class"));
+        }
+    }
+
+    @Test
+    void makeFatJar_noKBeanDeclarationInClassTrees_noneTakenFromDependencies() throws IOException {
+        Path classes = tempDir.resolve("app-classes");
+        Files.createDirectories(classes.resolve("com/example"));
+        Files.writeString(classes.resolve("com/example/App.class"), "a");
+        Path depJar = jar("dep.jar", JkJarPacker.KBEAN_DECLARATION_ENTRY, "com.example.DepKBean\n");
+        Path fatJar = tempDir.resolve("fat.jar");
+
+        JkJarPacker.of(classes).makeFatJar(fatJar, Arrays.asList(depJar), JkPathMatcher.of());
+
+        try (JarFile jarFile = new JarFile(fatJar.toFile())) {
+            assertNull(jarFile.getEntry(JkJarPacker.KBEAN_DECLARATION_ENTRY));
+            assertNotNull(jarFile.getEntry("com/example/App.class"));
         }
     }
 

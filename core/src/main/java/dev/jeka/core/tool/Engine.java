@@ -500,51 +500,38 @@ class Engine {
             jekaSrcKBeans = Collections.emptyList();
         }
 
-        // Find KBeans in dependencies. We need caching as there are potentially a lot of jars to scan
+        // Jars (and class dirs) of the classpath declare their KBeans in META-INF/jeka-kbeans: they are not scanned.
         JkPathSequence kbeanClasspath = classpathSetupResult.kbeanClasspath;
+        List<Path> declaringEntries = new LinkedList<>(kbeanClasspath.toList());
+        final List<String> ideKBeans;
+        if (BehaviorSettings.INSTANCE.skipCompile) {
 
-        // -- Look cached result in files
-        Path classpathCache = baseDir.resolve(JkConstants.JEKA_WORK_PATH).resolve(JkConstants.KBEAN_CLASSPATH_CACHE_FILE);
-        JkPathSequence cachedClasspath = JkPathSequence.readFromQuietly(classpathCache);
-        Path kbeanCache = baseDir.resolve(JkConstants.JEKA_WORK_PATH).resolve(JkConstants.KBEAN_CLASS_NAMES_CACHE_FILE);
-
-        // -- If cache matches, returns cached resul
-        // -- kbeanCache file may not exist is compilation is skipped
-        if (cachedClasspath.equals(kbeanClasspath) && Files.exists(kbeanCache)) {
-            List<String> cachedKbeans = JkUtilsIterable.readStringsFrom(kbeanCache, "\n");
-            if (!cachedKbeans.isEmpty()) {
-                List<String> result = new LinkedList<>(jekaSrcKBeans);
-                result.addAll(cachedKbeans);
-                return result;
+            // jeka-src is not compiled by JeKa but probably by the IDE, in class dirs of the parent classloaders:
+            // these dirs are scanned, as jeka-src-classes is. Jars of the IDE classpath declare their KBeans.
+            try (URLClassLoader depClassloader = JkUrlClassLoader.of(kbeanClasspath).get()) {
+                ideKBeans = scanner.findClassesExtending(depClassloader, KBean.class, false, false, true);
+                declaringEntries.addAll(KBeanDeclarations.entriesHavingDeclaration(depClassloader));
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
             }
+        } else {
+            ideKBeans = Collections.emptyList();
         }
+        List<String> declaredKBeans = KBeanDeclarations.read(declaringEntries, JkLocator.getJekaJarPath());
 
-        // -- Scan deps
-        // If we skip jeka-src, we need look in KBean classes in parent classloaders as we are
-        // probably relying on IDE classloader.
-        boolean ignoreParentClassloaders = !BehaviorSettings.INSTANCE.skipCompile;
-        final List<String> depsKBeans;
-        try (URLClassLoader depClassloader = JkUrlClassLoader.of(classpathSetupResult.kbeanClasspath).get()) {
-            depsKBeans = scanner.findClassesExtending(
-                    depClassloader,
-                    KBean.class,
-                    ignoreParentClassloaders,
-                    true,
-                    true);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-
-        // -- Update cache
+        // Written for IDE tools, which read the KBeans of a base dir from these files
         if (JkLocator.isJekaProject(baseDir)) {
-            kbeanClasspath.writeTo(classpathCache);
-            JkUtilsIterable.writeStringsTo(kbeanCache, "\n", depsKBeans);
+            Path workDir = baseDir.resolve(JkConstants.JEKA_WORK_PATH);
+            kbeanClasspath.writeTo(workDir.resolve(JkConstants.KBEAN_CLASSPATH_CACHE_FILE));
+            JkUtilsIterable.writeStringsTo(workDir.resolve(JkConstants.KBEAN_CLASS_NAMES_CACHE_FILE), "\n",
+                    declaredKBeans);
         }
 
         // Prepare and return result
-        List<String> result = new LinkedList<>(jekaSrcKBeans);
-        result.addAll(depsKBeans);
-        return result;
+        Set<String> result = new LinkedHashSet<>(jekaSrcKBeans);
+        result.addAll(ideKBeans);
+        result.addAll(declaredKBeans);
+        return new LinkedList<>(result);
     }
 
     static class ClasspathSetupResult {

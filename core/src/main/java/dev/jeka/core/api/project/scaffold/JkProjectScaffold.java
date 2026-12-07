@@ -17,6 +17,7 @@
 package dev.jeka.core.api.project.scaffold;
 
 import dev.jeka.core.api.file.JkPathTree;
+import dev.jeka.core.api.java.JkJarPacker;
 import dev.jeka.core.api.function.JkConsumers;
 import dev.jeka.core.api.project.JkCompileLayout;
 import dev.jeka.core.api.project.JkProject;
@@ -277,6 +278,12 @@ public final class JkProjectScaffold extends JkScaffold {
 
             String pluginCode = JkUtilsIO.read(JkProjectScaffold.class.getResource("plugin-class.snippet"));
             writeIfAbsent(sourceDir.resolve("your/basepackage/XxxxxKBean.java"), pluginCode);
+
+            // JeKa doesn't scan the jars of its classpath: they declare their KBeans
+            Path resourceDir = project.compilation.layout.resolveResources().toList().get(0).getRoot();
+            writeIfAbsent(resourceDir.resolve(JkJarPacker.KBEAN_DECLARATION_ENTRY),
+                    "# KBeans provided by this plugin: one fully qualified class name per line\n" +
+                    "your.basepackage.XxxxxKBean\n");
 
         } else if (kind == Kind.REGULAR) {
             String mainClass = JkUtilsIO.read(JkProjectScaffold.class.getResource("main-class.snippet"));

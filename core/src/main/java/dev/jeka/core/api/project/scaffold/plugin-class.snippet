@@ -6,6 +6,7 @@ import dev.jeka.core.tool.KBean;
 /**
  * A Jeka plugin can contains zero, one or many KBeans.
  * If your plugin does not require KBean, you can delete this class.
+ * Each KBean of the plugin must be declared in META-INF/jeka-kbeans: JeKa doesn't scan the jars of its classpath.
  */
 @JkDoc("Explain here what your plugin is doing")
 public class XxxxxKBean extends KBean {

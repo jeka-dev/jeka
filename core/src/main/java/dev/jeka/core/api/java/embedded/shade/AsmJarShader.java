@@ -48,6 +48,7 @@ import java.util.regex.Pattern;
  * <ul>
  *     <li>keeps the first of the entries having the same name, the application ones first,</li>
  *     <li>drops <code>module-info.class</code> files and signature files,</li>
+ *     <li>drops the <code>META-INF/jeka-kbeans</code> files of the dependencies,</li>
  *     <li>merges <code>META-INF/services</code> files, relocating their names and content,</li>
  *     <li>writes the manifest of the application jar, with <code>Multi-Release: true</code> if a dependency
  *     declares it.</li>
@@ -58,6 +59,9 @@ public final class AsmJarShader implements JkInternalJarShader {
     private static final String MANIFEST = "META-INF/MANIFEST.MF";
 
     private static final String SERVICES = "META-INF/services/";
+
+    // Only the application's is kept: a plugin can't provide the KBeans of its dependencies
+    private static final String KBEAN_DECLARATION = "META-INF/jeka-kbeans";
 
     private static final String MULTI_RELEASE = "Multi-Release";
 
@@ -176,10 +180,14 @@ public final class AsmJarShader implements JkInternalJarShader {
             out.closeEntry();
             written.add(MANIFEST);
 
+            boolean mainJar = true;
             for (Path jar : jars) {
                 try (JarFile jarFile = new JarFile(jar.toFile(), false)) {
                     for (Enumeration<JarEntry> entries = jarFile.entries(); entries.hasMoreElements(); ) {
                         JarEntry entry = entries.nextElement();
+                        if (!mainJar && KBEAN_DECLARATION.equals(entry.getName())) {
+                            continue;
+                        }
                         if (!entry.isDirectory()) {
                             try (InputStream is = jarFile.getInputStream(entry)) {
                                 addEntry(jar, entry, is);
@@ -187,6 +195,7 @@ public final class AsmJarShader implements JkInternalJarShader {
                         }
                     }
                 }
+                mainJar = false;
             }
             writeServices();
             if (!duplicates.isEmpty()) {

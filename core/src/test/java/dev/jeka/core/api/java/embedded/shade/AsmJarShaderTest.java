@@ -202,6 +202,44 @@ class AsmJarShaderTest {
     }
 
     @Test
+    void shade_keepsOnlyTheKBeanDeclarationOfTheApplication() throws Exception {
+        Map<String, byte[]> libEntries = classEntries(compile("lib", null, Map.of(
+                "lib/Lib.java", "package lib; public class Lib { }")));
+        libEntries.put("META-INF/jeka-kbeans", bytes("lib.LibKBean\n"));
+        Map<String, byte[]> appEntries = classEntries(compile("app", null, Map.of(
+                "app/Main.java", "package app; public class Main { }")));
+        appEntries.put("META-INF/jeka-kbeans", bytes("app.AppKBean\n"));
+        Path libJar = jar("lib.jar", null, libEntries);
+        Path appJar = jar("app.jar", manifest("Main-Class", "app.Main"), appEntries);
+        Path shadedJar = dir.resolve("shaded.jar");
+
+        AsmJarShader.of().shade(appJar, Set.of(libJar), shadedJar);
+
+        try (JarFile jarFile = new JarFile(shadedJar.toFile())) {
+            assertEquals("app.AppKBean\n", new String(jarFile.getInputStream(
+                    jarFile.getEntry("META-INF/jeka-kbeans")).readAllBytes(), StandardCharsets.UTF_8));
+            assertNull(jarFile.getEntry("app/_shaded/META-INF/jeka-kbeans"));
+        }
+    }
+
+    @Test
+    void shade_noKBeanDeclarationInApplication_noneTakenFromDependencies() throws Exception {
+        Map<String, byte[]> libEntries = classEntries(compile("lib", null, Map.of(
+                "lib/Lib.java", "package lib; public class Lib { }")));
+        libEntries.put("META-INF/jeka-kbeans", bytes("lib.LibKBean\n"));
+        Path libJar = jar("lib.jar", null, libEntries);
+        Path appJar = jar("app.jar", manifest("Main-Class", "app.Main"), classEntries(compile("app", null, Map.of(
+                "app/Main.java", "package app; public class Main { }"))));
+        Path shadedJar = dir.resolve("shaded.jar");
+
+        AsmJarShader.of().shade(appJar, Set.of(libJar), shadedJar);
+
+        try (JarFile jarFile = new JarFile(shadedJar.toFile())) {
+            assertTrue(jarFile.stream().noneMatch(entry -> entry.getName().endsWith("jeka-kbeans")));
+        }
+    }
+
+    @Test
     void shade_multiReleaseDependency_versionedClassesUsed() throws Exception {
         Path shadedJar = shadeMultiRelease(manifest("Main-Class", "app.Main"));
 

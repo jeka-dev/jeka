@@ -20,6 +20,10 @@ the packages:
 - `org.example` package: Rename this to fit your needs. It will contain the extension's production code.
 - `_dev.samples` package: This can store test code for the extension development.
 
+Declare each KBean of the extension in `jeka-src/META-INF/jeka-kbeans`, one fully qualified class name per line:
+JeKa doesn't scan the jars of its classpath, so a KBean not declared there is not found once the extension is used as
+a jar. A KBean can't have the name of a KBean of JeKa core (as `project` or `base`).
+
 For adding dependencies, utilize the `@JkDep` annotation. Any annotations declared under the `_dev` package will not
 be included in the transitive dependencies of the final extension.
 
