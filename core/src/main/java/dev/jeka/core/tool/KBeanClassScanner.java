@@ -16,8 +16,8 @@
 
 package dev.jeka.core.tool;
 
-import java.io.ByteArrayInputStream;
-import java.io.DataInputStream;
+import dev.jeka.core.api.java.JkInternalClassFile;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -40,16 +40,8 @@ final class KBeanClassScanner {
 
     private static final String OBJECT = "java/lang/Object";
 
-    private static final int MAGIC = 0xCAFEBABE;
-
-    private static final int ACC_INTERFACE = 0x0200;
-
-    private static final int ACC_ABSTRACT = 0x0400;
-
-    private static final int ACC_MODULE = 0x8000;
-
     // Internal name -> header, for the classes of the scanned dirs and the superclasses read from the class loader
-    private final Map<String, Header> headers = new HashMap<>();
+    private final Map<String, JkInternalClassFile> headers = new HashMap<>();
 
     // Internal name -> whether it extends KBean
     private final Map<String, Boolean> extendsKBean = new HashMap<>();
@@ -68,20 +60,20 @@ final class KBeanClassScanner {
      */
     static List<String> find(Iterable<Path> classDirs, ClassLoader superclassLoader) {
         KBeanClassScanner scanner = new KBeanClassScanner(superclassLoader);
-        List<Header> candidates = new ArrayList<>();
+        List<JkInternalClassFile> candidates = new ArrayList<>();
         for (Path classDir : classDirs) {
             for (Path classFile : classFiles(classDir)) {
-                Header header = readHeader(classFile);
+                JkInternalClassFile header = readHeader(classFile);
                 if (header != null) {
-                    scanner.headers.putIfAbsent(header.name, header);
+                    scanner.headers.putIfAbsent(header.getInternalName(), header);
                     candidates.add(header);
                 }
             }
         }
         return candidates.stream()
-                .filter(header -> header.isConcreteClass())
-                .filter(header -> scanner.extendsKBean(header.name))
-                .map(header -> header.name.replace('/', '.'))
+                .filter(JkInternalClassFile::isConcreteClass)
+                .filter(header -> scanner.extendsKBean(header.getInternalName()))
+                .map(JkInternalClassFile::getClassName)
                 .distinct()
                 .sorted()
                 .collect(Collectors.toList());
@@ -101,11 +93,11 @@ final class KBeanClassScanner {
         Set<String> visited = new HashSet<>();
         String current = className;
         while (visited.add(current)) {
-            Header header = header(current);
-            if (header == null || header.superName == null) {
+            JkInternalClassFile header = header(current);
+            if (header == null || header.getSuperInternalName() == null) {
                 return false;
             }
-            String superName = header.superName;
+            String superName = header.getSuperInternalName();
             if (KBEAN.equals(superName)) {
                 return true;
             }
@@ -121,15 +113,15 @@ final class KBeanClassScanner {
         return false;  // cycle in malformed class files
     }
 
-    private Header header(String className) {
+    private JkInternalClassFile header(String className) {
         if (headers.containsKey(className)) {
             return headers.get(className);
         }
-        Header result = null;
+        JkInternalClassFile result = null;
         if (superclassLoader != null) {
             try (InputStream inputStream = superclassLoader.getResourceAsStream(className + ".class")) {
                 if (inputStream != null) {
-                    result = readHeader(inputStream.readAllBytes());
+                    result = JkInternalClassFile.readHeader(inputStream.readAllBytes());
                 }
             } catch (IOException e) {
                 result = null;  // unreadable: not followed, as a missing class
@@ -159,81 +151,11 @@ final class KBeanClassScanner {
         }
     }
 
-    private static Header readHeader(Path classFile) {
+    private static JkInternalClassFile readHeader(Path classFile) {
         try {
-            return readHeader(Files.readAllBytes(classFile));
+            return JkInternalClassFile.readHeader(Files.readAllBytes(classFile));
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot read " + classFile, e);
-        }
-    }
-
-    /*
-     * Reads the access flags, the name and the superclass name of a class file, skipping its constant pool.
-     * Returns null if the bytes are not a class file.
-     */
-    // non-private for testing
-    static Header readHeader(byte[] bytes) {
-        try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(bytes))) {
-            if (in.readInt() != MAGIC) {
-                return null;
-            }
-            in.readUnsignedShort();  // minor version
-            in.readUnsignedShort();  // major version
-            int constantCount = in.readUnsignedShort();
-            String[] utf8s = new String[constantCount];
-            int[] classNameIndexes = new int[constantCount];
-            for (int i = 1; i < constantCount; i++) {
-                int tag = in.readUnsignedByte();
-                switch (tag) {
-                    case 1:  // Utf8
-                        utf8s[i] = in.readUTF();
-                        break;
-                    case 7:  // Class
-                        classNameIndexes[i] = in.readUnsignedShort();
-                        break;
-                    case 8: case 16: case 19: case 20:  // String, MethodType, Module, Package
-                        in.skipBytes(2);
-                        break;
-                    case 15:  // MethodHandle
-                        in.skipBytes(3);
-                        break;
-                    case 3: case 4: case 9: case 10: case 11: case 12: case 17: case 18:
-                        in.skipBytes(4);  // Integer, Float, refs, NameAndType, Dynamic, InvokeDynamic
-                        break;
-                    case 5: case 6:  // Long, Double: take two entries
-                        in.skipBytes(8);
-                        i++;
-                        break;
-                    default:
-                        return null;
-                }
-            }
-            int accessFlags = in.readUnsignedShort();
-            String name = utf8s[classNameIndexes[in.readUnsignedShort()]];
-            int superIndex = in.readUnsignedShort();
-            String superName = superIndex == 0 ? null : utf8s[classNameIndexes[superIndex]];
-            return name == null ? null : new Header(name, superName, accessFlags);
-        } catch (IOException | RuntimeException e) {
-            return null;  // truncated or malformed
-        }
-    }
-
-    static final class Header {
-
-        final String name;
-
-        final String superName;
-
-        final int accessFlags;
-
-        Header(String name, String superName, int accessFlags) {
-            this.name = name;
-            this.superName = superName;
-            this.accessFlags = accessFlags;
-        }
-
-        boolean isConcreteClass() {
-            return (accessFlags & (ACC_INTERFACE | ACC_ABSTRACT | ACC_MODULE)) == 0;
         }
     }
 

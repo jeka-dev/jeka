@@ -28,7 +28,6 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.URL;
 import java.net.URLClassLoader;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
@@ -95,50 +94,10 @@ class KBeanClassScannerTest {
                 KBeanClassScanner.find(List.of(dir.resolve("missing"), first, second), null));
     }
 
-    @Test
-    void readHeader_classWithAllKindsOfConstants() throws Exception {
-        Path classes = compile("src", null, Map.of(
-                "org/acme/Rich.java", "package org.acme;\n"
-                        + "public class Rich extends dev.jeka.core.tool.KBean {\n"
-                        + "  static final long L = 1234567890123L; static final double D = 3.14159;\n"
-                        + "  static final float F = 2.5f; static final int I = 123456;\n"
-                        + "  long l = System.nanoTime(); double d = Math.random();\n"
-                        + "  String s = \"text é \\u2603\";\n"
-                        + "  Runnable r = () -> System.out.println(s + l + d);\n"
-                        + "  java.util.function.Supplier<String> m = String::new;\n"
-                        + "  record Point(int x, int y) {}\n"
-                        + "  enum Color { RED, GREEN }\n"
-                        + "  Object sw(Object o) { return switch (o) { case Point p -> p.x(); default -> \"\" + o; }; }\n"
-                        + "}\n"));
-
-        KBeanClassScanner.Header header = KBeanClassScanner.readHeader(
-                Files.readAllBytes(classes.resolve("org/acme/Rich.class")));
-
-        assertNotNull(header);
-        assertEquals("org/acme/Rich", header.name);
-        assertEquals("dev/jeka/core/tool/KBean", header.superName);
-        assertTrue(header.isConcreteClass());
-        KBeanClassScanner.Header record = KBeanClassScanner.readHeader(
-                Files.readAllBytes(classes.resolve("org/acme/Rich$Point.class")));
-        assertEquals("java/lang/Record", record.superName);
-    }
-
-    @Test
-    void readHeader_notAClassFile_null() {
-        assertNull(KBeanClassScanner.readHeader("not a class".getBytes(StandardCharsets.UTF_8)));
-        assertNull(KBeanClassScanner.readHeader(new byte[] {(byte) 0xCA, (byte) 0xFE, (byte) 0xBA, (byte) 0xBE, 0, 0}));
-        assertNull(KBeanClassScanner.readHeader(new byte[0]));
-    }
-
-    // Reads all the classes of the running JeKa, compiled by its build, and finds the KBeans it declares
+    // Reads all the classes of the running JeKa, compiled by its build: finds the KBeans it declares
     @Test
     void find_coreClasses_sameAsDeclaredKBeans() throws Exception {
         Assumptions.assumeTrue(Files.isDirectory(CORE), "JeKa core is not a class dir: " + CORE);
-        try (Stream<Path> files = Files.walk(CORE)) {
-            for (Path classFile : files.filter(path -> path.toString().endsWith(".class")).collect(Collectors.toList())) {
-                assertNotNull(KBeanClassScanner.readHeader(Files.readAllBytes(classFile)), classFile.toString());
-            }
-        }
         List<String> declared = new ArrayList<>(KBeanDeclarations.read(List.of(CORE), CORE));
         Collections.sort(declared);
 

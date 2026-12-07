@@ -131,27 +131,34 @@ public class JkClassLoader {
     }
 
     /**
-     * Returns the names of the classes, visible from this class loader, having a <code>main</code> method.
+     * Returns the names of the classes declaring <code>public static void main(String[])</code>, sorted. Only the
+     * class dirs of this class loader are searched: not its jars nor its parents. Public classes are returned if
+     * some have such a method, otherwise non-public ones. Class files are read, not loaded.
      */
     public List<String> findClassesHavingMainMethod() {
-        return JkInternalClasspathScanner.of().findClassesWithMainMethod(this.delegate);
+        return ClassFiles.findClassesHavingMainMethod(this.delegate);
     }
 
     /**
-     * Returns the names of the classes whose annotation names match the specified predicate.
+     * Returns the names of the public classes whose annotation names match the specified predicate, sorted. The
+     * class dirs and jars of this class loader are searched, not its parents. Class files are read, not loaded.
      *
      * @param annotationNamePredicate Predicate tested against the fully qualified names of the annotations
-     *                                of each class.
+     *                                of each class: runtime-visible or not, plus the <code>@Inherited</code>
+     *                                ones of its superclasses, when the superclass and the annotation type are
+     *                                in the searched entries.
      */
     public List<String> findClassesMatchingAnnotations(Predicate<List<String>> annotationNamePredicate) {
-        return JkInternalClasspathScanner.of().findClassesMatchingAnnotations(this.delegate, annotationNamePredicate);
+        return ClassFiles.findClassesMatchingAnnotations(this.delegate, annotationNamePredicate);
     }
 
     /**
-     * Returns the classpath of this class loader, excluding the entries of the platform/system class loader.
+     * Returns the jars and class dirs of this class loader and of its parents, parents first, including the
+     * <code>Class-Path</code> entries of jar manifests. The system class loader contributes the
+     * <code>java.class.path</code> entries.
      */
     public JkPathSequence getClasspath() {
-        return JkInternalClasspathScanner.of().getClasspath(this.delegate);
+        return JkPathSequence.of(ClassFiles.classpath(this.delegate));
     }
 
     private static String ucltoString(URLClassLoader urlClassLoader, int maxEntryCount) {

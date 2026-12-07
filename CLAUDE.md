@@ -89,7 +89,7 @@ core/           # JeKa engine and all bundled KBeans — the main artifact (dev.
     tool/       # Engine: KBean framework, CLI parsing, classpath loading
   jeka-src/     # KBeans used to build core itself (dev subdirectory)
   jeka-boot/    # Pre-compiled bootstrap JARs
-  libs/         # Vendored JARs: Ivy, Bouncycastle, Classgraph, Gson, Jansi, JUnit 5, etc.
+  libs/         # Vendored JARs: Ivy, Bouncycastle, ASM, Gson, Jansi, JUnit 5, etc.
 plugins/        # Plugins released with JeKa but not bundled in core
   plugins.springboot/
   plugins.jacoco/
