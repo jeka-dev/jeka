@@ -131,7 +131,7 @@ public class JkClassLoader {
     }
 
     /**
-     * Returns the names of the classes declaring <code>public static void main(String[])</code>, sorted. Only the
+     * Returns the names of the classes declaring <code>public static main(String[])</code>, sorted. Only the
      * class dirs of this class loader are searched: not its jars nor its parents. Public classes are returned if
      * some have such a method, otherwise non-public ones. Class files are read, not loaded.
      */

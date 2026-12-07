@@ -101,7 +101,7 @@ class JkInternalClassFileTest {
     }
 
     @Test
-    void hasMainMethod_onlyPublicStaticVoidWithStringArray() throws Exception {
+    void hasMainMethod_onlyPublicStaticWithStringArray_anyReturnType() throws Exception {
         Path classes = compile(Map.of(
                 "A.java", "public class A { public static void main(String[] args) {} }",
                 "B.java", "public class B { public void main(String[] args) {} }",
@@ -110,7 +110,8 @@ class JkInternalClassFileTest {
                 "E.java", "public class E { public static void main(String arg) {} }"));
 
         assertTrue(read(classes.resolve("A.class")).hasMainMethod());
-        for (String name : List.of("B", "C", "D", "E")) {
+        assertTrue(read(classes.resolve("D.class")).hasMainMethod());
+        for (String name : List.of("B", "C", "E")) {
             assertFalse(read(classes.resolve(name + ".class")).hasMainMethod(), name);
         }
     }
