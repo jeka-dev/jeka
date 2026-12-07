@@ -456,7 +456,7 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
             JkLog.getOutPrintStream().flush();
             JkLog.getErrPrintStream().flush();
         }
-        Process process = runProcessAsync();
+        Process process = runProcessAsync(false, false);
         if (destroyAtJvmShutdown) {
             process.onExit().thenRun(() -> removeDestroyHook(process));
         }
@@ -471,8 +471,15 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
         return new JkProcHandler(process, baos);
     }
 
-    private Process runProcessAsync() {
+    // The callers of execAsync may read the process streams: they are discarded only for exec, when not read
+    private Process runProcessAsync(boolean discardStdout, boolean discardStderr) {
         final ProcessBuilder processBuilder = processBuilder(this.processParams);
+        if (discardStdout) {
+            processBuilder.redirectOutput(ProcessBuilder.Redirect.DISCARD);
+        }
+        if (discardStderr) {
+            processBuilder.redirectError(ProcessBuilder.Redirect.DISCARD);
+        }
         final Process process;
         try {
             process = processBuilder.start();
@@ -518,22 +525,26 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     private int runProcess(OutputStream collectStdoutStream, OutputStream collectStderrStream) {
-        final Process process = runProcessAsync();
 
-        // Initialize stream globber so output stream of subprocess does not bybass decorators 
-        // set in place in JkLog
+        // The output of the process goes to a pipe with a small buffer: if nobody reads it, the process blocks
+        // once the buffer is full. A stream displayed or collected is read by a thread (gobbler), which writes it
+        // on the JkLog decorator, so that it is not bypassed, and in the collecting stream. Otherwise, the OS
+        // discards it, with no thread. With redirectErrorStream, the error stream is empty: it is not read.
+        boolean readStdout = !inheritIO && (logWithJekaDecorator || collectStdout);
+        boolean readStderr = !inheritIO && !redirectErrorStream && (logWithJekaDecorator || collectStderr);
+        final Process process = runProcessAsync(!inheritIO && !readStdout,
+                !inheritIO && !redirectErrorStream && !readStderr);
         JkUtilsIO.JkStreamGobbler outputStreamGobbler = null;
         JkUtilsIO.JkStreamGobbler errorStreamGobbler = null;
-
-        // TODO find a better criteria to turn off the globber
-        // Apparently, the globber is needed to return result
-        if (!inheritIO) {
+        if (readStdout) {
             OutputStream consoleOutStream = logWithJekaDecorator ?
                     JkLog.getOutPrintStream() : JkUtilsIO.nopOutputStream();
-            OutputStream consoleErrStream = logWithJekaDecorator ?
-                    JkLog.getErrPrintStream() : JkUtilsIO.nopOutputStream();
             outputStreamGobbler = JkUtilsIO.newStreamGobbler(process, process.getInputStream(),
                     consoleOutStream, collectStdoutStream);
+        }
+        if (readStderr) {
+            OutputStream consoleErrStream = logWithJekaDecorator ?
+                    JkLog.getErrPrintStream() : JkUtilsIO.nopOutputStream();
             errorStreamGobbler = JkUtilsIO.newStreamGobbler(process, process.getErrorStream(),
                     consoleErrStream, collectStderrStream);
         }
@@ -547,8 +558,10 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
         }
         removeDestroyHook(process);
         
-        if (!inheritIO) {
+        if (outputStreamGobbler != null) {
             outputStreamGobbler.join();
+        }
+        if (errorStreamGobbler != null) {
             errorStreamGobbler.join();
         }
         if (exitCode != 0 && failOnError) {
