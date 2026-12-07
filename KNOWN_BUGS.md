@@ -2,7 +2,8 @@
 
 Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 2026-12-05, with the bugs found by the sample-maintainer and plugin-developer runs on 0.11.75; updated on
 2026-12-06, with the bugs found by the javadoc pass (*from source, not re-checked* = reported while reading the code
-for the javadoc, not checked a second time); updated on 2026-12-06, with the bug found by the SonarCloud cycle.
+for the javadoc, not checked a second time); updated on 2026-12-06, with the bug found by the SonarCloud cycle; updated on 2026-12-07, with the bugs found by
+the sample-maintainer run on 0.11.77.
 
 - Read this before diagnosing a failure or documenting a feature: the problem may already be known.
 - Don't fix an entry as a side effect of another task. Report it instead.
@@ -28,6 +29,14 @@ for the javadoc, not checked a second time); updated on 2026-12-06, with the bug
 
 ## Public API
 
+- **The Docker e2e app tester logs an error when it stops the container.** After the end-to-end tests pass on
+  Docker, JeKa prints `Error: Process exited with error code 137`, with the `docker run` command, before `Application
+  stopped`. The build still succeeds (exit 0). Cause: `stopGracefully()` runs `docker rm -f <container>`, which kills
+  the `docker run` started in `startApp()`; that `docker run` exits with 137 and `exec()` logs it as an error. Where:
+  `core/src/main/java/dev/jeka/core/api/tooling/docker/JkDockerAppTester.java`, `startApp()` (around line 89) and
+  `stopGracefully()` (around line 108). Workaround: none; it is cosmetic. Evidence: *sample-maintainer agent*,
+  reproduced on 0.11.75 and 0.11.77 with demo-project-springboot-angular, `./jeka e2eTest custom: e2eTestOnDocker=true`.
+
 ## Plugins
 
 - **nodejs: a native executable or image misses the front-end (404 on `/`).** With `@nodeJs.configureProject=true`,
@@ -35,7 +44,7 @@ for the javadoc, not checked a second time); updated on 2026-12-06, with the bug
   `native: compile`, `project: compile`...) empties it, and `native: compile` / `docker: buildNative` don't run the JS
   build again. Where: `plugins/plugins.nodejs`, the project configuration. Workaround: run `pack` right before the
   native build. Evidence: *sample-maintainer agent* (demo-project-springboot-angular, release-prep of 0.11.77); same on
-  0.11.76.
+  0.11.76; reproduced on 0.11.77 (demo-project-springboot-angular and working-examples springboot-kotlin-reactjs).
 
 ## Tests and CI
 
