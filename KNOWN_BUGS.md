@@ -15,14 +15,6 @@ for the javadoc, not checked a second time); updated on 2026-12-06, with the bug
 
 ## Engine and command line
 
-- **On Windows, a run that skips the compilation (`-sk`, e.g. after `setup: updateLocalScripts`) fails with
-  `InvalidPathException: Illegal char <*>`.** The `jeka.bat` script puts `jeka-boot\*` in `java.class.path`;
-  `Engine.classDirs` passes each entry to `Paths.get`, which rejects `*` on Windows. Regression of #474 (not in
-  0.11.76); #480 fixed the same parsing in `ClassFiles` only. Where: `core/src/main/java/dev/jeka/core/tool/Engine.java`,
-  `classDirs`, the `java.class.path` loop. Workaround: none on Windows for these commands. Evidence: *reproduced* by the
-  Windows workflow on 450bab8be (run 47889022885), `ScaffoldTest.scaffoldProject_existingFilesKept_updateLocalScriptsReplacesScripts`:
-  `jeka setup: updateLocalScripts` → `InvalidPathException ... jeka-boot\* at Engine.classDirs(Engine.java:559)`.
-
 - **With BusyBox `wget` only (no curl), the `jeka` script can't download the distribution when the repository has
   credentials.** BusyBox `wget` follows the redirections itself, sends the `Authorization` header to their host too,
   and has no option to stop at a redirection (no `--max-redirect`): when `jeka.repos.download.headers.Authorization`

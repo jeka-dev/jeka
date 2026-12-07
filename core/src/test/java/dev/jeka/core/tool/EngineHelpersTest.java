@@ -6,6 +6,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.List;
 import java.util.Map;
 
@@ -94,6 +96,20 @@ class EngineHelpersTest {
         BeanUtils.setValue(bean, "items.first.label", "First");
         BeanUtils.setValue(bean, "items.first.label", "First again");
         assertEquals("First again", bean.items.get("first").label);
+    }
+
+    // ------------------ application class path
+
+    // Regression: on Windows the scripts put 'jeka-boot\*' in java.class.path, which Paths.get rejects (-sk runs)
+    @Test
+    void classPathDirCandidates_wildcardAndInvalidEntries_skipped() {
+        String sep = java.io.File.pathSeparator;
+        String classPath = String.join(sep, "classes", "jeka-boot" + java.io.File.separator + "*", "lib/*", "*", "",
+                "bad\u0000entry", "other-classes");
+
+        List<Path> entries = Engine.classPathDirCandidates(classPath);
+
+        assertEquals(List.of(Paths.get("classes"), Paths.get("other-classes")), entries);
     }
 
 }
