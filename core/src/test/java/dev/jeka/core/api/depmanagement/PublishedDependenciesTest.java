@@ -1,10 +1,8 @@
 package dev.jeka.core.api.depmanagement;
 
 import dev.jeka.core.api.depmanagement.JkCoordinate.ConflictStrategy;
-import dev.jeka.core.api.depmanagement.publication.JkIvyPublication;
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
 import dev.jeka.core.api.project.JkProject;
-import dev.jeka.core.api.project.JkProjectPublications;
 import dev.jeka.core.api.utils.JkUtilsPath;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -95,32 +93,6 @@ class PublishedDependenciesTest {
         assertEquals(1, published.get(GSON).getExclusions().size());
     }
 
-    @Test
-    void ivy_runtimeClasspathIsPublished(@TempDir Path dir) {
-        Map<String, String> configurations = ivyConfigurations(
-                JkProjectPublications.ivyPublication(projectWithDepsFile(dir)).getDependencies());
-        assertEquals(Map.of(
-                GSON, "compile->compile(*),master(*);runtime -> runtime(*),master(*)",
-                POSTGRESQL, "runtime->runtime(*),master(*)"), configurations);
-    }
-
-    @Test
-    void ivy_setDependencies_runtimeClasspathIsPublished() {
-        JkVersionProvider versions = JkVersionProvider.of(POSTGRESQL, "42.7.4");
-        JkDependencySet compile = JkDependencySet.of().and(GSON + ":2.11.0").and(LOMBOK + ":1.18.38");
-        JkDependencySet runtime = JkDependencySet.of().and(GSON + ":2.11.0").and(POSTGRESQL)
-                .withVersionProvider(versions);
-        JkDependencySet test = JkDependencySet.of().and("org.junit.jupiter:junit-jupiter:5.12.1");
-
-        Map<String, String> configurations = ivyConfigurations(JkIvyPublication.of()
-                .setDependencies(compile, runtime, test).getDependencies());
-
-        assertFalse(configurations.containsKey(LOMBOK));
-        assertTrue(configurations.get(GSON).startsWith("compile,runtime ->"));
-        assertTrue(configurations.get(POSTGRESQL).startsWith("runtime ->"), configurations.get(POSTGRESQL));
-        assertTrue(configurations.get("org.junit.jupiter:junit-jupiter").startsWith("test ->"));
-    }
-
     private static Map<String, JkTransitivity> mavenScopes(JkProject project) {
         return mavenScopes(JkMavenPublication.of(project.asBuildable()));
     }
@@ -129,13 +101,6 @@ class PublishedDependenciesTest {
         Map<String, JkTransitivity> result = new LinkedHashMap<>();
         publication.getDependencies().getCoordinateDependencies().forEach(dep ->
                 result.put(dep.getCoordinate().getModuleId().toString(), dep.getTransitivity()));
-        return result;
-    }
-
-    private static Map<String, String> ivyConfigurations(JkQualifiedDependencySet dependencies) {
-        Map<String, String> result = new LinkedHashMap<>();
-        dependencies.getEntries().forEach(dep -> result.put(
-                dep.getCoordinateDependency().getCoordinate().getModuleId().toString(), dep.getQualifier()));
         return result;
     }
 

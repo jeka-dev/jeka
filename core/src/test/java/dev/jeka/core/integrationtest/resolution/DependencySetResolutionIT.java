@@ -290,7 +290,6 @@ public class DependencySetResolutionIT {
         JkPathSequence paths = JkPathSequence.of(project.compilation.resolveDependenciesAsFiles());
         paths.toList().forEach(path -> System.out.println(path.getFileName()));
         assertEquals(1, paths.toList().size());
-        // the order Ivy resolve classifiers cannot be controlled
     }
 
 }

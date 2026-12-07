@@ -57,10 +57,8 @@ See [Multi-Modules](multi-modules.md) for examples.
 * `jeka.kbean.default`: The KBean to use when omitting the KBean prefix in command or field assignment.
    Example: declaring `jeka.kbean.default=myBean` makes `jeka myBean: run` and `jeka run` equivalent.
 * `jeka.test.skip`: If `true`, tests are skipped.
-* `jeka.dep.engine`: Engine used to resolve dependencies: `native` (default) or `ivy` (legacy fallback). 
-   See [Dependency Engines](api-dependency-management.md#dependency-engines).
 * `jeka.dep.offline`: If `true`, dependencies are resolved from the cache only, without contacting remote repositories. 
-   Only the native engine honors it. Example: `jeka project: pack -Djeka.dep.offline=true`.
+   Example: `jeka project: pack -Djeka.dep.offline=true`.
 * `jeka.dep.updatePolicy`: How often snapshots, and the version lists used for dynamic versions, are checked 
    against remote repositories: `always`, `daily` (default), `never` or `interval:N` (N in minutes), as Maven's 
    `updatePolicy`. Use `-Djeka.dep.updatePolicy=always` to force a check, as `mvn -U`. Only the native engine honors it.

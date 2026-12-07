@@ -33,8 +33,7 @@ still lists it, stop and report: don't write it.
 **In:** `core/` (engine in `tool/`, public API in `api/`, built-in KBeans), the shell scripts `core/src/main/shell/jeka`,
 `jeka.ps1`, `jeka.bat` (time spent before the JVM starts), the internal plugins `plugins/plugins.*`.
 
-**Out:** Ivy internals (`org.apache.ivy`, to be decommissioned): measure the time resolution takes, don't optimize Ivy
-itself. Also out: the samples, the docs site, external plugins, the test code (unless a test leak hides a product leak),
+**Out:** the samples, the docs site, external plugins, the test code (unless a test leak hides a product leak),
 unless the caller asks.
 
 ## Mode

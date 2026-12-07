@@ -19,9 +19,9 @@ package dev.jeka.core.api.depmanagement;
 import java.util.Objects;
 
 /**
- * A dependency associated with a qualifier. Tools such as Maven, Ivy, Gradle or IntelliJ qualify dependencies
+ * A dependency associated with a qualifier. Tools such as Maven, Gradle or IntelliJ qualify dependencies
  * according to their purpose and how they are used for resolution or publication: Maven and IntelliJ use
- * <i>scopes</i>, while Gradle and Ivy use <i>configurations</i>. This class helps integrating with those tools.
+ * <i>scopes</i>, while Gradle uses <i>configurations</i>. This class helps integrating with those tools.
  */
 public class JkQualifiedDependency {
 

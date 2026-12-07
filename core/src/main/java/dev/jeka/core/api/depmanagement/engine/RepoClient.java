@@ -110,8 +110,6 @@ final class RepoClient {
     // retried on a 429, until one of them gets an answer: otherwise each download would wait as long again.
     private static final Set<String> THROTTLED_HOSTS = ConcurrentHashMap.newKeySet();
 
-    private static final Set<JkRepo> WARNED_IVY_REPOS = ConcurrentHashMap.newKeySet();
-
     private static final Map<Path, CacheLock> CACHE_LOCKS = new ConcurrentHashMap<>();
 
     private static final int MAX_ATTEMPTS = 5;
@@ -175,12 +173,6 @@ final class RepoClient {
             JkLog.verbose("Offline mode: dependencies are resolved from %s only.", cacheDir);
         }
         for (JkRepo repo : repoSet.getRepos()) {
-            if (repo.isIvyRepo()) {
-                if (WARNED_IVY_REPOS.add(repo)) {
-                    JkLog.warn("Native dependency engine ignores Ivy repository %s.", repo.getUrl());
-                }
-                continue;
-            }
             if ("file".equals(repo.getUrl().getProtocol())) {
                 fileRepos.add(repo);
             } else {
@@ -190,7 +182,7 @@ final class RepoClient {
     }
 
     static Path defaultCacheDir() {
-        return JkLocator.getCacheDir().resolve("maven-repo");
+        return JkLocator.getJekaRepositoryCache();
     }
 
     /**

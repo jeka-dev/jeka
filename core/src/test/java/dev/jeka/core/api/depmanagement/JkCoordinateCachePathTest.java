@@ -21,7 +21,7 @@ class JkCoordinateCachePathTest {
     void cachePath_mainArtifact_isAJar() {
         JkCoordinate coordinate = JkCoordinate.of("org.example:lib:1.0");
         Path path = coordinate.cachePath();
-        assertTrue(path.endsWith(Path.of("org.example", "lib", "jars", "lib-1.0.jar")), path.toString());
+        assertTrue(path.endsWith(Path.of("org", "example", "lib", "1.0", "lib-1.0.jar")), path.toString());
         assertEquals("lib-1.0.jar", coordinate.cacheFileName());
     }
 

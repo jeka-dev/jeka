@@ -13,7 +13,7 @@ The classes are located in the `dev.jeka.core.api.depmanagement` [package](https
 
 A dependency is always an instance of `JkDependency`. There are three main types:
 
-* **Coordinates** (`JkCoordinateDependency`): modules hosted in a Maven or Ivy repository, resolved transitively as in Maven or Gradle.
+* **Coordinates** (`JkCoordinateDependency`): modules hosted in a Maven repository, resolved transitively as in Maven or Gradle.
 * **Files** (`JkFileSystemDependency`): files located on the file system, expected to be present when the build runs.
 * **Computed files** (`JkComputedDependency`): files produced by a computation, run only if the files are missing. 
   A dependency on another project (`JkLocalProjectDependency`) is a specialization of this type.
@@ -31,7 +31,7 @@ graph TD
     JkLocalProjectDependency --> JkTransitivityDependency
 ```
 
-JeKa uses _Ivy 2.5.3_ under the hood. Ivy is downloaded on first use and runs in a dedicated classloader, hidden from your code.
+JeKa resolves dependencies with its own engine, relying on the JDK only (see [Dependency Engine](#dependency-engine)).
 
 ### Coordinate Dependencies
 
@@ -60,7 +60,8 @@ org.slf4j:slf4j-bom:2.0.16@pom                   <-- Declares a BOM
 org.slf4j:slf4j-bom::pom:2.0.16                  <-- Declares a BOM (equivalent notation)
 ```
 
-Versions can also be dynamic, using the [Ivy version matchers](https://ant.apache.org/ivy/history/2.5.3/settings/version-matchers.html).
+Versions can also be dynamic: `+` or `latest.release` (the latest release), `latest.integration` (the latest version,
+snapshots included), a prefix as `1.4.+`, or a Maven range as `[1.0,2.0)`.
 
 In Java, a coordinate dependency can be created from this notation:
 
@@ -190,30 +191,21 @@ files.forEach(System.out::println);
 
 If you only need the files, `JkDependencyResolver#resolveFiles` returns them directly.
 
-### Dependency Engines
+### Dependency Engine
 
-By default, JeKa resolves dependencies with its own native engine, relying on the JDK only and resolving as Maven does.
-The legacy Ivy engine is still available as a fallback by setting `jeka.dep.engine=ivy` in *jeka.properties*,
-in *[USER HOME]/.jeka/global.properties* or on the command line:
+JeKa resolves dependencies with its own engine, relying on the JDK only and resolving as Maven does, except for:
 
-```shell
-jeka project: pack -Djeka.dep.engine=ivy
-```
-
-The native engine differs from Ivy in the following ways:
-
-- **Version conflicts**: as with Ivy, they are resolved according to the conflict resolver set with 
+- **Version conflicts**: they are resolved according to the conflict resolver set with 
   `JkResolutionParameters#setConflictResolver`, not as in Maven (where the nearest version wins):
     - `DEFAULT`: the greatest version wins, unless a fixed version is declared in a direct dependency.
     - `STRICT`: resolution fails when several versions of a module are met.
     - `LATEST_COMPATIBLE`: the greatest version satisfying all version constraints wins. Resolution fails if there is none.
 
-    Otherwise, the native engine resolves as Maven does (scopes, optional dependencies, exclusions, 
-    dependency management, BOM imports, ...), so the resolved dependencies may differ slightly from the Ivy ones.
-    For example, the `dependencyManagement` section of a dependency POM applies only to the dependencies declared
-    in this POM, as in Maven, while Ivy applies it to all its transitive dependencies.
+    Otherwise, the engine resolves as Maven does (scopes, optional dependencies, exclusions, 
+    dependency management, BOM imports, ...). For example, the `dependencyManagement` section of a dependency POM
+    applies only to the dependencies declared in this POM.
 - **Cache**: downloaded files are stored in *[JEKA CACHE]/maven-repo*, using the Maven repository layout. 
-  This cache is not shared with the Ivy cache, nor with *~/.m2/repository*.
+  This cache is not shared with *~/.m2/repository*.
 - **Checksums**: each downloaded jar or POM is checked against the SHA-1 checksum published next to it, or the MD5 one 
   if there is no SHA-1. A file that does not match is downloaded again, then rejected: it never enters the cache. 
   Files published without checksum are accepted. Unlike Maven, which only warns by default, a mismatch fails the resolution.
@@ -237,21 +229,22 @@ The native engine differs from Ivy in the following ways:
   (`-Djeka.dep.offline=true`), remote repositories are never contacted. Files come from the cache: snapshots are not 
   refreshed, and dynamic versions (`1.+`, ranges, `latest.release`) choose among the versions known when last online. 
   A file missing from the cache fails the resolution at once, saying so. File-system repositories are still read.
-  The Ivy engine ignores this property, with a warning.
-- **Repositories**: only Maven repositories are supported. Ivy repositories are ignored, with a warning.
+- **Repositories**: only Maven repositories are supported. Declaring an Ivy repository (`ivy:` prefix) fails.
 - **Search**: groups and modules of a repository cannot be listed. Only the versions of a module can.
 
-Publication to Maven repositories uses the native engine too, on the file system or over HTTP. 
-It publishes the same files as Ivy did: artifacts, POM, checksums, signatures and `maven-metadata.xml`. 
-The one difference: as Maven does, it also lists releases in the module's `maven-metadata.xml`. 
+Publication to Maven repositories uses this engine too, on the file system or over HTTP. 
+It publishes artifacts, POM, checksums, signatures and `maven-metadata.xml` files; as Maven does, it lists releases
+in the module's `maven-metadata.xml`. 
 Uploads use the repository's credentials and headers. They are retried up to 3 attempts on a timeout, a lost 
-connection or an HTTP 5xx response, and about a minute when throttled with an HTTP 429, as downloads are. 
-Publication to Ivy repositories still relies on Ivy.
+connection or an HTTP 5xx response, and about a minute when throttled with an HTTP 429, as downloads are.
+
+!!! note
+    The Ivy engine, Ivy repositories and Ivy publication have been removed. The `jeka.dep.engine` property is
+    ignored, with a warning if set to another value than `native`.
 
 ## Publication
 
-JeKa can publish to both Maven and Ivy repositories, including [Sonatype Nexus](https://www.sonatype.com/products/sonatype-nexus-repository). 
-As Maven and Ivy have different publication models, there is a specific API for each one.
+JeKa publishes to Maven repositories, including [Sonatype Nexus](https://www.sonatype.com/products/sonatype-nexus-repository).
 
 !!! tip
     To publish a project on a Maven repository without writing code, use the [Maven KBean](kbeans-maven.md).
@@ -287,16 +280,6 @@ The main, sources and javadoc JARs are published by default. With this API, you 
 - Publish to multiple repositories.
 
 See a complete example [here](https://github.com/jeka-dev/jeka/blob/master/samples/samples.project-api/jeka-src/JkProjectCustom.java).
-
-### Publish to an Ivy Repository
-
-Publishing to an Ivy repository is similar:
-
-```java
-JkProjectPublications.ivyPublication(project)
-        .setRepos(JkRepoSet.of("https://my.org/ivy-repository"))
-        .publish();
-```
 
 ## Common Classes
 

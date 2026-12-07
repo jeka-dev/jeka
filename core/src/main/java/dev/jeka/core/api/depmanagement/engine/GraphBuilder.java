@@ -400,7 +400,7 @@ final class GraphBuilder {
         Map<String, String> result = new HashMap<>();
         occurrences.forEach((key, nodes) -> {
             String version = switch (conflictResolver) {
-                // As on Ivy, where both use the latest-revision conflict manager, direct versions being forced
+                // As with a latest-revision conflict manager, direct versions being forced
                 case DEFAULT -> nodes.stream()
                         .filter(node -> node.direct && !node.constraint.isDynamic())
                         .map(node -> node.requestedVersion)
@@ -624,7 +624,7 @@ final class GraphBuilder {
 
     // ------------------------------- Result tree --------------------------------------------------
 
-    // Artifacts of a same module declared directly (e.g. distinct classifiers) make a single node, as with Ivy
+    // Artifacts of a same module declared directly (e.g. distinct classifiers) make a single node
     private static List<Node> mergeArtifactsOfSameModule(List<Node> roots) {
         Map<String, Node> byModule = new LinkedHashMap<>();
         for (Node root : roots) {
