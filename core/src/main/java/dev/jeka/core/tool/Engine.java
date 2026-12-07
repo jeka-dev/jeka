@@ -24,7 +24,6 @@ import dev.jeka.core.api.file.JkPathMatcher;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.file.JkPathTreeSet;
-import dev.jeka.core.api.java.JkInternalClasspathScanner;
 import dev.jeka.core.api.java.JkJavaCompileSpec;
 import dev.jeka.core.api.java.JkJavaCompilerToolChain;
 import dev.jeka.core.api.java.JkUrlClassLoader;
@@ -42,6 +41,7 @@ import java.io.UncheckedIOException;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -483,16 +483,16 @@ class Engine {
 
     private List<String> findKBeanClassNames() {
 
-        // Find classes in jeka-src-classes. As it is small scope, we don't need caching.
-        // The scanner is got only when there is something to scan: loading ClassGraph costs startup time.
+        // Find classes in jeka-src-classes, by reading their class file headers. Superclasses outside jeka-src
+        // (e.g. a KBean of a plugin) are read from the run classpath.
         final List<String> jekaSrcKBeans;
         if (JkPathTree.of(jekaSrcClassDir).withMatcher(JAVA_CLASS_MATCHER).containFiles()
                 && !BehaviorSettings.INSTANCE.skipCompile) {
 
-            // Only used for scanning: closed afterward, to not keep files open
-            try (URLClassLoader srcClassloader = JkUrlClassLoader.of(jekaSrcClassDir).get()) {
-                jekaSrcKBeans = JkInternalClasspathScanner.of()
-                        .findClassesExtending(srcClassloader, KBean.class, jekaSrcClassDir);
+            // Only used for reading superclasses: closed afterward, to not keep files open
+            try (URLClassLoader runClassloader = JkUrlClassLoader.of(classpathSetupResult.runClasspath,
+                    ClassLoader.getPlatformClassLoader()).get()) {
+                jekaSrcKBeans = KBeanClassScanner.find(Collections.singletonList(jekaSrcClassDir), runClassloader);
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
@@ -509,8 +509,7 @@ class Engine {
             // jeka-src is not compiled by JeKa but probably by the IDE, in class dirs of the parent classloaders:
             // these dirs are scanned, as jeka-src-classes is. Jars of the IDE classpath declare their KBeans.
             try (URLClassLoader depClassloader = JkUrlClassLoader.of(kbeanClasspath).get()) {
-                ideKBeans = JkInternalClasspathScanner.of()
-                        .findClassesExtending(depClassloader, KBean.class, false, false, true);
+                ideKBeans = KBeanClassScanner.find(classDirs(depClassloader), depClassloader);
                 declaringEntries.addAll(KBeanDeclarations.entriesHavingDeclaration(depClassloader));
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
@@ -533,6 +532,38 @@ class Engine {
         result.addAll(ideKBeans);
         result.addAll(declaredKBeans);
         return new LinkedList<>(result);
+    }
+
+    /*
+     * Returns the class dirs visible from the specified class loader: those of the URL class loaders of its
+     * hierarchy, and those of the application class path (the IDE one when running from the IDE).
+     */
+    private static List<Path> classDirs(ClassLoader classLoader) {
+        Set<Path> entries = new LinkedHashSet<>();
+        for (ClassLoader current = classLoader; current != null; current = current.getParent()) {
+            if (current instanceof URLClassLoader) {
+                for (java.net.URL url : ((URLClassLoader) current).getURLs()) {
+                    if ("file".equals(url.getProtocol())) {
+                        try {
+                            entries.add(Paths.get(url.toURI()));
+                        } catch (java.net.URISyntaxException | RuntimeException e) {
+                            JkLog.debug("Skip class path entry %s: %s", url, e);
+                        }
+                    }
+                }
+            }
+        }
+        String applicationClasspath = System.getProperty("java.class.path", "");
+        for (String entry : applicationClasspath.split(java.io.File.pathSeparator)) {
+            if (!entry.isBlank()) {
+                entries.add(Paths.get(entry));
+            }
+        }
+        return entries.stream()
+                .filter(Files::isDirectory)
+                .map(path -> path.toAbsolutePath().normalize())
+                .distinct()
+                .collect(Collectors.toList());
     }
 
     static class ClasspathSetupResult {

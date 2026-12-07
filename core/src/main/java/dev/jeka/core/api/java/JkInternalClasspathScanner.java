@@ -54,28 +54,6 @@ public interface JkInternalClasspathScanner {
             Predicate<List<String>> annotationPredicate);
 
     /**
-     * Returns the names of the classes extending the specified base class.
-     *
-     * @param ignoreParentClassloaders If <code>true</code>, only the entries of the specified class loader are scanned.
-     * @param scanJars If <code>true</code>, the jar entries are scanned.
-     * @param scanFolder If <code>true</code>, the folder entries are scanned.
-     */
-    List<String> findClassesExtending(
-            ClassLoader classLoader,
-            Class<?> baseClass,
-            boolean ignoreParentClassloaders,
-            boolean scanJars,
-            boolean scanFolder);
-
-    /**
-     * Returns the names of the classes of the specified class dir extending the specified base class.
-     */
-    List<String> findClassesExtending(
-            ClassLoader classLoader,
-            Class<?> baseClass,
-            Path classDir);
-
-    /**
      * Returns the names of the classes inheriting from the specified base class, or annotated with one of the
      * specified annotations.
      *
