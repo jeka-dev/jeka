@@ -41,6 +41,9 @@ jeka project: pack maven: publishLocalM2    # in the Maven local repository, as 
 
 A version already present in the target repository is not overwritten: the command fails, unless it is a *SNAPSHOT*.
 
+The Maven local repository is found as Maven does: the `maven.repo.local` system property if set, otherwise
+the `localRepository` element of *~/.m2/settings.xml*, otherwise *~/.m2/repository*.
+
 ### Publish to a Remote Repository
 
 Set the repository in *jeka.properties* or *global.properties*. Values can reference environment variables:
