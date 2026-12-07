@@ -46,8 +46,6 @@ Add any you find that are not in the table above, and put them in the report.
   `JkTestProcessor` are not stale. JeKa's test launcher is compiled against an old Platform so that it calls only
   APIs that every JUnit version users run still has; tests run on the Platform of the project.
   `JunitCompatibilityTest` checks this. Don't report them.
-- Ivy (`core/libs/compile-only/ivy-*.jar`, `IVY_COORDINATE` in `JkInternalDependencyResolver`): JeKa will drop the
-  Ivy engine soon. Don't check its version nor report it.
 - External plugin repos (`jeka-dev/<name>-plugin`): handled by `plugin-developer`. When a default version you bump
   here may affect an external plugin, note it as a **Doc fix** or **Decision** item so the caller can hand it over.
 - The JeKa version itself, sample repos, and docs prose.

@@ -49,9 +49,7 @@ and report: don't write a finding.
 `core/src/main/shell/jeka`, `jeka.ps1`, `jeka.bat`, the internal plugins `plugins/plugins.*`, `.github/workflows/`,
 the Docker images JeKa builds (`DockerKBean`, `JkDockerBuild`, `JkDockerNativeBuild`) and the root `jeka-src/` build code.
 
-**Out:** Ivy internals (to be decommissioned): don't audit `org.apache.ivy` nor the Ivy-specific resolution code. The
-download checks below (HTTPS, checksums) still apply to every non-Ivy download, and will apply to Ivy's replacement.
-Also out: the samples, the docs site, external plugins (their own repos), unless the caller asks.
+**Out:** the samples, the docs site, external plugins (their own repos), unless the caller asks.
 
 ## Mode
 
@@ -74,8 +72,8 @@ network position, a PR from a fork, an issue text, a file in the project?), then
    `--insecure`, checksum or signature verified, values from `jeka.properties` used unquoted or in `eval`, temporary
    files with predictable names, extraction outside the target directory. Same for the Java side (`JkUtilsJdk`, JDK and tool
    downloads by plugins: Node.js, protoc, GraalVM, Sonar scanner, Gradle).
-3. **Other downloads and publication.** Repository URLs over plain HTTP accepted silently, checksums not verified on the
-   non-Ivy paths (`RepoClient`, `NativeMavenPublisher`), PGP signing (`api/crypto/gpg`, Bouncycastle): private key or passphrase
+3. **Other downloads and publication.** Repository URLs over plain HTTP accepted silently, checksums not verified
+   (`RepoClient`, `NativeMavenPublisher`), PGP signing (`api/crypto/gpg`, Bouncycastle): private key or passphrase
    left in temp files, logs or memory dumps.
 4. **Secrets.** Repo passwords, tokens (Central Portal, Nexus, Sonar, Docker), PGP passphrases: printed by `-v`, `-vi`,
    `--inspect`, `--doc`, stacktraces, `toString()`, or passed on a process command line (visible in `ps`) instead of an

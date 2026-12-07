@@ -1,6 +1,5 @@
 import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.depmanagement.JkTransitivity;
-import dev.jeka.core.api.depmanagement.publication.JkIvyPublication;
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
 import dev.jeka.core.api.depmanagement.resolution.JkResolutionParameters;
 import dev.jeka.core.api.file.JkPathMatcher;
@@ -30,8 +29,6 @@ class JkProjectCustom extends KBean implements JkIdeSupportSupplier {
     JkProject project = project();
 
     JkMavenPublication mavenPublication = mavenPublication(project);
-
-    JkIvyPublication ivyPublication = ivyPublication(project);
 
     @JkPostInit
     private void postInt(IntellijKBean intellijKBean) {
@@ -135,12 +132,6 @@ class JkProjectCustom extends KBean implements JkIdeSupportSupplier {
                 .setScmConnection("git://my.git.repo/for.project")
                 .setScmDeveloperConnection("https://my.scn.dev.connectyion");
         return mavenPublication;
-    }
-
-    public JkIvyPublication ivyPublication(JkProject project) {
-        return JkProjectPublications.ivyPublication(project)
-                .setRepos(JkRepoSet.of("https://my.ivy.repo"));
-                //... similar to Maven
     }
 
     public static class MySourceGenerator implements JkProjectSourceGenerator {

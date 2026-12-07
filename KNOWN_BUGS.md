@@ -29,16 +29,6 @@ the sample-maintainer run on 0.11.77.
 
 ## Public API
 
-- **The Docker e2e app tester leaves the container and the image when the application fails to start.** When the
-  container exits before the application is ready (e.g. a crash at start-up), `JkDockerAppTester.run()` fails with
-  `Application start failed: ... error code N` but doesn't remove the stopped container nor, as `removeImage` asks,
-  the image: `docker ps -a` still lists `<image>-<8 chars>` (`Exited (N)`), and `docker rmi <image>` fails while it
-  exists. A timeout is not affected: it calls `stopForcefully()`. Where:
-  `core/src/main/java/dev/jeka/core/api/testing/JkApplicationTester.java`, `checkUntilReady()` (around line 123),
-  throws without calling `stopForcefully()`. Workaround: `docker rm -f <container>` then `docker rmi <image>`.
-  Evidence: *reproduced* on master after #485, with an Alpine image whose entrypoint is `sh -c 'exit 3'`
-  (`JkDockerAppTesterTest.run_containerFailsAtStart_failureReported` removes the container itself for this reason).
-
 ## Plugins
 
 - **nodejs: a native executable or image misses the front-end (404 on `/`).** With `@nodeJs.configureProject=true`,
@@ -49,6 +39,14 @@ the sample-maintainer run on 0.11.77.
   0.11.76; reproduced on 0.11.77 (demo-project-springboot-angular and working-examples springboot-kotlin-reactjs).
 
 ## Tests and CI
+
+- **`PackageCyclicDependencyTest` is disabled: the code base has package cycles.** The test located the classes to
+  analyze with `org.apache.ivy.Main`, so it analyzed the Ivy jar and never found a `dev.jeka.core` package: it passed
+  without checking anything. Once pointed at the JeKa classes (when Ivy was removed), it fails, first on
+  `tool.builtins.tooling.docker -> tool -> api.system -> api.utils -> api.system` (`JkUtilsZip` uses `JkProcess` and
+  `JkLog`). Other cycles may follow once this one is broken. Where: `core/src/test/java/dev/jeka/core/PackageCyclicDependencyTest.java`.
+  Workaround: none; the test is `@Disabled`. Evidence: *reproduced* (local core build).
+
 
 
 ## Not bugs, but to plan

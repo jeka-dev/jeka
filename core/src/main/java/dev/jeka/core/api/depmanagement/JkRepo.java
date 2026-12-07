@@ -39,8 +39,8 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
- * A binary repository (Maven or Ivy) to download dependencies from or to publish artifacts to. It holds the URL,
- * the credentials, the HTTP headers and the configurations specific to Ivy and to publication.
+ * A Maven repository to download dependencies from or to publish artifacts to. It holds the URL, the credentials,
+ * the HTTP headers and the configuration specific to publication.
  */
 public final class JkRepo {
 
@@ -99,6 +99,7 @@ public final class JkRepo {
      */
     public static final String MAVEN_OSSRH_PUBLIC_DOWNLOAD_RELEASE_AND_SNAPSHOT = "https://oss.sonatype.org/content/groups/public/";
 
+    // Ivy repositories, declared with this prefix, are no longer supported
     private static final String IVY_PREFIX = "ivy:";
 
     private static final Set<String> INSECURE_URLS_WARNED = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -108,11 +109,6 @@ public final class JkRepo {
     private JkRepoCredentials credentials;
 
     /**
-     * Configuration specific to Ivy repositories. It is ignored for Maven repositories.
-     */
-    public final JkRepoIvyConfig ivyConfig;
-
-    /**
      * Configuration used when publishing to this repository. It is <code>null</code> if the repository is
      * read-only (see {@link #toReadonly()}).
      */
@@ -120,36 +116,34 @@ public final class JkRepo {
 
     private Map<String, String> httpHeaders = new HashMap<>();
 
-    /**
-     * <code>true</code> if this repository is an Ivy one, <code>false</code> if it is a Maven one.
-     */
-    public final boolean ivyRepo;
-
-    private JkRepo(URL url, boolean ivyRepo, JkRepoIvyConfig ivyConfig, JkPublishConfig publishConfig) {
+    private JkRepo(URL url, JkPublishConfig publishConfig) {
         this.url = url;
-        this.ivyRepo = ivyRepo;
-        this.ivyConfig = ivyConfig;
         this.publishConfig = publishConfig;
     }
 
-    private JkRepo(URL url, boolean ivyRepo) {
-        this(url, ivyRepo, new JkRepoIvyConfig(), new JkPublishConfig());
+    private JkRepo(URL url) {
+        this(url, new JkPublishConfig());
     }
 
     /**
-     * Creates a repository having the specified url. For an Ivy repository,
-     * the url must start with <code>ivy:</code>, as <code>ivy:http://myrepolocation</code>.
+     * Creates a repository having the specified url.
      * If the specified url is "local", it returns the local repository (see {@link #ofLocal()}).
      * The url can also be an absolute file path. A warning is logged if the url uses plain HTTP to reach a remote host.
+     *
+     * @throws IllegalArgumentException if the url starts with <code>ivy:</code>: Ivy repositories are no longer
+     * supported.
      */
     public static JkRepo of(String url) {
         if (url.equals(LOCAL_NAME)) {
             return ofLocal();
         }
-        boolean ivy = url.toLowerCase().startsWith(IVY_PREFIX);
-        URL repoUrl = toUrl(ivy ? url.substring(4) : url);
+        if (url.toLowerCase().startsWith(IVY_PREFIX)) {
+            throw new IllegalArgumentException("Ivy repositories are no longer supported: " + url
+                    + ". Only Maven repositories can be used.");
+        }
+        URL repoUrl = toUrl(url);
         warnIfInsecure(repoUrl);
-        return new JkRepo(repoUrl, ivy);
+        return new JkRepo(repoUrl);
     }
 
     // Warns once per url, as the same repository is generally declared many times in a build.
@@ -258,22 +252,13 @@ public final class JkRepo {
     }
 
     /**
-     * Creates an Ivy repository for publishing locally, in the <code>ivy-publish-dir</code> folder of the JeKa
-     * user home (<code>[USER HOME]/.jeka</code> by default).
-     */
-    public static JkRepo ofLocalIvy() {
-        final Path file = JkLocator.getJekaUserHomeDir().resolve("ivy-publish-dir");
-        return JkRepo.of(IVY_PREFIX + file);
-    }
-
-    /**
      * Returns a new JkRepo instance with the same configuration as the current one,
      * but without any publication configuration, effectively making it read-only.
      *
      * @return a new JkRepo instance configured as read-only
      */
     public JkRepo toReadonly() {
-        return new JkRepo(this.url, this.ivyRepo, this.ivyConfig, null)
+        return new JkRepo(this.url, null)
                 .setCredentials(this.credentials)
                 .setHttpHeaders(this.httpHeaders);
     }
@@ -293,20 +278,6 @@ public final class JkRepo {
         return url;
     }
 
-
-    /**
-     * Returns the configuration specific to Ivy repositories.
-     */
-    public JkRepoIvyConfig getIvyConfig() {
-        return this.ivyConfig;
-    }
-
-    /**
-     * Returns <code>true</code> if this repository is an Ivy one, <code>false</code> if it is a Maven one.
-     */
-    public boolean isIvyRepo() {
-        return this.ivyRepo;
-    }
 
     /**
      * Returns <code>true</code> if this repository is located on the file system.
@@ -451,11 +422,11 @@ public final class JkRepo {
     }
 
     /**
-     * Returns a copy of this repository, with copies of its Ivy and publish configurations, and of its HTTP headers.
+     * Returns a copy of this repository, with copies of its publish configuration and of its HTTP headers.
      */
     public JkRepo copy() {
         JkPublishConfig publishCopy = publishConfig == null ? null : publishConfig.copy();
-        JkRepo result = new JkRepo(url, ivyRepo, ivyConfig.copy(), publishCopy );
+        JkRepo result = new JkRepo(url, publishCopy);
         result.credentials = credentials;
         result.httpHeaders = new HashMap<>(httpHeaders);
         return result;
@@ -627,87 +598,6 @@ public final class JkRepo {
         @Override
         public String toString() {
             return "realm:" + realm + ", userName:" + userName;
-        }
-    }
-
-    /**
-     * Configuration specific to Ivy repositories: the patterns locating artifacts and Ivy files. It has no effect
-     * on Maven repositories.
-     */
-    public static final class JkRepoIvyConfig {
-
-        /**
-         * Default pattern locating artifacts in an Ivy repository.
-         */
-        public static final String DEFAULT_IVY_ARTIFACT_PATTERN = "[organisation]/[module]/[type]s/[artifact]-[revision](-[type]).[ext]";
-
-        /**
-         * Default pattern locating Ivy files in an Ivy repository.
-         */
-        public static final String DEFAULT_IVY_IVY_PATTERN = "[organisation]/[module]/ivy-[revision].xml";
-
-        private final List<String> artifactPatterns;
-
-        private final List<String> ivyPatterns;
-
-        private JkRepoIvyConfig() {
-            this.artifactPatterns = new LinkedList<>(List.of(DEFAULT_IVY_ARTIFACT_PATTERN));
-            this.ivyPatterns = new LinkedList<>(List.of(DEFAULT_IVY_IVY_PATTERN));
-        }
-
-        /**
-         * Returns the patterns locating artifacts.
-         */
-        public List<String> artifactPatterns() {
-            return Collections.unmodifiableList(artifactPatterns);
-        }
-
-        /**
-         * Returns the patterns locating Ivy files.
-         */
-        public List<String> ivyPatterns() {
-            return Collections.unmodifiableList(ivyPatterns);
-        }
-
-        /**
-         * Removes all the artifact patterns, including the default one.
-         */
-        public JkRepoIvyConfig emptyArtifactPatterns() {
-            this.artifactPatterns.clear();
-            return this;
-        }
-
-        /**
-         * Adds the specified artifact patterns.
-         */
-        public JkRepoIvyConfig addArtifactPatterns(String ... patterns) {
-            this.artifactPatterns.addAll(Arrays.asList(patterns));
-            return this;
-        }
-
-        /**
-         * Removes all the Ivy file patterns, including the default one.
-         */
-        public JkRepoIvyConfig emptyIvyPatterns() {
-            this.ivyPatterns.clear();
-            return this;
-        }
-
-        /**
-         * Adds the specified Ivy file patterns.
-         */
-        public JkRepoIvyConfig addIvyPatterns(String ... patterns) {
-            this.ivyPatterns.addAll(Arrays.asList(patterns));
-            return this;
-        }
-
-        private JkRepoIvyConfig copy() {
-            JkRepoIvyConfig result = new JkRepoIvyConfig();
-            result.artifactPatterns.clear();
-            result.artifactPatterns.addAll(artifactPatterns);
-            result.ivyPatterns.clear();
-            result.ivyPatterns.addAll(ivyPatterns);
-            return result;
         }
     }
 

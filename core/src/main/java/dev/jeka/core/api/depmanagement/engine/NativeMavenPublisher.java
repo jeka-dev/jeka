@@ -38,9 +38,8 @@ import java.security.NoSuchAlgorithmException;
 import java.util.*;
 
 /**
- * Publishes to Maven repositories without Ivy, on the file system or over HTTP, with the same files as the Ivy
- * publisher, apart from the <code>maven-metadata.xml</code> of the module, which is also updated for releases, as
- * Maven does. Publication to Ivy repositories is still handed to the Ivy publisher.
+ * Publishes to Maven repositories, on the file system or over HTTP: artifacts with their checksums and signatures,
+ * the POM, and the <code>maven-metadata.xml</code> of the module and of snapshot versions, as Maven does.
  */
 final class NativeMavenPublisher implements JkInternalPublisher {
 
@@ -59,19 +58,12 @@ final class NativeMavenPublisher implements JkInternalPublisher {
     }
 
     @Override
-    public void publishIvy(JkCoordinate coordinate, List<JkIvyPublication.JkIvyPublishedArtifact> publishedArtifacts,
-                           JkQualifiedDependencySet dependencies) {
-        JkInternalPublisher.ofIvy(publishRepos, descriptorOutputDir)
-                .publishIvy(coordinate, publishedArtifacts, dependencies);
-    }
-
-    @Override
     public void publishMaven(JkCoordinate coordinate, JkArtifactPublisher artifactPublisher,
                              JkPomMetadata pomMetadata, JkDependencySet dependencies,
                              Map<JkModuleId, JkVersion> managedDependencies) {
         int count = 0;
         for (JkRepo repo : publishRepos.getRepos()) {
-            if (repo.isIvyRepo() || !repo.publishConfig.getVersionFilter().test(coordinate.getVersion())) {
+            if (!repo.publishConfig.getVersionFilter().test(coordinate.getVersion())) {
                 continue;
             }
             JkLog.startTask("publish-artifact-on-maven-repo");
@@ -214,7 +206,7 @@ final class NativeMavenPublisher implements JkInternalPublisher {
     }
 
     /**
-     * Puts files in the repository along with their checksums and signature, as the Ivy publisher does.
+     * Puts files in the repository along with their checksums and signature.
      */
     private static final class Uploader {
 

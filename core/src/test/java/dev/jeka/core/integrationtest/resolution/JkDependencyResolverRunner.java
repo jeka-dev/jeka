@@ -4,7 +4,6 @@ import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
 import dev.jeka.core.api.depmanagement.resolution.JkResolveResult;
 import dev.jeka.core.api.depmanagement.resolution.JkResolvedDependencyNode;
-import dev.jeka.core.api.system.JkInfo;
 import dev.jeka.core.api.system.JkLog;
 import org.junit.jupiter.api.*;
 
@@ -18,14 +17,12 @@ class JkDependencyResolverRunner {
     public static void beforeAll() {
         JkLog.setDecorator(JkLog.Style.INDENT);
         JkLog.setVerbosity(JkLog.Verbosity.DEBUG);
-        JkInfo.setLogIvyVerboseMessages(true);
     }
 
     @AfterAll
     public static void afterAll() {
         JkLog.setVerbosity(JkLog.Verbosity.INFO);
         JkLog.restoreToInitialState();
-        JkInfo.setLogIvyVerboseMessages(false);
     }
 
     @Test
@@ -52,7 +49,7 @@ class JkDependencyResolverRunner {
     }
 
     @Test
-    @Disabled("Ivy bug prevent to resolve this dependency")
+    @Disabled("Failed with the former Ivy engine: not checked yet with the native one")
     void jfrogAndMavenCentral_resolveSnapshot() {
         JkRepo embabelRepo = JkRepo.of("https://repo.embabel.com/artifactory/libs-snapshot").toReadonly();
         JkRepo springMilestoneRepo = JkRepo.of("http://repo.spring.io/milestone");

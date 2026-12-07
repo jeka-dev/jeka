@@ -405,24 +405,21 @@ public final class JkCoordinate {
     }
 
     /**
-     * Returns the location of this artifact in the JeKa repository cache.
+     * Returns the location of this artifact in the cache of the dependency engine, which follows the Maven
+     * repository layout: <i>[repository cache]/group/as/path/name/version/name-version[-classifier].type</i>
+     * (see {@link JkLocator#getJekaRepositoryCache()}).
      */
     public Path cachePath() {
-        String moduleName = this.moduleId.getName();
-        JkCoordinate.JkArtifactSpecification artSpec = this.getArtifactSpecification().equals(JkArtifactSpecification.MAIN) ?
-                JkArtifactSpecification.of("", "jar")
-                : this.artifactSpecification;
-        String type = JkUtilsString.isBlank(artSpec.getType()) ? "jar" : artSpec.getType();
-        String fileName = cacheFileName();
         return JkLocator.getJekaRepositoryCache()
-                .resolve(this.moduleId.getGroup())
-                .resolve(moduleName)
-                .resolve(type + "s")
-                .resolve(fileName);
+                .resolve(this.moduleId.getGroup().replace('.', '/'))
+                .resolve(this.moduleId.getName())
+                .resolve(this.version.getValue())
+                .resolve(cacheFileName());
     }
 
     /**
-     * Returns the file name of this artifact in the JeKa repository cache, as <i>name-version[-classifier].type</i>.
+     * Returns the file name of this artifact in the cache of the dependency engine, as
+     * <i>name-version[-classifier].type</i>.
      */
     public String cacheFileName() {
         String moduleName = this.moduleId.getName();

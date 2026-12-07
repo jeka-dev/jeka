@@ -5,7 +5,7 @@ Libraries are added for appropriate usage according the folder they are containe
 compile         : dependencies used for compilation and for runtime as well. This is the most common place to declare dependencies.
 compile-only    : dependencies used for compilation but not for runtime
 runtime         : dependencies used for runtime but not for compilation.
-                  Runtime dependencies has impact both when creating uber/fat jars when publishing pom/ivy dependencies.
+                  Runtime dependencies has impact both when creating uber/fat jars when publishing pom dependencies.
 test            : dependencies used only for testing.
 sources         : jar sources of libs declared above.
 
