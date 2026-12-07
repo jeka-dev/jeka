@@ -101,7 +101,8 @@ class FlatFacadeBuild extends KBean implements JkIdeSupportSupplier {
                     .remove("org.projectlombok:lombok")
                     .move("com.fasterxml.jackson.core:jackson-databind", Hint.first());
         project.flatFacade.dependencies.test
-                    .add(JkPopularLibs.JUNIT_5.toCoordinate("6.1.3"));
+                    // JUnit 5.x: the last line that runs on Java 8, the JVM target of this project (JUnit 6 needs Java 17)
+                    .add(JkPopularLibs.JUNIT_5.toCoordinate("5.14.5"));
         return project;
     }
 
