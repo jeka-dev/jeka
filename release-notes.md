@@ -1,3 +1,83 @@
+# 0.11.77
+
+JeKa no longer scans the jars of its classpath to find KBeans: **plugins now declare their KBeans in
+`META-INF/jeka-kbeans`**, which breaks the current releases of external plugins until they ship this file. JeKa no
+longer uses ClassGraph, detects the Java 25 main methods, loads Jansi on Windows only, and fixes many bugs found by the
+known-bug backlog and the SonarCloud analysis.
+
+## Upgrade notes
+
+- **Plugins must declare their KBeans** in `META-INF/jeka-kbeans`: one fully qualified class name per line, `#`
+  comments allowed. A jar without this file provides no KBean. The plugin scaffolds (`scaffold.kind=PLUGIN`) generate
+  it. A jar declaring a KBean with the name of a core KBean (e.g. `project`) makes JeKa fail ([#473](https://github.com/jeka-dev/jeka/pull/473)).
+- **External plugins** openapi, javafx, findbugs, checkstyle and pitest: their releases before `0.11.77-0` declare no
+  KBean, so JeKa 0.11.77 doesn't find them. `jeka <plugin>: ...` fails with `No KBean found`, and a plugin activated
+  in `jeka.properties` (e.g. `@checkstyle=on`) is ignored with only a `WARN`: the check no longer runs. Upgrade them
+  to `0.11.77-0` or later. The same goes for any jar of KBeans built for an older JeKa, such as
+  `dev.jeka:convention-examples` of the build convention demos, until its next release.
+- **`JkAnsi`** is a class instead of an interface, and `render(String)` is removed. `JkAnsiConsole` keeps only
+  `systemInstall()` and `systemUninstall()`: use `JkAnsi.setEnabled(false)` instead of `noAnsi()`,
+  `JkAnsi.isEnabled()` instead of `isEnabled()` and `JkAnsi.of()` instead of `ansi()` ([#442](https://github.com/jeka-dev/jeka/pull/442)).
+- **`JkInternalClasspathScanner` is removed**: use `JkClassLoader.findClassesHavingMainMethod()`,
+  `findClassesMatchingAnnotations(...)` or `getClasspath()` ([#476](https://github.com/jeka-dev/jeka/pull/476)).
+- **`Main.exec` and `Main.release` are deprecated**: use `JkInit`, and the new `JkInit.release()` ([#469](https://github.com/jeka-dev/jeka/pull/469)).
+- **SonarQube plugin**: a `sonar.*` property set in `jeka.properties` or with `setProperty` (e.g. `sonar.projectKey`)
+  now prevails over the value computed from the project, instead of being replaced ([#454](https://github.com/jeka-dev/jeka/pull/454)).
+- **Jib plugin**: images put the project's resources and classes before the dependencies on the classpath
+  (`/app/resources:/app/classes:/app/libs/*`), as the Jib Maven and Gradle plugins do ([#461](https://github.com/jeka-dev/jeka/pull/461)).
+- **Main class detection** only counts `void` main methods: `public static int main(String[])` is no longer detected,
+  as the `java` launcher rejects it ([#476](https://github.com/jeka-dev/jeka/pull/476)).
+- **An unknown repository name** in `jeka.repos.download` or `jeka.repos.publish` now fails with an explicit message ([#446](https://github.com/jeka-dev/jeka/pull/446)).
+- **New scaffolds** create `libs/runtime` instead of `libs/runtime-only`, whose jars were ignored ([#447](https://github.com/jeka-dev/jeka/pull/447)).
+- **The resolved classpath cache** of `.jeka-work` is keyed differently: the first run after the upgrade resolves the
+  dependencies again ([#452](https://github.com/jeka-dev/jeka/pull/452)).
+
+## Performance
+
+- **ClassGraph is no longer used**: KBeans, main classes and annotated classes are found by reading class files
+  directly, and the ClassGraph jar is no longer downloaded nor loaded ([#473](https://github.com/jeka-dev/jeka/pull/473), [#474](https://github.com/jeka-dev/jeka/pull/474), [#476](https://github.com/jeka-dev/jeka/pull/476)).
+- **Jansi is resolved and loaded on Windows only**: `JkAnsi` writes the ANSI escape sequences itself, and the
+  `org.jline:jansi` jar is needed only to set up the Windows console. On Linux and macOS, it is no longer resolved
+  nor downloaded on the first run, and no class loader is created for it ([#442](https://github.com/jeka-dev/jeka/pull/442)).
+- The output of a process is read by a thread only when it is displayed or collected; otherwise the OS discards it ([#471](https://github.com/jeka-dev/jeka/pull/471)).
+
+## Changes
+
+- `--no-ansi` now also turns off the colours of picocli's help (`--help`, `--doc`) ([#442](https://github.com/jeka-dev/jeka/pull/442)).
+- **Java 25 main methods** (JEP 512): an instance `main`, a non-public one or a compact source file is detected as the
+  main class, when no classic `public static void main(String[])` exists and the code is compiled for Java 25 or
+  later. The Spring Boot plugin fails at pack time when the main method is not static, as Spring Boot's launcher can't
+  invoke it ([#478](https://github.com/jeka-dev/jeka/pull/478)).
+- `maven: publishLocalM2` finds the Maven local repository as Maven does: `maven.repo.local`, then
+  `<localRepository>` of `~/.m2/settings.xml`, then `~/.m2/repository` ([#465](https://github.com/jeka-dev/jeka/pull/465)).
+- The dependencies of bases declared with `@JkDep` are in the full dependencies, so `intellij: sync` downloads their
+  sources and `base: depTreeAsXml` shows them ([#468](https://github.com/jeka-dev/jeka/pull/468)).
+- New `Main.release()` and `JkInit.release()`, to free the build kept in memory and close its class loader ([#448](https://github.com/jeka-dev/jeka/pull/448), [#469](https://github.com/jeka-dev/jeka/pull/469)).
+- Jacoco plugin: the HTML report shows the sources ([#449](https://github.com/jeka-dev/jeka/pull/449)).
+
+## Fixes
+
+- A `jeka-src` KBean extending a KBean of a jar (e.g. `class MyJacoco extends JacocoKBean`) is found ([#474](https://github.com/jeka-dev/jeka/pull/474)).
+- The resolved classpath cache no longer mixes up dependency sets whose hash codes collide (e.g. `com.example:Aa:1.0`
+  and `com.example:BB:1.0`), which kept a stale classpath until `--clean-work` ([#452](https://github.com/jeka-dev/jeka/pull/452)).
+- Build and packaging: `--release` is passed to javac instead of `-release`; WAR libraries go to `WEB-INF/lib/`;
+  SNAPSHOT jars are on the classpath of JVM Docker images; forked compilation no longer accumulates options;
+  `JkManifest.merge` creates missing sections; Kotlin compiler options are no longer passed twice; native reachability
+  metadata versions are read correctly ([#447](https://github.com/jeka-dev/jeka/pull/447)).
+- Engine and KBeans: `@JkPropValue` injects the value of a property instead of an environment variable; `--doc-md` on
+  an unknown KBean exits with 1; a second `Main.exec` on the same base with other arguments runs them;
+  `intellij: excludeJekaLib` applies to every generator; `base: runMain` deletes its temp dir; `maven:` accepts a
+  `developers` entry without `:`; a `BaseKBean` loaded through `@JkInject` no longer makes `docker:` build with
+  `ProjectKBean` ([#448](https://github.com/jeka-dev/jeka/pull/448), [#466](https://github.com/jeka-dev/jeka/pull/466)).
+- Public API: `JkUnaryOperator.andThen`, `JkCoordinate.resolveConflict` with `TAKE_LOWEST`, `JkDependencySet` hints
+  and exclusions, `JkPopularLibs` coordinates, `JkRepo.copy()` headers, `jeka.repos.<name>.headers.*`,
+  `JkMavenMetadata` version order, `JkDockerBuild.addCopy(..., optional)`, multipart `JkHttpRequest` and more ([#446](https://github.com/jeka-dev/jeka/pull/446)).
+- Repositories are compared by URL text, without resolving their host name ([#460](https://github.com/jeka-dev/jeka/pull/460)).
+- Plugins: nexus sends no `Authorization` header without credentials, keeps a non-default port and applies its
+  timeouts to `closeAndRelease()`; sonarqube honours `logOutput=false`; nodejs and kotlin fail clearly instead of an
+  NPE ([#449](https://github.com/jeka-dev/jeka/pull/449)).
+- Files left open: the `jeka-src` source parser and `makeFatJar` (which made the temp jar deletion fail on Windows) ([#467](https://github.com/jeka-dev/jeka/pull/467)).
+
 # 0.11.76
 
 Fixes a security flaw in the trust check of remote Git URLs: **upgrading is recommended for everyone using `jeka -r` or
@@ -18,9 +98,6 @@ versioning and fat and shade jars, adds the jib plugin, and runs the official `p
 - **Downloaded JDKs are verified** against the checksum published by their vendor (foojay; the vendor `.sha256` for
   GraalVM and Oracle): a mismatch fails the download.
 - **A repository declared with a plain `http://` URL** now raises a warning.
-- **`JkAnsi`** is a class instead of an interface, and `render(String)` is removed. `JkAnsiConsole` keeps only
-  `systemInstall()` and `systemUninstall()`: use `JkAnsi.setEnabled(false)` instead of `noAnsi()`,
-  `JkAnsi.isEnabled()` instead of `isEnabled()` and `JkAnsi.of()` instead of `ansi()`.
 
 ## Security
 
@@ -36,9 +113,6 @@ versioning and fat and shade jars, adds the jib plugin, and runs the official `p
 - **Faster startup**: the HTTP client of the native dependency engine is created only when a file must be downloaded,
   and shut down when the JVM exits. Every command gains about 380 ms (`jeka --version`: about 510 ms to 135 ms on
   macOS). Regression of 0.11.75 ([#436](https://github.com/jeka-dev/jeka/pull/436)).
-- **Jansi is resolved and loaded on Windows only**: `JkAnsi` writes the ANSI escape sequences itself, and the
-  `org.jline:jansi` jar is needed only to set up the Windows console. On Linux and macOS, it is no longer resolved
-  nor downloaded on the first run, and no class loader is created for it ([#442](https://github.com/jeka-dev/jeka/pull/442)).
 - **Git versioning** reads the Git state (commit, branch, dirtiness, tags) once per repository and per build, instead
   of starting 9 `git` processes per base: on an 11-module build, `project: info` goes from 99 `git` processes to 4.
   New `JkVersionFromGit.ofShared(...)` and `JkVersionFromGit.clearSharedState()`. `JkGit.isWorkspaceDirty()` uses
@@ -49,8 +123,6 @@ versioning and fat and shade jars, adds the jib plugin, and runs the official `p
 - A host that throttled a whole retry cycle is not retried for the next downloads ([#420](https://github.com/jeka-dev/jeka/pull/420)).
 
 ## Changes
-
-- `--no-ansi` now also turns off the colours of picocli's help (`--help`, `--doc`).
 
 - New plugin [jib](plugins/plugins.jib/README.md): builds container images of a project with Jib, without a Docker
   daemon nor a Dockerfile, and pushes them to a registry, loads them in Docker or writes them to a tar file
