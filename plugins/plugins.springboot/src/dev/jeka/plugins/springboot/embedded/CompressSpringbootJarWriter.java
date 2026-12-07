@@ -55,6 +55,8 @@ public class CompressSpringbootJarWriter implements  AutoCloseable, SpringbootJa
 
     private static final int BUFFER_SIZE = 32 * 1024;
 
+    private static final int OUTPUT_BUFFER_SIZE = 64 * 1024;
+
     private final JarArchiveOutputStream jarOutput;
 
     private final Set<String> writtenEntries = new HashSet<>();
@@ -70,7 +72,7 @@ public class CompressSpringbootJarWriter implements  AutoCloseable, SpringbootJa
         }
         OutputStream fileOutputStream = null;
         try {
-            fileOutputStream = Files.newOutputStream(targetPath);
+            fileOutputStream = new BufferedOutputStream(Files.newOutputStream(targetPath), OUTPUT_BUFFER_SIZE);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -313,7 +315,6 @@ public class CompressSpringbootJarWriter implements  AutoCloseable, SpringbootJa
             while ((bytesRead = this.inputStream.read(buffer)) != -1) {
                 outputStream.write(buffer, 0, bytesRead);
             }
-            outputStream.flush();
             if (this.close) {
                 this.inputStream.close();
             }

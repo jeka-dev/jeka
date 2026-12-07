@@ -148,7 +148,11 @@ public final class JkJarPacker {
         if (effectiveManifest != null && !effectiveManifest.isEmpty()) {
             jarWriter.writeManifest(effectiveManifest.getManifest());
         }
-        jarWriter.writeEntries(JkUtilsZip.jarFile(originalJar));
+        try (JarFile originalJarFile = JkUtilsZip.jarFile(originalJar)) {
+            jarWriter.writeEntries(originalJarFile);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
         for (Path extraEntry : extraEntries) {
             if (Files.isDirectory(extraEntry)) {
                 jarWriter.writeEntries(extraEntry, EXCLUDE_SIGNATURE_MATCHER);
@@ -162,7 +166,6 @@ public final class JkJarPacker {
         }
         jarWriter.close();
 
-        // On Windows, this may happen that the deletion fails cause another process is using it
         JkUtilsPath.deleteIfExistsSafely(originalJar);
     }
 

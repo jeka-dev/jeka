@@ -77,7 +77,9 @@ final class SourceParser {
     static ParsedSourceInfo parse(Path file, Path baseDir) {
         ParsedSourceInfo result = new ParsedSourceInfo();
         boolean privateFile = isInPrivateFolder(file, baseDir);
-        JkUtilsPath.lines(file, StandardCharsets.UTF_8).forEach(line -> augment(result, line, baseDir, privateFile));
+        try (Stream<String> lines = JkUtilsPath.lines(file, StandardCharsets.UTF_8)) {
+            lines.forEach(line -> augment(result, line, baseDir, privateFile));
+        }
         return result;
     }
 
