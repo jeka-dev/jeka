@@ -60,9 +60,9 @@ final class ClassFiles {
     }
 
     /*
-     * Names of the classes declaring 'public static main(String[])', any return type, in the class dirs of the
-     * class loader (its parents and its jars are not searched), sorted. Public classes only, or all classes if no
-     * public class has one.
+     * Names of the classes declaring 'public static void main(String[])', in the class dirs of the class loader
+     * (its parents and its jars are not searched), sorted. Public classes only, or all classes if no public class
+     * has one.
      */
     static List<String> findClassesHavingMainMethod(ClassLoader classLoader) {
         List<JkInternalClassFile> mainClasses = read(ownEntries(classLoader), false).stream()

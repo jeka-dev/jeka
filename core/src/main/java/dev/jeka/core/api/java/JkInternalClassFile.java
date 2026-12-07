@@ -127,12 +127,11 @@ public final class JkInternalClassFile {
     }
 
     /**
-     * Returns <code>true</code> if the class declares a <code>public static main(String[])</code> method, whatever
-     * its return type, as the former ClassGraph implementation did.
+     * Returns <code>true</code> if the class declares <code>public static void main(String[])</code>.
      */
     public boolean hasMainMethod() {
         return methods.stream().anyMatch(method -> "main".equals(method.name)
-                && method.descriptor.startsWith("([Ljava/lang/String;)")
+                && "([Ljava/lang/String;)V".equals(method.descriptor)
                 && (method.accessFlags & (ACC_PUBLIC | ACC_STATIC)) == (ACC_PUBLIC | ACC_STATIC));
     }
 
