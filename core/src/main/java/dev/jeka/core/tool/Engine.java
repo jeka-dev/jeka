@@ -150,7 +150,7 @@ class Engine {
                 .map(desc -> JkDependency.of(baseDir, desc))
                 .collect(Collectors.toList());
         return JkDependencySet.of(jekaPropsDeps)
-                .and(parsedSourceInfo.getSanitizedDeps()) // TODO we should include dependencies of sub-runbases when declared as @JKDep("subBaseDir")
+                .and(parsedSourceInfo.getSanitizedDeps())
                 .andVersionProvider(JkConstants.JEKA_VERSION_PROVIDER);
     }
 
@@ -257,7 +257,8 @@ class Engine {
 
         if (BehaviorSettings.INSTANCE.skipCompile) {
             JkLog.debugEndTask();
-            this.classpathSetupResult = compileLessClasspathResult(parsedSourceInfo, subEngines, kbeanClasspath, dependencies);
+            this.classpathSetupResult = compileLessClasspathResult(parsedSourceInfo, subEngines, kbeanClasspath,
+                    withSubBaseDependencies(dependencies, subEngines));
             return this.classpathSetupResult;
         }
 
@@ -289,11 +290,30 @@ class Engine {
 
         // Prepare result and return
         this.classpathSetupResult = new ClasspathSetupResult(compileResult.success,
-                runClasspath, kbeanClasspath, exportedClasspath, exportedDependencies, subEngines, dependencies);
+                runClasspath, kbeanClasspath, exportedClasspath, exportedDependencies, subEngines,
+                withSubBaseDependencies(dependencies, subEngines));
 
 
         JkLog.debugEndTask();
         return classpathSetupResult;
+    }
+
+    /*
+     * Adds the dependencies of the bases declared with @JkDep("other-base-dir"), which are already resolved, so that
+     * the full dependencies match the jeka-src classpath (IDE source download, dependency reports). The KBean
+     * classpath does not include them: KBeans of other bases are reached with @JkInject.
+     */
+    private static JkDependencySet withSubBaseDependencies(JkDependencySet dependencies, List<Engine> subEngines) {
+        JkDependencySet result = dependencies;
+        for (Engine subEngine : subEngines) {
+            JkDependencySet subDependencies = subEngine.classpathSetupResult.fullDependencies;
+            List<JkDependency> currentEntries = result.getEntries();
+            List<JkDependency> newEntries = subDependencies.getEntries().stream()
+                    .filter(dependency -> !currentEntries.contains(dependency))
+                    .collect(Collectors.toList());
+            result = result.and(newEntries).andVersionProvider(subDependencies.getVersionProvider());
+        }
+        return result;
     }
 
     KBeanResolution resolveKBeans() {
