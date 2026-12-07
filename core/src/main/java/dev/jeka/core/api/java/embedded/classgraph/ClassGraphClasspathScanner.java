@@ -19,7 +19,6 @@ package dev.jeka.core.api.java.embedded.classgraph;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.java.JkInternalClasspathScanner;
 import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.tool.KBean;
 import io.github.classgraph.*;
 
 import java.io.File;
@@ -64,7 +63,7 @@ class ClassGraphClasspathScanner implements JkInternalClasspathScanner {
             "org.mockito",
 
             // Packages relocated by shading (as '<root package>._shaded' by JkJarPacker): a shaded jar, as the Jib
-            // plugin's, holds thousands of them. Parsing them slows the KBean scan down a lot.
+            // plugin's, holds thousands of them. Parsing them slows scans down a lot.
             "_shaded",
             "*._shaded.*",
     };
@@ -150,72 +149,6 @@ class ClassGraphClasspathScanner implements JkInternalClasspathScanner {
         return result;
     }
 
-    @Override
-    public List<String> findClassesExtending(
-             ClassLoader classLoader,
-             Class<?> baseClass,
-             boolean ignoreParentClassloaders,
-             boolean scanJar,
-             boolean scanFolder) {
-
-        ClassGraph classGraph = new ClassGraph()
-                .disableNestedJarScanning()
-                .disableRuntimeInvisibleAnnotations()
-                .disableNestedJarScanning()
-                .disableModuleScanning()
-                .enableClassInfo()
-
-                .rejectPackages(REJECTED_PACKAGES)
-
-                .overrideClassLoaders(classLoader)
-                .ignoreClassVisibility();
-        if (ignoreParentClassloaders) {
-            classGraph.ignoreParentClassLoaders();
-        }
-        if (!scanJar) {
-            classGraph.disableJarScanning();
-        }
-        if (!scanFolder) {
-            classGraph.disableDirScanning();
-        }
-
-        try (ScanResult scanResult = classGraph.scan(4)) {  // using 4 instead default don't change perf
-            return scanResult.getAllClasses().stream()
-                    .filter(classInfo -> !classInfo.isAbstract())
-                    .filter(classInfo -> classInfo.extendsSuperclass(KBean.class.getName()))
-                    .map(ClassInfo::getName)
-                    .collect(Collectors.toList());
-        }
-    }
-
-    @Override
-    public List<String> findClassesExtending(ClassLoader classLoader, Class<?> baseClass, Path classDir) {
-        String pathElementPah = classDir.toAbsolutePath().normalize().toString()
-                .replace('\\', '/'); // failed on Windows if no relacement
-        ClassGraph classGraph = new ClassGraph()
-                .disableNestedJarScanning()
-                .disableRuntimeInvisibleAnnotations()
-                .disableNestedJarScanning()
-                .disableModuleScanning()
-                .disableJarScanning()
-                .enableClassInfo()
-
-                //.verbose()
-
-                .filterClasspathElements(path -> path.equals(pathElementPah))
-                .ignoreParentClassLoaders()
-                .overrideClassLoaders(classLoader)
-                .ignoreClassVisibility();
-
-        try (ScanResult scanResult = classGraph.scan()) {  // using 4 instead default don't change perf
-            return scanResult.getAllClasses().stream()
-                    .filter(classInfo -> !classInfo.isAbstract())
-                    .filter(classInfo -> classInfo.extendsSuperclass(KBean.class.getName()))
-                    .map(ClassInfo::getName)
-                    .collect(Collectors.toList());
-        }
-    }
-
     public List<String> findClassesInheritingOrAnnotatesWith(ClassLoader classLoader,
                                                             Class<?> baseClass,
                                                             Predicate<String> scanElementFilter,
@@ -252,10 +185,8 @@ class ClassGraphClasspathScanner implements JkInternalClasspathScanner {
     }
 
     public JkPathSequence getClasspath(ClassLoader classLoader) {
-        List<File> files;
-        try (ScanResult scanResult = new ClassGraph().scan()) {
-            files = scanResult.getClasspathFiles();
-        }
+        // Lists the classpath entries without scanning their classes
+        List<File> files = new ClassGraph().getClasspathFiles();
         return JkPathSequence.of(JkUtilsPath.toPaths(files));
     }
 
