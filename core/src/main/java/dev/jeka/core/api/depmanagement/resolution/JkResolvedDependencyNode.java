@@ -316,10 +316,8 @@ public class JkResolvedDependencyNode {
             }
             result.add(JkUtilsString.repeat(INDENT, indentLevel) + label);
         }
-        if (isModuleNode() && nodeInfo != null) {
-            if (!getModuleInfo().isUnselected()) {
-                selectedModules.add(getModuleInfo().getModuleId());
-            }
+        if (isModuleNode() && nodeInfo != null && !getModuleInfo().isUnselected()) {
+            selectedModules.add(getModuleInfo().getModuleId());
         }
         if (this.nodeInfo == null || (this.isModuleNode() && !extendedModules.contains(this.getModuleId()))) {
             if (this.nodeInfo != null) {

@@ -25,7 +25,7 @@ public class GitTagTest {
 
     @Test
     public void testCompare() {
-        String[] tags = new String[]{"latest", "v1.2.0", "develop", "v1.3.0", "v1.4.0", "v1.22.0", "1.3.1"};
+        String[] tags = {"latest", "v1.2.0", "develop", "v1.3.0", "v1.4.0", "v1.22.0", "1.3.1"};
         Arrays.stream(tags)
                 .map(GitTag::new)
                 .sorted()

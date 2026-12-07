@@ -72,10 +72,10 @@ public class JkQualifiedDependency {
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
-        JkQualifiedDependency dependency = (JkQualifiedDependency) o;
-        if (!Objects.equals(qualifier, dependency.qualifier)) return false;
+        JkQualifiedDependency that = (JkQualifiedDependency) o;
+        if (!Objects.equals(qualifier, that.qualifier)) return false;
 
-        return this.dependency.equals(dependency.dependency);
+        return this.dependency.equals(that.dependency);
     }
 
     @Override

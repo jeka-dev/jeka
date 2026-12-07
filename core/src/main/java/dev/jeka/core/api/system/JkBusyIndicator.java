@@ -68,7 +68,7 @@ public class JkBusyIndicator {
     /**
      * Stops the running indicator and erases it, along with its message. Does nothing if no indicator runs.
      */
-    public synchronized static void stop() {
+    public static synchronized void stop() {
         if (instance == null) {
             return;
         }
@@ -78,7 +78,7 @@ public class JkBusyIndicator {
     }
 
     private void round() {
-        char[] ticSequence = new char[] {'/', '-', '\\', '|'};
+        char[] ticSequence = {'/', '-', '\\', '|'};
         while (!stopped) {
             for (char ticChar : ticSequence) {
                 tic(ticChar);

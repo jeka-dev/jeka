@@ -33,6 +33,10 @@ import java.util.stream.Collectors;
  */
 class BeanUtils {
 
+    private BeanUtils() {
+        // Not meant to be instantiated
+    }
+
     /**
      * Sets the value of the specified field of the bean. The property name can be a dotted path to a nested
      * field, as <code>layout.style</code> or <code>addresses.main.street</code> for a {@link JkMultiValue} field.

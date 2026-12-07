@@ -135,10 +135,10 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
      * @param moduleIds The modules to exclude, as <i>group:name</i>.
      */
     public JkCoordinateDependency andExclusions(@JkDepSuggest String...  moduleIds) {
-        List<JkDependencyExclusion> exclusions = Stream.of(moduleIds)
+        List<JkDependencyExclusion> addedExclusions = Stream.of(moduleIds)
                 .map(JkDependencyExclusion::of)
                 .collect(Collectors.toList());
-        return andExclusions(exclusions);
+        return andExclusions(addedExclusions);
     }
 
     /**
@@ -183,23 +183,6 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
      */
     public JkCoordinateDependency withVersion(JkVersion version) {
         return new JkCoordinateDependency(coordinate.withVersion(version), transitivity, exclusions, ideProjectDir);
-    }
-
-    private static boolean equalsOrOneIsNull(Object first, Object second) {
-        if (first == null || second == null) {
-            return true;
-        }
-        return first.equals(second);
-    }
-
-    private static boolean equalsOrOneIsUnspecified(JkVersion first, JkVersion second) {
-        if (first == null || second == null) {
-            return true;
-        }
-        if (first.isUnspecified() || second.isUnspecified()) {
-            return true;
-        }
-        return first.equals(second);
     }
 
 

@@ -592,10 +592,8 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
 
     private JkProcResult execAndCheck() {
         JkProcResult procResult = exec();
-        if (procResult.getExitCode() != 0) {
-            if (!copy().isOnGitRepo()) {
-                throw new JkException("Cannot find a Git repository from " + this.getWorkingDir());
-            }
+        if (procResult.getExitCode() != 0 && !copy().isOnGitRepo()) {
+            throw new JkException("Cannot find a Git repository from " + this.getWorkingDir());
         }
         return procResult;
     }
@@ -662,13 +660,8 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
         /**
          * Compares tags by their names, read as versions with {@link JkVersion#of(String)}.
          */
-        public static final Comparator<Tag> VERSION_NAMING_COMPARATOR = new Comparator<Tag>() {
-
-            @Override
-            public int compare(Tag o1, Tag o2) {
-                return JkVersion.of(o1.getName()).compareTo(JkVersion.of(o2.getName()));
-            }
-        };
+        public static final Comparator<Tag> VERSION_NAMING_COMPARATOR =
+                (o1, o2) -> JkVersion.of(o1.getName()).compareTo(JkVersion.of(o2.getName()));
 
         /**
          * Returns the hash of the commit this tag points at.

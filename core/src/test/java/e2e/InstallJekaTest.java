@@ -38,10 +38,6 @@ class InstallJekaTest {
 
     private static final boolean NO_CACHE = false;
 
-    private static final String COW_SAY_URL = "https://github.com/jeka-dev/demo-cowsay#0.0.6";
-
-    private final JekaCmdLineExecutor executor = new JekaCmdLineExecutor();
-
     @BeforeAll
     public static void beforeAll() {
         JkLog.setDecorator(JkLog.Style.INDENT);

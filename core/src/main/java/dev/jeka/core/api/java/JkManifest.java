@@ -310,12 +310,12 @@ public final class JkManifest{
      * Same as {@link #asString()}, without the trailing empty line.
      */
     public String asTrimedString() {
-        String manifest = asString();
-        int lastBr = manifest.lastIndexOf("\n");
+        String manifestText = asString();
+        int lastBr = manifestText.lastIndexOf("\n");
         if (lastBr != -1) {
-            manifest = manifest.substring(0, lastBr-1);
+            manifestText = manifestText.substring(0, lastBr-1);
         }
-        return manifest;
+        return manifestText;
     }
 
     /**

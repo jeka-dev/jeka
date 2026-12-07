@@ -24,7 +24,6 @@ public class ResolveSpringIT {
 
     @Test
     void resolveCompile() {
-        //JkLog.setHierarchicalConsoleConsumer();
         final JkResolveResult result = resolver().resolve(JkDependencySet.of(SPRINGBOOT_STARTER));
         System.out.println(result.getDependencyTree().toStringTree());
         result.getFiles().forEach(System.out::println);

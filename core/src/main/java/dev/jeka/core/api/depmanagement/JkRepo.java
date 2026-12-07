@@ -27,7 +27,6 @@ import dev.jeka.core.api.utils.JkUtilsAssert;
 import dev.jeka.core.api.utils.JkUtilsIterable;
 import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsString;
-import org.apache.ivy.core.module.id.ModuleId;
 
 import java.io.File;
 import java.net.HttpURLConnection;
@@ -49,7 +48,7 @@ public final class JkRepo {
 
     private static final String LOCAL_NAME = "local";
 
-    private final static Predicate<JkVersion> SNAPSHOT_ONLY = new Predicate<JkVersion>() {
+    private static final Predicate<JkVersion> SNAPSHOT_ONLY = new Predicate<JkVersion>() {
 
         @Override
         public boolean test(JkVersion jkVersion) {
@@ -62,7 +61,7 @@ public final class JkRepo {
         }
     };
 
-    private final static Predicate<JkVersion> NO_SNAPSHOT = new Predicate<JkVersion>() {
+    private static final Predicate<JkVersion> NO_SNAPSHOT = new Predicate<JkVersion>() {
 
         @Override
         public boolean test(JkVersion jkVersion) {
@@ -448,7 +447,7 @@ public final class JkRepo {
             return false;
         }
         final JkRepo jkRepo = (JkRepo) o;
-        return url.equals(jkRepo.url);
+        return url.toExternalForm().equals(jkRepo.url.toExternalForm());
     }
 
     /**
@@ -465,7 +464,7 @@ public final class JkRepo {
 
     @Override
     public int hashCode() {
-        return url.hashCode();
+        return url.toExternalForm().hashCode();
     }
 
     @Override
@@ -579,9 +578,9 @@ public final class JkRepo {
 
         private JkRepoCredentials merge(JkRepoCredentials other) {
             String username = Optional.ofNullable(this.userName).orElse(other.userName);
-            String password = Optional.ofNullable(this.password).orElse(other.password);
-            String realm = Optional.ofNullable(this.realm).orElse(other.realm);
-            return of(username ,password, realm);
+            String mergedPassword = Optional.ofNullable(this.password).orElse(other.password);
+            String mergedRealm = Optional.ofNullable(this.realm).orElse(other.realm);
+            return of(username ,mergedPassword, mergedRealm);
         }
 
         /**
@@ -717,7 +716,7 @@ public final class JkRepo {
      */
     public static class JkPublishConfig {
 
-        private final static Predicate<JkVersion> NO_FILTER = new Predicate<JkVersion>() {
+        private static final Predicate<JkVersion> NO_FILTER = new Predicate<JkVersion>() {
 
             @Override
             public boolean test(JkVersion jkVersion) {

@@ -432,7 +432,7 @@ public final class JkIntellijIml {
         }
 
         void append(JkDomElement parent, PathUrlResolver pathUrlResolver) {
-            JkDomElement el = parent.add("excludeFolder").attr("url", pathUrlResolver.ideaPath(true, path));
+            parent.add("excludeFolder").attr("url", pathUrlResolver.ideaPath(true, path));
         }
     }
 

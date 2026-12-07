@@ -241,20 +241,20 @@ class KBeanAction implements Comparable<KBeanAction> {
         }
 
         KBeanAction.Container withOnlyKBeanClasses(List<String> kbeanClassNames) {
-            List<KBeanAction> kBeanActions = this.kBeanActions.stream()
+            List<KBeanAction> filteredActions = this.kBeanActions.stream()
                     .filter(kBeanAction -> kbeanClassNames.contains(kBeanAction.beanClass.getName()))
                     .collect(Collectors.toList());
             KBeanAction.Container result = new KBeanAction.Container();
-            result.addAll(kBeanActions);
+            result.addAll(filteredActions);
             return result;
         }
 
         KBeanAction.Container withoutAnyOfKBeanClasses(List<String> kbeanClassNames) {
-            List<KBeanAction> kBeanActions = this.kBeanActions.stream()
+            List<KBeanAction> filteredActions = this.kBeanActions.stream()
                     .filter(kBeanAction -> !kbeanClassNames.contains(kBeanAction.beanClass.getName()))
                     .collect(Collectors.toList());
             KBeanAction.Container result = new KBeanAction.Container();
-            result.addAll(kBeanActions);
+            result.addAll(filteredActions);
             return result;
         }
 
@@ -280,12 +280,6 @@ class KBeanAction implements Comparable<KBeanAction> {
 
         // split in chunks having the same KBean
         List<Container> splitByKBean() {
-            List<Class<? extends KBean>> involvedKBeanClasses = kBeanActions.stream()
-                    .filter(kBeanAction -> kBeanAction.type == INVOKE)
-                    .map(action -> action.beanClass)
-                    .distinct()
-                    .collect(Collectors.toList());
-            Map<Class<? extends KBean>, KBeanAction.Container> involvedKBeanContainers = new HashMap<>();
             LinkedHashMap<Class<? extends KBean>, List<KBeanAction>> map = new LinkedHashMap<>();
             for (KBeanAction action : kBeanActions) {
                 Class<? extends KBean> kBeanClass = action.beanClass;

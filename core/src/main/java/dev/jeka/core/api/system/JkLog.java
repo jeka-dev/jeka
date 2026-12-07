@@ -144,7 +144,6 @@ public final class JkLog implements Serializable {
      * Sets whether all logs are printed on the standard error stream instead of the standard output.
      */
     public static void setLogOnlyOnStdErr(boolean flag) {
-        boolean change = logOnlyOnStdErr != flag;
         logOnlyOnStdErr = flag;
         setDecorator(decorator);
     }
@@ -503,9 +502,7 @@ public final class JkLog implements Serializable {
      * Displays log events on output streams, and provides the streams replacing {@link System#out} and
      * {@link System#err}.
      */
-    public static abstract class JkLogDecorator implements Serializable {
-
-        private final boolean acceptAnimation = true;
+    public abstract static class JkLogDecorator implements Serializable {
 
         private transient PrintStream targetOut;
 
@@ -582,11 +579,11 @@ public final class JkLog implements Serializable {
      */
     public static class JkState {
 
+        private JkState() {
+            // Not meant to be instantiated
+        }
+
         private static JkLogDecorator decorator;
-
-        private static PrintStream stream;
-
-        private static PrintStream errorStream;
 
         private static Verbosity verbosity;
 

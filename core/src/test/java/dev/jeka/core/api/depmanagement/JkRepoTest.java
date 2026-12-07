@@ -162,4 +162,15 @@ class JkRepoTest {
             assertFalse(jekaVersions.isEmpty());
         });
     }
+
+    @Test
+    void equals_sameUrl_doesNotResolveHost() throws Exception {
+        JkRepo repo1 = JkRepo.of("https://host.invalid/repo");
+        JkRepo repo2 = JkRepo.of("https://host.invalid/repo");
+        org.junit.jupiter.api.Assertions.assertEquals(repo1, repo2);
+        org.junit.jupiter.api.Assertions.assertEquals(repo1.hashCode(), repo2.hashCode());
+        org.junit.jupiter.api.Assertions.assertNotEquals(repo1, JkRepo.of("https://host.invalid/other"));
+        org.junit.jupiter.api.Assertions.assertTrue(repo1.toSet().contains(new java.net.URL("https://host.invalid/repo")));
+    }
+
 }

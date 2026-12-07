@@ -504,12 +504,12 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     private void shadeJar(Path jarPath) {
         JkLog.startTask("create-shade-jar");
         Path mainJar = JkUtilsPath.createTempFile("jk_original-shade-", ".jar");
-        JkUtilsPath.deleteIfExists(mainJar);;
+        JkUtilsPath.deleteIfExists(mainJar);
         regularJar(mainJar);
         Iterable<Path> classpath = getAppClasspath();
         JkRepoSet repos = getRunbase().getDependencyResolver().getRepos();
         JkJarPacker.makeShadeJar(repos, mainJar, classpath, jarPath);
-        JkUtilsPath.deleteIfExists(mainJar);;
+        JkUtilsPath.deleteIfExists(mainJar);
         JkLog.info("Shade jar created at: " + jarPath);
         JkLog.endTask();
     }

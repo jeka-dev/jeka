@@ -31,6 +31,10 @@ import java.util.Locale;
  */
 class SecurityChecker {
 
+    private SecurityChecker() {
+        // Not meant to be instantiated
+    }
+
     static final String GIT_TRUSTED_URL_PREFIX_PROP = "jeka.app.url.trusted";
 
     private static final String APPROVED_URL_PROP = "github.com/jeka-dev/";

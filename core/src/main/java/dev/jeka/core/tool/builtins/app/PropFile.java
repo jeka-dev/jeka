@@ -129,7 +129,7 @@ class PropFile {
     // non-private for testing
     static String updateProperty(String propertiesContent, String key, String newValue) {
         List<String> lines = new LinkedList<>(Arrays.asList(propertiesContent.split("\n")));
-        List<String> result = new LinkedList<>();;
+        List<String> result = new LinkedList<>();
         boolean continuation = false;
         for (String line : lines) {
             if (!line.startsWith(key + "=") && !continuation) {

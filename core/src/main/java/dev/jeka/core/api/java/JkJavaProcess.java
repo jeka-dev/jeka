@@ -29,7 +29,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Properties;
 
-import static dev.jeka.core.api.utils.JkUtilsIterable.listOf;
 
 /**
  * Offers a fluent interface for launching Java processes. By default, the <code>java</code> command of the
@@ -129,11 +128,11 @@ public class JkJavaProcess extends JkAbstractProcess<JkJavaProcess> {
      * Creates a process executing the specified jar with the java command of the specified JDK home.
      * The main class is the one declared in the jar manifest.
      *
-     * @param JdkHome the home directory of the JDK running the jar
+     * @param jdkHomeDir the home directory of the JDK running the jar
      * @param jar     the jar to execute
      */
-    public static JkJavaProcess ofJavaJarFromJdk(Path JdkHome, Path jar) {
-        return ofJavaJarFromJdk(JdkHome, jar, null);
+    public static JkJavaProcess ofJavaJarFromJdk(Path jdkHomeDir, Path jar) {
+        return ofJavaJarFromJdk(jdkHomeDir, jar, null);
     }
 
     /**
@@ -211,6 +210,7 @@ public class JkJavaProcess extends JkAbstractProcess<JkJavaProcess> {
     /**
      * Returns a copy of this process.
      */
+    @Override
     public JkJavaProcess copy() {
         return new JkJavaProcess(this)
                 .setInheritSystemProperties(this.inheritSystemProperties);

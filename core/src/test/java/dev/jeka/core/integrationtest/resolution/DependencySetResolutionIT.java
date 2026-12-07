@@ -28,8 +28,6 @@ public class DependencySetResolutionIT {
     // Commons-login is a transitive dependency of springboot-test
     private static final String COMMONS_LOGIN = "commons-logging:commons-logging";
 
-    private static final String COMMONS_LOGIN_102 = "commons-logging:commons-logging:1.0.2";
-
     @Test
     void resolve_unspecifiedVersionButPresentInProvider_ok() {
         JkDependencySet deps = JkDependencySet.of()
@@ -99,7 +97,6 @@ public class DependencySetResolutionIT {
 
     @Test
     void resolve_moduleWithMainAndExtraArtifact_bothArtifactsArePresentInResult() {
-        //JkLog.setDecorator(JkLog.Style.INDENT);
         //JkLog.setVerbosity(JkLog.Verbosity.QUITE_VERBOSE);
         JkCoordinate lwjgl= JkCoordinate.of("org.lwjgl:lwjgl:3.1.1");
         JkDependencySet deps = JkDependencySet.of()

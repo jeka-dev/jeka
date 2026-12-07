@@ -41,6 +41,10 @@ import java.util.stream.Collectors;
  */
 class IvyTranslatorToDependency {
 
+    private IvyTranslatorToDependency() {
+        // Not meant to be instantiated
+    }
+
     static List<DefaultDependencyDescriptor> toDependencyDescriptors(JkQualifiedDependencySet dependencies) {
         return dependencies
                 .getEntries().stream()
@@ -94,7 +98,6 @@ class IvyTranslatorToDependency {
                 changing, isTransitive);
         List<IvyConfigurationMapping> configurationMappings = IvyConfigurationMapping.ofMultiple(qualifier);
        for (IvyConfigurationMapping configurationMapping : configurationMappings) {
-        //IvyConfigurationMapping configurationMapping = IvyConfigurationMapping.of(qualifier);
            final Set<String> masterConfigurations = configurationMapping.getLeft().isEmpty() ?
                    Collections.singleton(IvyTranslatorToConfiguration.DEFAULT) : configurationMapping.getLeft();
            for (String masterConfiguration : masterConfigurations) {
@@ -129,7 +132,7 @@ class IvyTranslatorToDependency {
         ModuleId moduleId = toModuleId(depExclude.getModuleId());
         ArtifactId artifactId = new ArtifactId(moduleId, "*", type, ext);
         DefaultExcludeRule result = new DefaultExcludeRule(artifactId, ExactPatternMatcher.INSTANCE, null);
-        Arrays.stream(configurationNames).forEach(name -> result.addConfiguration(name));
+        Arrays.stream(configurationNames).forEach(result::addConfiguration);
         return result;
     }
 

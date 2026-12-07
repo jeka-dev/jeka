@@ -62,7 +62,7 @@ class Engine {
     // Replaced by 'jeka.classpath': still detected, to fail with a clear message
     private static final String LEGACY_CLASSPATH_PROP = "jeka.inject.classpath";
 
-    private static final String[] PRIVATE_GLOB_PATTERN = new String[]{UNDERSCORE_PATTERN, "_*"};
+    private static final String[] PRIVATE_GLOB_PATTERN = {UNDERSCORE_PATTERN, "_*"};
 
     private static final JkPathMatcher JAVA_JEKA_SRC_MATCHER = JkPathMatcher.of(true, "**.java")
             .and(false, PRIVATE_GLOB_PATTERN);
@@ -234,7 +234,6 @@ class Engine {
         JkLog.debugStartTask("Scan jeka-src code for finding dependencies");
         final ParsedSourceInfo parsedSourceInfo = SourceParser.of(this.baseDir).parse();
 
-        //Collection<Path> depBaseDirs = parsedSourceInfo.importedBaseDirs;
         Collection<Path> depBaseDirs = parsedSourceInfo.getDepBaseDirs();
         JkLog.debug("Dependency base-dirs for %s: %s", baseDir, depBaseDirs);
         JkLog.debugEndTask();
@@ -246,7 +245,7 @@ class Engine {
 
         JkPathSequence addedClasspathFromSubDirs = subEngines.stream()
                 .map(Engine::resolveClassPaths)
-                .map(classpathSetupResult -> classpathSetupResult.runClasspath)
+                .map(setupResult -> setupResult.runClasspath)
                 .reduce(JkPathSequence.of(), JkPathSequence::and);
 
         // compute classpath to look in for finding KBeans
@@ -428,7 +427,7 @@ class Engine {
                 .setLogOutput(true)
                 .setFailOnError(!BehaviorSettings.INSTANCE.forceMode)
                 .addOption("-nowarn");
-        compileOptions.forEach(option -> kotlinCompiler.addOption(option));
+        compileOptions.forEach(kotlinCompiler::addOption);
         JkPathSequence kotlinClasspath = classpath.and(kotlinCompiler.getStdJdk8Lib());
         final JkKotlinJvmCompileSpec kotlinCompileSpec = JkKotlinJvmCompileSpec.of()
                 .setClasspath(kotlinClasspath)
@@ -503,7 +502,7 @@ class Engine {
         // -- Scan deps
         // If we skip jeka-src, we need look in KBean classes in parent classloaders as we are
         // probably relying on IDE classloader.
-        boolean ignoreParentClassloaders = !BehaviorSettings.INSTANCE.skipCompile;;
+        boolean ignoreParentClassloaders = !BehaviorSettings.INSTANCE.skipCompile;
         final List<String> depsKBeans;
         try (URLClassLoader depClassloader = JkUrlClassLoader.of(classpathSetupResult.kbeanClasspath).get()) {
             depsKBeans = scanner.findClassesExtending(

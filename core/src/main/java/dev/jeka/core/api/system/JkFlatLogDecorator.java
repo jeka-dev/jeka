@@ -16,7 +16,6 @@
 
 package dev.jeka.core.api.system;
 
-import dev.jeka.core.api.utils.JkUtilsString;
 
 import java.io.PrintStream;
 
@@ -24,8 +23,6 @@ import java.io.PrintStream;
  * Log decorator with minimal task decoration: each task starts with a <i>Task: ...</i> line, without indentation.
  */
 public final class JkFlatLogDecorator extends JkLog.JkLogDecorator {
-
-    private static final String HEADER_LINE = JkUtilsString.repeat("=", 120);
 
     private transient PrintStream out;
 
@@ -53,25 +50,25 @@ public final class JkFlatLogDecorator extends JkLog.JkLogDecorator {
      */
     public void handle(JkLog.JkLogEvent event) {
         JkLog.Type logType = event.getType();
-        PrintStream out = getOut();
-        PrintStream err = getErr();
+        PrintStream outStream = getOut();
+        PrintStream errStream = getErr();
         PrintStream stream = getOut();
         if (logType == JkLog.Type.ERROR || logType == JkLog.Type.WARN) {
-            out.flush();
-            stream = err;
+            outStream.flush();
+            stream = errStream;
         } else {
-            err.flush();
+            errStream.flush();
         }
         String message = event.getMessage();
         if (logType == JkLog.Type.END_TASK) {
             if (!event.getMessage().isEmpty()) {
-                err.flush();
-                out.println(event.getMessage());
+                errStream.flush();
+                outStream.println(event.getMessage());
             }
         } else if (logType == JkLog.Type.START_TASK) {
-            err.flush();
-            out.println();
-            out.println("Task: " + message);
+            errStream.flush();
+            outStream.println();
+            outStream.println("Task: " + message);
         } else {
             stream.println(message);
         }

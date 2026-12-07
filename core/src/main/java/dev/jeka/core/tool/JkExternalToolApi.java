@@ -128,13 +128,9 @@ public final class JkExternalToolApi {
      * Returns the path of the IntelliJ iml file for the specified module directory.
      */
     public static Path getImlFile(Path moduleDir) {
-        return getImlFile(moduleDir, false);
-    }
-
-
-    private static Path getImlFile(Path moduleDir, boolean inJekaSubDir) {
         return JkIntelliJImlGenerator.getImlFilePath(moduleDir);
     }
+
 
     /**
      * Returns the command shorthands defined in the <code>jeka.properties</code> files of the specified base

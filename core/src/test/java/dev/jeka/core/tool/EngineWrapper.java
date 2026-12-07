@@ -83,7 +83,7 @@ class EngineWrapper {
     private void run(Engine engine, KBeanResolution kBeanResolution, JkProperties props, String[] args) {
         engine.resolveClassPaths();
         engine.setKBeanResolution(kBeanResolution);
-        KBeanAction.Container cmdLineActions = parse(args, props, kBeanResolution);
+        KBeanAction.Container cmdLineActions = parse(args, kBeanResolution);
         props.getAllStartingWith("", true).forEach(System::setProperty);
         try {
             engine.getOrCreateRunbase(cmdLineActions, true);
@@ -112,7 +112,7 @@ class EngineWrapper {
         return new KBeanResolution(allKBeans, jekaSrcKBeans, defaultKBeanClassName, true);
     }
 
-    private KBeanAction.Container parse(String[] args, JkProperties props, KBeanResolution kBeanResolution) {
+    private KBeanAction.Container parse(String[] args, KBeanResolution kBeanResolution) {
         return CmdLineParser.parse(new CmdLineArgs(args), kBeanResolution);
     }
 }

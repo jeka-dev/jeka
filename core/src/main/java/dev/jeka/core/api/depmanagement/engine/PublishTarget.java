@@ -109,17 +109,20 @@ interface PublishTarget {
                 Path temp = Files.createTempFile(target.getParent(), target.getFileName().toString(), ".part");
                 try {
                     Files.copy(source, temp, StandardCopyOption.REPLACE_EXISTING);
-                    try {
-                        Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE,
-                                StandardCopyOption.REPLACE_EXISTING);
-                    } catch (AtomicMoveNotSupportedException e) {
-                        Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
-                    }
+                    moveAtomicallyIfSupported(temp, target);
                 } finally {
                     Files.deleteIfExists(temp);
                 }
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
+            }
+        }
+
+        private static void moveAtomicallyIfSupported(Path source, Path target) throws IOException {
+            try {
+                Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
             }
         }
 

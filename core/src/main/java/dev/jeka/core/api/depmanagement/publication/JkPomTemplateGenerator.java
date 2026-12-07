@@ -36,6 +36,10 @@ import java.util.List;
  */
 public final class JkPomTemplateGenerator {
 
+    private JkPomTemplateGenerator() {
+        // Not meant to be instantiated
+    }
+
     private static final String INDENT_6 = "      ";
 
     private static final String TOKEN = "____jeka.maven.extraInfo____";

@@ -17,7 +17,6 @@
 package dev.jeka.core.api.scaffold;
 
 import dev.jeka.core.api.depmanagement.*;
-import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.java.JkJavaVersion;
 import dev.jeka.core.api.system.JkInfo;

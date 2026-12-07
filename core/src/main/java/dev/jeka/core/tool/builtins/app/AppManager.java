@@ -17,8 +17,6 @@
 package dev.jeka.core.tool.builtins.app;
 
 import dev.jeka.core.api.file.JkPathFile;
-import dev.jeka.core.api.file.JkPathSequence;
-import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;

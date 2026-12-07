@@ -29,6 +29,10 @@ import java.util.stream.Collectors;
  */
 class Injects {
 
+    private Injects() {
+        // Not meant to be instantiated
+    }
+
     static List<Class<? extends KBean>> getLocalInjectedClasses(Class<? extends KBean> kbeanClass) {
         return getInjectFields(kbeanClass).stream()
                 .map(Field::getType)

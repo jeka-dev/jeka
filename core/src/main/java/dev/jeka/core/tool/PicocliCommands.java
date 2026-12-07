@@ -21,7 +21,6 @@ import dev.jeka.core.tool.CommandLine.Help.Visibility;
 import dev.jeka.core.tool.CommandLine.Model.CommandSpec;
 import dev.jeka.core.tool.CommandLine.Model.OptionSpec;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -29,6 +28,10 @@ import java.util.Objects;
  * Builds picocli command specifications for the main command and for KBeans.
  */
 class PicocliCommands {
+
+    private PicocliCommands() {
+        // Not meant to be instantiated
+    }
 
     static CommandLine mainCommandLine() {
         PicocliMainCommand mainCommand = new PicocliMainCommand();

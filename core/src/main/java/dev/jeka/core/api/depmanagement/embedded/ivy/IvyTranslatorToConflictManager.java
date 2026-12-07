@@ -32,6 +32,10 @@ import org.apache.ivy.plugins.matcher.PatternMatcher;
  */
 class IvyTranslatorToConflictManager {
 
+    private IvyTranslatorToConflictManager() {
+        // Not meant to be instantiated
+    }
+
     static AbstractConflictManager toConflictManager(
                                     JkResolutionParameters.JkConflictResolver conflictResolver) {
         final AbstractConflictManager conflictManager;

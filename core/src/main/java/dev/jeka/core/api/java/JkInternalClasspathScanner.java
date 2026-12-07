@@ -130,7 +130,7 @@ public interface JkInternalClasspathScanner {
             if (CACHED_INSTANCE != null) {
                 return CACHED_INSTANCE;
             }
-            String IMPL_CLASS = "dev.jeka.core.api.java.embedded.classgraph.ClassGraphClasspathScanner";
+            String implClass = "dev.jeka.core.api.java.embedded.classgraph.ClassGraphClasspathScanner";
 
             // Another version of classGraph may be present on the classpath
             // Some libraries as org.webjars:webjars-locator-core use it.
@@ -141,7 +141,7 @@ public interface JkInternalClasspathScanner {
             ClassLoader parentClassloader = JkInternalClasspathScanner.class.getClassLoader();
             JkInternalChildFirstClassLoader childFirstClassLoader = JkInternalChildFirstClassLoader.of(classgraphJar.get(),
                     parentClassloader);
-            Class clazz = JkClassLoader.of(childFirstClassLoader).load(IMPL_CLASS);
+            Class clazz = JkClassLoader.of(childFirstClassLoader).load(implClass);
             CACHED_INSTANCE = JkUtilsReflect.invokeStaticMethod(clazz, "of");
 
             return CACHED_INSTANCE;

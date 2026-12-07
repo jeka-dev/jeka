@@ -55,6 +55,10 @@ public interface JkAnsiConsole {
      */
     class Cache {
 
+        private Cache() {
+            // Not meant to be instantiated
+        }
+
         private static final JkAnsiConsole NO_OP = new JkAnsiConsole() {
 
             @Override
@@ -74,14 +78,14 @@ public interface JkAnsiConsole {
             if (CACHED_INSTANCE != null) {
                 return CACHED_INSTANCE;
             }
-            String IMPL_CLASS = "dev.jeka.core.api.system.embedded.jansi.JkAnsiConsoleImpl";
+            String implClass = "dev.jeka.core.api.system.embedded.jansi.JkAnsiConsoleImpl";
 
             JkCoordinateFileProxy jansiJar = JkCoordinateFileProxy.ofStandardRepos(properties,
                     "org.jline:jansi:3.30.4");
             ClassLoader parentClassloader = JkAnsiConsole.class.getClassLoader();
             JkInternalChildFirstClassLoader childFirstClassLoader = JkInternalChildFirstClassLoader.of(jansiJar.get(),
                     parentClassloader);
-            Class<?> clazz = JkClassLoader.of(childFirstClassLoader).load(IMPL_CLASS);
+            Class<?> clazz = JkClassLoader.of(childFirstClassLoader).load(implClass);
             CACHED_INSTANCE = JkUtilsReflect.invokeStaticMethod(clazz, "of");
 
             return CACHED_INSTANCE;

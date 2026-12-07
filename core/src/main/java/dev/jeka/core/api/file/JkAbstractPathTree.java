@@ -187,10 +187,10 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
         if(!exists()) {
             return new JkPathTreeStream(Stream.of());
         }
-        final JkPathMatcher matcher = JkPathMatcher.of(this.matcher);
+        final JkPathMatcher pathMatcher = JkPathMatcher.of(this.matcher);
         Path root = getRoot().toString().isEmpty() ? Paths.get(".") : getRoot();
         Stream<Path> pathSteam = JkUtilsPath.walk(root, options)
-                .filter(path -> matcher.matches(root.relativize(path)));
+                .filter(path -> pathMatcher.matches(root.relativize(path)));
         return new JkPathTreeStream(pathSteam);
     }
 
@@ -202,10 +202,10 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
         if(!exists()) {
             return new JkPathTreeStream(Stream.of());
         }
-        final JkPathMatcher matcher = JkPathMatcher.of(this.matcher);
+        final JkPathMatcher pathMatcher = JkPathMatcher.of(this.matcher);
         Path root = getRoot().toString().isEmpty() ? Paths.get(".") : getRoot();
         Stream<Path> pathSteam = breadthFirstTraversal(getRoot())
-                .filter(path -> matcher.matches(root.relativize(path)));
+                .filter(path -> pathMatcher.matches(root.relativize(path)));
         return new JkPathTreeStream(pathSteam);
     }
 

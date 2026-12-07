@@ -159,7 +159,7 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
      * (see {@link Path#normalize()}).
      */
     public JkPathSequence normalized() {
-        return JkPathSequence.of(entries.stream().map(path -> path.normalize()).collect(Collectors.toList()));
+        return JkPathSequence.of(entries.stream().map(Path::normalize).collect(Collectors.toList()));
     }
 
     // -------------------------- iterate -----------------------------------------
@@ -236,7 +236,7 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
      */
     public JkPathSequence resolvedTo(Path baseDir) {
         return JkPathSequence.of(entries.stream()
-                .map(path -> baseDir.resolve(path))
+                .map(baseDir::resolve)
                 .collect(Collectors.toList()));
     }
 

@@ -24,7 +24,6 @@ import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.utils.JkUtilsIterable;
 
 import java.io.Serializable;
-import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.Set;
@@ -129,10 +128,6 @@ public final class JkResolveResult {
     public JkResolveResult and(JkResolveResult other) {
         return new JkResolveResult(this.depTree.withMerging(other.depTree),
                 this.errorReport.merge(other.errorReport));
-    }
-
-    JkResolveResult withBaseDir(Path baseDir) {
-        return new JkResolveResult(this.depTree, this.errorReport);
     }
 
     /**

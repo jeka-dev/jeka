@@ -18,11 +18,9 @@ package dev.jeka.core.api.project;
 
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkDependencySetModifier;
-import dev.jeka.core.api.depmanagement.resolution.JkResolutionParameters;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.file.JkResourceProcessor;
-import dev.jeka.core.api.function.JkConsumers;
 import dev.jeka.core.api.function.JkRunnables;
 import dev.jeka.core.api.java.JkJavaCompileSpec;
 import dev.jeka.core.api.java.JkJavaCompilerToolChain;
@@ -38,7 +36,6 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
 /**
@@ -317,7 +314,7 @@ public class JkProjectCompilation {
      * @param generator generates the sources, taking the folder where to generate them
      */
     public JkProjectCompilation addSourceGenerator(String generatorName, Consumer<Path> generator) {
-        return addSourceGenerator(generatorName, (project, generatedSourceDir)
+        return addSourceGenerator(generatorName, (unusedProject, generatedSourceDir)
                 -> generator.accept(generatedSourceDir));
     }
 

@@ -28,6 +28,10 @@ import java.util.stream.Collectors;
  */
 class IvyTranslatorToConfiguration {
 
+    private IvyTranslatorToConfiguration() {
+        // Not meant to be instantiated
+    }
+
     static final String DEFAULT = "default";
 
     static Set<Configuration> toMasterConfigurations(JkQualifiedDependencySet dependencies) {
@@ -35,7 +39,7 @@ class IvyTranslatorToConfiguration {
                 .map(qDep -> qDep.getQualifier())
                 .flatMap(qualifier -> IvyConfigurationMapping.ofMultiple(qualifier).stream())
                 .flatMap(cm -> cm.getLeft().stream())
-                .map(confName -> new Configuration(confName))
+                .map(Configuration::new)
                 .collect(Collectors.toSet());
         return result.isEmpty() ? Collections.singleton(new Configuration(DEFAULT)) : result;
 

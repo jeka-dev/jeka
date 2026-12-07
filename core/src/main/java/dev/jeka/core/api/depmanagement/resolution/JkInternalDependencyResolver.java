@@ -20,11 +20,9 @@ import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.http.JkHttpRequest;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.java.JkInternalChildFirstClassLoader;
-import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.utils.JkUtilsIO;
-import dev.jeka.core.api.utils.JkUtilsNet;
 import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsReflect;
 
@@ -34,7 +32,6 @@ import java.io.UncheckedIOException;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
 
 /**
@@ -185,6 +182,10 @@ public interface JkInternalDependencyResolver {
      */
     class InternalIvyClassloader {
 
+        private InternalIvyClassloader() {
+            // Not meant to be instantiated
+        }
+
         private static ClassLoader IVY_CLASSLOADER;
 
         /**
@@ -210,7 +211,6 @@ public interface JkInternalDependencyResolver {
             }
             ClassLoader parentClassloader = InternalIvyClassloader.class.getClassLoader();
             IVY_CLASSLOADER = JkInternalChildFirstClassLoader.of(targetPath, parentClassloader);
-            //IVY_CLASSLOADER = JkInternalEmbeddedClassloader.ofMainEmbeddedLibs(targetPath);
             return IVY_CLASSLOADER;
         }
     }
@@ -236,7 +236,6 @@ public interface JkInternalDependencyResolver {
                 JkHttpRequest.of(downloadUrl.toString())
                                 .customize(repo::customizeUrlConnection)
                                 .downloadFile(path);
-                //JkUtilsNet.downloadFile(downloadUrl, path, repo::customizeUrlConnection);
                 if (checkDownloadOk(path)) {
                     return;
                 }
@@ -250,7 +249,6 @@ public interface JkInternalDependencyResolver {
             System.err.println("Trying to download ivy from " + fullUrl);
             JkUtilsPath.deleteIfExists(path);
             JkHttpRequest.of(fullUrl).downloadFile(path);
-            //JkUtilsNet.downloadFile(fullUrl, path);
             if (!checkDownloadOk(path)) {
                 throw new UncheckedIOException(new IOException("Ivy download not completed"));
             }

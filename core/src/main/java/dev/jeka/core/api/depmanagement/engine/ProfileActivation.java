@@ -96,8 +96,8 @@ final class ProfileActivation {
         String osName = System.getProperty("os.name").toLowerCase(Locale.ROOT);
         String osArch = System.getProperty("os.arch").toLowerCase(Locale.ROOT);
         return matches(Xml.text(os, "family"), ProfileActivation::familyMatches)
-                && matches(Xml.text(os, "name"), name -> osName.equals(name))
-                && matches(Xml.text(os, "arch"), arch -> osArch.equals(arch));
+                && matches(Xml.text(os, "name"), osName::equals)
+                && matches(Xml.text(os, "arch"), osArch::equals);
     }
 
     private static boolean matches(String expected, java.util.function.Predicate<String> predicate) {

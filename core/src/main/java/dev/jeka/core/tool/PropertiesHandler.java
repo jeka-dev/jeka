@@ -36,6 +36,10 @@ import java.util.Properties;
  */
 class PropertiesHandler {
 
+    private PropertiesHandler() {
+        // Not meant to be instantiated
+    }
+
     static JkProperties constructRunbaseProperties(Path baseDir) {
         JkProperties result = JkProperties.ofSysPropsThenEnv()
                     .withFallback(readJekaPropertiesRecursively(JkUtilsPath.relativizeFromWorkingDir(baseDir)));

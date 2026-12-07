@@ -21,6 +21,10 @@ package dev.jeka.core.api.utils;
  */
 public final class JkUtilsAssert {
 
+    private JkUtilsAssert() {
+        // Not meant to be instantiated
+    }
+
     /**
      * Throws an {@link IllegalArgumentException} if the specified condition is <code>false</code>.
      *

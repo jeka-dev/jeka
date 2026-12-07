@@ -30,7 +30,7 @@ import static dev.jeka.core.tool.JkConstants.*;
  */
 class CmdLineArgs {
 
-    private final static List<String> NO_ANSI  = Arrays.asList("--no-ansi", "--no-ansi=true");
+    private static final List<String> NO_ANSI  = Arrays.asList("--no-ansi", "--no-ansi=true");
 
     private final String[] args;
 
@@ -127,12 +127,10 @@ class CmdLineArgs {
         List<CmdLineArgs> result = new LinkedList<>();
         List<String> currentArgs = new LinkedList<>();
         for (String arg : args) {
-            if (isKbeanRef(arg)) {
-                if (!currentArgs.isEmpty()) {
-                    CmdLineArgs subArgs = new CmdLineArgs(currentArgs);
-                    result.add(subArgs);
-                    currentArgs.clear();
-                }
+            if (isKbeanRef(arg) && !currentArgs.isEmpty()) {
+                CmdLineArgs subArgs = new CmdLineArgs(currentArgs);
+                result.add(subArgs);
+                currentArgs.clear();
             }
             currentArgs.add(arg);
         }
@@ -156,7 +154,7 @@ class CmdLineArgs {
             return originalArgs;
         }
         List<String> result = new LinkedList<>(Arrays.asList(originalArgs));
-        String[] candidates = new String[] {"-r", "-ru", "-ur", "--remote"};
+        String[] candidates = {"-r", "-ru", "-ur", "--remote"};
         for (String candidate : candidates) {
             int index = result.indexOf(candidate);
             if (index != -1) {
@@ -210,7 +208,7 @@ class CmdLineArgs {
                 if (presetValue != null) {
                     String[] replacingItems = JkUtilsString.parseCommandline(presetValue);
                     it.remove();
-                    Arrays.stream(replacingItems).forEach(item -> it.add(item));
+                    Arrays.stream(replacingItems).forEach(it::add);
                 }
             }
         }

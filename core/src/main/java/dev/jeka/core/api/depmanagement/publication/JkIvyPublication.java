@@ -18,7 +18,6 @@ package dev.jeka.core.api.depmanagement.publication;
 
 import dev.jeka.core.api.crypto.JkFileSigner;
 import dev.jeka.core.api.depmanagement.*;
-import dev.jeka.core.api.depmanagement.artifact.JkArtifactId;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.function.JkRunnables;
 import dev.jeka.core.api.utils.JkUtilsAssert;
@@ -54,7 +53,7 @@ public final class JkIvyPublication {
 
     private final Set<JkIvyPublishedArtifact> extraArtifacts = new HashSet<>();
 
-    private Supplier<JkRepoSet> bomResolverRepoSupplier = () -> JkRepoSet.of();
+    private Supplier<JkRepoSet> bomResolverRepoSupplier = JkRepoSet::of;
 
     /** Actions run before publishing. */
     public final JkRunnables preActions = JkRunnables.of();
@@ -394,19 +393,6 @@ public final class JkIvyPublication {
                                                               String... configurationNames) {
         return new JkIvyPublishedArtifact(artifactName, artifactFile, type, null,
                 JkUtilsIterable.setOf(configurationNames).stream().collect(Collectors.toSet()));
-    }
-
-    private static List<JkIvyPublishedArtifact> toIvyPublishedArtifacts(JkArtifactPublisher artifactPublisher) {
-        List<JkIvyPublishedArtifact> result = new LinkedList<>();
-        result.add(toPublishedArtifact(null, artifactPublisher.artifactLocator.getMainArtifactPath(), null, "compile"));
-        for (final JkArtifactId artifactId : artifactPublisher.getArtifactIds()) {
-            if (artifactId.isMainArtifact()) {
-                continue;
-            }
-            final Path file = artifactPublisher.artifactLocator.getArtifactPath(artifactId);
-            result.add(toPublishedArtifact(null, file, artifactId.getClassifier(), configurationFor(artifactId.getClassifier())));
-        }
-        return result;
     }
 
     /**

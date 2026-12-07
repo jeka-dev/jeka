@@ -20,7 +20,6 @@ import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkDependencySetModifier;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactId;
-import dev.jeka.core.api.depmanagement.resolution.JkResolutionParameters;
 import dev.jeka.core.api.depmanagement.resolution.JkResolveResult;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathMatcher;
@@ -44,7 +43,6 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
-import java.util.function.UnaryOperator;
 
 /**
  * Creates the binary, javadoc and source jars of a project, and manages its runtime dependencies and main class.
@@ -101,7 +99,7 @@ public class JkProjectPackaging {
 
     private final JkProject project;
 
-    private Consumer<Path> jarMaker = this::createBinJar;;
+    private Consumer<Path> jarMaker = this::createBinJar;
 
     private JkPathTreeSet fatJarExtraContent = JkPathTreeSet.ofEmpty();
 

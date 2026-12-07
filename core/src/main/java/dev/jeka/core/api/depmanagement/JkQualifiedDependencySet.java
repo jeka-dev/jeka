@@ -16,7 +16,6 @@
 
 package dev.jeka.core.api.depmanagement;
 
-import dev.jeka.core.api.utils.JkUtilsAssert;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;

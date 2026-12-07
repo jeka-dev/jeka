@@ -31,6 +31,10 @@ import java.util.Map.Entry;
  */
 public final class JkUtilsIterable {
 
+    private JkUtilsIterable() {
+        // Not meant to be instantiated
+    }
+
     /**
      * Returns a list holding the elements of the specified {@link Iterable}.
      * If the specified {@link Iterable} is already a {@link List}, it is returned as is; otherwise a new
@@ -164,16 +168,6 @@ public final class JkUtilsIterable {
         return result;
     }
 
-    private static <T> List<Iterable<T>> removeEmptyIt(Iterable<Iterable<T>> iterables) {
-        final List<Iterable<T>> result = new LinkedList<>();
-        for (final Iterable<T> iterable : iterables) {
-            if (iterable.iterator().hasNext()) {
-                result.add(iterable);
-            }
-        }
-        return result;
-    }
-
     /**
      * Puts an entry in the specified map for each specified key, all with the same value.
      */
@@ -262,7 +256,7 @@ public final class JkUtilsIterable {
         StringBuilder sb = new StringBuilder();
         for (Iterator<?> it = items.iterator(); it.hasNext();) {
             Object item = it.next();
-            sb.append(margin + item);
+            sb.append(margin).append(item);
             if (it.hasNext()) {
                 sb.append("\n");
             }

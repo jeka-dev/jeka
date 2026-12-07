@@ -29,6 +29,10 @@ import java.util.*;
  */
 public final class JkUtilsReflect {
 
+    private JkUtilsReflect() {
+        // Not meant to be instantiated
+    }
+
     /**
      * Sets the specified field to accessible if not already done.
      */
@@ -298,25 +302,6 @@ public final class JkUtilsReflect {
         }
     }
 
-    private static String[] detailedTypesOf(Object... params) {
-        final String[] result = new String[params.length];
-        for (int i = 0; i < params.length; i++) {
-            result[i] = params[i] == null ? null : params[i].getClass().getName() + ":"
-                    + params[i].getClass().getClassLoader();
-        }
-        return result;
-    }
-
-    private static String[] classloaderOf(Class<?>... params) {
-        final String[] result = new String[params.length];
-        for (int i = 0; i < params.length; i++) {
-            final ClassLoader classLoader = params[i].getClassLoader();
-            result[i] = params[i] == null ? null : params[i].getName() + ":"
-                    + classLoader.toString();
-        }
-        return result;
-    }
-
     /**
      * Same as {@link Class#getMethod(String, Class...)} but throwing only
      * unchecked exceptions.
@@ -524,7 +509,7 @@ public final class JkUtilsReflect {
         }
         StringBuilder b = new StringBuilder("[" + object.getClass().getName() + "    ");
         for (Field f : object.getClass().getDeclaredFields()) {
-            b.append(f.getName() + "=" + getFieldValue(object, f.getName()) + " ");
+            b.append(f.getName()).append("=").append(getFieldValue(object, f.getName())).append(" ");
         }
         b.append(']');
         return b.toString();

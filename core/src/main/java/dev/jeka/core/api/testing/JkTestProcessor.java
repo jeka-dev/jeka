@@ -91,10 +91,6 @@ public final class JkTestProcessor {
 
     private static final String PLATFORM_LAUNCHER_CLASS_NAME = "org.junit.platform.launcher.Launcher";
 
-    // This class is absent from platform-engine 1.5.2,
-    // so if 1.5.2 is present in the classpath, we need to add 1.6 as well.
-    private static final String PLATFORM_ENGINE_CLASS_NAME = "org.junit.platform.engine.EngineDiscoveryListener";
-
     private static final String PLATFORM_REPORT_CLASS_NAME =
             "org.junit.platform.reporting.legacy.xml.LegacyXmlReportGeneratingListener";
 
@@ -329,14 +325,12 @@ public final class JkTestProcessor {
     private JkPathSequence addIfNeeded(JkPathSequence classpath, JkClassLoader classloader,
                                        String className, String moduleName) {
         JkPathSequence result = classpath;
-        if (!classloader.isDefined(className)) {
-            if (result.findEntryContainingClass(className) == null) {
-                String platformVersion = guessPlatformVersion(classpath);
-                JkLog.verbose("%s from %s not found in classpath: version %s will be appended to the classpath",
-                        className, moduleName, platformVersion);
-                Path path = resolvePlatformJar(moduleName, platformVersion);
-                result = result.and(path);
-            }
+        if (!classloader.isDefined(className) && result.findEntryContainingClass(className) == null) {
+            String platformVersion = guessPlatformVersion(classpath);
+            JkLog.verbose("%s from %s not found in classpath: version %s will be appended to the classpath",
+                    className, moduleName, platformVersion);
+            Path path = resolvePlatformJar(moduleName, platformVersion);
+            result = result.and(path);
         }
         return result;
     }

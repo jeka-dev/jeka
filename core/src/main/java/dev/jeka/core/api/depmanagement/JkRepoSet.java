@@ -133,7 +133,7 @@ public final class JkRepoSet {
      * Returns <code>true</code> if a repository of this set has the specified URL.
      */
     public boolean contains(URL url) {
-        return this.repos.stream().anyMatch(repo -> url.equals(repo.getUrl()));
+        return this.repos.stream().anyMatch(repo -> url.toExternalForm().equals(repo.getUrl().toExternalForm()));
     }
 
     @Override

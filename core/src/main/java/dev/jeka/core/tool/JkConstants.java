@@ -25,6 +25,10 @@ import dev.jeka.core.api.system.JkInfo;
  */
 public final class JkConstants {
 
+    private JkConstants() {
+        // Not meant to be instantiated
+    }
+
 
 
     // ------------ Standard file names and locations --------------------------

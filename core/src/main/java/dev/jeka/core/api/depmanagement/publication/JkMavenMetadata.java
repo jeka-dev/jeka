@@ -35,7 +35,6 @@ import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamWriter;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedList;
 import java.util.List;
@@ -153,9 +152,9 @@ public final class JkMavenMetadata {
         snapshotVersion.classifier = JkArtifactId.MAIN_ARTIFACT_CLASSIFIER.equals(classifier) ? null : classifier;
         snapshotVersion.extension = extension;
         snapshotVersion.updated = this.versioning.lastUpdate;
-        final String version = this.version.replace("-SNAPSHOT", "");
+        final String releaseVersion = this.version.replace("-SNAPSHOT", "");
         final JkSnapshot snapshot = this.versioning.snapshot;
-        snapshotVersion.value = version + "-" + snapshot.timestamp + "-" + snapshot.buildNumber;
+        snapshotVersion.value = releaseVersion + "-" + snapshot.timestamp + "-" + snapshot.buildNumber;
         this.versioning.snapshotVersions.add(snapshotVersion);
     }
 
@@ -237,8 +236,8 @@ public final class JkMavenMetadata {
 
             final NodeList versionsNodeList = element.getElementsByTagName(VERSIONS);
             if (versionsNodeList.getLength() > 0) {
-                final Element versions = (Element) element.getElementsByTagName(VERSIONS).item(0);
-                final NodeList nodeList = versions.getElementsByTagName(VERSION);
+                final Element versionsEl = (Element) element.getElementsByTagName(VERSIONS).item(0);
+                final NodeList nodeList = versionsEl.getElementsByTagName(VERSION);
                 for (int i = 0; i < nodeList.getLength(); i++) {
                     final Element versionEl = (Element) nodeList.item(i);
                     this.versions.add(versionEl.getTextContent());
@@ -248,9 +247,9 @@ public final class JkMavenMetadata {
             final NodeList snapshotVersionsNodeList = element
                     .getElementsByTagName(SNAPSHOT_VERSIONS);
             if (snapshotVersionsNodeList.getLength() > 0) {
-                final Element snapshotVersions = (Element) element.getElementsByTagName(
+                final Element snapshotVersionsEl = (Element) element.getElementsByTagName(
                         SNAPSHOT_VERSIONS).item(0);
-                final NodeList nodeList = snapshotVersions.getElementsByTagName("snapshotVersion");
+                final NodeList nodeList = snapshotVersionsEl.getElementsByTagName("snapshotVersion");
                 for (int i = 0; i < nodeList.getLength(); i++) {
                     final Element snapshotVersionEl = (Element) nodeList.item(i);
                     this.snapshotVersions.add(new SnapshotVersion(snapshotVersionEl));

@@ -32,11 +32,11 @@ import java.nio.file.Path;
  */
 class EngineCompilationUpdateTracker {
 
-    private final static String LAST_UPDATE_FILE_NAME = "jeka-src-hash.txt";
+    private static final String LAST_UPDATE_FILE_NAME = "jeka-src-hash.txt";
 
-    private final static String JEKA_SRC_CLASSPATH_FILE_NAME = "jeka-src-classpath.txt";
+    private static final String JEKA_SRC_CLASSPATH_FILE_NAME = "jeka-src-classpath.txt";
 
-    private final static String KOTLIN_LIBS_FILE_NAME = "jeka-kotlin-libs-path.txt";
+    private static final String KOTLIN_LIBS_FILE_NAME = "jeka-kotlin-libs-path.txt";
 
     private final Path baseDir;
 

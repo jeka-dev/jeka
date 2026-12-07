@@ -99,8 +99,6 @@ public final class JkKotlinCompiler {
 
     private final List<Plugin> plugins = new LinkedList<>();
 
-    private final JkPathSequence extraClasspath = JkPathSequence.of();
-
     private final String command;
 
     private final JarsVersionAndTarget jarsVersionAndTarget;
@@ -422,11 +420,9 @@ public final class JkKotlinCompiler {
         List<String> result = new LinkedList<>();
         for (Iterator<String> it = this.options.iterator(); it.hasNext();) {
             String option = it.next();
-            if (option.equals("-P")) {
-                if (it.hasNext()) {
-                    result.add(option);
-                    result.add(it.next());
-                }
+            if (option.equals("-P") && it.hasNext()) {
+                result.add(option);
+                result.add(it.next());
             }
         }
         return Collections.unmodifiableList(result);
@@ -547,25 +543,11 @@ public final class JkKotlinCompiler {
                     '}';
         }
 
-        private String formattedToString() {
-            StringBuilder sb = new StringBuilder();
-            sb.append("version=").append(version).append("\n");
-            sb.append("target=").append(target).append("\n");
-            sb.append("jars").append("\n");
-            jars.forEach(jar -> {sb.append("  ").append(jar).append("\n");});
-            return sb.toString();
-        }
     }
 
     private static String toJavaOption(String option) {
         String result = option.startsWith("-") ? option.substring(1) : option;
         return "-J" + result;
-    }
-
-    private List<Path> pluginsCp() {
-        return plugins.stream()
-                .map(Plugin::getJar)
-                .collect(Collectors.toList());
     }
 
     private class Plugin {

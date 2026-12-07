@@ -16,7 +16,6 @@ class JkProcessTest {
 
     @Test
     void dirOnWindows() throws Exception {
-        //JkLog.setDecorator(JkLog.Style.BRACE);
 
         if (JkUtilsSystem.IS_WINDOWS) {
             Path toto = Paths.get(JkProcessTest.class.getResource( "toto").toURI());

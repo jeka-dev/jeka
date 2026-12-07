@@ -37,6 +37,10 @@ import java.util.Optional;
  */
 class ProgressListeners {
 
+    private ProgressListeners() {
+        // Not meant to be instantiated
+    }
+
     static TestExecutionListener get(JkTestProcessor.JkProgressStyle progressDisplayer) {
         if (progressDisplayer == null) {
             return null;
@@ -108,6 +112,7 @@ class ProgressListeners {
             }
         }
 
+        @Override
         public void executionSkipped(TestIdentifier testIdentifier, String reason) {
             if (testIdentifier.getType().isTest()) {
                 skippedCount++;
@@ -176,13 +181,11 @@ class ProgressListeners {
 
         @Override
         public void executionStarted(TestIdentifier testIdentifier) {
-            if(mustShow(testIdentifier)) {
-                if (bootingCharCount > 0) {
-                    silencer.silent(false);
-                    deleteLastChars(bootingCharCount);
-                    silencer.silent(true);
-                    bootingCharCount = 0;
-                }
+            if (mustShow(testIdentifier) && bootingCharCount > 0) {
+                silencer.silent(false);
+                deleteLastChars(bootingCharCount);
+                silencer.silent(true);
+                bootingCharCount = 0;
             }
         }
 
@@ -388,12 +391,6 @@ class ProgressListeners {
     private static String className(TestIdentifier testIdentifier) {
         ClassSource classSource = (ClassSource) testIdentifier.getSource().get();
         return classSource.getClassName();
-    }
-
-    // There is no possibility to use ANSI color here, has the test process
-    // does not inherit io
-    private static String friendlyStatus(TestExecutionResult.Status status) {
-        return JkUtilsString.capitalize(status.toString().toLowerCase());
     }
 
     private static long printTestContainerCount(TestPlan testPlan) {

@@ -26,6 +26,10 @@ import java.nio.file.Path;
  */
 final class IvyInternalPublisherFactory {
 
+    private IvyInternalPublisherFactory() {
+        // Not meant to be instantiated
+    }
+
     /*
      * This method is only invoked by reflection. Please do not remove.
      */

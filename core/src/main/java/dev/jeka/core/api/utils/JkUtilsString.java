@@ -30,6 +30,10 @@ import java.util.stream.Stream;
  */
 public final class JkUtilsString {
 
+    private JkUtilsString() {
+        // Not meant to be instantiated
+    }
+
     /**
      * Joins the elements of the given iterable into a single string using the specified separator.
      *
@@ -298,10 +302,8 @@ public final class JkUtilsString {
                 } else {
                     currentToken = currentToken + currentChar;
                 }
-            } else if (onDollar) {
-                if (currentChar == '{') {
-                    inToken = true;
-                }
+            } else if (onDollar && currentChar == '{') {
+                inToken = true;
             }
             onDollar = currentChar == '$';
         }
@@ -640,7 +642,7 @@ public final class JkUtilsString {
      */
     public static boolean matchesPattern(String text, String pattern) {
         if (text == null || pattern == null) {
-            return text == pattern;
+            return text == null && pattern == null;
         }
 
         return matchesPatternRecursive(text, 0, pattern, 0);

@@ -31,6 +31,10 @@ import org.apache.ivy.plugins.resolver.AbstractResolver;
  */
 class IvyTranslatorToIvy {
 
+    private IvyTranslatorToIvy() {
+        // Not meant to be instantiated
+    }
+
     private static final String MAIN_RESOLVER_NAME = "MAIN";
 
     static Ivy toIvy(JkRepoSet repoSet, JkResolutionParameters parameters) {

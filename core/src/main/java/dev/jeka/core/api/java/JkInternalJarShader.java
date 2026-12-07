@@ -57,13 +57,17 @@ public interface JkInternalJarShader {
      */
     class Cache {
 
+        private Cache() {
+            // Not meant to be instantiated
+        }
+
         // Same version as the jars of core/libs/compile-only
         static final String ASM_VERSION = "9.11.1";
 
         // Keyed by the resolved classpath: the repositories may differ from one call to another
         private static final Map<List<Path>, JkInternalJarShader> INSTANCES = new ConcurrentHashMap<>();
 
-        private final static String IMPL_CLASS = "dev.jeka.core.api.java.embedded.shade.AsmJarShader";
+        private static final String IMPL_CLASS = "dev.jeka.core.api.java.embedded.shade.AsmJarShader";
 
         private static JkInternalJarShader get(JkRepoSet repos) {
             JkDependencyResolver dependencyResolver = JkDependencyResolver

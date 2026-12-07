@@ -36,6 +36,10 @@ import java.util.*;
  */
 class IvyTranslatorToArtifact {
 
+    private IvyTranslatorToArtifact() {
+        // Not meant to be instantiated
+    }
+
     private static final String EXTRA_NAMESPACE = "http://ant.apache.org/ivy/extra";
 
     private static final String EXTRA_PREFIX = "e";

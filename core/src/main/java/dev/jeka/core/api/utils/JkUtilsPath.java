@@ -32,7 +32,6 @@ import java.nio.file.attribute.FileTime;
 import java.time.Instant;
 import java.util.*;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -75,7 +74,7 @@ public final class JkUtilsPath {
             return result;
         }
         LinkedList result = new LinkedList();
-        paths.forEach(path -> result.add(path));
+        paths.forEach(result::add);
         return result;
     }
 
@@ -114,17 +113,21 @@ public final class JkUtilsPath {
         final Map<String, String> env = JkUtilsIterable.mapOf("create", "true");
         FileSystem fileSystem;
         try {
-            try {
-                fileSystem = FileSystems.getFileSystem(uri);
-            } catch (FileSystemNotFoundException e) {
-                fileSystem = FileSystems.newFileSystem(uri, env);  //NOSONAR : this resource will be closed along JkZipRoot
-            }
+            fileSystem = existingOrNewFileSystem(uri, env);
         } catch (final IOException e) {
             throw new UncheckedIOException(e);
         } catch(Throwable e) {
             throw JkUtilsThrowable.unchecked(e, "Error while opening zip archive " + zipFile);
         }
         return new JkZipRoot(zipFile, fileSystem.getPath("/"));
+    }
+
+    private static FileSystem existingOrNewFileSystem(URI uri, Map<String, String> env) throws IOException {
+        try {
+            return FileSystems.getFileSystem(uri);
+        } catch (FileSystemNotFoundException e) {
+            return FileSystems.newFileSystem(uri, env);  //NOSONAR : this resource will be closed along JkZipRoot
+        }
     }
 
     /**

@@ -16,7 +16,6 @@
 
 package dev.jeka.core.api.depmanagement;
 
-import dev.jeka.core.api.utils.JkUtilsIterable;
 
 import java.util.List;
 

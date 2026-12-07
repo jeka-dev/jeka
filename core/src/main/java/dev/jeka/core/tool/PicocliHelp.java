@@ -34,6 +34,10 @@ import java.util.stream.Collectors;
  */
 class PicocliHelp {
 
+    private PicocliHelp() {
+        // Not meant to be instantiated
+    }
+
     private static final String SECTION_OTHER_KBEANS_HEADING = "otherKBeanHeading";
 
     private static final String SECTION_OTHER_KBEANS_DETAILS = "otherKbeanDetails";

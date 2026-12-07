@@ -189,11 +189,11 @@ public class JkProjectTesting {
                 () -> project.test.getTestClasspath(),   // cannot use lambda cause testing may not be present
                 () -> project.test.compilation.layout.resolveClassDir()   // same
         );
-        final Path reportDir = compilation.layout.getOutputDir().resolve(this.reportDir);
+        final Path effectiveReportDir = compilation.layout.getOutputDir().resolve(this.reportDir);
         result
                 .setRepoSetSupplier(() -> project.dependencyResolver.getRepos()) // cannot use lambda cause dependencyResolver may not be present
                 .engineBehavior
-                    .setLegacyReportDir(reportDir)
+                    .setLegacyReportDir(effectiveReportDir)
                     .setProgressDisplayer(defaultProgressStyle());
         return result;
     }

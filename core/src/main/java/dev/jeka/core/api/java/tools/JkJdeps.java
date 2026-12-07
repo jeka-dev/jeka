@@ -25,11 +25,9 @@ import dev.jeka.core.api.utils.JkUtilsSystem;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.function.Supplier;
 
 /**
  * Runs the <code>jdeps</code> tool, which analyzes the dependencies of Java classes, mainly to find the JDK

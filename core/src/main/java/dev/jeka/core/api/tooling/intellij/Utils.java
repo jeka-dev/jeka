@@ -20,6 +20,10 @@ import dev.jeka.core.api.java.JkJavaVersion;
 
 class Utils {
 
+    private Utils() {
+        // Not meant to be instantiated
+    }
+
     static JkJavaVersion guessFromJProjectJdkName(String projectJdkName) {
         if (projectJdkName == null) {
             return null;

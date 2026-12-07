@@ -370,8 +370,8 @@ public class AppKBean extends KBean {
             String update = appInfo.updateInfo;
             String repoUrl = appInfo.isRepoMissing ? "!!Missing"
                     : appInfo.repoAndTag.repoUrl;
-            String tag = appInfo.isRepoMissing ? "" : appInfo.repoAndTag.tag;
-            text.add(appName, repoUrl, tag, update, appInfo.isNative ? "native" : "jvm");
+            String appTag = appInfo.isRepoMissing ? "" : appInfo.repoAndTag.tag;
+            text.add(appName, repoUrl, appTag, update, appInfo.isNative ? "native" : "jvm");
         }
         JkBusyIndicator.stop();
         JkLog.info(JkAnsi.magenta("Installed apps:"));
@@ -482,8 +482,8 @@ public class AppKBean extends KBean {
                     return true;
                 }
                 case "T" -> {
-                    String tag = ask("Choose a tag from the list above:").trim();
-                    appManager.updateWithTag(appName, tag);
+                    String chosenTag = ask("Choose a tag from the list above:").trim();
+                    appManager.updateWithTag(appName, chosenTag);
                     return true;
                 }
                 default -> JkLog.info("Please answer A, D or T.");

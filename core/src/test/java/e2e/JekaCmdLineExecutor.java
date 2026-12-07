@@ -77,7 +77,6 @@ final class JekaCmdLineExecutor {
             cmd = Paths.get("powershell.exe");
         }
         boolean showOutput = JkLog.isVerbose();
-        //boolean showOutput = true;
         String javaVersion = "25";
         JkProcess process = JkProcess.of(cmd.toString())
                 .setWorkingDir(baseDir)

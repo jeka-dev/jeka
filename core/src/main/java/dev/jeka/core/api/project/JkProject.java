@@ -20,7 +20,6 @@ import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactLocator;
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
 import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
-import dev.jeka.core.api.depmanagement.resolution.JkResolutionParameters;
 import dev.jeka.core.api.depmanagement.resolution.JkResolveResult;
 import dev.jeka.core.api.depmanagement.resolution.JkResolvedDependencyNode;
 import dev.jeka.core.api.file.JkPathSequence;
@@ -29,7 +28,6 @@ import dev.jeka.core.api.function.JkConsumers;
 import dev.jeka.core.api.function.JkRunnables;
 import dev.jeka.core.api.java.*;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.system.JkProcess;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.testing.JkTestProcessor;
 import dev.jeka.core.api.testing.JkTestSelection;
@@ -528,7 +526,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
                 .add("Jmps module path", jpmsModules.getModulePaths())
                 .add("Jmps add modules", jpmsModules.getAddModules())
                 .add("Download Repositories", dependencyResolver.getRepos().getRepos().stream()
-                        .map(repo -> repo.getUrl()).collect(Collectors.toList()))
+                        .map(JkRepo::getUrl).collect(Collectors.toList()))
                 .add("Pack actions", this.pack.actions.getRunnableNames())
                 .add("Manifest Base", manifest); // manifest ad extra '' queuing char, this causes a extra empty line when displaying
         builder.append(columnsText.toString());
@@ -799,11 +797,11 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
 
     String relativeLocationLabel() {
         Path workingDir = Paths.get("").toAbsolutePath();
-        Path baseDir = getBaseDir().toAbsolutePath().normalize();
-        if (workingDir.equals(baseDir)) {
+        Path absoluteBaseDir = getBaseDir().toAbsolutePath().normalize();
+        if (workingDir.equals(absoluteBaseDir)) {
             return "";
         }
-        return " [from " + JkUtilsPath.relativizeIfPossible(workingDir, baseDir) + "]";
+        return " [from " + JkUtilsPath.relativizeIfPossible(workingDir, absoluteBaseDir) + "]";
     }
 
     private Element xmlDeps(Document document, String purpose, JkDependencySet deps) {
@@ -1051,7 +1049,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     /**
      * The JPMS module path and modules added to run the application.
      */
-    public final static class JpmsModules {
+    public static final class JpmsModules {
 
         private JpmsModules() {}
 

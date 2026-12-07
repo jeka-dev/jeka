@@ -111,8 +111,8 @@ public final class JkJavaCompilerToolChain {
      *                        when compiling with the running JDK.
      */
     public JkJavaCompilerToolChain setJdkHints(JkJdks jdks, boolean preferInProcess) {
-        JdkHints jdkHints = new JdkHints(jdks, preferInProcess);
-        this.jdkHints = jdkHints;
+        JdkHints hints = new JdkHints(jdks, preferInProcess);
+        this.jdkHints = hints;
         return this;
     }
 
@@ -258,8 +258,8 @@ public final class JkJavaCompilerToolChain {
     public boolean isCompilationForked(JkJavaVersion javaVersion, JkJavaCompileSpec compileSpec) {
         JkJavaVersion effectiveJavaVersion = Optional.ofNullable(javaVersion)
                 .orElse(compileSpec.minJavaVersion());
-        ToolOrProcess toolOrProcess = guess(effectiveJavaVersion);
-        return toolOrProcess.isForkedInProcess();
+        ToolOrProcess guessedToolOrProcess = guess(effectiveJavaVersion);
+        return guessedToolOrProcess.isForkedInProcess();
     }
 
     // Visible for testing

@@ -28,4 +28,27 @@ class JkMultiValueTest {
         assertTrue(JkMultiValue.propNameMatches("phones.[key]", "phones."));
     }
 
+    @Test
+    void keys_numeric_areSortedAsNumbers() {
+        JkMultiValue<String> multiValue = JkMultiValue.of(String.class);
+        multiValue.put("10", "ten");
+        multiValue.put("9", "nine");
+        multiValue.put("-1.5", "minus");
+        multiValue.put(".5", "half");
+        multiValue.put("b", "letter");
+        assertEquals(java.util.List.of("-1.5", ".5", "9", "10", "b"), multiValue.getKeys());
+    }
+
+    // Used to backtrack in super-linear time on long non-numeric keys
+    @Test
+    void keys_longNonNumeric_areSortedQuickly() {
+        String longKey = "1".repeat(50_000) + "x";
+        JkMultiValue<String> multiValue = JkMultiValue.of(String.class);
+        assertTimeoutPreemptively(java.time.Duration.ofSeconds(5), () -> {
+            multiValue.put(longKey, "a");
+            multiValue.put(longKey + "y", "b");
+        });
+        assertEquals(2, multiValue.getKeys().size());
+    }
+
 }

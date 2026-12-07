@@ -122,7 +122,7 @@ public class Main {
             props = PropertiesHandler.constructProperties(baseDir, cmdArgs.containsAdminKBeans());
             interpolatedArgs = cmdArgs.interpolated(props).withoutShellArgs();
         } catch (RuntimeException e) {  // properties may be invalid
-            handleGenericThrowable(e, startTime);
+            handleGenericThrowable(e);
             JkAnsiConsole.of().systemUninstall();
             System.exit(1);
             throw e;  // never reached, needed by the compiler
@@ -204,7 +204,7 @@ public class Main {
             printParameterError(e);
             System.exit(1);
         } catch (Throwable t) {
-            handleGenericThrowable(t, startTime);
+            handleGenericThrowable(t);
             System.exit(1);
         } finally {
             JkAnsiConsole.of().systemUninstall();
@@ -506,7 +506,7 @@ public class Main {
         }
     }
 
-    private static void handleGenericThrowable(Throwable t, long start) {
+    private static void handleGenericThrowable(Throwable t) {
         JkBusyIndicator.stop();
         JkLog.restoreToInitialState();
         String txt = CommandLine.Help.Ansi.AUTO.string("@|red ERROR: |@" + errorMessage(t));

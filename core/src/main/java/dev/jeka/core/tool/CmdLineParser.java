@@ -32,6 +32,10 @@ import java.util.stream.Collectors;
  */
 class CmdLineParser {
 
+    private CmdLineParser() {
+        // Not meant to be instantiated
+    }
+
     /**
      * Parses the command-line arguments to get KBean actions. Arguments not preceded by a KBean reference
      * (as <code>project:</code>) apply to the default KBean. A field set more than once keeps its last value.

@@ -151,7 +151,7 @@ public final class JkBeanDescription {
         final List<BeanField> beanFields = new LinkedList<>();
         List<NameAndField> nameAndFields =  nameAndFields(kbeanClass, "", true, null, includeHidden);
         for (final NameAndField nameAndField : nameAndFields) {
-            final BeanField beanField = BeanField.of(kbeanClass, nameAndField);
+            final BeanField beanField = BeanField.of(nameAndField);
             beanFields.add(beanField);
         }
         Collections.sort(beanFields);
@@ -519,20 +519,18 @@ public final class JkBeanDescription {
             return name.contains(JkMultiValue.KEY_TEXT);
         }
 
-        private static BeanField of(Class<? extends KBean> beanClass, NameAndField nameAndField) {
+        private static BeanField of(NameAndField nameAndField) {
             if (nameAndField.field == null) {
                 return new BeanField(nameAndField.name, nameAndField.descr, null, null, nameAndField.type, null);
             }
             Field field = nameAndField.field;
-            return of(beanClass,
-                    field.getAnnotation(JkDoc.class),
+            return of(field.getAnnotation(JkDoc.class),
                     field.getAnnotation(JkPropValue.class),
                     field.getType(),
                     nameAndField.name);
         }
 
         private static BeanField of(
-                Class<? extends KBean> beanClass,
                 JkDoc jkDoc,
                 JkPropValue propValue,
                 Class<?> type,

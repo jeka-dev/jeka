@@ -303,8 +303,8 @@ public final class JkVersionProvider {
             JkModuleId jkModuleId = entry.getKey();
             JkVersion version = entry.getValue();
             builder.append("\n").append(indent).append(".and(\"")
-                    .append(jkModuleId + "\", ")
-                    .append("\"" + version + "\")");
+                    .append(jkModuleId).append("\", ")
+                    .append("\"").append(version).append("\")");
         }
         return builder.toString();
     }

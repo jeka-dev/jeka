@@ -182,7 +182,7 @@ public final class JkMultiValue<T> {
                 return false;
             }
             // Regex for numbers (including decimals and negative numbers)
-            return str.matches("-?\\d*\\.?\\d+");
+            return str.matches("-?(\\d+(\\.\\d+)?|\\.\\d+)");
         }
     }
 

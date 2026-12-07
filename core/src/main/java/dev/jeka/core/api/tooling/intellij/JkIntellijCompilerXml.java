@@ -51,7 +51,7 @@ public class JkIntellijCompilerXml {
 
     private boolean useVarPath = true;
 
-    private Map<String, List<String>> javacOptions = new HashMap<>(); // key represents module name
+    private final Map<String, List<String>> javacOptions = new HashMap<>(); // key represents module name
 
     private JkIntellijCompilerXml(Path filePath) {
         this.filePath = filePath;
@@ -151,11 +151,11 @@ public class JkIntellijCompilerXml {
         }
         for (Path entry : processorPath) {
             JkLog.debug("Adding processor %s to compiler processor paths.", entry.getFileName());
-            String processorPath = entry.toString();
+            String processorPathEntry = entry.toString();
             if (useVarPath) {
-                processorPath = processorPath.replace(cachePath, "$JEKA_CACHE_DIR$/repo");
+                processorPathEntry = processorPathEntry.replace(cachePath, "$JEKA_CACHE_DIR$/repo");
             }
-            processorPathEl.add("entry").attr("name", processorPath);
+            processorPathEl.add("entry").attr("name", processorPathEntry);
         }
     }
 

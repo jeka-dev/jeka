@@ -72,9 +72,9 @@ public final class JkEclipseClasspathGenerator {
     // content for build class only
     private List<Path> importedProjects = new LinkedList<>();
 
-    private Map<JkDependency, Properties> attributes = new HashMap<>();
+    private final Map<JkDependency, Properties> attributes = new HashMap<>();
 
-    private Map<JkDependency, Properties> accessRules = new HashMap<>();
+    private final Map<JkDependency, Properties> accessRules = new HashMap<>();
 
     // --------------------- options --------------------------------
 
@@ -210,13 +210,13 @@ public final class JkEclipseClasspathGenerator {
      */
     public String generate() {
         try {
-            return _generate();
+            return generateContent();
         } catch (final Exception e) {
             throw JkUtilsThrowable.unchecked(e);
         }
     }
 
-    private String _generate() throws IOException, XMLStreamException, FactoryConfigurationError {
+    private String generateContent() throws IOException, XMLStreamException, FactoryConfigurationError {
         final ByteArrayOutputStream fos = new ByteArrayOutputStream();
         final XMLStreamWriter writer = XMLOutputFactory.newInstance().createXMLStreamWriter(fos, ENCODING);
         writer.writeStartDocument(ENCODING, "1.0");
@@ -358,7 +358,7 @@ public final class JkEclipseClasspathGenerator {
             writer.writeCharacters("\t");
             writer.writeEmptyElement(CLASSPATH_ENTRY);
             writer.writeAttribute("kind", "src");
-            writeIncludingExcluding(writer, fileTree);
+            writeIncludingExcluding(writer);
             writer.writeAttribute("path", path);
             writer.writeCharacters("\n");
         }
@@ -377,7 +377,7 @@ public final class JkEclipseClasspathGenerator {
             writer.writeCharacters("\t");
             writer.writeEmptyElement(CLASSPATH_ENTRY);
             writer.writeAttribute("kind", "src");
-            writeIncludingExcluding(writer, fileTree);
+            writeIncludingExcluding(writer);
             writer.writeAttribute("path", path);
             writer.writeCharacters("\n");
         }
@@ -391,7 +391,7 @@ public final class JkEclipseClasspathGenerator {
         return base.relativize(candidate);
     }
 
-    private void writeIncludingExcluding(XMLStreamWriter writer, JkPathTree fileTree) throws XMLStreamException {
+    private void writeIncludingExcluding(XMLStreamWriter writer) throws XMLStreamException {
         final String including = "";
         if (!JkUtilsString.isBlank(including)) {
             writer.writeAttribute("including", including);
@@ -570,7 +570,7 @@ public final class JkEclipseClasspathGenerator {
         return deps.stream().filter(dep -> depsMatchForExtraAttributes(dep1, dep)).findFirst().orElse(null);
     }
 
-    private static boolean depsMatchForExtraAttributes(JkDependency dep1, JkDependency dep2) {
+    static boolean depsMatchForExtraAttributes(JkDependency dep1, JkDependency dep2) {
         if (dep1 instanceof JkCoordinateDependency) {
             if (dep2 instanceof JkCoordinateDependency) {
                 JkCoordinateDependency modDep1 = (JkCoordinateDependency) dep1;
@@ -579,12 +579,7 @@ public final class JkEclipseClasspathGenerator {
             }
             return false;
         }
-        if (dep1 instanceof JkFileDependency) {
-            if (dep2 instanceof JkFileSystemDependency) {
-                return dep1.equals(dep2);
-            }
-        }
-        return false;
+        return dep1 instanceof JkFileDependency && dep2 instanceof JkFileSystemDependency && dep1.equals(dep2);
     }
 
 }

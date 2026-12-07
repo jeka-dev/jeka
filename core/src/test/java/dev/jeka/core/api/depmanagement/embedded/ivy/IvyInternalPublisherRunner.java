@@ -20,10 +20,8 @@ import java.nio.file.Paths;
 public class IvyInternalPublisherRunner {
 
     public static void main(String[] args) throws IOException {
-        //JkEvent.verbose(true);
         // JkUtilsTool.loadUserSystemProperties();
         testPublishIvy();
-        // testPublishMaven();
     }
 
     public static void testPublishIvy() throws IOException {
@@ -47,23 +45,8 @@ public class IvyInternalPublisherRunner {
         }
     }
 
-    private static Path sampleJarSourcefile() {
-        final URL url = IvyInternalPublisherRunner.class.getResource("myArtifactSample-source.jar");
-        try {
-            return Paths.get(url.toURI().getPath());
-        } catch (final URISyntaxException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
     private static JkRepo ivyRepo() throws IOException {
         final Path baseDir = Paths.get(JkConstants.OUTPUT_PATH).resolve("testIvyRepo");
-        Files.createDirectories(baseDir);
-        return JkRepo.of(baseDir);
-    }
-
-    private static JkRepo mavenRepo() throws IOException {
-        final Path baseDir = Paths.get(JkConstants.OUTPUT_PATH).resolve("mavenRepo");
         Files.createDirectories(baseDir);
         return JkRepo.of(baseDir);
     }

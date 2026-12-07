@@ -18,7 +18,6 @@ package dev.jeka.core.api.kotlin;
 
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.file.JkPathTreeSet;
-import dev.jeka.core.api.java.JkJavaCompilerToolChain;
 import dev.jeka.core.api.java.JkJavaVersion;
 import dev.jeka.core.api.utils.JkUtilsSystem;
 
@@ -193,10 +192,8 @@ public final class JkKotlinJvmCompileSpec {
         String value = null;
         while (it.hasNext() && value == null) {
             String option = it.next();
-            if (option.equals(CLASSPATH_OPTS)) {
-                if (it.hasNext()) {
-                    value = it.next();
-                }
+            if (option.equals(CLASSPATH_OPTS) && it.hasNext()) {
+                value = it.next();
             }
         }
         if (value == null) {
@@ -228,7 +225,7 @@ public final class JkKotlinJvmCompileSpec {
      * See {@link #addOptions(String...)}
      */
     public JkKotlinJvmCompileSpec addOptions(Iterable<String> options) {
-        options.forEach(option -> this.options.add(option));
+        options.forEach(this.options::add);
         return this;
     }
 

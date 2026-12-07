@@ -26,7 +26,6 @@ class JkBaseScaffoldTest {
         assertTrue(JkPathFile.of(baseDir.resolve("AGENTS.md")).readAsString().contains(" pack"));
 
         // cleanup
-         //Desktop.getDesktop().open(baseDir.toFile());
         JkPathTree.of(baseDir).deleteRoot();
     }
 
@@ -39,7 +38,6 @@ class JkBaseScaffoldTest {
         selfScaffold.run();
 
         // cleanup
-        //Desktop.getDesktop().open(baseDir.toFile());
         JkPathTree.of(baseDir).deleteRoot();
     }
 

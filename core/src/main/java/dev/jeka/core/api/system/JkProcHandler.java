@@ -78,7 +78,8 @@ public class JkProcHandler {
         try {
             return process.waitFor();
         } catch (InterruptedException e) {
-            throw new RuntimeException(e);
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while waiting for the process to terminate.", e);
         }
     }
 
@@ -91,7 +92,8 @@ public class JkProcHandler {
         try {
             return process.waitFor(timeout, timeUnit);
         } catch (InterruptedException e) {
-            throw new RuntimeException(e);
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while waiting for the process to terminate.", e);
         }
     }
 

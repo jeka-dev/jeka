@@ -25,7 +25,6 @@ import org.apache.ivy.util.FileUtil;
 import org.apache.ivy.util.Message;
 import org.apache.ivy.util.url.BasicURLHandler;
 import org.apache.ivy.util.url.IvyAuthenticator;
-import org.apache.ivy.util.url.TimeoutConstrainedURLHandler;
 import org.apache.ivy.util.url.URLHandler;
 
 import java.io.*;
@@ -135,7 +134,7 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
                 }
                 // end of added block
 
-                if (!checkStatusCode(normalizedURL, httpCon)) {
+                if (!checkHttpStatus(normalizedURL, httpCon)) {
                     throw new IOException("The HTTP response code for " + normalizedURL
                             + " did not indicate a success." + " See log for more detail.");
                 }
@@ -154,7 +153,7 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
                 dest.setLastModified(lastModified);
             }
         } finally {
-            disconnect(srcConn);
+            closeConnection(srcConn);
         }
     }
 
@@ -178,7 +177,7 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
             if (conn instanceof HttpURLConnection) {
                 addHeaders(conn);
                 HttpURLConnection httpCon = (HttpURLConnection) conn;
-                if (!checkStatusCode(normalizedURL, httpCon)) {
+                if (!checkHttpStatus(normalizedURL, httpCon)) {
                     throw new IOException("The HTTP response code for " + normalizedURL
                             + " did not indicate a success." + " See log for more detail.");
                 }
@@ -194,7 +193,7 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
                 return new ByteArrayInputStream(outStream.toByteArray());
             }
         } finally {
-            disconnect(conn);
+            closeConnection(conn);
         }
     }
 
@@ -232,7 +231,7 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
 
             validatePutStatusCode(normalizedDestURL, conn.getResponseCode(), conn.getResponseMessage());
         } finally {
-            disconnect(conn);
+            closeConnection(conn);
         }
 
     }
@@ -251,7 +250,7 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
         if (getRequestMethod() == URLHandler.REQUEST_METHOD_HEAD) {
             httpCon.setRequestMethod("HEAD");
         }
-        if (checkStatusCode(normalizedURL, httpCon)) {
+        if (checkHttpStatus(normalizedURL, httpCon)) {
             return new MyUrlInfo(true, httpCon.getContentLength(), con.getLastModified(),
                     getCharSetFromContentType(con.getContentType()));
         }
@@ -280,7 +279,7 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
         } catch (IOException e) {
             Message.error("Server access error at url " + url, e);
         } finally {
-            disconnect(con);
+            closeConnection(con);
         }
         return UNAVAILABLE;
     }
@@ -303,28 +302,6 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
         return status == HttpURLConnection.HTTP_MOVED_TEMP
                 || status == HttpURLConnection.HTTP_MOVED_PERM
                 || status == HttpURLConnection.HTTP_SEE_OTHER;
-    }
-
-    private boolean checkReturnedStatusCode(URL url, HttpURLConnection con) throws IOException {
-        final int status = con.getResponseCode();
-        if (status == HttpStatus.SC_OK) {
-            return true;
-        }
-
-        // IVY-1328: some servers return a 204 on a HEAD request
-        if ("HEAD".equals(con.getRequestMethod()) && (status == 204)) {
-            return true;
-        }
-
-        Message.debug("HTTP response status: " + status + URL_LABEL + url);
-        if (status == HttpStatus.SC_PROXY_AUTHENTICATION_REQUIRED) {
-            Message.warn("Your proxy requires authentication.");
-        } else if (String.valueOf(status).startsWith("4")) {
-            Message.verbose("CLIENT ERROR: " + con.getResponseMessage() + URL_LABEL + url);
-        } else if (String.valueOf(status).startsWith("5")) {
-            Message.error("SERVER ERROR: " + con.getResponseMessage() + URL_LABEL + url);
-        }
-        return false;
     }
 
     private void disconnectQuietly(URLConnection con) {
@@ -391,7 +368,7 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
         }
     }
 
-    private boolean checkStatusCode(URL url, HttpURLConnection con) throws IOException {
+    private boolean checkHttpStatus(URL url, HttpURLConnection con) throws IOException {
         int status = con.getResponseCode();
         if (status == HttpStatus.SC_OK) {
             return true;
@@ -413,14 +390,14 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
         return false;
     }
 
-    private void disconnect(URLConnection con) {
+    private void closeConnection(URLConnection con) {
         if (con instanceof HttpURLConnection) {
             if (!"HEAD".equals(((HttpURLConnection) con).getRequestMethod())) {
                 // We must read the response body before disconnecting!
                 // Cfr. http://java.sun.com/j2se/1.5.0/docs/guide/net/http-keepalive.html
                 // [quote]Do not abandon a connection by ignoring the response body. Doing
                 // so may results in idle TCP connections.[/quote]
-                readResponseBody((HttpURLConnection) con);
+                consumeResponseBody((HttpURLConnection) con);
             }
 
             ((HttpURLConnection) con).disconnect();
@@ -433,7 +410,7 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
         }
     }
 
-    private void readResponseBody(HttpURLConnection conn) {
+    private void consumeResponseBody(HttpURLConnection conn) {
         byte[] buffer = new byte[BUFFER_SIZE];
 
         try (InputStream inStream = conn.getInputStream()) {

@@ -33,7 +33,6 @@ class JkDockerBuildIT {
             return;
         }
         JkLog.setDecorator(JkLog.Style.INDENT);
-        //JkLog.setVerbosity(JkLog.Verbosity.VERBOSE);
         final Path extraFile = Paths.get(JkDockerBuildIT.class.getResource("toto.txt").toURI());
 
         JkDockerBuild dockerBuild = JkDockerBuild.of();

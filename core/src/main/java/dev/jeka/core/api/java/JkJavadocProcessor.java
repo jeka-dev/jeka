@@ -24,11 +24,7 @@ import dev.jeka.core.api.system.JkProcess;
 import dev.jeka.core.api.utils.JkUtilsJdk;
 import dev.jeka.core.api.utils.JkUtilsSystem;
 
-import javax.tools.DocumentationTool;
-import javax.tools.StandardJavaFileManager;
-import javax.tools.ToolProvider;
 import java.io.*;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
@@ -102,22 +98,6 @@ public final class JkJavadocProcessor {
         JkLog.endTask("Javadoc generated in %d mills.");
         if (failure != null) {
             throw new IllegalStateException(failure);
-        }
-    }
-
-    // https://www.programcreek.com/java-api-examples/index.php?api=javax.tools.DocumentationTool
-    private void executeTool(Iterable<Path> classpath, JkPathTreeSet srcDirs, Path outputDir) {
-        DocumentationTool tool = ToolProvider.getSystemDocumentationTool();
-        try (StandardJavaFileManager fm = tool.getStandardFileManager(null, null, null)) {
-            Files.createDirectories(outputDir);
-            fm.setLocation(DocumentationTool.Location.DOCUMENTATION_OUTPUT, List.of(outputDir.toFile()));
-            Writer writer = new PrintWriter(new OutputStreamWriter(JkLog.getOutPrintStream(), StandardCharsets.UTF_8));
-            List<String> options = computeOptions(classpath, srcDirs, outputDir);
-            DocumentationTool.DocumentationTask task = tool.getTask(writer, fm, null, null,
-                    options, null);
-            task.call();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
         }
     }
 
@@ -200,29 +180,29 @@ public final class JkJavadocProcessor {
     }
 
     private List<String> computeOptions(Iterable<Path> classpath, JkPathTreeSet srcDirs, Path outputDir) {
-        List<String> options = new LinkedList<>();
+        List<String> result = new LinkedList<>();
         if (!containsLike("-Xdoclint")) {
-            options.add("-Xdoclint:none");
+            result.add("-Xdoclint:none");
         }
         if (!contains("-sourcepath")) {
-            options.add("-sourcepath");
-            options.add(JkPathSequence.of(srcDirs.getRootDirsOrZipFiles()).toPath());
+            result.add("-sourcepath");
+            result.add(JkPathSequence.of(srcDirs.getRootDirsOrZipFiles()).toPath());
         }
         if (!contains("-d")) {
-            options.add("-d");
-            options.add(outputDir.toString());
+            result.add("-d");
+            result.add(outputDir.toString());
         }
         if (!contains("-classpath") && classpath != null && classpath.iterator().hasNext()) {
-            options.add("-classpath");
-            options.add(JkPathSequence.of(classpath).toPath());
+            result.add("-classpath");
+            result.add(JkPathSequence.of(classpath).toPath());
         }
         if (JkLog.isVerbose()) {
-            options.add("-verbose");
+            result.add("-verbose");
         } else {
-            options.add("-quiet");
+            result.add("-quiet");
         }
-        options.addAll(this.options);
-        return options;
+        result.addAll(this.options);
+        return result;
     }
 
     private boolean containsLike(String hint) {
