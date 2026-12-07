@@ -161,7 +161,7 @@ final class BcGpgDoer implements JkInternalGpgDoer {
             while (keyIter.hasNext()) {
                 final PGPSecretKey key = keyIter.next();
                 if (key.isSigningKey()) {
-                    String keyname = key.getUserIDs().hasNext() ? key.getUserIDs().next().toString() : "";
+                    String keyname = key.getUserIDs().hasNext() ? key.getUserIDs().next() : "";
                     if (keyname.startsWith(prefix)) {
                         return key;
                     }

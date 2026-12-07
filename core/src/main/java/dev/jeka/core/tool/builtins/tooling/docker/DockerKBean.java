@@ -317,7 +317,7 @@ public final class DockerKBean extends KBean {
     /**
      * Configuration of a JVM image. Not used by this KBean.
      */
-    public static class jvmConfig {
+    public static class JvmConfig {
 
         /** Name of the image. */
         public String imageName;

@@ -369,12 +369,12 @@ public final class JkIntelliJImlGenerator {
                 .filter(path -> !excludeJekaLib || !JkLocator.getJekaJarPath().equals(path))
                 .filter(path -> !path.equals(baseDir().resolve(JkConstants.JEKA_SRC_CLASSES_DIR)))  // does not include the work jeka-src classes of this project
                 .forEach(path -> orderEntries.add(modulesXml, path, JkIntellijIml.Scope.TEST));
-        return new LinkedList<>(orderEntries.orderEntries);
+        return new LinkedList<>(orderEntries.entries);
     }
 
     private class OrderEntries {
 
-        private final LinkedHashSet<JkIntellijIml.OrderEntry> orderEntries = new LinkedHashSet<>();
+        private final LinkedHashSet<JkIntellijIml.OrderEntry> entries = new LinkedHashSet<>();
 
         private final Map<Path, JkIntellijIml.ModuleLibraryOrderEntry> cache = new HashMap<>();
 
@@ -388,7 +388,7 @@ public final class JkIntelliJImlGenerator {
                         .setScope(scope)
                         .setExported(true);
             }
-            orderEntries.add(orderEntry);
+            entries.add(orderEntry);
         }
     }
 
@@ -484,7 +484,7 @@ public final class JkIntelliJImlGenerator {
             }
         }
         JkLog.verbose("projectOrderEntries() took '%s ms", System.currentTimeMillis() - t0);
-        return new LinkedList(orderEntries.orderEntries);
+        return new LinkedList(orderEntries.entries);
     }
 
     private static JkIntellijIml.Scope ideScope(Set<String> scopes) {

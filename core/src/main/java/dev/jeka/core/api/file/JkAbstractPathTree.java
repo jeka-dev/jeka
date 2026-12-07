@@ -686,7 +686,7 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
                         }
                     }
                 } catch (IOException e) {
-                    e.printStackTrace();
+                    JkLog.warn("Cannot list %s: %s", current, e.getMessage());
                 }
                 action.accept(current);
                 return true;

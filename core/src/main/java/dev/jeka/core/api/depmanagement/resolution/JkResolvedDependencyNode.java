@@ -341,7 +341,7 @@ public class JkResolvedDependencyNode {
             element = document.createElement("rootDependency");
         } else {
             element = document.createElement("dependency");
-            if (nodeInfo != null && nodeInfo instanceof JkModuleNodeInfo) {
+            if (nodeInfo instanceof JkModuleNodeInfo) {
                 JkModuleNodeInfo moduleNodeInfo = (JkModuleNodeInfo) nodeInfo;
                 element.setAttribute("moduleId", moduleNodeInfo.jkModuleId.toString());
                 element.setAttribute("resolvedVersion", moduleNodeInfo.resolvedVersion.getValue());

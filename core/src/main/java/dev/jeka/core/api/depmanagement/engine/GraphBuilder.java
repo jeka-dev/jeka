@@ -193,6 +193,21 @@ final class GraphBuilder {
         node.version = selectedVersion != null ? selectedVersion : node.requestedVersion;
     }
 
+    private static JkTransitivity transitivityOf(JkCoordinateDependency dependency) {
+        JkTransitivity transitivity = dependency.getTransitivity();
+        if (transitivity != null) {
+            return transitivity;
+        }
+        return dependency.getCoordinate().isTransitiveByDefault() ? JkTransitivity.RUNTIME : JkTransitivity.NONE;
+    }
+
+    private static List<PomDependency.Exclusion> exclusionsOf(JkCoordinateDependency dependency) {
+        return dependency.getExclusions().stream()
+                .map(exclusion -> new PomDependency.Exclusion(exclusion.getModuleId().getGroup(),
+                        exclusion.getModuleId().getName()))
+                .toList();
+    }
+
     private List<Node> directNodes(JkQualifiedDependencySet dependencies) {
         List<Node> result = new ArrayList<>();
         for (JkQualifiedDependency qualifiedDependency : dependencies.getEntries()) {
@@ -201,14 +216,8 @@ final class GraphBuilder {
             }
             JkCoordinate coordinate = dependency.getCoordinate();
             JkCoordinate.JkArtifactSpecification spec = coordinate.getArtifactSpecification();
-            JkTransitivity transitivity = dependency.getTransitivity();
-            if (transitivity == null) {
-                transitivity = coordinate.isTransitiveByDefault() ? JkTransitivity.RUNTIME : JkTransitivity.NONE;
-            }
-            List<PomDependency.Exclusion> exclusions = dependency.getExclusions().stream()
-                    .map(exclusion -> new PomDependency.Exclusion(exclusion.getModuleId().getGroup(),
-                            exclusion.getModuleId().getName()))
-                    .toList();
+            JkTransitivity transitivity = transitivityOf(dependency);
+            List<PomDependency.Exclusion> exclusions = exclusionsOf(dependency);
             String type = spec.getType() == null ? "jar" : spec.getType();
             for (String classifier : spec.getClassifiers()) {
                 Node node = directNode(coordinate, type, classifier, qualifiedDependency.getQualifier(),

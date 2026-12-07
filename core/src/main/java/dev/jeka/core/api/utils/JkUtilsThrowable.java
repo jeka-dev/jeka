@@ -98,7 +98,7 @@ public final class JkUtilsThrowable {
          * {@link RuntimeException}.
          */
         static <T, E extends Throwable> Consumer<T> unchecked(ThrowingConsumer<T, E> consumer) {
-            return (t) -> {
+            return t -> {
                 try {
                     consumer.accept(t);
                 } catch (Throwable e) {

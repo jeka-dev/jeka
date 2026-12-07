@@ -211,7 +211,7 @@ public class JkRunnables implements Runnable {
     @Override
     public void run() {
         final boolean doLog = log;
-        Entry.sort(entries).stream()
+        Entry.sort(entries)
                 .forEach(entry -> {
                     if (doLog) {
                         JkLog.startTask(entry.name + taskSuffix);

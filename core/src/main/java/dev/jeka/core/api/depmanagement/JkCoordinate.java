@@ -409,17 +409,16 @@ public final class JkCoordinate {
      */
     public Path cachePath() {
         String moduleName = this.moduleId.getName();
-        JkCoordinate.JkArtifactSpecification artSpec = !this.getArtifactSpecification().equals(JkArtifactSpecification.MAIN) ?
-                this.artifactSpecification
-                : JkArtifactSpecification.of("", "jar");
+        JkCoordinate.JkArtifactSpecification artSpec = this.getArtifactSpecification().equals(JkArtifactSpecification.MAIN) ?
+                JkArtifactSpecification.of("", "jar")
+                : this.artifactSpecification;
         String type = JkUtilsString.isBlank(artSpec.getType()) ? "jar" : artSpec.getType();
         String fileName = cacheFileName();
-        Path path = JkLocator.getJekaRepositoryCache()
+        return JkLocator.getJekaRepositoryCache()
                 .resolve(this.moduleId.getGroup())
                 .resolve(moduleName)
                 .resolve(type + "s")
                 .resolve(fileName);
-        return path;
     }
 
     /**
@@ -427,9 +426,9 @@ public final class JkCoordinate {
      */
     public String cacheFileName() {
         String moduleName = this.moduleId.getName();
-        JkCoordinate.JkArtifactSpecification artSpec = !this.getArtifactSpecification().equals(JkArtifactSpecification.MAIN) ?
-                this.artifactSpecification
-                : JkArtifactSpecification.of("", "jar");
+        JkCoordinate.JkArtifactSpecification artSpec = this.getArtifactSpecification().equals(JkArtifactSpecification.MAIN) ?
+                JkArtifactSpecification.of("", "jar")
+                : this.artifactSpecification;
         String type = JkUtilsString.isBlank(artSpec.getType()) ? "jar" : artSpec.getType();
         String classifierElement = JkUtilsString.isBlank(artSpec.getClassifier()) ? "" : "-" + artSpec.getClassifier();
         return moduleName + "-" + this.getVersion() + classifierElement + "." + type;

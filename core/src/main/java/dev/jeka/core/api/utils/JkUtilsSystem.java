@@ -73,7 +73,7 @@ public final class JkUtilsSystem {
         }
         try {
             Method isTerminal = Console.class.getMethod("isTerminal");
-            return (Boolean) isTerminal.invoke(console) ? console : null;
+            return Boolean.TRUE.equals(isTerminal.invoke(console)) ? console : null;
         } catch (NoSuchMethodException e) {
             return console;  // JDK 21: a console is always attached to a terminal
         } catch (ReflectiveOperationException e) {

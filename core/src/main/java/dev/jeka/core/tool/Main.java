@@ -359,16 +359,16 @@ public class Main {
      */
     static void applyDependencyEngineSettings(Path baseDir, CmdLineArgs cmdArgs) {
         String[] args = cmdArgs.get();
-        for (int i = 0; i < args.length; i++) {
-            String definition;
-            if (args[i].equals("-D") && i + 1 < args.length) {   // picocli also accepts '-D xxx=yyy'
-                definition = args[++i];
-            } else if (args[i].startsWith("-D")) {
-                definition = args[i].substring(2);
-            } else {
-                continue;
+        int i = 0;
+        while (i < args.length) {
+            String arg = args[i];
+            i++;
+            if (arg.equals("-D") && i < args.length) {   // picocli also accepts '-D xxx=yyy'
+                applyDependencyEngineDefinition(args[i]);
+                i++;
+            } else if (arg.startsWith("-D")) {
+                applyDependencyEngineDefinition(arg.substring(2));
             }
-            applyDependencyEngineDefinition(definition);
         }
         JkProperties props;
         try {

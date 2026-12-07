@@ -518,10 +518,7 @@ public class JkDockerBuild {
         if (imageName.contains("alpine")) {
             return false;
         }
-        if (imageName.contains("docker.io/paketobuildpacks/run-jammy-tiny")) {
-            return false;
-        }
-        return true;
+        return !imageName.contains("docker.io/paketobuildpacks/run-jammy-tiny");
     }
 
     private String mkdirStatement(String dirPath) {

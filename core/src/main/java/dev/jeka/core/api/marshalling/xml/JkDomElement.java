@@ -69,7 +69,7 @@ public final class JkDomElement {
     /**
      * Creates a {@link JkDomElement} wrapping the specified element, with the specified parent.
      */
-    public static <P> JkDomElement of(JkDomElement parent, Element element) {
+    public static JkDomElement of(JkDomElement parent, Element element) {
         return new JkDomElement(parent, element);
     }
 
@@ -333,7 +333,7 @@ public final class JkDomElement {
 
     @Override
     public String toString() {
-        if (this.__ == null || !(this.__ instanceof JkDomElement))  {
+        if (!(this.__ instanceof JkDomElement))  {
             return getName();
         }
         return this.__ + "/" + getName();

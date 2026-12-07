@@ -97,9 +97,7 @@ public final class JkUtilsIO {
     public static URI toUri(String uri) {
         try {
             return new URL(uri).toURI();
-        } catch (URISyntaxException e) {
-            throw new IllegalArgumentException(e);
-        } catch (MalformedURLException e) {
+        } catch (URISyntaxException | MalformedURLException e) {
             throw new IllegalArgumentException(e);
         }
     }
@@ -123,7 +121,7 @@ public final class JkUtilsIO {
      * Closes the specified object if it is {@link Closeable}, ignoring any exception.
      */
     public static void closeIfClosable(Object closeable) {
-        if (closeable != null && closeable instanceof  Closeable) {
+        if (closeable instanceof  Closeable) {
             try {
                 ((Closeable)closeable).close();
             } catch (final Exception e) {

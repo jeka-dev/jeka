@@ -63,7 +63,7 @@ class BeanUtils {
         } else {
             Field field = JkUtilsReflect.getField(bean.getClass(), propName);
             JkUtilsAssert.state(field != null, "Null field found for class %s and field %s",
-                    new Object[]{bean.getClass().getName(), propName});
+                    bean.getClass().getName(), propName);
             JkUtilsReflect.setFieldValue(bean, field, value);
         }
     }

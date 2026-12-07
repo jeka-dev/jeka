@@ -236,7 +236,7 @@ import java.util.zip.ZipEntry;
         }
         if (parent.lastIndexOf("/") != -1) {
             parent = parent.substring(0, parent.lastIndexOf("/") + 1);
-            if (parent.length() > 0) {
+            if (!parent.isEmpty()) {
                 writeEntry(new JarEntry(parent), null);
             }
         }

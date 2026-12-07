@@ -23,8 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class OfficialPluginsTest {
 
     // Tests run from the 'core' dir, or from the repo root in CI
-    private static final Path PLUGINS_DIR = Files.isDirectory(Paths.get("plugins"))
-            ? Paths.get("plugins") : Paths.get("../plugins");
+    private static final Path PLUGINS_DIR = Paths.get(Files.isDirectory(Paths.get("plugins")) ? "plugins" : "../plugins");
 
     // Its 'Official Plugins' section lists the plugins in tables, as "| [`jacoco`](url) | `dev.jeka:jacoco-plugin` | ..."
     private static final Path KBEANS_DOC = PLUGINS_DIR.resolveSibling("docs/reference/kbeans.md");

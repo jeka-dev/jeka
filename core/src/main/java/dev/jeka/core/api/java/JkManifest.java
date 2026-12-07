@@ -25,6 +25,7 @@ import dev.jeka.core.api.utils.JkUtilsAssert;
 import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsThrowable;
 
+import java.time.ZoneId;
 import java.io.*;
 import java.net.URL;
 import java.nio.file.Files;
@@ -213,7 +214,7 @@ public final class JkManifest{
                 .addMainAttribute(CREATED_BY, "JeKa " + JkInfo.getJekaVersion())
                 .addMainAttribute(BUILT_BY, System.getProperty("user.name"))
                 .addMainAttribute(BUILD_JDK, System.getProperty("java.vendor") + " " + System.getProperty("java.version"))
-                .addMainAttribute(BUILD_TIME, ZonedDateTime.now().toString());
+                .addMainAttribute(BUILD_TIME, ZonedDateTime.now(ZoneId.systemDefault()).toString());
     }
 
     /**
@@ -236,9 +237,10 @@ public final class JkManifest{
      */
     public JkManifest merge(Manifest other) {
         final Map<String, Attributes> otherEntryAttributes = other.getEntries();
-        for (final String entry : otherEntryAttributes.keySet()) {
-            final Attributes otherAttributes = otherEntryAttributes.get(entry);
-            final Attributes attributes = this.manifest.getEntries().computeIfAbsent(entry, key -> new Attributes());
+        for (final Map.Entry<String, Attributes> otherEntry : otherEntryAttributes.entrySet()) {
+            final Attributes otherAttributes = otherEntry.getValue();
+            final Attributes attributes = this.manifest.getEntries()
+                    .computeIfAbsent(otherEntry.getKey(), key -> new Attributes());
             merge(attributes, otherAttributes);
 
         }

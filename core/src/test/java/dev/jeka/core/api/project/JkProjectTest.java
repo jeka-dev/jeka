@@ -323,7 +323,6 @@ class JkProjectTest {
                     .add(coreProject.toDependency());
         desktopProject.compilation.layout
                     .setSourceSimpleStyle(JkCompileLayout.Concern.PROD);
-        //desktopProject.getArtifactProducer().makeAllArtifacts();
 
         JkPathTree.of(top).deleteRoot();
     }

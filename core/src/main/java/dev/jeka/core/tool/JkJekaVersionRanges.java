@@ -257,7 +257,7 @@ public final class JkJekaVersionRanges {
      * {@link #setCompatibilityRange(JkManifest, String, String)} does.
      */
     public static Consumer<JkManifest> manifestCustomizer(String lowestVersion, String breakingChangeUrl) {
-        return (manifest) -> setCompatibilityRange(manifest, lowestVersion, breakingChangeUrl);
+        return manifest -> setCompatibilityRange(manifest, lowestVersion, breakingChangeUrl);
     }
 
     static class CompatibilityBreak {

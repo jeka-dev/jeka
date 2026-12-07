@@ -69,8 +69,7 @@ public final class JkDebugLogDecorator extends JkLog.JkLogDecorator {
         if (event.getType().isMessageType()) {
             message = "[" + event.getType() + "] " + message;
         }
-        if (logType == JkLog.Type.END_TASK) {
-        } else if (logType== JkLog.Type.START_TASK) {
+        if (logType == JkLog.Type.START_TASK) {
             stream.print(message);
             marginOut.notifyStart();
             marginErr.notifyStart();
@@ -148,7 +147,7 @@ public final class JkDebugLogDecorator extends JkLog.JkLogDecorator {
                 StackTraceElement stackTraceElement = elements[i];
                 String className = stackTraceElement.getClassName();
                 boolean matchClass = className.equals(clazz.getName());
-                boolean matchMethod = method == null ? true : method.equals(stackTraceElement.getMethodName());
+                boolean matchMethod = method == null || method.equals(stackTraceElement.getMethodName());
                 if (matchClass && matchMethod) {
                     found = true;
                     continue;

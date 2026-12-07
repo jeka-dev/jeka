@@ -158,7 +158,7 @@ public final class JkPom {
         if (dependenciesEl == null) {
             return JkQualifiedDependencySet.of();
         }
-        return dependencies(dependenciesEl, getProperties());
+        return dependencies(dependenciesEl);
     }
 
 
@@ -174,7 +174,7 @@ public final class JkPom {
         if (dependenciesEl == null) {
             return List.of();
         }
-        return dependencies(dependenciesEl, getProperties()).getCoordinateDependencies();
+        return dependencies(dependenciesEl).getCoordinateDependencies();
     }
 
     /**
@@ -241,7 +241,7 @@ public final class JkPom {
         if (dependenciesEl == null) {
             return JkVersionProvider.of();
         }
-        final JkQualifiedDependencySet scopedDependencies = dependencies(dependenciesEl, getProperties());
+        final JkQualifiedDependencySet scopedDependencies = dependencies(dependenciesEl);
 
         // As in Maven, only dependencies of type 'pom' and scope 'import' are imported BOMs.
         List<JkCoordinate> importedBoms = new LinkedList<>();
@@ -316,7 +316,7 @@ public final class JkPom {
         if (dependenciesEl == null) {
             return result;
         }
-        final JkQualifiedDependencySet scopedDependencies = dependencies(dependenciesEl, getProperties());
+        final JkQualifiedDependencySet scopedDependencies = dependencies(dependenciesEl);
         for (final JkCoordinateDependency coordinateDependency : scopedDependencies.getCoordinateDependencies()) {
             if (!coordinateDependency.getExclusions().isEmpty()) {
                 result = result.and(coordinateDependency.getCoordinate().getModuleId(),
@@ -367,7 +367,7 @@ public final class JkPom {
         return (Document) pomDoc.cloneNode(true);
     }
 
-    private JkQualifiedDependencySet dependencies(Element dependenciesEl, Map<String, String> props) {
+    private JkQualifiedDependencySet dependencies(Element dependenciesEl) {
         List<JkQualifiedDependency> scopedDependencies = new LinkedList<>();
         for (final Element dependencyEl : JkUtilsXml.directChildren(dependenciesEl, "dependency")) {
             scopedDependencies.add(scopedDep(dependencyEl));

@@ -39,8 +39,7 @@ class IvyTranslatorToIvy {
 
     static Ivy toIvy(JkRepoSet repoSet, JkResolutionParameters parameters) {
         IvySettings ivySettings = ivySettingsOf(repoSet, parameters);
-        Ivy ivy = ivy(ivySettings);
-        return ivy;
+        return ivy(ivySettings);
     }
 
     private static Ivy ivy(IvySettings ivySettings) {

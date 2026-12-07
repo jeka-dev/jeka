@@ -512,8 +512,10 @@ final class RepoClient {
     private static String lastAttemptFailure(Outcome outcome, int attempt, String host) {
         boolean throttled = outcome.message().startsWith("HTTP 429");
         boolean hostThrottled = throttled && THROTTLED_HOSTS.contains(host);
-        int maxAttempts = !throttled ? MAX_ATTEMPTS
-                : hostThrottled ? 1 : MAX_THROTTLED_ATTEMPTS;
+        int maxAttempts = MAX_ATTEMPTS;
+        if (throttled) {
+            maxAttempts = hostThrottled ? 1 : MAX_THROTTLED_ATTEMPTS;
+        }
         if (attempt < maxAttempts) {
             return null;
         }
@@ -840,12 +842,12 @@ final class RepoClient {
                 }
                 try {
                     return fileChannel.lock(stripe, 1, false);
-                } catch (ClosedByInterruptException e) {
-                    return null;  // This thread is interrupted: its work is about to be dropped anyway
+                } catch (ClosedByInterruptException | OverlappingFileLockException e) {
+                    // This thread is interrupted, its work is about to be dropped anyway,
+                    // or the lock is already held by this thread, through a nested call
+                    return null;
                 } catch (ClosedChannelException e) {
                     // Closed by the interruption of another thread: open it again
-                } catch (OverlappingFileLockException e) {
-                    return null;  // Already held by this thread, through a nested call
                 } catch (IOException e) {
                     disableFileLock(e);
                     return null;

@@ -18,6 +18,7 @@ package dev.jeka.core.api.utils;
 
 import dev.jeka.core.api.system.JkLog;
 
+import java.nio.charset.StandardCharsets;
 import java.io.*;
 import java.net.*;
 
@@ -44,7 +45,7 @@ public class JkUtilsNet {
                 throw new IllegalStateException("Request " + con.getRequestMethod() + " " + con.getURL()
                         + " failed with status code " + code + "\nRequest body : " + body);
             }
-            try (BufferedReader br = new BufferedReader(new InputStreamReader(con.getErrorStream(), "utf-8"))) {
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(con.getErrorStream(), StandardCharsets.UTF_8))) {
                 StringBuilder response = new StringBuilder();
                 String responseLine = null;
                 while ((responseLine = br.readLine()) != null) {
@@ -132,12 +133,10 @@ public class JkUtilsNet {
                 System.out.printf(" result status %s%n", statusCode);
             }
             return isOK(statusCode);
-        } catch (ConnectException e) {
+        } catch (ConnectException | SocketTimeoutException e) {
            return false;  // can't connect may mean no server listen
         } catch (ProtocolException | MalformedURLException e) {
-            throw new RuntimeException(e);
-        } catch (SocketTimeoutException e) {
-            return false;
+            throw new IllegalStateException(e);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

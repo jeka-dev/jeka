@@ -363,22 +363,6 @@ public final class JkIvyPublication {
         return JkQualifiedDependencySet.of(result);
     }
 
-    private static String configurationFor(String classifier) {
-        if ("sources".equals(classifier)) {
-            return "sources";
-        }
-        if ("test".equals(classifier)) {
-            return "test";
-        }
-        if ("test-sources".equals(classifier)) {
-            return "test-sources";
-        }
-        if ("javadoc".equals(classifier)) {
-            return "javadoc";
-        }
-        return classifier;
-    }
-
     private void publish(JkRepoSet repos) {
         JkUtilsAssert.state(moduleIdSupplier.get() != null, "moduleId cannot be null.");
         JkUtilsAssert.state(versionSupplier.get() != null, "version cannot be null.");

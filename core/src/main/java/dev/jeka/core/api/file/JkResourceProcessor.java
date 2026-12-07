@@ -22,6 +22,7 @@ import dev.jeka.core.api.utils.JkUtilsIterable;
 import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsString;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -43,7 +44,7 @@ public final class JkResourceProcessor {
     private final List<JkInterpolator> interpolators = new LinkedList<>();
 
     // Charset for interpolation
-    private Charset interpolationCharset = Charset.forName("UTF-8");
+    private Charset interpolationCharset = StandardCharsets.UTF_8;
 
     private JkResourceProcessor() {
 

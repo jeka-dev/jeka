@@ -36,7 +36,7 @@ public class JkVersionFromGit  {
     // null when the state is the one shared for the repository
     private final GitState ownState;
 
-    private transient String cachedVersion;
+    private String cachedVersion;
 
     private JkVersionFromGit(Path baseDir, String versionTagPrefix, boolean shared) {
         this.baseDir = baseDir;

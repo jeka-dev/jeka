@@ -290,17 +290,17 @@ public final class JkUtilsString {
     public static List<String> extractVariableToken(String string) {
         boolean onDollar = false;
         boolean inToken = false;
-        String currentToken = "";
+        StringBuilder currentToken = new StringBuilder();
         List<String> result = new LinkedList<>();
         for (int i = 0; i < string.length(); i++) {
             char currentChar = string.charAt(i);
             if (inToken) {
                 if (currentChar == '}') {
-                    result.add(currentToken);
-                    currentToken = "";
+                    result.add(currentToken.toString());
+                    currentToken.setLength(0);
                     inToken = false;
                 } else {
-                    currentToken = currentToken + currentChar;
+                    currentToken.append(currentChar);
                 }
             } else if (onDollar && currentChar == '{') {
                 inToken = true;
@@ -488,7 +488,7 @@ public final class JkUtilsString {
                 if (index == -1) {
 
                     // One word is too long to fit, try best effort
-                    int newMaxLength = Arrays.stream(input.split(" |\n"))
+                    int newMaxLength = Arrays.stream(input.split("[ \n]"))
                             .map(String::length)
                             .max(Comparator.naturalOrder())
                             .orElse(input.length() +1);

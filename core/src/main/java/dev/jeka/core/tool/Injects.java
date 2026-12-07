@@ -60,7 +60,7 @@ class Injects {
             if (!KBean.class.isAssignableFrom(type)) {
                 String msg = String.format("A Field annotated with @JkInject should be of type or subtype " +
                         "of KBean. Was: %s.%nPlease fix this in the code: %s.", type, field);
-                throw new RuntimeException(msg);
+                throw new JkException(msg);
             }
 
             Class<? extends KBean> kbeanClass = (Class<? extends KBean>) type;

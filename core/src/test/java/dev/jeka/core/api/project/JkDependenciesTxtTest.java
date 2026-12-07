@@ -67,7 +67,7 @@ class JkDependenciesTxtTest {
     @Test
     void readFile_withParent_parentVersionIncluded()  {
         Path path = JkUtilsPath.getResourceAsPath(JkDependenciesTxtTest.class, "parent/child/" + JkProject.PROJECT_DEPENDENCIES_FILE);
-        JkDependenciesTxt dependenciesTxt = JkDependenciesTxt.parse(path, Paths.get(""), (p) -> null, new HashMap<>());
+        JkDependenciesTxt dependenciesTxt = JkDependenciesTxt.parse(path, Paths.get(""), p -> null, new HashMap<>());
         assertEquals(1, dependenciesTxt.getVersionProvider().getModuleIds().size());
         assertEquals(2, dependenciesTxt.getVersionProvider().getBoms().size());
     }
@@ -133,7 +133,7 @@ class JkDependenciesTxtTest {
             JkUtilsPath.write(oldDeps, "[compile]\njunit:junit:4.13".getBytes());
 
             // JkDependenciesTxt.getModuleDependencies should pick jeka.project.deps
-            List<Path> modules = JkDependenciesTxt.getModuleDependencies(tempBase);
+            JkDependenciesTxt.getModuleDependencies(tempBase);
             // In this test, we don't have actual project dirs, so it might be empty, 
             // but we can check if it read the right file by other means if needed.
             // Let's just verify JkDependenciesTxt.parse works on the right one.

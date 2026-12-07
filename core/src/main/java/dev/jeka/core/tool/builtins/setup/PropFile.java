@@ -90,7 +90,7 @@ class PropFile {
             JkLog.warn("Property %s=%s already exists in %s.", propKey, existingValue, path.getFileName());
             String answer =
                     JkPrompt.ask("Do you want to update ? [y/N]");
-            if (!"y".equals(answer.toLowerCase())) {
+            if (!"y".equalsIgnoreCase(answer)) {
                 JkLog.info("Property %s not updated.", propKey);
                 return;
             }

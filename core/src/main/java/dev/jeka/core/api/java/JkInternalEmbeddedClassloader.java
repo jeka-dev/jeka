@@ -135,12 +135,9 @@ public class JkInternalEmbeddedClassloader {
 
         CrossClassloaderInvocationHandler(Object target, ClassLoader fromClassLoader) {
             this.targetObject = target;
-            this.fromClassLoader = fromClassLoader;
         }
 
         private final Object targetObject;
-
-        private final ClassLoader fromClassLoader;
 
         @Override
         public Object invoke(Object proxy, Method method, Object[] args) {
