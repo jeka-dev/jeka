@@ -18,4 +18,15 @@ class PropFileTest {
 
         assertEquals("a=b\n", Files.readString(file));
     }
+
+    @Test
+    void updateProperty_multilineValues() {
+        String content = "a=1 \\\n  2\nkey=old \\\n  value\nb=3\n";
+        String result = PropFile.updateProperty(content, "key", "new");
+        org.junit.jupiter.api.Assertions.assertTrue(result.contains("key=new"), result);
+        org.junit.jupiter.api.Assertions.assertFalse(result.contains("old"), result);
+        org.junit.jupiter.api.Assertions.assertTrue(result.contains("2"), result);
+        org.junit.jupiter.api.Assertions.assertTrue(result.contains("b=3"), result);
+    }
+
 }
