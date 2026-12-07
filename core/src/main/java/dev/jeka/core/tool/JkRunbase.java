@@ -92,8 +92,9 @@ public final class JkRunbase {
     // they are not initialized with any KbeanActions.
     private KBeanAction.Container cmdLineActions = new KBeanAction.Container();
 
-    // TODO remove when load() will be prevented at initialisation time
-    private List<Class<? extends KBean>> kbeanInitDeclaredInProps = new LinkedList<>();
+    // KBeans activated in properties (@xxx=on). With the command-line ones, they are known before any KBean is
+    // loaded: getBuildableKBeanClass() relies on them while @JkRequire methods run, and find() loads them early.
+    private List<Class<? extends KBean>> kbeansActivatedInProps = new LinkedList<>();
 
     // Actions effectively run during initialization (for logging purpose)
     private final KBeanAction.Container effectiveActions = new KBeanAction.Container();
@@ -167,9 +168,10 @@ public final class JkRunbase {
      */
     public <T extends KBean> Optional<T> find(Class<T> beanClass) {
 
-        // TODO remove when find() will be prevented at init time
+        // A KBean of the command line or activated in properties may not be loaded yet if this is called while
+        // the runbase is initializing (deprecated, see load()): it is loaded now. Once initialized, they all are.
         if (cmdLineActions.findInvolvedKBeanClasses().contains(beanClass) ||
-                this.kbeanInitDeclaredInProps.contains(beanClass)) {
+                this.kbeansActivatedInProps.contains(beanClass)) {
             return Optional.of(load(beanClass));
         }
         return (Optional<T>) Optional.ofNullable(beans.get(beanClass.getName()));
@@ -423,8 +425,8 @@ public final class JkRunbase {
 
         // Discover classes to initialize
         List<Class<? extends KBean>> initialClasses = actions.findInvolvedKBeanClasses();
-        this.kbeanInitDeclaredInProps = kbeansToInitFromProps();  // todo remove when find() prevented at init time
-        initialClasses.addAll(this.kbeanInitDeclaredInProps);
+        this.kbeansActivatedInProps = kbeansToInitFromProps();
+        initialClasses.addAll(this.kbeansActivatedInProps);
         initialClasses = initialClasses.stream().distinct().collect(Collectors.toList());
         InitClassesResolver initClassesResolver = InitClassesResolver.of(this, initialClasses);
         List<Class<? extends KBean>> classesToInit = initClassesResolver.getClassesToInitialize();
@@ -808,14 +810,15 @@ public final class JkRunbase {
         return result;
     }
 
+    // True if the KBean is involved in the command line, activated in properties or already loaded
     private boolean isKBeanClassPresent(Class<? extends KBean> beanClass) {
         if (cmdLineActions.findInvolvedKBeanClasses().contains(beanClass) ||
-                this.kbeanInitDeclaredInProps.contains(beanClass)) {
+                this.kbeansActivatedInProps.contains(beanClass)) {
             return true;
         }
         return beans.values().stream()
                 .map(Object::getClass)
-                .anyMatch(ProjectKBean.class::equals);
+                .anyMatch(beanClass::equals);
     }
 
     private Path relBaseDir() {
