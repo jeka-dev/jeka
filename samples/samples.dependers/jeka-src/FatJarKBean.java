@@ -24,7 +24,7 @@ class FatJarKBean extends KBean {
         JkProject project = projectKBean.project;
         project.flatFacade.setMainArtifactJarType(JkProjectPackaging.JarType.FAT);
         project.flatFacade.dependencies.compile
-                        .add("com.google.guava:guava:33.3.1-jre")
+                        .add("com.google.guava:guava:33.8.0-jre")
                         .add(basicProjectKBean.project.toDependency());
     }
 

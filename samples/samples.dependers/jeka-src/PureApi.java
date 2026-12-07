@@ -13,14 +13,14 @@ public class PureApi {
                 .setBaseDir("../dev.jeka.samples.basic")
                 .getProject();
         coreProject.test.compilation.dependencies
-                    .add("junit:junit:4.13");
+                    .add("junit:junit:4.13.2");
 
         // A project depending on the first project + Guava
         JkProject dependerProject = JkProject.of().flatFacade
                 .setModuleId("mygroup:depender")
                 .setVersion("1.0-SNAPSHOT").getProject();
         dependerProject.compilation.dependencies
-                .add("com.google.guava:guava:30.0-jre")
+                .add("com.google.guava:guava:33.8.0-jre")
                 .add(coreProject.toDependency());
 
         dependerProject.pack.run();

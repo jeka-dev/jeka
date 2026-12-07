@@ -30,7 +30,7 @@ import java.nio.file.Path;
  */
 class SignedArtifactsKBean extends KBean {
 
-    public static final String JUNIT5 = "org.junit.jupiter:junit-jupiter:5.8.1";
+    public static final String JUNIT5 = "org.junit.jupiter:junit-jupiter:6.1.3";
 
     @JkInject
     private ProjectKBean projectKBean;
@@ -59,7 +59,7 @@ class SignedArtifactsKBean extends KBean {
     private void postInit(ProjectKBean projectKBean) {
         JkProject project = projectKBean.project;
         project.flatFacade.dependencies.compile
-                .add(JkPopularLibs.GUAVA.toCoordinate("30.0-jre"));
+                .add(JkPopularLibs.GUAVA.toCoordinate("33.8.0-jre"));
         project.flatFacade.dependencies.test
                 .add(JUNIT5);
     }
