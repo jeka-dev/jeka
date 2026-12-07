@@ -289,7 +289,7 @@ public final class IntellijKBean extends KBean {
     }
 
     private boolean isIdeSupportPresent() {
-        return find(ProjectKBean.class).isPresent(); // TODO use IdeSupport instead
+        return IdeSupport.getProjectIde(getRunbase()) != null;
     }
 
     private Path getJekaSrcImlFile() {

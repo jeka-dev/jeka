@@ -67,7 +67,7 @@ class EngineTest {
         assertEquals("a", nestedProp.options.foo);
     }
 
-    //@Test  // todo
+    @Test
     public void injectedProperty_ok() {
 
         NestedProp nestedProp = new EngineWrapper(NestedProp.class).run()

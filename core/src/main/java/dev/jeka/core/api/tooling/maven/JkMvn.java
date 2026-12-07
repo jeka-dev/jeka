@@ -17,15 +17,20 @@
 package dev.jeka.core.api.tooling.maven;
 
 import dev.jeka.core.api.marshalling.xml.JkDomDocument;
+import dev.jeka.core.api.marshalling.xml.JkDomElement;
 import dev.jeka.core.api.system.JkAbstractProcess;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
+import dev.jeka.core.api.utils.JkUtilsString;
 import dev.jeka.core.api.utils.JkUtilsSystem;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Process wrapping the Maven command. It runs the Maven wrapper of the working dir when present,
@@ -52,6 +57,8 @@ public final class JkMvn extends JkAbstractProcess<JkMvn> {
      */
     public static final Path USER_M2_DIR = USER_HOME.resolve(".m2");
 
+    private static final Pattern ENV_VARIABLE = Pattern.compile("\\$\\{env\\.([^}]+)}");
+
     private JkMvn() {
         super();
     }
@@ -70,11 +77,49 @@ public final class JkMvn extends JkAbstractProcess<JkMvn> {
     }
 
     /**
-     * Returns the path of the local Maven repository. It is always <code>~/.m2/repository</code>:
-     * a location set in <code>settings.xml</code> is not taken into account.
+     * Returns the path of the local Maven repository, as Maven finds it: the <code>maven.repo.local</code> system
+     * property if set, otherwise the <code>localRepository</code> element of <code>~/.m2/settings.xml</code>,
+     * otherwise <code>~/.m2/repository</code>. In <code>settings.xml</code>, <code>${user.home}</code> and
+     * <code>${env.NAME}</code> are replaced by their values.
      */
     public static Path getM2LocalRepo() {
-        return USER_M2_DIR.resolve("repository");  // TODO naive implementation : handle settings.xml
+        return localRepo(System.getProperty("maven.repo.local"), USER_M2_DIR.resolve("settings.xml"), USER_HOME,
+                System::getenv);
+    }
+
+    // Non-private for testing
+    static Path localRepo(String mavenRepoLocalProp, Path settingsFile, Path userHome,
+                          UnaryOperator<String> env) {
+        if (!JkUtilsString.isBlank(mavenRepoLocalProp)) {
+            return Paths.get(mavenRepoLocalProp.trim());
+        }
+        String settingsValue = localRepositoryOf(settingsFile);
+        if (!JkUtilsString.isBlank(settingsValue)) {
+            String value = settingsValue.trim().replace("${user.home}", userHome.toString());
+            Matcher matcher = ENV_VARIABLE.matcher(value);
+            StringBuilder result = new StringBuilder();
+            while (matcher.find()) {
+                String envValue = env.apply(matcher.group(1));
+                matcher.appendReplacement(result, Matcher.quoteReplacement(envValue == null ? "" : envValue));
+            }
+            matcher.appendTail(result);
+            return Paths.get(result.toString());
+        }
+        return userHome.resolve(".m2").resolve("repository");
+    }
+
+    // Returns null if the file or the element does not exist, or if the file can't be read
+    private static String localRepositoryOf(Path settingsFile) {
+        if (!Files.isRegularFile(settingsFile)) {
+            return null;
+        }
+        try {
+            JkDomElement localRepositoryEl = JkDomDocument.parse(settingsFile).root().child("localRepository");
+            return localRepositoryEl == null ? null : localRepositoryEl.text();
+        } catch (RuntimeException e) {
+            JkLog.warn("Cannot read %s: %s. Use the default local repository.", settingsFile, e.getMessage());
+            return null;
+        }
     }
 
     /**
@@ -102,7 +147,6 @@ public final class JkMvn extends JkAbstractProcess<JkMvn> {
                 .setLogWithJekaDecorator(true);
     }
 
-    // TODO handle mvn wrapper
     private static String mvnCmd(Path workingDir) {
         return mvnCmd(workingDir, JkUtilsSystem.IS_WINDOWS, JkMvn::exist);
     }
