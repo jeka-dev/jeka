@@ -116,23 +116,22 @@ class KBeanAction implements Comparable<KBeanAction> {
      */
     public Comparator<KBeanAction> compareTo() {
 
-        return (c1, c2) -> {
-            if (c1.beanClass.equals(c2.beanClass)) {
-                if (c1.type == Action.INVOKE && c2.type != Action.INVOKE) {
-                    return 1;
-                }
-                if (c1.type != Action.INVOKE && c2.type == Action.INVOKE) {
-                    return -1;
-                }
-                if (c1.type == BEAN_INIT) {
-                    return -1;
-                }
-                if (c2.type == BEAN_INIT) {
-                    return 1;
-                }
-            }
-            return 0;
-        };
+        return (c1, c2) -> c1.beanClass.equals(c2.beanClass) ? compareSameBean(c1, c2) : 0;
+    }
+
+    private static int compareSameBean(KBeanAction c1, KBeanAction c2) {
+        boolean invoke1 = c1.type == Action.INVOKE;
+        boolean invoke2 = c2.type == Action.INVOKE;
+        if (invoke1 != invoke2) {
+            return invoke1 ? 1 : -1;
+        }
+        if (c1.type == BEAN_INIT) {
+            return -1;
+        }
+        if (c2.type == BEAN_INIT) {
+            return 1;
+        }
+        return 0;
     }
 
     /**

@@ -78,24 +78,27 @@ class PostInitializer {
                     consumerEntry.getValue().accept(kbeanToPostInitialize);
                     consumerNames.add(name);
                 }  catch (Throwable e) {
-                    if (BehaviorSettings.INSTANCE.forceMode) {
-                        JkLog.warn("Error occurred while invoking post-initializer %s for kbean %s.",
-                                name, kbeanToPostInitialize);
-                        JkLog.warn(e.getClass() + ": " + e.getMessage());
-                        if (JkLog.isVerbose()) {
-                            e.printStackTrace(JkLog.getOutPrintStream());
-                        }
-                    } else {
-                        if (e instanceof Error) {
-                            throw e;
-                        }
-                        throw JkUtilsThrowable.unchecked((Exception) e);
-                    }
+                    handleError(name, kbeanToPostInitialize, e);
                 }
             }
             return consumerNames;
         }
         return Collections.emptyList();
+    }
+
+    // In force mode, the error is only logged
+    static void handleError(String postInitializerName, KBean kbean, Throwable e) {
+        if (!BehaviorSettings.INSTANCE.forceMode) {
+            if (e instanceof Error error) {
+                throw error;
+            }
+            throw JkUtilsThrowable.unchecked((Exception) e);
+        }
+        JkLog.warn("Error occurred while invoking post-initializer %s for kbean %s.", postInitializerName, kbean);
+        JkLog.warn(e.getClass() + ": " + e.getMessage());
+        if (JkLog.isVerbose()) {
+            e.printStackTrace(JkLog.getOutPrintStream());
+        }
     }
 
     private static Map<Class<?>, JkConsumers<? extends KBean>> findMethods(KBean initializerKBean) {

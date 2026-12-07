@@ -48,52 +48,56 @@ class PicocliCommands {
         } else {
             beanFields = BeanUtils.enhanceWithMultiValues(beanDesc.beanFields, fieldArgs);
         }
-        beanFields.forEach(beanField -> {
-
-            // No 'Default: _NULL_' line for a field without default: its description tells what applies, if any
-            Visibility showDefault = beanDesc.includeDefaultValues && beanField.defaultValue != null ?
-                    Visibility.ALWAYS : Visibility.NEVER;
-
-            String defaultValue = beanField.defaultValue == null  ? CommandLine.Option.NULL_VALUE
-                    : Objects.toString(beanField.defaultValue);
-
-            // Default values are only included for display (--doc): hide secrets, as --inspect does
-            if (beanDesc.includeDefaultValues && beanField.defaultValue != null
-                    && JkProperties.SENSITIVE_KEY_PATTERN.test(beanField.name)) {
-                defaultValue = "***";
-            }
-
-            String description = beanField.description == null ?
-                    "No description." : escapeVariables(beanField.description);
-            description = description.trim();
-            description = description.endsWith(".") ? description : description + ".";
-
-            String customDefaultDesc = "";
-            if (beanField.injectedPropertyName != null ) {
-                showDefault = Visibility.NEVER;
-                String initialDefaultValue = defaultValue;
-                defaultValue ="${" + beanField.injectedPropertyName + ":-" + defaultValue + "}";
-                String fallback = beanField.defaultValue == null ? "" : ":-" + initialDefaultValue;
-                customDefaultDesc = "\n  Default: {" + beanField.injectedPropertyName + fallback + "}";
-            }
-
-            String acceptedValues = beanField.type.isEnum() ?
-                    " [${COMPLETION-CANDIDATES}]" : "";
-            String[] descriptions = (description + acceptedValues + customDefaultDesc).split("\n");
-            OptionSpec optionSpec = OptionSpec.builder(beanField.name)
-                    .description(descriptions)
-                    .type(beanField.type)
-                    .showDefaultValue(showDefault)
-                    .hideParamSyntax(false)
-                    .defaultValue(defaultValue)
-                    .paramLabel("<" + beanField.type.getSimpleName() + ">")
-                    .build();
-            spec.addOption(optionSpec);
-        });
+        beanFields.forEach(beanField -> spec.addOption(optionSpec(beanField, beanDesc.includeDefaultValues)));
         beanDesc.beanMethods.forEach(beanMethod -> {
             spec.addSubcommand(beanMethod.name, fromKBeanMethod(beanMethod));
         });
         return spec;
+    }
+
+    private static OptionSpec optionSpec(JkBeanDescription.BeanField beanField, boolean includeDefaultValues) {
+
+        // No 'Default: _NULL_' line for a field without default: its description tells what applies, if any
+        Visibility showDefault = includeDefaultValues && beanField.defaultValue != null ?
+                Visibility.ALWAYS : Visibility.NEVER;
+
+        String defaultValue = beanField.defaultValue == null  ? CommandLine.Option.NULL_VALUE
+                : Objects.toString(beanField.defaultValue);
+
+        // Default values are only included for display (--doc): hide secrets, as --inspect does
+        if (includeDefaultValues && beanField.defaultValue != null
+                && JkProperties.SENSITIVE_KEY_PATTERN.test(beanField.name)) {
+            defaultValue = "***";
+        }
+
+        String customDefaultDesc = "";
+        if (beanField.injectedPropertyName != null ) {
+            showDefault = Visibility.NEVER;
+            String initialDefaultValue = defaultValue;
+            defaultValue ="${" + beanField.injectedPropertyName + ":-" + defaultValue + "}";
+            String fallback = beanField.defaultValue == null ? "" : ":-" + initialDefaultValue;
+            customDefaultDesc = "\n  Default: {" + beanField.injectedPropertyName + fallback + "}";
+        }
+
+        String acceptedValues = beanField.type.isEnum() ?
+                " [${COMPLETION-CANDIDATES}]" : "";
+        String[] descriptions = (description(beanField) + acceptedValues + customDefaultDesc).split("\n");
+        return OptionSpec.builder(beanField.name)
+                .description(descriptions)
+                .type(beanField.type)
+                .showDefaultValue(showDefault)
+                .hideParamSyntax(false)
+                .defaultValue(defaultValue)
+                .paramLabel("<" + beanField.type.getSimpleName() + ">")
+                .build();
+    }
+
+    // The description of the field, ending with a dot
+    private static String description(JkBeanDescription.BeanField beanField) {
+        String description = beanField.description == null ?
+                "No description." : escapeVariables(beanField.description);
+        description = description.trim();
+        return description.endsWith(".") ? description : description + ".";
     }
 
     private static CommandSpec fromKBeanMethod(JkBeanDescription.BeanMethod beanMethod) {

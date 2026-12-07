@@ -64,43 +64,29 @@ class AppBuilder {
         }
 
         // Find the executable or jar built artifact
-        final Path result;
         if (runtimeMode == RuntimeMode.NATIVE) {
-            if (JkUtilsSystem.IS_WINDOWS) {
-                result = findFirst(buildDir, ".exe");
-            } else {
-                result = findNativeExecutable(buildDir);
-            }
-
-        } else if (runtimeMode == RuntimeMode.BUNDLE) {
-            Path propertyFile= baseDir.resolve(JkConstants.PROPERTIES_FILE);
-            String dist = JkProperties.ofFile(propertyFile).get(PROGRAM_BUNDLE_DIST_PROP);
-
-            if (JkUtilsSystem.IS_MACOS) {
-                Path distDir = JkUtilsString.isBlank(dist) ? buildDir : baseDir.resolve(dist);
-                result = findFirst(distDir, ".dmg");
-
-            } else if (JkUtilsSystem.IS_WINDOWS) {
-                if (!JkUtilsString.isBlank(dist)) {
-                    result = baseDir.resolve(dist);
-                } else {
-                    result = findExecutableParent(baseDir);
-                }
-            } else  {
-                throw new IllegalStateException("Cannot manage bundle on this system (only Windows or MACOS)");
-            }
-
-            // runtimeMode = JVM
-        } else {
-            // Create shell/bat wrapper files
-            Path jarFile = findRunnableJar(buildDir);
-            if (JkUtilsSystem.IS_WINDOWS) {
-                result = createBatFile(baseDir, jarFile);
-            } else {
-                result = createShellFile(baseDir, jarFile);
-            }
+            return JkUtilsSystem.IS_WINDOWS ? findFirst(buildDir, ".exe") : findNativeExecutable(buildDir);
         }
-        return result;
+        if (runtimeMode == RuntimeMode.BUNDLE) {
+            return findBundle(baseDir, buildDir);
+        }
+
+        // runtimeMode = JVM: create shell/bat wrapper files
+        Path jarFile = findRunnableJar(buildDir);
+        return JkUtilsSystem.IS_WINDOWS ? createBatFile(baseDir, jarFile) : createShellFile(baseDir, jarFile);
+    }
+
+    private static Path findBundle(Path baseDir, Path buildDir) {
+        Path propertyFile= baseDir.resolve(JkConstants.PROPERTIES_FILE);
+        String dist = JkProperties.ofFile(propertyFile).get(PROGRAM_BUNDLE_DIST_PROP);
+        if (JkUtilsSystem.IS_MACOS) {
+            Path distDir = JkUtilsString.isBlank(dist) ? buildDir : baseDir.resolve(dist);
+            return findFirst(distDir, ".dmg");
+        }
+        if (JkUtilsSystem.IS_WINDOWS) {
+            return JkUtilsString.isBlank(dist) ? findExecutableParent(baseDir) : baseDir.resolve(dist);
+        }
+        throw new IllegalStateException("Cannot manage bundle on this system (only Windows or MACOS)");
     }
 
     // As the 'jeka' scripts do: skips the jars that Maven, Gradle or a publication create besides the runnable one
@@ -179,6 +165,32 @@ class AppBuilder {
                 .get();
     }
 
+    static List<String> defaultBuildArgs(Path base, RuntimeMode runtimeMode) {
+        List<String> args = new LinkedList<>();
+        if (runtimeMode == RuntimeMode.NATIVE) {
+            args.add("native:");
+            args.add("compile");
+        } else if (Files.exists(base.resolve("src"))) {  // this is a project
+            args.add("project:");
+            args.add("pack");
+            args.add("pack.jarType=FAT");
+            args.add("pack.detectMainClass=true");
+        } else {
+            args.add("base:");
+            args.add("pack");
+        }
+        if (runtimeMode == RuntimeMode.BUNDLE) {
+            args.add("bundle:");
+            args.add("pack");
+            if (JkUtilsSystem.IS_WINDOWS) {
+
+                // The default type requires specific installation tools present on the local machine.
+                args.add("jpackage.options.windows.--type=app-image");
+            }
+        }
+        return args;
+    }
+
     private static String[] buildArgs(Path base, RuntimeMode runtimeMode) {
         Path jekaProperties = base.resolve(JkConstants.PROPERTIES_FILE);
         List<String> args = new LinkedList<>();
@@ -190,29 +202,7 @@ class AppBuilder {
             }
         }
         if (args.isEmpty()) {
-            if (runtimeMode == RuntimeMode.NATIVE) {
-                args.add("native:");
-                args.add("compile");
-            } else {
-                if (Files.exists(base.resolve("src"))) {  // this is a project
-                    args.add("project:");
-                    args.add("pack");
-                    args.add("pack.jarType=FAT");
-                    args.add("pack.detectMainClass=true");
-                } else {
-                    args.add("base:");
-                    args.add("pack");
-                }
-            }
-            if (runtimeMode == RuntimeMode.BUNDLE) {
-                args.add("bundle:");
-                args.add("pack");
-                if (JkUtilsSystem.IS_WINDOWS) {
-
-                    // The default type requires specific installation tools present on the local machine.
-                    args.add("jpackage.options.windows.--type=app-image");
-                }
-            }
+            args.addAll(defaultBuildArgs(base, runtimeMode));
         }
         args.add("-Djeka.test.skip=true");
         args.add("--clean");

@@ -131,13 +131,8 @@ class PropFile {
                     multilineProperty.append(trimmedLine);
                     if (!trimmedLine.endsWith("\\")) {
                         isMultiline = false;
-                        // Replace multiline property if it matches the key
-                        if (multilineKey.equals(key)) {
-                            lines.add(key + "=" + newValue);
-                            propertyUpdated = true;
-                        } else {
-                            lines.add(multilineProperty.toString());
-                        }
+                        propertyUpdated |= addProperty(lines, multilineKey, multilineProperty.toString(), key,
+                                newValue);
                         multilineProperty.setLength(0); // Clear buffer
                     }
                     continue;
@@ -168,6 +163,17 @@ class PropFile {
 
         // Rebuild the content with preserved formatting and order
         return String.join("\n", lines) + "\n";
+    }
+
+    // Adds the property, replaced by the new value if it has the specified key. Returns true if it was replaced.
+    private static boolean addProperty(List<String> lines, String propertyKey, String property, String key,
+                                       String newValue) {
+        if (propertyKey.equals(key)) {
+            lines.add(key + "=" + newValue);
+            return true;
+        }
+        lines.add(property);
+        return false;
     }
 
     @Override

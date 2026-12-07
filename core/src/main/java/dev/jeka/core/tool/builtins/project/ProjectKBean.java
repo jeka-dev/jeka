@@ -471,51 +471,10 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         if (layout.mixSourcesAndResources) {
             project.flatFacade.setMixResourcesAndSources();
         }
-        JkJavaCompilerToolChain compilerToolChain = project.compilerToolChain;
         String javaDistrib = getRunbase().getProperties().get(JkConstants.JEKA_JAVA_DISTRIB_PROP);
-        if (!compilerToolChain.isToolOrProcessSpecified()) {
-            compilerToolChain.setJdkHints(jdks(), !compilation.fork);
-            if (!JkUtilsString.isBlank(javaDistrib)) {
-                compilerToolChain.setJavaDistrib(javaDistrib);
-            }
-        }
-        if (!"8".equals(javaVersion) && !"1.8".equals(javaVersion)) {
-            compilerToolChain.setAddCompilerModuleExportOptions(compilation.addCompilerModuleExportOptions);
-        }
-        if (pack.jarType != null) {
-            project.flatFacade.setMainArtifactJarType(pack.jarType);
-        }
-        if (pack.mainClass != null) {
-            project.pack.setMainClass(pack.mainClass);
-        }
-        project.pack.setDetectMainClass(pack.detectMainClass);
-        if (!JkUtilsString.isBlank(pack.shadeJarClassifier)) {
-            project.flatFacade.addShadeJarArtifact(pack.shadeJarClassifier);
-        }
-        if (!JkUtilsString.isBlank(pack.javadocOptions)) {
-            project.pack.javadocProcessor.addOptions(JkUtilsString.parseCommandline(pack.javadocOptions));
-        }
-
-        // Configure testing
-        JkTestProcessor testProcessor = project.test.processor;
-        testProcessor.setToolChain(jdks(), project.getJvmTargetVersion(), javaDistrib);
-        if (test.fork) {
-            String className = JkTestProcessor.class.getName();
-
-            JkJavaProcess javaProcess = JkJavaProcess.ofJava(className)
-                    .addJavaOptions(this.test.jvmOptions);
-            if (project.getJvmTargetVersion() != null &&
-                    !JkJavaVersion.ofCurrent().equals(project.getJvmTargetVersion())) {
-                Path javaHome = jdks().getHome(project.getJvmTargetVersion());
-                if (javaHome != null) {
-                    JkLog.verbose("Tests are configured to run using JDK %s", javaHome);
-                    javaProcess.setParamAt(0,javaHome.resolve("bin/java").toString());
-                }
-            }
-            testProcessor.setForkingProcess(javaProcess);
-        } else {
-            testProcessor.setForkingProcess(false);
-        }
+        configureCompilerToolChain(javaDistrib);
+        configurePack();
+        configureTestProcessor(javaDistrib);
         project.test.setSkipped(test.skip);
 
         // -- The style should not be forced by default as it is determined by the presence of a console, and the log level
@@ -535,6 +494,55 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         // Configure scaffold
         this.projectScaffold = JkProjectScaffold.of(project);
         this.scaffold.applyTo(projectScaffold); // apply basic configuration from KBean fields
+    }
+
+    private void configureCompilerToolChain(String javaDistrib) {
+        JkJavaCompilerToolChain compilerToolChain = project.compilerToolChain;
+        if (!compilerToolChain.isToolOrProcessSpecified()) {
+            compilerToolChain.setJdkHints(jdks(), !compilation.fork);
+            if (!JkUtilsString.isBlank(javaDistrib)) {
+                compilerToolChain.setJavaDistrib(javaDistrib);
+            }
+        }
+        if (!"8".equals(javaVersion) && !"1.8".equals(javaVersion)) {
+            compilerToolChain.setAddCompilerModuleExportOptions(compilation.addCompilerModuleExportOptions);
+        }
+    }
+
+    private void configurePack() {
+        if (pack.jarType != null) {
+            project.flatFacade.setMainArtifactJarType(pack.jarType);
+        }
+        if (pack.mainClass != null) {
+            project.pack.setMainClass(pack.mainClass);
+        }
+        project.pack.setDetectMainClass(pack.detectMainClass);
+        if (!JkUtilsString.isBlank(pack.shadeJarClassifier)) {
+            project.flatFacade.addShadeJarArtifact(pack.shadeJarClassifier);
+        }
+        if (!JkUtilsString.isBlank(pack.javadocOptions)) {
+            project.pack.javadocProcessor.addOptions(JkUtilsString.parseCommandline(pack.javadocOptions));
+        }
+    }
+
+    private void configureTestProcessor(String javaDistrib) {
+        JkTestProcessor testProcessor = project.test.processor;
+        testProcessor.setToolChain(jdks(), project.getJvmTargetVersion(), javaDistrib);
+        if (!test.fork) {
+            testProcessor.setForkingProcess(false);
+            return;
+        }
+        JkJavaProcess javaProcess = JkJavaProcess.ofJava(JkTestProcessor.class.getName())
+                .addJavaOptions(this.test.jvmOptions);
+        if (project.getJvmTargetVersion() != null &&
+                !JkJavaVersion.ofCurrent().equals(project.getJvmTargetVersion())) {
+            Path javaHome = jdks().getHome(project.getJvmTargetVersion());
+            if (javaHome != null) {
+                JkLog.verbose("Tests are configured to run using JDK %s", javaHome);
+                javaProcess.setParamAt(0,javaHome.resolve("bin/java").toString());
+            }
+        }
+        testProcessor.setForkingProcess(javaProcess);
     }
 
     private static class JkDependenciesOptions {

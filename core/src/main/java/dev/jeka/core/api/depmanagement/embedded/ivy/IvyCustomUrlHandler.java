@@ -29,6 +29,7 @@ import org.apache.ivy.util.url.TimeoutConstrainedURLHandler;
 import org.apache.ivy.util.url.URLHandler;
 
 import java.io.*;
+import java.nio.file.Files;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLConnection;
@@ -74,16 +75,43 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
         return new IvyCustomUrlHandler(urlHeaders);
     }
 
+    private static boolean isHttp(URL url) {
+        return "http".equals(url.getProtocol()) || HTTPS.equals(url.getProtocol());
+    }
+
+    private static int connectionTimeout(TimeoutConstraint timeoutConstraint) {
+        return timeoutConstraint == null ? 0 : Math.max(0, timeoutConstraint.getConnectionTimeout());
+    }
+
+    private static int readTimeout(TimeoutConstraint timeoutConstraint) {
+        return timeoutConstraint == null ? 0 : Math.max(0, timeoutConstraint.getReadTimeout());
+    }
+
+    // Checks the content length only if the content was not encoded
+    private static void checkContentLength(URLConnection srcConn, File dest, URL normalizedURL) throws IOException {
+        if (srcConn.getContentEncoding() != null) {
+            return;
+        }
+        final int contentLength = srcConn.getContentLength();
+        final long destFileSize = dest.length();
+        if (contentLength != -1 && destFileSize != contentLength) {
+            Files.deleteIfExists(dest.toPath());
+            throw new IOException(
+                    "Downloaded file size (" + destFileSize + ") doesn't match expected " +
+                            "Content Length (" + contentLength + ") for " + normalizedURL + ". Please retry.");
+        }
+    }
+
     @Override
     public void download(final URL src, final File dest, final CopyProgressListener listener,
                          final TimeoutConstraint timeoutConstraint) throws IOException {
 
         // Install the IvyAuthenticator
-        if ("http".equals(src.getProtocol()) || HTTPS.equals(src.getProtocol())) {
+        if (isHttp(src)) {
             IvyAuthenticator.install();
         }
-        final int connectionTimeout = (timeoutConstraint == null || timeoutConstraint.getConnectionTimeout() < 0) ? 0 : timeoutConstraint.getConnectionTimeout();
-        final int readTimeout = (timeoutConstraint == null || timeoutConstraint.getReadTimeout() < 0) ? 0 : timeoutConstraint.getReadTimeout();
+        final int connectionTimeout = connectionTimeout(timeoutConstraint);
+        final int readTimeout = readTimeout(timeoutConstraint);
 
         URLConnection srcConn = null;
         try {
@@ -118,17 +146,7 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
                     srcConn.getInputStream());
             FileUtil.copy(inStream, dest, listener);
 
-            // check content length only if content was not encoded
-            if (srcConn.getContentEncoding() == null) {
-                final int contentLength = srcConn.getContentLength();
-                final long destFileSize = dest.length();
-                if (contentLength != -1 && destFileSize != contentLength) {
-                    dest.delete();
-                    throw new IOException(
-                            "Downloaded file size (" + destFileSize + ") doesn't match expected " +
-                                    "Content Length (" + contentLength + ") for " + normalizedURL + ". Please retry.");
-                }
-            }
+            checkContentLength(srcConn, dest, normalizedURL);
 
             // update modification date
             long lastModified = srcConn.getLastModified();
@@ -143,11 +161,11 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
     @Override
     public InputStream openStream(final URL url, final TimeoutConstraint timeoutConstraint) throws IOException {
         // Install the IvyAuthenticator
-        if ("http".equals(url.getProtocol()) || HTTPS.equals(url.getProtocol())) {
+        if (isHttp(url)) {
             IvyAuthenticator.install();
         }
-        final int connectionTimeout = (timeoutConstraint == null || timeoutConstraint.getConnectionTimeout() < 0) ? 0 : timeoutConstraint.getConnectionTimeout();
-        final int readTimeout = (timeoutConstraint == null || timeoutConstraint.getReadTimeout() < 0) ? 0 : timeoutConstraint.getReadTimeout();
+        final int connectionTimeout = connectionTimeout(timeoutConstraint);
+        final int readTimeout = readTimeout(timeoutConstraint);
 
         URLConnection conn = null;
         try {
@@ -192,7 +210,7 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
         // Install the IvyAuthenticator
         IvyAuthenticator.install();
 
-        final int connectionTimeout = (timeoutConstraint == null || timeoutConstraint.getConnectionTimeout() < 0) ? 0 : timeoutConstraint.getConnectionTimeout();
+        final int connectionTimeout = connectionTimeout(timeoutConstraint);
         HttpURLConnection conn = null;
         try {
             final URL normalizedDestURL = normalizeToURL(dest);
@@ -219,13 +237,34 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
 
     }
 
+    private URLInfo urlInfo(URLConnection con, URL normalizedURL) throws IOException {
+        if (!(con instanceof HttpURLConnection)) {
+            int contentLength = con.getContentLength();
+            if (contentLength <= 0) {
+                return UNAVAILABLE;
+            }
+            return new MyUrlInfo(true, contentLength, con.getLastModified(),
+                    getCharSetFromContentType(con.getContentType()));
+        }
+        HttpURLConnection httpCon = (HttpURLConnection) con;
+        addHeaders(httpCon);
+        if (getRequestMethod() == URLHandler.REQUEST_METHOD_HEAD) {
+            httpCon.setRequestMethod("HEAD");
+        }
+        if (checkStatusCode(normalizedURL, httpCon)) {
+            return new MyUrlInfo(true, httpCon.getContentLength(), con.getLastModified(),
+                    getCharSetFromContentType(con.getContentType()));
+        }
+        return UNAVAILABLE;
+    }
+
     @Override
     public URLInfo getURLInfo(URL url, TimeoutConstraint timeoutConstraint) {
-        if ("http".equals(url.getProtocol()) || HTTPS.equals(url.getProtocol())) {
+        if (isHttp(url)) {
             IvyAuthenticator.install();
         }
-        final int connectionTimeout = (timeoutConstraint == null || timeoutConstraint.getConnectionTimeout() < 0) ? 0 : timeoutConstraint.getConnectionTimeout();
-        final int readTimeout = (timeoutConstraint == null || timeoutConstraint.getReadTimeout() < 0) ? 0 : timeoutConstraint.getReadTimeout();
+        final int connectionTimeout = connectionTimeout(timeoutConstraint);
+        final int readTimeout = readTimeout(timeoutConstraint);
         URLConnection con = null;
         try {
             final URL normalizedURL = normalizeToURL(url);
@@ -233,26 +272,7 @@ final class IvyCustomUrlHandler extends BasicURLHandler {
             con.setConnectTimeout(connectionTimeout);
             con.setReadTimeout(readTimeout);
             con.setRequestProperty(USER_AGENT, getUserAgent());
-            if (con instanceof HttpURLConnection) {
-                HttpURLConnection httpCon = (HttpURLConnection) con;
-                addHeaders(httpCon);
-                if (getRequestMethod() == URLHandler.REQUEST_METHOD_HEAD) {
-                    httpCon.setRequestMethod("HEAD");
-                }
-                if (checkStatusCode(normalizedURL, httpCon)) {
-                    String bodyCharset = getCharSetFromContentType(con.getContentType());
-                    return new MyUrlInfo(true, httpCon.getContentLength(), con.getLastModified(),
-                            bodyCharset);
-                }
-            } else {
-                int contentLength = con.getContentLength();
-                if (contentLength <= 0) {
-                    return UNAVAILABLE;
-                } else {
-                    String bodyCharset = getCharSetFromContentType(con.getContentType());
-                    return new MyUrlInfo(true, contentLength, con.getLastModified(), bodyCharset);
-                }
-            }
+            return urlInfo(con, normalizedURL);
         } catch (UnknownHostException e) {
             Message.warn("Host " + e.getMessage() + " not found. url=" + url);
             Message.info("You probably access the destination server through "

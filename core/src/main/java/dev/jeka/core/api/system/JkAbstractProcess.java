@@ -553,35 +553,36 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
         }
         if (exitCode != 0 && failOnError) {
             if (printDetailsOnError) {
-                JkLog.error("Process exited with error code %s", exitCode);
-                printContextualInfo();
-                if (collectStdout) {
-                    ByteArrayOutputStream collectedStdout = (ByteArrayOutputStream) collectStdoutStream;
-                    JkLog.error("Std out was ===============================================");
-                    System.out.println(JkAnsi.of().fgBright(JkAnsi.Color.BLACK));
-                    JkUtilsIO.write(JkLog.getOutPrintStream(), collectedStdout.toByteArray());
-                    System.out.println(JkAnsi.of().reset());
-                    if (!collectStderr) {
-                        JkLog.error("===========================================================");
-                    }
-                    JkLog.getOutPrintStream().flush();
-
-                }
-                if (collectStderr) {
-                    ByteArrayOutputStream collectedStdErr = (ByteArrayOutputStream) collectStderrStream;
-                    JkLog.error("Std err was ===============================================");
-                    System.out.println(JkAnsi.of().fgBright(JkAnsi.Color.BLACK));
-                    JkUtilsIO.write(JkLog.getOutPrintStream(), collectedStdErr.toByteArray());
-                    System.out.println(JkAnsi.of().reset());
-                    JkLog.error("===========================================================");
-                    JkLog.getErrPrintStream().flush();
-
-                }
+                printErrorDetails(exitCode, collectStdoutStream, collectStderrStream);
             }
-
             throw new IllegalStateException("Process has returned with error code " + exitCode);
         }
         return exitCode;
+    }
+
+    private void printErrorDetails(int exitCode, OutputStream collectStdoutStream, OutputStream collectStderrStream) {
+        JkLog.error("Process exited with error code %s", exitCode);
+        printContextualInfo();
+        if (collectStdout) {
+            ByteArrayOutputStream collectedStdout = (ByteArrayOutputStream) collectStdoutStream;
+            JkLog.error("Std out was ===============================================");
+            System.out.println(JkAnsi.of().fgBright(JkAnsi.Color.BLACK));
+            JkUtilsIO.write(JkLog.getOutPrintStream(), collectedStdout.toByteArray());
+            System.out.println(JkAnsi.of().reset());
+            if (!collectStderr) {
+                JkLog.error("===========================================================");
+            }
+            JkLog.getOutPrintStream().flush();
+        }
+        if (collectStderr) {
+            ByteArrayOutputStream collectedStdErr = (ByteArrayOutputStream) collectStderrStream;
+            JkLog.error("Std err was ===============================================");
+            System.out.println(JkAnsi.of().fgBright(JkAnsi.Color.BLACK));
+            JkUtilsIO.write(JkLog.getOutPrintStream(), collectedStdErr.toByteArray());
+            System.out.println(JkAnsi.of().reset());
+            JkLog.error("===========================================================");
+            JkLog.getErrPrintStream().flush();
+        }
     }
 
     private ProcessBuilder processBuilder(List<String> command) {

@@ -427,24 +427,26 @@ public final class JkEclipseClasspathGenerator {
 
                 // File dependencies (file system + computed)
             } else {
-                final JkResolvedDependencyNode.JkFileNodeInfo fileNodeInfo = (JkResolvedDependencyNode.JkFileNodeInfo) node.getNodeInfo();
-                if (fileNodeInfo.isComputed()) {
-                    final JkComputedDependency computedDependency = fileNodeInfo.computationOrigin();
-                    final Path ideProjectBaseDir = computedDependency.getIdeProjectDir();
-                    if (ideProjectBaseDir != null) {
-                        if (!allPaths.contains(ideProjectBaseDir.toAbsolutePath().toString())) {
-                            writeProjectEntryIfNeeded(ideProjectBaseDir, writer, allPaths);
-                        }
-                    } else {
-                        writeFileDepsEntries(writer, node.getResolvedFiles(), allPaths, new Properties(), new Properties());
-                    }
-                } else {
-                    JkDependency fileDep = JkFileSystemDependency.of(fileNodeInfo.getFiles());
-                    Properties attributeProps = copyOfPropsOf(fileDep, this.attributes);
-                    Properties accessRuleProps = copyOfPropsOf(fileDep, this.accessRules);
-                    writeFileDepsEntries(writer, node.getResolvedFiles(), allPaths, attributeProps, accessRuleProps);
-                }
+                writeFileNodeEntries(writer, node, allPaths);
             }
+        }
+    }
+
+    private void writeFileNodeEntries(XMLStreamWriter writer, JkResolvedDependencyNode node, Set<String> allPaths)
+            throws XMLStreamException {
+        final JkResolvedDependencyNode.JkFileNodeInfo fileNodeInfo = (JkResolvedDependencyNode.JkFileNodeInfo) node.getNodeInfo();
+        if (!fileNodeInfo.isComputed()) {
+            JkDependency fileDep = JkFileSystemDependency.of(fileNodeInfo.getFiles());
+            Properties attributeProps = copyOfPropsOf(fileDep, this.attributes);
+            Properties accessRuleProps = copyOfPropsOf(fileDep, this.accessRules);
+            writeFileDepsEntries(writer, node.getResolvedFiles(), allPaths, attributeProps, accessRuleProps);
+            return;
+        }
+        final Path ideProjectBaseDir = fileNodeInfo.computationOrigin().getIdeProjectDir();
+        if (ideProjectBaseDir == null) {
+            writeFileDepsEntries(writer, node.getResolvedFiles(), allPaths, new Properties(), new Properties());
+        } else if (!allPaths.contains(ideProjectBaseDir.toAbsolutePath().toString())) {
+            writeProjectEntryIfNeeded(ideProjectBaseDir, writer, allPaths);
         }
     }
 
@@ -491,16 +493,7 @@ public final class JkEclipseClasspathGenerator {
         writer.writeAttribute("path", binPath);
         writer.writeAttribute(EXPORTED, "true");
         if (source != null && Files.exists(source)) {
-            String srcPath;
-            if (usePathVariables && source.startsWith(JkLocator.getJekaUserHomeDir())) {
-                srcPath = JEKA_USER_HOME + "/" + JkLocator.getJekaUserHomeDir().relativize(source).toString();
-            } else if (usePathVariables && source.startsWith(JkLocator.getJekaHomeDir())) {
-                srcPath = JEKA_HOME + "/" + JkLocator.getJekaHomeDir().relativize(source).toString();
-            } else {
-                srcPath = relativePathIfPossible(ideSupport.getProdLayout().getBaseDir(), source).toString();
-            }
-            srcPath = srcPath.replace(File.separator, "/");
-            writer.writeAttribute("sourcepath", srcPath);
+            writer.writeAttribute("sourcepath", sourcePath(source));
         }
         writeClasspathentryChildAttributes(writer, attributeProps);
         writeClasspathentryChildAccessRules(writer, accesRuleProps);
@@ -509,6 +502,18 @@ public final class JkEclipseClasspathGenerator {
             writer.writeEndElement();
         }
         writer.writeCharacters("\n");
+    }
+
+    private String sourcePath(Path source) {
+        String srcPath;
+        if (usePathVariables && source.startsWith(JkLocator.getJekaUserHomeDir())) {
+            srcPath = JEKA_USER_HOME + "/" + JkLocator.getJekaUserHomeDir().relativize(source).toString();
+        } else if (usePathVariables && source.startsWith(JkLocator.getJekaHomeDir())) {
+            srcPath = JEKA_HOME + "/" + JkLocator.getJekaHomeDir().relativize(source).toString();
+        } else {
+            srcPath = relativePathIfPossible(ideSupport.getProdLayout().getBaseDir(), source).toString();
+        }
+        return srcPath.replace(File.separator, "/");
     }
 
     private static String javadocAttributeValue(Path javadocPath) {

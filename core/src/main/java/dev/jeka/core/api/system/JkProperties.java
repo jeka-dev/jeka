@@ -450,17 +450,7 @@ public final class JkProperties {
             if (SENSITIVE_KEY_PATTERN.test(key)) {
                 value = "***";
             }
-            String source = getSourceDefining(key).source;
-            if (source.endsWith("global.properties")) {
-                source = "global.properties";
-            } else {
-                Path sourcePath = Paths.get(source);
-                if (sourcePath.isAbsolute()) {
-                    Path relPath = JkUtilsPath.relativizeIfPossible(Paths.get(".").toAbsolutePath(), sourcePath);
-                    source = relPath.toString();
-                }
-
-            }
+            String source = displayedSource(getSourceDefining(key).source);
             if (canTruncate && value != null && value.length() > valueMaxLength) {
                 value = JkUtilsString.ellipse(value, valueMaxLength-3);
             }
@@ -470,6 +460,17 @@ public final class JkProperties {
             columnsText.add(key, value, source);
         }
         return columnsText;
+    }
+
+    private static String displayedSource(String source) {
+        if (source.endsWith("global.properties")) {
+            return "global.properties";
+        }
+        Path sourcePath = Paths.get(source);
+        if (sourcePath.isAbsolute()) {
+            return JkUtilsPath.relativizeIfPossible(Paths.get(".").toAbsolutePath(), sourcePath).toString();
+        }
+        return source;
     }
 
     private JkProperties getSourceDefining(String key) {

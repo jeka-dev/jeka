@@ -246,23 +246,26 @@ final class PomLoader {
             putIfNotNull(values, prefix + "parent.version", model.parentVersion);
         }
         Map<String, String> properties = model.properties;
-        return text -> interpolate(text, name -> {
-            if (name.startsWith("project.") || name.startsWith("pom.")) {
-                String value = values.get(name);
-                if (value != null) {
-                    return value;
-                }
-            }
-            String value = properties.get(name);
+        return text -> interpolate(text, name -> valueOf(name, values, properties), 0);
+    }
+
+    // The model values win for 'project.' and 'pom.' names, then the properties, the environment and system ones
+    private static String valueOf(String name, Map<String, String> modelValues, Map<String, String> properties) {
+        if (name.startsWith("project.") || name.startsWith("pom.")) {
+            String value = modelValues.get(name);
             if (value != null) {
                 return value;
             }
-            if (name.startsWith("env.")) {
-                return System.getenv(name.substring(4));
-            }
-            value = System.getProperty(name);
-            return value != null ? value : values.get(name);
-        }, 0);
+        }
+        String value = properties.get(name);
+        if (value != null) {
+            return value;
+        }
+        if (name.startsWith("env.")) {
+            return System.getenv(name.substring(4));
+        }
+        value = System.getProperty(name);
+        return value != null ? value : modelValues.get(name);
     }
 
     private static String interpolate(String text, UnaryOperator<String> lookup, int depth) {

@@ -193,38 +193,38 @@ class PomResolver {
         Element parentDependencyManagementEl = JkUtilsXml.directChild(parentPom.getDocumentElement(),
                 DEPENDENCY_MANAGEMENT);
 
-        if (parentDependencyManagementEl != null) {
-            if (dependencyManagementEl == null) {
-                dependencyManagementEl = pom.createElement(DEPENDENCY_MANAGEMENT);
-                pom.getDocumentElement().appendChild(dependencyManagementEl);
+        if (parentDependencyManagementEl == null) {
+            return;
+        }
+        if (dependencyManagementEl == null) {
+            dependencyManagementEl = pom.createElement(DEPENDENCY_MANAGEMENT);
+            pom.getDocumentElement().appendChild(dependencyManagementEl);
+        }
+        Element dependenciesEl = JkUtilsXml.directChild(dependencyManagementEl, DEPENDENCIES);
+        if (dependenciesEl == null) {
+            dependenciesEl = pom.createElement(DEPENDENCIES);
+            dependencyManagementEl.appendChild(dependenciesEl);
+        }
+        Element parentDependenciesEl = JkUtilsXml.directChild(parentDependencyManagementEl, DEPENDENCIES);
+        if (parentDependenciesEl == null) {
+            return;
+        }
+        NodeList parentDependencyNodes = parentDependenciesEl.getChildNodes();
+        for (int i = 0; i < parentDependencyNodes.getLength(); i++) {
+            Node node = parentDependencyNodes.item(i);
+            if (node instanceof Element parentDependencyEl && DEPENDENCY.equals(parentDependencyEl.getTagName())) {
+                importManagedDependencyIfAbsent(pom, dependenciesEl, parentDependencyEl);
             }
+        }
+    }
 
-            Element dependenciesEl = JkUtilsXml.directChild(dependencyManagementEl, DEPENDENCIES);
-            if (dependenciesEl == null) {
-                dependenciesEl = pom.createElement(DEPENDENCIES);
-                dependencyManagementEl.appendChild(dependenciesEl);
-            }
-
-            Element parentDependenciesEl = JkUtilsXml.directChild(parentDependencyManagementEl, DEPENDENCIES);
-            if (parentDependenciesEl != null) {
-                NodeList parentDependencyNodes = parentDependenciesEl.getChildNodes();
-                for (int i = 0; i < parentDependencyNodes.getLength(); i++) {
-                    Node node = parentDependencyNodes.item(i);
-                    if (node instanceof Element) {
-                        Element parentDependencyEl = (Element) node;
-                        if (DEPENDENCY.equals(parentDependencyEl.getTagName())) {
-                            String groupId = JkUtilsXml.directChildText(parentDependencyEl, GROUP_ID);
-                            String artifactId = JkUtilsXml.directChildText(parentDependencyEl, ARTIFACT_ID);
-
-                            // Check if dependency management already exists (child overrides parent)
-                            if (!dependencyManagementExists(dependenciesEl, groupId, artifactId)) {
-                                Element importedDependency = (Element) pom.importNode(parentDependencyEl, true);
-                                dependenciesEl.appendChild(importedDependency);
-                            }
-                        }
-                    }
-                }
-            }
+    // The child POM managed dependencies override the parent ones for the same module
+    private static void importManagedDependencyIfAbsent(Document pom, Element dependenciesEl,
+                                                        Element parentDependencyEl) {
+        String groupId = JkUtilsXml.directChildText(parentDependencyEl, GROUP_ID);
+        String artifactId = JkUtilsXml.directChildText(parentDependencyEl, ARTIFACT_ID);
+        if (!dependencyManagementExists(dependenciesEl, groupId, artifactId)) {
+            dependenciesEl.appendChild(pom.importNode(parentDependencyEl, true));
         }
     }
 
@@ -232,28 +232,27 @@ class PomResolver {
         Element repositoriesEl = JkUtilsXml.directChild(pom.getDocumentElement(), REPOSITORIES);
         Element parentRepositoriesEl = JkUtilsXml.directChild(parentPom.getDocumentElement(), REPOSITORIES);
 
-        if (parentRepositoriesEl != null) {
-            if (repositoriesEl == null) {
-                repositoriesEl = pom.createElement(REPOSITORIES);
-                pom.getDocumentElement().appendChild(repositoriesEl);
+        if (parentRepositoriesEl == null) {
+            return;
+        }
+        if (repositoriesEl == null) {
+            repositoriesEl = pom.createElement(REPOSITORIES);
+            pom.getDocumentElement().appendChild(repositoriesEl);
+        }
+        NodeList parentRepositoryNodes = parentRepositoriesEl.getChildNodes();
+        for (int i = 0; i < parentRepositoryNodes.getLength(); i++) {
+            Node node = parentRepositoryNodes.item(i);
+            if (node instanceof Element parentRepositoryEl && "repository".equals(parentRepositoryEl.getTagName())) {
+                importRepositoryIfAbsent(pom, repositoriesEl, parentRepositoryEl);
             }
+        }
+    }
 
-            NodeList parentRepositoryNodes = parentRepositoriesEl.getChildNodes();
-            for (int i = 0; i < parentRepositoryNodes.getLength(); i++) {
-                Node node = parentRepositoryNodes.item(i);
-                if (node instanceof Element) {
-                    Element parentRepositoryEl = (Element) node;
-                    if ("repository".equals(parentRepositoryEl.getTagName())) {
-                        String id = JkUtilsXml.directChildText(parentRepositoryEl, "id");
-
-                        // Check if repository already exists (child overrides parent)
-                        if (!repositoryExists(repositoriesEl, id)) {
-                            Element importedRepository = (Element) pom.importNode(parentRepositoryEl, true);
-                            repositoriesEl.appendChild(importedRepository);
-                        }
-                    }
-                }
-            }
+    // The child POM repositories override the parent ones with the same id
+    private static void importRepositoryIfAbsent(Document pom, Element repositoriesEl, Element parentRepositoryEl) {
+        String id = JkUtilsXml.directChildText(parentRepositoryEl, "id");
+        if (!repositoryExists(repositoriesEl, id)) {
+            repositoriesEl.appendChild(pom.importNode(parentRepositoryEl, true));
         }
     }
 
@@ -330,28 +329,12 @@ class PomResolver {
 
     private static void interpolateElement(Element element, Map<String, String> properties) {
 
-        // Interpolate text content
         if (hasOnlyTextContent(element)) {
-            String textContent = element.getTextContent();
-            if (textContent != null && !textContent.trim().isEmpty()) {
-                String interpolatedText = interpolateText(textContent, properties);
-                if (!textContent.equals(interpolatedText)) {
-                    element.setTextContent(interpolatedText);
-                }
-            }
+            interpolateTextContent(element, properties);
         }
-
-        // Interpolate attributes
         if (element.hasAttributes()) {
             for (int i = 0; i < element.getAttributes().getLength(); i++) {
-                Node attribute = element.getAttributes().item(i);
-                String attributeValue = attribute.getNodeValue();
-                if (attributeValue != null) {
-                    String interpolatedValue = interpolateText(attributeValue, properties);
-                    if (!attributeValue.equals(interpolatedValue)) {
-                       attribute.setTextContent(interpolatedValue);
-                    }
-                }
+                interpolateTextContent(element.getAttributes().item(i), properties);
             }
         }
 
@@ -362,6 +345,18 @@ class PomResolver {
             if (node instanceof Element) {
                 interpolateElement((Element) node, properties);
             }
+        }
+    }
+
+    // Interpolates the text of an element, or the value of an attribute
+    private static void interpolateTextContent(Node node, Map<String, String> properties) {
+        String text = node instanceof Element ? node.getTextContent() : node.getNodeValue();
+        if (text == null || (node instanceof Element && text.trim().isEmpty())) {
+            return;
+        }
+        String interpolatedText = interpolateText(text, properties);
+        if (!text.equals(interpolatedText)) {
+            node.setTextContent(interpolatedText);
         }
     }
 

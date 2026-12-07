@@ -259,6 +259,16 @@ class ClassGraphClasspathScanner implements JkInternalClasspathScanner {
         return JkPathSequence.of(JkUtilsPath.toPaths(files));
     }
 
+    // public static with a single String[] parameter
+    private static boolean isMainMethod(MethodInfo methodInfo) {
+        if (!methodInfo.isPublic() || !methodInfo.isStatic() || methodInfo.getParameterInfo().length != 1) {
+            return false;
+        }
+        MethodParameterInfo methodParameterInfo = methodInfo.getParameterInfo()[0];
+        return methodParameterInfo.getTypeDescriptor() instanceof ArrayTypeSignature
+                && "java.lang.String[]".equals(methodParameterInfo.getTypeDescriptor().toString());
+    }
+
     private static List<String> findClassesWithMainMethod(ClassLoader extraClassLoader, boolean onlyPublicClasses) {
         ClassGraph classGraph = new ClassGraph()
                 .rejectPackages(REJECTED_PACKAGES)
@@ -276,14 +286,8 @@ class ClassGraphClasspathScanner implements JkInternalClasspathScanner {
             for (final ClassInfo classInfo : scanResult.getAllClasses()) {
                 MethodInfoList methodInfoList = classInfo.getMethodInfo("main");
                 for (MethodInfo methodInfo : methodInfoList) {
-                    if (methodInfo.isPublic() && methodInfo.isStatic() && methodInfo.getParameterInfo().length == 1) {
-                        MethodParameterInfo methodParameterInfo = methodInfo.getParameterInfo()[0];
-                        if (methodParameterInfo.getTypeDescriptor() instanceof ArrayTypeSignature) {
-                            ArrayTypeSignature arrayTypeSignature = (ArrayTypeSignature) methodParameterInfo.getTypeDescriptor();
-                            if ("java.lang.String[]".equals(arrayTypeSignature.toString())) {
-                                result.add(classInfo.getName());
-                            }
-                        }
+                    if (isMainMethod(methodInfo)) {
+                        result.add(classInfo.getName());
                     }
                 }
             }

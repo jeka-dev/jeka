@@ -293,19 +293,7 @@ public final class JkJavaCompilerToolChain {
     private ToolOrProcess guess(JkJavaVersion javaVersion) {
         String javacFileName = JkUtilsSystem.IS_WINDOWS ? "javac.exe" : "javac";
         if (javaVersion == null) {
-            if (jdkHints.preferTool && ToolProvider.getSystemJavaCompiler() != null) {
-                JkLog.verbose("Use current JDK tool to compile.");
-                return new ToolOrProcess(compileToolOrFail());
-            }
-            Path javaHome = Paths.get(System.getProperty(JAVA_HOME_PROP));
-            if (!Files.exists(javaHome.resolve("bin").resolve(javacFileName))) {
-                javaHome = javaHome.getParent();
-            }
-            if (!Files.exists(javaHome.resolve("bin").resolve(javacFileName))) {
-                throw new IllegalStateException("The current Java: " + javaHome + " is not a JDK." +
-                        " Please run a JDK or precise the java version to run.");
-            }
-            return new ToolOrProcess(javaHome, JkJavaVersion.ofCurrent());
+            return guessForCurrentJava(javacFileName);
         }
         Path currentJavaHome = Paths.get(System.getProperty(JAVA_HOME_PROP));
         boolean hasJavac = Files.exists(currentJavaHome.resolve("bin").resolve(javacFileName));
@@ -326,16 +314,36 @@ public final class JkJavaCompilerToolChain {
         if (specificJavaHome != null) {
             JkLog.info("Use JDK %s to compile for JVM %s", specificJavaHome, javaVersion);
             return new ToolOrProcess(specificJavaHome, javaVersion);
-        } else {
-            JkLog.verbose("Compile using JDK %s %s...", javaDistrib, javaVersion);
-            try {
-                Path downloadedPath = JkUtilsJdk.getJdk(javaDistrib, javaVersion.toString());
-                return new ToolOrProcess(downloadedPath, javaVersion);
-            } catch (Exception e) {
-                JkLog.warn("Downloading JDK %s failed. Will use embedded compiler %s with --release %s.",
-                        javaVersion, JkJavaVersion.ofCurrent(), javaVersion);
-                return new ToolOrProcess(compileToolOrFail(), null, null, javaVersion);
-            }
+        }
+        return downloadedJdk(javaVersion);
+    }
+
+    private ToolOrProcess guessForCurrentJava(String javacFileName) {
+        if (jdkHints.preferTool && ToolProvider.getSystemJavaCompiler() != null) {
+            JkLog.verbose("Use current JDK tool to compile.");
+            return new ToolOrProcess(compileToolOrFail());
+        }
+        Path javaHome = Paths.get(System.getProperty(JAVA_HOME_PROP));
+        if (!Files.exists(javaHome.resolve("bin").resolve(javacFileName))) {
+            javaHome = javaHome.getParent();
+        }
+        if (!Files.exists(javaHome.resolve("bin").resolve(javacFileName))) {
+            throw new IllegalStateException("The current Java: " + javaHome + " is not a JDK." +
+                    " Please run a JDK or precise the java version to run.");
+        }
+        return new ToolOrProcess(javaHome, JkJavaVersion.ofCurrent());
+    }
+
+    // Falls back to the embedded compiler with --release if the JDK can't be downloaded
+    private ToolOrProcess downloadedJdk(JkJavaVersion javaVersion) {
+        JkLog.verbose("Compile using JDK %s %s...", javaDistrib, javaVersion);
+        try {
+            Path downloadedPath = JkUtilsJdk.getJdk(javaDistrib, javaVersion.toString());
+            return new ToolOrProcess(downloadedPath, javaVersion);
+        } catch (Exception e) {
+            JkLog.warn("Downloading JDK %s failed. Will use embedded compiler %s with --release %s.",
+                    javaVersion, JkJavaVersion.ofCurrent(), javaVersion);
+            return new ToolOrProcess(compileToolOrFail(), null, null, javaVersion);
         }
     }
 

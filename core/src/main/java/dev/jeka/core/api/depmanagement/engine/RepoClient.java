@@ -216,29 +216,35 @@ final class RepoClient {
             return new Fetch(Files.isRegularFile(cachedFile) ? cachedFile : null, failures);
         }
         if (offline) {
-            if (Files.isRegularFile(cachedFile)) {  // A snapshot, not refreshed
-                return new Fetch(cachedFile, List.of());
-            }
-            failures.add("  " + cachedFile + " : not in cache, and offline mode is on ("
-                    + JkInternalDependencyResolver.OFFLINE_PROPERTY + "=true)");
-            return new Fetch(null, failures);
+            return fetchOffline(cachedFile, failures);
         }
 
         // A snapshot shares its metadata file with the other files of its version, so they share a lock
         if (ref.isSnapshot()) {
             return cacheLock().call(ref.versionDirPath(), () -> fetchRemoteSnapshot(ref, cachedFile, failures));
         }
-        return cacheLock().call(ref.path(), () -> {
-            if (Files.isRegularFile(cachedFile)) {  // Downloaded by another process while waiting for the lock
-                return new Fetch(cachedFile, List.of());
+        return cacheLock().call(ref.path(), () -> fetchRemoteRelease(ref, cachedFile, failures));
+    }
+
+    private static Fetch fetchOffline(Path cachedFile, List<String> failures) {
+        if (Files.isRegularFile(cachedFile)) {  // A snapshot, not refreshed
+            return new Fetch(cachedFile, List.of());
+        }
+        failures.add("  " + cachedFile + " : not in cache, and offline mode is on ("
+                + JkInternalDependencyResolver.OFFLINE_PROPERTY + "=true)");
+        return new Fetch(null, failures);
+    }
+
+    private Fetch fetchRemoteRelease(ArtifactRef ref, Path cachedFile, List<String> failures) {
+        if (Files.isRegularFile(cachedFile)) {  // Downloaded by another process while waiting for the lock
+            return new Fetch(cachedFile, List.of());
+        }
+        for (JkRepo repo : remoteRepos) {
+            if (download(repo, ref.path(), cachedFile, true, failures)) {
+                return new Fetch(cachedFile, failures);
             }
-            for (JkRepo repo : remoteRepos) {
-                if (download(repo, ref.path(), cachedFile, true, failures)) {
-                    return new Fetch(cachedFile, failures);
-                }
-            }
-            return new Fetch(null, failures);
-        });
+        }
+        return new Fetch(null, failures);
     }
 
     private CacheLock cacheLock() {
@@ -273,52 +279,60 @@ final class RepoClient {
         String moduleDir = groupId.replace('.', '/') + "/" + artifactId;
         Set<String> result = new LinkedHashSet<>();
         for (JkRepo repo : fileRepos) {
-            Path dir = fileRepoDir(repo).resolve(moduleDir);
-            Path metadata = dir.resolve("maven-metadata.xml");
-            if (Files.isRegularFile(metadata)) {
-                result.addAll(versionsOf(metadata));
-            } else if (Files.isDirectory(dir)) {
-                try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir, Files::isDirectory)) {
-                    stream.forEach(path -> result.add(path.getFileName().toString()));
-                } catch (IOException e) {
-                    JkLog.verbose("Cannot list %s: %s", dir, e.getMessage());
-                }
-            }
+            result.addAll(fileRepoVersions(fileRepoDir(repo).resolve(moduleDir)));
         }
         for (JkRepo repo : remoteRepos) {
-            String fileName = "maven-metadata-" + repoId(repo) + ".xml";
-            Path target = cacheDir.resolve(moduleDir).resolve(fileName);
-            boolean cached = Files.isRegularFile(target);
-            if (offline) {
-                if (cached) {
-                    result.addAll(versionsOf(target));  // The list saved when last online
-                }
-                continue;
-            }
-            if (cached && (CHECKED_VERSION_LISTS.contains(target)
-                    || !updatePolicy.isCheckDue(ResolverStatus.load(target.getParent()).lastChecked(fileName),
-                    clock.get()))) {
-                result.addAll(versionsOf(target));
-                continue;
-            }
-            List<String> failures = new ArrayList<>();
+            result.addAll(remoteRepoVersions(repo, moduleDir));
+        }
+        return result;
+    }
 
-            // The status file of the module directory is shared by all repositories: one lock for the module
-            boolean downloaded = cacheLock().call(moduleDir, () -> {
-                if (!download(repo, moduleDir + "/maven-metadata.xml", target, false, failures)) {
-                    return false;
-                }
-                ResolverStatus.load(target.getParent()).checked(fileName, clock.get(), null).save();
-                return true;
-            });
-            if (downloaded) {
-                CHECKED_VERSION_LISTS.add(target);
-                result.addAll(versionsOf(target));
-            } else if (Files.isRegularFile(target)) {
-                result.addAll(versionsOf(target));  // Keep the last known metadata if the repo does not answer
+    private static Collection<String> fileRepoVersions(Path dir) {
+        Path metadata = dir.resolve("maven-metadata.xml");
+        if (Files.isRegularFile(metadata)) {
+            return versionsOf(metadata);
+        }
+        Set<String> result = new LinkedHashSet<>();
+        if (Files.isDirectory(dir)) {
+            try (DirectoryStream<Path> stream = Files.newDirectoryStream(dir, Files::isDirectory)) {
+                stream.forEach(path -> result.add(path.getFileName().toString()));
+            } catch (IOException e) {
+                JkLog.verbose("Cannot list %s: %s", dir, e.getMessage());
             }
         }
         return result;
+    }
+
+    private Collection<String> remoteRepoVersions(JkRepo repo, String moduleDir) {
+        String fileName = "maven-metadata-" + repoId(repo) + ".xml";
+        Path target = cacheDir.resolve(moduleDir).resolve(fileName);
+        boolean cached = Files.isRegularFile(target);
+        if (offline) {
+            return cached ? versionsOf(target) : List.of();  // The list saved when last online
+        }
+        if (cached && (CHECKED_VERSION_LISTS.contains(target)
+                || !updatePolicy.isCheckDue(ResolverStatus.load(target.getParent()).lastChecked(fileName),
+                clock.get()))) {
+            return versionsOf(target);
+        }
+        List<String> failures = new ArrayList<>();
+
+        // The status file of the module directory is shared by all repositories: one lock for the module
+        boolean downloaded = cacheLock().call(moduleDir, () -> {
+            if (!download(repo, moduleDir + "/maven-metadata.xml", target, false, failures)) {
+                return false;
+            }
+            ResolverStatus.load(target.getParent()).checked(fileName, clock.get(), null).save();
+            return true;
+        });
+        if (downloaded) {
+            CHECKED_VERSION_LISTS.add(target);
+            return versionsOf(target);
+        }
+        if (Files.isRegularFile(target)) {
+            return versionsOf(target);  // Keep the last known metadata if the repo does not answer
+        }
+        return List.of();
     }
 
     /*
@@ -338,16 +352,8 @@ final class RepoClient {
         for (JkRepo repo : remoteRepos) {
             Path metadataFile = cacheDir.resolve(ref.versionDirPath())
                     .resolve("maven-metadata-" + repoId(repo) + ".xml");
-            List<String> metadataFailures = new ArrayList<>();
-            String fileName = ref.fileName();
-            String timestamped = null;
-            if (download(repo, ref.versionDirPath() + "/maven-metadata.xml", metadataFile, false,
-                    metadataFailures)) {
-                timestamped = timestampedVersion(metadataFile, ref);
-                if (timestamped != null) {
-                    fileName = ref.fileName(timestamped);
-                }
-            }
+            String timestamped = remoteTimestampedVersion(repo, ref, metadataFile);
+            String fileName = timestamped == null ? ref.fileName() : ref.fileName(timestamped);
             // Identifies the published file, to avoid downloading it again while it does not change
             String source = timestamped == null ? null : repoId(repo) + ":" + timestamped;
             if (cached && source != null && source.equals(status.source(cachedName))) {
@@ -367,6 +373,15 @@ final class RepoClient {
             return new Fetch(cachedFile, failures);
         }
         return new Fetch(null, failures);
+    }
+
+    // Returns null if the metadata can't be downloaded or doesn't give the timestamped version
+    private String remoteTimestampedVersion(JkRepo repo, ArtifactRef ref, Path metadataFile) {
+        List<String> metadataFailures = new ArrayList<>();
+        if (download(repo, ref.versionDirPath() + "/maven-metadata.xml", metadataFile, false, metadataFailures)) {
+            return timestampedVersion(metadataFile, ref);
+        }
+        return null;
     }
 
     /**
@@ -473,19 +488,8 @@ final class RepoClient {
                     return false;
                 }
                 case RETRYABLE -> {
-                    boolean throttled = outcome.message().startsWith("HTTP 429");
-                    boolean hostThrottled = throttled && THROTTLED_HOSTS.contains(host);
-                    int maxAttempts = !throttled ? MAX_ATTEMPTS
-                            : hostThrottled ? 1 : MAX_THROTTLED_ATTEMPTS;
-                    if (attempt >= maxAttempts) {
-                        String failMsg = outcome.message() + " (" + attempt
-                                + (attempt == 1 ? " attempt" : " attempts") + ")";
-                        if (throttled) {
-                            THROTTLED_HOSTS.add(host);
-                            failMsg += hostThrottled ? "; the server has been rate-limiting requests in this run, "
-                                    + "not retried, re-run the build to retry"
-                                    : "; the server is rate-limiting requests, re-run the build to retry";
-                        }
+                    String failMsg = lastAttemptFailure(outcome, attempt, host);
+                    if (failMsg != null) {
                         failures.add("  " + url + " : " + failMsg);
                         return false;
                     }
@@ -493,16 +497,44 @@ final class RepoClient {
                             ? outcome.retryAfter() : delay;
                     JkLog.verbose("Downloading %s failed: %s. Retrying in %s ms.", url, outcome.message(),
                             sleep.toMillis());
-                    try {
-                        Thread.sleep(sleep.toMillis());
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
+                    if (!sleep(sleep)) {
                         failures.add("  " + url + " : interrupted");
                         return false;
                     }
                     delay = delay.multipliedBy(2);
                 }
             }
+        }
+    }
+
+    // Returns the failure message if the attempt of a retryable outcome is the last one, null otherwise.
+    // A host rate-limiting requests (HTTP 429) is not retried anymore in this run.
+    private static String lastAttemptFailure(Outcome outcome, int attempt, String host) {
+        boolean throttled = outcome.message().startsWith("HTTP 429");
+        boolean hostThrottled = throttled && THROTTLED_HOSTS.contains(host);
+        int maxAttempts = !throttled ? MAX_ATTEMPTS
+                : hostThrottled ? 1 : MAX_THROTTLED_ATTEMPTS;
+        if (attempt < maxAttempts) {
+            return null;
+        }
+        String failMsg = outcome.message() + " (" + attempt + (attempt == 1 ? " attempt" : " attempts") + ")";
+        if (!throttled) {
+            return failMsg;
+        }
+        THROTTLED_HOSTS.add(host);
+        return failMsg + (hostThrottled ? "; the server has been rate-limiting requests in this run, "
+                + "not retried, re-run the build to retry"
+                : "; the server is rate-limiting requests, re-run the build to retry");
+    }
+
+    // Returns false if interrupted
+    private static boolean sleep(Duration duration) {
+        try {
+            Thread.sleep(duration.toMillis());
+            return true;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
         }
     }
 
@@ -546,19 +578,9 @@ final class RepoClient {
             MessageDigest sha1Digest = checksumDigest(SHA_1);
             MessageDigest md5Digest = checksumDigest("MD5");
             try (InputStream body = response.body()) {
-                int status = response.statusCode();
-                if (status == 404 || status == 410) {
-                    return Outcome.MISSING;
-                }
-                if (status == 429) {
-                    Duration retryAfter = parseRetryAfter(response.headers().firstValue("Retry-After").orElse(null));
-                    return Outcome.retryable("HTTP 429", retryAfter);
-                }
-                if (status >= 500) {
-                    return Outcome.retryable(HTTP_PREFIX + status);
-                }
-                if (status != 200) {
-                    return Outcome.failed(HTTP_PREFIX + status);
+                Outcome statusOutcome = outcomeOfStatus(response);
+                if (statusOutcome != null) {
+                    return statusOutcome;
                 }
                 Files.createDirectories(target.getParent());
                 temp = Files.createTempFile(target.getParent(), target.getFileName().toString(), PART_EXT);
@@ -584,13 +606,37 @@ final class RepoClient {
             if (sha1 != null) {
                 sha1.cancel(true);
             }
-            if (temp != null) {
-                try {
-                    Files.deleteIfExists(temp);
-                } catch (IOException e) {
-                    JkLog.verbose("Cannot delete %s: %s", temp, e.getMessage());
-                }
-            }
+            deleteQuietly(temp);
+        }
+    }
+
+    // Returns null for a successful status
+    private static Outcome outcomeOfStatus(HttpResponse<?> response) {
+        int status = response.statusCode();
+        if (status == 404 || status == 410) {
+            return Outcome.MISSING;
+        }
+        if (status == 429) {
+            Duration retryAfter = parseRetryAfter(response.headers().firstValue("Retry-After").orElse(null));
+            return Outcome.retryable("HTTP 429", retryAfter);
+        }
+        if (status >= 500) {
+            return Outcome.retryable(HTTP_PREFIX + status);
+        }
+        if (status != 200) {
+            return Outcome.failed(HTTP_PREFIX + status);
+        }
+        return null;
+    }
+
+    private static void deleteQuietly(Path file) {
+        if (file == null) {
+            return;
+        }
+        try {
+            Files.deleteIfExists(file);
+        } catch (IOException e) {
+            JkLog.verbose("Cannot delete %s: %s", file, e.getMessage());
         }
     }
 

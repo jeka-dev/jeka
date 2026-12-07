@@ -76,30 +76,9 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
     public void handle(JkLog.JkLogEvent event) {
         JkLog.Type logType = event.getType();
         PrintStream stream = out;
-        String message = event.getMessage();
-        if (event.getType().isMessageType()) {
-            if (event.getType() == JkLog.Type.WARN) {
-                message = WARN + message;
-            } else if (event.getType() == JkLog.Type.ERROR) {
-                message = ERROR + message;
-            } else {
-                if (event.getType() == JkLog.Type.VERBOSE) {
-                    message = JkAnsi.of().a(JkAnsi.Attribute.INTENSITY_FAINT).a(message).reset().toString();
-                } else if (event.getType() == JkLog.Type.DEBUG) {
-                    message = JkAnsi.of().fgBright(JkAnsi.Color.BLACK).a(message).reset().toString();
-                }
-
-            }
-        }
+        String message = logType.isMessageType() ? decorate(logType, event.getMessage()) : event.getMessage();
         if (logType == JkLog.Type.END_TASK) {
-            if (!JkUtilsString.isBlank(message)) {
-                JkUtilsIO.write(stream, MARGIN_UNIT);
-                stream.println(message);
-            }
-            if (JkLog.isShowTaskDuration()) {
-                JkUtilsIO.write(stream, MARGIN_UNIT);
-                stream.printf(DURATION +  "%s%n", JkUtilsTime.formatMillis(event.getDurationMs()));
-            }
+            printEndTask(stream, message, event.getDurationMs());
         } else if (logType== JkLog.Type.START_TASK) {
             marginErr.flush();
             out.println(TASK + message);
@@ -114,6 +93,32 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
             marginErr.mustPrintMargin = true;
         } else {
             stream.println(message);
+        }
+    }
+
+    private static String decorate(JkLog.Type logType, String message) {
+        switch (logType) {
+            case WARN:
+                return WARN + message;
+            case ERROR:
+                return ERROR + message;
+            case VERBOSE:
+                return JkAnsi.of().a(JkAnsi.Attribute.INTENSITY_FAINT).a(message).reset().toString();
+            case DEBUG:
+                return JkAnsi.of().fgBright(JkAnsi.Color.BLACK).a(message).reset().toString();
+            default:
+                return message;
+        }
+    }
+
+    private static void printEndTask(PrintStream stream, String message, long durationMs) {
+        if (!JkUtilsString.isBlank(message)) {
+            JkUtilsIO.write(stream, MARGIN_UNIT);
+            stream.println(message);
+        }
+        if (JkLog.isShowTaskDuration()) {
+            JkUtilsIO.write(stream, MARGIN_UNIT);
+            stream.printf(DURATION +  "%s%n", JkUtilsTime.formatMillis(durationMs));
         }
     }
 

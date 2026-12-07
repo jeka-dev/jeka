@@ -30,8 +30,10 @@ import dev.jeka.core.tool.JkConstants;
 import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /**
@@ -308,23 +310,19 @@ public final class JkProjectScaffold extends JkScaffold {
             testDeps.addAll(getJUnitDeps());
             versionDeps.add("org.junit:junit-bom:" + JUNIT_VERSION + "@pom");
         }
+        Map<String, List<String>> extraDepsBySection = new LinkedHashMap<>();
+        extraDepsBySection.put("[compile]", compileDeps);
+        extraDepsBySection.put("[compile-only]", compileOnlyDeps);
+        extraDepsBySection.put("[runtime]", runtimeDeps);
+        extraDepsBySection.put("[test]", testDeps);
+        extraDepsBySection.put("[version]", versionDeps);
         for (String line : lines) {
             sb.append(line).append("\n");
-            if (line.startsWith("[compile]") && !compileDeps.isEmpty()) {
-                compileDeps.forEach(extraDep -> sb.append(extraDep.trim()).append("\n"));
-            }
-            if (line.startsWith("[compile-only]") && !compileOnlyDeps.isEmpty()) {
-                compileOnlyDeps.forEach(extraDep -> sb.append(extraDep.trim()).append("\n"));
-            }
-            if (line.startsWith("[runtime]") && !runtimeDeps.isEmpty()) {
-                runtimeDeps.forEach(extraDep -> sb.append(extraDep.trim()).append("\n"));
-            }
-            if (line.startsWith("[test]")) {
-                testDeps.forEach(extraDep -> sb.append(extraDep.trim()).append("\n"));
-            }
-            if (line.startsWith("[version]") && !versionDeps.isEmpty()) {
-                versionDeps.forEach(extraDep -> sb.append(extraDep.trim()).append("\n"));
-            }
+            extraDepsBySection.forEach((section, extraDeps) -> {
+                if (line.startsWith(section)) {
+                    extraDeps.forEach(extraDep -> sb.append(extraDep.trim()).append("\n"));
+                }
+            });
         }
         String content = sb.toString();
         Path depsFile = project.getBaseDir().resolve(JkProject.PROJECT_DEPENDENCIES_FILE);

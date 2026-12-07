@@ -18,12 +18,19 @@ package dev.jeka.core.api.system;
 
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 
 /**
  * Asks questions to the user on the console.
  */
 public final class JkPrompt {
+
+    // A reader buffers more than one line: it is kept as long as System.in is the same stream, so that
+    // the next questions get the next lines when the answers are piped.
+    private static InputStream readerSource;
+
+    private static BufferedReader reader;
 
     private JkPrompt() {
     }
@@ -37,12 +44,19 @@ public final class JkPrompt {
     public static String ask(String prompt, Object... items) {
         System.out.printf(prompt, items);
         System.out.flush();
-        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
         try {
-            return br.readLine();
+            return reader().readLine();
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    private static synchronized BufferedReader reader() {
+        if (reader == null || readerSource != System.in) {
+            readerSource = System.in;
+            reader = new BufferedReader(new InputStreamReader(System.in));
+        }
+        return reader;
     }
 
 }

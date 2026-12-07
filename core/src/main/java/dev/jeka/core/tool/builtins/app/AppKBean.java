@@ -47,7 +47,7 @@ public class AppKBean extends KBean {
 
     private static final PropFile GLOBAL_PROP_FILE = new PropFile(JkLocator.getGlobalPropertiesFile());
 
-    private final AppManager appManager =  AppManager.of();
+    private AppManager appManager =  AppManager.of();
 
     private static final String COLUMN_SEPARATOR = JkUtilsSystem.IS_WINDOWS ? " | " : " │ ";
 
@@ -102,36 +102,20 @@ public class AppKBean extends KBean {
                 Catalog.AppInfo appInfo = Catalogs.findApp(remoteUrl);
                 if (appInfo == null) {
                     JkLog.error("No app or catalog found for: " + remoteUrl);
-
                     return;
                 }
                 remoteUrl = appInfo.repo;
             } else {
                 remoteUrl = Catalog.GITHUB_URL + remoteUrl;
             }
-
         }
-
-
-        List<AppManager.AppVersion> installedAppsForRepo = appManager.getAppVersionsForRepo(remoteUrl);
-        if (!installedAppsForRepo.isEmpty() && JkUtilsString.isBlank(tag)) {
-            JkLog.info("This repository has been already installed for following app/versions:");
-            installedAppsForRepo.forEach(System.out::println);
-            String response = ask("Do you want to install another version? %s:", JkAnsi.yellow("[N,y]")).trim();
-            if (!response.equalsIgnoreCase("y")) {
-                JkLog.info("Installation aborted by user.");
-                return;
-            }
+        if (!confirmIfAlreadyInstalled(remoteUrl)) {
+            JkLog.info("Installation aborted by user.");
+            return;
         }
-
-
         if (JkUtilsString.isBlank(suggestedAppName)) {
-            suggestedAppName = JkUtilsString.substringAfterLast(remoteUrl, "/").toLowerCase();
-            if (suggestedAppName.endsWith(".git")) {
-                suggestedAppName = JkUtilsString.substringBeforeLast(suggestedAppName, ".git");
-            }
+            suggestedAppName = appNameFromRepo(remoteUrl);
         }
-
 
         // Ask for tag/version
         JkBusyIndicator.start(JkLog.getOutPrintStream(), "Fetching info from Git");
@@ -145,115 +129,9 @@ public class AppKBean extends KBean {
             JkLog.info("Installation aborted by user.");
             return;
         }
+        final RepoAndTag repoAndTag = chooseRepoAndTag(remoteUrl, tagBucket, branch);
 
-        final RepoAndTag repoAndTag;
-
-        // Tag set from options
-        if (!JkUtilsString.isBlank(tag)) {
-            repoAndTag = repoAndTagFromOption(tag, remoteUrl, tagBucket, branch);
-
-        // No tag available
-        } else if (tagBucket.tags.isEmpty()) {
-            JkLog.info("No tags found in remote Git repository. Last commit from branch <%s> will be installed.",
-                    JkAnsi.magenta(branch));
-            repoAndTag = new RepoAndTag(remoteUrl, null);
-
-            // 1 tag available
-        } else if (tagBucket.tags.size() == 1) {
-            String tag = tagBucket.tags.getFirst().getName();
-            JkLog.info("Found one tag '%s' in the remote Git repository.", JkAnsi.magenta(tag));
-            String response = ask("Do you want to install the tag '%s' or last commit on branch %s:? " +
-                    "[%s = last commit, %s = '%s' tag]:",
-                    JkAnsi.magenta(tag),
-                    JkAnsi.magenta(branch),
-                    JkAnsi.yellow("@"),
-                    JkAnsi.yellow(ENTER_KEY),
-                    JkAnsi.magenta(tag));
-            if ("@".equals(response)) {
-                JkLog.info(LAST_COMMIT_WILL_BE_INSTALLED, JkAnsi.magenta(branch));
-                repoAndTag = new RepoAndTag(remoteUrl, null);
-            } else {
-                JkLog.info(VERSION_WILL_BE_INSTALLED, JkAnsi.magenta(tag));
-                repoAndTag = new RepoAndTag(remoteUrl, tag);
-            }
-
-            // many tags available
-        } else {
-            JkLog.info("List of available tags:");
-            tagBucket.tags.forEach(System.out::println);
-            String highest = tagBucket.getHighestVersion();
-            String chooseTag = null; // empty mean choose last commit
-            while (chooseTag == null) {
-                String response = ask("Enter the version to install [%s = last commit /" +
-                        " %s = '%s' tag]:",
-                                JkAnsi.yellow("@"),
-                                JkAnsi.yellow(ENTER_KEY),
-                                JkAnsi.magenta(highest)
-                        ).trim();
-                if (JkUtilsString.isBlank(response)) {
-                    JkLog.info(VERSION_WILL_BE_INSTALLED, JkAnsi.magenta(highest));
-                    chooseTag = highest;
-                } else if (response.equalsIgnoreCase("@")) {
-                    JkLog.info(LAST_COMMIT_WILL_BE_INSTALLED, JkAnsi.magenta(branch));
-                    chooseTag = "";
-                } else {
-                    if (tagBucket.hasTag(response)) {
-                        JkLog.info(VERSION_WILL_BE_INSTALLED, JkAnsi.magenta(response));
-                        chooseTag = response;
-                    } else {
-                        JkLog.info("The tag '%s' is not on the list. Please, choose one from the list.",
-                                JkAnsi.magenta(response));
-                    }
-                }
-            }
-            repoAndTag = new RepoAndTag(remoteUrl, chooseTag);
-        }
-
-        // Ask for name
-        if (runtime != RuntimeMode.BUNDLE) {
-            boolean nameOk = !shouldAskAppName && (name == null || !systemFiles().contains(name));
-            boolean retry = false;
-            while (!nameOk) {
-                String response;
-                if (appManager.installedAppNames().contains(suggestedAppName)) {
-                    if (!retry) {
-                        JkLog.info("An application named '%s' is already installed.", JkAnsi.yellow(suggestedAppName));
-                    }
-                    response = ask("Choose a new name for the application:").trim();
-                } else {
-                    String suggestName = appManager.suggestName(suggestedAppName);
-                    response = ask("Choose a name for this application. Press %s to select '%s':",
-                                    JkAnsi.yellow(ENTER_KEY),
-                                    JkAnsi.yellow(suggestName))
-                            .trim();
-                    if (response.isEmpty()) {
-                        response = suggestName;
-                    }
-                }
-                retry = true;
-                if (!AppManager.isAppNameValid(response)) {
-                    JkLog.info("Sorry, application name should only contain alphanumeric characters or '-'.");
-                    continue;
-                }
-                if (response.length() > 32) {
-                    JkLog.info("Sorry, application name should contain between 0 and 32 characters.");
-                    continue;
-                }
-                if (systemFiles().contains(response)) {
-                    JkLog.info("Sorry, application name should not be a jeka system name as %s.",
-                            JkAnsi.yellow(systemFiles().toString()));
-                    continue;
-                }
-                if (appManager.installedAppNames().contains(response)) {
-                    JkLog.info("Sorry, the application name `%s` is already used by another app", JkAnsi.yellow(response));
-                    JkLog.info("Installed programs are:");
-                    appManager.installedAppNames().forEach(JkLog::debug);
-                    continue;
-                }
-                suggestedAppName = response;
-                nameOk = true;
-            }
-        }
+        suggestedAppName = chooseAppName(suggestedAppName, shouldAskAppName);
         String appName = suggestedAppName;
 
 
@@ -265,6 +143,150 @@ public class AppKBean extends KBean {
             JkLog.info("App has been installed in %s.", appManager.appDir);
             JkLog.info("Run with: %s", JkAnsi.yellow(suggestedAppName));
         }
+    }
+
+    // Returns false if the repository is already installed and the user does not want another version
+    boolean confirmIfAlreadyInstalled(String remoteUrl) {
+        List<AppManager.AppVersion> installedAppsForRepo = appManager.getAppVersionsForRepo(remoteUrl);
+        if (installedAppsForRepo.isEmpty() || !JkUtilsString.isBlank(tag)) {
+            return true;
+        }
+        JkLog.info("This repository has been already installed for following app/versions:");
+        installedAppsForRepo.forEach(System.out::println);
+        String response = ask("Do you want to install another version? %s:", JkAnsi.yellow("[N,y]")).trim();
+        return response.equalsIgnoreCase("y");
+    }
+
+    static String appNameFromRepo(String remoteUrl) {
+        String result = JkUtilsString.substringAfterLast(remoteUrl, "/").toLowerCase();
+        if (result.endsWith(".git")) {
+            result = JkUtilsString.substringBeforeLast(result, ".git");
+        }
+        return result;
+    }
+
+    RepoAndTag chooseRepoAndTag(String remoteUrl, TagBucket tagBucket, String branch) {
+
+        // Tag set from options
+        if (!JkUtilsString.isBlank(tag)) {
+            return repoAndTagFromOption(tag, remoteUrl, tagBucket, branch);
+        }
+
+        // No tag available
+        if (tagBucket.tags.isEmpty()) {
+            JkLog.info("No tags found in remote Git repository. Last commit from branch <%s> will be installed.",
+                    JkAnsi.magenta(branch));
+            return new RepoAndTag(remoteUrl, null);
+        }
+
+        // 1 tag available
+        if (tagBucket.tags.size() == 1) {
+            String singleTag = tagBucket.tags.getFirst().getName();
+            JkLog.info("Found one tag '%s' in the remote Git repository.", JkAnsi.magenta(singleTag));
+            String response = ask("Do you want to install the tag '%s' or last commit on branch %s:? " +
+                    "[%s = last commit, %s = '%s' tag]:",
+                    JkAnsi.magenta(singleTag),
+                    JkAnsi.magenta(branch),
+                    JkAnsi.yellow("@"),
+                    JkAnsi.yellow(ENTER_KEY),
+                    JkAnsi.magenta(singleTag));
+            if ("@".equals(response)) {
+                JkLog.info(LAST_COMMIT_WILL_BE_INSTALLED, JkAnsi.magenta(branch));
+                return new RepoAndTag(remoteUrl, null);
+            }
+            JkLog.info(VERSION_WILL_BE_INSTALLED, JkAnsi.magenta(singleTag));
+            return new RepoAndTag(remoteUrl, singleTag);
+        }
+
+        // many tags available
+        JkLog.info("List of available tags:");
+        tagBucket.tags.forEach(System.out::println);
+        return new RepoAndTag(remoteUrl, askTag(tagBucket, branch));
+    }
+
+    // Returns the chosen tag, or an empty string for the last commit
+    String askTag(TagBucket tagBucket, String branch) {
+        String highest = tagBucket.getHighestVersion();
+        while (true) {
+            String response = ask("Enter the version to install [%s = last commit /" +
+                    " %s = '%s' tag]:",
+                            JkAnsi.yellow("@"),
+                            JkAnsi.yellow(ENTER_KEY),
+                            JkAnsi.magenta(highest)
+                    ).trim();
+            if (JkUtilsString.isBlank(response)) {
+                JkLog.info(VERSION_WILL_BE_INSTALLED, JkAnsi.magenta(highest));
+                return highest;
+            }
+            if (response.equalsIgnoreCase("@")) {
+                JkLog.info(LAST_COMMIT_WILL_BE_INSTALLED, JkAnsi.magenta(branch));
+                return "";
+            }
+            if (tagBucket.hasTag(response)) {
+                JkLog.info(VERSION_WILL_BE_INSTALLED, JkAnsi.magenta(response));
+                return response;
+            }
+            JkLog.info("The tag '%s' is not on the list. Please, choose one from the list.",
+                    JkAnsi.magenta(response));
+        }
+    }
+
+    String chooseAppName(String suggestedAppName, boolean shouldAskAppName) {
+        if (runtime == RuntimeMode.BUNDLE) {
+            return suggestedAppName;
+        }
+        boolean nameOk = !shouldAskAppName && (name == null || !systemFiles().contains(name));
+        return nameOk ? suggestedAppName : askAppName(suggestedAppName);
+    }
+
+    String askAppName(String suggestedAppName) {
+        boolean retry = false;
+        while (true) {
+            String response;
+            if (appManager.installedAppNames().contains(suggestedAppName)) {
+                if (!retry) {
+                    JkLog.info("An application named '%s' is already installed.", JkAnsi.yellow(suggestedAppName));
+                }
+                response = ask("Choose a new name for the application:").trim();
+            } else {
+                String suggestName = appManager.suggestName(suggestedAppName);
+                response = ask("Choose a name for this application. Press %s to select '%s':",
+                                JkAnsi.yellow(ENTER_KEY),
+                                JkAnsi.yellow(suggestName))
+                        .trim();
+                if (response.isEmpty()) {
+                    response = suggestName;
+                }
+            }
+            retry = true;
+            if (isAppNameAccepted(response)) {
+                return response;
+            }
+        }
+    }
+
+    // Explains why the name is not accepted, if so
+    boolean isAppNameAccepted(String appName) {
+        if (!AppManager.isAppNameValid(appName)) {
+            JkLog.info("Sorry, application name should only contain alphanumeric characters or '-'.");
+            return false;
+        }
+        if (appName.length() > 32) {
+            JkLog.info("Sorry, application name should contain between 0 and 32 characters.");
+            return false;
+        }
+        if (systemFiles().contains(appName)) {
+            JkLog.info("Sorry, application name should not be a jeka system name as %s.",
+                    JkAnsi.yellow(systemFiles().toString()));
+            return false;
+        }
+        if (appManager.installedAppNames().contains(appName)) {
+            JkLog.info("Sorry, the application name `%s` is already used by another app", JkAnsi.yellow(appName));
+            JkLog.info("Installed programs are:");
+            appManager.installedAppNames().forEach(JkLog::debug);
+            return false;
+        }
+        return true;
     }
 
     @JkDoc("Updates an app from the given name.\n" +
@@ -412,7 +434,7 @@ public class AppKBean extends KBean {
     /**
      * @param gitTag Maybe null
      */
-    private boolean updateTagContentWorkflow(String appName, GitTag gitTag) {
+    boolean updateTagContentWorkflow(String appName, GitTag gitTag) {
         if (gitTag == null) {
             JkLog.info("Updating content to last commit.");
         } else {
@@ -421,29 +443,7 @@ public class AppKBean extends KBean {
 
         AppManager.UpdateStatus status = appManager.getTagCommitStatus(appName, gitTag);
         if (status == AppManager.UpdateStatus.TAG_DELETED) {
-            JkLog.info("Remote tag '%s' has been deleted. Existing tags are:", gitTag.value);
-            appManager.getRemoteTags(appName).forEach(JkLog::info);
-            boolean ok = false;
-            while (!ok) {
-                String userResponse = ask("Do you want to abort (A), update on the last commit of default branch (D)," +
-                        " or choose a tag (T)?").trim().toUpperCase();
-                switch (userResponse) {
-                    case "A" -> {
-                        JkLog.info("Update aborted by user.");
-                        return false;
-                    }
-                    case "D" -> {
-                        appManager.updateWithTag(appName, null);
-                        return true;
-                    }
-                    case "T" -> {
-                        String tag = ask("Choose a tag from the list above:").trim();
-                        appManager.updateWithTag(appName, tag);
-                        return true;
-                    }
-                    default -> JkLog.info("Please answer A, D or T.");
-                }
-            }
+            return updateOnDeletedTag(appName, gitTag);
         }
         if (status == AppManager.UpdateStatus.UP_TO_DATE) {
             if (gitTag != null) {
@@ -463,6 +463,32 @@ public class AppKBean extends KBean {
             return true;
         }
         return true;
+    }
+
+    // Asks the user what to do as the tag has been deleted on the remote. Returns true if the app is updated.
+    boolean updateOnDeletedTag(String appName, GitTag gitTag) {
+        JkLog.info("Remote tag '%s' has been deleted. Existing tags are:", gitTag.value);
+        appManager.getRemoteTags(appName).forEach(JkLog::info);
+        while (true) {
+            String userResponse = ask("Do you want to abort (A), update on the last commit of default branch (D)," +
+                    " or choose a tag (T)?").trim().toUpperCase();
+            switch (userResponse) {
+                case "A" -> {
+                    JkLog.info("Update aborted by user.");
+                    return false;
+                }
+                case "D" -> {
+                    appManager.updateWithTag(appName, null);
+                    return true;
+                }
+                case "T" -> {
+                    String tag = ask("Choose a tag from the list above:").trim();
+                    appManager.updateWithTag(appName, tag);
+                    return true;
+                }
+                default -> JkLog.info("Please answer A, D or T.");
+            }
+        }
     }
 
     private boolean updateToNewerTag(String appName, String currentTag) {
@@ -485,6 +511,11 @@ public class AppKBean extends KBean {
     }
 
     // Non-private for testing
+    // For tests
+    void setAppManager(AppManager appManager) {
+        this.appManager = appManager;
+    }
+
     static RepoAndTag repoAndTagFromOption(String tagOption, String remoteUrl, TagBucket tagBucket, String branch) {
         String requestedTag = tagOption.trim();
         if ("@".equals(requestedTag)) {
