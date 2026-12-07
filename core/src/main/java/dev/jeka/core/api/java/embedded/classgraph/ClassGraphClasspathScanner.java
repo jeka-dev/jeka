@@ -185,10 +185,8 @@ class ClassGraphClasspathScanner implements JkInternalClasspathScanner {
     }
 
     public JkPathSequence getClasspath(ClassLoader classLoader) {
-        List<File> files;
-        try (ScanResult scanResult = new ClassGraph().scan()) {
-            files = scanResult.getClasspathFiles();
-        }
+        // Lists the classpath entries without scanning their classes
+        List<File> files = new ClassGraph().getClasspathFiles();
         return JkPathSequence.of(JkUtilsPath.toPaths(files));
     }
 
