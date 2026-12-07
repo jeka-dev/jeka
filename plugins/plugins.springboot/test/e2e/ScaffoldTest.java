@@ -131,19 +131,17 @@ class ScaffoldTest {
                 System.out.println("======= Checking health with HTTP ================== ");
                 System.out.println("Run command " + runCmd);
 
-                // launch checker in separate process
+                // launch checker in separate process. execAsync collects only stdout: stderr is redirected to it
                 JkProcHandler handler = executor.prepareWithBaseDirJekaShell(path, runCmd)
+                        .redirectErrorStream(true)
                         .setCollectStdout(true)
-                        .setCollectStderr(true)
                         .execAsync();
 
                 // try to get a Ok response
                 try {
                     JkUtilsNet.checkUntilOk(url, checkHttpTimeout, checkHttpSleep);
                 } catch (RuntimeException e) {
-                    System.out.println("=======Std out ================= ");
-                    System.out.println(handler.getOutput());
-                    System.out.println("=======Std err ================= ");
+                    System.out.println("======= Std out and std err ================= ");
                     System.out.println(handler.getOutput());
                     throw e;
                 }
