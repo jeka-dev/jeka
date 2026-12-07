@@ -1,6 +1,6 @@
 ---
 name: release-prep
-description: Prepares a JeKa release - upgrades the third-party versions, runs every JeKa test, the docs build, the samples of the docs and the external plugins on the release candidate, fixes the regressions found, and drafts the release notes - then reports go / no-go. Never creates the release. Use before releasing JeKa. Arguments (optional) - the version to release (otherwise proposed), and `skip=<steps>` (e.g. `skip=upgrade,plugins`) to leave out steps.
+description: Prepares a JeKa release - runs every JeKa test, the docs build, the samples of the docs and the external plugins on the release candidate, fixes the regressions found, and drafts the release notes - then reports go / no-go. Upgrades the third-party versions first only when asked. Never creates the release. Use before releasing JeKa. Arguments (optional) - the version to release (otherwise proposed), `upgrade` to also upgrade the third-party versions, and `skip=<steps>` (e.g. `skip=samples,plugins`) to leave out steps.
 ---
 
 # Release preparation
@@ -12,8 +12,9 @@ steps you run.
 The result is a **go / no-go report** and a **release notes PR** left open. You never tag, publish, create the GitHub
 release or merge the release notes: the user does, after reading the report.
 
-Steps: `checks`, `upgrade`, `build`, `docs`, `samples`, `plugins`, `fix`, `notes`. Leave out those named in `skip=`, and
-say in the report which were skipped: a skipped check is not a passed one.
+Steps: `checks`, `upgrade`, `build`, `docs`, `samples`, `plugins`, `fix`, `notes`. `upgrade` is optional: run it only if
+the arguments include `upgrade`, otherwise report it as "not requested". Leave out the steps named in `skip=`, and say in
+the report which were skipped: a skipped check is not a passed one.
 
 Chain the steps without asking for a go, except where a step below says to ask. Stop only on an error that makes the
 next steps pointless (no disk space, master broken), and report it.
@@ -38,7 +39,9 @@ Quick checks, reported as they are, none of them blocks the next steps:
 - **Known bugs**: read `KNOWN_BUGS.md` on `origin/master`. List the entries that a user would hit on a common path
   (default engine, `project:` build, scaffolding) as candidate blockers.
 
-## 2. Upgrade
+## 2. Upgrade (optional)
+
+Only if the arguments include `upgrade`. Otherwise go to step 3: the release keeps the third-party versions of `master`.
 
 Launch the `tech-version-upgrader` agent, in the foreground. Its prompt gives:
 - "Check every technology of your scope. Merge what your rules allow, leave the rest open.";
@@ -53,7 +56,8 @@ question listing them, its recommendation for each, and "none". Merge the chosen
 
 ## 3. Build
 
-The **release candidate** is the up-to-date `origin/master`, after step 2. Note its commit: every later step runs on it.
+The **release candidate** is the up-to-date `origin/master`, after step 2 if it ran. Note its commit: every later step
+runs on it.
 
 In a clone `<run>/build/jeka` of that commit, with `JEKA_USER_HOME=<run>/home` as `.claude/RULES.md` says:
 
@@ -128,11 +132,12 @@ the previous release did (`git log -p -1 --grep "release notes" -- release-notes
 
 1. Rename `# Next release` to `# <version>`.
 2. Compare its entries with what landed since the last tag: the commits (`git log <tag>..HEAD`) and their PRs
-   (`gh pr view <n>`). Add what users see and is missing (features, behaviour changes, default version bumps of step 2,
-   fixes of user-visible bugs); leave out internal changes (agents, CI, refactoring). Don't reword the existing entries.
+   (`gh pr view <n>`). Add what users see and is missing (features, behaviour changes, default version bumps, from step 2
+   or merged since the last tag, fixes of user-visible bugs); leave out internal changes (agents, CI, refactoring). Don't
+   reword the existing entries.
 3. Start with a short summary of the release, in two or three lines.
 4. **Upgrade notes**: every change that may need action from users, with what to do. Take the breaking changes from the
-   PRs and the reports (e.g. `upgrade.md`).
+   PRs and the reports (e.g. `upgrade.md`, if step 2 ran).
 5. Keep the sections and style of the previous releases.
 
 Commit `Prepare the <version> release notes`, push, and open a PR. **Don't merge it**: the user reviews it.
@@ -140,9 +145,10 @@ Commit `Prepare the <version> release notes`, push, and open a PR. **Don't merge
 ## Final report
 
 1. **Verdict**: **GO** if every step run passed, otherwise **NO-GO** with the blockers. Then a table: step, result
-   (passed / failed / skipped / not run), details or report path. The Windows run of step 3 has its own row, with its
-   URL.
-2. **Candidate**: commit, version, and the technologies upgraded in step 2 (from `upgrade.md`).
+   (passed / failed / skipped / not requested / not run), details or report path. The Windows run of step 3 has its
+   own row, with its URL.
+2. **Candidate**: commit, version, and the technologies upgraded in step 2 (from `upgrade.md`), or "upgrade not
+   requested".
 3. **Blockers**: the regressions still there, the candidate blockers of `KNOWN_BUGS.md`, the failed checks.
 4. **Not blocking**: failures caused by a sample or plugin itself, or by the environment. Point out those to handle
    after the release.
