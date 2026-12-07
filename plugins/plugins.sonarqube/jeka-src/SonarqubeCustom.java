@@ -22,8 +22,8 @@ class SonarqubeCustom extends KBean {
         JkProject project = projectKBean.project;
         project.flatFacade
                 .setModuleId("dev.jeka:sonarqube-plugin")
-                .setMixResourcesAndSources()
                 .setLayoutStyle(JkCompileLayout.Style.SIMPLE)
+                .setMixResourcesAndSources()
                 .dependencies.test
                     .add("org.junit.jupiter:junit-jupiter:5.13.3")
                     .add("org.junit.platform:junit-platform-launcher:1.13.3")

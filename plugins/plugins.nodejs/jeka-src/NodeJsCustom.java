@@ -22,8 +22,8 @@ public class NodeJsCustom extends KBean {
         JkProject project = projectKBean.project;
         project.flatFacade
                 .setModuleId("dev.jeka:nodejs-plugin")
-                .setMixResourcesAndSources()
                 .setLayoutStyle(JkCompileLayout.Style.SIMPLE)
+                .setMixResourcesAndSources()
                 .dependencies.compile
                 .add(JkLocator.getJekaJarPath());
         project.flatFacade.dependencies.test

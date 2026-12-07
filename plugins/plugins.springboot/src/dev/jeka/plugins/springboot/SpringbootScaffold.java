@@ -124,6 +124,7 @@ class SpringbootScaffold {
     }
 
     private static String readSnippet(String name) {
-        return JkUtilsIO.read(SpringbootKBean.class.getClassLoader().getResource("snippet/" + name));
+        // Snippets have a '.snippet' extension so that they are neither compiled nor filtered out of the resources
+        return JkUtilsIO.read(SpringbootScaffold.class.getResource("snippet/" + name + ".snippet"));
     }
 }

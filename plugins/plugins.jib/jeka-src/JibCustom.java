@@ -39,7 +39,8 @@ class JibCustom extends KBean {
         JkProject project = projectKBean.project;
         project.flatFacade
                 .setModuleId("dev.jeka:jib-plugin")
-                .setLayoutStyle(JkCompileLayout.Style.SIMPLE);
+                .setLayoutStyle(JkCompileLayout.Style.SIMPLE)
+                .setMixResourcesAndSources();
         project.flatFacade.dependencies.compile
                 .add(JkLocator.getJekaJarPath())
                 .add(JIB_CORE);
