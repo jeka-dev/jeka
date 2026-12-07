@@ -570,7 +570,7 @@ public final class JkEclipseClasspathGenerator {
         return deps.stream().filter(dep -> depsMatchForExtraAttributes(dep1, dep)).findFirst().orElse(null);
     }
 
-    private static boolean depsMatchForExtraAttributes(JkDependency dep1, JkDependency dep2) {
+    static boolean depsMatchForExtraAttributes(JkDependency dep1, JkDependency dep2) {
         if (dep1 instanceof JkCoordinateDependency) {
             if (dep2 instanceof JkCoordinateDependency) {
                 JkCoordinateDependency modDep1 = (JkCoordinateDependency) dep1;
