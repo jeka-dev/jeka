@@ -59,7 +59,7 @@ public class JkVersionFromGit  {
      * per repository, then shared by all the instances created by this method: the ones of the other base
      * directories of a multi-module build give the same answers, without starting <code>git</code> again.
      * <p>
-     * The shared state lasts for one build: it is discarded when a build starts (<code>Main.exec</code>), and
+     * The shared state lasts for one build: it is discarded when a build starts, and
      * after any command run through {@link JkGit} that may change a repository (commit, tag, checkout...).
      * It does not see the changes made by other means while the build is running: call
      * {@link #clearSharedState()} after them, or use {@link #of(Path, String)}.

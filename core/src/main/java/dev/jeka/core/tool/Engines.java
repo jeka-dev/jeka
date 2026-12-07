@@ -36,7 +36,7 @@ class Engines {
 
     private static List<Engine> all;
 
-    // Number of Main.exec calls in progress in this JVM: more than one when a build runs another one
+    // Number of builds (Main.run) in progress in this JVM: more than one when a build runs another one
     private static int runsInProgress;
 
     // The classloader that the last build has set as context classloader
@@ -55,7 +55,7 @@ class Engines {
      * To call before a build creates its engine. It releases the build previously run in this JVM:
      * otherwise, each base directory built keeps its engine, runbase, KBeans and classloader forever.
      *
-     * Nothing is closed: the runbase returned by Main.exec (or JkInit) stays usable by the caller holding it,
+     * Nothing is closed: the runbase returned by Main.run (JkInit) stays usable by the caller holding it,
      * and its classes are unloaded by the GC once the caller drops it.
      *
      * The previous build is kept when the new one has the same base directory and the same arguments (the engine

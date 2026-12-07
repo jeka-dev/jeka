@@ -101,7 +101,7 @@ class MainExecReleaseTest {
                 "public class Child extends KBean {\n" +
                 "}\n");
 
-        JkRunbase runbase = Main.exec(parent, "hello", "--quiet");
+        JkRunbase runbase = Main.run(parent, "hello", "--quiet");
 
         // Child runbases are created on demand, from the engines of the build
         assertSame(Thread.currentThread().getContextClassLoader(), scriptClassloader(runbase));
@@ -112,15 +112,50 @@ class MainExecReleaseTest {
     // --inspect logs the properties, the classpath and the KBean initializations before running
     @Test
     void exec_inspect_runs() throws Exception {
-        JkRunbase runbase = Main.exec(createScriptBase("inspected"), "hello", "--inspect");
+        JkRunbase runbase = Main.run(createScriptBase("inspected"), "hello", "--inspect");
         assertNotNull(runbase);
+    }
+
+    // main() takes the base directory from the system property set by the shell scripts
+    @Test
+    void main_baseDirFromProperty_runs() throws Exception {
+        Path baseDir = createScriptBase("from-main");
+        String initialProp = System.getProperty("jeka.current.basedir");
+        System.setProperty("jeka.current.basedir", baseDir.toString());
+        try {
+            Main.main(new String[] {"hello", "--quiet"});
+        } finally {
+            if (initialProp == null) {
+                System.clearProperty("jeka.current.basedir");
+            } else {
+                System.setProperty("jeka.current.basedir", initialProp);
+            }
+        }
+        JkInit.release();
+    }
+
+    @Test
+    void jkInitRunbase_returnsTheRunbase() throws Exception {
+        Path baseDir = createScriptBase("from-jkinit");
+        JkRunbase runbase = JkInit.runbase(baseDir, false, "hello", "--quiet");
+        assertEquals(baseDir, runbase.getBaseDir());
+        JkInit.release();
+    }
+
+    // The deprecated public entry points still work
+    @SuppressWarnings("deprecation")
+    @Test
+    void deprecatedExecAndRelease_stillWork() throws Exception {
+        JkRunbase runbase = Main.exec(createScriptBase("deprecated"), "hello", "--quiet");
+        assertNotNull(runbase);
+        Main.release();
     }
 
     @Test
     void release_lastBuild_isCollected() throws Exception {
         WeakReference<ClassLoader> classloader = runScript(createScriptBase("base"));
 
-        Main.release();
+        JkInit.release();
 
         assertTrue(areCollected(List.of(classloader)), "The classloader of the released build is still reachable.");
         assertSame(initialClassloader, Thread.currentThread().getContextClassLoader());
@@ -128,14 +163,14 @@ class MainExecReleaseTest {
 
     @Test
     void release_lastBuild_closesItsClassloader() throws Exception {
-        JkRunbase runbase = Main.exec(createScriptBase("base"), "hello", "--quiet");
+        JkRunbase runbase = Main.run(createScriptBase("base"), "hello", "--quiet");
         java.net.URLClassLoader classloader = (java.net.URLClassLoader) scriptClassloader(runbase);
         assertNotNull(classloader.findResource("Script.class"));
 
-        Main.release();
+        JkInit.release();
 
         assertNull(classloader.findResource("Script.class"), "The classloader of the released build is open.");
-        Main.release();  // nothing kept: does nothing
+        JkInit.release();  // nothing kept: does nothing
     }
 
     @Test
@@ -176,16 +211,16 @@ class MainExecReleaseTest {
             git(repo, args);
         }
 
-        assertEquals("main-SNAPSHOT", projectVersion(Main.exec(baseA, "project:", "info", "--quiet")));
+        assertEquals("main-SNAPSHOT", projectVersion(Main.run(baseA, "project:", "info", "--quiet")));
 
         // Another base of the same repository
         git(repo, "tag 1.0");
-        assertEquals("1.0", projectVersion(Main.exec(baseB, "project:", "info", "--quiet")));
+        assertEquals("1.0", projectVersion(Main.run(baseB, "project:", "info", "--quiet")));
         assertEquals("1.0", JkVersionFromGit.ofShared(baseB, "").getVersion());
 
         // The same base again: the Git state is read again
         git(repo, "commit -q --allow-empty -m second");
-        Main.exec(baseB, "hello", "--quiet");
+        Main.run(baseB, "hello", "--quiet");
         assertEquals("main-SNAPSHOT", JkVersionFromGit.ofShared(baseB, "").getVersion());
     }
 
@@ -200,9 +235,9 @@ class MainExecReleaseTest {
                 "  public void second() throws Exception { Files.writeString(getBaseDir().resolve(\"second.txt\"), \"\"); }\n" +
                 "}\n");
 
-        Main.exec(dir, "first", "--quiet");
+        Main.run(dir, "first", "--quiet");
         Files.delete(dir.resolve("first.txt"));
-        Main.exec(dir, "second", "--quiet");
+        Main.run(dir, "second", "--quiet");
 
         assertTrue(Files.exists(dir.resolve("second.txt")), "The second commands did not run");
         assertFalse(Files.exists(dir.resolve("first.txt")), "The first commands ran again");
@@ -223,7 +258,7 @@ class MainExecReleaseTest {
                 "  }\n" +
                 "}\n");
 
-        Main.exec(dir, "hello", "--quiet");
+        Main.run(dir, "hello", "--quiet");
 
         assertEquals("my-value", Files.readString(dir.resolve("value.txt")));
     }
@@ -232,8 +267,8 @@ class MainExecReleaseTest {
     void exec_sameBaseSameCommands_reusesRunbase() throws Exception {
 
         Path dir = createScriptBase("reused");
-        JkRunbase first = Main.exec(dir, "hello", "--quiet");
-        assertSame(first, Main.exec(dir, "hello", "--quiet"));
+        JkRunbase first = Main.run(dir, "hello", "--quiet");
+        assertSame(first, Main.run(dir, "hello", "--quiet"));
     }
 
     private static String projectVersion(JkRunbase runbase) {
@@ -253,7 +288,7 @@ class MainExecReleaseTest {
 
     // Runs in its own method, so that no local variable keeps the runbase reachable.
     private static WeakReference<ClassLoader> runScript(Path baseDir) {
-        JkRunbase runbase = Main.exec(baseDir, "hello", "--quiet");
+        JkRunbase runbase = Main.run(baseDir, "hello", "--quiet");
         return new WeakReference<>(scriptClassloader(runbase));
     }
 

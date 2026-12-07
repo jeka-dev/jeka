@@ -61,17 +61,19 @@ public class Main {
         if (baseDir.startsWith(workingDir)) {
             baseDir = workingDir.relativize(baseDir);
         }
-        exec(baseDir, args);
+        run(baseDir, args);
     }
 
     /**
-     * Releases the build run last by {@link #exec(Path, String...)} in this JVM: its engine, runbases and KBeans,
+     * Releases the build run last by {@link #run(Path, String...)} in this JVM: its engine, runbases and KBeans,
      * and closes its classloader, so its jar files are no longer open (nor locked, on Windows). Call it once the
      * returned runbase is no longer used, e.g. in a JVM running many builds. The runbase and the KBeans of the
      * released build must not be used afterward. Does nothing if no build is kept.
      *
      * @throws IllegalStateException if called while a build is running.
+     * @deprecated Use {@link JkInit#release()}. This method will no longer be public in a future release.
      */
+    @Deprecated
     public static void release() {
         Engines.releaseAndCloseRun();
     }
@@ -83,9 +85,22 @@ public class Main {
      * <p>
      * The build stays in memory (engine, runbases, KBeans, classloader) so that the returned runbase can be used,
      * until the next call on another base directory or with other arguments, or until {@link #release()}.
+     *
+     * @deprecated Use {@link JkInit#runbase(boolean, String...)} or {@link JkInit#kbean(Class, String...)}.
+     * This method will no longer be public in a future release.
      */
-    // TODO Make non-public. Replace by a call creating a new OS process
+    @Deprecated
     public static JkRunbase exec(Path baseDir, String ...args) {
+        return run(baseDir, args);
+    }
+
+    /*
+     * Runs JeKa in the specified base directory and returns the master runbase, kept in memory until the next run
+     * or Engines.releaseAndCloseRun(). Calls System.exit(int) on failure and when only help is asked.
+     * Used by main(), JkInit and tests, in this JVM: the caller gets the live runbase, which a separate process
+     * could not give (see JekaExec for running a build in a separate process).
+     */
+    static JkRunbase run(Path baseDir, String ...args) {
 
         long startTime = System.currentTimeMillis();
 
