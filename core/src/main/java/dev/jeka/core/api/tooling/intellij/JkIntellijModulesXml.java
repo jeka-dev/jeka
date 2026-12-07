@@ -36,6 +36,12 @@ import java.util.stream.Collectors;
  */
 public class JkIntellijModulesXml {
 
+    private static final String COMPONENT = "component";
+    private static final String PROJECT_DIR_PREFIX = "$PROJECT_DIR$/";
+    private static final String MODULES = "modules";
+    private static final String MODULE = "module";
+    private static final String FILEPATH = "filepath";
+
     private static final String MODULES_XML_PATH = ".idea/modules.xml";
 
     private final Path projectBaseDir;
@@ -101,14 +107,14 @@ public class JkIntellijModulesXml {
         }
         String relPath = moduleRelPath;
         boolean present = getModules().stream()
-                .anyMatch(module -> module.filePath.equals("$PROJECT_DIR$/" + relPath));
+                .anyMatch(module -> module.filePath.equals(PROJECT_DIR_PREFIX + relPath));
         if (!present) {
             Path moduleXmlPath = projectBaseDir.resolve(MODULES_XML_PATH);
             JkUtilsPath.createFileSafely(moduleXmlPath);
             JkDomDocument doc = JkDomDocument.parse(projectBaseDir.resolve(MODULES_XML_PATH));
-            JkDomElement modulesEl = doc.root().get("component").get("modules");
-            Element element = doc.getW3cDocument().createElement("module");
-            element.setAttribute("filepath", "$PROJECT_DIR$/" + moduleRelPath);
+            JkDomElement modulesEl = doc.root().get(COMPONENT).get(MODULES);
+            Element element = doc.getW3cDocument().createElement(MODULE);
+            element.setAttribute(FILEPATH, PROJECT_DIR_PREFIX + moduleRelPath);
             element.setAttribute("fileurl", "file://$PROJECT_DIR$/" + moduleRelPath);
 
             modulesEl.getW3cElement().appendChild(element);
@@ -128,12 +134,12 @@ public class JkIntellijModulesXml {
         }
         String relPath = moduleRelPath;
         boolean present = getModules().stream()
-                .anyMatch(module -> module.filePath.equals("$PROJECT_DIR$/" + relPath));
+                .anyMatch(module -> module.filePath.equals(PROJECT_DIR_PREFIX + relPath));
         if (present) {
             Path moduleXmlPath = projectBaseDir.resolve(MODULES_XML_PATH);
             JkDomDocument doc = JkDomDocument.parse(projectBaseDir.resolve(MODULES_XML_PATH));
-            doc.root().get("component").get("modules").children("module").stream()
-                            .filter(child -> child.attr("filepath").equals("$PROJECT_DIR$/" + relPath))
+            doc.root().get(COMPONENT).get(MODULES).children(MODULE).stream()
+                            .filter(child -> child.attr(FILEPATH).equals(PROJECT_DIR_PREFIX + relPath))
                             .forEach(JkDomElement::remove);
             JkUtilsPath.deleteQuietly(moduleXmlPath, true);
             doc.save(moduleXmlPath);
@@ -150,8 +156,8 @@ public class JkIntellijModulesXml {
     private void createEmpty() {
         JkDomDocument domDocument = JkDomDocument.of("project");
         domDocument.root().make().attr("version", "4")
-                .get("component").make().attr("name", "ProjectModuleManager")
-                    .get("modules").make();
+                .get(COMPONENT).make().attr("name", "ProjectModuleManager")
+                    .get(MODULES).make();
         JkUtilsPath.createDirectories(modulesXmlFile.getParent());
         domDocument.save(modulesXmlFile);
     }
@@ -199,8 +205,8 @@ public class JkIntellijModulesXml {
             return Collections.emptyList();
         }
 
-        return doc.root().get("component").get("modules").children("module").stream()
-                .map(el -> el.attr("filepath"))
+        return doc.root().get(COMPONENT).get(MODULES).children(MODULE).stream()
+                .map(el -> el.attr(FILEPATH))
                 .collect(Collectors.toList());
     }
 

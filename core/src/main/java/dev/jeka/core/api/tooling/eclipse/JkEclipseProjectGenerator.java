@@ -40,6 +40,8 @@ import java.util.*;
  */
 public final class JkEclipseProjectGenerator {
 
+    private static final String NEW_LINE_2_TABS = "\n\t\t";
+
     private static JkEclipseProjectGenerator of(Path dotProjectFile) {
         final Document document = getDotProjectAsDom(dotProjectFile);
         return from(document);
@@ -108,7 +110,7 @@ public final class JkEclipseProjectGenerator {
             writer.writeEmptyElement("projects");
             writer.writeCharacters("\n\t");
             writer.writeStartElement("buildSpec");
-            writer.writeCharacters("\n\t\t");
+            writer.writeCharacters(NEW_LINE_2_TABS);
             writer.writeStartElement("buildCommand");
             writer.writeCharacters("\n\t\t\t");
             writer.writeStartElement("name");
@@ -116,14 +118,14 @@ public final class JkEclipseProjectGenerator {
             writer.writeEndElement();
             writer.writeCharacters("\n\t\t\t");
             writer.writeEmptyElement("arguments");
-            writer.writeCharacters("\n\t\t");
+            writer.writeCharacters(NEW_LINE_2_TABS);
             writer.writeEndElement();
             writer.writeCharacters("\n\t");
             writer.writeEndElement();
             writer.writeCharacters("\n\t");
             writer.writeStartElement("natures");
             for (final String nature : natures) {
-                writer.writeCharacters("\n\t\t");
+                writer.writeCharacters(NEW_LINE_2_TABS);
                 writer.writeStartElement("nature");
                 writer.writeCharacters(nature);
                 writer.writeEndElement();

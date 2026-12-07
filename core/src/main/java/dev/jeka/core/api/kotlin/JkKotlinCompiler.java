@@ -158,7 +158,7 @@ public final class JkKotlinCompiler {
             JkLog.startTask("Downloading Kotlin compiler " + kotlinVersion);
             kotlincFiles= JkDependencyResolver.of(repos)
                     .resolve("fetching Kotlin compiler", JkDependencySet.of()
-                            .and("org.jetbrains.kotlin:kotlin-compiler:" + kotlinVersion)
+                            .and(KOTLIN_COMPILER_COORDINATES + kotlinVersion)
                     )
                     .assertNoError()
                     .getFiles();
@@ -234,7 +234,7 @@ public final class JkKotlinCompiler {
      */
     public Path getStdLib() {
         if (isProvidedCompiler()) {
-            String value = System.getenv("KOTLIN_HOME");
+            String value = System.getenv(KOTLIN_HOME);
             JkUtilsAssert.state(value != null, KOTLIN_HOME + " environment variable is not defined.");
             return Paths.get(value).resolve("lib/kotlin-stdlib.jar");
         }
@@ -249,7 +249,7 @@ public final class JkKotlinCompiler {
     public JkPathSequence getStdJdk8Lib() {
         final Path jarDir;
         if (isProvidedCompiler()) {
-            String value = System.getenv("KOTLIN_HOME");
+            String value = System.getenv(KOTLIN_HOME);
             JkUtilsAssert.state(value != null, KOTLIN_HOME + " environment variable is not defined.");
             jarDir = Paths.get(value).resolve("lib");
             return JkPathSequence.of()

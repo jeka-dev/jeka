@@ -35,6 +35,9 @@ import java.util.*;
 @JkDocUrl("https://jeka-dev.github.io/jeka/reference/kbeans-eclipse/")
 public final class EclipseKBean extends KBean {
 
+    private static final String FILE_PREFIX = "File ";
+    private static final String GENERATED_SUFFIX = " generated.";
+
     @JkDoc("If true, .classpath will include javadoc reference for declared dependencies.")
     boolean javadoc = false;
 
@@ -85,18 +88,18 @@ public final class EclipseKBean extends KBean {
             final String result = classpathGenerator.generate();
             final Path dotClasspath = getBaseDir().resolve(".classpath");
             JkUtilsPath.write(dotClasspath, result.getBytes(StandardCharsets.UTF_8));
-            JkLog.info("File " + dotClasspath + " generated.");
+            JkLog.info(FILE_PREFIX + dotClasspath + GENERATED_SUFFIX);
 
             if (!Files.exists(dotProject)) {
                 JkEclipseProjectGenerator.ofJavaNature(getBaseDir().getFileName().toString())
                         .writeTo(dotProject);
-                JkLog.info("File " + dotProject + " generated.");
+                JkLog.info(FILE_PREFIX + dotProject + GENERATED_SUFFIX);
             }
         } else {
             if (!Files.exists(dotProject)) {
                 JkEclipseProjectGenerator.ofSimpleNature(getBaseDir().getFileName().toString())
                         .writeTo(dotProject);
-                JkLog.info("File " + dotProject + " generated.");
+                JkLog.info(FILE_PREFIX + dotProject + GENERATED_SUFFIX);
             }
         }
     }

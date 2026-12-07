@@ -23,6 +23,8 @@ import dev.jeka.core.api.java.JkJavaVersion;
  */
 public class JkIntellijJdk {
 
+    private static final String JEKA_PREFIX = "jeka-";
+
     private static final String INHERITED = "$INHERITED$";
 
     private final String jdkName;
@@ -57,9 +59,9 @@ public class JkIntellijJdk {
      */
     public static JkIntellijJdk ofJekaJdk(String distrib, JkJavaVersion jdkVersion) {
         if (distrib == null) {
-            return of("jeka-" + jdkVersion);
+            return of(JEKA_PREFIX + jdkVersion);
         }
-        return of("jeka-" + distrib + "-" + jdkVersion);
+        return of(JEKA_PREFIX + distrib + "-" + jdkVersion);
     }
 
     /**
@@ -87,7 +89,7 @@ public class JkIntellijJdk {
      * Returns <code>true</code> if this JDK is managed by JeKa, meaning its name starts with "jeka-".
      */
     public boolean isJekaManaged() {
-        return jdkName.startsWith("jeka-");
+        return jdkName.startsWith(JEKA_PREFIX);
     }
 
     /**

@@ -380,7 +380,7 @@ public class JkNativeCompilation {
     }
 
     private static Path toolPath() {
-        String envValue = System.getenv("JEKA_GRAALVM_HOME");
+        String envValue = System.getenv(JEKA_GRAALVM_HOME);
 
         // Check if GraalVM home is explicitly specified
         if (!JkUtilsString.isBlank(envValue)) {

@@ -57,10 +57,12 @@ import java.util.stream.Collectors;
  */
 class Engine {
 
+    private static final String UNDERSCORE_PATTERN = "**/_*";
+
     // Replaced by 'jeka.classpath': still detected, to fail with a clear message
     private static final String LEGACY_CLASSPATH_PROP = "jeka.inject.classpath";
 
-    private static final String[] PRIVATE_GLOB_PATTERN = new String[]{"**/_*", "_*"};
+    private static final String[] PRIVATE_GLOB_PATTERN = new String[]{UNDERSCORE_PATTERN, "_*"};
 
     private static final JkPathMatcher JAVA_JEKA_SRC_MATCHER = JkPathMatcher.of(true, "**.java")
             .and(false, PRIVATE_GLOB_PATTERN);
@@ -72,10 +74,10 @@ class Engine {
             .and(false, PRIVATE_GLOB_PATTERN);
 
     private static final JkPathMatcher JAVA_DEF_SOURCE_MATCHER = JkPathMatcher.of(true, "**.java")
-            .and(false, "**/_*", "_*");
+            .and(false, UNDERSCORE_PATTERN, "_*");
 
     private static final JkPathMatcher KOTLIN_DEF_SOURCE_MATCHER = JkPathMatcher.of(true, "**.kt")
-            .and(false, "**/_*", "_*");
+            .and(false, UNDERSCORE_PATTERN, "_*");
 
     static final JkPathMatcher JAVA_OR_KOTLIN_SOURCE_MATCHER = JAVA_DEF_SOURCE_MATCHER.or(KOTLIN_DEF_SOURCE_MATCHER);
 

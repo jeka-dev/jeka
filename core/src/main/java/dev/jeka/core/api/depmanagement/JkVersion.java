@@ -128,7 +128,7 @@ public final class JkVersion implements Comparable<JkVersion>, Serializable {
      * it stands for a fixed one (as "1.4.0", "2.0.3-23654114", ...).
      */
     public boolean isDynamic() {
-        if (value.endsWith("-SNAPSHOT")) {
+        if (value.endsWith(SNAPSHOT_SUFIX)) {
             return true;
         }
         return this.isDynamicAndResolvable();

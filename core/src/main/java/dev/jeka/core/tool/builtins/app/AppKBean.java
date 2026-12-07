@@ -41,6 +41,10 @@ import java.util.Optional;
 @JkDocUrl("https://jeka-dev.github.io/jeka/reference/kbeans-app/")
 public class AppKBean extends KBean {
 
+    private static final String LAST_COMMIT_WILL_BE_INSTALLED = "Last commit from branch %s will be installed.";
+    private static final String VERSION_WILL_BE_INSTALLED = "Version %s will be installed.";
+    private static final String ENTER_KEY = "<ENTER>";
+
     private static final PropFile GLOBAL_PROP_FILE = new PropFile(JkLocator.getGlobalPropertiesFile());
 
     private final AppManager appManager =  AppManager.of();
@@ -163,13 +167,13 @@ public class AppKBean extends KBean {
                     JkAnsi.magenta(tag),
                     JkAnsi.magenta(branch),
                     JkAnsi.yellow("@"),
-                    JkAnsi.yellow("<ENTER>"),
+                    JkAnsi.yellow(ENTER_KEY),
                     JkAnsi.magenta(tag));
             if ("@".equals(response)) {
-                JkLog.info("Last commit from branch %s will be installed.", JkAnsi.magenta(branch));
+                JkLog.info(LAST_COMMIT_WILL_BE_INSTALLED, JkAnsi.magenta(branch));
                 repoAndTag = new RepoAndTag(remoteUrl, null);
             } else {
-                JkLog.info("Version %s will be installed.", JkAnsi.magenta(tag));
+                JkLog.info(VERSION_WILL_BE_INSTALLED, JkAnsi.magenta(tag));
                 repoAndTag = new RepoAndTag(remoteUrl, tag);
             }
 
@@ -183,18 +187,18 @@ public class AppKBean extends KBean {
                 String response = ask("Enter the version to install [%s = last commit /" +
                         " %s = '%s' tag]:",
                                 JkAnsi.yellow("@"),
-                                JkAnsi.yellow("<ENTER>"),
+                                JkAnsi.yellow(ENTER_KEY),
                                 JkAnsi.magenta(highest)
                         ).trim();
                 if (JkUtilsString.isBlank(response)) {
-                    JkLog.info("Version %s will be installed.", JkAnsi.magenta(highest));
+                    JkLog.info(VERSION_WILL_BE_INSTALLED, JkAnsi.magenta(highest));
                     chooseTag = highest;
                 } else if (response.equalsIgnoreCase("@")) {
-                    JkLog.info("Last commit from branch %s will be installed.", JkAnsi.magenta(branch));
+                    JkLog.info(LAST_COMMIT_WILL_BE_INSTALLED, JkAnsi.magenta(branch));
                     chooseTag = "";
                 } else {
                     if (tagBucket.hasTag(response)) {
-                        JkLog.info("Version %s will be installed.", JkAnsi.magenta(response));
+                        JkLog.info(VERSION_WILL_BE_INSTALLED, JkAnsi.magenta(response));
                         chooseTag = response;
                     } else {
                         JkLog.info("The tag '%s' is not on the list. Please, choose one from the list.",
@@ -219,7 +223,7 @@ public class AppKBean extends KBean {
                 } else {
                     String suggestName = appManager.suggestName(suggestedAppName);
                     response = ask("Choose a name for this application. Press %s to select '%s':",
-                                    JkAnsi.yellow("<ENTER>"),
+                                    JkAnsi.yellow(ENTER_KEY),
                                     JkAnsi.yellow(suggestName))
                             .trim();
                     if (response.isEmpty()) {
@@ -484,14 +488,14 @@ public class AppKBean extends KBean {
     static RepoAndTag repoAndTagFromOption(String tagOption, String remoteUrl, TagBucket tagBucket, String branch) {
         String requestedTag = tagOption.trim();
         if ("@".equals(requestedTag)) {
-            JkLog.info("Last commit from branch %s will be installed.", JkAnsi.magenta(branch));
+            JkLog.info(LAST_COMMIT_WILL_BE_INSTALLED, JkAnsi.magenta(branch));
             return new RepoAndTag(remoteUrl, null);
         }
         if (!tagBucket.hasTag(requestedTag)) {
             throw new JkException("No tag '%s' found in %s. Available tags: %s", requestedTag, remoteUrl,
                     tagBucket.tags.stream().map(JkGit.Tag::getName).toList());
         }
-        JkLog.info("Version %s will be installed.", JkAnsi.magenta(requestedTag));
+        JkLog.info(VERSION_WILL_BE_INSTALLED, JkAnsi.magenta(requestedTag));
         return new RepoAndTag(remoteUrl, requestedTag);
     }
 

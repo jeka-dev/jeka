@@ -109,6 +109,13 @@ class MainExecReleaseTest {
         assertEquals("child", runbase.getChildRunbases().get(0).getBaseDir().getFileName().toString());
     }
 
+    // --inspect logs the properties, the classpath and the KBean initializations before running
+    @Test
+    void exec_inspect_runs() throws Exception {
+        JkRunbase runbase = Main.exec(createScriptBase("inspected"), "hello", "--inspect");
+        assertNotNull(runbase);
+    }
+
     @Test
     void release_lastBuild_isCollected() throws Exception {
         WeakReference<ClassLoader> classloader = runScript(createScriptBase("base"));

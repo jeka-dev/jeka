@@ -45,6 +45,9 @@ import java.util.stream.Collectors;
  */
 public class Main {
 
+    private static final String MAVEN_CLASSIFIER_OS_PROP = "maven.classifier.os";
+    private static final String LIST_MARGIN = "   | ";
+
     /**
      * Runs JeKa with the specified command-line arguments. The base directory is given by the
      * <code>jeka.current.basedir</code> system property, set by the shell script, or is the working directory.
@@ -92,13 +95,13 @@ public class Main {
         // Set platform properties
         if (JkUtilsSystem.IS_WINDOWS) {
             System.setProperty(JkConstants.JEKA_PLATFORM_OS, "windows");
-            System.setProperty("maven.classifier.os", "windows");
+            System.setProperty(MAVEN_CLASSIFIER_OS_PROP, "windows");
         } else if (JkUtilsSystem.IS_MACOS) {
             System.setProperty(JkConstants.JEKA_PLATFORM_OS, "mac");
-            System.setProperty("maven.classifier.os", "osx");
+            System.setProperty(MAVEN_CLASSIFIER_OS_PROP, "osx");
         } else if (JkUtilsSystem.IS_LINUX) {
             System.setProperty(JkConstants.JEKA_PLATFORM_OS, "linux");
-            System.setProperty("maven.classifier.os", "linux");
+            System.setProperty(MAVEN_CLASSIFIER_OS_PROP, "linux");
         }
         JkUtilsSystem.Processor processor = JkUtilsSystem.getProcessor();
         if (processor != null) {
@@ -448,18 +451,18 @@ public class Main {
                 .toString());
         JkLog.info("Properties         :");
         JkLog.info(props.toColumnText(30, 90, !JkLog.isVerbose())
-                .setMarginLeft("   | ")
+                .setMarginLeft(LIST_MARGIN)
                 .setSeparator(" | ").toString());
         JkPathSequence cp = engine.getClasspathSetupResult().runClasspath;
         JkLog.info("Jeka Classpath     :");
-        cp.forEach(entry -> JkLog.info("   | " + entry));
+        cp.forEach(entry -> JkLog.info(LIST_MARGIN + entry));
     }
 
     private static void logRuntimeInfoEngineCommands(KBeanAction.Container actionContainer) {
         JkLog.info("Command Line       :");
         JkLog.info(actionContainer.toColumnText()
                 .setSeparator(" | ")
-                .setMarginLeft("   | ")
+                .setMarginLeft(LIST_MARGIN)
                 .toString());
     }
 

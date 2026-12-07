@@ -34,6 +34,10 @@ import java.util.regex.Pattern;
  */
 final class PomLoader {
 
+    private static final String GROUP_ID = "groupId";
+    private static final String ARTIFACT_ID = "artifactId";
+    private static final String VERSION = "version";
+
     private static final Pattern EXPRESSION = Pattern.compile("\\$\\{([^}]+)}");
 
     private static final int MAX_INTERPOLATION_DEPTH = 10;
@@ -233,9 +237,9 @@ final class PomLoader {
     private static UnaryOperator<String> interpolator(RawModel model) {
         Map<String, String> values = new HashMap<>();
         for (String prefix : List.of("project.", "pom.", "")) {
-            putIfNotNull(values, prefix + "groupId", model.groupId);
-            putIfNotNull(values, prefix + "artifactId", model.artifactId);
-            putIfNotNull(values, prefix + "version", model.version);
+            putIfNotNull(values, prefix + GROUP_ID, model.groupId);
+            putIfNotNull(values, prefix + ARTIFACT_ID, model.artifactId);
+            putIfNotNull(values, prefix + VERSION, model.version);
             putIfNotNull(values, prefix + "packaging", model.packaging);
             putIfNotNull(values, prefix + "parent.groupId", model.parentGroupId);
             putIfNotNull(values, prefix + "parent.artifactId", model.parentArtifactId);
@@ -311,24 +315,24 @@ final class PomLoader {
         static RawModel parse(Path file) {
             Element project = Xml.parse(file);
             RawModel result = new RawModel();
-            result.groupId = Xml.text(project, "groupId");
-            result.artifactId = Xml.text(project, "artifactId");
-            result.version = Xml.text(project, "version");
+            result.groupId = Xml.text(project, GROUP_ID);
+            result.artifactId = Xml.text(project, ARTIFACT_ID);
+            result.version = Xml.text(project, VERSION);
             result.packaging = Xml.text(project, "packaging");
             Element parent = Xml.child(project, "parent");
             if (parent != null) {
-                result.parentGroupId = Xml.text(parent, "groupId");
-                result.parentArtifactId = Xml.text(parent, "artifactId");
-                result.parentVersion = Xml.text(parent, "version");
+                result.parentGroupId = Xml.text(parent, GROUP_ID);
+                result.parentArtifactId = Xml.text(parent, ARTIFACT_ID);
+                result.parentVersion = Xml.text(parent, VERSION);
                 result.groupId = result.groupId == null ? result.parentGroupId : result.groupId;
                 result.version = result.version == null ? result.parentVersion : result.version;
             }
             Element relocation = Xml.child(Xml.child(project, "distributionManagement"), "relocation");
             if (relocation != null) {
                 result.hasRelocation = true;
-                result.relocationGroupId = Xml.text(relocation, "groupId");
-                result.relocationArtifactId = Xml.text(relocation, "artifactId");
-                result.relocationVersion = Xml.text(relocation, "version");
+                result.relocationGroupId = Xml.text(relocation, GROUP_ID);
+                result.relocationArtifactId = Xml.text(relocation, ARTIFACT_ID);
+                result.relocationVersion = Xml.text(relocation, VERSION);
             }
             result.addContent(project);
             List<Element> profiles = Xml.children(Xml.child(project, "profiles"), "profile");
@@ -365,11 +369,11 @@ final class PomLoader {
                 List<PomDependency.Exclusion> exclusions = new ArrayList<>();
                 for (Element exclusion : Xml.children(Xml.child(dep, "exclusions"), "exclusion")) {
                     exclusions.add(new PomDependency.Exclusion(
-                            Objects.requireNonNullElse(Xml.text(exclusion, "groupId"), "*"),
-                            Objects.requireNonNullElse(Xml.text(exclusion, "artifactId"), "*")));
+                            Objects.requireNonNullElse(Xml.text(exclusion, GROUP_ID), "*"),
+                            Objects.requireNonNullElse(Xml.text(exclusion, ARTIFACT_ID), "*")));
                 }
-                result.add(new PomDependency(Xml.text(dep, "groupId"), Xml.text(dep, "artifactId"),
-                        Xml.text(dep, "version"), Xml.text(dep, "type"), Xml.text(dep, "classifier"),
+                result.add(new PomDependency(Xml.text(dep, GROUP_ID), Xml.text(dep, ARTIFACT_ID),
+                        Xml.text(dep, VERSION), Xml.text(dep, "type"), Xml.text(dep, "classifier"),
                         Xml.text(dep, "scope"), Xml.text(dep, "optional"), exclusions));
             }
             return result;

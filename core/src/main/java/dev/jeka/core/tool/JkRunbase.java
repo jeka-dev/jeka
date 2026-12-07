@@ -53,6 +53,8 @@ import java.util.stream.Collectors;
  */
 public final class JkRunbase {
 
+    private static final String LOAD_CHILDREN_ON_PARENT_ONLY = "loadChildren() can only be called on the parent runbase.";
+
     // Trick for passing the runbase to the KBean default constructor
     static final ThreadLocal<JkRunbase> CURRENT = new ThreadLocal<>();
 
@@ -243,7 +245,7 @@ public final class JkRunbase {
      */
     public List<JkRunbase> getChildRunbases() {
         JkUtilsAssert.state(MASTER.getBaseDir().equals(this.getBaseDir()),
-                "loadChildren() can only be called on the parent runbase.");
+                LOAD_CHILDREN_ON_PARENT_ONLY);
         List<JkRunbase> result = runbaseGraph().getChildren();
         JkLog.debug("Child runbases of %s are: %s", this.baseDir, result.stream().map(JkRunbase::getBaseDir).collect(Collectors.toList()));
         return result;
@@ -259,7 +261,7 @@ public final class JkRunbase {
      */
     public JkRunbase getChildRunbase(String name) {
         JkUtilsAssert.state(MASTER.getBaseDir().equals(this.getBaseDir()),
-                "loadChildren() can only be called on the parent runbase.");
+                LOAD_CHILDREN_ON_PARENT_ONLY);
         return runbaseGraph().getRunbase(name);
     }
 
@@ -273,7 +275,7 @@ public final class JkRunbase {
      */
     public <T extends KBean> List<T> loadChildren(Class<T> beanClass) {
         JkUtilsAssert.state(MASTER.getBaseDir().equals(this.getBaseDir()),
-                "loadChildren() can only be called on the parent runbase.");
+                LOAD_CHILDREN_ON_PARENT_ONLY);
         return getChildRunbases().stream().map(runBase -> runBase.load(beanClass)).collect(Collectors.toList());
     }
 
