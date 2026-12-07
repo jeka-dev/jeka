@@ -17,6 +17,7 @@
 package dev.jeka.core.tool.builtins.base;
 
 import dev.jeka.core.api.function.JkConsumers;
+import dev.jeka.core.api.java.JkJarPacker;
 import dev.jeka.core.api.scaffold.JkScaffold;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.utils.JkUtilsIterable;
@@ -169,6 +170,11 @@ public final class JkBaseScaffold extends JkScaffold {
         } else if (baseScaffoldOption.kind == Kind.PLUGIN) {
             addJekaPropValue("@custom=on");  // Custom sets the module id, version and compatibility range
             addFileEntry(JkConstants.JEKA_SRC_DIR + "/org/example/MyPlugin.java", code("PluginKBean.snippet"));
+
+            // JeKa doesn't scan the jars of its classpath: they declare their KBeans
+            addFileEntry(JkConstants.JEKA_SRC_DIR + "/" + JkJarPacker.KBEAN_DECLARATION_ENTRY,
+                    "# KBeans provided by this plugin: one fully qualified class name per line\n" +
+                    "org.example.MyPlugin\n");
             List<String> testDeps = new LinkedList<>(junitDeps());
             testDeps.add("org.junit:junit-bom:" + JUNIT_VERSION + "@pom");
             addFileEntry(BUILD_CLASS_PATH, code("BuildPlugin.snippet", testDeps));

@@ -165,12 +165,41 @@ Additionally, KBeans can be dynamically added from the command line like this:
 jeka --classpath=dev.jeka:openapi-plugin:0.11.8-1 openapi: --doc
 ```
 
-Jeka discovers KBeans automatically by scanning the classpath.
+JeKa doesn't scan the jars of its classpath: each jar declares the KBeans it provides (see
+[Declaring the KBeans of a Plugin](#declaring-the-kbeans-of-a-plugin)). The KBeans of `jeka-src` are found without
+declaration.
 
 !!! tip
     Execute `jeka --doc-plugins` to list the official plugins (coverage, SonarQube, Spring Boot, Kotlin...), with their
     KBean name, Maven coordinate and documentation URL. `jeka --doc` only lists the KBeans already on the classpath.
     The list comes from [official-plugins.properties](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/official-plugins.properties).
+
+## Declaring the KBeans of a Plugin
+
+A jar provides KBeans to JeKa only if it lists them in a `META-INF/jeka-kbeans` file. The format is the one of
+`META-INF/services` files: UTF-8 text, one fully qualified class name per line; `#` starts a comment and blank lines
+are ignored.
+
+```text
+# KBeans provided by this plugin
+com.example.jeka.FooKBean
+com.example.jeka.BarKBean
+```
+
+Put this file in the resources of the plugin: `src/main/resources/META-INF/jeka-kbeans` for a project with a Maven
+layout, `jeka-src/META-INF/jeka-kbeans` for a plugin built with the `base` KBean. Plugins created with
+`base: scaffold scaffold.kind=PLUGIN` or `project: scaffold scaffold.kind=PLUGIN` have it already.
+
+- A KBean of a jar without this file is not found, even if the jar is on the JeKa classpath.
+- A plugin can't replace a KBean of JeKa core: if a jar declares a KBean having the name of a core KBean (as
+  `project`, `base` or `git`), JeKa fails and names the class and the jar.
+- `FAT` and `SHADE` jars keep only the `META-INF/jeka-kbeans` of the packed project: the files of its dependencies
+  are dropped, so that a plugin doesn't expose the KBeans of its dependencies.
+
+!!! note
+    Plugins built for JeKa versions that scanned the classpath have no `META-INF/jeka-kbeans` file: add it, and raise
+    the lowest JeKa version the plugin is compatible with (`Jeka-Lowest-Compatible-Version`) to the first JeKa version
+    reading it.
 
 ## Official Plugins
 

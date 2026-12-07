@@ -32,7 +32,10 @@ structure and conventions rather than inventing new ones. When they differ from 
 mention the difference in the report. What they share today:
 
 **Internal plugin** (`plugins/plugins.<name>/`):
-- `src/` and `test/` in the SIMPLE layout (no `src/main/java`); resources next to the sources.
+- `src/` and `test/` in the SIMPLE layout (no `src/main/java`); resources in `res/`, or next to the sources when the
+  plugin's `jeka-src` calls `setMixResourcesAndSources()` after `setLayoutStyle(SIMPLE)` (only kotlin does).
+- `res/META-INF/jeka-kbeans` (`src/` for kotlin): the class name of its KBean. JeKa doesn't scan jars: without it,
+  the KBean is not found. Check that the built jar holds it.
 - `src/dev/jeka/plugins/<name>/<Name>KBean.java`: the KBean, with a class-level `@JkDoc` (first line = one-sentence summary
   shown by `jeka --doc`) and `@JkDocUrl("https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.<name>")`.
   Public fields and methods documented with `@JkDoc`. A `Jk<Name>` class for programmatic use when it makes sense.
@@ -51,6 +54,8 @@ mention the difference in the report. What they share today:
 
 **External plugin** (`jeka-dev/<name>-plugin`):
 - `jeka-src/dev/jeka/plugins/<name>/`: the KBean and API (the code lives in `jeka-src`, built by `base`).
+- `jeka-src/META-INF/jeka-kbeans`: the KBeans of the plugin, one class name per line. JeKa doesn't scan jars: a KBean
+  missing there is not found once the plugin is a jar (it is still found from `jeka-src` in the plugin's own repo).
 - `jeka-src/_dev/Custom.java`: test dependencies (`@JkDep`), and
   `JkJekaVersionRanges.setCompatibilityRange(manifest, "<lowest JeKa version>", "<raw URL of breaking_versions.txt>")`.
 - `jeka.properties`: `jeka.version`, `jeka.java.version`, `@base.moduleId`, `@base.gitVersioning.enable=true`, `@maven.pub.metadata.*`.

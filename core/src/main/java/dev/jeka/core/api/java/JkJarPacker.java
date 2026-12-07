@@ -48,6 +48,15 @@ public final class JkJarPacker {
     public static final JkPathMatcher EXCLUDE_SIGNATURE_MATCHER =
             JkPathMatcher.of(false, "meta-inf/*.rsa", "meta-inf/*.dsa", "meta-inf/*.sf");
 
+    /**
+     * File where a jar of the JeKa classpath declares the KBeans it provides. In fat and shaded jars, only the one of
+     * the class trees (or of the original jar) is kept: a plugin can't provide the KBeans of its dependencies.
+     */
+    public static final String KBEAN_DECLARATION_ENTRY = "META-INF/jeka-kbeans";
+
+    private static final JkPathMatcher EXCLUDE_KBEAN_DECLARATION_MATCHER =
+            JkPathMatcher.of(false, KBEAN_DECLARATION_ENTRY);
+
     private static final String MULTI_RELEASE = "Multi-Release";
 
     private final JkPathTreeSet classtrees;
@@ -129,7 +138,8 @@ public final class JkJarPacker {
 
     /**
      * Creates a fat jar: a jar where the content of other jars and class dirs is merged with the content of
-     * the class trees (the other jars are not nested as entries). Signature files of the merged jars are excluded.
+     * the class trees (the other jars are not nested as entries). Signature files and KBean declarations
+     * ({@value #KBEAN_DECLARATION_ENTRY}) of the merged jars are excluded.
      * If a merged jar is multi-release, the fat jar is declared multi-release too.
      * @param resultFile Result file
      * @param extraEntries Jars or class dirs to merge with the class trees.
@@ -155,10 +165,11 @@ public final class JkJarPacker {
         }
         for (Path extraEntry : extraEntries) {
             if (Files.isDirectory(extraEntry)) {
-                jarWriter.writeEntries(extraEntry, EXCLUDE_SIGNATURE_MATCHER);
+                jarWriter.writeEntries(extraEntry,
+                        EXCLUDE_SIGNATURE_MATCHER.and(EXCLUDE_KBEAN_DECLARATION_MATCHER));
             } else {
                 try (JarFile jarFile = JkUtilsZip.jarFile(extraEntry)) {
-                    jarWriter.writeEntries(jarFile);
+                    jarWriter.writeEntries(jarFile, name -> !KBEAN_DECLARATION_ENTRY.equals(name));
                 } catch (IOException e) {
                     throw new UncheckedIOException(e);
                 }
