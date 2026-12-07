@@ -40,9 +40,13 @@ public final class JkInit {
      * @param args The JeKa command-line arguments.
      */
     public static JkRunbase runbase(boolean skipCompile, String ...args) {
+        return runbase(Paths.get(""), skipCompile, args);
+    }
+
+    // Non-private for testing
+    static JkRunbase runbase(Path baseDir, boolean skipCompile, String ...args) {
         String[] extraArg = skipCompile ? new String[] {"-sk"} : new String[0];
         String[] effectiveArgs = JkUtilsIterable.concat(args, extraArg);
-        Path baseDir = Paths.get("");
         return Main.run(baseDir, effectiveArgs);
     }
 

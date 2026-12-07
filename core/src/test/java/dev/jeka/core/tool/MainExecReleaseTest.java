@@ -116,6 +116,32 @@ class MainExecReleaseTest {
         assertNotNull(runbase);
     }
 
+    // main() takes the base directory from the system property set by the shell scripts
+    @Test
+    void main_baseDirFromProperty_runs() throws Exception {
+        Path baseDir = createScriptBase("from-main");
+        String initialProp = System.getProperty("jeka.current.basedir");
+        System.setProperty("jeka.current.basedir", baseDir.toString());
+        try {
+            Main.main(new String[] {"hello", "--quiet"});
+        } finally {
+            if (initialProp == null) {
+                System.clearProperty("jeka.current.basedir");
+            } else {
+                System.setProperty("jeka.current.basedir", initialProp);
+            }
+        }
+        JkInit.release();
+    }
+
+    @Test
+    void jkInitRunbase_returnsTheRunbase() throws Exception {
+        Path baseDir = createScriptBase("from-jkinit");
+        JkRunbase runbase = JkInit.runbase(baseDir, false, "hello", "--quiet");
+        assertEquals(baseDir, runbase.getBaseDir());
+        JkInit.release();
+    }
+
     // The deprecated public entry points still work
     @SuppressWarnings("deprecation")
     @Test
