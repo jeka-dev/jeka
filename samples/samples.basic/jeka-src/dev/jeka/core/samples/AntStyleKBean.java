@@ -29,7 +29,7 @@ import java.util.List;
  * 
  * @author Jerome Angibaud
  */
-@JkDep("org.apache.httpcomponents:httpclient:4.5.6")
+@JkDep("org.apache.httpcomponents:httpclient:4.5.14")
 public class AntStyleKBean extends KBean implements JkIdeSupportSupplier {
 
     Path src = getBaseDir().resolve("src/main/java");
@@ -46,7 +46,7 @@ public class AntStyleKBean extends KBean implements JkIdeSupportSupplier {
 
     JkDependencyResolver resolver = JkDependencyResolver.of().addRepos(JkRepo.ofMavenCentral());
     JkDependencySet prodDependencies = JkDependencySet.of()
-            .and("com.google.guava:guava:30.0-jre")
+            .and("com.google.guava:guava:33.8.0-jre")
             .and("org.hibernate:hibernate-entitymanager:5.6.15.Final");
     JkDependencySet testDependencies = JkDependencySet.of()
             .and(SignedArtifactsKBean.JUNIT5);

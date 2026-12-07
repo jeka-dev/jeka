@@ -20,7 +20,7 @@ import static dev.jeka.core.api.depmanagement.JkPopularLibs.*;
  * @author Jerome Angibaud
  */
 @JkDep("commons-httpclient:commons-httpclient:3.1")
-@JkDep("com.google.guava:guava:21.0")
+@JkDep("com.google.guava:guava:33.8.0-jre")
 public class ThirdPartyDependenciesKBean extends KBean {
 
     @JkInject
@@ -51,7 +51,7 @@ public class ThirdPartyDependenciesKBean extends KBean {
         project.test.setSkipped(true);
 
         project.flatFacade.dependencies.compile.modify(deps -> deps
-                .and("com.google.guava:guava:30.0-jre")
+                .and("com.google.guava:guava:33.8.0-jre")
                 .and("javax.servlet:javax.servlet-api:4.0.1"));
         project.flatFacade.dependencies.runtime
                 .remove("javax.servlet:javax.servlet-api");

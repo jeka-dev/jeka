@@ -19,12 +19,12 @@ class ProjectApiSimple extends KBean {
         project.flatFacade
                 .setMainArtifactJarType(JkProjectPackaging.JarType.FAT); // Produce a fat Jar
         project.flatFacade.dependencies.compile
-                .add("com.google.guava:guava:32.1.3-jre")
-                .add("org.slf4j:slf4j-simple:2.0.9");
-         project.flatFacade.addCompileOnlyDeps("org.projectlombok:lombok:1.18.30");
+                .add("com.google.guava:guava:33.8.0-jre")
+                .add("org.slf4j:slf4j-simple:2.0.20");
+         project.flatFacade.addCompileOnlyDeps("org.projectlombok:lombok:1.18.48");
          project.flatFacade.dependencies.test
-                 .add("org.junit.jupiter:junit-jupiter:5.10.1")
-                 .add("org.mockito:mockito-core:5.7.0");
+                 .add("org.junit.jupiter:junit-jupiter:6.1.3")
+                 .add("org.mockito:mockito-core:5.25.0");
          project
                 .setModuleId("org.examples:my-lib")
                 .setVersion("0.1.0");

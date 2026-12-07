@@ -85,11 +85,11 @@ class FlatFacadeBuild extends KBean implements JkIdeSupportSupplier {
                 .addCompileOnlyDeps("javax.servlet:javax.servlet-api:4.0.1");
         project.flatFacade.dependencies.compile
                     .add("com.google.code.gson:gson:2.15.0")
-                    .add("org.apache.logging.log4j:log4j-api:2.25.2")
+                    .add("org.apache.logging.log4j:log4j-api:2.26.1")
                     .addWithExclusions("com.google.guava:guava:33.8.0-jre",
                                 "com.google.j2objc:j2objc-annotations",
                                 "com.google.code.findbugs")
-                    .add("com.github.djeang:vincer-dom:1.7.1")
+                    .add("com.github.djeang:vincer-dom:2.0.0")
                     .add("org.projectlombok:lombok:1.18.48")
 
                     .add("com.fasterxml.jackson:jackson-bom::pom:2.23.0")
@@ -101,6 +101,7 @@ class FlatFacadeBuild extends KBean implements JkIdeSupportSupplier {
                     .remove("org.projectlombok:lombok")
                     .move("com.fasterxml.jackson.core:jackson-databind", Hint.first());
         project.flatFacade.dependencies.test
+                    // JUnit 5.x: the last line that runs on Java 8, the JVM target of this project (JUnit 6 needs Java 17)
                     .add(JkPopularLibs.JUNIT_5.toCoordinate("5.14.5"));
         return project;
     }
