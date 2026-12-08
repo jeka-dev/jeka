@@ -58,8 +58,9 @@ class ScaffoldTest {
     @Test
     void scaffold_regularProject_ok() {
         RunChecker runChecker = new RunChecker();
-        runChecker.scaffoldCmd = scaffoldArgs("project: scaffold");
+        runChecker.scaffoldCmd = scaffoldArgs("springboot: project: scaffold");
         runChecker.buildCmd = withJavaVersionArgs("project: info test pack version=0.0.1");
+        runChecker.runCmd = withJavaVersionArgs("project: runJar");
         runChecker.run();
     }
 
@@ -68,6 +69,7 @@ class ScaffoldTest {
         RunChecker runChecker = new RunChecker();
         runChecker.scaffoldCmd = scaffoldArgs("springboot: project: layout.style=SIMPLE scaffold.jekaVersion=NO scaffold");
         runChecker.buildCmd = withJavaVersionArgs("project: test pack");
+        runChecker.runCmd = withJavaVersionArgs("project: runJar");
         runChecker.run();
     }
 
@@ -124,7 +126,6 @@ class ScaffoldTest {
             JkLog.info(jekaPropsContent);
             executor.runWithDistribJekaShell(path, buildCmd);
 
-            // TODO Fix the problem of springboot jar on Windows
             if (runCmd != null) {
                 JkUtilsAssert.state(!JkUtilsNet.isStatusOk(url, true), "A server is already listening to %s", url);
 
@@ -146,10 +147,15 @@ class ScaffoldTest {
                     throw e;
                 }
 
-                // destroy the sub-process
+                // destroy the sub-process and its descendants: the application runs in a child of the jeka process
+                handler.getProcess().descendants().forEach(ProcessHandle::destroyForcibly);
                 handler.getProcess().destroyForcibly();
                 boolean ended = handler.waitFor(2000, TimeUnit.MILLISECONDS);
                 JkUtilsAssert.state(ended, "Can't kill process");
+                for (int i = 0; i < 20 && JkUtilsNet.isStatusOk(url, false); i++) {
+                    JkUtilsSystem.sleep(500);
+                }
+                JkUtilsAssert.state(!JkUtilsNet.isStatusOk(url, false), "Application still listening to %s", url);
 
             } else {
                 executor.runJeka(!JkUtilsSystem.IS_WINDOWS, path, buildCmd);
