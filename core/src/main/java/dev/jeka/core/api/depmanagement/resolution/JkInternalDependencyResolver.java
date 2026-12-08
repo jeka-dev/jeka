@@ -18,13 +18,11 @@ package dev.jeka.core.api.depmanagement.resolution;
 
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.java.JkClassLoader;
-import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.utils.JkUtilsReflect;
 
 import java.io.File;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Resolves dependencies and fetches artifacts, with the JeKa dependency engine. Not part of the public API.
@@ -129,24 +127,6 @@ public interface JkInternalDependencyResolver {
         Class<?> nativeFactoryClass = JkClassLoader.ofLoaderOf(JkInternalDependencyResolver.class)
                 .load("dev.jeka.core.api.depmanagement.engine.NativeInternalDepResolverFactory");
         return JkUtilsReflect.invokeStaticMethod(nativeFactoryClass, "of", repos);
-    }
-
-    // Warns once per JVM when the property selects another engine than the native one, now the only one
-    final class RemovedEngineWarning {
-
-        private static final AtomicBoolean WARNED = new AtomicBoolean();
-
-        private RemovedEngineWarning() {
-        }
-
-        static void warnIfIvySelected() {
-            String engine = JkProperties.ofStandardProperties().get(ENGINE_PROPERTY);
-            if (engine != null && !engine.isBlank() && !"native".equalsIgnoreCase(engine.trim())
-                    && WARNED.compareAndSet(false, true)) {
-                JkLog.warn("The Ivy dependency engine has been removed: property %s=%s is ignored.",
-                        ENGINE_PROPERTY, engine.trim());
-            }
-        }
     }
 
 }

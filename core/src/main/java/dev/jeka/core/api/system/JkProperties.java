@@ -450,14 +450,14 @@ public final class JkProperties {
             if (SENSITIVE_KEY_PATTERN.test(key)) {
                 value = "***";
             }
-            String source = displayedSource(getSourceDefining(key).source);
+            String definingSource = displayedSource(getSourceDefining(key).source);
             if (canTruncate && value != null && value.length() > valueMaxLength) {
                 value = JkUtilsString.ellipse(value, valueMaxLength-3);
             }
             if (canTruncate && key.length() > keyMaxLength) {
                 key = JkUtilsString.ellipse(key, keyMaxLength-3);
             }
-            columnsText.add(key, value, source);
+            columnsText.add(key, value, definingSource);
         }
         return columnsText;
     }

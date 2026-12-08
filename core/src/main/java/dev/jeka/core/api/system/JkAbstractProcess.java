@@ -534,36 +534,17 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
         boolean readStderr = !inheritIO && !redirectErrorStream && (logWithJekaDecorator || collectStderr);
         final Process process = runProcessAsync(!inheritIO && !readStdout,
                 !inheritIO && !redirectErrorStream && !readStderr);
-        JkUtilsIO.JkStreamGobbler outputStreamGobbler = null;
-        JkUtilsIO.JkStreamGobbler errorStreamGobbler = null;
-        if (readStdout) {
-            OutputStream consoleOutStream = logWithJekaDecorator ?
-                    JkLog.getOutPrintStream() : JkUtilsIO.nopOutputStream();
-            outputStreamGobbler = JkUtilsIO.newStreamGobbler(process, process.getInputStream(),
-                    consoleOutStream, collectStdoutStream);
-        }
-        if (readStderr) {
-            OutputStream consoleErrStream = logWithJekaDecorator ?
-                    JkLog.getErrPrintStream() : JkUtilsIO.nopOutputStream();
-            errorStreamGobbler = JkUtilsIO.newStreamGobbler(process, process.getErrorStream(),
-                    consoleErrStream, collectStderrStream);
-        }
+        JkUtilsIO.JkStreamGobbler outputStreamGobbler = readStdout
+                ? gobbler(process, process.getInputStream(), false, collectStdoutStream)
+                : null;
+        JkUtilsIO.JkStreamGobbler errorStreamGobbler = readStderr
+                ? gobbler(process, process.getErrorStream(), true, collectStderrStream)
+                : null;
 
-        int exitCode;
-        try {
-            exitCode = process.waitFor();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new RuntimeException(e);
-        }
+        int exitCode = waitFor(process);
         removeDestroyHook(process);
-        
-        if (outputStreamGobbler != null) {
-            outputStreamGobbler.join();
-        }
-        if (errorStreamGobbler != null) {
-            errorStreamGobbler.join();
-        }
+        join(outputStreamGobbler);
+        join(errorStreamGobbler);
         if (exitCode != 0 && failOnError) {
             if (printDetailsOnError) {
                 printErrorDetails(exitCode, collectStdoutStream, collectStderrStream);
@@ -571,6 +552,33 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
             throw new IllegalStateException("Process has returned with error code " + exitCode);
         }
         return exitCode;
+    }
+
+    // Reads the stream, writing it on the JkLog decorator if logged with it, and in the collecting stream
+    private JkUtilsIO.JkStreamGobbler gobbler(Process process, java.io.InputStream stream, boolean errorStream,
+                                              OutputStream collectStream) {
+        OutputStream consoleStream;
+        if (!logWithJekaDecorator) {
+            consoleStream = JkUtilsIO.nopOutputStream();
+        } else {
+            consoleStream = errorStream ? JkLog.getErrPrintStream() : JkLog.getOutPrintStream();
+        }
+        return JkUtilsIO.newStreamGobbler(process, stream, consoleStream, collectStream);
+    }
+
+    private static int waitFor(Process process) {
+        try {
+            return process.waitFor();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static void join(JkUtilsIO.JkStreamGobbler gobbler) {
+        if (gobbler != null) {
+            gobbler.join();
+        }
     }
 
     private void printErrorDetails(int exitCode, OutputStream collectStdoutStream, OutputStream collectStderrStream) {

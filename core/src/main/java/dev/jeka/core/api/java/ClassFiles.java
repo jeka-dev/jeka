@@ -170,20 +170,21 @@ final class ClassFiles {
     static List<Path> classPathEntries(String classPath) {
         List<Path> result = new ArrayList<>();
         for (String entry : classPath.split(File.pathSeparator)) {
-            if (entry.isBlank()) {
-                continue;
-            }
             if (entry.equals("*") || entry.endsWith("/*") || entry.endsWith(File.separator + "*")) {
                 result.addAll(jarsOf(entry.substring(0, entry.length() - 1)));
-                continue;
-            }
-            try {
-                result.add(Paths.get(entry));
-            } catch (InvalidPathException e) {
-                JkLog.debug("Class path entry %s skipped: %s", entry, e.getMessage());
+            } else if (!entry.isBlank()) {
+                addIfValid(entry, result);
             }
         }
         return result;
+    }
+
+    private static void addIfValid(String entry, List<Path> result) {
+        try {
+            result.add(Paths.get(entry));
+        } catch (InvalidPathException e) {
+            JkLog.debug("Class path entry %s skipped: %s", entry, e.getMessage());
+        }
     }
 
     private static List<Path> jarsOf(String dirName) {
