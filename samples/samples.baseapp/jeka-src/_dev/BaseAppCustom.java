@@ -9,6 +9,7 @@ import dev.jeka.core.tool.builtins.tooling.ide.IntellijKBean;
 import dev.jeka.plugins.springboot.SpringbootKBean;
 
 @JkDep("org.springframework.boot:spring-boot-starter-test")
+@JkDep("org.springframework.boot:spring-boot-starter-webmvc-test")
 @JkDep("../../plugins/plugins.springboot/jeka-output/dev.jeka.springboot-plugin.jar")
 class BaseAppCustom extends KBean {
 
@@ -32,8 +33,8 @@ class BaseAppCustom extends KBean {
     @JkPostInit
     private void postInit(DockerKBean dockerKBean) {
         dockerKBean.customizeJvmImage(dockerBuild -> {
-            dockerBuild.addAgent("io.opentelemetry.javaagent:opentelemetry-javaagent:1.32.0", "");
-            dockerBuild.setBaseImage("eclipse-temurin:21.0.1_12-jre-jammy");
+            dockerBuild.addAgent("io.opentelemetry.javaagent:opentelemetry-javaagent:2.34.0", "");
+            dockerBuild.setBaseImage("eclipse-temurin:21.0.13.1_2-jre-jammy");
 
             // Customize Dockerfile
             dockerBuild.dockerfileTemplate

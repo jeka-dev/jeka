@@ -6,7 +6,6 @@ import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactId;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactLocator;
-import dev.jeka.core.api.depmanagement.publication.JkIvyPublication;
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
 import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
 import dev.jeka.core.api.file.JkPathSequence;
@@ -30,7 +29,7 @@ import java.util.List;
  * 
  * @author Jerome Angibaud
  */
-@JkDep("org.apache.httpcomponents:httpclient:4.5.6")
+@JkDep("org.apache.httpcomponents:httpclient:4.5.14")
 public class AntStyleKBean extends KBean implements JkIdeSupportSupplier {
 
     Path src = getBaseDir().resolve("src/main/java");
@@ -47,7 +46,7 @@ public class AntStyleKBean extends KBean implements JkIdeSupportSupplier {
 
     JkDependencyResolver resolver = JkDependencyResolver.of().addRepos(JkRepo.ofMavenCentral());
     JkDependencySet prodDependencies = JkDependencySet.of()
-            .and("com.google.guava:guava:30.0-jre")
+            .and("com.google.guava:guava:33.8.0-jre")
             .and("org.hibernate:hibernate-entitymanager:5.6.15.Final");
     JkDependencySet testDependencies = JkDependencySet.of()
             .and(SignedArtifactsKBean.JUNIT5);
@@ -97,11 +96,10 @@ public class AntStyleKBean extends KBean implements JkIdeSupportSupplier {
         publish();
     }
 
-    // publish both on Maven and Ivy repo
+    // publish on a Maven repo
     public void publish() {
 
         JkGpgSigner gpg = JkGpgSigner.ofSecretRing(getBaseDir().resolve("jekadummy-secring.gpg"), "jeka-pwd", "");
-        JkRepo ivyRepo = JkRepo.of(getOutputDir().resolve("test-output/ivy-repo"));
         JkRepo mavenRepo = JkRepo.of(getOutputDir().resolve("test-output/maven-repo"));
         JkCoordinateDependency versionedModule = JkCoordinateDependency.of("myGroup:myName:0.2.2-SNAPSHOT");
 
@@ -114,15 +112,6 @@ public class AntStyleKBean extends KBean implements JkIdeSupportSupplier {
                 .setModuleId(versionedModule.getCoordinate().getModuleId().toString())
                 .setVersion(versionedModule.getCoordinate().getVersion().getValue())
                 .addRepos(mavenRepo)
-                .publish();
-
-        JkIvyPublication.of()
-                .putMainArtifact(jarFile)
-                .putArtifact("sources", srcJarFile)
-                .setModuleIdSupplier(versionedModule.getCoordinate()::getModuleId)
-                .setVersion(versionedModule.getCoordinate().getVersion().getValue())
-                .setDependencies(prodDependencies, prodDependencies, testDependencies)
-                .addRepos(ivyRepo)
                 .publish();
     }
 

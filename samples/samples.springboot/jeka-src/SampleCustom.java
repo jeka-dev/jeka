@@ -50,14 +50,15 @@ public class SampleCustom extends KBean {
                 .add("com.h2database:h2");
 
         projectKBean.project.test.compilation.dependencies
-                .add("org.springframework.boot:spring-boot-starter-test");
+                .add("org.springframework.boot:spring-boot-starter-test")
+                .add("org.springframework.boot:spring-boot-starter-webmvc-test");
 
         projectKBean.project
                 .setModuleId("dev.jeka:samples-springboot")
                 .setVersion("0.0.1-SNAPSHOT");  // Snapshot is necessary, otherwise it cannot deploy twice in maven local repo
         JkSpringbootProject.of(projectKBean.project)
                 .configure()
-                .includeParentBom("3.5.3");
+                .includeParentBom("4.2.0");
     }
 
     public void cleanPack() {

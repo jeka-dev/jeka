@@ -25,7 +25,7 @@ public class JacocoSampleCustom extends KBean {
     @JkPostInit
     private void postInit(ProjectKBean projectKBean) {
         JkProject project = projectKBean.project;
-        JkJacoco.ofVersion("0.8.11")
+        JkJacoco.ofVersion("0.8.16")
                 .configureAndApplyTo(project);
         project.flatFacade.dependencies.test
                 .add(JkPopularLibs.JUNIT_5 + ":5.8.2");

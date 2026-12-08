@@ -30,8 +30,6 @@ public final class JkInfo {
 
     private static String version;
 
-    private static boolean logIvyVerboseMessages;
-
     /**
      * Module id of the JeKa core library.
      */
@@ -83,20 +81,6 @@ public final class JkInfo {
      */
     public static void setVersion(String version) {
         JkInfo.version = version;
-    }
-
-    /**
-     * Returns <code>true</code> if Ivy verbose messages are logged.
-     */
-    public static boolean isLogIvyVerboseMessages() {
-        return logIvyVerboseMessages;
-    }
-
-    /**
-     * Sets whether Ivy verbose messages are logged.
-     */
-    public static void setLogIvyVerboseMessages(boolean logIvyVerboseMessages) {
-        JkInfo.logIvyVerboseMessages = logIvyVerboseMessages;
     }
 
     private static String readVersionFrom(String manifestPath) {

@@ -25,7 +25,7 @@ public class SimpleWarKBean extends KBean {
 
     public String port = "8080";
 
-    public String jettyRunnerVersion = "9.4.28.v20200408";
+    public String jettyRunnerVersion = "10.0.26";
 
     @JkInject
     ProjectKBean projectKBean;
@@ -40,7 +40,7 @@ public class SimpleWarKBean extends KBean {
         project.test.setSkipped(true);
 
         project.flatFacade.dependencies.compile.modify(deps -> deps
-                .and("com.google.guava:guava:30.0-jre")
+                .and("com.google.guava:guava:33.8.0-jre")
                 .and("javax.servlet:javax.servlet-api:4.0.1"));
         project.flatFacade.dependencies.runtime
                 .remove("javax.servlet:javax.servlet-api");

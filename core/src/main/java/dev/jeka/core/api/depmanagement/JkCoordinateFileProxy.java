@@ -67,38 +67,19 @@ public final class JkCoordinateFileProxy {
      * @throws IllegalStateException if the artifact cannot be resolved.
      */
     public Path get() {
-        if (JkInternalDependencyResolver.isNativeEngine()) {
-            // The native engine has its own cache, using the Maven repository layout
-            Path downloadPath = repoSet.get(coordinate);
-            JkUtilsAssert.state(downloadPath != null, "Dependency %s not resolved%s", coordinate,
-                    JkInternalDependencyResolver.isOffline() ? ": it is not in the cache, and offline mode is on ("
-                            + JkInternalDependencyResolver.OFFLINE_PROPERTY + "=true)" : "");
-            return downloadPath;
-        }
-        Path result = coordinate.cachePath();
-        if (!Files.exists(result)) {
-            JkLog.verbose("File %s not found in cache.", result);
-            JkLog.verbose("Download %s from repos %s", coordinate, repoSet);
-            Path downloadPath = repoSet.get(coordinate);
-            JkUtilsAssert.state(downloadPath != null, "Dependency %s not resolved", coordinate);
-            JkUtilsAssert.state(result.equals(downloadPath),
-                    "File %s computed for caching %s is different than download file %s. " +
-                            "Check the cache path pattern is correct in cachePath() implementation.", result,
-                    coordinate, downloadPath);
-            return result;
-        }
-        return result;
+        // The dependency engine has its own cache, using the Maven repository layout
+        Path downloadPath = repoSet.get(coordinate);
+        JkUtilsAssert.state(downloadPath != null, "Dependency %s not resolved%s", coordinate,
+                JkInternalDependencyResolver.isOffline() ? ": it is not in the cache, and offline mode is on ("
+                        + JkInternalDependencyResolver.OFFLINE_PROPERTY + "=true)" : "");
+        return downloadPath;
     }
 
     /**
      * Returns <code>true</code> if the artifact is in the cache or can be downloaded. It may download the file.
      */
     public boolean exists() {
-        if (JkInternalDependencyResolver.isNativeEngine()) {
-            return repoSet.get(coordinate) != null;
-        }
-        Path result = coordinate.cachePath();
-        return Files.exists(result) || repoSet.get(coordinate) != null;
+        return repoSet.get(coordinate) != null;
     }
 
 }

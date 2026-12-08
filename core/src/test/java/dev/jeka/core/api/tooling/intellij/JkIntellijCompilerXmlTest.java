@@ -23,7 +23,7 @@ class JkIntellijCompilerXmlTest {
                 .setUseVarPath(true);
         compilerXml.updateFile();
         String content = Files.readString(compilerXml.getFilePath());
-        assertTrue(content.contains("$JEKA_CACHE_DIR$/repo"), content);
+        assertTrue(content.contains("$JEKA_CACHE_DIR$/maven-repo"), content);
     }
 
 }

@@ -32,7 +32,7 @@ import java.io.InputStream;
 
 
 @JkDep("com.jcraft:jsch:0.1.55")
-@JkDep("commons-net:commons-net:3.6")
+@JkDep("commons-net:commons-net:3.13.0")
 class SshAndFtpScript extends KBean {
 
     @JkDoc("Upload the binary file on the FTP server.")

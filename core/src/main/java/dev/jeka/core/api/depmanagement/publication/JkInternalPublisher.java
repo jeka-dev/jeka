@@ -17,35 +17,16 @@
 package dev.jeka.core.api.depmanagement.publication;
 
 import dev.jeka.core.api.depmanagement.*;
-import dev.jeka.core.api.depmanagement.resolution.JkInternalDependencyResolver;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.utils.JkUtilsReflect;
 
 import java.nio.file.Path;
-import java.util.List;
 import java.util.Map;
 
 /**
- * Publishes modules to repositories, using the dependency engine selected by the property
- * {@value JkInternalDependencyResolver#ENGINE_PROPERTY}. Not part of the public API.
+ * Publishes modules to Maven repositories. Not part of the public API.
  */
 public interface JkInternalPublisher {
-
-    /** Name of the factory class of the Ivy publisher. */
-    String FACTORY_CLASS_NAME = "dev.jeka.core.api.depmanagement.embedded.ivy.IvyInternalPublisherFactory";
-
-    /**
-     * Publishes the specified module, with an Ivy file, to the publish repositories.
-     *
-     * @param coordinate
-     *            The module/version to publish.
-     * @param publishedArtifacts
-     *            The artifacts to publish.
-     * @param dependencies
-     *            The dependencies of the published module.
-     */
-    void publishIvy(JkCoordinate coordinate, List<JkIvyPublication.JkIvyPublishedArtifact> publishedArtifacts,
-                    JkQualifiedDependencySet dependencies);
 
     /**
      * Publishes the specified module, with a POM, to the publish repositories.
@@ -66,30 +47,14 @@ public interface JkInternalPublisher {
     String NATIVE_FACTORY_CLASS_NAME = "dev.jeka.core.api.depmanagement.engine.NativeInternalPublisherFactory";
 
     /**
-     * Returns the publisher of the dependency engine selected by the property
-     * {@value JkInternalDependencyResolver#ENGINE_PROPERTY}: the native one by default, or Ivy.
+     * Returns the publisher.
      */
     static JkInternalPublisher of(JkRepoSet publishRepos, Path artifactDir) {
-        if (JkInternalDependencyResolver.isNativeEngine()) {
-            // The factory is in jeka-core: the context class loader may not see it when jeka-core is embedded
-            Class<?> nativeFactoryClass = JkClassLoader.ofLoaderOf(JkInternalPublisher.class)
-                    .load(NATIVE_FACTORY_CLASS_NAME);
-            return JkUtilsReflect.invokeStaticMethod(nativeFactoryClass, "of", publishRepos, artifactDir);
-        }
-        return ofIvy(publishRepos, artifactDir);
-    }
 
-    /**
-     * Returns the Ivy publisher, whatever the selected engine.
-     */
-    static JkInternalPublisher ofIvy(JkRepoSet publishRepos, Path artifactDir) {
-        Class<?> factoryClass = JkClassLoader.ofCurrent().loadIfExist(FACTORY_CLASS_NAME);
-        if (factoryClass != null) {
-            return JkUtilsReflect.invokeStaticMethod(factoryClass, "of", publishRepos, artifactDir);
-        }
-        factoryClass = JkClassLoader.of(JkInternalDependencyResolver.InternalIvyClassloader.get())
-                .load(FACTORY_CLASS_NAME);
-        return JkUtilsReflect.invokeStaticMethod(factoryClass, "of", publishRepos, artifactDir);
+        // The factory is in jeka-core: the context class loader may not see it when jeka-core is embedded
+        Class<?> nativeFactoryClass = JkClassLoader.ofLoaderOf(JkInternalPublisher.class)
+                .load(NATIVE_FACTORY_CLASS_NAME);
+        return JkUtilsReflect.invokeStaticMethod(nativeFactoryClass, "of", publishRepos, artifactDir);
     }
 
 }

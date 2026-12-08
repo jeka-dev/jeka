@@ -3,7 +3,7 @@
 Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 2026-12-05, with the bugs found by the sample-maintainer and plugin-developer runs on 0.11.75; updated on
 2026-12-06, with the bugs found by the javadoc pass (*from source, not re-checked* = reported while reading the code
 for the javadoc, not checked a second time); updated on 2026-12-06, with the bug found by the SonarCloud cycle; updated on 2026-12-07, with the bugs found by
-the sample-maintainer run on 0.11.77.
+the sample-maintainer run on 0.11.77; updated on 2026-12-08, with the bug found by the samples bump.
 
 - Read this before diagnosing a failure or documenting a feature: the problem may already be known.
 - Don't fix an entry as a side effect of another task. Report it instead.
@@ -11,6 +11,16 @@ the sample-maintainer run on 0.11.77.
 - **Evidence**: *reproduced* = observed by running it; *from source* = read in code, not run; *xxx agent* = observed by that agent only.
 
 ## Build and packaging
+
+- **A `JkProject` used outside `ProjectKBean` ignores `jeka.jdk.<n>`, and its fallback hides target-version errors.**
+  When `JkProject.of()` is used directly (e.g. in a `jeka-src` script), the `jeka.jdk.<n>` properties are not read:
+  JeKa tries to download the JDK of the target version and, if the download fails, compiles with the running javac
+  and `--release <n>`, which accepts dependencies compiled for a newer Java. A local build can then pass where a build
+  on the real JDK fails (`class file has wrong version 61.0, should be 52.0`). Where: `ProjectKBean.java:430` is the
+  only reader of `jeka.jdk.*` for compilation. Workaround: run the build where the JDK can be downloaded. Evidence:
+  *claude agent* (samples bump, PR #488): `jeka cleanPack -v` in `samples/samples.project-flat-facade-api` with
+  `jeka.jdk.8` set and no download prints `Downloading JDK temurin 8 ... failed. Will use embedded compiler 21 with
+  --release 8`; the JUnit 6 bump passed locally and failed on CI.
 
 ## Versioning (Git)
 
@@ -32,6 +42,14 @@ the sample-maintainer run on 0.11.77.
 ## Plugins
 
 ## Tests and CI
+
+- **`PackageCyclicDependencyTest` is disabled: the code base has package cycles.** The test located the classes to
+  analyze with `org.apache.ivy.Main`, so it analyzed the Ivy jar and never found a `dev.jeka.core` package: it passed
+  without checking anything. Once pointed at the JeKa classes (when Ivy was removed), it fails, first on
+  `tool.builtins.tooling.docker -> tool -> api.system -> api.utils -> api.system` (`JkUtilsZip` uses `JkProcess` and
+  `JkLog`). Other cycles may follow once this one is broken. Where: `core/src/test/java/dev/jeka/core/PackageCyclicDependencyTest.java`.
+  Workaround: none; the test is `@Disabled`. Evidence: *reproduced* (local core build).
+
 
 
 ## Not bugs, but to plan
