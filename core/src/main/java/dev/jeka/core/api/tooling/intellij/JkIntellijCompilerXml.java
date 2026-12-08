@@ -145,15 +145,16 @@ public class JkIntellijCompilerXml {
 
     private void fillProcessorEl(JkDomElement profileEl) {
         var processorPathEl = profileEl.add("processorPath").attr("useClasspath", "false");
-        String cachePath = JkLocator.getJekaRepositoryCache().toString();
+        // IntelliJ writes the paths of its files with '/' on every OS
+        String cachePath = JkLocator.getCacheDir().toString().replace('\\', '/');
         if (cachePath.endsWith("/")) {
             cachePath = cachePath.substring(0, cachePath.length() - 1);
         }
         for (Path entry : processorPath) {
             JkLog.debug("Adding processor %s to compiler processor paths.", entry.getFileName());
-            String processorPathEntry = entry.toString();
+            String processorPathEntry = entry.toString().replace('\\', '/');
             if (useVarPath) {
-                processorPathEntry = processorPathEntry.replace(cachePath, "$JEKA_CACHE_DIR$/repo");
+                processorPathEntry = processorPathEntry.replace(cachePath, "$JEKA_CACHE_DIR$");
             }
             processorPathEl.add("entry").attr("name", processorPathEntry);
         }

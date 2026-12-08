@@ -29,7 +29,7 @@ import java.nio.file.Path;
  * {@link org.junit.platform.launcher.core.LauncherConfig} and
  * {@link org.junit.platform.launcher.LauncherDiscoveryRequest}.
  */
-@JkDep("org.junit.platform:junit-platform-launcher:1.8.2")
+@JkDep("org.junit.platform:junit-platform-launcher:6.1.3")
 class Junit5Custom extends KBean {
 
     @JkInject
@@ -48,8 +48,8 @@ class Junit5Custom extends KBean {
             .test
                 .compilation
                     .dependencies
-                        .add("org.jdom:jdom2:2.0.6")
-                        .add("org.junit.jupiter:junit-jupiter:5.8.2");
+                        .add("org.jdom:jdom2:2.0.6.1")
+                        .add("org.junit.jupiter:junit-jupiter:6.1.3");
         project
             .test
                 .processor

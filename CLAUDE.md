@@ -90,7 +90,7 @@ core/           # JeKa engine and all bundled KBeans — the main artifact (dev.
     tool/       # Engine: KBean framework, CLI parsing, classpath loading
   jeka-src/     # KBeans used to build core itself (dev subdirectory)
   jeka-boot/    # Pre-compiled bootstrap JARs
-  libs/         # Vendored JARs: Ivy, Bouncycastle, ASM, Gson, Jansi, JUnit 5, etc.
+  libs/         # Vendored JARs: Bouncycastle, ASM, Gson, Jansi, JUnit 5, etc.
 plugins/        # Plugins released with JeKa but not bundled in core
   plugins.springboot/
   plugins.jacoco/
@@ -151,7 +151,7 @@ Multi-module support via `_jeka.child-bases=core, plugins/*` in root `jeka.prope
 
 All public API classes are prefixed with `Jk`. Key packages:
 - `api/project/` — `JkProject`: central model for Java project build (compilation, testing, packaging, publishing)
-- `api/depmanagement/` — dependency resolution via Ivy (`JkDependencySet`, `JkCoordinate`, `JkRepo`)
+- `api/depmanagement/` — dependency resolution and publication with JeKa's own engine (`JkDependencySet`, `JkCoordinate`, `JkRepo`)
 - `api/java/` — JVM toolchain (`JkJavaCompilerToolChain`, `JkJavaProcess`, `JkClassLoader`)
 - `api/file/` — file utilities (`JkPathTree`, `JkPathFile`, `JkZipTree`); `JkPathTree.checksum()` for up-to-date
   checks (skip work when inputs are unchanged)

@@ -52,12 +52,12 @@ public class SimpleProjectKBean extends KBean {
     private void postInit(ProjectKBean projectKBean)  {
         JkProject project = projectKBean.project;
         project.flatFacade.dependencies.compile
-                .add("com.google.guava:guava:30.0-jre")
+                .add("com.google.guava:guava:33.8.0-jre")
                 .add( "com.sun.jersey:jersey-server:1.19.4");
         project.flatFacade.dependencies.runtime
-                .add("com.github.djeang:vincer-dom:1.2.0");
+                .add("com.github.djeang:vincer-dom:2.0.0");
         project.flatFacade.dependencies.test
-                .add("org.junit.jupiter:junit-jupiter:5.10.1");
+                .add("org.junit.jupiter:junit-jupiter:6.1.3");
         project.flatFacade
                 .addTestExcludeSuffixIf(skipIT, "IT");
         project

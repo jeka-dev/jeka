@@ -25,8 +25,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * A list of dependencies, each associated with a qualifier (a Maven scope, or an Ivy configuration mapping such as
- * <i>compile -&gt; default</i>), plus global exclusions and a version provider. It is used to describe published
+ * A list of dependencies, each associated with a qualifier (a Maven scope), plus global exclusions and a version
+ * provider. It is used to describe published
  * dependencies and dependencies exported to IDEs.<p>
  * Instances are immutable.
  */
@@ -46,27 +46,6 @@ public class JkQualifiedDependencySet {
 
     /** The Maven <i>import</i> scope, used for BOMs. */
     public static final String IMPORT_SCOPE = "import";
-
-    /** Ivy target configuration holding the artifacts of a module, without its dependencies. */
-    public static final String MASTER_TARGET_CONF = "archives(master)";
-
-    /** Ivy target configuration for compile dependencies, falling back to <i>default</i>. */
-    public static final String COMPILE_TARGET_CONF = "compile(default)";
-
-    /** Ivy target configuration for runtime dependencies, falling back to <i>default</i>. */
-    public static final String RUNTIME_TARGET_CONF = "runtime(default)";
-
-    /** Ivy target configuration for test dependencies, falling back to <i>default</i>. */
-    public static final String TEST_TARGET_CONF = "test(default)";
-
-    private static final Map<JkTransitivity, String> TRANSITIVITY_TARGET_CONF_MAP = new HashMap<>();
-
-    static {
-        TRANSITIVITY_TARGET_CONF_MAP.put(JkTransitivity.NONE, MASTER_TARGET_CONF);
-        TRANSITIVITY_TARGET_CONF_MAP.put(JkTransitivity.COMPILE, MASTER_TARGET_CONF + ", " + COMPILE_TARGET_CONF);
-        TRANSITIVITY_TARGET_CONF_MAP.put(JkTransitivity.RUNTIME, MASTER_TARGET_CONF + ", " + COMPILE_TARGET_CONF
-                + ", " + RUNTIME_TARGET_CONF);
-    }
 
     private final List<JkQualifiedDependency> entries;
 
@@ -352,60 +331,6 @@ public class JkQualifiedDependencySet {
             JkDependencySet allRuntimeDeps,
             JkDependencySet allTestDeps) {
         return computeIdeDependencies(allCompileDeps, allRuntimeDeps, allTestDeps, JkCoordinate.ConflictStrategy.FAIL);
-    }
-
-    /**
-     * Computes the dependencies to publish in an Ivy file, from the compile, runtime and test dependencies of a
-     * project. Each dependency is qualified with an Ivy configuration mapping. Local project dependencies are
-     * replaced with their coordinates, and dependencies needed only for compiling are left out.
-     *
-     * @throws IllegalStateException if a dependency has no version.
-     */
-    public static JkQualifiedDependencySet computeIvyPublishDependencies(
-            JkDependencySet allCompileDeps,
-            JkDependencySet allRuntimeDeps,
-            JkDependencySet allTestDeps,
-            JkCoordinate.ConflictStrategy strategy) {
-        allCompileDeps = allCompileDeps.replaceLocalProjectDependenciesByCoordinates();
-        allRuntimeDeps = allRuntimeDeps.replaceLocalProjectDependenciesByCoordinates();
-        allTestDeps = allTestDeps.replaceLocalProjectDependenciesByCoordinates();
-        JkDependencySetMerge mergeWithProd = allCompileDeps.merge(allRuntimeDeps);
-        JkDependencySetMerge mergeWithTest = mergeWithProd.getResult().merge(allTestDeps);
-        List<JkQualifiedDependency> result = new LinkedList<>();
-        for (JkCoordinateDependency dependency : mergeWithTest.getResult().normalised(strategy)
-                .assertNoUnspecifiedVersion().getVersionResolvedCoordinateDependencies()) {
-            final String configurationSource;
-            String configurationTarget;
-            if (allRuntimeDeps.getMatching(dependency) != null) {
-                if (allCompileDeps.getMatching(dependency) == null) {
-                    configurationSource = RUNTIME_SCOPE;
-                    configurationTarget = MASTER_TARGET_CONF + ", " + RUNTIME_TARGET_CONF;
-                } else {
-                    configurationSource = COMPILE_SCOPE + "," + RUNTIME_SCOPE;
-                    configurationTarget = MASTER_TARGET_CONF + ", " + COMPILE_TARGET_CONF + ", " + RUNTIME_TARGET_CONF;
-                }
-            } else if (allTestDeps.getMatching(dependency) == null) {
-                continue;  // compile-only dependency
-            } else {
-                configurationSource = TEST_SCOPE;
-                configurationTarget = MASTER_TARGET_CONF + ", " + COMPILE_TARGET_CONF + ", "
-                        + RUNTIME_TARGET_CONF + ", " + TEST_TARGET_CONF;
-            }
-            if (dependency.getTransitivity() != null) {
-                configurationTarget = getIvyTargetConfigurations(dependency.getTransitivity());
-            }
-            String configuration = configurationSource + " -> " + configurationTarget;
-            result.add(JkQualifiedDependency.of(configuration, dependency));
-        }
-        return new JkQualifiedDependencySet(result, mergeWithTest.getResult().getGlobalExclusions(),
-                mergeWithTest.getResult().getVersionProvider());
-    }
-
-    /**
-     * Returns the Ivy target configurations matching the specified transitivity.
-     */
-    public static String getIvyTargetConfigurations(JkTransitivity transitivity) {
-        return TRANSITIVITY_TARGET_CONF_MAP.get(transitivity);
     }
 
     /**

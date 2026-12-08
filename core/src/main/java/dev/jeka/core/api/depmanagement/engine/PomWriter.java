@@ -29,10 +29,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Writes the POM of a Maven publication, as the Ivy publisher does: the same elements, in the same order, so that
- * a module publishes the same POM with either engine.
+ * Writes the POM of a Maven publication.
  * <p>
- * Dependencies follow the rules of the Ivy publisher:
+ * Dependencies follow these rules:
  * <ul>
  *     <li>scope <code>compile</code> for a dependency of {@link JkTransitivity#COMPILE} transitivity,
  *     <code>runtime</code> otherwise;</li>

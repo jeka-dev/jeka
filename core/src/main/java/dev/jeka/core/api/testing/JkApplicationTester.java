@@ -95,7 +95,8 @@ public abstract class JkApplicationTester implements Runnable {
     }
 
     /**
-     * Stops the application when it is not ready before the timeout. Calls {@link #stopGracefully()} by default.
+     * Stops the application when it is not ready before the timeout, or when its start failed, to release what
+     * the start left. Calls {@link #stopGracefully()} by default.
      */
     protected void stopForcefully() {
         stopGracefully();
@@ -121,6 +122,12 @@ public abstract class JkApplicationTester implements Runnable {
         JkLog.verbose("Checking if the application is started...");
         while ( (System.currentTimeMillis() - start) < startTimeout ) {
             if (appStartFailure != null) {
+                // Releases what the start left, as a stopped Docker container
+                try {
+                    stopForcefully();
+                } catch (RuntimeException e) {
+                    JkLog.verbose("Error while cleaning after the failed start: %s", e.getMessage());
+                }
                 throw new JkException("Application start failed: " + appStartFailure.getMessage());
             }
             JkLog.verbose("Pinging application...");

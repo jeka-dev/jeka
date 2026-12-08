@@ -1,6 +1,5 @@
 import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.depmanagement.JkTransitivity;
-import dev.jeka.core.api.depmanagement.publication.JkIvyPublication;
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
 import dev.jeka.core.api.depmanagement.resolution.JkResolutionParameters;
 import dev.jeka.core.api.file.JkPathMatcher;
@@ -24,14 +23,12 @@ import java.time.LocalDateTime;
  * A pretty exhaustive usage of {@link JkProject} api.
  */
 @JkDep("../../plugins/plugins.jacoco/jeka-output/dev.jeka.jacoco-plugin.jar")
-@JkDep("org.eclipse.jdt:ecj:3.25.0")  // Inject Eclipse compiler that we are using in this build
+@JkDep("org.eclipse.jdt:ecj:3.47.0")  // Inject Eclipse compiler that we are using in this build
 class JkProjectCustom extends KBean implements JkIdeSupportSupplier {
 
     JkProject project = project();
 
     JkMavenPublication mavenPublication = mavenPublication(project);
-
-    JkIvyPublication ivyPublication = ivyPublication(project);
 
     @JkPostInit
     private void postInt(IntellijKBean intellijKBean) {
@@ -85,15 +82,15 @@ class JkProjectCustom extends KBean implements JkIdeSupportSupplier {
                 .addJavaCompilerOptions("-g")
                 .addSourceGenerator(new MySourceGenerator()) /// Custom basic source generator
                 .dependencies
-                    .addWithExclusions("com.google.api-client:google-api-client:1.30.7",
+                    .addWithExclusions("com.google.api-client:google-api-client:2.9.3",
                         "com.google.guava:guava")  // remove dependency to avoid conflict
-                    .add("com.google.guava:guava:28.0-jre")
-                    .add("org.codehaus.plexus:plexus-container-default:2.1.0");
+                    .add("com.google.guava:guava:33.8.0-jre")
+                    .add("org.codehaus.plexus:plexus-container-default:2.1.1");
 
 
         // Control on 'test code compilation' (same as for 'prod code')
         project.test.compilation.addJavaCompilerOptions("-g");
-        project.test.compilation.dependencies.add("org.junit.jupiter:junit-jupiter:5.10.1");
+        project.test.compilation.dependencies.add("org.junit.jupiter:junit-jupiter:6.1.3");
 
         // test settings
         project.test.selection.addIncludePatterns(JkTestSelection.IT_PATTERN);
@@ -110,7 +107,7 @@ class JkProjectCustom extends KBean implements JkIdeSupportSupplier {
                         .withMatcher(JkPathMatcher.of(false, "**/*.jks")))
                 .runtimeDependencies
                         .remove("org.codehaus.plexus:plexus-container-default")
-                        .add("com.h2database:h2:2.2.224");
+                        .add("com.h2database:h2:2.5.252");
         return project;
     }
 
@@ -135,12 +132,6 @@ class JkProjectCustom extends KBean implements JkIdeSupportSupplier {
                 .setScmConnection("git://my.git.repo/for.project")
                 .setScmDeveloperConnection("https://my.scn.dev.connectyion");
         return mavenPublication;
-    }
-
-    public JkIvyPublication ivyPublication(JkProject project) {
-        return JkProjectPublications.ivyPublication(project)
-                .setRepos(JkRepoSet.of("https://my.ivy.repo"));
-                //... similar to Maven
     }
 
     public static class MySourceGenerator implements JkProjectSourceGenerator {

@@ -6,7 +6,6 @@
         <content url="file://$MODULE_DIR$">
             <sourceFolder isTestSource="true" url="file://$MODULE_DIR$/jeka-src"/>
             <sourceFolder url="file://$MODULE_DIR$/src"/>
-            <sourceFolder type="java-resource" url="file://$MODULE_DIR$/res"/>
             <sourceFolder isTestSource="true" url="file://$MODULE_DIR$/test"/>
             <sourceFolder type="java-test-resource" url="file://$MODULE_DIR$/test-res"/>
             <excludeFolder url="file://$MODULE_DIR$/jeka-output"/>

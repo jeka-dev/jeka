@@ -24,9 +24,11 @@ import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsTime;
 import dev.jeka.core.tool.JkException;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -41,6 +43,8 @@ public class JkNodeJsProject {
     private static final String TEST_TASK_NAME = "test-js";
 
     private static final String PACK_TASK_NAME = "pack-js";
+
+    private static final String COPY_TASK_NAME = "copy-js-build";
 
     private final JkNodeJs nodeJs;;
 
@@ -176,15 +180,21 @@ public class JkNodeJsProject {
 
     /**
      * Sets a pack action copying the content of the build directory into the class directory of the specified
-     * project, so it is packed in the jar as resources.
+     * project, so it is packed in the jar as resources. The files copied by the previous run of this action are
+     * removed first, so that the files the new build no longer produces are not packed.
      *
      * @param project the project whose class directory receives the files
      * @param relPath the target directory, relative to the class directory (e.g. <code>static</code>)
      */
     public JkNodeJsProject setCopyToResourcesPackAction(JkProject project, String relPath) {
+        List<Path> copiedFiles = new ArrayList<>();
         Consumer<Path> action = buildDir -> {
             Path target = project.compilation.layout.resolveClassDir().resolve(relPath);
-            JkPathTree.of(buildDir).copyTo(target, StandardCopyOption.REPLACE_EXISTING);
+            copiedFiles.forEach(JkUtilsPath::deleteIfExists);
+            copiedFiles.clear();
+            JkPathTree buildTree = JkPathTree.of(buildDir);
+            buildTree.getFiles().forEach(file -> copiedFiles.add(target.resolve(buildDir.relativize(file).toString())));
+            buildTree.copyTo(target, StandardCopyOption.REPLACE_EXISTING);
             JkLog.info("%s dir copied to %s", JkUtilsPath.relativizeFromWorkingDir(buildDir), target);
         };
         return setPackAction(action);
@@ -193,17 +203,31 @@ public class JkNodeJsProject {
     /**
      * Registers this Node.js project in the specified project: the tests run after the Java tests, and the build
      * then the pack action run before the jar is created.
+     * <p>
+     * As the compilation empties the class directory, the pack action also runs after it when the build directory
+     * exists, without building again: so a compilation not followed by <code>pack</code> (e.g. for a native
+     * executable) keeps the JS build output.
      */
      JkNodeJsProject registerIn(JkProject project) {
          project.test.postActions.remove(TEST_TASK_NAME);
          project.pack.actions.remove(PACK_TASK_NAME);
+         project.compilation.postCompileActions.remove(COPY_TASK_NAME);
 
          project.test.postActions.append(TEST_TASK_NAME, this::test);
+         project.compilation.postCompileActions.append(COPY_TASK_NAME, this::packIfBuilt);
          project.pack.actions.insertBefore(PACK_TASK_NAME, JkProjectPackaging.CREATE_JAR_ACTION, () -> {
              this.build();
              this.pack();
          });
          return this;
+    }
+
+    private void packIfBuilt() {
+        if (Files.isDirectory(getBuildDir())) {
+            pack();
+        } else {
+            JkLog.verbose("JS build dir %s not found: nothing to pack.", getBuildDir());
+        }
     }
 
     /**

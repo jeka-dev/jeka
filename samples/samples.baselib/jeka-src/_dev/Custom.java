@@ -4,8 +4,9 @@ import dev.jeka.core.tool.*;
 import dev.jeka.core.tool.builtins.base.BaseKBean;
 import dev.jeka.core.tool.builtins.tooling.ide.IntellijKBean;
 
-@JkDep("dev.jeka:nodejs-plugin:0.11.24")
-@JkDep("org.junit.jupiter:junit-jupiter:5.12.1")
+// The nodejs plugin of this repo: build it first. Elsewhere, use @JkDep("dev.jeka:nodejs-plugin").
+@JkDep("../../plugins/plugins.nodejs/jeka-output/dev.jeka.nodejs-plugin.jar")
+@JkDep("org.junit.jupiter:junit-jupiter:6.1.3")
 class Custom extends KBean {
 
     @JkPropValue("PATH")

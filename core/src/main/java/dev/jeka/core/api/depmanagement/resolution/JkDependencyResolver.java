@@ -56,7 +56,7 @@ public final class JkDependencyResolver  {
      */
     public final JkResolutionParameters parameters;
 
-    // Not necessary but may help Ivy to do some caching ???
+    // Not necessary, but may help the dependency engine to cache resolutions
     private JkCoordinate moduleHolder;
 
     private JkRepoSet repos = JkRepoSet.of();

@@ -26,6 +26,7 @@ import java.net.URISyntaxException;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
@@ -152,17 +153,58 @@ final class ClassFiles {
                 }
             }
         } else if (classLoader == ClassLoader.getSystemClassLoader()) {
-            for (String entry : System.getProperty("java.class.path", "").split(File.pathSeparator)) {
-                if (!entry.isBlank()) {
-                    result.add(Paths.get(entry));
-                }
-            }
+            result.addAll(classPathEntries(System.getProperty("java.class.path", "")));
         }
         return result.stream()
                 .filter(Files::exists)
                 .map(path -> path.toAbsolutePath().normalize())
                 .distinct()
                 .collect(Collectors.toList());
+    }
+
+    /*
+     * The entries of a class path string. As the java launcher does, an entry whose last element is '*' stands for the
+     * jars of its directory: the JeKa scripts put 'jeka-boot/*' in the class path. Entries that are not valid paths
+     * are skipped.
+     */
+    static List<Path> classPathEntries(String classPath) {
+        List<Path> result = new ArrayList<>();
+        for (String entry : classPath.split(File.pathSeparator)) {
+            if (entry.isBlank()) {
+                continue;
+            }
+            if (entry.equals("*") || entry.endsWith("/*") || entry.endsWith(File.separator + "*")) {
+                result.addAll(jarsOf(entry.substring(0, entry.length() - 1)));
+                continue;
+            }
+            try {
+                result.add(Paths.get(entry));
+            } catch (InvalidPathException e) {
+                JkLog.debug("Class path entry %s skipped: %s", entry, e.getMessage());
+            }
+        }
+        return result;
+    }
+
+    private static List<Path> jarsOf(String dirName) {
+        Path dir;
+        try {
+            dir = Paths.get(dirName.isEmpty() ? "." : dirName);
+        } catch (InvalidPathException e) {
+            JkLog.debug("Class path entry %s* skipped: %s", dirName, e.getMessage());
+            return List.of();
+        }
+        if (!Files.isDirectory(dir)) {
+            return List.of();
+        }
+        try (Stream<Path> files = Files.list(dir)) {
+            return files.filter(file -> file.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".jar"))
+                    .filter(Files::isRegularFile)
+                    .sorted()
+                    .collect(Collectors.toList());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     private static void addWithManifestClasspath(Path entry, Set<Path> result) {
