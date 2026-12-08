@@ -41,13 +41,6 @@ the sample-maintainer run on 0.11.77; updated on 2026-12-08, with the bug found 
 
 ## Plugins
 
-- **nodejs: a native executable or image misses the front-end (404 on `/`).** With `@nodeJs.configureProject=true`,
-  the JS build output is copied into `jeka-output/classes/static` by `pack` only. A later `process-resources` (run by
-  `native: compile`, `project: compile`...) empties it, and `native: compile` / `docker: buildNative` don't run the JS
-  build again. Where: `plugins/plugins.nodejs`, the project configuration. Workaround: run `pack` right before the
-  native build. Evidence: *sample-maintainer agent* (demo-project-springboot-angular, release-prep of 0.11.77); same on
-  0.11.76; reproduced on 0.11.77 (demo-project-springboot-angular and working-examples springboot-kotlin-reactjs).
-
 ## Tests and CI
 
 - **`PackageCyclicDependencyTest` is disabled: the code base has package cycles.** The test located the classes to

@@ -16,7 +16,7 @@ Node.js is automatically downloaded and installed on first use, so no manual set
 
 |Post-initialised KBean   |Description  |
 |-------|-------------|
-|ProjectKBean |Prepends nodeJs build to `pack` actions in order to embed js build in JAR, and appends js tests to `test` actions. |
+|ProjectKBean |Prepends nodeJs build to `pack` actions in order to embed js build in JAR, appends js tests to `test` actions, and copies the existing js build after each compilation. |
 
 
 **This KBean exposes the following fields:**
@@ -69,6 +69,8 @@ jeka.classpath=dev.jeka:nodejs-plugin
 
 With `@nodeJs.configureProject=true`, `project: test` runs `testCmd` and `project: pack` then runs `buildCmd`.
 As the tests run first, `testCmd` starts with `npm install`: on a fresh clone, the dependencies are not installed yet.
+Each compilation copies the existing JS build output again into the class directory, so `native: compile` and
+`docker: buildNative` include it. They don't run `buildCmd`: run `pack` (or `nodeJs: build`) first on a fresh clone.
 
 ## Run a Command
 
