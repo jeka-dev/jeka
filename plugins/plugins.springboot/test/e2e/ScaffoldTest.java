@@ -133,7 +133,8 @@ class ScaffoldTest {
                 System.out.println("Run command " + runCmd);
 
                 // launch checker in separate process. execAsync collects only stdout: stderr is redirected to it
-                JkProcHandler handler = executor.prepareWithBaseDirJekaShell(path, runCmd)
+                // On Windows, through the distrib jeka.bat, as the build below: see KNOWN_BUGS.md
+                JkProcHandler handler = executor.prepareJeka(!JkUtilsSystem.IS_WINDOWS, path, runCmd)
                         .redirectErrorStream(true)
                         .setCollectStdout(true)
                         .execAsync();

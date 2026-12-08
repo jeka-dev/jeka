@@ -43,6 +43,16 @@ the sample-maintainer run on 0.11.77; updated on 2026-12-08, with the bug found 
 
 ## Tests and CI
 
+- **On Windows, the e2e executor can't pass a `-D` option placed after the KBean arguments to the `jeka.ps1` of the
+  base dir.** `JekaCmdLineExecutor.prepareJeka(true, ...)` runs `powershell.exe <base dir>\jeka.ps1 <args>`: with
+  `project: runJar -Djeka.java.version=25`, JeKa receives `.java.version=25` and fails with `Unmatched argument at
+  index 0: '.java.version=25'`. Adding `-ExecutionPolicy ByPass -File`, as `jeka.bat` does, changes nothing. The same
+  arguments work through the distrib `jeka.bat`, and `-D` options placed first work through the base dir `jeka.ps1`
+  (core e2e tests). Not checked: whether users running `.\jeka.ps1 ... -Dx.y=z` from a PowerShell 5.1 console are
+  affected. Where: `core/src/test/java/e2e/JekaCmdLineExecutor.java`, `core/src/main/shell/jeka.ps1`. Workaround: the
+  Spring Boot `ScaffoldTest` builds and runs through the distrib `jeka.bat` on Windows. Evidence: *reproduced* (Windows
+  CI of #493, runs of commits c6cc78e8e and 1c585da3f).
+
 - **`PackageCyclicDependencyTest` is disabled: the code base has package cycles.** The test located the classes to
   analyze with `org.apache.ivy.Main`, so it analyzed the Ivy jar and never found a `dev.jeka.core` package: it passed
   without checking anything. Once pointed at the JeKa classes (when Ivy was removed), it fails, first on
