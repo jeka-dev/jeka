@@ -58,8 +58,9 @@ class ScaffoldTest {
     @Test
     void scaffold_regularProject_ok() {
         RunChecker runChecker = new RunChecker();
-        runChecker.scaffoldCmd = scaffoldArgs("project: scaffold");
+        runChecker.scaffoldCmd = scaffoldArgs("springboot: project: scaffold");
         runChecker.buildCmd = withJavaVersionArgs("project: info test pack version=0.0.1");
+        runChecker.runCmd = withJavaVersionArgs("project: runJar");
         runChecker.run();
     }
 
@@ -68,6 +69,7 @@ class ScaffoldTest {
         RunChecker runChecker = new RunChecker();
         runChecker.scaffoldCmd = scaffoldArgs("springboot: project: layout.style=SIMPLE scaffold.jekaVersion=NO scaffold");
         runChecker.buildCmd = withJavaVersionArgs("project: test pack");
+        runChecker.runCmd = withJavaVersionArgs("project: runJar");
         runChecker.run();
     }
 
@@ -124,15 +126,17 @@ class ScaffoldTest {
             JkLog.info(jekaPropsContent);
             executor.runWithDistribJekaShell(path, buildCmd);
 
-            // TODO Fix the problem of springboot jar on Windows
             if (runCmd != null) {
-                JkUtilsAssert.state(!JkUtilsNet.isStatusOk(url, true), "A server is already listening to %s", url);
+                // On Windows, a port being closed can reset the connection: isStatusOk() would throw
+                JkUtilsAssert.state(!JkUtilsNet.isAvailableAndOk(url, true), "A server is already listening to %s",
+                        url);
 
                 System.out.println("======= Checking health with HTTP ================== ");
                 System.out.println("Run command " + runCmd);
 
                 // launch checker in separate process. execAsync collects only stdout: stderr is redirected to it
-                JkProcHandler handler = executor.prepareWithBaseDirJekaShell(path, runCmd)
+                // On Windows, through the distrib jeka.bat, as the build below: see KNOWN_BUGS.md
+                JkProcHandler handler = executor.prepareJeka(!JkUtilsSystem.IS_WINDOWS, path, runCmd)
                         .redirectErrorStream(true)
                         .setCollectStdout(true)
                         .execAsync();
@@ -146,10 +150,16 @@ class ScaffoldTest {
                     throw e;
                 }
 
-                // destroy the sub-process
+                // destroy the sub-process and its descendants: the application runs in a child of the jeka process
+                handler.getProcess().descendants().forEach(ProcessHandle::destroyForcibly);
                 handler.getProcess().destroyForcibly();
                 boolean ended = handler.waitFor(2000, TimeUnit.MILLISECONDS);
                 JkUtilsAssert.state(ended, "Can't kill process");
+                for (int i = 0; i < 20 && JkUtilsNet.isAvailableAndOk(url, false); i++) {
+                    JkUtilsSystem.sleep(500);
+                }
+                JkUtilsAssert.state(!JkUtilsNet.isAvailableAndOk(url, false), "Application still listening to %s",
+                        url);
 
             } else {
                 executor.runJeka(!JkUtilsSystem.IS_WINDOWS, path, buildCmd);

@@ -20,18 +20,17 @@ import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.depmanagement.resolution.JkInternalDependencyResolver;
 
 /**
- * Creates the native dependency resolver. This class is only used through reflection, so that the 'resolution'
- * package does not depend on this one. Please do not remove.
+ * Creates the native dependency resolver. Not part of the public API.
  */
-final class NativeInternalDepResolverFactory {
+public final class NativeInternalDepResolverFactory {
 
     private NativeInternalDepResolverFactory() {
     }
 
-    /*
-     * This method is only invoked by reflection. Please do not remove.
+    /**
+     * Returns the native resolver on the specified repositories.
      */
-    static JkInternalDependencyResolver of(JkRepoSet repos) {
+    public static JkInternalDependencyResolver of(JkRepoSet repos) {
         return NativeDependencyResolver.of(repos);
     }
 

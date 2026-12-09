@@ -37,17 +37,39 @@ the sample-maintainer run on 0.11.77; updated on 2026-12-08, with the bug found 
 
 ## KBeans
 
+- **A Spring Boot native executable using springdoc 3.x stops at startup on macOS** (`NoClassDefFoundError: Could
+  not initialize class org.slf4j.MarkerFactory`). Upstream bug of the GraalVM reachability metadata repository
+  (`1.1.18`, `1.1.20`): the `3.0.3` folder of `org.springdoc:springdoc-openapi-starter-webmvc-ui`, applied to
+  springdoc 3.x as `latest`, registers logback's `BasicConfigurator` only under a `typeReached` condition, so its
+  reflective instantiation at startup fails. `native: compile` applies the same folders as the GraalVM Maven and
+  Gradle plugins (#495), which fail the same way. Where: the repository folder, not JeKa. Workaround:
+  `@native.metadataRepoExcludedModules=org.springdoc:springdoc-openapi-starter-webmvc-ui`. Evidence: *reproduced*
+  with Maven and Gradle in the build benchmark (#495), and with JeKa (`native: compile` of a scaffolded Spring Boot
+  4.2.0 app with springdoc 3.2.1, macOS arm64, repository 1.1.18).
+
 ## Public API
 
 ## Plugins
 
 ## Tests and CI
 
+- **On Windows, the e2e executor can't pass a `-D` option placed after the KBean arguments to the `jeka.ps1` of the
+  base dir.** `JekaCmdLineExecutor.prepareJeka(true, ...)` runs `powershell.exe <base dir>\jeka.ps1 <args>`: with
+  `project: runJar -Djeka.java.version=25`, JeKa receives `.java.version=25` and fails with `Unmatched argument at
+  index 0: '.java.version=25'`. Adding `-ExecutionPolicy ByPass -File`, as `jeka.bat` does, changes nothing. The same
+  arguments work through the distrib `jeka.bat`, and `-D` options placed first work through the base dir `jeka.ps1`
+  (core e2e tests). Not checked: whether users running `.\jeka.ps1 ... -Dx.y=z` from a PowerShell 5.1 console are
+  affected. Where: `core/src/test/java/e2e/JekaCmdLineExecutor.java`, `core/src/main/shell/jeka.ps1`. Workaround: the
+  Spring Boot `ScaffoldTest` builds and runs through the distrib `jeka.bat` on Windows. Evidence: *reproduced* (Windows
+  CI of #493, runs of commits c6cc78e8e and 1c585da3f).
+
 - **`PackageCyclicDependencyTest` is disabled: the code base has package cycles.** The test located the classes to
   analyze with `org.apache.ivy.Main`, so it analyzed the Ivy jar and never found a `dev.jeka.core` package: it passed
   without checking anything. Once pointed at the JeKa classes (when Ivy was removed), it fails, first on
   `tool.builtins.tooling.docker -> tool -> api.system -> api.utils -> api.system` (`JkUtilsZip` uses `JkProcess` and
-  `JkLog`). Other cycles may follow once this one is broken. Where: `core/src/test/java/dev/jeka/core/PackageCyclicDependencyTest.java`.
+  `JkLog`). Other cycles may follow once this one is broken. The `api.depmanagement.resolution` <->
+  `api.depmanagement.engine` cycle is accepted: the test leaves `engine` out of its analysis. Where:
+  `core/src/test/java/dev/jeka/core/PackageCyclicDependencyTest.java`.
   Workaround: none; the test is `@Disabled`. Evidence: *reproduced* (local core build).
 
 

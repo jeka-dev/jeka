@@ -7,7 +7,7 @@
 **Key Features**
 
 - Compiles classes into native executables.
-- Automatically applies AOT metadata.
+- Automatically applies the GraalVM reachability metadata of the libraries, as the GraalVM Maven and Gradle plugins do.
 - Simplifies resource inclusion.
 - Handles static linkage with minimal configuration.
 
@@ -47,10 +47,14 @@ Configure the KBean through `jeka.properties` or programmatically in your KBean 
     - `NONE` (default): No static linking
     - `MUSL`: Static linking with MUSL libc
     - `GLIBC`: Static linking with GLIBC
-- **`useMetadataRepo`**: Uses predefined exploratory AOT metadata from the standard repository (default: `true`)
-- **`metadataRepoVersion`**: Version of the GraalVM reachability metadata repository to use
+- **`useMetadataRepo`**: Uses the GraalVM reachability metadata repository (default: `true`)
+- **`metadataRepoVersion`**: Version of the GraalVM reachability metadata repository: the version of the whole
+  repository zip, applied to all modules. If not set, the [Spring Boot plugin](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.springboot)
+  sets the one of the app's Spring Boot version; otherwise `1.1.20`
 - **`metadataRepoExcludedModules`**: Comma-separated modules (`group:artifact`) whose metadata of the repository is
   not applied, whatever their version
+- **`metadataRepoModuleVersions`**: Comma-separated metadata versions forced per module, as
+  `group:artifact:metadataVersion`, instead of the one picked from the version of the library
 - **`includeMainClassArg`**: Whether to specify the main class in command line arguments (default: `true`)
 - **`includeAllResources`**: Includes all resources of the application classpath (its directories and jars) in the
   native image, but not those of the JDK (default: `false`)
@@ -76,15 +80,57 @@ public class Build extends KBean {
 }
 ```
 
-### AOT Metadata
+### Reachability Metadata
 
-The KBean automatically handles AOT (Ahead-Of-Time) metadata required for reflection, resources, and JNI access in native images:
+Libraries using reflection, resources or JNI need configuration for `native-image`. The KBean takes it from the
+[GraalVM reachability metadata repository](https://github.com/oracle/graalvm-reachability-metadata), and selects the
+same folders as the GraalVM Maven and Gradle plugins (Native Build Tools), so that the executables behave the same:
 
-- By default, it uses the GraalVM reachability metadata repository
-- The metadata repository version can be specified via `metadataRepoVersion`
-- If the metadata of a library breaks the native executable, exclude only that library:
-  `@native.metadataRepoExcludedModules=org.example:some-lib, org.example:other-lib`
-- Disable with `@native.useMetadataRepo=false` if you provide your own metadata
+- For each runtime dependency, the `index.json` of its module decides: the entry testing its version, otherwise the
+  one whose `default-for` matches it, otherwise the `latest` one.
+- The modules listed in `requires` get their folder too, and a folder marked `override` replaces the metadata
+  embedded in the library jar.
+- Disable it with `@native.useMetadataRepo=false` if you provide your own metadata.
+
+`jeka native: info` shows the repository version and the folders it provides, without compiling. Add `--verbose`
+to see the folder picked per module, e.g.
+`Reachability metadata of org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1 -> 3.0.3`: compare with the
+`-X` output of the GraalVM Maven plugin.
+
+**Repository version**
+
+As the Maven and Gradle plugins apply the repository of their own version, the version depends on the build:
+
+- With the [Spring Boot plugin](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.springboot), it is the
+  Native Build Tools version managed by the app's Spring Boot version (`native-build-tools-plugin.version` of
+  `spring-boot-dependencies`, e.g. `1.1.18` for Spring Boot 4.2.0), as with Maven and Gradle.
+- Otherwise, it is `1.1.20`.
+- `@native.metadataRepoVersion` always wins.
+
+**Same settings in Maven, Gradle and JeKa**
+
+| Setting                       | Maven (`native-maven-plugin`)                              | Gradle (`org.graalvm.buildtools.native`)        | JeKa                                   |
+|-------------------------------|------------------------------------------------------------|-------------------------------------------------|----------------------------------------|
+| Use the repository            | `<metadataRepository><enabled>`                            | `graalvmNative.metadataRepository.enabled`      | `@native.useMetadataRepo`              |
+| Repository version            | `<metadataRepository><version>`                            | `graalvmNative.metadataRepository.version`      | `@native.metadataRepoVersion`          |
+| Exclude a module              | `<metadataRepository><dependencies><dependency><exclude>`  | `graalvmNative.metadataRepository.excludedModules` | `@native.metadataRepoExcludedModules` |
+| Force the folder of a module  | `<metadataRepository><dependencies><dependency><metadataVersion>` | `graalvmNative.metadataRepository.moduleToConfigVersion` | `@native.metadataRepoModuleVersions` |
+
+**When the metadata of a library breaks the executable**
+
+Exclude that library only, as with the GraalVM plugins:
+
+```properties
+@native.metadataRepoExcludedModules=org.example:some-lib, org.example:other-lib
+```
+
+For example, the `3.0.3` folder of `org.springdoc:springdoc-openapi-starter-webmvc-ui`, applied to springdoc 3.x by
+repositories `1.1.18` and `1.1.20`, makes Spring Boot executables built on macOS fail at startup
+(`NoClassDefFoundError: Could not initialize class org.slf4j.MarkerFactory`), with JeKa as with Maven and Gradle:
+
+```properties
+@native.metadataRepoExcludedModules=org.springdoc:springdoc-openapi-starter-webmvc-ui
+```
 
 ### Requirements
 

@@ -37,6 +37,10 @@ class JkNativeCompilationReachabilityMetadataTest {
 
     private static final String HIBERNATE_DIR = "org.hibernate.orm/hibernate-core/";
 
+    private static final String H2_DIR = "com.h2database/h2/";
+
+    private static final String SPRINGDOC_DIR = "org.springdoc/springdoc-openapi-starter-webmvc-ui/";
+
     // Versions not used by the real repository, and distinct per test: downloaded files are cached by coordinate
     @TempDir
     Path tempDir;
@@ -68,10 +72,12 @@ class JkNativeCompilationReachabilityMetadataTest {
     @Test
     void getAotMetadataRepoPaths_ignoresFoldersOfAPreviouslyExtractedVersion() throws IOException {
         Path repoDir = tempDir.resolve("repo");
-        writeMetadataRepoZip(repoDir, "9.9.2",
+        writeMetadataRepoZip(repoDir, "9.9.12",
+                HIBERNATE_DIR + "index.json", "[{\"latest\": true, \"metadata-version\": \"9.0.0.Final\"}]",
                 HIBERNATE_DIR + "7.3.0.Final/reflect-config.json", "[]",
                 HIBERNATE_DIR + "9.0.0.Final/reflect-config.json", "[]");
-        writeMetadataRepoZip(repoDir, "9.9.3",
+        writeMetadataRepoZip(repoDir, "9.9.13",
+                HIBERNATE_DIR + "index.json", "[{\"latest\": true, \"metadata-version\": \"7.3.0.Final\"}]",
                 HIBERNATE_DIR + "7.3.0.Final/reflect-config.json", "[]");
         Path extractDir = tempDir.resolve("extract");
         JkCoordinate hibernate = JkCoordinate.of("org.hibernate.orm:hibernate-core:7.4.15.Final");
@@ -79,58 +85,57 @@ class JkNativeCompilationReachabilityMetadataTest {
         JkNativeCompilation nativeCompilation = JkNativeCompilation.ofClasspath(Collections.emptyList());
         nativeCompilation.reachabilityMetadata
                 .setDownloadRepos(JkRepo.of(repoDir).toSet())
-                .setRepoVersion("9.9.2")
+                .setRepoVersion("9.9.12")
                 .setExtractDir(extractDir)
                 .setDependencies(Collections.singletonList(hibernate));
         assertEquals(Collections.singletonList(extractDir.resolve(HIBERNATE_DIR + "9.0.0.Final")),
                 nativeCompilation.getAotMetadataRepoPaths());
 
-        nativeCompilation.reachabilityMetadata.setRepoVersion("9.9.3");
+        nativeCompilation.reachabilityMetadata.setRepoVersion("9.9.13");
 
         assertEquals(Collections.singletonList(extractDir.resolve(HIBERNATE_DIR + "7.3.0.Final")),
                 nativeCompilation.getAotMetadataRepoPaths());
         assertFalse(Files.exists(extractDir.resolve(HIBERNATE_DIR + "9.0.0.Final")));
     }
 
-    // The springdoc 3.0.3 metadata of repo 1.1.20 makes Spring Boot executables fail at startup on macOS
+    // As the GraalVM build tools: springdoc 3.2.1 is untested, so the 'latest' folder applies. This folder breaks
+    // Spring Boot executables built on macOS: users exclude the module, as with the GraalVM plugins.
     @Test
-    void getAotMetadataRepoPaths_skipsFaultyMetadata() throws IOException {
-        String springdocDir = "org.springdoc/springdoc-openapi-starter-webmvc-ui/";
+    void getAotMetadataRepoPaths_untestedVersion_usesLatestFolder() throws IOException {
         Path repoDir = tempDir.resolve("repo");
-        writeMetadataRepoZip(repoDir, "9.9.4",
-                springdocDir + "index.json",
+        writeMetadataRepoZip(repoDir, "9.9.14",
+                SPRINGDOC_DIR + "index.json",
                 "[{\"latest\": true, \"metadata-version\": \"3.0.3\", \"tested-versions\": [\"3.0.3\"]}]",
-                springdocDir + "3.0.3/reachability-metadata.json", "{}",
-                HIBERNATE_DIR + "7.3.0.Final/reflect-config.json", "[]");
+                SPRINGDOC_DIR + "3.0.3/reachability-metadata.json", "{}");
         Path extractDir = tempDir.resolve("extract");
-
         JkNativeCompilation nativeCompilation = JkNativeCompilation.ofClasspath(Collections.emptyList());
         nativeCompilation.reachabilityMetadata
                 .setDownloadRepos(JkRepo.of(repoDir).toSet())
-                .setRepoVersion("9.9.4")
+                .setRepoVersion("9.9.14")
                 .setExtractDir(extractDir)
-                .setDependencies(List.of(
-                        JkCoordinate.of("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1"),
-                        JkCoordinate.of("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.3"),
-                        JkCoordinate.of("org.hibernate.orm:hibernate-core:7.3.0.Final")));
+                .setDependencies(List.of(JkCoordinate.of("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1")));
 
-        List<Path> paths = nativeCompilation.getAotMetadataRepoPaths();
+        assertEquals(List.of(extractDir.resolve(SPRINGDOC_DIR + "3.0.3")), nativeCompilation.getAotMetadataRepoPaths());
 
-        assertEquals(Collections.singletonList(extractDir.resolve(HIBERNATE_DIR + "7.3.0.Final")), paths);
+        nativeCompilation.reachabilityMetadata.addExcludedModules("org.springdoc:springdoc-openapi-starter-webmvc-ui");
+
+        assertEquals(List.of(), nativeCompilation.getAotMetadataRepoPaths());
     }
 
     @Test
     void getAotMetadataRepoPaths_skipsExcludedModules() throws IOException {
         Path repoDir = tempDir.resolve("repo");
-        writeMetadataRepoZip(repoDir, "9.9.5",
+        writeMetadataRepoZip(repoDir, "9.9.15",
+                HIBERNATE_DIR + "index.json", "[{\"latest\": true, \"metadata-version\": \"7.3.0.Final\"}]",
                 HIBERNATE_DIR + "7.3.0.Final/reflect-config.json", "[]",
-                "com.h2database/h2/2.2.224/reflect-config.json", "[]");
+                H2_DIR + "index.json", "[{\"latest\": true, \"metadata-version\": \"2.2.224\"}]",
+                H2_DIR + "2.2.224/reflect-config.json", "[]");
         Path extractDir = tempDir.resolve("extract");
 
         JkNativeCompilation nativeCompilation = JkNativeCompilation.ofClasspath(Collections.emptyList());
         nativeCompilation.reachabilityMetadata
                 .setDownloadRepos(JkRepo.of(repoDir).toSet())
-                .setRepoVersion("9.9.5")
+                .setRepoVersion("9.9.15")
                 .setExtractDir(extractDir)
                 .addExcludedModules(" org.hibernate.orm:hibernate-core ", "")
                 .setDependencies(List.of(
@@ -139,7 +144,107 @@ class JkNativeCompilationReachabilityMetadataTest {
 
         List<Path> paths = nativeCompilation.getAotMetadataRepoPaths();
 
-        assertEquals(Collections.singletonList(extractDir.resolve("com.h2database/h2/2.2.224")), paths);
+        assertEquals(Collections.singletonList(extractDir.resolve(H2_DIR + "2.2.224")), paths);
+    }
+
+    // As the GraalVM build tools: the modules required by the index of a dependency get their folder too, unless
+    // they are dependencies themselves (then their own version selects the folder) or are excluded
+    @Test
+    void getAotMetadataRepoPaths_requiredModules() throws IOException {
+        Path repoDir = tempDir.resolve("repo");
+        writeMetadataRepoZip(repoDir, "9.9.16",
+                HIBERNATE_DIR + "index.json",
+                "[{\"latest\": true, \"metadata-version\": \"7.3.0.Final\", \"requires\": [\"com.h2database:h2\"]}]",
+                HIBERNATE_DIR + "7.3.0.Final/reflect-config.json", "[]",
+                H2_DIR + "index.json",
+                "[{\"tested-versions\": [\"2.1.0\"], \"metadata-version\": \"2.1.0\"}," +
+                        "{\"latest\": true, \"metadata-version\": \"2.2.224\"}]",
+                H2_DIR + "2.1.0/reflect-config.json", "[]",
+                H2_DIR + "2.2.224/reflect-config.json", "[]");
+        Path extractDir = tempDir.resolve("extract");
+        JkCoordinate hibernate = JkCoordinate.of("org.hibernate.orm:hibernate-core:7.3.0.Final");
+        JkNativeCompilation nativeCompilation = JkNativeCompilation.ofClasspath(Collections.emptyList());
+        nativeCompilation.reachabilityMetadata
+                .setDownloadRepos(JkRepo.of(repoDir).toSet())
+                .setRepoVersion("9.9.16")
+                .setExtractDir(extractDir)
+                .setDependencies(List.of(hibernate));
+
+        // Required: selected with the version of the requiring library, untested, so the latest
+        assertEquals(List.of(extractDir.resolve(HIBERNATE_DIR + "7.3.0.Final"), extractDir.resolve(H2_DIR + "2.2.224")),
+                nativeCompilation.getAotMetadataRepoPaths());
+
+        // Also a dependency: its own version selects the folder
+        nativeCompilation.reachabilityMetadata.setDependencies(List.of(hibernate,
+                JkCoordinate.of("com.h2database:h2:2.1.0")));
+        assertEquals(List.of(extractDir.resolve(HIBERNATE_DIR + "7.3.0.Final"), extractDir.resolve(H2_DIR + "2.1.0")),
+                nativeCompilation.getAotMetadataRepoPaths());
+
+        // Excluded
+        nativeCompilation.reachabilityMetadata.setDependencies(List.of(hibernate)).addExcludedModules("com.h2database:h2");
+        assertEquals(List.of(extractDir.resolve(HIBERNATE_DIR + "7.3.0.Final")),
+                nativeCompilation.getAotMetadataRepoPaths());
+    }
+
+    @Test
+    void getAotMetadataRepoPaths_forcedModuleVersion() throws IOException {
+        Path repoDir = tempDir.resolve("repo");
+        writeMetadataRepoZip(repoDir, "9.9.17",
+                H2_DIR + "index.json",
+                "[{\"tested-versions\": [\"2.1.0\"], \"metadata-version\": \"2.1.0\"}," +
+                        "{\"latest\": true, \"metadata-version\": \"2.2.224\", \"tested-versions\": [\"2.2.224\"]}]",
+                H2_DIR + "2.1.0/reflect-config.json", "[]",
+                H2_DIR + "2.2.224/reflect-config.json", "[]");
+        Path extractDir = tempDir.resolve("extract");
+        JkNativeCompilation nativeCompilation = JkNativeCompilation.ofClasspath(Collections.emptyList());
+        nativeCompilation.reachabilityMetadata
+                .setDownloadRepos(JkRepo.of(repoDir).toSet())
+                .setRepoVersion("9.9.17")
+                .setExtractDir(extractDir)
+                .addModuleMetadataVersions("com.h2database:h2:2.1.0")
+                .setDependencies(List.of(JkCoordinate.of("com.h2database:h2:2.2.224")));
+
+        assertEquals(List.of(extractDir.resolve(H2_DIR + "2.1.0")), nativeCompilation.getAotMetadataRepoPaths());
+    }
+
+    // As the GraalVM build tools: a folder marked 'override' replaces the metadata embedded in the library jar
+    @Test
+    void getNativeImageParams_overrideFolder_excludesJarMetadata() throws IOException {
+        Path repoDir = tempDir.resolve("repo");
+        writeMetadataRepoZip(repoDir, "9.9.18",
+                H2_DIR + "index.json",
+                "[{\"latest\": true, \"metadata-version\": \"2.2.224\", \"override\": true}]",
+                H2_DIR + "2.2.224/reflect-config.json", "[]");
+        Path jar = tempDir.resolve("cache/com.h2database/h2/jars/h2-2.2.224.jar");
+        Files.createDirectories(jar.getParent());
+        Files.createFile(jar);
+        JkNativeCompilation nativeCompilation = JkNativeCompilation.ofClasspath(List.of(jar));
+        nativeCompilation.reachabilityMetadata
+                .setDownloadRepos(JkRepo.of(repoDir).toSet())
+                .setRepoVersion("9.9.18")
+                .setExtractDir(tempDir.resolve("extract"));
+
+        List<String> params = nativeCompilation.getNativeImageParams("out", "");
+
+        int index = params.indexOf("--exclude-config");
+        assertTrue(index >= 0, params.toString());
+        java.util.regex.Pattern jarPattern = java.util.regex.Pattern.compile(params.get(index + 1));
+        assertTrue(jarPattern.matcher(jar.toString()).matches(), params.get(index + 1));
+        assertTrue(jarPattern.matcher("/root/cp/_h2-2.2.224.jar").matches());   // renamed in a Docker build
+        assertFalse(jarPattern.matcher("/x/other-h2-2.2.224.jar").matches());
+        assertEquals("^/META-INF/native-image/", params.get(index + 2));
+    }
+
+    @Test
+    void addModuleMetadataVersions_parsesValues() {
+        JkNativeCompilation nativeCompilation = JkNativeCompilation.ofClasspath(Collections.emptyList());
+
+        nativeCompilation.reachabilityMetadata.addModuleMetadataVersions("org.example:a:1.0, org.example:b:2.0", null, " ");
+
+        assertEquals(java.util.Map.of(JkModuleId.of("org.example:a"), "1.0", JkModuleId.of("org.example:b"), "2.0"),
+                nativeCompilation.reachabilityMetadata.getModuleMetadataVersions());
+        assertThrows(IllegalArgumentException.class,
+                () -> nativeCompilation.reachabilityMetadata.addModuleMetadataVersions("org.example:a"));
     }
 
     @Test
