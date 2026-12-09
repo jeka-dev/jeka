@@ -17,15 +17,6 @@ the benchmark campaign on 0.11.77.
 
 ## Engine and command line
 
-- **From a PowerShell console, `.\jeka.ps1` splits an unquoted `-Dx.y=z` option at its first dot.** With
-  `.\jeka.ps1 project: runJar -Djeka.java.version=25`, the script receives `-Djeka` and `.java.version=25`, and JeKa fails
-  with `Unmatched argument at index 0: '.java.version=25'`. Cause: PowerShell parses the arguments this way before calling
-  a script. `jeka.bat` is not affected, as it runs `jeka.ps1` with `-File`. Where: `core/src/main/shell/jeka.ps1`, which
-  uses `$args` as is. Workaround: quote the option (`"-Djeka.java.version=25"`), or run
-  `powershell -ExecutionPolicy ByPass -File .\jeka.ps1 ...`. Evidence: *reproduced* for the split, with a script printing
-  `$args` (PowerShell 7 on Linux); the JeKa error comes from the Windows CI of #493, where the e2e executor ran
-  `jeka.ps1` without `-File`. Not run from a Windows PowerShell 5.1 console.
-
 - **With BusyBox `wget` only (no curl), the `jeka` script can't download the distribution when the repository has
   credentials.** BusyBox `wget` follows the redirections itself, sends the `Authorization` header to their host too,
   and has no option to stop at a redirection (no `--max-redirect`): when `jeka.repos.download.headers.Authorization`
