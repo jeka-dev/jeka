@@ -127,7 +127,9 @@ class ScaffoldTest {
             executor.runWithDistribJekaShell(path, buildCmd);
 
             if (runCmd != null) {
-                JkUtilsAssert.state(!JkUtilsNet.isStatusOk(url, true), "A server is already listening to %s", url);
+                // On Windows, a port being closed can reset the connection: isStatusOk() would throw
+                JkUtilsAssert.state(!JkUtilsNet.isAvailableAndOk(url, true), "A server is already listening to %s",
+                        url);
 
                 System.out.println("======= Checking health with HTTP ================== ");
                 System.out.println("Run command " + runCmd);
@@ -153,10 +155,11 @@ class ScaffoldTest {
                 handler.getProcess().destroyForcibly();
                 boolean ended = handler.waitFor(2000, TimeUnit.MILLISECONDS);
                 JkUtilsAssert.state(ended, "Can't kill process");
-                for (int i = 0; i < 20 && JkUtilsNet.isStatusOk(url, false); i++) {
+                for (int i = 0; i < 20 && JkUtilsNet.isAvailableAndOk(url, false); i++) {
                     JkUtilsSystem.sleep(500);
                 }
-                JkUtilsAssert.state(!JkUtilsNet.isStatusOk(url, false), "Application still listening to %s", url);
+                JkUtilsAssert.state(!JkUtilsNet.isAvailableAndOk(url, false), "Application still listening to %s",
+                        url);
 
             } else {
                 executor.runJeka(!JkUtilsSystem.IS_WINDOWS, path, buildCmd);

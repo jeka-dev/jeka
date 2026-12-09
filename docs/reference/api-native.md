@@ -18,7 +18,7 @@ This code performs the following actions:
 
 - Checks if JeKa is running on *GraalVM*. If not, it fetches *GraalVM* 25 (if not already available).
 - Includes all project resources located in *src/main/resources*.
-- Fetches the metadata repository and adds it to the compilation classpath.
+- Fetches the GraalVM reachability metadata repository and passes the folders of the dependencies to native-image, selected as the GraalVM Maven and Gradle plugins do.
 - Uses the `native-image` *GraalVM* tool to compile the application into a native binary.
 
 By default, *JeKa* will fetch *GraalVM* using the Foojay API unless the `JEKA_GRAALVM_HOME` environment variable is set.  

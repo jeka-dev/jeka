@@ -29,7 +29,7 @@ jeka.classpath=dev.jeka:springboot-plugin dev.jeka:jib-plugin
 |------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
 | BaseKBean              | Adapts base KBean: creates Bootable JAR on #pack, adds Springboot Maven repositories to dependency resolutions, forces tests to run in separated process. |
 | DockerKBean            | Adds exposed ports to the built images.                                                                                                                   |
-| NativeKBean            | Adds Springboot AOT step when building native executable.                                                                                                 |
+| NativeKBean            | Adds Springboot AOT step when building native executable, and applies the reachability metadata repository of the Native Build Tools version managed by Spring Boot, as Maven and Gradle do. |
 | ProjectKBean           | Adapts project: creates Bootable JAR on #pack, adds Springboot Maven repositories to dependency resolutions, and forces tests to run in separated process.|
 
 
