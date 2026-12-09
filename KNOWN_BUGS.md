@@ -27,6 +27,15 @@ the benchmark campaign on 0.11.77.
 
 ## Engine and command line
 
+- **From a PowerShell console, `.\jeka.ps1` splits an unquoted `-Dx.y=z` option at its first dot.** With
+  `.\jeka.ps1 project: runJar -Djeka.java.version=25`, the script receives `-Djeka` and `.java.version=25`, and JeKa fails
+  with `Unmatched argument at index 0: '.java.version=25'`. Cause: PowerShell parses the arguments this way before calling
+  a script. `jeka.bat` is not affected, as it runs `jeka.ps1` with `-File`. Where: `core/src/main/shell/jeka.ps1`, which
+  uses `$args` as is. Workaround: quote the option (`"-Djeka.java.version=25"`), or run
+  `powershell -ExecutionPolicy ByPass -File .\jeka.ps1 ...`. Evidence: *reproduced* for the split, with a script printing
+  `$args` (PowerShell 7 on Linux); the JeKa error comes from the Windows CI of #493, where the e2e executor ran
+  `jeka.ps1` without `-File`. Not run from a Windows PowerShell 5.1 console.
+
 - **With BusyBox `wget` only (no curl), the `jeka` script can't download the distribution when the repository has
   credentials.** BusyBox `wget` follows the redirections itself, sends the `Authorization` header to their host too,
   and has no option to stop at a redirection (no `--max-redirect`): when `jeka.repos.download.headers.Authorization`
@@ -53,16 +62,6 @@ the benchmark campaign on 0.11.77.
 ## Plugins
 
 ## Tests and CI
-
-- **On Windows, the e2e executor can't pass a `-D` option placed after the KBean arguments to the `jeka.ps1` of the
-  base dir.** `JekaCmdLineExecutor.prepareJeka(true, ...)` runs `powershell.exe <base dir>\jeka.ps1 <args>`: with
-  `project: runJar -Djeka.java.version=25`, JeKa receives `.java.version=25` and fails with `Unmatched argument at
-  index 0: '.java.version=25'`. Adding `-ExecutionPolicy ByPass -File`, as `jeka.bat` does, changes nothing. The same
-  arguments work through the distrib `jeka.bat`, and `-D` options placed first work through the base dir `jeka.ps1`
-  (core e2e tests). Not checked: whether users running `.\jeka.ps1 ... -Dx.y=z` from a PowerShell 5.1 console are
-  affected. Where: `core/src/test/java/e2e/JekaCmdLineExecutor.java`, `core/src/main/shell/jeka.ps1`. Workaround: the
-  Spring Boot `ScaffoldTest` builds and runs through the distrib `jeka.bat` on Windows. Evidence: *reproduced* (Windows
-  CI of #493, runs of commits c6cc78e8e and 1c585da3f).
 
 - **The packages of core have cyclic dependencies.** 38 packages depend on each other, directly or not. Four causes:
   `api.utils` uses `api.file`, `api.http`, `api.java` and `api.system` (e.g. `JkUtilsZip` uses `JkProcess` and `JkLog`);

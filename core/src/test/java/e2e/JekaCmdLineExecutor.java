@@ -97,7 +97,9 @@ final class JekaCmdLineExecutor {
                 .setEnv("jeka.distrib.location", jekaShellCmd.toAbsolutePath().getParent().normalize().toString());
 
         if (usePowerShell) {
-            process.addParamsAt(1, baseDir.resolve("jeka.ps1").toString());
+            // As jeka.bat does: without -File, PowerShell parses the arguments as PowerShell code, and splits
+            // '-Djeka.java.version=25' at the first dot.
+            process.addParamsAt(1, "-ExecutionPolicy", "ByPass", "-File", baseDir.resolve("jeka.ps1").toString());
         }
 
         // Add jacoco agent for gathering test coverage info
