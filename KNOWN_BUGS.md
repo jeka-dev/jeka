@@ -63,14 +63,15 @@ the sample-maintainer run on 0.11.77; updated on 2026-12-08, with the bug found 
   Spring Boot `ScaffoldTest` builds and runs through the distrib `jeka.bat` on Windows. Evidence: *reproduced* (Windows
   CI of #493, runs of commits c6cc78e8e and 1c585da3f).
 
-- **`PackageCyclicDependencyTest` is disabled: the code base has package cycles.** The test located the classes to
-  analyze with `org.apache.ivy.Main`, so it analyzed the Ivy jar and never found a `dev.jeka.core` package: it passed
-  without checking anything. Once pointed at the JeKa classes (when Ivy was removed), it fails, first on
-  `tool.builtins.tooling.docker -> tool -> api.system -> api.utils -> api.system` (`JkUtilsZip` uses `JkProcess` and
-  `JkLog`). Other cycles may follow once this one is broken. The `api.depmanagement.resolution` <->
-  `api.depmanagement.engine` cycle is accepted: the test leaves `engine` out of its analysis. Where:
-  `core/src/test/java/dev/jeka/core/PackageCyclicDependencyTest.java`.
-  Workaround: none; the test is `@Disabled`. Evidence: *reproduced* (local core build).
+- **The packages of core have cyclic dependencies.** 38 packages depend on each other, directly or not. Four causes:
+  `api.utils` uses `api.file`, `api.http`, `api.java` and `api.system` (e.g. `JkUtilsZip` uses `JkProcess` and `JkLog`);
+  some `api` packages use a higher one (e.g. `JkAnsiConsole` uses `api.depmanagement`); `api` uses `tool` (`JkException`,
+  `JkDoc`, `JkConstants`); `tool` uses the KBeans of `tool.builtins` (`JkBeanDescription`, `JkRunbase`).
+  `PackageCyclicDependencyTest` prevents new cycles, and ignores the dependencies closing these ones. Cycles involving
+  `api.depmanagement.engine` are accepted, not part of this bug. The test can't see the uses of `JkConstants`: the
+  compiler inlines its constants. Where: the 33 entries of `KNOWN_CYCLIC_DEPENDENCIES`, in
+  `core/src/test/java/dev/jeka/core/PackageCyclicDependencyTest.java`; remove those fixed. Workaround: none needed, no
+  effect for users. Evidence: *reproduced* (`jdeps` and ArchUnit on d2bbfa210).
 
 
 

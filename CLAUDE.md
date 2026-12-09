@@ -174,7 +174,10 @@ All public API classes are prefixed with `Jk`. Key packages:
 - **E2E tests**: `core/src/test/java/e2e/` — invoke the actual `jeka` CLI binary
 - Slow/integration tests are gated by `JEKA_RUN_SLOW_TEST=true` env var in CI
 
-The `PackageCyclicDependencyTest` enforces that the `api/` packages don't have cyclic dependencies — run it when restructuring packages.
+**Package cycles**: don't add cyclic dependencies between packages, except those involving
+`dev.jeka.core.api.depmanagement.engine`, which are accepted: don't report or break them. `PackageCyclicDependencyTest`
+(ArchUnit) enforces this rule: run it when adding a dependency between packages. It ignores the cycles that already existed,
+listed in its `KNOWN_CYCLIC_DEPENDENCIES`: remove the entries you fix, never add one to make the test pass.
 
 ## Releasing
 
