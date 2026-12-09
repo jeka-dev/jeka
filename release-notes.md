@@ -1,3 +1,11 @@
+# Next release
+
+## Fixes
+
+- The `jeka` script no longer takes the `JAVA_VERSION` environment variable for `jeka.java.version`. In the Docker images
+  that export it, as `eclipse-temurin`, every command failed with `jeka.java.version='jdk-...' must start with a digit`,
+  and a numeric value replaced the version set in `jeka.properties`.
+
 # 0.11.78
 
 **Ivy support is removed**: JeKa resolves and publishes dependencies with its own engine only, the default since

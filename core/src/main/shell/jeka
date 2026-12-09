@@ -59,6 +59,8 @@ CURRENT_SCRIPT_DIR="$( cd "$(dirname "$0")" ; pwd -P )"
 # in method call, cause they are too many.
 declare MAVEN_CENTRAL="https://repo.maven.apache.org/maven2"
 declare DEFAULT_JAVA_VERSION="21"
+# Value of jeka.java.version. Not named JAVA_VERSION, an env var exported by the official Java Docker images.
+declare REQUESTED_JAVA_VERSION=""
 declare JDK_DOWNLOAD_DISTRIB="temurin"
 declare JDK_DOWNLOAD_LIBC_TYPE="glibc"  # default for linux, overridden for other os
 declare JDK_DOWNLOAD_FILE_TYPE="tar.gz" # overridden for *WIN os
@@ -1321,7 +1323,7 @@ fi
 #    JDK_DOWNLOAD_OS
 #    JDK_DOWNLOAD_LIBC_TYPE
 #    JDK_DOWNLOAD_ARCH
-#    JAVA_VERSION
+#    REQUESTED_JAVA_VERSION
 #    JAVA_HOME
 #    DEFAULT_JAVA_VERSION (read)
 #    JEKA_JDK_HOME
@@ -1371,13 +1373,13 @@ compute_JAVA_CMD() {
       ;;
   esac
 
-  if [[ -z "$JAVA_VERSION" ]]; then
-      JAVA_VERSION=$(get_java_version_from_props "$BASE_DIR" )
+  if [[ -z "$REQUESTED_JAVA_VERSION" ]]; then
+      REQUESTED_JAVA_VERSION=$(get_java_version_from_props "$BASE_DIR" )
   fi
 
-  # Validate that JAVA_VERSION starts with a digit
-  if [[ -n "$JAVA_VERSION" ]] && [[ ! "$JAVA_VERSION" =~ ^[0-9] ]]; then
-    msg "Error: jeka.java.version='$JAVA_VERSION' must start with a digit."
+  # Validate that REQUESTED_JAVA_VERSION starts with a digit
+  if [[ -n "$REQUESTED_JAVA_VERSION" ]] && [[ ! "$REQUESTED_JAVA_VERSION" =~ ^[0-9] ]]; then
+    msg "Error: jeka.java.version='$REQUESTED_JAVA_VERSION' must start with a digit."
     msg "Please check your jeka.properties file."
     exit 1
   fi
@@ -1385,17 +1387,17 @@ compute_JAVA_CMD() {
   if [ -n "$JEKA_JDK_HOME" ]; then # We can enforce usage of a specific JDK by setting JEKA_JDK_HOME env var
     JAVA_HOME="$JEKA_JDK_HOME"
 
-  elif [ -n "$JAVA_VERSION" ] || [ -z "$JAVA_HOME" ]; then # if a Java version is specified in then use one of the JeKa managed JDK
-    if [ -z "$JAVA_VERSION" ]; then
-      JAVA_VERSION=$"$DEFAULT_JAVA_VERSION"
+  elif [ -n "$REQUESTED_JAVA_VERSION" ] || [ -z "$JAVA_HOME" ]; then # if a Java version is specified in then use one of the JeKa managed JDK
+    if [ -z "$REQUESTED_JAVA_VERSION" ]; then
+      REQUESTED_JAVA_VERSION=$"$DEFAULT_JAVA_VERSION"
       if [ -n "$IS_VERBOSE" ]; then
         info "No JAVA_HOME defined and no jeka.java.version defined. Use Java $DEFAULT_JAVA_VERSION."
       fi
     fi
-    jdkPath=$(get_jdk_home_from_props "$BASE_DIR" "$JAVA_VERSION")
-    debug "JDK HOME $JAVA_VERSION from env or props : $jdkPath "
+    jdkPath=$(get_jdk_home_from_props "$BASE_DIR" "$REQUESTED_JAVA_VERSION")
+    debug "JDK HOME $REQUESTED_JAVA_VERSION from env or props : $jdkPath "
     if [ -z "$jdkPath" ]; then
-      get_or_download_jdk "$JAVA_VERSION"
+      get_or_download_jdk "$REQUESTED_JAVA_VERSION"
       JAVA_HOME="$DOWNLOAD_JDK_DIR"
     else
       JAVA_HOME="$jdkPath"
@@ -1453,9 +1455,9 @@ execute_program_if_requested() {
   # if the project kbean declares a distinct java version, it should be run using that one
   project_java_version=$(get_prop_value_from_base_dir "$BASE_DIR" "@project.javaVersion")
   recompute_java_cmd="false"
-  original_java_version="$JAVA_VERSION"
-  if [[ -n "$project_java_version" && "$project_java_version" != "$JAVA_VERSION" ]]; then
-      JAVA_VERSION="$project_java_version"
+  original_java_version="$REQUESTED_JAVA_VERSION"
+  if [[ -n "$project_java_version" && "$project_java_version" != "$REQUESTED_JAVA_VERSION" ]]; then
+      REQUESTED_JAVA_VERSION="$project_java_version"
       JAVA_CMD=""
       compute_JAVA_CMD
       recompute_java_cmd=true
@@ -1464,7 +1466,7 @@ execute_program_if_requested() {
 
 
   if [[ "$recompute_java_cmd" == "true" ]]; then
-    JAVA_VERSION="$original_java_version"
+    REQUESTED_JAVA_VERSION="$original_java_version"
     JAVA_CMD=""
     compute_JAVA_CMD
   fi
@@ -1687,13 +1689,13 @@ execute_program_if_requested
 compute_JAVA_CMD
 
 ## Check java version
-if [[ -n "$JAVA_VERSION" ]]; then
-  JAVA_VERSION_MAJOR=$(echo "$JAVA_VERSION" | cut -d'.' -f1)
+if [[ -n "$REQUESTED_JAVA_VERSION" ]]; then
+  JAVA_VERSION_MAJOR=$(echo "$REQUESTED_JAVA_VERSION" | cut -d'.' -f1)
 
   # Proceed only if the major version is numeric
   if [[ "$JAVA_VERSION_MAJOR" =~ ^[0-9]+$ ]]; then
     if [[ "$JAVA_VERSION_MAJOR" -lt 21 ]]; then
-      echo "Warning: jeka.java.version is set to $JAVA_VERSION but 21 or greater is required since JeKa 0.11.56."
+      echo "Warning: jeka.java.version is set to $REQUESTED_JAVA_VERSION but 21 or greater is required since JeKa 0.11.56."
     fi
   fi
 fi

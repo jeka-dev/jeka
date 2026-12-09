@@ -27,17 +27,6 @@ the benchmark campaign on 0.11.77.
 
 ## Engine and command line
 
-- **The `jeka` script takes the `JAVA_VERSION` environment variable for `jeka.java.version`, so it fails in the
-  official Java Docker images.** `eclipse-temurin` images (and others) export `JAVA_VERSION=jdk-25.0.5.1+2`: every
-  `jeka` command stops at once with `Error: jeka.java.version='jdk-25.0.5.1+2' must start with a digit.`, even with
-  `JEKA_JDK_HOME` set, as the check comes first. A numeric value is worse: with `JAVA_VERSION=21`, the script silently
-  ignores `jeka.java.version=25` of `jeka.properties` and runs on `temurin-21`. Cause: `JAVA_VERSION` is a global
-  variable, and the properties are read only `if [[ -z "$JAVA_VERSION" ]]`, so an inherited environment variable wins
-  (0.11.74 assigned it unconditionally). Where: `core/src/main/shell/jeka`, around line 1374. `jeka.ps1` doesn't use
-  this variable. Workaround: `unset JAVA_VERSION` (or `env -u JAVA_VERSION ./jeka ...`). Evidence: *reproduced* on
-  0.11.77 and master `f78a0b2` (benchmark-jeka-maven-gradle `bench: agent`, `eclipse-temurin:25-jdk` sandbox: all
-  JeKa runs failed; on macOS with `JAVA_VERSION=jdk-25.0.5.1+2 ./jeka --version` and `JAVA_VERSION=21`).
-
 - **With BusyBox `wget` only (no curl), the `jeka` script can't download the distribution when the repository has
   credentials.** BusyBox `wget` follows the redirections itself, sends the `Authorization` header to their host too,
   and has no option to stop at a redirection (no `--max-redirect`): when `jeka.repos.download.headers.Authorization`
