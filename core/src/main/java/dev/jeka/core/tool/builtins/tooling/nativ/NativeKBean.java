@@ -93,6 +93,33 @@ public class NativeKBean extends KBean {
         build(buildable);
     }
 
+    @JkDoc("Displays the version of the GraalVM reachability metadata repository and the folders it provides for " +
+            "the runtime dependencies, as 'compile' applies them. Use it to compare with the GraalVM Maven and " +
+            "Gradle plugins (--verbose shows the folder picked per dependency).")
+    public void info() {
+        JkBuildable buildable = getRunbase().getBuildable();
+        if (!useMetadataRepo) {
+            JkLog.info("The reachability metadata repository is not used (useMetadataRepo=false).");
+            return;
+        }
+        JkResolveResult resolveResult = buildable.resolveRuntimeDependencies();
+        JkNativeCompilation nativeCompilation = JkNativeCompilation.ofClasspath(resolveResult.getFiles().toList());
+        configureReachabilityMetadata(nativeCompilation, buildable,
+                resolveResult.getDependencyTree().getDescendantModuleCoordinates());
+        Path extractDir = nativeCompilation.reachabilityMetadata.getExtractDir();
+        List<Path> folders = nativeCompilation.getAotMetadataRepoPaths();
+        StringBuilder sb = new StringBuilder();
+        sb.append("Reachability metadata repository: ")
+                .append(nativeCompilation.reachabilityMetadata.getRepoVersion()).append("\n");
+        sb.append("Metadata folders (group/artifact/metadata-version):");
+        if (folders.isEmpty()) {
+            sb.append(" none");
+        }
+        folders.forEach(folder -> sb.append("\n  ")
+                .append(extractDir.relativize(folder).toString().replace('\\', '/')));
+        JkLog.info(sb.toString());
+    }
+
     /**
      * Sets the directories containing ahead-of-time compilation assets for the native image.
      * They are placed first in the classpath passed to native-image.
@@ -157,6 +184,12 @@ public class NativeKBean extends KBean {
         }
         nativeCompilation.setIncludesAllResources(this.includeAllResources);
         nativeCompilation.setStaticLinkage(staticLink);
+        configureReachabilityMetadata(nativeCompilation, buildable, depsAsCoordinates);
+        return nativeCompilation;
+    }
+
+    private void configureReachabilityMetadata(JkNativeCompilation nativeCompilation, JkBuildable buildable,
+                                               Set<JkCoordinate> depsAsCoordinates) {
         nativeCompilation.reachabilityMetadata
                 .setUseRepo(useMetadataRepo)
                 .setRepoVersion(useMetadataRepo ? getEffectiveMetadataRepoVersion() : null)
@@ -165,7 +198,6 @@ public class NativeKBean extends KBean {
                 .setDependencies(depsAsCoordinates)
                 .setDownloadRepos(buildable.getDependencyResolver().getRepos())
                 .setExtractDir(buildable.getOutputDir().resolve("aot-discovery-metadata-repo"));
-        return nativeCompilation;
     }
 
     private void build(JkBuildable buildable) {

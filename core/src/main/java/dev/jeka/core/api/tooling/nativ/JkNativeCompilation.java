@@ -696,6 +696,13 @@ public class JkNativeCompilation {
             return repoVersion;
         }
 
+        /**
+         * Returns the directory where the metadata repository is extracted.
+         */
+        public Path getExtractDir() {
+            return extractDir;
+        }
+
         // The metadata folders that apply to the dependencies, as the GraalVM build tools select them
         List<MetadataFolder> selectFolders() {
             if (!useRepo) {

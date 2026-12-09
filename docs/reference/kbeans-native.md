@@ -92,8 +92,10 @@ same folders as the GraalVM Maven and Gradle plugins (Native Build Tools), so th
   embedded in the library jar.
 - Disable it with `@native.useMetadataRepo=false` if you provide your own metadata.
 
-Run with `--verbose` to see the repository version and the folder picked per module, e.g.
-`Reachability metadata of org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1 -> 3.0.3`.
+`jeka native: info` shows the repository version and the folders it provides, without compiling. Add `--verbose`
+to see the folder picked per module, e.g.
+`Reachability metadata of org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1 -> 3.0.3`: compare with the
+`-X` output of the GraalVM Maven plugin.
 
 **Repository version**
 
