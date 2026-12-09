@@ -19,6 +19,7 @@ package dev.jeka.core.api.java;
 import dev.jeka.core.api.file.JkPathMatcher;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
+import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.utils.JkUtilsJdk;
 import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsString;
@@ -105,6 +106,7 @@ public final class JkJavaCompilerToolChain {
 
     /**
      * Sets the JDK hints: the available JDKs, and whether to prefer the in-process tool for compilation.
+     * By default, the available JDKs are those of {@link JkJdks#ofStandardProperties()}.
      *
      * @param jdks The JDKs to use for compiling to specific Java versions.
      * @param preferInProcess If true, the in-process compiler tool is preferred over a <code>javac</code> process
@@ -143,9 +145,13 @@ public final class JkJavaCompilerToolChain {
     }
 
     /**
-     * Returns the JDKs explicitly specified to compile for specific Java versions.
+     * Returns the JDKs explicitly specified to compile for specific Java versions. If none has been set with
+     * {@link #setJdkHints(JkJdks, boolean)}, returns those of {@link JkJdks#ofStandardProperties()}.
      */
     public JkJdks getJdks() {
+        if (jdkHints.jdks == null) {
+            jdkHints = new JdkHints(JkJdks.ofStandardProperties(), jdkHints.preferTool);
+        }
         return jdkHints.jdks;
     }
 
@@ -310,7 +316,7 @@ public final class JkJavaCompilerToolChain {
             }
             return new ToolOrProcess(currentJavaHome, javaVersion);
         }
-        Path specificJavaHome = jdkHints.jdks.getHome(javaVersion);
+        Path specificJavaHome = getJdks().getHome(javaVersion);
         if (specificJavaHome != null) {
             JkLog.info("Use JDK %s to compile for JVM %s", specificJavaHome, javaVersion);
             return new ToolOrProcess(specificJavaHome, javaVersion);
@@ -341,8 +347,9 @@ public final class JkJavaCompilerToolChain {
             Path downloadedPath = JkUtilsJdk.getJdk(javaDistrib, javaVersion.toString());
             return new ToolOrProcess(downloadedPath, javaVersion);
         } catch (Exception e) {
-            JkLog.warn("Downloading JDK %s failed. Will use embedded compiler %s with --release %s.",
-                    javaVersion, JkJavaVersion.ofCurrent(), javaVersion);
+            JkLog.warn("Downloading JDK %s failed. Will use embedded compiler %s with --release %s: dependencies "
+                            + "compiled for a newer Java are not detected. Set jeka.jdk.%s to use an installed JDK.",
+                    javaVersion, JkJavaVersion.ofCurrent(), javaVersion, javaVersion);
             return new ToolOrProcess(compileToolOrFail(), null, null, javaVersion);
         }
     }
@@ -391,7 +398,7 @@ public final class JkJavaCompilerToolChain {
     }
 
     private static class JdkHints {
-        final JkJdks jdks;
+        final JkJdks jdks;  // null until the default ones are needed: they are read from a file
         final boolean preferTool;
 
         JdkHints(JkJdks jdks, boolean preferTool) {
@@ -400,7 +407,7 @@ public final class JkJavaCompilerToolChain {
         }
 
         static JdkHints ofDefault() {
-            return new JdkHints(JkJdks.of(), true);
+            return new JdkHints(null, true);
         }
     }
 
@@ -504,8 +511,17 @@ public final class JkJavaCompilerToolChain {
         }
 
         /**
+         * Creates an instance from the <code>jeka.jdk.[version]</code> properties found in
+         * {@link JkProperties#ofStandardProperties()}: system properties, environment variables and
+         * <i>global.properties</i>. The <i>jeka.properties</i> files are not read.
+         */
+        public static JkJdks ofStandardProperties() {
+            return ofJdkHomeProps(JkProperties.ofStandardProperties().getAllStartingWith("jeka.jdk.", false));
+        }
+
+        /**
          * Creates an instance from a map of JDK homes keyed by Java version (e.g. "17" -&gt; "/path/to/jdk17").
-         * Entries whose key is not a Java version are ignored.
+         * Entries whose key is not a Java version, or whose home is blank, are ignored.
          */
         public static JkJdks ofJdkHomeProps(Map<String, String> homes) {
             Map<JkJavaVersion, Path> map = new HashMap<>();
@@ -516,7 +532,7 @@ public final class JkJavaCompilerToolChain {
                 } catch (IllegalArgumentException e) {
                     javaVersion = null;  // handle JEKA_JDK_HOME (which translate to jeka.jdk.home)
                 }
-                if (javaVersion != null) {
+                if (javaVersion != null && !JkUtilsString.isBlank(entry.getValue())) {
                     map.put(javaVersion, Paths.get(entry.getValue().trim()));
                 }
             }
