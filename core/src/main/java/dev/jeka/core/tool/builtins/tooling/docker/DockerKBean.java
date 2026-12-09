@@ -175,9 +175,9 @@ public final class DockerKBean extends KBean {
      */
     public String resolveJvmImageName() {
         JkBuildable buildable = getBuildable(false);
-        return !JkUtilsString.isBlank(jvmImageName)?
-                resolvePlaceHolder(jvmImageName, buildable)  :
-                computeImageName(buildable);
+        return JkUtilsString.isBlank(jvmImageName)
+                ? computeImageName(buildable)
+                : resolvePlaceHolder(jvmImageName, buildable);
     }
 
     /**
@@ -186,9 +186,9 @@ public final class DockerKBean extends KBean {
      */
     public String resolveNativeImageName() {
         JkBuildable buildable = getBuildable(false);
-        return !JkUtilsString.isBlank(nativeImageName)
-                ? resolvePlaceHolder(nativeImageName, buildable)
-                : "native-" + computeImageName(buildable);
+        return JkUtilsString.isBlank(nativeImageName)
+                ? "native-" + computeImageName(buildable)
+                : resolvePlaceHolder(nativeImageName, buildable);
     }
 
     /**

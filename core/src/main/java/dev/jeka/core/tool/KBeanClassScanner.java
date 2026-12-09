@@ -17,6 +17,7 @@
 package dev.jeka.core.tool;
 
 import dev.jeka.core.api.java.JkInternalClassFile;
+import dev.jeka.core.api.system.JkLog;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -124,7 +125,7 @@ final class KBeanClassScanner {
                     result = JkInternalClassFile.readHeader(inputStream.readAllBytes());
                 }
             } catch (IOException e) {
-                result = null;  // unreadable: not followed, as a missing class
+                JkLog.debug("Class %s unreadable: not followed, as a missing class (%s)", className, e.getMessage());
             }
         }
         headers.put(className, result);

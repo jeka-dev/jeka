@@ -377,8 +377,10 @@ public final class JkInternalClassFile {
             int count = in.readUnsignedShort();
             String[] utf8s = new String[count];
             int[] classNameIndexes = new int[count];
-            for (int i = 1; i < count; i++) {
+            int i = 1;
+            while (i < count) {
                 int tag = in.readUnsignedByte();
+                int entrySlots = 1;
                 switch (tag) {
                     case 1:  // Utf8
                         utf8s[i] = in.readUTF();
@@ -397,11 +399,12 @@ public final class JkInternalClassFile {
                         break;
                     case 5: case 6:  // Long, Double: take two entries
                         in.skipBytes(8);
-                        i++;
+                        entrySlots = 2;
                         break;
                     default:
                         return null;
                 }
+                i += entrySlots;
             }
             return new ConstantPool(utf8s, classNameIndexes);
         }
