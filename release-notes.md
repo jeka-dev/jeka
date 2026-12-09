@@ -5,6 +5,8 @@
 - The `jeka` script no longer takes the `JAVA_VERSION` environment variable for `jeka.java.version`. In the Docker images
   that export it, as `eclipse-temurin`, every command failed with `jeka.java.version='jdk-...' must start with a digit`,
   and a numeric value replaced the version set in `jeka.properties`.
+- `JkProject.of()` and `JkJavaCompilerToolChain.of()` compile with the JDK set by `jeka.jdk.<version>` (command line,
+  environment variable or `global.properties`), as the `project` KBean does, instead of downloading one.
 
 # 0.11.78
 

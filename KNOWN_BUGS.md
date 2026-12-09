@@ -13,16 +13,6 @@ the benchmark campaign on 0.11.77.
 
 ## Build and packaging
 
-- **A `JkProject` used outside `ProjectKBean` ignores `jeka.jdk.<n>`, and its fallback hides target-version errors.**
-  When `JkProject.of()` is used directly (e.g. in a `jeka-src` script), the `jeka.jdk.<n>` properties are not read:
-  JeKa tries to download the JDK of the target version and, if the download fails, compiles with the running javac
-  and `--release <n>`, which accepts dependencies compiled for a newer Java. A local build can then pass where a build
-  on the real JDK fails (`class file has wrong version 61.0, should be 52.0`). Where: `ProjectKBean.java:430` is the
-  only reader of `jeka.jdk.*` for compilation. Workaround: run the build where the JDK can be downloaded. Evidence:
-  *claude agent* (samples bump, PR #488): `jeka cleanPack -v` in `samples/samples.project-flat-facade-api` with
-  `jeka.jdk.8` set and no download prints `Downloading JDK temurin 8 ... failed. Will use embedded compiler 21 with
-  --release 8`; the JUnit 6 bump passed locally and failed on CI.
-
 ## Versioning (Git)
 
 ## Engine and command line

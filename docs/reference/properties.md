@@ -48,6 +48,8 @@ See [Multi-Modules](multi-modules.md) for examples.
    and `graalvm`, are downloaded without this check.
 * `jeka.jdk.X`: Location of the JDK version X _(e.g., jeka.jdk.11=/my/java/jdk11)_. It is used instead of downloading the JDK, 
    and to compile projects when the project JVM target version differs from the Jeka running version.
+   A `JkProject` created in code with `JkProject.of()` reads it from the command line, the environment variables and 
+   *global.properties*, not from *jeka.properties*.
 * `jeka.kotlin.version`: Version of Kotlin used to compile both *jeka-src* and Kotlin project sources.
 * `jeka.classpath`: Additional dependencies that will be added to the JeKa classpath. 
    We can specify many dependencies separated by `<space>`.
