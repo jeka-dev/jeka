@@ -17,10 +17,9 @@
 package dev.jeka.core.api.depmanagement.resolution;
 
 import dev.jeka.core.api.depmanagement.*;
-import dev.jeka.core.api.java.JkClassLoader;
+import dev.jeka.core.api.depmanagement.engine.NativeInternalDepResolverFactory;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsReflect;
 
 import java.io.File;
 import java.util.List;
@@ -124,11 +123,7 @@ public interface JkInternalDependencyResolver {
      */
     static JkInternalDependencyResolver of(JkRepoSet repos) {
         RemovedEngineWarning.warnIfIvySelected();
-
-        // The factory is in jeka-core: the context class loader may not see it when jeka-core is embedded
-        Class<?> nativeFactoryClass = JkClassLoader.ofLoaderOf(JkInternalDependencyResolver.class)
-                .load("dev.jeka.core.api.depmanagement.engine.NativeInternalDepResolverFactory");
-        return JkUtilsReflect.invokeStaticMethod(nativeFactoryClass, "of", repos);
+        return NativeInternalDepResolverFactory.of(repos);
     }
 
     // Warns once per JVM when the property selects another engine than the native one, now the only one

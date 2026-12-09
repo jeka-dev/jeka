@@ -57,7 +57,9 @@ the sample-maintainer run on 0.11.77; updated on 2026-12-08, with the bug found 
   analyze with `org.apache.ivy.Main`, so it analyzed the Ivy jar and never found a `dev.jeka.core` package: it passed
   without checking anything. Once pointed at the JeKa classes (when Ivy was removed), it fails, first on
   `tool.builtins.tooling.docker -> tool -> api.system -> api.utils -> api.system` (`JkUtilsZip` uses `JkProcess` and
-  `JkLog`). Other cycles may follow once this one is broken. Where: `core/src/test/java/dev/jeka/core/PackageCyclicDependencyTest.java`.
+  `JkLog`). Other cycles may follow once this one is broken. The `api.depmanagement.resolution` <->
+  `api.depmanagement.engine` cycle is accepted: the test leaves `engine` out of its analysis. Where:
+  `core/src/test/java/dev/jeka/core/PackageCyclicDependencyTest.java`.
   Workaround: none; the test is `@Disabled`. Evidence: *reproduced* (local core build).
 
 
