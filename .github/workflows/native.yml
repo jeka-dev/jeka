@@ -1,9 +1,10 @@
-# Builds and runs native executables, on Linux and macOS: the end-to-end tests of the springboot plugin with
+# Builds and runs native executables, on Linux: the end-to-end tests of the springboot plugin with
 # JEKA_RUN_NATIVE_TEST=true (NativeMetadataTest). Native builds are slow, so it only runs when
 #  - the pull request touches native compilation: the native API and KBean, the springboot plugin, or this workflow;
 #  - the pull request has the 'native' label (add it to force a run);
 #  - it is started by hand (Actions > Native > Run workflow, or `gh workflow run native.yml --ref <branch>`).
-# macOS matters: some reachability metadata only breaks executables built there (see KNOWN_BUGS.md).
+# Linux only: macOS jobs got no runner for this repository. Some reachability metadata only breaks executables
+# built on macOS (see KNOWN_BUGS.md): run NativeMetadataTest there by hand when it matters.
 
 name: Native
 
@@ -59,11 +60,7 @@ jobs:
   native:
     needs: decide
     if: needs.decide.outputs.run == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

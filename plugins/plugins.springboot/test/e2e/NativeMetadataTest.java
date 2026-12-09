@@ -116,7 +116,8 @@ class NativeMetadataTest {
     }
 
     // Slow: downloads GraalVM if needed and builds the executable. The springdoc folder breaks executables built
-    // on macOS: it is excluded, as documented (see KNOWN_BUGS.md)
+    // on macOS: it is excluded, as documented (see KNOWN_BUGS.md). The CI runs it on Linux only: run it on macOS by
+    // hand (JEKA_RUN_NATIVE_TEST=true) when the native metadata changes.
     @Test
     @EnabledIfEnvironmentVariable(named = "JEKA_RUN_NATIVE_TEST", matches = "true")
     void compile_executableServesSpringdocEndpoints() throws Exception {
