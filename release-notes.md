@@ -7,6 +7,8 @@
   and a numeric value replaced the version set in `jeka.properties`.
 - `JkProject.of()` and `JkJavaCompilerToolChain.of()` compile with the JDK set by `jeka.jdk.<version>` (command line,
   environment variable or `global.properties`), as the `project` KBean does, instead of downloading one.
+- From a PowerShell console, `jeka.ps1` accepts unquoted options containing a dot or a colon, as
+  `-Djeka.java.version=25` or `-cp=lib.jar`. PowerShell splits them, and JeKa failed with `Unmatched argument`.
 
 # 0.11.78
 

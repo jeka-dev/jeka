@@ -514,6 +514,57 @@ class ShellDistribRepoTest {
     }
 
     @Test
+    void jekaPs1_calledFromPowerShellCode_argsNotSplit() throws Exception {
+        Optional<Path> powerShell = findPowerShell();
+        Assumptions.assumeTrue(powerShell.isPresent(), "PowerShell not found on PATH");
+
+        // The jeka.ps1 script, printing the arguments it passes to Main instead of running it
+        String psScript = Files.readString(executor.getJekaShellPath().resolveSibling("jeka.ps1"));
+        int mainCall = psScript.lastIndexOf("Main -arguments ");
+        Assertions.assertTrue(mainCall > 0, "Call to Main not found in the jeka.ps1 script");
+        Path dir = Files.createTempDirectory("jk-shell-ps-args");
+        try {
+            Path printer = dir.resolve("jeka.ps1");
+            Files.writeString(printer, psScript.substring(0, mainCall)
+                    + "function Main { param([array]$arguments) $arguments | ForEach-Object { \"[$_]\" } }\n"
+                    + psScript.substring(mainCall));
+
+            // As typed in a console
+            String script = """
+                    $value = 'a b'
+                    & $args[0] project: runJar -Djeka.java.version=25 -Da=1.2.3 "-Dquoted.b=1" -Dc.d=$value -v
+                    & $args[0] -cp=lib.jar -Durl=http://host.org/path -De.f=x,y `
+                        -Dnext.line=1
+                    & $args[0] -r ./dir -cp ./lib.jar --long.option=1 pack.jarType=FAT
+                    & $args[0] --version
+                    & $args[0]
+                    """;
+            JkProcResult result = runPowerShell(powerShell.get(), script, printer.toString());
+
+            String output = result.getStdoutAsString() + result.getStderrAsString();
+            Assertions.assertEquals(0, result.getExitCode(), output);
+            Assertions.assertEquals(List.of(
+                    "[project:]", "[runJar]", "[-Djeka.java.version=25]", "[-Da=1.2.3]", "[-Dquoted.b=1]",
+                    "[-Dc.d=a b]", "[-v]",
+                    "[-cp=lib.jar]", "[-Durl=http://host.org/path]", "[-De.f=x,y]", "[-Dnext.line=1]",
+                    "[-r]", "[./dir]", "[-cp]", "[./lib.jar]", "[--long.option=1]", "[pack.jarType=FAT]",
+                    "[--version]"), result.getStdoutAsString().lines().toList(), output);
+
+            // As jeka.bat does, with -File
+            JkProcResult fileResult = JkProcess.of(powerShell.get().toString(), "-NoProfile", "-NonInteractive",
+                            "-ExecutionPolicy", "Bypass", "-File", printer.toString(), "-Da.b=1", "-r", "./dir")
+                    .setFailOnError(false)
+                    .setCollectStderr(true)
+                    .setCollectStdout(true)
+                    .exec();
+            Assertions.assertEquals(List.of("[-Da.b=1]", "[-r]", "[./dir]"),
+                    fileResult.getStdoutAsString().lines().toList(), fileResult.getStderrAsString());
+        } finally {
+            JkPathTree.of(dir).deleteRoot();
+        }
+    }
+
+    @Test
     void gitCloneWithPowerShell_tagIntoPathWithSpaces_okAndFailureCleansUp() throws Exception {
         Optional<Path> powerShell = findPowerShell();
         Assumptions.assumeTrue(powerShell.isPresent(), "PowerShell not found on PATH");

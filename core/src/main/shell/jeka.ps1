@@ -1014,6 +1014,33 @@ function ExecProg {
   }
 }
 
+# When called from PowerShell code, as in a console, PowerShell splits an unquoted argument starting with '-' at its
+# first dot, or after its first colon: '-Djeka.java.version=25' is received as '-Djeka' and '.java.version=25'.
+# This joins the parts again. PowerShell marks the first part with a '<CommandParameterName>' property. The text of
+# the call tells '-cp=lib.jar' from '-r ./dir', where the space is in the command line.
+function Join-SplitArgs {
+  param(
+    [array]$arguments,
+    [string]$callText
+  )
+
+  $result = @()
+  for ($i = 0; $i -lt $arguments.Count; $i++) {
+    $arg = $arguments[$i]
+    if (($null -ne $arg) -and ($i + 1 -lt $arguments.Count) -and $arg.PSObject.Properties['<CommandParameterName>']) {
+      $next = $arguments[$i + 1] -join ','   # PowerShell turns 'a,b' into an array
+      $escapedArg = [regex]::Escape($arg)
+      if (($next.StartsWith('.') -and ($callText -cmatch "$escapedArg\.")) -or
+          ($arg.EndsWith(':') -and ($callText -cmatch "$escapedArg\S"))) {
+        $arg = "$arg$next"
+        $i++
+      }
+    }
+    $result += $arg
+  }
+  return ,$result
+}
+
 function Main {
   param(
     [array]$arguments
@@ -1123,4 +1150,11 @@ function Main {
 }
 
 $ErrorActionPreference = "Stop"
-Main -arguments $args
+
+# No caller when the script is run with 'powershell -File', as jeka.bat does: the arguments are not split
+$callStack = @(Get-PSCallStack)
+$callText = ""
+if (($callStack.Count -gt 1) -and ($null -ne $callStack[1].Position)) {
+  $callText = $callStack[1].Position.Text
+}
+Main -arguments (Join-SplitArgs -arguments $args -callText $callText)
