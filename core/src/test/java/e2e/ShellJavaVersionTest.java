@@ -1,0 +1,80 @@
+package e2e;
+
+import dev.jeka.core.api.file.JkPathTree;
+import dev.jeka.core.api.system.JkProcResult;
+import dev.jeka.core.api.system.JkProcess;
+import dev.jeka.core.api.utils.JkUtilsSystem;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/**
+ * The official Java Docker images export JAVA_VERSION (e.g. 'jdk-25.0.5.1+2'): it must not be taken for
+ * 'jeka.java.version'.
+ */
+class ShellJavaVersionTest {
+
+    private final JekaCmdLineExecutor executor = new JekaCmdLineExecutor();
+
+    private Path dir;
+
+    private Path baseDir;
+
+    @BeforeEach
+    void setUp() throws IOException {
+        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);  // jeka.ps1 doesn't use JAVA_VERSION
+        dir = Files.createTempDirectory("jk-shell-java-version");
+        baseDir = Files.createDirectories(dir.resolve("base"));
+        Files.writeString(baseDir.resolve("jeka.properties"), """
+                jeka.java.version=25
+                jeka.jdk.21=%s
+                jeka.jdk.25=%s
+                """.formatted(fakeJdk("21"), fakeJdk("25")));
+    }
+
+    @AfterEach
+    void tearDown() {
+        if (dir != null) {
+            JkPathTree.of(dir).deleteRoot();
+        }
+    }
+
+    @Test
+    void javaVersionEnvVar_notNumeric_ignored() {
+        Assertions.assertEquals("jdk 25, JAVA_VERSION=jdk-25.0.5.1+2", run("jdk-25.0.5.1+2"));
+    }
+
+    @Test
+    void javaVersionEnvVar_numeric_propertyWins() {
+        Assertions.assertEquals("jdk 25, JAVA_VERSION=21", run("21"));
+    }
+
+    private String run(String javaVersionEnvVar) {
+        // Not with executor.prepareJeka, which passes -Djeka.java.version: the version must come from jeka.properties
+        JkProcResult result = JkProcess.of(executor.getJekaShellPath().toString(), "--version")
+                .setWorkingDir(baseDir)
+                .setEnv("JAVA_VERSION", javaVersionEnvVar)
+                .setEnv("JEKA_JDK_HOME", "")  // would win over jeka.java.version
+                .setFailOnError(false)
+                .setCollectStdout(true)
+                .setCollectStderr(true)
+                .exec();
+        Assertions.assertEquals(0, result.getExitCode(), result.getStderrAsString());
+        return result.getStdoutAsString().trim();
+    }
+
+    // Its 'java' only prints the JDK it belongs to, and the JAVA_VERSION it inherits
+    private Path fakeJdk(String version) throws IOException {
+        Path java = Files.createDirectories(dir.resolve("jdk-" + version + "/bin")).resolve("java");
+        Files.writeString(java, "#!/bin/sh\necho \"jdk " + version + ", JAVA_VERSION=$JAVA_VERSION\"\n");
+        Assertions.assertTrue(java.toFile().setExecutable(true));
+        return dir.resolve("jdk-" + version);
+    }
+
+}
