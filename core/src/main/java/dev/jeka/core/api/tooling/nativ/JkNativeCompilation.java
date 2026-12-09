@@ -113,18 +113,12 @@ public class JkNativeCompilation {
 
     private static final String DOWNLOAD_PREFIX = "DOWNLOAD_";
 
-    // Field of the index.json entries of the reachability metadata repository
+    // Fields of the index.json entries of the reachability metadata repository
     private static final String METADATA_VERSION = "metadata-version";
 
-    /*
-     * Folders of the reachability metadata repository that break native executables, as
-     * 'group:artifact:metadata-version'. They are not applied.
-     * - org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.3 (repo 1.1.x) registers the logging providers and
-     *   service files of its test environment (SLF4J, Logback, Log4j). A Spring Boot executable built on macOS
-     *   then stops at startup with 'NoClassDefFoundError: Could not initialize class org.slf4j.MarkerFactory'.
-     */
-    private static final Set<String> FAULTY_METADATA = Set.of(
-            "org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.3");
+    private static final String TESTED_VERSIONS = "tested-versions";
+
+    private static final String DEFAULT_FOR = "default-for";
 
     /**
      * Static linking mode of the native executable.
@@ -221,7 +215,34 @@ public class JkNativeCompilation {
      * is downloaded and extracted first.
      */
     public List<Path> getAotMetadataRepoPaths() {
-        return reachabilityMetadata.repoDirsToInclude();
+        return reachabilityMetadata.selectFolders().stream()
+                .map(folder -> folder.dir)
+                .collect(Collectors.toList());
+    }
+
+    /*
+     * As the GraalVM build tools do, the metadata embedded in the jar of a library is not used when the folder
+     * selected in the repository is marked 'override'. The jar is matched by file name, as its directory is not
+     * the same in a Docker build.
+     */
+    private List<String> overriddenJarConfigExclusions(List<MetadataFolder> metadataFolders) {
+        Set<JkModuleId> overridden = metadataFolders.stream()
+                .filter(folder -> folder.override)
+                .map(folder -> folder.moduleId)
+                .collect(Collectors.toSet());
+        List<String> result = new LinkedList<>();
+        if (overridden.isEmpty()) {
+            return result;
+        }
+        for (Path entry : classpath) {
+            JkCoordinate coordinate = inferCoordinateFromPath(entry);
+            if (coordinate != null && overridden.contains(coordinate.getModuleId())) {
+                result.add("--exclude-config");
+                result.add("(^|.*[/\\\\])_*" + java.util.regex.Pattern.quote(entry.getFileName().toString()) + "$");
+                result.add("^/META-INF/native-image/");
+            }
+        }
+        return result;
     }
 
     /**
@@ -309,10 +330,13 @@ public class JkNativeCompilation {
             }
         }
 
-        String reachabilityArg = reachabilityMetadata.repoDirsToIncludeAsString();
-        if (!reachabilityArg.isEmpty()) {
-            params.add("-H:ConfigurationFileDirectories="+reachabilityArg);
+        List<MetadataFolder> metadataFolders = reachabilityMetadata.selectFolders();
+        if (!metadataFolders.isEmpty()) {
+            params.add("-H:ConfigurationFileDirectories=" + metadataFolders.stream()
+                    .map(folder -> folder.dir.toString())
+                    .collect(Collectors.joining(",")));
         }
+        params.addAll(overriddenJarConfigExclusions(metadataFolders));
         params.addAll(this.extraParams);
         return params;
     }
@@ -427,70 +451,43 @@ public class JkNativeCompilation {
     }
 
     /*
-     * Returns the name of the metadata folder, in the artifact dir of the reachability metadata repo, to use
-     * for the specified version of the library, or null if none applies.
-     * Follows the index.json of the artifact dir, as the GraalVM build tools do: the entry testing this version,
-     * otherwise the one whose 'default-for' matches it, otherwise the 'latest' one. A pre-release is only picked
-     * for a pre-release version.
+     * Selects the metadata folder of a module, from the index.json of its dir, as the GraalVM build tools do
+     * (graalvm-reachability-metadata 1.1.18, SingleModuleJsonVersionToConfigDirectoryIndex and FileSystemRepository):
+     * - if a version is forced for the module, the entry testing it, otherwise the one whose 'default-for' matches it;
+     * - otherwise the entry testing the version, otherwise the one whose 'default-for' matches it, otherwise the
+     *   'latest' one (the build tools use the latest configuration when the version is untested).
+     * The first matching entry of index.json wins. Returns null if none matches, or if the module dir has no
+     * index.json. Non-private for testing.
      */
-    static String findMetadataVersion(Path artifactDir, String version) {
-        List<String> dirs;
-        try (Stream<Path> allVersions = Files.list(artifactDir)){
-            dirs = allVersions
-                    .filter(Files::isDirectory)
-                    .map(Path::getFileName)
-                    .map(Path::toString)
-                    .sorted(JkVersion.VERSION_COMPARATOR)
-                    .collect(Collectors.toList());
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
+    static IndexEntry selectIndexEntry(List<IndexEntry> entries, String version, String forcedVersion) {
+        if (forcedVersion != null) {
+            return firstMatch(entries, entry -> entry.testedVersions.contains(forcedVersion))
+                    .orElseGet(() -> firstMatch(entries, entry -> entry.isDefaultFor(forcedVersion)).orElse(null));
         }
-        if (dirs.contains(version)) {
-            return version;
-        }
-        boolean acceptPreRelease = isPreRelease(version);
-        Path indexFile = artifactDir.resolve("index.json");
-        if (Files.isRegularFile(indexFile)) {
-            List<Map<String, Object>> entries = parseIndex(indexFile);
-            List<String> candidates = new LinkedList<>();
-            entries.stream()
-                    .filter(entry -> entry.get("tested-versions") instanceof List
-                            && ((List<?>) entry.get("tested-versions")).contains(version))
-                    .map(entry -> (String) entry.get(METADATA_VERSION))
-                    .forEach(candidates::add);
-            entries.stream()
-                    .filter(entry -> entry.get("default-for") instanceof String
-                            && version.matches((String) entry.get("default-for")))
-                    .map(entry -> (String) entry.get(METADATA_VERSION))
-                    .forEach(candidates::add);
-            entries.stream()
-                    .filter(entry -> Boolean.TRUE.equals(entry.get("latest")))
-                    .map(entry -> (String) entry.get(METADATA_VERSION))
-                    .filter(metadataVersion -> acceptPreRelease || !isPreRelease(metadataVersion))
-                    .forEach(candidates::add);
-            Optional<String> result = candidates.stream()
-                    .filter(Objects::nonNull)
-                    .filter(dirs::contains)
-                    .findFirst();
-            if (result.isPresent()) {
-                return result.get();
-            }
-        }
-        for (int i = dirs.size() - 1; i >= 0; i--) {
-            if (acceptPreRelease || !isPreRelease(dirs.get(i))) {
-                return dirs.get(i);
-            }
-        }
-        return null;
+        return firstMatch(entries, entry -> entry.testedVersions.contains(version))
+                .or(() -> firstMatch(entries, entry -> entry.isDefaultFor(version)))
+                .or(() -> firstMatch(entries, entry -> entry.latest))
+                .orElse(null);
     }
 
+    private static Optional<IndexEntry> firstMatch(List<IndexEntry> entries,
+                                                   java.util.function.Predicate<IndexEntry> predicate) {
+        return entries.stream().filter(predicate).findFirst();
+    }
+
+    // Returns the entries of the index.json of a module dir, or null if it has no index.json
     @SuppressWarnings("unchecked")
-    private static List<Map<String, Object>> parseIndex(Path indexFile) {
+    static List<IndexEntry> readIndex(Path moduleDir) {
+        Path indexFile = moduleDir.resolve("index.json");
+        if (!Files.isRegularFile(indexFile)) {
+            return null;
+        }
         try {
             List<Object> entries = JkJson.of().parse(JkPathFile.of(indexFile).readAsString(), List.class);
             return entries.stream()
                     .filter(Map.class::isInstance)
-                    .map(entry -> (Map<String, Object>) entry)
+                    .map(entry -> IndexEntry.of((Map<String, Object>) entry))
+                    .filter(entry -> entry.metadataVersion != null)
                     .collect(Collectors.toList());
         } catch (RuntimeException e) {
             JkLog.warn("Cannot read %s: %s", indexFile, e.getMessage());
@@ -498,13 +495,72 @@ public class JkNativeCompilation {
         }
     }
 
-    // Alpha, beta, milestone, release candidate, preview, early access or snapshot.
-    static boolean isPreRelease(String version) {
-        String[] tokens = version.toLowerCase(Locale.ROOT)
-                .split("[.\\-_+]|(?<=\\d)(?=\\D)|(?<=\\D)(?=\\d)");
-        List<String> preReleaseQualifiers = Arrays.asList("alpha", "a", "beta", "b", "milestone", "m", "rc", "cr",
-                "preview", "ea", "snapshot");
-        return Arrays.stream(tokens).anyMatch(preReleaseQualifiers::contains);
+    // An entry of the index.json of a module dir of the reachability metadata repository
+    static final class IndexEntry {
+
+        final String metadataVersion;
+
+        final Set<String> testedVersions;
+
+        final java.util.regex.Pattern defaultFor;
+
+        final boolean latest;
+
+        final boolean override;
+
+        final List<String> requires;
+
+        private IndexEntry(String metadataVersion, Set<String> testedVersions, java.util.regex.Pattern defaultFor,
+                           boolean latest, boolean override, List<String> requires) {
+            this.metadataVersion = metadataVersion;
+            this.testedVersions = testedVersions;
+            this.defaultFor = defaultFor;
+            this.latest = latest;
+            this.override = override;
+            this.requires = requires;
+        }
+
+        static IndexEntry of(Map<String, Object> json) {
+            Object metadataVersion = json.get(METADATA_VERSION);
+            Object defaultFor = json.get(DEFAULT_FOR);
+            return new IndexEntry(
+                    metadataVersion instanceof String ? (String) metadataVersion : null,
+                    new LinkedHashSet<>(strings(json.get(TESTED_VERSIONS))),
+                    defaultFor instanceof String ? java.util.regex.Pattern.compile((String) defaultFor) : null,
+                    Boolean.TRUE.equals(json.get("latest")),
+                    Boolean.TRUE.equals(json.get("override")),
+                    strings(json.get("requires")));
+        }
+
+        boolean isDefaultFor(String version) {
+            return defaultFor != null && defaultFor.matcher(version).matches();
+        }
+
+        private static List<String> strings(Object jsonArray) {
+            if (!(jsonArray instanceof List)) {
+                return Collections.emptyList();
+            }
+            return ((List<?>) jsonArray).stream()
+                    .filter(String.class::isInstance)
+                    .map(String.class::cast)
+                    .collect(Collectors.toList());
+        }
+    }
+
+    // A folder of the reachability metadata repository selected for a module
+    static final class MetadataFolder {
+
+        final JkModuleId moduleId;
+
+        final Path dir;
+
+        final boolean override;
+
+        MetadataFolder(JkModuleId moduleId, Path dir, boolean override) {
+            this.moduleId = moduleId;
+            this.dir = dir;
+            this.override = override;
+        }
     }
 
     /**
@@ -528,6 +584,9 @@ public class JkNativeCompilation {
 
         // Modules whose metadata of the repository is not applied
         private final Set<JkModuleId> excludedModules = new LinkedHashSet<>();
+
+        // Metadata version forced per module, instead of the one picked from the version of the library
+        private final Map<JkModuleId, String> moduleMetadataVersions = new LinkedHashMap<>();
 
         /**
          * Sets whether the reachability metadata repository is used. Default is <code>true</code>.
@@ -598,31 +657,56 @@ public class JkNativeCompilation {
             return Collections.unmodifiableSet(excludedModules);
         }
 
-        private String repoDirsToIncludeAsString() {
-            List<String> pathStrings = repoDirsToInclude().stream()
-                    .map(Path::toString)
-                    .collect(Collectors.toList());
-            return String.join(",", pathStrings);
+        /**
+         * Forces the metadata version used for modules, instead of the one picked from the version of the
+         * library. Same as <code>&lt;metadataVersion&gt;</code> of the GraalVM Maven plugin, or
+         * <code>moduleToConfigVersion</code> of the Gradle one.
+         *
+         * @param moduleVersions Modules and metadata versions as <code>group:artifact:metadataVersion</code>, e.g.
+         *                       <code>org.example:lib:1.2.0</code>. An argument can hold several values separated
+         *                       with commas. Null and blank arguments are ignored.
+         */
+        public ReachabilityMetadata addModuleMetadataVersions(String... moduleVersions) {
+            Arrays.stream(moduleVersions)
+                    .filter(Objects::nonNull)
+                    .flatMap(value -> Arrays.stream(value.split(",")))
+                    .map(String::trim)
+                    .filter(value -> !value.isEmpty())
+                    .forEach(value -> {
+                        int index = value.lastIndexOf(':');
+                        JkUtilsAssert.argument(index > 0 && index < value.length() - 1 && value.indexOf(':') < index,
+                                "Expected group:artifact:metadataVersion, but was '%s'.", value);
+                        moduleMetadataVersions.put(JkModuleId.of(value.substring(0, index)),
+                                value.substring(index + 1));
+                    });
+            return this;
         }
 
-        private List<Path> repoDirsToInclude() {
+        /**
+         * Returns the metadata versions forced per module.
+         */
+        public Map<JkModuleId, String> getModuleMetadataVersions() {
+            return Collections.unmodifiableMap(moduleMetadataVersions);
+        }
+
+        /**
+         * Returns the version of the reachability metadata repository to download.
+         */
+        public String getRepoVersion() {
+            return repoVersion;
+        }
+
+        // The metadata folders that apply to the dependencies, as the GraalVM build tools select them
+        List<MetadataFolder> selectFolders() {
             if (!useRepo) {
                 return Collections.emptyList();
             }
-            extractReachabilityMetadata();
-            Repo repo = new Repo(extractDir);
+            Collection<JkCoordinate> coordinates;
             if (dependencies != null) {
-                JkLog.verbose("Extracting reachability metadata from resolved dependencies");
-                return dependencies.stream()
-                        .map(repo::metadataFolderFor)
-                        .filter(Objects::nonNull)
-                        .collect(Collectors.toList());
+                coordinates = dependencies;
             } else if (classpath != null) {
-                JkLog.verbose("Extracting reachability metadata from classpath");
-                return classpath.stream()
+                coordinates = classpath.stream()
                         .map(JkNativeCompilation::inferCoordinateFromPath)
-                        .filter(Objects::nonNull)
-                        .map(repo::metadataFolderFor)
                         .filter(Objects::nonNull)
                         .collect(Collectors.toList());
             } else {
@@ -630,6 +714,88 @@ public class JkNativeCompilation {
                         "Unable to find any reachability metadata.");
                 return Collections.emptyList();
             }
+            JkLog.verbose("Use GraalVM reachability metadata repository %s.", repoVersion);
+            extractReachabilityMetadata();
+            return selectFolders(extractDir, coordinates);
+        }
+
+        /*
+         * As FileSystemRepository of the GraalVM build tools: each dependency selects a folder of its module dir,
+         * and of the modules its index requires, unless they are dependencies themselves. Excluded modules are
+         * skipped, also when required. Non-private for testing.
+         */
+        List<MetadataFolder> selectFolders(Path repoRoot, Collection<JkCoordinate> coordinates) {
+            List<JkCoordinate> queried = new LinkedList<>();
+            for (JkCoordinate coordinate : coordinates) {
+                if (excludedModules.contains(coordinate.getModuleId())) {
+                    JkLog.verbose("Reachability metadata of %s is excluded: not used.", coordinate.getModuleId());
+                } else {
+                    queried.add(coordinate);
+                }
+            }
+            Set<JkModuleId> queriedModules = queried.stream()
+                    .map(JkCoordinate::getModuleId)
+                    .collect(Collectors.toSet());
+            Map<String, MetadataFolder> result = new LinkedHashMap<>();
+            for (JkCoordinate coordinate : queried) {
+                JkModuleId moduleId = coordinate.getModuleId();
+                Path moduleDir = moduleDir(repoRoot, moduleId);
+                List<IndexEntry> entries = moduleDir == null ? null : readIndex(moduleDir);
+                if (entries == null) {
+                    continue;
+                }
+                String version = coordinate.getVersion().getValue();
+                select(moduleId, moduleDir, entries, version, moduleMetadataVersions.get(moduleId))
+                        .ifPresent(folder -> result.putIfAbsent(key(folder, version), folder));
+                for (JkModuleId required : requiredModules(entries)) {
+                    Path requiredDir = moduleDir(repoRoot, required);
+                    if (requiredDir == null || queriedModules.contains(required) || excludedModules.contains(required)) {
+                        continue;
+                    }
+                    List<IndexEntry> requiredEntries = readIndex(requiredDir);
+                    if (requiredEntries != null) {
+                        select(required, requiredDir, requiredEntries, version, null)
+                                .ifPresent(folder -> result.putIfAbsent(key(folder, version), folder));
+                    }
+                }
+            }
+            return new LinkedList<>(result.values());
+        }
+
+        private Optional<MetadataFolder> select(JkModuleId moduleId, Path moduleDir, List<IndexEntry> entries,
+                                                String version, String forcedVersion) {
+            IndexEntry entry = selectIndexEntry(entries, version, forcedVersion);
+            if (entry == null) {
+                JkLog.verbose("Reachability metadata of %s:%s: none applies.", moduleId, version);
+                return Optional.empty();
+            }
+            Path dir = moduleDir.resolve(entry.metadataVersion);
+            if (!Files.isDirectory(dir)) {
+                JkLog.verbose("Reachability metadata of %s:%s: folder %s not found.", moduleId, version,
+                        entry.metadataVersion);
+                return Optional.empty();
+            }
+            JkLog.verbose("Reachability metadata of %s:%s -> %s%s%s", moduleId, version, entry.metadataVersion,
+                    forcedVersion == null ? "" : " (forced)", entry.override ? " (override)" : "");
+            return Optional.of(new MetadataFolder(moduleId, dir, entry.override));
+        }
+
+        private static Path moduleDir(Path repoRoot, JkModuleId moduleId) {
+            Path dir = repoRoot.resolve(moduleId.getGroup()).resolve(moduleId.getName());
+            return Files.isDirectory(dir) ? dir : null;
+        }
+
+        private static List<JkModuleId> requiredModules(List<IndexEntry> entries) {
+            return entries.stream()
+                    .flatMap(entry -> entry.requires.stream())
+                    .filter(value -> value.indexOf(':') > 0)
+                    .distinct()
+                    .map(JkModuleId::of)
+                    .collect(Collectors.toList());
+        }
+
+        private static String key(MetadataFolder folder, String version) {
+            return folder.moduleId + ":" + version + ":" + folder.dir.normalize() + ":" + folder.override;
         }
 
         private void extractReachabilityMetadata() {
@@ -648,54 +814,6 @@ public class JkNativeCompilation {
 
         private JkCoordinate reachabilityMetadataZipRepo(String version) {
             return JkCoordinate.of("org.graalvm.buildtools:graalvm-reachability-metadata:repository:zip:%s", version);
-        }
-
-
-        private class Repo {
-
-            private final Path repoRoot;
-
-            private Repo(Path repoRoot) {
-                this.repoRoot = repoRoot;
-            }
-
-            Path metadataFolderFor(JkCoordinate coordinate) {
-                if (excludedModules.contains(coordinate.getModuleId())) {
-                    JkLog.verbose("Reachability metadata of %s is excluded: not used.", coordinate.getModuleId());
-                    return null;
-                }
-                String group = coordinate.getModuleId().getGroup();
-                Path groupDir = repoRoot.resolve(group);
-                if (!Files.exists(groupDir) || !Files.isDirectory(groupDir)) {
-                    return null;
-                }
-                Path artifactDir = groupDir.resolve(coordinate.getModuleId().getName());
-                if (!Files.exists(artifactDir) || !Files.isDirectory(artifactDir)) {
-                    return null;
-                }
-                return findDirForVersion(artifactDir, coordinate);
-            }
-
-            private Path findDirForVersion(Path artifactDir, JkCoordinate coordinate) {
-                String version = coordinate.getVersion().getValue();
-                String metadataVersion = JkNativeCompilation.findMetadataVersion(artifactDir, version);
-                if (metadataVersion == null) {
-                    JkLog.debug("No Reachability metadata could be found for %s", coordinate.getModuleId());
-                    return null;
-                }
-                if (FAULTY_METADATA.contains(coordinate.getModuleId().toColonNotation() + ":" + metadataVersion)) {
-                    JkLog.verbose("Reachability metadata %s of %s is known to break native executables: not used.",
-                            metadataVersion, coordinate.getModuleId());
-                    return null;
-                }
-                if (!metadataVersion.equals(version)) {
-                    JkLog.verbose("Reachability metadata could not find version for %s. Use version %s instead.",
-                            coordinate, metadataVersion);
-                }
-                return artifactDir.resolve(metadataVersion);
-            }
-
-
         }
     }
 

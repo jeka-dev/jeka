@@ -22,10 +22,29 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/*
+ * The folder selected in index.json must be the one the GraalVM build tools select (Native Build Tools 1.1.18,
+ * with 'useLatestConfigWhenVersionIsUntested', as the Maven and Gradle plugins query the repository).
+ * The first cases are the fixtures of SingleModuleJsonVersionToConfigDirectoryIndexTest of the build tools.
+ */
 class JkNativeCompilationMetadataVersionTest {
+
+    // artifact-1/com.foo/bar of the build tools tests
+    private static final String ARTIFACT_1 = "[\n" +
+            "  { \"tested-versions\": [\"1.0\", \"1.1\", \"1.2\", \"1.3\"], \"metadata-version\": \"1.0\" },\n" +
+            "  { \"tested-versions\": [\"2.0\", \"2.1\"], \"metadata-version\": \"2.0\", \"latest\": true, " +
+            "\"override\": true }\n" +
+            "]";
+
+    // artifact-2/com.foo/bar of the build tools tests
+    private static final String ARTIFACT_2 = "[\n" +
+            "  { \"tested-versions\": [\"1.0\"], \"metadata-version\": \"1.0\", \"default-for\": \"1\\\\..*\" },\n" +
+            "  { \"tested-versions\": [\"2.0\", \"2.1\"], \"metadata-version\": \"2.0\", \"latest\": true }\n" +
+            "]";
 
     // Excerpt of org.hibernate.orm/hibernate-core/index.json in graalvm-reachability-metadata 1.1.20
     private static final String HIBERNATE_INDEX = "[\n" +
@@ -39,60 +58,76 @@ class JkNativeCompilationMetadataVersionTest {
             "]\n";
 
     @TempDir
-    Path artifactDir;
+    Path moduleDir;
 
     @Test
-    void findMetadataVersion_followsIndex() throws IOException {
-        createDirs("6.6.0.Final", "7.2.0.Final", "7.3.0.Final", "8.0.0.Alpha1", "8.0.0.Beta1");
-        Files.write(artifactDir.resolve("index.json"), HIBERNATE_INDEX.getBytes());
+    void select_artifact1() throws IOException {
+        List<JkNativeCompilation.IndexEntry> index = index(ARTIFACT_1);
 
-        // Exact folder
-        assertEquals("7.3.0.Final", JkNativeCompilation.findMetadataVersion(artifactDir, "7.3.0.Final"));
-        // Tested version, even a pre-release
-        assertEquals("7.2.0.Final", JkNativeCompilation.findMetadataVersion(artifactDir, "7.3.0.CR1"));
-        // 'default-for', not the latest pre-release
-        assertEquals("7.3.0.Final", JkNativeCompilation.findMetadataVersion(artifactDir, "7.4.15.Final"));
-        assertEquals("7.2.0.Final", JkNativeCompilation.findMetadataVersion(artifactDir, "7.2.5.Final"));
-        // No match in the index: the highest release, not the latest pre-release
-        assertEquals("7.3.0.Final", JkNativeCompilation.findMetadataVersion(artifactDir, "9.1.0.Final"));
-        // A pre-release requested accepts the latest pre-release
-        assertEquals("8.0.0.Beta1", JkNativeCompilation.findMetadataVersion(artifactDir, "8.0.0.CR1"));
+        assertEquals("1.0", select(index, "1.0"));
+        assertEquals("1.0", select(index, "1.3"));
+        assertEquals("2.0", select(index, "2.0"));
+        assertTrue(JkNativeCompilation.selectIndexEntry(index, "2.0", null).override);
+        assertEquals("2.0", select(index, "2.5"));      // untested: the latest
+        assertEquals("2.0", select(index, "123"));
     }
 
     @Test
-    void findMetadataVersion_withoutIndex_skipsPreReleases() throws IOException {
-        createDirs("2.1.0", "2.5.0-Beta1", "2.5.0-Beta2");
+    void select_artifact2_defaultFor() throws IOException {
+        List<JkNativeCompilation.IndexEntry> index = index(ARTIFACT_2);
 
-        assertEquals("2.1.0", JkNativeCompilation.findMetadataVersion(artifactDir, "2.2.0"));
-        assertEquals("2.5.0-Beta2", JkNativeCompilation.findMetadataVersion(artifactDir, "2.5.0-RC1"));
-        assertEquals("2.5.0-Beta1", JkNativeCompilation.findMetadataVersion(artifactDir, "2.5.0-Beta1"));
+        assertEquals("1.0", select(index, "1.0"));
+        assertEquals("1.0", select(index, "1.1"));      // default-for, before the latest
+        assertEquals("2.0", select(index, "2.0"));
+        assertEquals("2.0", select(index, "2.1"));
+        assertEquals("2.0", select(index, "123"));
+    }
+
+    // As the build tools: only index.json counts, and the 'latest' entry applies even if it is a pre-release
+    @Test
+    void select_hibernate() throws IOException {
+        List<JkNativeCompilation.IndexEntry> index = index(HIBERNATE_INDEX);
+
+        assertEquals("7.3.0.Final", select(index, "7.3.0.Final"));
+        assertEquals("7.2.0.Final", select(index, "7.3.0.CR1"));    // tested-versions
+        assertEquals("7.3.0.Final", select(index, "7.4.15.Final")); // default-for
+        assertEquals("7.2.0.Final", select(index, "7.2.5.Final"));
+        assertEquals("6.6.0.Final", select(index, "6.6.3.Final"));
+        assertEquals("8.0.0.Beta1", select(index, "9.1.0.Final"));  // untested: the latest, even a pre-release
     }
 
     @Test
-    void findMetadataVersion_onlyPreReleases_returnsNullForARelease() throws IOException {
-        createDirs("1.0.0-M1");
+    void select_forcedVersion() throws IOException {
+        List<JkNativeCompilation.IndexEntry> index = index(HIBERNATE_INDEX);
 
-        assertNull(JkNativeCompilation.findMetadataVersion(artifactDir, "1.0.0"));
+        assertEquals("7.2.0.Final", JkNativeCompilation.selectIndexEntry(index, "7.4.15.Final", "7.2.1.Final")
+                .metadataVersion);                                   // tested-versions of the forced version
+        assertEquals("6.6.0.Final", JkNativeCompilation.selectIndexEntry(index, "7.4.15.Final", "6.6.9")
+                .metadataVersion);                                   // default-for of the forced version
+        assertNull(JkNativeCompilation.selectIndexEntry(index, "7.4.15.Final", "5.0"));  // no latest fallback
     }
 
     @Test
-    void isPreRelease() {
-        assertTrue(JkNativeCompilation.isPreRelease("8.0.0.Beta1"));
-        assertTrue(JkNativeCompilation.isPreRelease("2.5.0-Beta2"));
-        assertTrue(JkNativeCompilation.isPreRelease("7.3.0.CR1"));
-        assertTrue(JkNativeCompilation.isPreRelease("6.0.0-M3"));
-        assertTrue(JkNativeCompilation.isPreRelease("1.0-SNAPSHOT"));
-        assertTrue(JkNativeCompilation.isPreRelease("3.0.0-RC2"));
-        assertFalse(JkNativeCompilation.isPreRelease("7.3.0.Final"));
-        assertFalse(JkNativeCompilation.isPreRelease("4.0.6"));
-        assertFalse(JkNativeCompilation.isPreRelease("1.2.3.RELEASE"));
-        assertFalse(JkNativeCompilation.isPreRelease("33.4.0-jre"));
+    void select_noMatchAndNoLatest_returnsNull() throws IOException {
+        List<JkNativeCompilation.IndexEntry> index = index(
+                "[{ \"tested-versions\": [\"1.0\"], \"metadata-version\": \"1.0\" }]");
+
+        assertNull(JkNativeCompilation.selectIndexEntry(index, "2.0", null));
     }
 
-    private void createDirs(String... names) throws IOException {
-        for (String name : names) {
-            Files.createDirectories(artifactDir.resolve(name));
-        }
+    @Test
+    void readIndex_noIndexFile_returnsNull() {
+        assertNull(JkNativeCompilation.readIndex(moduleDir));
+    }
+
+    private List<JkNativeCompilation.IndexEntry> index(String json) throws IOException {
+        Files.writeString(moduleDir.resolve("index.json"), json);
+        return JkNativeCompilation.readIndex(moduleDir);
+    }
+
+    private static String select(List<JkNativeCompilation.IndexEntry> index, String version) {
+        JkNativeCompilation.IndexEntry entry = JkNativeCompilation.selectIndexEntry(index, version, null);
+        return entry == null ? null : entry.metadataVersion;
     }
 
 }
