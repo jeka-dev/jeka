@@ -79,9 +79,10 @@ jobs:
         run: |
           bash bootstrap.sh project: pack --inspect --stacktrace
 
-      # GraalVM is downloaded by JeKa, as for a user without GraalVM
+      # 'pack' does not compile the tests: 'test' does, otherwise e2eTest finds no test class and passes.
+      # GraalVM is downloaded by JeKa, as for a user without GraalVM.
       - name: End-to-end tests of the springboot plugin, with native builds
         env:
           JEKA_RUN_NATIVE_TEST: true
         run: |
-          core/jeka-output/distrib/bin/jeka -cb=plugins/plugins.springboot -cp=core/libs/compile-only/jansi-3.30.4.jar project: e2eTest --stacktrace
+          core/jeka-output/distrib/bin/jeka -cb=plugins/plugins.springboot -cp=core/libs/compile-only/jansi-3.30.4.jar project: test e2eTest --stacktrace
