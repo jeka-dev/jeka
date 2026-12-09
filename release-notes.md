@@ -1,14 +1,25 @@
-# Next release
+# 0.11.79
+
+Fixes of the `jeka` scripts and of the JDK selection: JeKa runs in the Docker images that export `JAVA_VERSION`,
+`jeka.ps1` accepts unquoted `-Dx.y=z` options, and `JkProject.of()` uses the JDKs set with `jeka.jdk.<version>`.
+
+## Upgrade notes
+
+- The `JAVA_VERSION` environment variable no longer sets `jeka.java.version`. If you relied on it, use
+  `-Djeka.java.version=...` or `jeka.properties`.
 
 ## Fixes
 
 - The `jeka` script no longer takes the `JAVA_VERSION` environment variable for `jeka.java.version`. In the Docker images
   that export it, as `eclipse-temurin`, every command failed with `jeka.java.version='jdk-...' must start with a digit`,
-  and a numeric value replaced the version set in `jeka.properties`.
+  and a numeric value replaced the version set in `jeka.properties`
+  ([#499](https://github.com/jeka-dev/jeka/pull/499)).
 - `JkProject.of()` and `JkJavaCompilerToolChain.of()` compile with the JDK set by `jeka.jdk.<version>` (command line,
-  environment variable or `global.properties`), as the `project` KBean does, instead of downloading one.
+  environment variable or `global.properties`), as the `project` KBean does, instead of downloading one
+  ([#502](https://github.com/jeka-dev/jeka/pull/502)).
 - From a PowerShell console, `jeka.ps1` accepts unquoted options containing a dot or a colon, as
-  `-Djeka.java.version=25` or `-cp=lib.jar`. PowerShell splits them, and JeKa failed with `Unmatched argument`.
+  `-Djeka.java.version=25` or `-cp=lib.jar`. PowerShell splits them, and JeKa failed with `Unmatched argument`
+  ([#503](https://github.com/jeka-dev/jeka/pull/503)).
 
 # 0.11.78
 
