@@ -44,7 +44,8 @@ the sample-maintainer run on 0.11.77; updated on 2026-12-08, with the bug found 
   reflective instantiation at startup fails. `native: compile` applies the same folders as the GraalVM Maven and
   Gradle plugins (#495), which fail the same way. Where: the repository folder, not JeKa. Workaround:
   `@native.metadataRepoExcludedModules=org.springdoc:springdoc-openapi-starter-webmvc-ui`. Evidence: *reproduced*
-  with Maven and Gradle in the build benchmark (#495), not yet with JeKa since the exclusion was removed.
+  with Maven and Gradle in the build benchmark (#495), and with JeKa (`native: compile` of a scaffolded Spring Boot
+  4.2.0 app with springdoc 3.2.1, macOS arm64, repository 1.1.18).
 
 ## Public API
 

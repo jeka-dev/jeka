@@ -55,12 +55,13 @@ final class NativeBuildToolsVersion {
             JkCoordinate bom = JkCoordinate.of(BOM.toColonNotation() + ":" + springbootVersion + "@pom");
             Path pomFile = JkCoordinateFileProxy.of(buildable.getDependencyResolver().getRepos(), bom).get();
             String result = fromBomPom(pomFile);
+            String bomName = BOM.toColonNotation() + ":" + springbootVersion;
             if (result == null) {
                 JkLog.verbose("No %s property in %s: the default reachability metadata repository is used.",
-                        PROPERTY, bom);
+                        PROPERTY, bomName);
             } else {
                 JkLog.verbose("Use reachability metadata repository %s, the Native Build Tools version of %s.",
-                        result, bom);
+                        result, bomName);
             }
             return result;
         } catch (RuntimeException e) {
