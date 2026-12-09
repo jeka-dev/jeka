@@ -1,3 +1,49 @@
+# 0.11.78
+
+**Ivy support is removed**: JeKa resolves and publishes dependencies with its own engine only, the default since
+0.11.74. `native: compile` now applies the GraalVM reachability metadata as the GraalVM Maven and Gradle plugins do,
+and the nodejs plugin keeps the front-end in native executables and images.
+
+## Upgrade notes
+
+- **Ivy is no longer supported** ([#481](https://github.com/jeka-dev/jeka/pull/481)):
+  - `jeka.dep.engine` is ignored: a value other than `native` (e.g. `ivy`) logs a warning. Remove the property.
+  - Ivy repositories (`ivy:` URLs in `jeka.repos.*` or `JkRepo.of`) fail. Use a Maven repository.
+  - `JkIvyPublication`, `JkProjectPublications`, `JkRepo.ofLocalIvy()`, `JkRepo.JkRepoIvyConfig` and the other Ivy
+    methods of `JkRepo` are removed: publish with `JkMavenPublication`.
+  - The `--ivy-verbose` option is removed: remove it from scripts.
+  - `JkCoordinate.cachePath()` and `JkLocator.getJekaRepositoryCache()` point to the engine cache
+    (`[JEKA CACHE]/maven-repo`). The old Ivy cache, `[JEKA CACHE]/repo`, is no longer used and can be deleted.
+- **Native compilation** ([#497](https://github.com/jeka-dev/jeka/pull/497)):
+  - The springdoc metadata is no longer excluded by JeKa. A Spring Boot native executable using springdoc 3.x stops at
+    startup on macOS, as with Maven and Gradle (upstream bug): set
+    `@native.metadataRepoExcludedModules=org.springdoc:springdoc-openapi-starter-webmvc-ui`.
+  - With the springboot plugin, and `native.metadataRepoVersion` unset, the reachability metadata repository version
+    is the one of the app's Spring Boot BOM (`1.1.18` for Spring Boot 4.2.0). Set `native.metadataRepoVersion` to
+    keep another one.
+  - The metadata folder of a library is selected from the repository's `index.json` only, as the GraalVM tools do: a
+    library may get another folder than before.
+- **nodejs plugin**: with `@nodeJs.configureProject=true`, the Java compilation is no longer skipped as up to date
+  ([#489](https://github.com/jeka-dev/jeka/pull/489)).
+
+## Changes
+
+- `native: compile` selects the metadata folders, follows `requires`, and honours `override` as the GraalVM Native
+  Build Tools 1.1.18 do. New `native: info`, to show the repository version and the folders it provides, and new
+  `native.metadataRepoModuleVersions=group:artifact:metadataVersion,...` to force the folder of a module
+  ([#497](https://github.com/jeka-dev/jeka/pull/497)).
+- `JkDockerAppTester`: a container failing at start is reported as `Container <name> of image <image> exited with
+  error code N` ([#486](https://github.com/jeka-dev/jeka/pull/486)).
+
+## Fixes
+
+- nodejs plugin: a native executable or image built after a new compilation (`native: compile`,
+  `docker: buildNative`) contains the front-end, instead of answering 404 on `/`. `pack` no longer keeps the files of
+  the previous JS build ([#489](https://github.com/jeka-dev/jeka/pull/489)).
+- `JkDockerAppTester` no longer logs `Process exited with error code 137` when it removes its container after the
+  tests, and removes the container and the image when the application fails to start
+  ([#486](https://github.com/jeka-dev/jeka/pull/486), [#490](https://github.com/jeka-dev/jeka/pull/490)).
+
 # 0.11.77
 
 JeKa no longer scans the jars of its classpath to find KBeans: **plugins now declare their KBeans in
