@@ -43,4 +43,40 @@ public interface JkInternalJunitDoer {
      */
     JkTestResult launch(JkTestProcessor.JkEngineBehavior engineBehavior, JkTestSelection testSelection);
 
+    /**
+     * Discovers the tests matching the specified selection, registers the units found (the children of the engines,
+     * typically top-level test classes) on the dispatcher, then runs the units it hands out, one at a time, until
+     * it has none left. Used when tests run in several JVMs in parallel: each one runs the units it takes from a
+     * queue shared by all.
+     */
+    JkTestResult launchDispatched(JkTestProcessor.JkEngineBehavior engineBehavior, JkTestSelection testSelection,
+                                  UnitDispatcher dispatcher);
+
+    /**
+     * Hands out the test units to the JVM running them. Not part of the public API.
+     */
+    interface UnitDispatcher {
+
+        /**
+         * Registers the units found by the discovery, by unique id, with their labels (e.g. class names).
+         */
+        void registerUnits(List<String> ids, List<String> labels);
+
+        /**
+         * Returns the unique id of the next unit to run, or <code>null</code> when none is left for this JVM.
+         */
+        String next();
+
+        /**
+         * Called just before the specified unit runs.
+         */
+        void unitStarted(String id);
+
+        /**
+         * Called once the specified unit has run.
+         */
+        void unitFinished(String id, long durationMillis, JkTestResult result);
+
+    }
+
 }

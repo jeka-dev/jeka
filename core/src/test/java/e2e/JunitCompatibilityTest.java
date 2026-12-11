@@ -63,8 +63,63 @@ class JunitCompatibilityTest {
                 result.add(DynamicTest.dynamicTest("JUnit " + version + (fork ? ", forked" : ", in-process"),
                         () -> runProjectTests(version, fork)));
             }
+            result.add(DynamicTest.dynamicTest("JUnit " + version + ", 2 parallel forks",
+                    () -> runProjectTestsInParallelForks(version)));
         }
         return result.stream();
+    }
+
+    // Each fork runs the test classes it takes from a queue, in its own test plan: this uses more of the
+    // JUnit Platform API than a single fork.
+    private void runProjectTestsInParallelForks(String junitVersion) {
+        Path baseDir = JkUtilsPath.createTempDirectory("jeka-junit-compat-test-");
+        try {
+            createProject(baseDir, junitVersion);
+            JkPathFile.of(baseDir.resolve("src/test/java/sample/OtherTest.java")).createIfNotExist().write(
+                    "package sample;\n" +
+                    "\n" +
+                    "import org.junit.jupiter.api.*;\n" +
+                    "\n" +
+                    "class OtherTest {\n" +
+                    "\n" +
+                    "    @Test\n" +
+                    "    void forkNumberIsSet() {\n" +
+                    "        String forkNumber = System.getProperty(\"jeka.test.forkNumber\");\n" +
+                    "        Assertions.assertTrue(\"1\".equals(forkNumber) || \"2\".equals(forkNumber), forkNumber);\n" +
+                    "    }\n" +
+                    "}\n");
+            JkProcResult procResult = executor
+                    .prepareJeka(false, baseDir, "project: test test.forkCount=2 test.progress=PLAIN")
+                    .setCollectStdout(true)
+                    .setCollectStderr(true)
+                    .setLogWithJekaDecorator(false)
+                    .setFailOnError(false)
+                    .exec();
+            String output = procResult.getStdoutAsString() + procResult.getStderrAsString();
+
+            Assertions.assertNotEquals(0, procResult.getExitCode(),
+                    "The build should fail on the failing test. Output:\n" + output);
+            Assertions.assertTrue(output.contains("run in 2 forked JVMs"), output);
+            Assertions.assertTrue(output.contains("1 failure found."), output);
+            Assertions.assertTrue(output.contains(FAILURE_MESSAGE), output);
+            Assertions.assertTrue(output.contains("Test Found: 5, Run: 4, Fail: 1, Success: 3, Skipped: 1"), output);
+
+            // A report per test class, so that forks don't overwrite each other's
+            Path reportDir = baseDir.resolve("jeka-output/test-report");
+            String report = JkPathFile.of(reportDir.resolve("TEST-sample.SampleTest.xml")).readAsString();
+            Assertions.assertTrue(report.contains("tests=\"4\""), report);
+            Assertions.assertTrue(report.contains("failures=\"1\""), report);
+            Assertions.assertTrue(report.contains("name=\"innerTest()\""),
+                    "The nested test should run. Report:\n" + report);
+            String otherReport = JkPathFile.of(reportDir.resolve("TEST-sample.OtherTest.xml")).readAsString();
+            Assertions.assertTrue(otherReport.contains("tests=\"1\""), otherReport);
+            Assertions.assertTrue(otherReport.contains("failures=\"0\""), otherReport);
+
+            // Durations are recorded for the next runs
+            Assertions.assertTrue(Files.exists(baseDir.resolve(".jeka-work/test-durations.properties")));
+        } finally {
+            JkUtilsPath.deleteIfExistsSafely(baseDir);
+        }
     }
 
     private void runProjectTests(String junitVersion, boolean fork) {

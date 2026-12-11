@@ -54,6 +54,8 @@ These properties can be set via command line (e.g., `project: javaVersion=21`) o
 | `test.skip` | If `true`, tests are not executed.         | `false` |
 | `test.fork` | If `true`, tests run in a forked process, on a JDK of the target version (on the JDK running JeKa for a target below 21). | `true` |
 | `test.includePatterns` | Space-separated regular expressions selecting the test classes to run. | All classes |
+| `test.forkCount` | Number of forked JVMs running tests in parallel: an integer, a number per CPU core (`0.5C`), or `auto` (see [Run Tests in Parallel](../tutorials/build-projects.md#run-tests-in-parallel)). | `1` |
+| `test.forkEvery` | Number of test classes a forked JVM runs before being replaced by a new one, when `test.forkCount` is more than 1. `0` means no limit. | `0` |
 | `pack.jarType` | Type of JAR to produce (`REGULAR`, `FAT`, `SHADE`). | `REGULAR` (scaffolded projects set `FAT`) |
 | `pack.skipJarIfUpToDate` | If `true`, the main JAR is not created again when nothing changed since the previous one. | `true` |
 | `version` | Hardcode the project version.              | Not set. Inferred from Git if `gitVersioning.enable=true` |

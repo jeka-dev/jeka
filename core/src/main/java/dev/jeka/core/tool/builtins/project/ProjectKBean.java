@@ -290,6 +290,18 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
                 + "Otherwise, they are executed in the JeKa process.")
         public boolean fork = true;
 
+        /** Number of forked JVMs running tests in parallel. */
+        @JkDoc("Number of forked JVMs running tests in parallel: an integer, a number per CPU core as '0.5C', " +
+                "or 'auto'. With more than one, each fork takes the next test class from a shared queue, the " +
+                "longest first. Forks get their number, from 1, in the 'jeka.test.forkNumber' system property.")
+        @JkDepSuggest(versionOnly = true, hint = "1,2,4,0.5C,1C,auto")
+        public String forkCount = "1";
+
+        /** Number of test classes a fork runs before being replaced by a new one. */
+        @JkDoc("Number of test classes a fork runs before being replaced by a new one, for test suites that " +
+                "leak memory. 0 means no limit. Applies when 'forkCount' is more than 1.")
+        public int forkEvery;
+
         /** Options passed to the JVM when tests run in a forked process (e.g. <code>-Xms2G -Xmx2G</code>). */
         @JkDoc("Argument passed to the JVM if tests are executed in a forked process (example -Xms2G -Xmx2G).")
         public String jvmOptions;
@@ -559,6 +571,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     private void configureTestProcessor(String javaDistrib) {
         JkTestProcessor testProcessor = project.test.processor;
         testProcessor.setToolChain(jdks(), project.getJvmTargetVersion(), javaDistrib);
+        testProcessor.setForkCount(test.forkCount).setForkEvery(test.forkEvery);
         if (!test.fork) {
             testProcessor.setForkingProcess(false);
             return;

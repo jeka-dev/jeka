@@ -26,6 +26,7 @@ import dev.jeka.core.api.testing.JkTestProcessor;
 import dev.jeka.core.api.testing.JkTestResult;
 import dev.jeka.core.api.testing.JkTestSelection;
 import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.tool.JkConstants;
 
 import java.nio.file.Path;
 import java.util.function.Consumer;
@@ -192,6 +193,8 @@ public class JkProjectTesting {
         final Path effectiveReportDir = compilation.layout.getOutputDir().resolve(this.reportDir);
         result
                 .setRepoSetSupplier(() -> project.dependencyResolver.getRepos()) // cannot use lambda cause dependencyResolver may not be present
+                .setDurationsFile(() -> project.getBaseDir().resolve(JkConstants.JEKA_WORK_PATH)
+                        .resolve("test-durations.properties"))
                 .engineBehavior
                     .setLegacyReportDir(effectiveReportDir)
                     .setProgressDisplayer(defaultProgressStyle());

@@ -25,15 +25,22 @@ import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.utils.*;
+import dev.jeka.core.api.file.JkPathTree;
 import org.junit.platform.launcher.core.LauncherConfig;
 
+import java.io.File;
+import java.io.IOException;
 import java.io.Serializable;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -133,6 +140,12 @@ public final class JkTestProcessor {
 
     private String platformVersionCache;
 
+    private String forkCount = "1";
+
+    private int forkEvery;
+
+    private Supplier<Path> durationsFile = () -> null;
+
     private JvmHints jvmHints = JvmHints.ofDefault();
 
     private Supplier<JkRepoSet> repoSetSupplier = () ->
@@ -221,6 +234,70 @@ public final class JkTestProcessor {
     }
 
     /**
+     * Returns the number of forked JVMs running tests in parallel, as set by {@link #setForkCount(String)}.
+     */
+    public String getForkCount() {
+        return forkCount;
+    }
+
+    /**
+     * Sets the number of forked JVMs running tests in parallel, when tests run in a forked process. Default is
+     * <code>1</code>. Accepted values:<ul>
+     *     <li>an integer, e.g. <code>4</code>;</li>
+     *     <li>a number of forks per CPU core, e.g. <code>0.5C</code>, as Maven Surefire's <code>forkCount</code>;</li>
+     *     <li><code>auto</code>: a single fork for fewer than 50 test classes, when no duration is recorded yet;
+     *     otherwise, the number of forks, up to half the cores, giving the shortest run according to the
+     *     recorded durations.</li>
+     * </ul>
+     * JeKa never starts more forks than there are test classes. With more than one fork, each fork takes the next
+     * test class from a shared queue, the longest first according to the durations recorded in
+     * {@link #setDurationsFile(Supplier) the durations file}, and runs it in its own JUnit test plan.
+     * Each fork gets its number, from 1, in the <code>jeka.test.forkNumber</code> system property, e.g. to use
+     * distinct ports or directories.
+     */
+    public JkTestProcessor setForkCount(String forkCount) {
+        String value = forkCount == null ? "1" : forkCount.trim();
+        TestForkPool.effectiveForkCount(value, 1, 1, Collections.emptyList());  // Fails if invalid
+        this.forkCount = value;
+        return this;
+    }
+
+    /**
+     * Same as {@link #setForkCount(String)} with an integer.
+     */
+    public JkTestProcessor setForkCount(int forkCount) {
+        return setForkCount(Integer.toString(forkCount));
+    }
+
+    /**
+     * Returns the number of test classes a fork runs before being replaced by a new one, or <code>0</code> for no
+     * limit.
+     */
+    public int getForkEvery() {
+        return forkEvery;
+    }
+
+    /**
+     * Sets the number of test classes a fork runs before being replaced by a new one, to recover the memory of
+     * test suites that leak. <code>0</code>, the default, means no limit. Applies when tests run in more than
+     * one fork (see {@link #setForkCount(String)}).
+     */
+    public JkTestProcessor setForkEvery(int forkEvery) {
+        JkUtilsAssert.argument(forkEvery >= 0, "forkEvery must be positive or zero, was %s", forkEvery);
+        this.forkEvery = forkEvery;
+        return this;
+    }
+
+    /**
+     * Sets the file where the duration of each test class is recorded when tests run in several forks, so that
+     * the next runs start the longest classes first. <code>null</code> means no recording.
+     */
+    public JkTestProcessor setDurationsFile(Supplier<Path> durationsFile) {
+        this.durationsFile = durationsFile == null ? () -> null : durationsFile;
+        return this;
+    }
+
+    /**
      * Runs the pre-actions, the tests of the specified selection with JUnit Platform, then the post-actions, and
      * logs a summary. Tests run on the test classpath, completed with the missing JUnit Platform libraries, in
      * a forked JVM or in a class loader of the current one.
@@ -237,9 +314,12 @@ public final class JkTestProcessor {
             return JkTestResult.of();
         }
         if (forkingProcess == null) {
+            if (!"1".equals(forkCount)) {
+                JkLog.verbose("Fork count %s ignored: tests do not run in a forked process.", forkCount);
+            }
             result = launchInClassloader(effectiveSelection);
         } else {
-            result = launchInForkedProcess(effectiveSelection);
+            result = launchInForkedProcesses(effectiveSelection);
         }
         postActions.run();
         boolean success = result.getFailures().isEmpty();
@@ -345,7 +425,32 @@ public final class JkTestProcessor {
         return JkInternalJunitDoer.instance(classpath).launch(engineBehavior, testSelection);
     }
 
-    private JkTestResult launchInForkedProcess(JkTestSelection testSelection) {
+    private JkTestResult launchInForkedProcesses(JkTestSelection testSelection) {
+        JkJavaProcess process = forkProcess();
+        if ("1".equals(forkCount)) {
+            return launchInForkedProcess(process, testSelection);
+        }
+        Path durationsPath = durationsFile.get();
+        Map<String, Long> previousDurations = TestForkPool.loadDurations(durationsPath);
+        int classCount = countTestClasses(testSelection);
+        int effectiveForkCount = TestForkPool.effectiveForkCount(forkCount,
+                Runtime.getRuntime().availableProcessors(), classCount, previousDurations.values());
+        JkLog.verbose("Fork count %s: run tests in %s forked JVMs (%s test classes found).",
+                forkCount, effectiveForkCount, classCount);
+        if (effectiveForkCount == 1) {
+            return launchInForkedProcess(process, testSelection);
+        }
+        if (JkLog.isVerbose()) {
+            JkLog.verbose("Forked JVM command: %s", process.copy().getParams());
+        }
+        TestForkPool pool = new TestForkPool(process, effectiveForkCount, forkEvery, engineBehavior,
+                testSelection, previousDurations);
+        JkTestResult result = pool.run();
+        TestForkPool.saveDurations(durationsPath, previousDurations, pool.getDurations());
+        return result;
+    }
+
+    private JkTestResult launchInForkedProcess(JkJavaProcess process, JkTestSelection testSelection) {
         Path serializedResultPath = JkUtilsPath.createTempFile("testResult-", ".ser");
         Args args = new Args();
         args.resultFile = serializedResultPath.toAbsolutePath().toString();
@@ -354,6 +459,19 @@ public final class JkTestProcessor {
         Path serializedArgPath = JkUtilsPath.createTempFile("testArgs-", ".ser");
         JkUtilsIO.serialize(args, serializedArgPath);
         String arg = serializedArgPath.toAbsolutePath().toString();
+        process.setLogCommand(JkLog.isVerbose())
+                .addJavaOptions("-D" + TestForkPool.FORK_NUMBER_PROP + "=1")
+                .addParams(arg)
+                .exec();
+
+        JkUtilsPath.deleteFile(serializedArgPath);
+        JkTestResult result = JkUtilsIO.deserialize(serializedResultPath);
+        JkUtilsPath.deleteFile(serializedResultPath);
+        return result;
+    }
+
+    // Returns a copy of the forking process, set with the classpath and the JDK running the tests
+    private JkJavaProcess forkProcess() {
 
         // JeKa loads its embedded libs in dedicated classloaders, along with libraries as Jansi.
         // From the system classpath, their classes would not see those libraries.
@@ -370,9 +488,7 @@ public final class JkTestProcessor {
             JkLog.debug("------------------------------------------");
         }
         JkJavaProcess clonedProcess = forkingProcess.copy()
-                .setLogCommand(JkLog.isVerbose())
-                .setClasspath(classpath)
-                .addParams(arg);
+                .setClasspath(classpath);
         Path specificJdkHome = null;
         if (canForkOnTargetJvm(jvmHints.javaVersion)) {
             specificJdkHome = this.jvmHints.javaHome();
@@ -384,12 +500,39 @@ public final class JkTestProcessor {
             JkLog.verbose("Run tests on JVM %s", specificJdkHome);
             clonedProcess.setParamAt(0, specificJdkHome.resolve("bin/java").toString());
         }
-        clonedProcess.exec();
+        return clonedProcess;
+    }
 
-        JkUtilsPath.deleteFile(serializedArgPath);
-        JkTestResult result = JkUtilsIO.deserialize(serializedResultPath);
-        JkUtilsPath.deleteFile(serializedResultPath);
-        return result;
+    // Counts the top-level classes matching the patterns: at most the number of test classes, as all may not
+    // hold tests. Non-private for testing.
+    static int countTestClasses(JkTestSelection testSelection) {
+        List<Pattern> includes = testSelection.getIncludePatterns().stream().map(Pattern::compile)
+                .collect(Collectors.toList());
+        List<Pattern> excludes = testSelection.getExcludePatterns().stream().map(Pattern::compile)
+                .collect(Collectors.toList());
+        int count = 0;
+        for (Path root : testSelection.getTestClassRoots()) {
+            if (!Files.isDirectory(root)) {
+                continue;
+            }
+            for (Path absoluteFile : JkPathTree.of(root).andMatching("**/*.class").getFiles()) {
+                Path file = root.relativize(absoluteFile);
+                String fileName = file.getFileName().toString();
+                if (fileName.contains("$") || fileName.equals("module-info.class")
+                        || fileName.equals("package-info.class")) {
+                    continue;
+                }
+                String path = file.toString().replace(File.separatorChar, '/');
+                String className = path.substring(0, path.length() - ".class".length()).replace('/', '.');
+                boolean included = includes.isEmpty()
+                        || includes.stream().anyMatch(pattern -> pattern.matcher(className).matches());
+                boolean excluded = excludes.stream().anyMatch(pattern -> pattern.matcher(className).matches());
+                if (included && !excluded) {
+                    count++;
+                }
+            }
+        }
+        return count;
     }
 
     /**
@@ -398,22 +541,33 @@ public final class JkTestProcessor {
     public static void main(String[] args) {
         Path argFile = Paths.get(args[0]);
         Args data = JkUtilsIO.deserialize(argFile);
-        JkTestResult result =
+        if (data.dispatch == null) {
+            JkTestResult result = JkInternalJunitDoer.instance(Collections.emptyList())
+                    .launch(data.engineBehavior, data.testSelection);
+            JkUtilsIO.serialize(result, Paths.get(data.resultFile));
+        } else {
+            // Results are sent to JeKa unit by unit
+            try (TestForkClient client = TestForkClient.connect(data.dispatch)) {
                 JkInternalJunitDoer.instance(Collections.emptyList())
-                        .launch(data.engineBehavior, data.testSelection);
-        JkUtilsIO.serialize(result, Paths.get(data.resultFile));
+                        .launchDispatched(data.engineBehavior, data.testSelection, client);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
         System.exit(0);  // Triggers shutdown hooks
     }
 
-    private static class Args implements Serializable {
+    static class Args implements Serializable {
 
         private static final long serialVersionUID = 1L;
 
         JkEngineBehavior engineBehavior;
 
-        String resultFile;
+        String resultFile;  // null when results are sent to the dispatcher
 
         JkTestSelection testSelection;
+
+        TestForkPool.DispatchInfo dispatch;  // null when a single fork runs all the tests
 
     }
 
