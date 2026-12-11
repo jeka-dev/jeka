@@ -17,11 +17,6 @@ the benchmark campaign on 0.11.77; updated on 2026-12-11, with the bugs found by
 
 ## Engine and command line
 
-- **`-ls <STYLE>` (value after a space) is rejected.** `jeka -ls DEBUG base: info` stops with `Missing required parameter
-  for option '--log-style' (STYLE)`, in any position, though picocli normally accepts both forms. Where: not located yet,
-  probably the splitting of the command line before picocli parses it. Workaround: `-ls=DEBUG` or
-  `--log-style=DEBUG`, the form shown by JeKa's own hint. Evidence: *reproduced* (0.11.79 and the dev build, empty base).
-
 - **`project: scaffold` in an existing Maven or Gradle project adds misleading content.** It writes `src/main/java/app/Main.java`
   and `src/test/java/app/MainTest.java` next to the existing sources, an `AGENTS.md` stating "there is no `pom.xml`
   nor `build.gradle`" while they are kept, and `@project.pack.jarType=FAT` with `detectMainClass=true`, which don't fit
