@@ -202,6 +202,27 @@ jeka project: build -Djeka.test.skip=true                   # full build, withou
 `test.includePatterns` is a space-separated list of regular expressions, matching fully qualified class names. 
 Quote it, as some shells expand `*`.
 
+### Run Tests in Parallel
+
+JeKa runs the tests in a single forked JVM. To run them in parallel, enable the parallel execution of JUnit Jupiter in
+*src/test/resources/junit-platform.properties*, the standard JUnit configuration file, also read by IDEs, Maven and Gradle:
+
+```properties title="src/test/resources/junit-platform.properties"
+junit.jupiter.execution.parallel.enabled=true
+junit.jupiter.execution.parallel.mode.default=concurrent
+junit.jupiter.execution.parallel.mode.classes.default=concurrent
+```
+
+Tests then share the JVM: those that change a global state (static fields, system properties, singletons) must not run
+alongside the others. Annotate their classes with `@Isolated` to run them alone, or use `@ResourceLock` or
+`@Execution(ExecutionMode.SAME_THREAD)`. See the
+[JUnit parallel execution guide](https://docs.junit.org/current/writing-tests/parallel-execution.html) for
+the thread pool settings.
+
+!!! note
+    These settings apply to JUnit Jupiter tests only, not to those of other engines (TestNG, JUnit 4 with Vintage).
+    JeKa doesn't run tests in several JVMs, as Gradle's `maxParallelForks` or Maven Surefire's `forkCount` do.
+
 ## JAR Packaging
 
 The scaffolded *jeka.properties* sets a FAT JAR. Without this property, JeKa creates a regular JAR.
