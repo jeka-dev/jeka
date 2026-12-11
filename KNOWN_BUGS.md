@@ -4,7 +4,7 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 2026-12-06, with the bugs found by the javadoc pass (*from source, not re-checked* = reported while reading the code
 for the javadoc, not checked a second time); updated on 2026-12-06, with the bug found by the SonarCloud cycle; updated on 2026-12-07, with the bugs found by
 the sample-maintainer run on 0.11.77; updated on 2026-12-08, with the bug found by the samples bump and the bug found by
-the benchmark campaign on 0.11.77.
+the benchmark campaign on 0.11.77; updated on 2026-12-11, with the bugs found by the port of ReactiveX/RxJava on 0.11.79.
 
 - Read this before diagnosing a failure or documenting a feature: the problem may already be known.
 - Don't fix an entry as a side effect of another task. Report it instead.
@@ -16,6 +16,20 @@ the benchmark campaign on 0.11.77.
 ## Versioning (Git)
 
 ## Engine and command line
+
+- **On JDK 26, every JeKa run prints 3 `WARNING: Final field logStyle ... has been mutated reflectively` lines.**
+  JDK 26 (JEP 500) warns when reflection mutates a final field; picocli sets `PicocliMainCommand.logStyle`, declared
+  `private final JkLog.Style logStyle = JkLog.Style.INDENT`, by reflection. It shows whenever JeKa runs on JDK 26,
+  e.g. with `jeka.java.version=26` in `jeka.properties`. Where: `core/src/main/java/dev/jeka/core/tool/PicocliMainCommand.java:162`
+  (and any other `final` field bound by picocli). Workaround: none, the warnings are harmless for now; mutation will be
+  blocked in a future JDK. Evidence: *reproduced* (0.11.79 and the dev build, empty base with `jeka.java.version=26`,
+  `jeka base: info`; found while porting RxJava).
+
+- **`project: scaffold` in an existing Maven or Gradle project adds misleading content.** It writes `src/main/java/app/Main.java`
+  and `src/test/java/app/MainTest.java` next to the existing sources, an `AGENTS.md` stating "there is no `pom.xml`
+  nor `build.gradle`" while they are kept, and `@project.pack.jarType=FAT` with `detectMainClass=true`, which don't fit
+  a library. Workaround: delete the sample classes and `AGENTS.md`, edit `jeka.properties`. Evidence: *reproduced*
+  (0.11.79, on a fork of ReactiveX/RxJava).
 
 - **With BusyBox `wget` only (no curl), the `jeka` script can't download the distribution when the repository has
   credentials.** BusyBox `wget` follows the redirections itself, sends the `Authorization` header to their host too,
@@ -43,6 +57,14 @@ the benchmark campaign on 0.11.77.
 ## Plugins
 
 ## Tests and CI
+
+- **Forked tests see the build classpath (`jeka-src` classes and `@JkDep` libraries).** The forked test JVM gets the
+  test classpath followed by JeKa's whole current classpath, which includes `.jeka-work/jeka-src-classes` and the jars
+  of `@JkDep`/`jeka.classpath` (e.g. bndlib and slf4j-api 1.7.25 in the RxJava port). A class missing from the test
+  dependencies is then silently found in a build library, and tests can pass under JeKa and fail elsewhere. Where:
+  `core/src/main/java/dev/jeka/core/api/testing/JkTestProcessor.java`, forked launch
+  (`JkClassLoader.ofCurrent().getClasspath().andPrepend(...)`). Workaround: none. Evidence: *reproduced* (0.11.79,
+  command line of the forked JVM shown on failure) and *from source*.
 
 - **The packages of core have cyclic dependencies.** 38 packages depend on each other, directly or not. Four causes:
   `api.utils` uses `api.file`, `api.http`, `api.java` and `api.system` (e.g. `JkUtilsZip` uses `JkProcess` and `JkLog`);
