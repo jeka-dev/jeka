@@ -59,6 +59,7 @@ These properties can be set via command line (e.g., `project: javaVersion=21`) o
 | `version` | Hardcode the project version.              | Not set. Inferred from Git if `gitVersioning.enable=true` |
 | `moduleId` | Maven coordinates (`group:name`).          | `null` |
 | `compilation.skipIfUpToDate` | If `true`, Java compilation is skipped when nothing changed since the previous one. | `true` |
+| `compilation.modulePathIfModular` | If `true`, dependencies go on the module path when the sources hold a `module-info.java` (see [Modular Sources](#modular-sources)). | `true` |
 
 !!! note
     The forked process needs Java 21 or higher. For a lower `javaVersion`, forked tests run on the JDK running JeKa.
@@ -79,6 +80,25 @@ Use `--clean` or `pack.skipJarIfUpToDate=false` to force the JAR creation.
 
 See [Run Tests](../tutorials/build-projects.md#run-tests) to run a single test class, and
 [Run Tests in Parallel](../tutorials/build-projects.md#run-tests-in-parallel) to speed up large test suites.
+
+### Modular Sources
+
+When a source folder holds a `module-info.java` at its root, javac gets the compile dependencies with `--module-path`
+instead of `--class-path`, as Maven and Gradle do, so that it finds the modules required by `module-info.java`:
+
+```java
+module com.acme.lib {
+    requires org.slf4j;            // found on the module path
+    requires static org.javassist; // compile-only dependency
+}
+```
+
+A dependency without module descriptor is an automatic module, named after its `Automatic-Module-Name` manifest entry
+or its file name. As javac no longer looks for annotation processors in the classpath, the dependencies are also the
+processor path, unless one is declared.
+
+Main and test sources are handled separately: tests without `module-info.java` are compiled on the classpath, against
+the main classes. Set `compilation.modulePathIfModular=false` to keep the classpath.
 
 ## Programmatic Customization
 

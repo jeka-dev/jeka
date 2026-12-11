@@ -71,6 +71,8 @@ public final class JkJavaCompileSpec {
 
     private static final String CLASSPATH_OPTS = "-cp";
 
+    private static final String MODULE_PATH_OPTS = "--module-path";
+
     private static final String OUTPUT_DIR_OPTS = "-d";
 
     private static final String GENERATED_SOURCE_OUTPUT_DIR_OPTS = "-s";
@@ -277,11 +279,33 @@ public final class JkJavaCompileSpec {
      * Returns the compilation classpath, or an empty sequence if not set.
      */
     public JkPathSequence getClasspath() {
+        return getPathOption(CLASSPATH_OPTS);
+    }
+
+    /**
+     * Sets the module path, where javac looks for the modules required by a <code>module-info.java</code>.
+     * Does nothing if the specified list is empty.
+     */
+    public JkJavaCompileSpec setModulePath(Iterable<Path> files) {
+        if (!files.iterator().hasNext()) {
+            return this;
+        }
+        return this.setOption(MODULE_PATH_OPTS, JkPathSequence.of(files).toPath());
+    }
+
+    /**
+     * Returns the module path, or an empty sequence if not set.
+     */
+    public JkPathSequence getModulePath() {
+        return getPathOption(MODULE_PATH_OPTS);
+    }
+
+    private JkPathSequence getPathOption(String optionName) {
         Iterator<String> it = options.iterator();
         String value = null;
         while (it.hasNext() && value == null) {
             String option = it.next();
-            if (option.equals(CLASSPATH_OPTS) && it.hasNext()) {
+            if (option.equals(optionName) && it.hasNext()) {
                 value = it.next();
             }
         }
