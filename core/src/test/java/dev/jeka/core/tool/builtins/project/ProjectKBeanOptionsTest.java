@@ -8,6 +8,9 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 class ProjectKBeanOptionsTest {
@@ -23,6 +26,17 @@ class ProjectKBeanOptionsTest {
                 "@project.compilation.fork=true"));
         JkProject project = KBeanTestLoader.load(baseDir, ProjectKBean.class).project;
         assertNotNull(project);
+    }
+
+    // Each option of test.jvmOptions is a separate argument of the forked JVM, not one argument for all
+    @Test
+    void testJvmOptions_severalOptions_areSplit(@TempDir Path tempDir) throws Exception {
+        Path baseDir = tempDir.toRealPath();
+        Files.writeString(baseDir.resolve("jeka.properties"),
+                "@project.test.jvmOptions=-Xmx1200m -Dfoo=\"a b\"");
+        JkProject project = KBeanTestLoader.load(baseDir, ProjectKBean.class).project;
+        List<String> params = project.test.processor.getForkingProcess().getParams();
+        assertEquals(List.of("-Xmx1200m", "-Dfoo=a b"), params.subList(1, 3), params.toString());
     }
 
 }

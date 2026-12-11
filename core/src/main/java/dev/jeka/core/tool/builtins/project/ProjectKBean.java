@@ -534,8 +534,10 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
             testProcessor.setForkingProcess(false);
             return;
         }
-        JkJavaProcess javaProcess = JkJavaProcess.ofJava(JkTestProcessor.class.getName())
-                .addJavaOptions(this.test.jvmOptions);
+        JkJavaProcess javaProcess = JkJavaProcess.ofJava(JkTestProcessor.class.getName());
+        if (!JkUtilsString.isBlank(this.test.jvmOptions)) {
+            javaProcess.addJavaOptions(JkUtilsString.parseCommandlineAsList(this.test.jvmOptions));
+        }
         if (project.getJvmTargetVersion() != null &&
                 !JkJavaVersion.ofCurrent().equals(project.getJvmTargetVersion())) {
             Path javaHome = jdks().getHome(project.getJvmTargetVersion());
