@@ -35,8 +35,13 @@ import dev.jeka.core.api.java.JkUrlClassLoader;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.tool.JkConstants;
 import dev.jeka.core.tool.JkDoc;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.PathMatcher;
@@ -44,6 +49,8 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.jar.Attributes;
+import java.util.jar.Manifest;
 
 /**
  * Creates the binary, javadoc and source jars of a project, and manages its runtime dependencies and main class.
@@ -102,6 +109,11 @@ public class JkProjectPackaging {
 
     private Consumer<Path> jarMaker = this::createBinJar;
 
+    // Type of the jar made by jarMaker, null when the jar maker is a custom one
+    private JarType jarType = JarType.REGULAR;
+
+    private boolean skipJarIfUpToDate = true;
+
     private JkPathTreeSet fatJarExtraContent = JkPathTreeSet.ofEmpty();
 
     private final PathMatcher fatJarFilter = JkPathMatcher.of(); // take all
@@ -121,7 +133,7 @@ public class JkProjectPackaging {
         this.mainClassFinder = this::findMainClass;
         actions.append(CREATE_JAR_ACTION, () -> {
             writeJavaOptions();
-            jarMaker.accept(project.artifactLocator.getMainArtifactPath());
+            createMainJar(project.artifactLocator.getMainArtifactPath());
         });
     }
 
@@ -141,6 +153,60 @@ public class JkProjectPackaging {
      */
     public JkProjectPackaging setJarMaker(Consumer<Path> jarMaker) {
         this.jarMaker = jarMaker;
+        this.jarType = null;  // inputs of a custom jar maker are unknown
+        return this;
+    }
+
+    /**
+     * Sets the kind of main jar created by the {@link #CREATE_JAR_ACTION} action: regular, fat or shaded.
+     *
+     * @throws IllegalArgumentException if the jar type is <code>null</code>.
+     */
+    public JkProjectPackaging setJarType(JarType jarType) {
+        if (jarType == JarType.REGULAR) {
+            this.jarMaker = this::createBinJar;
+        } else if (jarType == JarType.FAT) {
+            this.jarMaker = this::createFatJar;
+        } else if (jarType == JarType.SHADE) {
+            this.jarMaker = this::createShadeJar;
+        } else {
+            throw new IllegalArgumentException("Jar type " + jarType + " is not handled.");
+        }
+        this.jarType = jarType;
+        return this;
+    }
+
+    /**
+     * Returns the kind of main jar created by the {@link #CREATE_JAR_ACTION} action, or <code>null</code> if it is
+     * created by a custom jar maker (see {@link #setJarMaker(Consumer)}).
+     */
+    public JarType getJarType() {
+        return jarType;
+    }
+
+    /**
+     * Returns <code>true</code> if the {@link #CREATE_JAR_ACTION} action skips the creation of the main jar when
+     * nothing changed since the previous one.
+     * @see #setSkipJarIfUpToDate(boolean)
+     */
+    public boolean isSkipJarIfUpToDate() {
+        return skipJarIfUpToDate;
+    }
+
+    /**
+     * Sets whether the {@link #CREATE_JAR_ACTION} action skips the creation of the main jar when nothing changed
+     * since the previous one: the jar type and location, the compiled classes and resources, the manifest
+     * (except its <i>Build-Time</i> attribute), and for fat and shade jars, the runtime dependencies and the
+     * extra content. The jar itself must not have been modified or deleted.
+     * <p>
+     * The check does not apply when the jar is created by a custom jar maker (see {@link #setJarMaker(Consumer)}),
+     * as its inputs are unknown. Default is <code>true</code>.
+     * <p>
+     * Other actions of {@link #actions} can skip their own work in the same way, using
+     * {@link JkPathTree#checksum(String)}.
+     */
+    public JkProjectPackaging setSkipJarIfUpToDate(boolean skipJarIfUpToDate) {
+        this.skipJarIfUpToDate = skipJarIfUpToDate;
         return this;
     }
 
@@ -266,6 +332,67 @@ public class JkProjectPackaging {
         Path path = project.artifactLocator.getArtifactPath(JkArtifactId.of("fat", "jar"));
         createFatJar(path);
         return path;
+    }
+
+    private void createMainJar(Path target) {
+        Path fingerprintFile = jarFingerprintFile();
+        if (jarType == null || !skipJarIfUpToDate) {
+            CompilationFingerprint.delete(fingerprintFile);
+            jarMaker.accept(target);
+            return;
+        }
+        project.compilation.runIfNeeded();
+        String inputDigest = jarInputDigest(target);
+        List<String> stored = CompilationFingerprint.read(fingerprintFile);
+        boolean upToDate = stored.size() == 2
+                && stored.get(0).equals(inputDigest)
+                && stored.get(1).equals(jarOutputDigest(target))
+                && Files.isRegularFile(target);
+
+        // Deleted first, so a failure leaves no fingerprint
+        CompilationFingerprint.delete(fingerprintFile);
+        if (upToDate) {
+            JkLog.info("Jar is up to date: " + friendlyPath(target));
+        } else {
+            jarMaker.accept(target);
+        }
+        if (Files.isRegularFile(target)) {
+            CompilationFingerprint.write(fingerprintFile, inputDigest, jarOutputDigest(target));
+        }
+    }
+
+    private Path jarFingerprintFile() {
+        return project.getBaseDir().resolve(JkConstants.JEKA_WORK_PATH).resolve("jar-fingerprint.txt");
+    }
+
+    private String jarInputDigest(Path target) {
+        // Build-Time changes on each run: it would make the jar never up to date
+        Manifest manifest = new Manifest(getManifest().getManifest());
+        manifest.getMainAttributes().remove(new Attributes.Name(JkManifest.BUILD_TIME));
+        ByteArrayOutputStream manifestContent = new ByteArrayOutputStream();
+        try {
+            manifest.write(manifestContent);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        // The manifest of the class dir is not packed (see JkJarPacker)
+        JkPathTree classes = JkPathTree.of(project.compilation.layout.resolveClassDir())
+                .andMatcher(JkPathMatcher.of(false, JkManifest.STANDARD_LOCATION));
+        CompilationFingerprint fingerprint = CompilationFingerprint.of()
+                .addText("jar-type", jarType)
+                .addText("target", target.toAbsolutePath().normalize())
+                .addText("manifest", manifestContent.toString(StandardCharsets.UTF_8))
+                .addTreeContents("classes", JkPathTreeSet.of(classes));
+        if (jarType != JarType.REGULAR) {
+            fingerprint
+                    .addClasspath("runtime-classpath", resolveRuntimeDependenciesAsFiles())
+                    .addTreeContents("extra-content", getFatJarExtraContent());
+        }
+        return fingerprint.get();
+    }
+
+    private static String jarOutputDigest(Path jar) {
+        return CompilationFingerprint.of().addClasspath("jar", List.of(jar)).get();
     }
 
     private static Path friendlyPath(Path path) {
