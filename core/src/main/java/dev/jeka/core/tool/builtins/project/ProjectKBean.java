@@ -334,6 +334,10 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
                 "Java version and compiled classes did not change since the previous one.")
         public boolean skipIfUpToDate = true;
 
+        @JkDoc("If true and a source folder holds a module-info.java at its root, the dependencies are passed " +
+                "to javac on the module path instead of the classpath, as Maven and Gradle do.")
+        public boolean modulePathIfModular = true;
+
     }
 
     /**
@@ -489,6 +493,8 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         }
         project.compilation.setSkipIfUpToDate(compilation.skipIfUpToDate);
         project.test.compilation.setSkipIfUpToDate(compilation.skipIfUpToDate);
+        project.compilation.setModulePathIfModular(compilation.modulePathIfModular);
+        project.test.compilation.setModulePathIfModular(compilation.modulePathIfModular);
         if (compilation.compilerOptions != null) {
             String[] options = JkUtilsString.parseCommandline(compilation.compilerOptions);
             project.compilation.addJavaCompilerOptions(options);

@@ -20,6 +20,7 @@ import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkDependencySetModifier;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.file.JkPathTree;
+import dev.jeka.core.api.file.JkPathTreeSet;
 import dev.jeka.core.api.file.JkResourceProcessor;
 import dev.jeka.core.api.function.JkRunnables;
 import dev.jeka.core.api.java.JkJavaCompileSpec;
@@ -29,6 +30,7 @@ import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.tool.JkConstants;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
@@ -48,6 +50,8 @@ public class JkProjectCompilation {
      * Name of the action of {@link #preCompileActions} processing the resources.
      */
     public static final String RESOURCES_PROCESS_ACTION = "process-resources";
+
+    private static final String MODULE_INFO_FILE = "module-info.java";
 
     /**
      * Name of the action of {@link #compileActions} compiling the Java sources.
@@ -103,6 +107,8 @@ public class JkProjectCompilation {
     private boolean done;
 
     private boolean skipIfUpToDate = true;
+
+    private boolean modulePathIfModular = true;
 
     // Spec computed by the up-to-date check, reused by the compilation of the same run
     private JkJavaCompileSpec runCompileSpec;
@@ -237,6 +243,36 @@ public class JkProjectCompilation {
     public JkProjectCompilation setSkipIfUpToDate(boolean skipIfUpToDate) {
         this.skipIfUpToDate = skipIfUpToDate;
         return this;
+    }
+
+    /**
+     * Returns whether the dependencies are passed to javac on the module path when the sources are modular.
+     *
+     * @see #setModulePathIfModular(boolean)
+     */
+    public boolean isModulePathIfModular() {
+        return modulePathIfModular;
+    }
+
+    /**
+     * Sets whether the dependencies are passed to javac on the module path (<code>--module-path</code>) instead
+     * of the classpath when a source folder holds a <code>module-info.java</code> at its root, as Maven and Gradle
+     * do. Otherwise, javac doesn't find the modules required by <code>module-info.java</code>. Then, the
+     * dependencies are the annotation processor path too, unless one is set, as javac no longer looks for
+     * processors in the classpath. Default is <code>true</code>.
+     */
+    public JkProjectCompilation setModulePathIfModular(boolean modulePathIfModular) {
+        this.modulePathIfModular = modulePathIfModular;
+        return this;
+    }
+
+    /**
+     * Returns <code>true</code> if a source folder holds a <code>module-info.java</code> at its root.
+     */
+    public boolean isModular() {
+        JkPathTreeSet sources = layout.resolveSources().and(getGeneratedSourceDirs().toArray(new Path[0]));
+        return sources.toList().stream()
+                .anyMatch(tree -> Files.isRegularFile(tree.getRoot().resolve(MODULE_INFO_FILE)));
     }
 
     /**
@@ -387,6 +423,7 @@ public class JkProjectCompilation {
                 .addTreeContents("sources", compileSpec.getSources())
                 .addTreeContents("resources", layout.resolveResources())
                 .addClasspath("classpath", compileSpec.getClasspath())
+                .addClasspath("module-path", compileSpec.getModulePath())
                 .addClasspath("processor-path", compileSpec.getProcessorPath())
                 .get();
     }
@@ -398,10 +435,18 @@ public class JkProjectCompilation {
     }
 
     private JkJavaCompileSpec compileSpec() {
-        JkJavaCompileSpec compileSpec = JkJavaCompileSpec.of()
-            .setEncoding(project.getSourceEncoding())
-            .setClasspath(classpath())
-            .setProcessorPath(processorPath())
+        JkPathSequence classpath = classpath();
+        JkPathSequence processorPath = processorPath();
+        JkJavaCompileSpec compileSpec = JkJavaCompileSpec.of().setEncoding(project.getSourceEncoding());
+        if (modulePathIfModular && isModular()) {
+            compileSpec.setModulePath(classpath)
+
+                    // Without classpath, javac looks for annotation processors in the processor path only
+                    .setProcessorPath(processorPath.toList().isEmpty() ? classpath : processorPath);
+        } else {
+            compileSpec.setClasspath(classpath).setProcessorPath(processorPath);
+        }
+        compileSpec
             .setSources(layout.resolveSources().and(getGeneratedSourceDirs().toArray(new Path[0])))
             .addOptions(extraJavaCompilerOptions)
             .addOptions("-s", getGeneratedSourcesForAnnoProcessors().toString())

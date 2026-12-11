@@ -93,6 +93,41 @@ class JkProjectCompilationTest {
         assertNotEquals(aTime, Files.getLastModifiedTime(aClass));
     }
 
+    @Test
+    void run_moduleInfoRequiringDependency_compilesWithModulePath() throws Exception {
+        JkProject app = modularApp();
+        app.compilation.run();
+        assertTrue(Files.exists(classDir(app).resolve("module-info.class")));
+
+        // Tests without module-info.java are compiled on the classpath, against the main classes
+        app.test.compilation.run();
+        assertTrue(Files.exists(testClassDir(app).resolve("app/MainTest.class")));
+    }
+
+    @Test
+    void run_moduleInfoAndModulePathIfModularFalse_fails() throws Exception {
+        JkProject app = modularApp();
+        app.compilation.setModulePathIfModular(false);
+        assertThrows(IllegalStateException.class, app.compilation::run);
+    }
+
+    // A modular 'app' project requiring the module of a 'lib' jar
+    private JkProject modularApp() throws IOException {
+        write("lib/src/main/java/module-info.java", "module lib { exports lib; }");
+        write("lib/src/main/java/lib/Lib.java", "package lib; public class Lib { }");
+        JkProject lib = JkProject.of().setBaseDir(baseDir.resolve("lib"));
+        lib.pack.run();
+
+        write("app/src/main/java/module-info.java", "module app { requires lib; }");
+        write("app/src/main/java/app/Main.java", "package app; public class Main { lib.Lib lib; }");
+        write("app/src/test/java/app/MainTest.java", "package app; public class MainTest { Main main; }");
+        JkProject app = JkProject.of().setBaseDir(baseDir.resolve("app"));
+        app.compilation.dependencies.add(lib.artifactLocator.getMainArtifactPath());
+        assertTrue(app.compilation.isModular());
+        assertFalse(app.test.compilation.isModular());
+        return app;
+    }
+
     // A later compilation rewrites class files, so changes their timestamps
     private void compile() {
         JkProject project = project();
