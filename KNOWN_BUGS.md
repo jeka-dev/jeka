@@ -63,8 +63,13 @@ the benchmark campaign on 0.11.77; updated on 2026-12-11, with the bugs found by
   of `@JkDep`/`jeka.classpath` (e.g. bndlib and slf4j-api 1.7.25 in the RxJava port). A class missing from the test
   dependencies is then silently found in a build library, and tests can pass under JeKa and fail elsewhere. Where:
   `core/src/main/java/dev/jeka/core/api/testing/JkTestProcessor.java`, forked launch
-  (`JkClassLoader.ofCurrent().getClasspath().andPrepend(...)`). Workaround: none. Evidence: *reproduced* (0.11.79,
-  command line of the forked JVM shown on failure) and *from source*.
+  (`JkClassLoader.ofCurrent().getClasspath().andPrepend(...)`). Fix constraint: the fork needs part of that classpath,
+  so filtering it is not enough: jeka-core to start `JkTestProcessor.main`, and the `jeka-src` classes to deserialize
+  the callbacks defined there and sent to the fork (e.g. a `JkTestSelection.setDiscoveryConfigurer` lambda, with the
+  `@JkDep` jars its types come from). Possible fixes: keep jeka-core and load the tests in a separate classloader in
+  the fork, or add the `jeka-src` classes only when a callback needs them. Workaround: none. Evidence: *reproduced*
+  (0.11.79, command line of the forked JVM shown on failure; a `setDiscoveryConfigurer` lambda of `jeka-src` runs in
+  the fork) and *from source*.
 
 - **The packages of core have cyclic dependencies.** 38 packages depend on each other, directly or not. Four causes:
   `api.utils` uses `api.file`, `api.http`, `api.java` and `api.system` (e.g. `JkUtilsZip` uses `JkProcess` and `JkLog`);
