@@ -38,6 +38,7 @@ import java.util.Map;
  *     <li>one <code>&lt;dependency&gt;</code> per artifact, artifacts of a same module grouped at the place of its
  *     first declaration, with the scope, transitivity and exclusions of that first declaration;</li>
  *     <li><code>&lt;type&gt;</code> written unless it is <code>jar</code>;</li>
+ *     <li><code>&lt;optional&gt;true&lt;/optional&gt;</code> for an optional dependency;</li>
  *     <li>a non-transitive dependency excludes <code>*:*</code>. Without declared transitivity, only a
  *     dependency on the main artifact is transitive.</li>
  * </ul>
@@ -129,6 +130,9 @@ final class PomWriter {
             element(pom, INDENT_6, "classifier", artifact.getClassifier());
         }
         element(pom, INDENT_6, "scope", scope);
+        if (dependency.isOptional()) {
+            element(pom, INDENT_6, "optional", "true");
+        }
         if (!transitive) {
             pom.append("      <exclusions>\n");
             appendExclusion(pom, "*", "*");

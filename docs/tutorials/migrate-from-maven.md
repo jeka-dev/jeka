@@ -57,6 +57,7 @@ Maven scopes translate as follows:
 | `<annotationProcessorPaths>`     | `[processor]`                                                       |
 | `<dependencyManagement>`, `import` scope | `[version]`, with `@pom` suffix for BOMs                    |
 | `<exclusions>`                   | `!group:name` lines, below the dependency                           |
+| `<optional>true</optional>`      | `optional` after the coordinate, in the section of its scope        |
 
 The `system` scope translates to file paths in `[compile-only]`. Annotation processors are not translated.
 

@@ -160,7 +160,7 @@ class PomMigration {
             type = "jar";
         }
         coordinate = coordinate.withClassifierAndType(classifier, type);
-        JkCoordinateDependency result = JkCoordinateDependency.of(coordinate);
+        JkCoordinateDependency result = JkCoordinateDependency.of(coordinate).withOptional(dependency.isOptional());
         if (excludeAll) {
             return result;
         }

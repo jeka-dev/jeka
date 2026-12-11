@@ -28,7 +28,7 @@ import java.nio.file.Paths;
 import java.util.HashMap;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 class JkDependenciesTxtTest {
 
@@ -152,6 +152,43 @@ class JkDependenciesTxtTest {
         Path parent = Paths.get("").toAbsolutePath().relativize(path.getParent());
         List<Path> paths = JkDependenciesTxt.getModuleDependencies(parent);
         assertEquals(1, paths.size());
+    }
+
+
+    @Test
+    void readFile_optionalMarker_optionalDependency() {
+        Path tempBase = JkUtilsPath.createTempDirectory("jeka-test-optional");
+        try {
+            Path projectDeps = tempBase.resolve("child").resolve(JkProject.PROJECT_DEPENDENCIES_FILE);
+            JkUtilsPath.createDirectories(projectDeps.getParent());
+            String content = "[compile]\na:b:1   optional  # comment\nc:d:2\n\n[runtime]\ne:f:3 optional\n";
+            JkUtilsPath.write(projectDeps, content.getBytes());
+            JkDependenciesTxt txt = JkDependenciesTxt.parse(projectDeps, tempBase, p -> null, new HashMap<>());
+            List<JkCoordinateDependency> compile = txt.getDependencies(JkDependenciesTxt.COMPILE)
+                    .getCoordinateDependencies();
+            assertEquals("a:b:1", compile.get(0).getCoordinate().toString());
+            assertTrue(compile.get(0).isOptional());
+            assertFalse(compile.get(1).isOptional());
+            assertTrue(txt.getDependencies(JkDependenciesTxt.RUNTIME).getCoordinateDependencies().get(0)
+                    .isOptional());
+        } finally {
+            JkUtilsPath.deleteQuietly(tempBase, true);
+        }
+    }
+
+    @Test
+    void readFile_unknownMarker_fails() {
+        Path tempBase = JkUtilsPath.createTempDirectory("jeka-test-unknown-marker");
+        try {
+            Path projectDeps = tempBase.resolve("child").resolve(JkProject.PROJECT_DEPENDENCIES_FILE);
+            JkUtilsPath.createDirectories(projectDeps.getParent());
+            JkUtilsPath.write(projectDeps, "[compile]\na:b:1 optionnal\n".getBytes());
+            IllegalStateException e = assertThrows(IllegalStateException.class,
+                    () -> JkDependenciesTxt.parse(projectDeps, tempBase, p -> null, new HashMap<>()));
+            assertTrue(e.getMessage().contains("optionnal"), e.getMessage());
+        } finally {
+            JkUtilsPath.deleteQuietly(tempBase, true);
+        }
     }
 
 }
