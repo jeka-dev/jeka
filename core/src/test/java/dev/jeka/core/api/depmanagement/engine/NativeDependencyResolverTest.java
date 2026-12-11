@@ -306,6 +306,31 @@ class NativeDependencyResolverTest {
     }
 
     @Test
+    void resolve_aarPackaging_withoutDeclaredType_fetchesTheAar() throws IOException {
+        module("x", "1.0");
+        pom("android-lib", "1.0", "<packaging>aar</packaging><dependencies>" + dep("x", "1.0")
+                + "</dependencies>");
+        Files.writeString(versionDir("android-lib", "1.0").resolve("android-lib-1.0.aar"), "fake");
+        module("a", "1.0", dep("android-lib", "1.0"));
+
+        // Required by a POM without <type>, and declared directly without type
+        for (String declared : List.of("a:1.0", "android-lib:1.0")) {
+            JkResolveResult result = resolve(deps(declared));
+            assertFalse(result.getErrorReport().hasErrors(), result.getErrorReport().toString());
+            assertTrue(fileNames(result).contains("android-lib-1.0.aar"), fileNames(result).toString());
+            assertTrue(fileNames(result).contains("x-1.0.jar"), fileNames(result).toString());
+        }
+    }
+
+    @Test
+    void resolve_aarPackaging_prefersAnExistingJar() throws IOException {
+        pom("android-lib", "1.0", "<packaging>aar</packaging>");
+        jar("android-lib", "1.0");
+        Files.writeString(versionDir("android-lib", "1.0").resolve("android-lib-1.0.aar"), "fake");
+        assertEquals(List.of("android-lib-1.0.jar"), fileNames(resolve(deps("android-lib:1.0"))));
+    }
+
+    @Test
     void resolve_missingArtifact_reportsTriedRepositories() throws IOException {
         pom("a", "1.0", "");
         JkResolveResult result = resolve(deps("a:1.0"));

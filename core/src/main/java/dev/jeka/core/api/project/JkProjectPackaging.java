@@ -33,6 +33,7 @@ import dev.jeka.core.api.java.JkJavadocProcessor;
 import dev.jeka.core.api.java.JkManifest;
 import dev.jeka.core.api.java.JkUrlClassLoader;
 import dev.jeka.core.api.system.JkLog;
+import dev.jeka.core.api.utils.JkUtilsAssert;
 import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsString;
 import dev.jeka.core.tool.JkConstants;
@@ -133,6 +134,8 @@ public class JkProjectPackaging {
     private JarType jarType = JarType.REGULAR;
 
     private boolean skipJarIfUpToDate = true;
+
+    private String mainArtifactExt = "jar";
 
     private final List<JarPostProcessor> jarPostProcessors = new ArrayList<>();
 
@@ -239,6 +242,27 @@ public class JkProjectPackaging {
      */
     public JkProjectPackaging setSkipJarIfUpToDate(boolean skipJarIfUpToDate) {
         this.skipJarIfUpToDate = skipJarIfUpToDate;
+        return this;
+    }
+
+    /**
+     * Returns the extension of the main artifact: <i>jar</i> unless set otherwise.
+     * @see #setMainArtifactExt(String)
+     */
+    public String getMainArtifactExt() {
+        return mainArtifactExt;
+    }
+
+    /**
+     * Sets the extension of the main artifact, as <i>aar</i> for an Android library. It changes its file name,
+     * given by <code>project.artifactLocator.getMainArtifactPath()</code>, and the <code>&lt;packaging&gt;</code> of
+     * the published POM. The {@link #CREATE_JAR_ACTION} action must then create this artifact: set it with
+     * {@link #setJarMaker(Consumer)}. Default is <i>jar</i>.
+     */
+    public JkProjectPackaging setMainArtifactExt(String mainArtifactExt) {
+        JkUtilsAssert.argument(mainArtifactExt != null && !mainArtifactExt.isBlank(),
+                "Main artifact extension cannot be blank.");
+        this.mainArtifactExt = mainArtifactExt.trim();
         return this;
     }
 

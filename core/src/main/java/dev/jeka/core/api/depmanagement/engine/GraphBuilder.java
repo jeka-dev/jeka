@@ -98,6 +98,7 @@ final class GraphBuilder {
         boolean compileOnly;   // a direct ancestor has JkTransitivity.COMPILE
         boolean transitive;
         boolean pomPackaging;
+        String packaging;      // the packaging declared in the POM, null if the POM is not read
         String rootQualifier;  // qualifier of the direct dependency this node comes from, possibly null
         List<PomDependency.Exclusion> exclusions = List.of();
         final List<Node> children = new ArrayList<>();
@@ -497,6 +498,7 @@ final class GraphBuilder {
             ArtifactRef relocation = pom.relocation();
             if (relocation == null || isSameArtifact(relocation, node)) {
                 node.pomPackaging = "pom".equals(pom.packaging());
+                node.packaging = pom.packaging();
                 return pom;
             }
             JkLog.verbose("%s is relocated to %s:%s:%s", node, relocation.groupId(), relocation.artifactId(),
@@ -603,8 +605,30 @@ final class GraphBuilder {
         if (node.pomPackaging && node.classifier == null && "jar".equals(node.extension)) {
             return;
         }
+
+        // As Gradle does, falls back on the packaging for the main artifact of a module declared without type,
+        // e.g. an Android library ('aar' packaging) required by a POM which doesn't declare its type
+        String packagingExtension = packagingExtension(node);
+        if (packagingExtension != null) {
+            RepoClient.Fetch packagingFetch = repoClient.fetch(new ArtifactRef(node.groupId, node.artifactId,
+                    node.version, null, packagingExtension));
+            if (packagingFetch.found()) {
+                node.files.add(packagingFetch.file());
+                return;
+            }
+        }
         addProblem(node.coordinate(), "Artifact " + node.artifactRef() + " not found" + path(node)
                 + ". Tried:\n" + fetch.failureReport());
+    }
+
+    // The extension of the main artifact given by the packaging, when it differs from 'jar'
+    private static String packagingExtension(Node node) {
+        if (node.classifier != null || !"jar".equals(node.extension) || node.packaging == null
+                || node.packaging.isBlank()) {
+            return null;
+        }
+        String extension = ArtifactTypes.extensionAndClassifier(node.packaging.trim(), null)[0];
+        return "jar".equals(extension) || "pom".equals(extension) ? null : extension;
     }
 
     private static String path(Node node) {

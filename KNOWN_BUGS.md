@@ -5,7 +5,7 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 for the javadoc, not checked a second time); updated on 2026-12-06, with the bug found by the SonarCloud cycle; updated on 2026-12-07, with the bugs found by
 the sample-maintainer run on 0.11.77; updated on 2026-12-08, with the bug found by the samples bump and the bug found by
 the benchmark campaign on 0.11.77; updated on 2026-12-11, with the bugs found by the port of ReactiveX/RxJava on 0.11.79,
-and with the bug found while adding parallel test forks.
+with the bug found while adding parallel test forks, and with the bug found while building the Android plugin.
 
 - Read this before diagnosing a failure or documenting a feature: the problem may already be known.
 - Don't fix an entry as a side effect of another task. Report it instead.
@@ -50,6 +50,16 @@ and with the bug found while adding parallel test forks.
 ## Plugins
 
 ## Tests and CI
+
+- **`project: test` fails for a project targeting Java 17 or lower when a JDK of that version is available.** The
+  forked test JVM stops with `UnsupportedClassVersionError: dev/jeka/core/api/testing/JkTestProcessor has been compiled
+  by a more recent version of the Java Runtime (class file version 65.0)`, right after the log `Tests run on Java 21,
+  the JDK running JeKa: its test launcher needs Java 21 or higher, and the target is Java 17.` `JkTestProcessor` keeps
+  the running JDK for targets below 21, but `ProjectKBean.configureTestProcessor` has already set the forking process
+  to the target JDK (`javaProcess.setParamAt(0, javaHome.resolve("bin/java"))`). Where:
+  `core/src/main/java/dev/jeka/core/tool/builtins/project/ProjectKBean.java`, `configureTestProcessor`. Workaround:
+  `@project.test.fork=false`, or target Java 21. Evidence: *reproduced* (0.11.79 and master `f187f035a`, on a
+  project with `@project.javaVersion=17`, `jeka.java.version=21` and `jeka.jdk.17` declared).
 
 - **Forked tests see the build classpath (`jeka-src` classes and `@JkDep` libraries).** The forked test JVM gets the
   test classpath followed by JeKa's whole current classpath, which includes `.jeka-work/jeka-src-classes` and the jars

@@ -35,9 +35,13 @@ public class JkArtifactLocator {
 
     private final Supplier<String> baseNameSupplier;
 
-    private JkArtifactLocator(Supplier<Path> outputDirSupplier, Supplier<String> baseNameSupplier) {
+    private final Supplier<String> mainArtifactExtSupplier;
+
+    private JkArtifactLocator(Supplier<Path> outputDirSupplier, Supplier<String> baseNameSupplier,
+                              Supplier<String> mainArtifactExtSupplier) {
         this.outputDirSupplier = outputDirSupplier;
         this.baseNameSupplier = baseNameSupplier;
+        this.mainArtifactExtSupplier = mainArtifactExtSupplier;
     }
 
     /**
@@ -48,7 +52,19 @@ public class JkArtifactLocator {
      */
     public static JkArtifactLocator of(Supplier<Path> outputDirSupplier,
                                         Supplier<String> baseNameSupplier) {
-        return new JkArtifactLocator(outputDirSupplier, baseNameSupplier);
+        return new JkArtifactLocator(outputDirSupplier, baseNameSupplier, () -> "jar");
+    }
+
+    /**
+     * Same as {@link #of(Supplier, Supplier)}, with the extension of the main artifact, as <i>aar</i> for an
+     * Android library. The default is <i>jar</i>.
+     *
+     * @param mainArtifactExtSupplier A supplier that provides the extension of the main artifact.
+     */
+    public static JkArtifactLocator of(Supplier<Path> outputDirSupplier,
+                                       Supplier<String> baseNameSupplier,
+                                       Supplier<String> mainArtifactExtSupplier) {
+        return new JkArtifactLocator(outputDirSupplier, baseNameSupplier, mainArtifactExtSupplier);
     }
 
     /**
@@ -89,10 +105,10 @@ public class JkArtifactLocator {
     }
 
     /**
-     * Returns the extension of the main artifact: <i>jar</i>.
+     * Returns the extension of the main artifact: <i>jar</i>, unless specified otherwise at creation.
      */
     public String getMainArtifactExt() {
-        return "jar";
+        return mainArtifactExtSupplier.get();
     }
 
     /**
