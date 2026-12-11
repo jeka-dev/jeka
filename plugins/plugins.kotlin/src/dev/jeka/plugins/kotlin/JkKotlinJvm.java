@@ -195,8 +195,10 @@ public class JkKotlinJvm {
                                         JkProjectCompilation compilation,
                                         Path kotlinSourceDir, Path targetClassDir) {
 
+        // Generated sources, as the R classes of Android, are referenced from Kotlin sources
         JkPathTreeSet sources = compilation.layout.resolveSources()
-                .and(kotlinSourceDir);
+                .and(kotlinSourceDir)
+                .and(compilation.getGeneratedSourceDirs().toArray(new Path[0]));
         if (!sources.containFiles()) {
             JkLog.info("No source to compile in " + sources);
             return;
