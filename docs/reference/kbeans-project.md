@@ -58,6 +58,7 @@ These properties can be set via command line (e.g., `project: javaVersion=21`) o
 | `pack.skipJarIfUpToDate` | If `true`, the main JAR is not created again when nothing changed since the previous one. | `true` |
 | `version` | Hardcode the project version.              | Not set. Inferred from Git if `gitVersioning.enable=true` |
 | `moduleId` | Maven coordinates (`group:name`).          | `null` |
+| `layout.extraSources` | Extra source folders, comma-separated (see [Extra Source Folders](../tutorials/build-projects.md#extra-source-folders)). Also `extraResources`, `extraTestSources` and `extraTestResources`. | Not set |
 | `compilation.skipIfUpToDate` | If `true`, Java compilation is skipped when nothing changed since the previous one. | `true` |
 | `compilation.modulePathIfModular` | If `true`, dependencies go on the module path when the sources hold a `module-info.java` (see [Modular Sources](#modular-sources)). | `true` |
 

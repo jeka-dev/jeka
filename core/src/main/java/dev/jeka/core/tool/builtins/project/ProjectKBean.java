@@ -312,6 +312,18 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         @JkDoc("If true, resource files are located in the same folder as Java code.")
         public boolean mixSourcesAndResources = false;
 
+        @JkDoc("Extra source folders, comma-separated, relative to the base dir (e.g. 'src/main/module, src/main/generated').")
+        public String extraSources;
+
+        @JkDoc("Extra resource folders, comma-separated, relative to the base dir.")
+        public String extraResources;
+
+        @JkDoc("Extra test source folders, comma-separated, relative to the base dir (e.g. 'src/it/java').")
+        public String extraTestSources;
+
+        @JkDoc("Extra test resource folders, comma-separated, relative to the base dir.")
+        public String extraTestResources;
+
     }
 
     /**
@@ -478,9 +490,15 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         }
         applyRepoConfigOn(project);
         project.flatFacade.setLayoutStyle(layout.style);
+        splitDirs(layout.extraSources).forEach(project.compilation.layout::addSources);
+        splitDirs(layout.extraTestSources).forEach(project.test.compilation.layout::addSources);
+
+        // After the extra sources: in a mixed layout, they hold resources too
         if (layout.mixSourcesAndResources) {
             project.flatFacade.setMixResourcesAndSources();
         }
+        splitDirs(layout.extraResources).forEach(project.compilation.layout::addResource);
+        splitDirs(layout.extraTestResources).forEach(project.test.compilation.layout::addResource);
         String javaDistrib = getRunbase().getProperties().get(JkConstants.JEKA_JAVA_DISTRIB_PROP);
         configureCompilerToolChain(javaDistrib);
         configurePack();
@@ -587,6 +605,17 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
             return null;
         }
         return runbase.load(ProjectKBean.class).project;
+    }
+
+
+    private static List<String> splitDirs(String dirs) {
+        if (JkUtilsString.isBlank(dirs)) {
+            return List.of();
+        }
+        return Arrays.stream(dirs.split(","))
+                .map(String::trim)
+                .filter(dir -> !dir.isEmpty())
+                .toList();
     }
 
 }
