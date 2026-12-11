@@ -17,13 +17,10 @@ the benchmark campaign on 0.11.77; updated on 2026-12-11, with the bugs found by
 
 ## Engine and command line
 
-- **On JDK 26, every JeKa run prints 3 `WARNING: Final field logStyle ... has been mutated reflectively` lines.**
-  JDK 26 (JEP 500) warns when reflection mutates a final field; picocli sets `PicocliMainCommand.logStyle`, declared
-  `private final JkLog.Style logStyle = JkLog.Style.INDENT`, by reflection. It shows whenever JeKa runs on JDK 26,
-  e.g. with `jeka.java.version=26` in `jeka.properties`. Where: `core/src/main/java/dev/jeka/core/tool/PicocliMainCommand.java:162`
-  (and any other `final` field bound by picocli). Workaround: none, the warnings are harmless for now; mutation will be
-  blocked in a future JDK. Evidence: *reproduced* (0.11.79 and the dev build, empty base with `jeka.java.version=26`,
-  `jeka base: info`; found while porting RxJava).
+- **`-ls <STYLE>` (value after a space) is rejected.** `jeka -ls DEBUG base: info` stops with `Missing required parameter
+  for option '--log-style' (STYLE)`, in any position, though picocli normally accepts both forms. Where: not located yet,
+  probably the splitting of the command line before picocli parses it. Workaround: `-ls=DEBUG` or
+  `--log-style=DEBUG`, the form shown by JeKa's own hint. Evidence: *reproduced* (0.11.79 and the dev build, empty base).
 
 - **`project: scaffold` in an existing Maven or Gradle project adds misleading content.** It writes `src/main/java/app/Main.java`
   and `src/test/java/app/MainTest.java` next to the existing sources, an `AGENTS.md` stating "there is no `pom.xml`

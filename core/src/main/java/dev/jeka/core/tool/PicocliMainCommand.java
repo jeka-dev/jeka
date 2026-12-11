@@ -159,7 +159,7 @@ public class PicocliMainCommand {
     @Option(names = { "-ls", "--log-style"},
             paramLabel = "STYLE",
             description = "Set the JeKa log style : ${COMPLETION-CANDIDATES}.")
-    private final JkLog.Style logStyle = JkLog.Style.INDENT;
+    private JkLog.Style logStyle = JkLog.Style.INDENT;
 
     @Option(names = {"-la", "--animations"},
             description = "Display animations on console.",
