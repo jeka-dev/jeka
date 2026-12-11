@@ -67,7 +67,8 @@ compiled classes are unchanged since the previous run. When one of them changed,
 The check is not applied when a plugin or the build adds its own compilation actions (e.g. Kotlin).
 Use `--clean` or `compilation.skipIfUpToDate=false` to force a full compilation.
 
-See [Run Tests](../tutorials/build-projects.md#run-tests) to run a single test class.
+See [Run Tests](../tutorials/build-projects.md#run-tests) to run a single test class, and
+[Run Tests in Parallel](../tutorials/build-projects.md#run-tests-in-parallel) to speed up large test suites.
 
 ## Programmatic Customization
 
