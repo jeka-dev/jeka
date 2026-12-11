@@ -82,6 +82,20 @@ and adds these properties:
 To convert an existing project, add these properties and move the files: *src/main/java* and *src/main/resources* to *src*, 
 *src/test/java* and *src/test/resources* to *test*. Otherwise, the whole *src* directory, tests included, is compiled as production code.
 
+### Extra Source Folders
+
+To add folders to those of the layout, as Gradle's `srcDirs +=` or Maven's `build-helper-maven-plugin` do, list
+them, comma-separated and relative to the base directory:
+
+```properties title="jeka.properties"
+@project.layout.extraSources=src/main/module, src/main/generated
+@project.layout.extraResources=src/main/config
+@project.layout.extraTestSources=src/it/java
+@project.layout.extraTestResources=src/it/resources
+```
+
+With `layout.mixSourcesAndResources=true`, the non-Java files of the extra source folders are resources too.
+
 ### Local JAR Dependencies
 
 You can also include local JARs by placing them in the `libs` directory:
