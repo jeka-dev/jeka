@@ -50,18 +50,72 @@ class CmdLineArgs {
         return new CmdLineArgs(interpolatedCommandLine(args, properties));
     }
 
+    /**
+     * Returns the options, with the values passed as separate arguments (as <code>DEBUG</code> in
+     * <code>-ls DEBUG</code>).
+     */
     CmdLineArgs withOptionsOnly() {
-        String[] options = Arrays.stream(args)
-                .filter(arg -> arg.startsWith("-"))
-                .toArray(String[]::new);
-        return new CmdLineArgs(options);
+        return new CmdLineArgs(partition(true));
     }
 
+    /**
+     * Returns the arguments that are neither options nor option values.
+     */
     CmdLineArgs withoutOptions() {
-        String[] options = Arrays.stream(args)
-                .filter(arg -> !arg.startsWith("-"))
-                .toArray(String[]::new);
-        return new CmdLineArgs(options);
+        return new CmdLineArgs(partition(false));
+    }
+
+    private List<String> partition(boolean options) {
+        List<String> result = new LinkedList<>();
+        for (int i = 0; i < args.length; i++) {
+            String arg = args[i];
+            if (!arg.startsWith("-")) {
+                if (!options) {
+                    result.add(arg);
+                }
+                continue;
+            }
+            if (options) {
+                result.add(arg);
+            }
+            if (i + 1 < args.length && isSeparateOptionValue(arg, args[i + 1])) {
+                i++;
+                if (options) {
+                    result.add(args[i]);
+                }
+            }
+        }
+        return result;
+    }
+
+    // Values starting with '-' or ending with ':' are left to picocli, that reports the missing value.
+    private static boolean isSeparateOptionValue(String option, String next) {
+        if (next.startsWith("-") || isKbeanRef(next)) {
+            return false;
+        }
+        if (OptionNames.VALUE_REQUIRED.contains(option)) {
+            return true;
+        }
+        return OptionNames.VALUE_OPTIONAL_BOOLEAN.contains(option)
+                && (next.equalsIgnoreCase("true") || next.equalsIgnoreCase("false"));
+    }
+
+    // Names of the PicocliMainCommand options taking a value, computed on first use
+    private static final class OptionNames {
+
+        static final Set<String> VALUE_REQUIRED = new HashSet<>();
+
+        static final Set<String> VALUE_OPTIONAL_BOOLEAN = new HashSet<>();
+
+        static {
+            CommandLine.Model.CommandSpec.forAnnotatedObject(new PicocliMainCommand()).options().forEach(spec -> {
+                if (spec.arity().min() > 0) {
+                    VALUE_REQUIRED.addAll(Arrays.asList(spec.names()));
+                } else if (spec.arity().max() > 0 && (spec.type() == Boolean.class || spec.type() == boolean.class)) {
+                    VALUE_OPTIONAL_BOOLEAN.addAll(Arrays.asList(spec.names()));
+                }
+            });
+        }
     }
 
     boolean isEmpty() {
