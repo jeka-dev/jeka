@@ -385,7 +385,8 @@ public final class JkPom {
         if (type != null || classifier != null) {
             coordinate = coordinate.withClassifierAndType(classifier, type);
         }
-        JkCoordinateDependency coordinateDependency = JkCoordinateDependency.of(coordinate);
+        JkCoordinateDependency coordinateDependency = JkCoordinateDependency.of(coordinate)
+                .withOptional("true".equals(JkUtilsXml.directChildText(mvnDependency, "optional")));
         final Element exclusionsEl = JkUtilsXml.directChild(mvnDependency, "exclusions");
         if (exclusionsEl != null) {
             for (final Element exclusionElement : JkUtilsXml.directChildren(exclusionsEl,

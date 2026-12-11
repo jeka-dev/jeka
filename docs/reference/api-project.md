@@ -134,6 +134,7 @@ org.glassfish.jaxb:jaxb-*:4.0.5   # use a wildcard to specify the version of sev
 com.google.guava:guava:33.4.8-jre
 org.lwjgl:lwjgl:natives-linux:3.3.6  # specify the 'natives-linux' classifier for lwjgl
 org.glassfish.jaxb:jaxb-runtime      # version for org.glassfish.jaxb:jaxb-* is specified above
+io.micrometer:micrometer-core:1.12.0 optional  # not fetched by the projects depending on this one
 ../module-utils                      # specify a project directory located on the file system
 
 [compile-only]
@@ -157,6 +158,11 @@ org.mapstruct:mapstruct-processor:1.6.3   # 'org.mapstruct:mapstruct' must also 
 
 A line starting with `!` excludes a module from the transitive dependencies of the dependency declared just above.
 A line starting with `!!` excludes a module from the transitive dependencies of all the dependencies of the section.
+
+The `optional` marker after a coordinate, in any section, makes the dependency optional, as Maven's
+`<optional>true</optional>`: it is on the classpaths of the project as any other, but the projects depending on it
+don't get it, unless they declare it. It is published with `<optional>true</optional>`, keeping its scope. In Java,
+use `JkCoordinateDependency.of("group:name:version").withOptional(true)`.
 
 `[version]`  
 Specifies the versions of dependencies to use when not explicitly defined.  

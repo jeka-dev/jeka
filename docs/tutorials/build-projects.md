@@ -190,6 +190,10 @@ org.projectlombok:lombok:1.18.38
 
 You can also reference local files: `libs/my-local-lib.jar`.
 
+To publish a dependency as optional, as Maven's `<optional>true</optional>`, follow its coordinate with `optional`, in
+any section: `io.micrometer:micrometer-core:1.12.0 optional`. The project uses it as any other, but the projects
+depending on it don't get it, unless they declare it.
+
 ## Java Version
 
 By default, the project targets the Java version running JeKa, set by `jeka.java.version` in *jeka.properties*. 

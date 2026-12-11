@@ -45,15 +45,18 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
 
     private final Path ideProjectDir;
 
+    private final boolean optional;
+
     private JkCoordinateDependency(JkCoordinate coordinate,
                                    JkTransitivity transitivity, List<JkDependencyExclusion> exclusions,
-                                   Path ideProjectDir) {
+                                   Path ideProjectDir, boolean optional) {
         JkUtilsAssert.argument(coordinate != null, "coordinate cannot be null.");
         JkUtilsAssert.argument(exclusions != null, exclusions + " module dependency can't be instantiated with null excludes, use empty list instead");
         this.coordinate = coordinate;
         this.transitivity = transitivity;
         this.exclusions = exclusions;
         this.ideProjectDir = ideProjectDir;
+        this.optional = optional;
     }
 
     /**
@@ -61,7 +64,7 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
      */
     @SuppressWarnings("unchecked")
     public static JkCoordinateDependency of(JkCoordinate coordinate) {
-        return new JkCoordinateDependency(coordinate, null, Collections.emptyList(),  null);
+        return new JkCoordinateDependency(coordinate, null, Collections.emptyList(), null, false);
     }
 
     /**
@@ -108,9 +111,27 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
      * Returns a copy of this dependency with the specified transitivity.
      */
     public JkCoordinateDependency withTransitivity(JkTransitivity transitivity) {
-        return new JkCoordinateDependency(coordinate, transitivity, exclusions, ideProjectDir);
+        return new JkCoordinateDependency(coordinate, transitivity, exclusions, ideProjectDir, optional);
     }
 
+
+    /**
+     * Returns whether this dependency is optional: needed to build and run this project, but not fetched by the
+     * projects depending on it. It is published with <code>&lt;optional&gt;true&lt;/optional&gt;</code>, keeping
+     * its scope.
+     */
+    public boolean isOptional() {
+        return optional;
+    }
+
+    /**
+     * Returns a copy of this dependency, optional or not.
+     *
+     * @see #isOptional()
+     */
+    public JkCoordinateDependency withOptional(boolean optional) {
+        return new JkCoordinateDependency(coordinate, transitivity, exclusions, ideProjectDir, optional);
+    }
 
     /**
      * Returns a copy of this dependency with the specified exclusions added.
@@ -148,7 +169,7 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
         final List<JkDependencyExclusion> list = new LinkedList<>(exclusions);
         list.addAll(JkUtilsIterable.listOf(depExcludes));
         return new JkCoordinateDependency(this.coordinate, transitivity,
-                Collections.unmodifiableList(list), ideProjectDir);
+                Collections.unmodifiableList(list), ideProjectDir, optional);
     }
 
     /**
@@ -164,6 +185,9 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
         if (transitivity != null) {
             result.append(" transitivity:" + transitivity);
         }
+        if (optional) {
+            result.append(" optional");
+        }
         return result.toString();
     }
 
@@ -174,7 +198,7 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
 
     @Override
     public JkCoordinateDependency withIdeProjectDir(Path path) {
-        return new JkCoordinateDependency(coordinate, transitivity, exclusions, path);
+        return new JkCoordinateDependency(coordinate, transitivity, exclusions, path, optional);
     }
 
     /**
@@ -182,7 +206,8 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
      * <code>null</code>.
      */
     public JkCoordinateDependency withVersion(JkVersion version) {
-        return new JkCoordinateDependency(coordinate.withVersion(version), transitivity, exclusions, ideProjectDir);
+        return new JkCoordinateDependency(coordinate.withVersion(version), transitivity, exclusions, ideProjectDir,
+                optional);
     }
 
 
@@ -205,6 +230,7 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
         if (!coordinate.equals(that.coordinate)) return false;
         if (!Objects.equals(transitivity, that.transitivity)) return false;
         if (!exclusions.equals(that.exclusions)) return false;
+        if (optional != that.optional) return false;
         return Objects.equals(ideProjectDir, that.ideProjectDir);
     }
 
@@ -213,6 +239,7 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
         int result = coordinate.hashCode();
         result = 31 * result + (transitivity != null ? transitivity.hashCode() : 0);
         result = 31 * result + exclusions.hashCode();
+        result = 31 * result + Boolean.hashCode(optional);
         result = 31 * result + (ideProjectDir != null ? ideProjectDir.hashCode() : 0);
         return result;
     }

@@ -644,7 +644,8 @@ public class JkDependencySet {
                         return JkCoordinateDependency.of(newCoordinate)
                                 .andExclusions(coordinateDependency.getExclusions())
                                 .withTransitivity(coordinateDependency.getTransitivity())
-                                .withIdeProjectDir(coordinateDependency.getIdeProjectDir());
+                                .withIdeProjectDir(coordinateDependency.getIdeProjectDir())
+                                .withOptional(coordinateDependency.isOptional());
                     }
                     return dependency;
                 })
@@ -845,6 +846,9 @@ public class JkDependencySet {
     }
 
     private static String toAddJavaCode(JkCoordinateDependency dependency) {
+        if (dependency.isOptional()) {
+            return ".add(" + toDependencyJavaCode(dependency) + ".withOptional(true))";
+        }
         String coordinate = '"' + toNotation(dependency.getCoordinate()) + '"';
         String transitivity = dependency.getTransitivity() == null ? null :
                 "JkTransitivity." + dependency.getTransitivity();
@@ -859,6 +863,21 @@ public class JkDependencySet {
         }
         return ".add(JkCoordinateDependency.of(" + coordinate + ").withTransitivity(" + transitivity
                 + ").andExclusions(" + exclusions + "))";
+    }
+
+    private static String toDependencyJavaCode(JkCoordinateDependency dependency) {
+        StringBuilder result = new StringBuilder("JkCoordinateDependency.of(\"")
+                .append(toNotation(dependency.getCoordinate())).append("\")");
+        if (dependency.getTransitivity() != null) {
+            result.append(".withTransitivity(JkTransitivity.").append(dependency.getTransitivity()).append(")");
+        }
+        String exclusions = dependency.getExclusions().stream()
+                .map(exclusion -> '"' + exclusion.getModuleId().toColonNotation() + '"')
+                .collect(Collectors.joining(", "));
+        if (!exclusions.isEmpty()) {
+            result.append(".andExclusions(").append(exclusions).append(")");
+        }
+        return result.toString();
     }
 
     /**
@@ -877,6 +896,9 @@ public class JkDependencySet {
                     continue;
                 }
                 builder.append(toNotation(coordinate));
+                if (coordinateDependency.isOptional()) {
+                    builder.append(" optional");
+                }
                 JkTransitivity transitivity = coordinateDependency.getTransitivity();
                 if (!coordinate.isTransitiveByDefault() && transitivity != null && transitivity != JkTransitivity.NONE) {
                     builder.append("  # transitive dependencies are not included, declare them if needed");

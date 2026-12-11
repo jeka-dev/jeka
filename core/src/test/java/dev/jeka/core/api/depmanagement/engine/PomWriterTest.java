@@ -99,6 +99,16 @@ class PomWriterTest {
     }
 
     @Test
+    void pom_optional() throws Exception {
+        assertPom("optional", JkDependencySet.of()
+                .and(JkCoordinateDependency.of("io.micrometer:micrometer-core:1.12.0")
+                        .withTransitivity(JkTransitivity.COMPILE).withOptional(true))
+                .and("com.google.code.gson:gson:2.11.0", JkTransitivity.COMPILE)
+                .and(JkCoordinateDependency.of("org.postgresql:postgresql:42.7.4")
+                        .withTransitivity(JkTransitivity.RUNTIME).withOptional(true)), publication -> {});
+    }
+
+    @Test
     void pom_noDependency() throws Exception {
         assertPom("no-dependency", JkDependencySet.of(), publication -> {});
     }

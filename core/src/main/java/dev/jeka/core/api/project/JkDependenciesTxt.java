@@ -32,8 +32,9 @@ import java.util.stream.Collectors;
  * Dependencies declared in a <i>jeka.project.deps</i> file. The file is made of sections, such as
  * <code>[compile]</code>, <code>[runtime]</code>, <code>[test]</code>, <code>[processor]</code> and
  * <code>[version]</code>, listing one dependency per line: a coordinate, a file path or the path of another
- * JeKa project. A line starting with '!' excludes a dependency from the previous one, '!!' excludes it
- * globally. Versions declared in the <i>jeka.project.deps</i> file of the parent folder are inherited.
+ * JeKa project. A coordinate followed by <code>optional</code> declares an optional dependency. A line starting
+ * with '!' excludes a dependency from the previous one, '!!' excludes it globally. Versions declared in the
+ * <i>jeka.project.deps</i> file of the parent folder are inherited.
  */
 public class JkDependenciesTxt {
 
@@ -64,6 +65,9 @@ public class JkDependenciesTxt {
     private static final String LOCAL_EXCLUDE_SYMBOL = "!";
 
     private static final String GLOBAL_EXCLUDE_SYMBOL = "!!";
+
+    // Marker following the coordinate of an optional dependency, as 'group:name:version optional'
+    private static final String OPTIONAL_MARKER = "optional";
 
     private final Map<String, JkDependencySet> dependencySets;
 
@@ -234,6 +238,17 @@ public class JkDependenciesTxt {
     }
 
     private static JkDependency translate(String line, Path baseDir, Function<Path, JkProject> projectResolver) {
+        String[] tokens = line.trim().split("\\s+");
+        if (tokens.length > 1 && JkDependency.isCoordinate(tokens[0])) {
+            for (int i = 1; i < tokens.length; i++) {
+                if (!OPTIONAL_MARKER.equals(tokens[i])) {
+                    throw new IllegalStateException(String.format("Unknown marker '%s' in line '%s' of %s: " +
+                            "only '%s' is accepted after a coordinate.", tokens[i], line, PROJECT_DEPENDENCIES_FILE,
+                            OPTIONAL_MARKER));
+                }
+            }
+            return JkCoordinateDependency.of(tokens[0]).withOptional(true);
+        }
         if (JkDependency.isCoordinate(line)) {
             return JkCoordinateDependency.of(line.trim());
         }

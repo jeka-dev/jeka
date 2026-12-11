@@ -16,9 +16,11 @@
 
 package dev.jeka.core.api.tooling.maven;
 
+import dev.jeka.core.api.depmanagement.JkCoordinate;
 import dev.jeka.core.api.depmanagement.JkCoordinateDependency;
 import dev.jeka.core.api.depmanagement.JkDependency;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
+import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.project.JkProject;
 import org.junit.jupiter.api.Test;
@@ -28,6 +30,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -95,6 +99,51 @@ class JkMavenProjectTest {
                 coordinates(project.pack.runtimeDependencies.get()));
         assertTrue(coordinates(project.test.compilation.dependencies.get()).containsAll(
                 List.of("g:test:5", "g:range:[1,2)", "g:provided:3", "g:runtime:4", "g:compile:2")));
+    }
+
+    @Test
+    void optional_isMigratedAndPublished() {
+        Path dir = mavenProject("", """
+                <dependency><groupId>g</groupId><artifactId>opt</artifactId><version>1</version><optional>true</optional></dependency>
+                <dependency><groupId>g</groupId><artifactId>dep</artifactId><version>2</version></dependency>
+                <dependency><groupId>g</groupId><artifactId>run-opt</artifactId><version>3</version><scope>runtime</scope><optional>true</optional></dependency>
+                """);
+        assertEquals("""
+                [compile]
+                g:opt:1 optional
+                g:dep:2
+
+                [compile-only]
+
+                [runtime]
+                g:run-opt:3 optional
+
+                [test]
+                """, txt(dir));
+        assertEquals("""
+                Compile:
+                  .add(JkCoordinateDependency.of("g:opt:1").withOptional(true))
+                  .add("g:dep:2")
+                Runtime:
+                  .add(JkCoordinateDependency.of("g:run-opt:3").withOptional(true))
+                Test:
+                """, JkMavenProject.of(dir).getDependencyAsJeKaCode(2));
+
+        // Optional dependencies are on the project classpaths, and published as optional, with their scope
+        JkPathFile.of(dir.resolve(JkProject.PROJECT_DEPENDENCIES_FILE))
+                .write(JkMavenProject.of(dir).getDependenciesAsTxt());
+        JkProject project = JkProject.of().setBaseDir(dir);
+        assertEquals(List.of("g:opt:1", "g:dep:2"), coordinates(project.compilation.dependencies.get()));
+        assertEquals(List.of("g:run-opt:3", "g:opt:1", "g:dep:2"),
+                coordinates(project.pack.runtimeDependencies.get()));
+        JkDependencySet published = JkMavenPublication.computeMavenPublishDependencies(
+                project.compilation.dependencies.get(), project.pack.runtimeDependencies.get(),
+                JkCoordinate.ConflictStrategy.FAIL);
+        Map<String, String> publishedFlags = published.getCoordinateDependencies().stream()
+                .collect(Collectors.toMap(dep -> dep.getCoordinate().getModuleId().getName(),
+                        dep -> dep.getTransitivity() + (dep.isOptional() ? " optional" : "")));
+        assertEquals(Map.of("opt", "COMPILE optional", "dep", "COMPILE", "run-opt", "RUNTIME optional"),
+                publishedFlags);
     }
 
     @Test
