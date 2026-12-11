@@ -254,6 +254,10 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         @JkDepSuggest(versionOnly = true, hint = "uber,all")
         public String shadeJarClassifier;
 
+        @JkDoc("If true, the main jar is not created again when its type, classes, resources, manifest and, for " +
+                "fat and shade jars, runtime dependencies did not change since the previous one.")
+        public boolean skipJarIfUpToDate = true;
+
         @JkDoc("Main class name to include in Manifest.")
         public String mainClass;
 
@@ -515,6 +519,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         if (pack.jarType != null) {
             project.flatFacade.setMainArtifactJarType(pack.jarType);
         }
+        project.pack.setSkipJarIfUpToDate(pack.skipJarIfUpToDate);
         if (pack.mainClass != null) {
             project.pack.setMainClass(pack.mainClass);
         }

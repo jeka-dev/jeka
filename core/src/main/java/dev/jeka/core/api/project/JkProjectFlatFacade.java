@@ -72,15 +72,7 @@ public class JkProjectFlatFacade {
      * Sets the kind of jar produced as the main artifact: regular, fat or shaded.
      */
     public JkProjectFlatFacade setMainArtifactJarType(JkProjectPackaging.JarType jarType) {
-        if (jarType == JkProjectPackaging.JarType.REGULAR) {
-            project.pack.setJarMaker(project.pack::createBinJar);
-        } else if (jarType == JkProjectPackaging.JarType.FAT) {
-            project.pack.setJarMaker(project.pack::createFatJar);
-        } else if (jarType == JkProjectPackaging.JarType.SHADE) {
-            project.pack.setJarMaker(project.pack::createShadeJar);
-        } else {
-            throw new IllegalArgumentException("Jar type " + jarType + " is not handled.");
-        }
+        project.pack.setJarType(jarType);
         return this;
     }
 

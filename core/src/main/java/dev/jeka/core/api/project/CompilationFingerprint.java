@@ -35,9 +35,9 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Computes digests to tell if a compilation is up to date: one for its inputs (sources, resources,
- * classpath, options...), one for its output dir. Both are stored in a file after a compilation;
- * the next compilation can be skipped when they still match.
+ * Computes digests to tell if a compilation, or the creation of the main jar, is up to date: one for its inputs
+ * (sources, resources, classpath, options...), one for its output. Both are stored in a file after the work;
+ * the next run can skip it when they still match.
  * <p>
  * File trees are digested with {@link JkPathTree#checksum(String)}: that is the public API to use for
  * similar checks, e.g. to skip a source generation when its inputs are unchanged.

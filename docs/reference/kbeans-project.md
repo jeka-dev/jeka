@@ -55,6 +55,7 @@ These properties can be set via command line (e.g., `project: javaVersion=21`) o
 | `test.fork` | If `true`, tests run in a forked process, on a JDK of the target version (on the JDK running JeKa for a target below 21). | `true` |
 | `test.includePatterns` | Space-separated regular expressions selecting the test classes to run. | All classes |
 | `pack.jarType` | Type of JAR to produce (`REGULAR`, `FAT`, `SHADE`). | `REGULAR` (scaffolded projects set `FAT`) |
+| `pack.skipJarIfUpToDate` | If `true`, the main JAR is not created again when nothing changed since the previous one. | `true` |
 | `version` | Hardcode the project version.              | Not set. Inferred from Git if `gitVersioning.enable=true` |
 | `moduleId` | Maven coordinates (`group:name`).          | `null` |
 | `compilation.skipIfUpToDate` | If `true`, Java compilation is skipped when nothing changed since the previous one. | `true` |
@@ -66,6 +67,12 @@ These properties can be set via command line (e.g., `project: javaVersion=21`) o
 compiled classes are unchanged since the previous run. When one of them changed, all sources are compiled again.
 The check is not applied when a plugin or the build adds its own compilation actions (e.g. Kotlin).
 Use `--clean` or `compilation.skipIfUpToDate=false` to force a full compilation.
+
+In the same way, `pack` does not create the main JAR again when its type, classes, resources, manifest (except
+`Build-Time`) and, for `FAT` and `SHADE` JARs, runtime dependencies are unchanged, and the JAR was not modified since.
+The check is not applied when the build sets its own JAR maker (`project.pack.setJarMaker(...)`). Other pack actions
+run on each `pack`: to skip their work when their inputs are unchanged, see [Skip work when inputs are unchanged](api-files.md#skip-work-when-inputs-are-unchanged).
+Use `--clean` or `pack.skipJarIfUpToDate=false` to force the JAR creation.
 
 See [Run Tests](../tutorials/build-projects.md#run-tests) to run a single test class, and
 [Run Tests in Parallel](../tutorials/build-projects.md#run-tests-in-parallel) to speed up large test suites.

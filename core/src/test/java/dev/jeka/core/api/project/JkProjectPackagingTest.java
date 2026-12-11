@@ -1,0 +1,136 @@
+package dev.jeka.core.api.project;
+
+import dev.jeka.core.api.java.JkManifest;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class JkProjectPackagingTest {
+
+    @TempDir
+    Path baseDir;
+
+    @Test
+    void run_unchangedInputs_skipsJarCreation() throws Exception {
+        writeSources();
+        project().pack.run();
+        FileTime jarTime = Files.getLastModifiedTime(jar());
+
+        project().pack.run();
+        assertEquals(jarTime, Files.getLastModifiedTime(jar()));
+    }
+
+    @Test
+    void run_resourceChanged_recreatesJar() throws Exception {
+        writeSources();
+        project().pack.run();
+        FileTime jarTime = Files.getLastModifiedTime(jar());
+
+        write("src/main/resources/res.txt", "hello world");
+        project().pack.run();
+        assertNotEquals(jarTime, Files.getLastModifiedTime(jar()));
+    }
+
+    @Test
+    void run_manifestChanged_recreatesJar() throws Exception {
+        writeSources();
+        project().pack.run();
+        FileTime jarTime = Files.getLastModifiedTime(jar());
+
+        JkProject project = project();
+        project.pack.setMainClass("A");
+        project.pack.run();
+        assertNotEquals(jarTime, Files.getLastModifiedTime(jar()));
+    }
+
+    @Test
+    void run_jarDeleted_recreatesJar() throws Exception {
+        writeSources();
+        project().pack.run();
+        Files.delete(jar());
+
+        project().pack.run();
+        assertTrue(Files.exists(jar()));
+    }
+
+    @Test
+    void run_jarTypeChanged_recreatesJar() throws Exception {
+        writeSources();
+        project().pack.run();
+        FileTime jarTime = Files.getLastModifiedTime(jar());
+
+        JkProject project = project();
+        project.pack.setJarType(JkProjectPackaging.JarType.FAT);
+        project.pack.run();
+        assertNotEquals(jarTime, Files.getLastModifiedTime(jar()));
+    }
+
+    @Test
+    void run_skipJarIfUpToDateFalse_recreatesJar() throws Exception {
+        writeSources();
+        project().pack.run();
+        FileTime jarTime = Files.getLastModifiedTime(jar());
+
+        JkProject project = project();
+        project.pack.setSkipJarIfUpToDate(false);
+        project.pack.run();
+        assertNotEquals(jarTime, Files.getLastModifiedTime(jar()));
+    }
+
+    @Test
+    void run_customJarMaker_isAlwaysCalled() throws Exception {
+        writeSources();
+        AtomicInteger calls = new AtomicInteger();
+        for (int i = 0; i < 2; i++) {
+            JkProject project = project();
+            project.pack.setJarMaker(path -> {
+                calls.incrementAndGet();
+                project.pack.createBinJar(path);
+            });
+            project.pack.run();
+        }
+        assertEquals(2, calls.get());
+        assertNull(project().pack.setJarMaker(path -> {}).getJarType());
+    }
+
+    @Test
+    void run_classDirManifestChanged_skipsJarCreation() throws Exception {
+        writeSources();
+        project().pack.run();
+        FileTime jarTime = Files.getLastModifiedTime(jar());
+
+        // Not packed: the jar gets its manifest from getManifest()
+        Path classDirManifest = project().compilation.layout.resolveClassDir().resolve(JkManifest.STANDARD_LOCATION);
+        Files.createDirectories(classDirManifest.getParent());
+        Files.writeString(classDirManifest, "Manifest-Version: 1.0\nFoo: bar\n");
+        project().pack.run();
+        assertEquals(jarTime, Files.getLastModifiedTime(jar()));
+    }
+
+    private JkProject project() {
+        return JkProject.of().setBaseDir(baseDir);
+    }
+
+    private Path jar() {
+        return project().artifactLocator.getMainArtifactPath();
+    }
+
+    private void writeSources() throws IOException {
+        write("src/main/java/A.java", "public class A { public static void main(String[] args) { } }");
+        write("src/main/resources/res.txt", "hello");
+    }
+
+    private void write(String relPath, String content) throws IOException {
+        Path file = baseDir.resolve(relPath);
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, content);
+    }
+
+}
