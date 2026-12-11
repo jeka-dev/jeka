@@ -114,6 +114,50 @@ class JkProjectPackagingTest {
         assertEquals(jarTime, Files.getLastModifiedTime(jar()));
     }
 
+    @Test
+    void run_jarPostProcessor_processesOnlyWhenJarOrFingerprintChanges() throws Exception {
+        writeSources();
+        AtomicInteger calls = new AtomicInteger();
+        packWithPostProcessor("v1", calls);
+        assertEquals(1, calls.get());
+        FileTime jarTime = Files.getLastModifiedTime(jar());
+
+        // The processed jar is up to date: neither recreated nor processed again
+        packWithPostProcessor("v1", calls);
+        assertEquals(1, calls.get());
+        assertEquals(jarTime, Files.getLastModifiedTime(jar()));
+
+        packWithPostProcessor("v2", calls);
+        assertEquals(2, calls.get());
+
+        write("src/main/resources/res.txt", "hello world");
+        packWithPostProcessor("v2", calls);
+        assertEquals(3, calls.get());
+    }
+
+    private void packWithPostProcessor(String fingerprint, AtomicInteger calls) {
+        JkProject project = project();
+        project.pack.addJarPostProcessor(new JkProjectPackaging.JarPostProcessor() {
+
+            @Override
+            public void process(Path jar) {
+                calls.incrementAndGet();
+                try {
+                    // Modifies the jar, as a real post-processor does
+                    Files.write(jar, new byte[] {0}, java.nio.file.StandardOpenOption.APPEND);
+                } catch (IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+            }
+
+            @Override
+            public String fingerprint() {
+                return fingerprint;
+            }
+        });
+        project.pack.run();
+    }
+
     private JkProject project() {
         return JkProject.of().setBaseDir(baseDir);
     }

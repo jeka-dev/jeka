@@ -224,6 +224,7 @@ Plugins released with JeKa take the version of the JeKa running them: no version
 | [`centralportal`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.centralportal) | `dev.jeka:centralportal-plugin` | Publish to Maven Central via Central Portal. |
 | [`gradle`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.gradle) | `dev.jeka:gradle-plugin` | Run Gradle builds from JeKa, as the `maven` KBean does for Maven. |
 | [`jib`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.jib) | `dev.jeka:jib-plugin` | Build container images without a Docker daemon, with Jib (registry, Docker or tar file). |
+| [`osgi`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.osgi) | `dev.jeka:osgi-plugin` | Make the jar an OSGi bundle: bundle headers computed with bnd. |
 
 Plugins maintained in their own repository need a version, as `dev.jeka:openapi-plugin:<version>`:
 

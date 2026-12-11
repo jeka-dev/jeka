@@ -70,7 +70,10 @@ Use `--clean` or `compilation.skipIfUpToDate=false` to force a full compilation.
 
 In the same way, `pack` does not create the main JAR again when its type, classes, resources, manifest (except
 `Build-Time`) and, for `FAT` and `SHADE` JARs, runtime dependencies are unchanged, and the JAR was not modified since.
-The check is not applied when the build sets its own JAR maker (`project.pack.setJarMaker(...)`). Other pack actions
+The check is not applied when the build sets its own JAR maker (`project.pack.setJarMaker(...)`). To modify the main
+JAR without losing the check (e.g. the `osgi` plugin adding bundle headers), add a `JarPostProcessor` with
+`project.pack.addJarPostProcessor(...)`: it runs right after the JAR creation, and its `fingerprint()` is part of the
+check. Other pack actions
 run on each `pack`: to skip their work when their inputs are unchanged, see [Skip work when inputs are unchanged](api-files.md#skip-work-when-inputs-are-unchanged).
 Use `--clean` or `pack.skipJarIfUpToDate=false` to force the JAR creation.
 
@@ -132,7 +135,8 @@ Generated sources are written to: `jeka-output/generated-sources/annotation-proc
 - **[Protobuf](https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.protobuf/src/dev/jeka/plugins/protobuf/ProtobufKBean.java)**: Integrates Protocol Buffers compilation.
 - **[Docker](kbeans-docker.md)**: Packages your project as a Docker image.
 
-Others build Kotlin sources (`kotlin`), a Node.js front end (`nodeJs`) or Spring Boot applications (`springboot`).
+Others build Kotlin sources (`kotlin`), a Node.js front end (`nodeJs`) or Spring Boot applications (`springboot`),
+or make the JAR an OSGi bundle (`osgi`).
 See [Official Plugins](kbeans.md#official-plugins) for the full list, or run `jeka --doc-plugins`.
 
 ## Summary
