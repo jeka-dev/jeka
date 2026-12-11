@@ -45,6 +45,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.PathMatcher;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -75,6 +76,25 @@ public class JkProjectPackaging {
 
         @JkDoc("Jar including classes and resources of dependencies, by relocating packages of dependencies for avoiding classpath collisions.")
         SHADE
+    }
+
+    /**
+     * Modifies the main jar in place, right after {@link #CREATE_JAR_ACTION} creates it: e.g. to add OSGi headers
+     * to its manifest. See {@link #addJarPostProcessor(JarPostProcessor)}.
+     */
+    public interface JarPostProcessor {
+
+        /**
+         * Modifies the specified jar in place.
+         */
+        void process(Path jar);
+
+        /**
+         * Returns a text that changes whenever {@link #process(Path)} would give another result for the same jar,
+         * e.g. its settings and the version of the tool it runs. It is part of the up-to-date check of the main
+         * jar: when it is unchanged, as the classes, the jar is neither recreated nor processed again.
+         */
+        String fingerprint();
     }
 
     /**
@@ -114,6 +134,8 @@ public class JkProjectPackaging {
 
     private boolean skipJarIfUpToDate = true;
 
+    private final List<JarPostProcessor> jarPostProcessors = new ArrayList<>();
+
     private JkPathTreeSet fatJarExtraContent = JkPathTreeSet.ofEmpty();
 
     private final PathMatcher fatJarFilter = JkPathMatcher.of(); // take all
@@ -145,6 +167,16 @@ public class JkProjectPackaging {
     public void run() {
         this.project.compilation.runIfNeeded();  // Better to launch it first explicitly for log clarity
         this.actions.run();
+    }
+
+    /**
+     * Adds a processor modifying the main jar in place, right after {@link #CREATE_JAR_ACTION} creates it.
+     * Processors run in the order they are added. When the main jar is up to date, it is not recreated and
+     * the processors don't run: they have already processed it.
+     */
+    public JkProjectPackaging addJarPostProcessor(JarPostProcessor jarPostProcessor) {
+        this.jarPostProcessors.add(jarPostProcessor);
+        return this;
     }
 
     /**
@@ -338,7 +370,7 @@ public class JkProjectPackaging {
         Path fingerprintFile = jarFingerprintFile();
         if (jarType == null || !skipJarIfUpToDate) {
             CompilationFingerprint.delete(fingerprintFile);
-            jarMaker.accept(target);
+            makeAndPostProcessJar(target);
             return;
         }
         project.compilation.runIfNeeded();
@@ -354,10 +386,17 @@ public class JkProjectPackaging {
         if (upToDate) {
             JkLog.info("Jar is up to date: " + friendlyPath(target));
         } else {
-            jarMaker.accept(target);
+            makeAndPostProcessJar(target);
         }
         if (Files.isRegularFile(target)) {
             CompilationFingerprint.write(fingerprintFile, inputDigest, jarOutputDigest(target));
+        }
+    }
+
+    private void makeAndPostProcessJar(Path target) {
+        jarMaker.accept(target);
+        if (Files.isRegularFile(target)) {
+            jarPostProcessors.forEach(jarPostProcessor -> jarPostProcessor.process(target));
         }
     }
 
@@ -383,6 +422,9 @@ public class JkProjectPackaging {
                 .addText("target", target.toAbsolutePath().normalize())
                 .addText("manifest", manifestContent.toString(StandardCharsets.UTF_8))
                 .addTreeContents("classes", JkPathTreeSet.of(classes));
+        for (JarPostProcessor jarPostProcessor : jarPostProcessors) {
+            fingerprint.addText("post-processor", jarPostProcessor.fingerprint());
+        }
         if (jarType != JarType.REGULAR) {
             fingerprint
                     .addClasspath("runtime-classpath", resolveRuntimeDependenciesAsFiles())

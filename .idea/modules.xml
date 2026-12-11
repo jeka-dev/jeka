@@ -25,6 +25,7 @@
             <module filepath="$PROJECT_DIR$/samples/samples.sonarqube/.idea/samples.sonarqube.iml" fileurl="file://$PROJECT_DIR$/samples/samples.sonarqube/.idea/samples.sonarqube.iml"/>
             <module filepath="$PROJECT_DIR$/samples/samples.springboot/samples.springboot.iml" fileurl="file://$PROJECT_DIR$/samples/samples.springboot/samples.springboot.iml"/>
             <module filepath="$PROJECT_DIR$/plugins/plugins.jib/.idea/plugins.jib.iml" fileurl="file://$PROJECT_DIR$/plugins/plugins.jib/.idea/plugins.jib.iml"/>
+            <module filepath="$PROJECT_DIR$/plugins/plugins.osgi/.idea/plugins.osgi.iml" fileurl="file://$PROJECT_DIR$/plugins/plugins.osgi/.idea/plugins.osgi.iml"/>
         </modules>
     </component>
 </project>

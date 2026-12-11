@@ -67,6 +67,7 @@ The following plugins are included in JeKa's monorepo and are released together,
 - [Central Portal Plugin](plugins/plugins.centralportal)
 - [Gradle Plugin](plugins/plugins.gradle)
 - [Jib Plugin](plugins/plugins.jib) (container images without a Docker daemon)
+- [OSGi Plugin](plugins/plugins.osgi) (bundle headers computed with bnd)
 
 The following plugins are maintained in their own repository:
 - [OpenAPI Plugin](https://github.com/jeka-dev/openapi-plugin)
