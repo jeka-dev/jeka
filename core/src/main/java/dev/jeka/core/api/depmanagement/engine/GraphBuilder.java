@@ -387,10 +387,20 @@ final class GraphBuilder {
             return;
         }
         metadata.constraints().forEach((module, version) -> {
-            if (!VersionConstraint.parse(version).isDynamic()) {
+            if (isConcrete(version)) {
                 gradleConstraints.computeIfAbsent(module, key -> new LinkedHashSet<>()).add(version);
             }
         });
+    }
+
+    // Ranges and dynamic versions don't pin a version. Gradle also writes ranges as '[2.17.1, 3[', which Maven
+    // syntax rejects.
+    private static boolean isConcrete(String version) {
+        try {
+            return !VersionConstraint.parse(version).isDynamic();
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
     }
 
     // The versions required by Gradle constraints for the module of these nodes

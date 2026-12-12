@@ -434,9 +434,10 @@ class NativeDependencyResolverTest {
                    "org.gradle.usage": "java-runtime"},
                    "dependencyConstraints": [
                      {"group": "%s", "module": "lib-ktx", "version": {"requires": "2.0"}},
-                     {"group": "%s", "module": "absent", "version": {"requires": "1.0"}}]}
+                     {"group": "%s", "module": "absent", "version": {"requires": "1.0"}},
+                     {"group": "%s", "module": "other", "version": {"requires": "[1.0, 3["}}]}
                 ]}
-                """.formatted(g, g, g));
+                """.formatted(g, g, g, g));
         module("lib-ktx", "1.0");
         module("lib-ktx", "2.0");
         module("lib-ktx", "3.0");
