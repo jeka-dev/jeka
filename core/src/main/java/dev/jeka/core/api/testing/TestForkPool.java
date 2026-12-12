@@ -51,6 +51,8 @@ final class TestForkPool {
     static final String CMD_DONE = "DONE";
     static final String CMD_QUOTA = "QUOTA";
 
+    private static final SecureRandom RANDOM = new SecureRandom();
+
     private final JkJavaProcess baseProcess;
 
     private final int forkCount;
@@ -70,6 +72,8 @@ final class TestForkPool {
     private final String token = newToken();
 
     private final Renderer renderer;
+
+    private ForkLauncher forkLauncher = this::launchForkedJvm;
 
     private List<String> queue;  // guarded by this
 
@@ -100,19 +104,32 @@ final class TestForkPool {
         return durations;
     }
 
+    /*
+     * Replaces the launch of forked JVMs. For testing.
+     */
+    TestForkPool setForkLauncher(ForkLauncher forkLauncher) {
+        this.forkLauncher = forkLauncher;
+        return this;
+    }
+
     JkTestResult run() {
-        ExecutorService slots = Executors.newFixedThreadPool(forkCount, daemonThreadFactory("jeka-test-fork"));
+        List<Thread> slotThreads = new ArrayList<>();
         try (ServerSocket serverSocket = new ServerSocket(0, 50, InetAddress.getLoopbackAddress())) {
             Thread acceptor = daemonThreadFactory("jeka-test-dispatcher").newThread(() -> accept(serverSocket));
             acceptor.start();
-            List<Future<JkTestResult>> futures = new ArrayList<>();
+            List<FutureTask<JkTestResult>> slots = new ArrayList<>();
             for (int i = 1; i <= forkCount; i++) {
                 int forkNumber = i;
-                futures.add(slots.submit(() -> runSlot(forkNumber, serverSocket.getLocalPort())));
+                FutureTask<JkTestResult> slot = new FutureTask<>(
+                        () -> runSlot(forkNumber, serverSocket.getLocalPort()));
+                slots.add(slot);
+                Thread slotThread = daemonThreadFactory("jeka-test-fork-" + forkNumber).newThread(slot);
+                slotThreads.add(slotThread);
+                slotThread.start();
             }
             JkTestResult result = JkTestResult.of();
-            for (Future<JkTestResult> future : futures) {
-                result = result.and(future.get());
+            for (FutureTask<JkTestResult> slot : slots) {
+                result = result.and(slot.get());
             }
             renderer.end();
             return result;
@@ -124,7 +141,7 @@ final class TestForkPool {
         } catch (ExecutionException e) {
             throw new IllegalStateException(e.getCause());
         } finally {
-            slots.shutdownNow();
+            slotThreads.forEach(Thread::interrupt);  // No-op on the finished ones
         }
     }
 
@@ -141,12 +158,7 @@ final class TestForkPool {
                 args.dispatch = new DispatchInfo(port, token, session.id, forkEvery);
                 JkUtilsIO.serialize(args, argFile);
                 boolean crashed = false;
-                int exitCode = baseProcess.copy()
-                        .setLogCommand(false)
-                        .setFailOnError(false)
-                        .addJavaOptions("-D" + FORK_NUMBER_PROP + "=" + forkNumber)
-                        .addParams(argFile.toAbsolutePath().toString())
-                        .exec().getExitCode();
+                int exitCode = forkLauncher.launch(forkNumber, argFile);
                 session.awaitClosed();
 
                 // Results are sent unit by unit: those of the units done before a crash are kept
@@ -169,6 +181,15 @@ final class TestForkPool {
         }
     }
 
+    private int launchForkedJvm(int forkNumber, Path argFile) {
+        return baseProcess.copy()
+                .setLogCommand(false)
+                .setFailOnError(false)
+                .addJavaOptions("-D" + FORK_NUMBER_PROP + "=" + forkNumber)
+                .addParams(argFile.toAbsolutePath().toString())
+                .exec().getExitCode();
+    }
+
     private synchronized Session newSession(int forkNumber) {
         Session session = new Session(++sessionCounter, forkNumber);
         sessions.put(session.id, session);
@@ -178,10 +199,8 @@ final class TestForkPool {
     private JkTestResult crashResult(int forkNumber, int exitCode, Session session) {
         String unit = session.current;
         String label = unit == null ? "Test fork #" + forkNumber : labelOf(unit);
-        String message = unit == null
-                ? String.format("The forked JVM #%s exited with code %s.", forkNumber, exitCode)
-                : String.format("The forked JVM #%s exited with code %s while running this test class.",
-                forkNumber, exitCode);
+        String message = String.format("The forked JVM #%s exited with code %s%s.", forkNumber, exitCode,
+                unit == null ? "" : " while running this test class");
         JkTestResult.JkTestIdentifier id = JkTestResult.JkTestIdentifier.of(
                 JkTestResult.JkTestIdentifier.JkType.CONTAINER,
                 unit == null ? "fork-" + forkNumber : unit, label, Collections.emptySet());
@@ -219,38 +238,8 @@ final class TestForkPool {
             if (session == null) {
                 return;
             }
-            while (true) {
-                String command = in.readUTF();
-                if (CMD_UNITS.equals(command)) {
-                    int count = in.readInt();
-                    List<String> ids = new ArrayList<>(count);
-                    List<String> unitLabels = new ArrayList<>(count);
-                    for (int i = 0; i < count; i++) {
-                        ids.add(in.readUTF());
-                        unitLabels.add(in.readUTF());
-                    }
-                    register(ids, unitLabels);
-                } else if (CMD_NEXT.equals(command)) {
-                    String id = take(session);
-                    out.writeUTF(id == null ? "" : id);
-                    out.flush();
-                } else if (CMD_DONE.equals(command)) {
-                    String id = in.readUTF();
-                    long millis = in.readLong();
-                    byte[] serializedResult = new byte[in.readInt()];
-                    in.readFully(serializedResult);
-                    byte[] output = new byte[in.readInt()];
-                    in.readFully(output);
-                    JkTestResult unitResult = deserialize(serializedResult);
-                    durations.put(id, millis);
-                    session.addResult(unitResult);
-                    session.current = null;
-                    renderer.unitDone(labelOf(id), output);
-                } else if (CMD_QUOTA.equals(command)) {
-                    session.quotaReached = true;
-                } else {
-                    return;
-                }
+            while (handleCommand(in.readUTF(), session, in, out)) {
+                // Next command
             }
         } catch (EOFException e) {
             // Fork closed the connection
@@ -260,6 +249,46 @@ final class TestForkPool {
             if (session != null) {
                 session.closed.countDown();
             }
+        }
+    }
+
+    // Returns false on an unknown command
+    private boolean handleCommand(String command, Session session, DataInputStream in, DataOutputStream out)
+            throws IOException {
+        switch (command) {
+            case CMD_UNITS:
+                int count = in.readInt();
+                List<String> ids = new ArrayList<>(count);
+                List<String> unitLabels = new ArrayList<>(count);
+                for (int i = 0; i < count; i++) {
+                    ids.add(in.readUTF());
+                    unitLabels.add(in.readUTF());
+                }
+                register(ids, unitLabels);
+                return true;
+            case CMD_NEXT:
+                String next = take(session);
+                out.writeUTF(next == null ? "" : next);
+                out.flush();
+                return true;
+            case CMD_DONE:
+                String id = in.readUTF();
+                long millis = in.readLong();
+                byte[] serializedResult = new byte[in.readInt()];
+                in.readFully(serializedResult);
+                byte[] output = new byte[in.readInt()];
+                in.readFully(output);
+                JkTestResult unitResult = deserialize(serializedResult);
+                durations.put(id, millis);
+                session.addResult(unitResult);
+                session.current = null;
+                renderer.unitDone(labelOf(id), output);
+                return true;
+            case CMD_QUOTA:
+                session.quotaReached = true;
+                return true;
+            default:
+                return false;
         }
     }
 
@@ -304,7 +333,7 @@ final class TestForkPool {
      */
     static List<String> order(List<String> ids, Map<String, Long> previousDurations) {
         List<String> result = new ArrayList<>(ids);
-        result.sort(Comparator.comparing((String id) -> previousDurations.containsKey(id))
+        result.sort(Comparator.comparing(previousDurations::containsKey)
                 .thenComparing(id -> -previousDurations.getOrDefault(id, 0L)));
         return result;
     }
@@ -456,7 +485,7 @@ final class TestForkPool {
 
     private static String newToken() {
         byte[] bytes = new byte[16];
-        new SecureRandom().nextBytes(bytes);
+        RANDOM.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
@@ -500,11 +529,23 @@ final class TestForkPool {
         // The connection may still be read after the process exits
         void awaitClosed() {
             try {
-                closed.await(10, TimeUnit.SECONDS);
+                if (!closed.await(10, TimeUnit.SECONDS)) {
+                    JkLog.verbose("Test dispatcher: connection of fork #%s still open 10s after its exit.",
+                            forkNumber);
+                }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
         }
+    }
+
+    /*
+     * Runs a fork on the serialized arguments, and returns its exit code.
+     */
+    @FunctionalInterface
+    interface ForkLauncher {
+
+        int launch(int forkNumber, Path argFile);
     }
 
     /*

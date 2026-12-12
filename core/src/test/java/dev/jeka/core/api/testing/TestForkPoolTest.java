@@ -19,11 +19,14 @@ package dev.jeka.core.api.testing;
 import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.system.JkLog;
+import dev.jeka.core.api.utils.JkUtilsIO;
 import dev.jeka.core.api.utils.JkUtilsPath;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.PrintStream;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -177,6 +180,124 @@ class TestForkPoolTest {
             assertTrue(durations.keySet().stream().anyMatch(id -> id.contains("JkVersionTest")), durations.toString());
         } finally {
             JkUtilsPath.deleteIfExists(durationsFile);
+        }
+    }
+
+    // Forks run in this JVM, so that their side is measured too
+    @Test
+    void run_inProcessForks_restartAfterForkEvery() throws Exception {
+        Path reportDir = JkUtilsPath.createTempDirectory("jeka-test-reports-");
+        try {
+            for (JkTestProcessor.JkProgressStyle style : JkTestProcessor.JkProgressStyle.values()) {
+                JkTestProcessor.JkEngineBehavior behavior = newProcessor().engineBehavior
+                        .setProgressDisplayer(style)
+                        .setLegacyReportDir(reportDir);
+                List<Integer> launched = new ArrayList<>();
+                final TestForkPool pool;
+                final JkTestResult result;
+                try (MutedLog ignored = new MutedLog()) {  // Before creating the pool: it keeps the log stream
+                    pool = new TestForkPool(null, 1, 1, behavior, threeClassSelection(), Collections.emptyMap());
+                    pool.setForkLauncher((forkNumber, argFile) -> {
+                        launched.add(forkNumber);
+                        JkTestProcessor.Args args = JkUtilsIO.deserialize(argFile);
+                        JkTestProcessor.runDispatched(args);
+                        return 0;
+                    });
+                    result = pool.run();
+                }
+
+                assertTrue(result.getFailures().isEmpty(), style + ": " + result.getFailures());
+                assertTrue(result.getTestCount().getFound() > 3, style.toString());
+                assertEquals(3, pool.getDurations().size(), style.toString());
+                assertEquals(Arrays.asList(1, 1, 1), launched, style + ": one fork per class");
+            }
+            try (java.util.stream.Stream<Path> reports = Files.list(reportDir)) {
+                assertEquals(3, reports.filter(p -> p.getFileName().toString().startsWith("TEST-")).count());
+            }
+        } finally {
+            JkUtilsPath.deleteIfExistsSafely(reportDir);
+        }
+    }
+
+    @Test
+    void run_forkCrashingOnEachClass_reportsEachClassAndGoesOn() {
+        JkTestProcessor.JkEngineBehavior behavior = newProcessor().engineBehavior
+                .setProgressDisplayer(JkTestProcessor.JkProgressStyle.MUTE);
+        JkTestResult result = runMuted(behavior, (forkNumber, argFile) -> {
+            JkTestProcessor.Args args = JkUtilsIO.deserialize(argFile);
+            try (TestForkClient client = TestForkClient.connect(args.dispatch)) {
+                client.registerUnits(Arrays.asList("a", "b", "c"), Arrays.asList("A", "B", "C"));
+                assertNotNull(client.next());
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+            return 3;
+        });
+
+        assertEquals(3, result.getFailures().size(), result.getFailures().toString());
+        assertTrue(result.getFailures().get(0).getThrowableMessage()
+                .contains("exited with code 3 while running this test class"), result.getFailures().toString());
+    }
+
+    @Test
+    void run_forkCrashingBeforeTakingAClass_stops() {
+        JkTestProcessor.JkEngineBehavior behavior = newProcessor().engineBehavior
+                .setProgressDisplayer(JkTestProcessor.JkProgressStyle.MUTE);
+        JkTestResult result = runMuted(behavior, (forkNumber, argFile) -> {
+            JkTestProcessor.Args args = JkUtilsIO.deserialize(argFile);
+            try (TestForkClient ignored = TestForkClient.connect(args.dispatch)) {
+                return 5;
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        });
+
+        assertEquals(1, result.getFailures().size(), result.getFailures().toString());
+        assertEquals("The forked JVM #1 exited with code 5.", result.getFailures().get(0).getThrowableMessage());
+    }
+
+    private JkTestProcessor newProcessor() {
+        try {
+            Path testClasses = testClassDir();
+            return JkTestProcessor.of(() -> JkPathSequence.of(testClasses), () -> testClasses);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private JkTestSelection threeClassSelection() {
+        try {
+            return JkTestSelection.of()
+                    .addIncludePatterns(".*JkModuleIdTest", ".*JkVersionTest", ".*JkCoordinateTest")
+                    .withTestClassRoots(testClassDir());
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private JkTestResult runMuted(JkTestProcessor.JkEngineBehavior behavior,
+                                  TestForkPool.ForkLauncher launcher) {
+        try (MutedLog ignored = new MutedLog()) {
+            return new TestForkPool(null, 1, 0, behavior, threeClassSelection(), Collections.emptyMap())
+                    .setForkLauncher(launcher)
+                    .run();
+        }
+    }
+
+    private static final class MutedLog implements AutoCloseable {
+
+        private final PrintStream initialOut = JkLog.getOutPrintStream();
+
+        private final PrintStream initialErr = JkLog.getErrPrintStream();
+
+        MutedLog() {
+            PrintStream sink = new PrintStream(new ByteArrayOutputStream(), true);
+            JkLog.redirect(sink, sink);
+        }
+
+        @Override
+        public void close() {
+            JkLog.redirect(initialOut, initialErr);
         }
     }
 

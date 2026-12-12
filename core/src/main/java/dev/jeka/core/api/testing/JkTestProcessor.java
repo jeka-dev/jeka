@@ -546,15 +546,19 @@ public final class JkTestProcessor {
                     .launch(data.engineBehavior, data.testSelection);
             JkUtilsIO.serialize(result, Paths.get(data.resultFile));
         } else {
-            // Results are sent to JeKa unit by unit
-            try (TestForkClient client = TestForkClient.connect(data.dispatch)) {
-                JkInternalJunitDoer.instance(Collections.emptyList())
-                        .launchDispatched(data.engineBehavior, data.testSelection, client);
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
-            }
+            runDispatched(data);
         }
         System.exit(0);  // Triggers shutdown hooks
+    }
+
+    // Runs the units handed out by a TestForkPool, sending results to it unit by unit
+    static void runDispatched(Args data) {
+        try (TestForkClient client = TestForkClient.connect(data.dispatch)) {
+            JkInternalJunitDoer.instance(Collections.emptyList())
+                    .launchDispatched(data.engineBehavior, data.testSelection, client);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     static class Args implements Serializable {

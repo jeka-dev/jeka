@@ -54,12 +54,11 @@ final class TestForkClient implements JkInternalJunitDoer.UnitDispatcher, Closea
      * Connects to the pool, and redirects the standard output and error streams to a capturing stream.
      */
     static TestForkClient connect(TestForkPool.DispatchInfo info) {
-        PrintStream originalOut = System.out;
-        CapturingStream capture = new CapturingStream(originalOut, System.err);
-        System.setOut(new PrintStream(capture.out(), true));
-        System.setErr(new PrintStream(capture.err(), true));
+        CapturingStream capture = new CapturingStream(System.out, System.err);
         try {
-            return new TestForkClient(info, capture);
+            TestForkClient client = new TestForkClient(info, capture);
+            capture.install();
+            return client;
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot connect to the test dispatcher", e);
         }
@@ -131,6 +130,7 @@ final class TestForkClient implements JkInternalJunitDoer.UnitDispatcher, Closea
 
     @Override
     public void close() throws IOException {
+        capture.uninstall();
         socket.close();
     }
 
@@ -139,15 +139,28 @@ final class TestForkClient implements JkInternalJunitDoer.UnitDispatcher, Closea
      */
     private static final class CapturingStream {
 
-        private final OutputStream originalOut;
+        private final PrintStream originalOut;
 
-        private final OutputStream originalErr;
+        private final PrintStream originalErr;
 
         private ByteArrayOutputStream buffer;  // guarded by this
 
-        CapturingStream(OutputStream originalOut, OutputStream originalErr) {
+        CapturingStream(PrintStream originalOut, PrintStream originalErr) {
             this.originalOut = originalOut;
             this.originalErr = originalErr;
+        }
+
+        // Redirects the standard output and error streams to this one
+        void install() {
+            System.setOut(new PrintStream(new Target(originalOut), true));
+            System.setErr(new PrintStream(new Target(originalErr), true));
+        }
+
+        void uninstall() {
+            System.out.flush();
+            System.err.flush();
+            System.setOut(originalOut);
+            System.setErr(originalErr);
         }
 
         synchronized void start() {
@@ -162,14 +175,6 @@ final class TestForkClient implements JkInternalJunitDoer.UnitDispatcher, Closea
                 buffer = null;
                 return result;
             }
-        }
-
-        OutputStream out() {
-            return new Target(originalOut);
-        }
-
-        OutputStream err() {
-            return new Target(originalErr);
         }
 
         private final class Target extends OutputStream {
