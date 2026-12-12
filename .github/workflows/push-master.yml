@@ -14,7 +14,56 @@ jobs:
     - uses: actions/checkout@0717577d45739eb3c851188b29f50ed6c0b2194e # v2.8.0
     - run: git fetch --prune --unshallow --tag
 
+    # Skips the build when only files that the build and the tests don't read changed: docs, Markdown files,
+    # agents and skills. Everything runs for a tag, a pull request with the 'full-ci' label, a push whose previous
+    # commit is unknown, or as soon as one changed file is not in the list below.
+    # Markdown files under a 'src' folder are scaffolding resources, and OfficialPluginsTest reads
+    # docs/reference/kbeans.md: they trigger the build.
+    - name: Decide whether the build is needed
+      id: changes
+      env:
+        EVENT: ${{ github.event_name }}
+        REF: ${{ github.ref }}
+        LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
+        PR_BASE: ${{ github.event.pull_request.base.sha }}
+        PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        PUSH_BEFORE: ${{ github.event.before }}
+        PUSH_AFTER: ${{ github.sha }}
+      run: |
+        reason=""
+        if [[ "$REF" == refs/tags/* ]]; then
+          reason="tag"
+        elif echo "$LABELS" | grep -q '"full-ci"'; then
+          reason="'full-ci' label"
+        else
+          if [ "$EVENT" = "pull_request" ]; then base="$PR_BASE"; head="$PR_HEAD"; else base="$PUSH_BEFORE"; head="$PUSH_AFTER"; fi
+          if [ -z "$base" ] || [[ "$base" =~ ^0+$ ]] || ! files=$(git diff --name-only "$base" "$head" 2>/dev/null); then
+            reason="changed files unknown"
+          elif [ -z "$files" ]; then
+            reason="no changed file found"
+          else
+            while IFS= read -r file; do
+              [ -z "$file" ] && continue
+              if [ "$file" = "docs/reference/kbeans.md" ] || [[ "$file" == src/* ]] || [[ "$file" == */src/* ]]; then
+                reason="$file changed"; break
+              fi
+              if ! echo "$file" | grep -Eq '\.md$|^docs/|^\.claude/|^mkdocs\.yml$|^\.github/ISSUE_TEMPLATE/|^\.github/workflows/(check-docs\.yml|requirements\.txt)$'; then
+                reason="$file changed"; break
+              fi
+            done <<< "$files"
+          fi
+        fi
+        if [ -n "$reason" ]; then
+          echo "Build needed: $reason" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "build=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "Only docs, Markdown files, agents or skills changed: build, tests and publication skipped." \
+            "Add the 'full-ci' label to a pull request to force them." | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "build=false" >> "$GITHUB_OUTPUT"
+        fi
+
     - name: Set up JDK 21
+      if: steps.changes.outputs.build == 'true'
       uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
       with:
         java-version: 21
@@ -24,6 +73,7 @@ jobs:
     # A cache entry is never overwritten: a fixed key would keep the first cache forever.
     # Without an entry for the current key, the latest one is restored.
     - name: Restore JeKa cache
+      if: steps.changes.outputs.build == 'true'
       id: restore-jeka-cache
       uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
       with:
@@ -34,6 +84,7 @@ jobs:
           ${{ runner.os }}
 
     - name: Package JeKa (bootstrapped) and add it to PATH
+      if: steps.changes.outputs.build == 'true'
       env:
         JEKA_RUN_SLOW_TEST: true
       run: |
@@ -42,13 +93,14 @@ jobs:
 
     ## jansi classpath related bug prevents launching tests, they are currently run in ANT step
     - name: Run tests with Jacoco coverage
-      if: true
+      if: steps.changes.outputs.build == 'true'
       env:
         JEKA_RUN_SLOW_TEST: true
       run: |
         jeka -cp=plugins/plugins.jacoco/jeka-output/classes,core/libs/compile-only/jansi-3.30.4.jar -D@jacoco=on base: test project: test e2eTest --stacktrace --inspect
 
     - name: Sonarqube Analysis
+      if: steps.changes.outputs.build == 'true'
       env:
         SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       run: |
@@ -68,7 +120,7 @@ jobs:
         jeka maven: publish -D@nexus=on -D@nexus.readTimeout=90000 -cp=plugins/plugins.nexus/jeka-output/classes --inspect --stacktrace
 
     - name: Publish to Central Portal
-      if: startsWith(github.ref, 'refs/tags/')
+      if: steps.changes.outputs.build == 'true' && (startsWith(github.ref, 'refs/tags/'))
       env:
         JEKA_CENTRAL_PORTAL_USERNAME: ${{ secrets.CENTRAL_PORTAL_USERNAME }}
         JEKA_CENTRAL_PORTAL_PASSWORD: ${{ secrets.CENTRAL_PORTAL_PASSWORD }}
@@ -78,48 +130,48 @@ jobs:
         jeka centralportal: publish -cp=plugins/plugins.centralportal/jeka-output/classes --inspect --stacktrace
 
     - name: Publish to DockerHub
-      if: github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/')
+      if: steps.changes.outputs.build == 'true' && (github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/'))
       env:
         DOCKER_HUB_TOKEN: ${{ secrets.DOCKER_HUB }}
       run: jeka -r core publishDockerImage
 
     - name: Enrich MkDocs
-      if: github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/')
+      if: steps.changes.outputs.build == 'true' && (github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/'))
       run: |
         jeka build: enrichMkDocs
 
     - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
-      if: startsWith(github.ref, 'refs/tags/')
+      if: steps.changes.outputs.build == 'true' && (startsWith(github.ref, 'refs/tags/'))
       with:
         python-version: '3.12'
 
     - name: Build docs
-      if: startsWith(github.ref, 'refs/tags/')
+      if: steps.changes.outputs.build == 'true' && (startsWith(github.ref, 'refs/tags/'))
       run: |
         pip install --require-hashes --only-binary :all: -r .github/workflows/requirements.txt
         zensical build --strict -f jeka-output/mkdocs/mkdocs.yml
 
     # Replaces the whole gh-pages branch, as 'mkdocs gh-deploy' did: the next steps add the Javadoc back.
     - name: Deploy docs
-      if: startsWith(github.ref, 'refs/tags/')
+      if: steps.changes.outputs.build == 'true' && (startsWith(github.ref, 'refs/tags/'))
       uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
       with:
         github_token: ${{ secrets.GITHUB_TOKEN }}
         publish_dir: jeka-output/mkdocs/site
 
     - name: Add Javadoc to gh-pages
-      if: github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/')
+      if: steps.changes.outputs.build == 'true' && (github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/'))
       run: jeka -r core addJavadocToGhPages --inspect --stacktrace
 
     - name: Deploy gh-pages
-      if: github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/')
+      if: steps.changes.outputs.build == 'true' && (github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/'))
       uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
       with:
         github_token: ${{ secrets.GITHUB_TOKEN }}
         publish_dir: core/jeka-output/gh-pages
         
     - name: Deploy distrib to GITHUB Release
-      if: startsWith(github.ref, 'refs/tags/')
+      if: steps.changes.outputs.build == 'true' && (startsWith(github.ref, 'refs/tags/'))
       uses: svenstaro/upload-release-action@29e53e917877a24fad85510ded594ab3c9ca12de # 2.11.5
       with:
         repo_token: ${{ secrets.GITHUB_TOKEN }}
@@ -129,7 +181,7 @@ jobs:
         overwrite: true
 
     - name: Publish to SDKMAN!
-      if: startsWith(github.ref, 'refs/tags/')
+      if: steps.changes.outputs.build == 'true' && (startsWith(github.ref, 'refs/tags/'))
       env:
         SDKMAN_KEY: ${{ secrets.SDKMAN_CONSUMER_KEY }}
         SDKMAN_TOKEN: ${{ secrets.SDKMAN_CONSUMER_TOKEN }}
@@ -139,7 +191,7 @@ jobs:
     # Saved from master only, and only when no entry exists for the key: branches and pull requests restore the
     # cache of master, so that their own entries don't fill the repository's 10 GB of cache.
     - name: Save JeKa cache
-      if: github.ref == 'refs/heads/master' && steps.restore-jeka-cache.outputs.cache-hit != 'true'
+      if: steps.changes.outputs.build == 'true' && (github.ref == 'refs/heads/master' && steps.restore-jeka-cache.outputs.cache-hit != 'true')
       uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
       with:
         path: ~/.jeka/cache
