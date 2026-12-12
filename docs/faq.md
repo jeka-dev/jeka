@@ -97,9 +97,10 @@ The `jeka maven: migrateDeps` command translates the dependencies of the `pom.xm
 
 ### How can I run tests in parallel?
 
-Enable the parallel execution of JUnit Jupiter in *src/test/resources/junit-platform.properties*:
-`junit.jupiter.execution.parallel.enabled=true`, and set the execution mode to `concurrent`.
-See [Run Tests in Parallel](tutorials/build-projects.md#run-tests-in-parallel).
+Run them in several JVMs with `@project.test.forkCount=4` in *jeka.properties* (or `0.5C`, half the CPU cores), as
+Gradle's `maxParallelForks` or Maven Surefire's `forkCount`. Otherwise, enable the parallel execution of JUnit Jupiter
+in *src/test/resources/junit-platform.properties*: `junit.jupiter.execution.parallel.enabled=true`, and set the
+execution mode to `concurrent`. See [Run Tests in Parallel](tutorials/build-projects.md#run-tests-in-parallel).
 
 ### How to cache downloaded dependencies in GitHub Actions?
 

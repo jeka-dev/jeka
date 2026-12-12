@@ -55,6 +55,23 @@ class ProgressListeners {
         }
     }
 
+    /*
+     * Returns the listener showing the progress of a single unit (typically a test class) in a JVM running tests
+     * in parallel with others. Its output is sent to JeKa once the unit is done, which displays it as a whole, or
+     * the progress bar itself.
+     */
+    static TestExecutionListener getForUnit(JkTestProcessor.JkProgressStyle progressDisplayer) {
+        if (progressDisplayer == null) {
+            return null;
+        }
+        switch (progressDisplayer) {
+            case FULL: return new MavenLikeProgressExecutionListener(false, false);
+            case PLAIN: return new MavenLikeProgressExecutionListener(true, false);
+            case STEP: return new StepProgressExecutionListener(false);
+            default: return new SilentProgressExecutionListener(false);
+        }
+    }
+
     /**
      * Displays no progress, and silences the standard output and error streams while tests run.
      */
@@ -62,9 +79,21 @@ class ProgressListeners {
 
         private final Silencer silencer = new Silencer();
 
+        private final boolean wholePlan;
+
+        SilentProgressExecutionListener() {
+            this(true);
+        }
+
+        SilentProgressExecutionListener(boolean wholePlan) {
+            this.wholePlan = wholePlan;
+        }
+
         @Override
         public void testPlanExecutionStarted(TestPlan testPlan) {
-            printTestContainerCount(testPlan);
+            if (wholePlan) {
+                printTestContainerCount(testPlan);
+            }
             silencer.silent(true);
         }
 
@@ -90,13 +119,22 @@ class ProgressListeners {
 
         private int skippedCount;
 
+        private final boolean wholePlan;
+
         MavenLikeProgressExecutionListener(boolean muteTestStdout) {
+            this(muteTestStdout, true);
+        }
+
+        MavenLikeProgressExecutionListener(boolean muteTestStdout, boolean wholePlan) {
             this.silencer = muteTestStdout ? new Silencer() : Silencer.NO_OP;
+            this.wholePlan = wholePlan;
         }
 
         @Override
         public void testPlanExecutionStarted(TestPlan testPlan) {
-            printTestContainerCount(testPlan);
+            if (wholePlan) {
+                printTestContainerCount(testPlan);
+            }
         }
 
         @Override
@@ -173,9 +211,23 @@ class ProgressListeners {
 
         private int dotInCurrentRowCount;
 
+        // When false, only a unit of the plan runs here: the symbols are displayed by JeKa, after those of the
+        // other units, so no header and no line break is printed.
+        private final boolean wholePlan;
+
+        StepProgressExecutionListener() {
+            this(true);
+        }
+
+        StepProgressExecutionListener(boolean wholePlan) {
+            this.wholePlan = wholePlan;
+        }
+
         @Override
         public void testPlanExecutionStarted(TestPlan testPlan) {
-            printTestContainerCount(testPlan);
+            if (wholePlan) {
+                printTestContainerCount(testPlan);
+            }
             silencer.silent(true);
         }
 
@@ -206,7 +258,7 @@ class ProgressListeners {
         private void printProgress(TestExecutionResult.Status status) {
             String symbol = statusSymbol(status);
             this.silencer.silent(false);
-            if (dotInCurrentRowCount >= DOT_COUNT_PER_LINE) {
+            if (wholePlan && dotInCurrentRowCount >= DOT_COUNT_PER_LINE) {
                 System.out.println();
                 dotInCurrentRowCount = 0;
             }
@@ -218,7 +270,9 @@ class ProgressListeners {
         @Override
         public void testPlanExecutionFinished(TestPlan testPlan) {
             silencer.silent(false);
-            System.out.println();
+            if (wholePlan) {
+                System.out.println();
+            }
         }
 
         private static boolean mustShow(TestIdentifier testIdentifier) {

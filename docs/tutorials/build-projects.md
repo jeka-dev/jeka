@@ -222,8 +222,43 @@ Quote it, as some shells expand `*`.
 
 ### Run Tests in Parallel
 
-JeKa runs the tests in a single forked JVM. To run them in parallel, enable the parallel execution of JUnit Jupiter in
-*src/test/resources/junit-platform.properties*, the standard JUnit configuration file, also read by IDEs, Maven and Gradle:
+By default, JeKa runs the tests in a single forked JVM. There are two ways to run them in parallel.
+
+#### In Several JVMs
+
+Set the number of forked JVMs, as Gradle's `maxParallelForks` or Maven Surefire's `forkCount`:
+
+```properties title="jeka.properties"
+@project.test.forkCount=4
+```
+
+Or on the command line: `jeka project: test test.forkCount=4`. The value is a number of JVMs, a number per CPU core
+(`0.5C`: half the cores), or `auto`. Each JVM takes the next test class from a queue shared by all, until none is left,
+so that they finish at about the same time.
+
+- **Isolation**: test classes running at the same time don't share static fields, system properties or singletons.
+  They share the file system and the network: to use distinct ports or directories, read the number of the JVM, from
+  1, in the `jeka.test.forkNumber` system property.
+- **Order**: JeKa records the duration of each test class in *.jeka-work/test-durations.properties*, kept by `--clean`,
+  and starts the longest first on the next runs. New classes start first.
+- **Output**: the output of a test class is displayed once the class is done, so that lines of different JVMs don't
+  mix. The `BAR` progress style counts the test classes done.
+- **Reports**: there is an XML report per test class in *jeka-output/test-report*, *TEST-&lt;class name&gt;.xml*.
+- **`auto`**: a single JVM for fewer than 50 test classes, until durations are recorded; then, the number of JVMs, up
+  to half the cores, giving the shortest run according to those durations.
+- **Memory**: `test.forkEvery=200` replaces a JVM by a new one after 200 test classes, for test suites that leak memory.
+
+JeKa never starts more JVMs than there are test classes. A JVM that crashes fails the build, naming the test class it
+was running; the remaining classes run in a new JVM.
+
+!!! note
+    With several JVMs, each test class runs in its own JUnit test plan: JUnit Jupiter's parallel execution then runs
+    the methods of a class in parallel, not the classes. `test.forkCount` applies when `test.fork=true`, the default.
+
+#### In One JVM, with JUnit Jupiter
+
+Enable the parallel execution of JUnit Jupiter in *src/test/resources/junit-platform.properties*, the standard JUnit
+configuration file, also read by IDEs, Maven and Gradle:
 
 ```properties title="src/test/resources/junit-platform.properties"
 junit.jupiter.execution.parallel.enabled=true
@@ -235,11 +270,11 @@ Tests then share the JVM: those that change a global state (static fields, syste
 alongside the others. Annotate their classes with `@Isolated` to run them alone, or use `@ResourceLock` or
 `@Execution(ExecutionMode.SAME_THREAD)`. See the
 [JUnit parallel execution guide](https://docs.junit.org/current/writing-tests/parallel-execution.html) for
-the thread pool settings.
+the thread pool settings. This starts no extra JVM, but needs tests written for it: prefer several JVMs for
+test suites sharing global state.
 
 !!! note
     These settings apply to JUnit Jupiter tests only, not to those of other engines (TestNG, JUnit 4 with Vintage).
-    JeKa doesn't run tests in several JVMs, as Gradle's `maxParallelForks` or Maven Surefire's `forkCount` do.
 
 ## JAR Packaging
 

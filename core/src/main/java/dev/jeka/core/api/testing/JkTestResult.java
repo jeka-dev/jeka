@@ -19,6 +19,7 @@ package dev.jeka.core.api.testing;
 import dev.jeka.core.tool.JkException;
 
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -65,6 +66,18 @@ public final class JkTestResult implements Serializable {
     public static JkTestResult of() {
         return of(System.currentTimeMillis(), System.currentTimeMillis(), JkCount.of(), JkCount.of(),
                 Collections.emptyList());
+    }
+
+    /**
+     * Returns the result of both this execution and the specified one, as when tests run in several JVMs: counts
+     * are summed, failures are concatenated, and the time span covers both.
+     */
+    public JkTestResult and(JkTestResult other) {
+        List<JkFailure> allFailures = new ArrayList<>(failures);
+        allFailures.addAll(other.failures);
+        return new JkTestResult(Math.min(timeStarted, other.timeStarted), Math.max(timeFinished, other.timeFinished),
+                containerCount.and(other.containerCount), testCount.and(other.testCount),
+                Collections.unmodifiableList(allFailures));
     }
 
     /**
@@ -150,6 +163,14 @@ public final class JkTestResult implements Serializable {
 
         private static JkCount of() {
             return new JkCount(0, 0, 0, 0, 0, 0);
+        }
+
+        /**
+         * Returns the sum of this count and the specified one.
+         */
+        public JkCount and(JkCount other) {
+            return new JkCount(found + other.found, started + other.started, skipped + other.skipped,
+                    aborted + other.aborted, succeeded + other.succeeded, failed + other.failed);
         }
 
         /**

@@ -4,7 +4,8 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 2026-12-06, with the bugs found by the javadoc pass (*from source, not re-checked* = reported while reading the code
 for the javadoc, not checked a second time); updated on 2026-12-06, with the bug found by the SonarCloud cycle; updated on 2026-12-07, with the bugs found by
 the sample-maintainer run on 0.11.77; updated on 2026-12-08, with the bug found by the samples bump and the bug found by
-the benchmark campaign on 0.11.77; updated on 2026-12-11, with the bugs found by the port of ReactiveX/RxJava on 0.11.79.
+the benchmark campaign on 0.11.77; updated on 2026-12-11, with the bugs found by the port of ReactiveX/RxJava on 0.11.79,
+and with the bug found while adding parallel test forks.
 
 - Read this before diagnosing a failure or documenting a feature: the problem may already be known.
 - Don't fix an entry as a side effect of another task. Report it instead.
@@ -62,6 +63,15 @@ the benchmark campaign on 0.11.77; updated on 2026-12-11, with the bugs found by
   the fork, or add the `jeka-src` classes only when a callback needs them. Workaround: none. Evidence: *reproduced*
   (0.11.79, command line of the forked JVM shown on failure; a `setDiscoveryConfigurer` lambda of `jeka-src` runs in
   the fork) and *from source*.
+
+- **`FULL` and `PLAIN` test progress give wrong counts and times for classes holding `@Nested` classes.** The line
+  `-> Success, run: N, ..., Time elapsed: ... -- in MyTest` of a class whose `@Nested` class runs first shows only the
+  tests run after it (e.g. `run: 1` for 3 tests) and a time of a few milliseconds for a class of 1.5 s: the counters and
+  the start time are shared by all class containers, and reset when the nested class starts. The summary and the XML
+  reports are right. Where: `core/src/main/java/dev/jeka/core/api/testing/embedded/junitplatform/ProgressListeners.java`,
+  `MavenLikeProgressExecutionListener` (single fields instead of a stack per class container). Workaround: read the
+  summary or the XML reports. Evidence: *reproduced* (master of 2026-12-11, test classes with a `@Nested` class, with
+  one fork and with `test.forkCount=4`).
 
 - **The packages of core have cyclic dependencies.** 38 packages depend on each other, directly or not. Four causes:
   `api.utils` uses `api.file`, `api.http`, `api.java` and `api.system` (e.g. `JkUtilsZip` uses `JkProcess` and `JkLog`);
