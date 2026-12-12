@@ -73,6 +73,7 @@ put the update in your report instead. End your report with one line: `KNOWN_BUG
   `perf-auditor` (read-only audit of startup time, memory leaks and heavy code, with measurements; findings go to the
   git-ignored `PERF_AUDIT.md`).
 - `.claude/RULES.md`: rules common to all agents (workspace, isolated JeKa home, autonomy, merging, end of report).
+- `.claude/DOC_STYLE.md`: conventions of the documentation pages (kinds of pages, page opening, examples, vocabulary).
 - `.claude/skills/`: `/doc-cycle` (naive → doc-writer → naive) and `/sample-cycle`
   (sample-maintainer → `KNOWN_BUGS.md` → known-bug-fixer) chain the agents. `/sonar-cycle` triages the SonarCloud
   issues (project `dev.jeka.jeka-core`), records the real bugs in `KNOWN_BUGS.md`, has security-auditor check the

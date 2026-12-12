@@ -11,7 +11,7 @@ Run the failing command again with `--stacktrace` (`-st`) or `--verbose` (`-v`) 
 
 The JAR is compiled for the JDK set in `jeka.java.version` (25 in the scaffold). `runJar` uses that JDK; to run the
 JAR yourself with `java -jar jeka-output/<directory-name>.jar`, use that JDK or a newer one, or lower
-`jeka.java.version` and run `jeka base: pack` again (see [Change Java Version](../quick-start.md#change-java-version)): the JAR
+`jeka.java.version` and run `jeka base: pack` again (see [JDK Selection](../concepts/properties.md#jdk-selection)): the JAR
 already built stays compiled for the former version. Otherwise `java` fails, here with Java 21 on the `PATH`:
 ```
 Error: LinkageError occurred while loading main class app.App

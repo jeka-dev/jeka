@@ -1,17 +1,21 @@
-# JeKa for Maven and Gradle Users
+---
+description: "Maven and Gradle concepts, files and commands, and their JeKa equivalents."
+---
 
-If you are coming from *Maven* or *Gradle*, this guide will help you map your existing knowledge to JeKa concepts.
+# Coming from Maven or Gradle
 
-To convert an existing project, follow [Migrate a Maven Project](how-to/migrate-from-maven.md).
+The files, commands and concepts you know from Maven or Gradle, and their JeKa equivalents. To convert a project, follow
+[Migrate a Maven Project](how-to/migrate-from-maven.md); to use JeKa next to Maven or Gradle, see
+[Use JeKa with Maven or Gradle](how-to/maven-gradle.md).
 
-## Core Philosophies
+## Main Differences at a Glance
 
 | Feature            | Maven            | Gradle              | JeKa                                                  |
 |:-------------------|:-----------------|:--------------------|:------------------------------------------------------|
 | **Configuration**  | XML (`pom.xml`)  | Groovy/Kotlin DSL   | Properties (`jeka.properties`) or Java Code           |
-| **Extensibility**  | Plugins          | Plugins / Tasks     | KBeans (Java classes similar to JavaBeans)            |
+| **Extensibility**  | Plugins          | Plugins / Tasks     | KBeans: Java classes whose methods are commands       |
 | **Build Logic**    | Rigid Lifecycle  | Task Graph          | Method Invocations                                    |
-| **Dependencies**   | XML Declarations | DSL Declarations    | Text based(`jeka.project.deps`). Java code if needed. |
+| **Dependencies**   | XML Declarations | DSL Declarations    | Text file (`jeka.project.deps`), Java code if needed  |
 
 ## Concept Mapping
 
@@ -51,14 +55,15 @@ See [Build the Project](tutorials/build-projects.md#build-the-project).
 Use properties for configuration and Java code for logic.
 
 ### 2. Unified Model for Plugins and Build Logic
-Whether writing custom build logic or creating a reusable plugin, you use the same simple Java model: KBeans. 
-They are similar to JavaBeans.
+Whether writing custom build logic or creating a reusable plugin, you use the same Java model: KBeans, classes whose
+public methods are commands and public fields are settings. See [Core Concepts](concepts/index.md#kbeans).
 
 ### 3. Immediate Feedback
 JeKa compiles and runs your build logic on-the-fly. There is no "configuring" phase that takes several seconds before the build starts.
 
 ### 4. Highly Portable
-Builds run on any machine, even without Java installed.
+Builds run on any machine, even without Java installed: the `jeka` script downloads the JeKa and JDK versions that
+the project pins, as the Maven and Gradle wrappers do for the build tool alone.
 
 ## Example: Adding a Dependency 
 

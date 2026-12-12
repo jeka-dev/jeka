@@ -1,30 +1,58 @@
-# Welcome to JeKa
+---
+description: "What JeKa is, what it looks like, and which page to read first depending on what you want to do."
+---
 
-[JeKa](https://jeka.dev) is a modern build tool for Java, designed to simplify and streamline your development experience. It reshapes Java application building for a generation of developers seeking lightweight, accessible, yet powerful solutions.
+# JeKa
 
-### Next-Gen Java Build Tool
-Java is evolving to become more developer-friendly and cloud-native ready. Developers no longer want to deal with heavy tools, 
-verbose XML configurations, or external DSLs. JeKa aligns with this vision by offering:
+JeKa is a build tool for Java. You configure it with properties, and write build logic in plain Java: no XML, no DSL.
+It builds projects as Maven or Gradle do, runs Java code as scripts, and runs applications straight from their Git
+repository.
 
-- **Simplicity at its Core**: Configure with properties or pure Java—no XML, no DSL.
-- **No Setup Hassle**: Start building regular or cloud-native applications immediately, with minimal configuration and requirements.
-- **Gradual Complexity**: Handle advanced scenarios using intuitive mechanisms without unnecessary complexity.
-- **DevOps Bridge**: Implement complex pipeline logic with robust Java and share it across your teams.
-- **Super-lightweight**: JeKa consists of a single zero-dependency JAR under 2MB. Install and upgrade in a flash.
+- **One small jar.** JeKa is a single zero-dependency jar under 2 MB, plus a `jeka` launcher script.
+- **No setup.** Each project pins its JeKa and JDK versions; JeKa downloads them on first run.
+- **Plain Java when needed.** Build logic is Java code in `jeka-src`, with full IDE support.
+- **Gradual.** Start with a script, grow into a project with tests, Docker images and native executables.
 
+## What It Looks Like
 
-### Ready to explore?
+A Java project with its tests and a fat JAR is configured by two files:
 
-The easiest way to get started is by using the [IntelliJ Plugin](https://plugins.jetbrains.com/plugin/24505-jeka). 
-You don't need to install *JeKa* for that.
+```properties title="jeka.properties"
+jeka.version=0.11.79
+jeka.java.version=25
 
-1. Start a [new project](images/new-project-snapshot.png) and play with the scaffolded example.  
-You can have a brief look at the [tutorial](tutorials/basics.md) to get an idea of what you can do.
+@project.pack.jarType=FAT
+```
 
-2. You can create projects in the IDE using *Project - Java App/Lib* or *Project - Spring Boot* templates. They scaffold basic projects, providing code and build instructions in `AGENTS.md` files.
+```ini title="jeka.project.deps"
+[compile]
+com.google.guava:guava:33.4.0-jre
 
-3. Explore and experiment with [examples](examples.md).
+[test]
+org.junit.jupiter:junit-jupiter:5.12.2
+```
 
-Prefer the command line? [Install the CLI](installation.md), then follow the [Quick Start](quick-start.md).
+And built with one command, the equivalent of `mvn verify`:
 
-Have fun!
+```bash
+jeka project: build
+```
+
+## Where to Start
+
+| You want to… | Read |
+|---|---|
+| Try JeKa in 10 minutes | [Installation](installation.md), then [Quick Start](quick-start.md) |
+| Build a Java project, as with Maven or Gradle | [Build a Java Project](tutorials/build-projects.md) |
+| Write Java scripts to automate tasks | [Write and Run Java Scripts](tutorials/basics.md) |
+| Build a Spring Boot application | [Build a Spring Boot Application](tutorials/spring-boot.md) |
+| Move from Maven or Gradle | [Coming from Maven or Gradle](comparison.md), [Migrate a Maven Project](how-to/migrate-from-maven.md) |
+| Run or install an application from its Git repository | [Run Applications from Git](tutorials/source-runnable-apps.md) |
+| Do a specific task (tests, Docker, publish, proxy…) | [How-to Guides](how-to/index.md) |
+| Understand how JeKa works | [Core Concepts](concepts/index.md) |
+| Look up a command, option or property | [Reference](reference/command-line.md) |
+
+In IntelliJ IDEA, the [JeKa plugin](https://plugins.jetbrains.com/plugin/24505-jeka) creates projects from templates
+and runs KBean methods from the editor, without installing the CLI.
+
+Working examples: [Examples](examples.md).

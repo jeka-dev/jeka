@@ -50,6 +50,8 @@ on the KBean class (fields → properties, public void methods → commands).
 
 ## Writing rules
 
+Follow `.claude/DOC_STYLE.md`: kinds of pages, page opening, examples, vocabulary. The rules below add to it.
+
 - Lead with what the reader wants to do, then show it. Prefer a working example over a paragraph.
 - Every example must be runnable as written: real KBean names, real property names (`@project.xxx=...`),
   real `jeka` command syntax (`jeka project: test pack`). Verify names against the source

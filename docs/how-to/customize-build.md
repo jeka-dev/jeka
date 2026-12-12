@@ -185,7 +185,7 @@ class Build extends KBean {
 ```
 This KBean defines a `Build` class that customizes the `project` and `maven` KBeans. 
 
-See [KBean Lifecycle](../concepts/kbean-lifecycle.md#pre-initialize-kbeans) for when `@JkPreInit` and `@JkPostInit` methods run.
+See [KBean Lifecycle](../concepts/kbean-lifecycle.md#which-value-wins) for when `@JkPreInit` and `@JkPostInit` methods run.
 
 ## Use the Eclipse Compiler
 

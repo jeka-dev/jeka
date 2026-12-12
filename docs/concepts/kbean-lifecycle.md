@@ -1,36 +1,33 @@
 ---
-description: "Which KBeans JeKa initializes, in which order, and when pre-init and post-init methods run."
+description: "Which KBeans JeKa initializes, the steps of their initialization, which value of a field wins, and when pre-init and post-init methods run."
 ---
 
 # KBean Lifecycle
 
-JeKa creates and initializes KBeans before running the methods of the command line. To use these hooks, see
+JeKa first initializes the KBeans a command needs, then runs the methods of the command line. This page explains the
+order of these steps, so that you know which value a field gets and when your code runs. To use these hooks, see
 [Customize a Build in Java](../how-to/customize-build.md).
 
-## KBean Initialization
+## Which KBeans Are Initialized
 
-During startup, JeKa initializes these KBeans:
+When a command starts, JeKa initializes:
 
-- The default KBean
-- KBeans specified with `@myKbean=on` in *jeka.properties*
+- the [default KBean](index.md#default-kbean);
+- the KBeans named on the command line, such as `docker` in `jeka project: pack docker: build`;
+- the KBeans activated with `@<kbean>=on` in the properties, such as `@project=on`.
 
-After identifying these initial KBeans, JeKa performs a discovery phase to find additional KBeans that need initialization:
+Then it inspects these KBean classes to find the KBeans they need, and initializes them too:
 
-- KBeans referenced as parameters in methods annotated with `@JkPostInit(required = true)`
-- KBeans returned by static methods annotated with `@JkRequire`
+- the KBeans taken as parameter by a method annotated with `@JkPostInit(required = true)`;
+- the KBean classes returned by a static method annotated with `@JkRequire`.
 
-This discovery mechanism allows dynamic addition of KBeans to the initialization list.
+The KBeans disabled with `@<kbean>=off` are left out, even when the command line names them.
 
-**Example:**
+In this example, initializing `Custom` (as default KBean, or with `@custom=on`) also initializes `maven`, and the
+KBean that builds the runbase, returned by `getBuildableKBeanClass()`: `project` or `base` if the command line, an
+`@<kbean>=on` property or an initialized KBean already involves one of them, otherwise `project` when the runbase has a `src` folder, `base` when not.
 
-If you have a `Custom` KBean located in the *jeka-src* directory, its class will be inspected under two conditions:
-
-1. It is set as the default KBean
-2. It is enabled with `@custom=on` in the *jeka.properties* file
-
-Then it will be inspected to discover other KBeans to initialize.
-
-```java
+```java title="jeka-src/Custom.java"
 import dev.jeka.core.tool.JkPostInit;
 import dev.jeka.core.tool.JkRequire;
 import dev.jeka.core.tool.JkRunbase;
@@ -50,43 +47,24 @@ class Custom extends KBean {
 }
 ```
 
-In this example, the `MavenKBean` will be included in the initialized KBeans.
+## How a KBean Is Initialized
 
-The `require(JkRunbase)` method will be invoked to know which KBean should be initialized too (either [`ProjectKBean`](../reference/kbeans-project.md) or [`BaseKBean`](../reference/kbeans-base.md).)
+Each KBean goes through these steps, in this order:
 
-## Pre-initialize KBeans
+1. **Instantiation**: JeKa calls its no-argument constructor. Fields have their declared value.
+2. **Pre-initialization**: the `@JkPreInit` methods that other KBeans declare for it run. They are `static`, as the
+   KBean declaring them may not exist yet.
+3. **Injection**: the fields annotated with `@JkInject` receive the other KBeans they ask for.
+4. **Properties**: the `@<kbean>.<field>=` properties set its fields.
+5. **Command line**: the `<field>=<value>` arguments of the command line set its fields.
+6. **`init()`**: its own initialization code runs. Fields have their final value here.
 
-The `preInit` methods are invoked before the KBean is instantiated; therefore, they must be declared as `static`.  
-These methods are applied to the target KBean immediately after it is instantiated but before it is initialized.  
-This means they are executed prior to the injection of properties or command-line values.
-
-The sole purpose of `preInit` methods is to provide default values, which can later be overridden by properties or command-line arguments.  
-They should not perform further configuration, as the target KBean has not yet been fully initialized when these methods are invoked.
-
-## Post-initialize KBeans
-
-The `postInit` methods are invoked only if their respective `KBean` is fully initialized. 
-This occurs after its properties and command-line values have been injected, and its `init()` method has been executed.
-
-As they run last, values set in `postInit` methods win over properties and command-line values. Use `preInit` for values 
-that the user should be able to override.
-
-The `required = true` attribute means that the KBean project must be instantiated by JeKa, if not already setup.
-
-For example, when executing `jeka project: pack`, the `ProjectKBean` will be initialized with the settings provided by 
-command-line arguments and `@project...=` properties defined in the *jeka.properties* file. 
-The instance will then be passed to the `postInit` method before invoking the `pack` method.
-
-When executing `jeka maven: publish`, the `project` KBean will be implicitly loaded and configured, 
-followed by the same process for the `maven` KBean, before invoking the `publish` method.
-
-## Lifecycle
-
-Before Kbean methods are executed, Kbeans are configured as described in the detailed sequence:
+Once all the KBeans are initialized, the **post-initialization** runs: the `@JkPostInit` methods that KBeans declare for
+other KBeans receive these, fully initialized.
 
 ```mermaid
 sequenceDiagram
-    participant RB as Run Base
+    participant RB as Runbase
     participant IN as Init class resolver
     participant IT as Instantiater
     participant KB as KBean
@@ -108,21 +86,61 @@ sequenceDiagram
     RB->>PO:  Post-initialize all initialized KBeans
 ```
 
-### Post initialisation.
+Then JeKa runs the methods of the command line, in the order given.
 
-Once all the KBeans have been initialized, KBean methods can invoke already initialized KBeans or load extra ones.
+## Which Value Wins
+
+For a field of a KBean, each step overrides the previous one:
+
+| Source | Example | Use it for |
+|---|---|---|
+| Declared value | `public String name = "World";` | The default of the KBean |
+| `@JkPreInit` of another KBean | `projectKBean.test.progress = PLAIN;` | A default of your build, that users can still override |
+| Property | `@project.test.progress=BAR` | The setting of a project |
+| Command line | `jeka project: test test.progress=BAR` | A setting for one run |
+| `@JkPostInit` of another KBean | `projectKBean.project.compilation.addJavaCompilerOptions(...)` | Configuration that must apply, whatever the settings |
+
+`@JkPostInit` methods run last: a value they set wins over properties and the command line. Use them to configure
+objects, such as the `JkProject` of the `project` KBean, and `@JkPreInit` to change defaults.
+
+```java title="jeka-src/Build.java"
+import dev.jeka.core.api.testing.JkTestProcessor;
+import dev.jeka.core.tool.JkPostInit;
+import dev.jeka.core.tool.JkPreInit;
+import dev.jeka.core.tool.KBean;
+import dev.jeka.core.tool.builtins.project.ProjectKBean;
+
+class Build extends KBean {
+
+    // A default: 'test.progress=BAR' on the command line still overrides it
+    @JkPreInit
+    private static void preInit(ProjectKBean projectKBean) {
+        projectKBean.test.progress = JkTestProcessor.JkProgressStyle.PLAIN;
+    }
+
+    // Always applies: runs once project is initialized
+    @JkPostInit(required = true)
+    private void postInit(ProjectKBean projectKBean) {
+        projectKBean.project.compilation.addJavaCompilerOptions("-Xlint:unchecked");
+    }
+}
+```
+
+## KBeans Loaded Later
+
+A method can load a KBean that is not initialized yet, with `load(NativeKBean.class)`. JeKa initializes it on the spot,
+with the same steps, then applies the `@JkPostInit` methods registered for it, and returns it. `find(NativeKBean.class)`
+returns it only if it is already initialized.
 
 ```mermaid
 sequenceDiagram
     participant AK as A KBean
-    participant RB as Run Base
+    participant RB as Runbase
     participant IT as Instantiater
-    participant KB as KBean
-    participant PR as Pre-initializer
     participant PO as Post-initializer
     participant RK as Registered KBeans
 
-    AK->>RB:  Load a KBean 
+    AK->>RB:  Load a KBean
     RB->>RK:  Find if KBean is already instantiated
     RB-->>AK:  Returns Kbean instance if found
     RB->>IT:  Initialise KBean
@@ -132,29 +150,29 @@ sequenceDiagram
     RB-->>AK: done
 ```
 
+## Runbases and KBeans
+
+There is one runbase per base directory, and one instance of each KBean class per runbase. In a multi-module build,
+each child base is a runbase with its own KBeans: a KBean reaches those of another runbase with `@JkInject("./foo")`
+(see [Multi-Module Builds](../how-to/multi-module.md)).
+
 ```mermaid
 classDiagram
-    class JkRunBase {
+    class JkRunbase {
         +Path baseDir
-        +KBean initKBean
         +KBean defaultKBean
         +JkProperties properties
-        +List dependencies
-  
         +KBean load()
         +KBean find()
         +List getKBeans()
-        
     }
 
     class KBean {
         +JkRunbase runbase
     }
 
-    JkRunBase "1" <--> "0..*" KBean
-    JkRunBase --> "0..*" BaseDir: Imported Base Dirs (multi-modules)
+    JkRunbase "1" <--> "0..*" KBean
+    JkRunbase --> "0..*" BaseDir: Imported Base Dirs (multi-modules)
 
-    note for JkRunBase "There is only one JkRunBase per base folder.<br/>The base folder is the project root.<br/>In multi-module projects, usually one JkRunBase exists per module."
-    note for BaseDir "This class doesn’t exist. It represents the base directory <br/>of another runbase in a multi-module project."
-
+    note for BaseDir "Represents the base directory of another runbase in a multi-module build."
 ```
