@@ -242,7 +242,9 @@ so that they finish at about the same time.
 - **Order**: JeKa records the duration of each test class in *.jeka-work/test-durations.properties*, kept by `--clean`,
   and starts the longest first on the next runs. New classes start first.
 - **Output**: the output of a test class is displayed once the class is done, so that lines of different JVMs don't
-  mix. The `BAR` progress style counts the test classes done.
+  mix. In a terminal, the `BAR` progress style (the default there) shows a progress bar, then a line per JVM with the
+  test class it runs and for how long, redrawn in place; what a JVM prints outside of the test classes (e.g. a JVM
+  warning) is displayed once, above.
 - **Reports**: there is an XML report per test class in *jeka-output/test-report*, *TEST-&lt;class name&gt;.xml*.
 - **`auto`**: a single JVM for fewer than 50 test classes, until durations are recorded; then, the number of JVMs, up
   to half the cores, giving the shortest run according to those durations.
