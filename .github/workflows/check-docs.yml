@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 jobs:
-  mkdocs:
+  docs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -21,8 +21,9 @@ jobs:
       with:
         python-version: '3.12'
 
-    - name: Install MkDocs
-      run: pip install "mkdocs>=1.6,<2" "mkdocs-material>=9,<10" -r .github/workflows/requirements.txt
+    - name: Install Zensical
+      run: |
+        pip install --require-hashes --only-binary :all: -r .github/workflows/requirements.txt
 
     - name: Build documentation
-      run: mkdocs build --strict --site-dir "$RUNNER_TEMP/site"
+      run: zensical build --strict

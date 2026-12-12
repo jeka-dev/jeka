@@ -1,6 +1,8 @@
 /.jeka-work/
 /.jeka-bootstrap/
 /jeka-output/
+# Documentation built by Zensical
+/site/
 **/.idea/output/
 /.idea/shelf/
 /.env

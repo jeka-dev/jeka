@@ -49,7 +49,6 @@ with the bug found while adding parallel test forks, and with the bug found whil
 
 
 ## Not bugs, but to plan
-- Material for MkDocs reaches end of life on 2027-05-05.
 - Known limitation: the Jupiter 5.9.3 jars of `core/libs/test` stay old on purpose. They must match the JUnit Platform
   1.9.3 of `core/libs/compile-only`, which JeKa's test launcher is compiled against (see `JunitCompatibilityTest`):
   IntelliJ puts it on the test classpath of core, and newer Jupiter engines fail on it (5.14.5: `NoSuchMethodError` on

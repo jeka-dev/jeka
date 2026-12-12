@@ -63,7 +63,7 @@ Describe the options with a recommendation, and go on with the next entry.
   `jeka base: test` (samples), and `project: test e2eTest` (it includes unit tests) when the engine, the CLI, the scaffolding or the shell
   scripts changed. Run `PackageCyclicDependencyTest` after adding a
   dependency between packages, and never add an entry to its `KNOWN_CYCLIC_DEPENDENCIES` (see "Package cycles" in `CLAUDE.md`).
-- If you change docs: `mkdocs build --strict -d <scratch>/site`.
+- If you change docs: `zensical build --strict` in your clone.
 - A test failing for another reason (network, Docker off): run it on the base commit to prove it, and report it.
 - To give a version or a manifest attribute to the `base` KBean in a manual check, use a small KBean: `base` has no `version` field.
 
