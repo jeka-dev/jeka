@@ -394,6 +394,32 @@ class NativeDependencyResolverTest {
     }
 
     @Test
+    void resolve_kotlinMultiplatformRootDependingOnJvmModule_usesThePreferredPlatformOnly() throws IOException {
+        // As androidx.compose.runtime:runtime-annotation: the POM depends on the JVM module, for Maven users
+        pom("ann", "1.0", "<!-- " + PomLoader.GRADLE_METADATA_MARKER + " --><dependencies>"
+                + dep("ann-jvm", "1.0") + dep("x", "1.0") + "</dependencies>");
+        jar("ann", "1.0");
+        Files.writeString(versionDir("ann", "1.0").resolve("ann-1.0.module"), """
+                {"variants": [
+                  {"name": "jvmRuntimeElements-published", "attributes": {"org.gradle.usage": "java-runtime",
+                   "org.jetbrains.kotlin.platform.type": "jvm"},
+                   "available-at": {"group": "%s", "module": "ann-jvm", "version": "1.0"}},
+                  {"name": "androidRuntimeElements-published", "attributes": {"org.gradle.usage": "java-runtime",
+                   "org.jetbrains.kotlin.platform.type": "androidJvm"},
+                   "available-at": {"group": "%s", "module": "ann-android", "version": "1.0"}}
+                ]}
+                """.formatted(g, g));
+        module("ann-jvm", "1.0");
+        module("ann-android", "1.0");
+        module("x", "1.0");
+
+        assertEquals(List.of("ann-1.0.jar", "ann-jvm-1.0.jar", "x-1.0.jar"), fileNames(resolve(deps("ann:1.0"))));
+        JkResolveResult android = resolver().resolve(null, JkQualifiedDependencySet.of(deps("ann:1.0")),
+                JkResolutionParameters.of().setKotlinPlatforms(JkResolutionParameters.KOTLIN_PLATFORM_ANDROID));
+        assertEquals(List.of("ann-1.0.jar", "ann-android-1.0.jar", "x-1.0.jar"), fileNames(android));
+    }
+
+    @Test
     void resolve_gradleMetadataWithoutPlatformModule_keepsThePomDependencies() throws IOException {
         pom("gradle-lib", "1.0", "<!-- " + PomLoader.GRADLE_METADATA_MARKER + " -->");
         jar("gradle-lib", "1.0");

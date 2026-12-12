@@ -18,9 +18,11 @@ package dev.jeka.core.api.depmanagement.engine;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Reads the part of a Gradle module metadata file (<i>.module</i>) that Maven POMs miss: the module of each Kotlin
@@ -36,11 +38,39 @@ final class GradleModuleMetadata {
     }
 
     /**
+     * The modules that a Kotlin Multiplatform root module points to.
+     *
+     * @param selected The module of the first preferred platform, or null if there is none.
+     * @param all      'groupId:artifactId' of all the modules it points to, for all platforms.
+     */
+    record PlatformModules(ArtifactRef selected, Set<String> all) {
+    }
+
+    static PlatformModules platformModules(String json, List<String> platforms) {
+        Object root = new JsonParser(json).parse();
+        Set<String> all = new LinkedHashSet<>();
+        if (root instanceof Map<?, ?> rootMap && rootMap.get("variants") instanceof List<?> variants) {
+            for (Object variant : variants) {
+                if (variant instanceof Map<?, ?> variantMap
+                        && variantMap.get("available-at") instanceof Map<?, ?> availableAt
+                        && availableAt.get("group") instanceof String group
+                        && availableAt.get("module") instanceof String module) {
+                    all.add(group + ":" + module);
+                }
+            }
+        }
+        return new PlatformModules(platformModule(root, platforms), all);
+    }
+
+    /**
      * Returns the module holding the runtime artifacts of the first of the specified Kotlin platforms that the
      * metadata points to, or <code>null</code> if it points to none.
      */
     static ArtifactRef platformModule(String json, List<String> platforms) {
-        Object root = new JsonParser(json).parse();
+        return platformModule(new JsonParser(json).parse(), platforms);
+    }
+
+    private static ArtifactRef platformModule(Object root, List<String> platforms) {
         if (!(root instanceof Map<?, ?> rootMap) || !(rootMap.get("variants") instanceof List<?> variants)) {
             return null;
         }

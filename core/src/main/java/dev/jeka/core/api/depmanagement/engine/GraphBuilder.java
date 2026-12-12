@@ -73,8 +73,8 @@ final class GraphBuilder {
     // Kotlin platforms whose module is resolved for a Kotlin Multiplatform root module, in order of preference
     private final List<String> kotlinPlatforms;
 
-    // Platform module of each Kotlin Multiplatform root module, keyed by coordinate
-    private final Map<String, Optional<ArtifactRef>> platformModules = new HashMap<>();
+    // Platform modules of each Kotlin Multiplatform root module, keyed by coordinate
+    private final Map<String, Optional<GradleModuleMetadata.PlatformModules>> platformModulesCache = new HashMap<>();
 
     private final Map<String, Set<String>> versionListCache = new HashMap<>();
 
@@ -306,35 +306,59 @@ final class GraphBuilder {
         }
     }
 
-    // The dependencies of the POM, plus the module of the Kotlin platform for a Kotlin Multiplatform root module
-    // which points to it in its Gradle module metadata only
+    // For a Kotlin Multiplatform root module, the dependencies of the POM with the module of the preferred Kotlin
+    // platform, given by the Gradle module metadata, instead of those of other platforms: the POM of
+    // androidx.compose.runtime:runtime-annotation depends on runtime-annotation-jvm, for Maven users.
     private List<PomDependency> dependenciesOf(Node node, EffectivePom pom) {
         if (!pom.gradleMetadata()) {
             return pom.dependencies();
         }
-        ArtifactRef platformModule = platformModules.computeIfAbsent(node.coordinate().toString(),
-                key -> Optional.ofNullable(platformModule(node))).orElse(null);
-        if (platformModule == null || isSameArtifact(platformModule, node) || pom.dependencies().stream()
-                .anyMatch(dep -> platformModule.groupId().equals(dep.groupId())
-                        && platformModule.artifactId().equals(dep.artifactId()))) {
+        GradleModuleMetadata.PlatformModules platformModules = platformModulesCache.computeIfAbsent(
+                node.coordinate().toString(), key -> Optional.ofNullable(platformModules(node))).orElse(null);
+        if (platformModules == null || platformModules.selected() == null
+                || isSameArtifact(platformModules.selected(), node)) {
             return pom.dependencies();
         }
-        JkLog.verbose("%s points to %s:%s:%s in its Gradle module metadata", node, platformModule.groupId(),
-                platformModule.artifactId(), platformModule.version());
-        List<PomDependency> result = new ArrayList<>(pom.dependencies());
-        result.add(new PomDependency(platformModule.groupId(), platformModule.artifactId(),
-                platformModule.version(), null, null, COMPILE, null, List.of()));
+        ArtifactRef selected = platformModules.selected();
+        String selectedKey = selected.groupId() + ":" + selected.artifactId();
+        PomDependency selectedDep = new PomDependency(selected.groupId(), selected.artifactId(), selected.version(),
+                null, null, COMPILE, null, List.of());
+        List<PomDependency> result = new ArrayList<>();
+        boolean hasSelected = false;
+        for (PomDependency dep : pom.dependencies()) {
+            String key = dep.groupId() + ":" + dep.artifactId();
+            if (key.equals(selectedKey)) {
+                if (!hasSelected) {
+                    result.add(dep);
+                }
+                hasSelected = true;
+            } else if (platformModules.all().contains(key)) {
+                // Replaced in place by the module of the preferred platform
+                JkLog.verbose("%s: dependency on %s replaced by %s, of the preferred Kotlin platform", node, key,
+                        selectedKey);
+                if (!hasSelected) {
+                    result.add(selectedDep);
+                }
+                hasSelected = true;
+            } else {
+                result.add(dep);
+            }
+        }
+        if (!hasSelected) {
+            JkLog.verbose("%s points to %s:%s in its Gradle module metadata", node, selectedKey, selected.version());
+            result.add(selectedDep);
+        }
         return result;
     }
 
-    private ArtifactRef platformModule(Node node) {
+    private GradleModuleMetadata.PlatformModules platformModules(Node node) {
         RepoClient.Fetch fetch = repoClient.fetch(new ArtifactRef(node.groupId, node.artifactId, node.version,
                 null, "module"));
         if (!fetch.found()) {
             return null;
         }
         try {
-            return GradleModuleMetadata.platformModule(Files.readString(fetch.file()), kotlinPlatforms);
+            return GradleModuleMetadata.platformModules(Files.readString(fetch.file()), kotlinPlatforms);
         } catch (IOException | RuntimeException e) {
             JkLog.warn("Cannot read the Gradle module metadata of %s: %s", node, e.getMessage());
             return null;
