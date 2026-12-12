@@ -592,14 +592,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         if (!JkUtilsString.isBlank(this.test.jvmOptions)) {
             javaProcess.addJavaOptions(JkUtilsString.parseCommandlineAsList(this.test.jvmOptions));
         }
-        if (project.getJvmTargetVersion() != null &&
-                !JkJavaVersion.ofCurrent().equals(project.getJvmTargetVersion())) {
-            Path javaHome = jdks().getHome(project.getJvmTargetVersion());
-            if (javaHome != null) {
-                JkLog.verbose("Tests are configured to run using JDK %s", javaHome);
-                javaProcess.setParamAt(0,javaHome.resolve("bin/java").toString());
-            }
-        }
+        // The JDK running the forked tests is chosen by the test processor, from the tool chain set above
         testProcessor.setForkingProcess(javaProcess);
     }
 
