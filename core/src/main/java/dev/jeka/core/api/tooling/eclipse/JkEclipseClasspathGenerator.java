@@ -382,6 +382,31 @@ public final class JkEclipseClasspathGenerator {
             writer.writeCharacters("\n");
         }
 
+        // Generated sources, as the R classes of an Android project: optional, as they exist once generated only
+        Path baseDir = prodLayout.getBaseDir().toAbsolutePath().normalize();
+        for (Path generatedDir : ideSupport.getGeneratedSourceDirs()) {
+            final String path = relativePathIfPossible(baseDir, generatedDir.toAbsolutePath().normalize()).toString()
+                    .replace(File.separator, "/");
+            if (!sourcePaths.add(path)) {
+                continue;
+            }
+            writer.writeCharacters("\t");
+            writer.writeStartElement(CLASSPATH_ENTRY);
+            writer.writeAttribute("kind", "src");
+            writer.writeAttribute("path", path);
+            writer.writeCharacters("\n\t\t");
+            writer.writeStartElement("attributes");
+            writer.writeCharacters("\n\t\t\t");
+            writer.writeEmptyElement("attribute");
+            writer.writeAttribute("name", "optional");
+            writer.writeAttribute("value", "true");
+            writer.writeCharacters("\n\t\t");
+            writer.writeEndElement();
+            writer.writeCharacters("\n\t");
+            writer.writeEndElement();
+            writer.writeCharacters("\n");
+        }
+
     }
 
     private static Path relativePathIfPossible(Path base, Path candidate) {
