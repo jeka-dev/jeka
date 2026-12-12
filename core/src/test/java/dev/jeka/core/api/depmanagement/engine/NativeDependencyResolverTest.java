@@ -420,6 +420,32 @@ class NativeDependencyResolverTest {
     }
 
     @Test
+    void resolve_gradleConstraints_alignTheVersionsOfModulesInTheGraph() throws IOException {
+        // As androidx.activity:activity:1.11.0, whose POM requires activity-ktx 1.11.0 in <dependencyManagement>
+        String marker = "<!-- " + PomLoader.GRADLE_METADATA_MARKER + " -->";
+        String constraints = "<dependencyManagement><dependencies>" + dep("lib-ktx", "2.0") + dep("absent", "1.0")
+                + "</dependencies></dependencyManagement>";
+        pom("lib", "2.0", marker + constraints);
+        jar("lib", "2.0");
+        module("lib-ktx", "1.0");
+        module("lib-ktx", "2.0");
+        module("other", "1.0", dep("lib-ktx", "1.0"));
+
+        List<String> files = fileNames(resolve(deps("lib:2.0", "other:1.0")));
+        assertEquals(List.of("lib-2.0.jar", "lib-ktx-2.0.jar", "other-1.0.jar"), files.stream().sorted().toList());
+
+        // The same constraints in a POM not published by Gradle are Maven's dependency management: no effect
+        pom("maven-lib", "2.0", constraints);
+        jar("maven-lib", "2.0");
+        files = fileNames(resolve(deps("maven-lib:2.0", "other:1.0")));
+        assertEquals(List.of("lib-ktx-1.0.jar", "maven-lib-2.0.jar", "other-1.0.jar"), files.stream().sorted().toList());
+
+        // A direct version still wins
+        files = fileNames(resolve(deps("lib:2.0", "lib-ktx:1.0")));
+        assertEquals(List.of("lib-2.0.jar", "lib-ktx-1.0.jar"), files.stream().sorted().toList());
+    }
+
+    @Test
     void resolve_gradleMetadataWithoutPlatformModule_keepsThePomDependencies() throws IOException {
         pom("gradle-lib", "1.0", "<!-- " + PomLoader.GRADLE_METADATA_MARKER + " -->");
         jar("gradle-lib", "1.0");
