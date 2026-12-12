@@ -34,17 +34,17 @@ jobs:
         J="$RUNNER_TEMP/jeka-distrib/bin/jeka"
         echo "CPUs: $(nproc)" | tee -a "$GITHUB_STEP_SUMMARY"
         for i in 1 2 3; do
-          for mode in seq par; do
-            opt=""; [ "$mode" = par ] && opt="--parallel"
+          for mode in seq par par2; do
+            opt=""; [ "$mode" = par ] && opt="--parallel"; [ "$mode" = par2 ] && opt="--parallel -Djeka.parallel=2"
             start=$(date +%s%N)
             if ! "$J" project: test pack --clean --stacktrace --duration $opt > "$RUNNER_TEMP/$mode-$i.log" 2>&1; then
               echo "$mode run $i FAILED" | tee -a "$GITHUB_STEP_SUMMARY"; tail -150 "$RUNNER_TEMP/$mode-$i.log"; exit 1
             fi
             end=$(date +%s%N)
             echo "$mode run $i: $(( (end - start) / 1000000 )) ms" | tee -a "$GITHUB_STEP_SUMMARY"
-            # Jar timestamps differ from one build to another: compare the entries and their content (CRC)
+            # Jar timestamps and the Build-Time of the manifest differ from one build to another: compare the other entries and their content (CRC)
             for jar in core/jeka-output/*.jar plugins/*/jeka-output/*.jar; do
-              echo "$mode-$i $jar $(python3 -c 'import sys, zipfile, hashlib; z = zipfile.ZipFile(sys.argv[1]); print(hashlib.sha256(repr(sorted((i.filename, i.CRC) for i in z.infolist())).encode()).hexdigest()[:12])' "$jar")"
+              echo "$mode-$i $jar $(python3 -c 'import sys, zipfile, hashlib; z = zipfile.ZipFile(sys.argv[1]); print(hashlib.sha256(repr(sorted((i.filename, i.CRC) for i in z.infolist() if i.filename != "META-INF/MANIFEST.MF")).encode()).hexdigest()[:12])' "$jar")"
             done >> "$RUNNER_TEMP/checksums.txt"
           done
         done
