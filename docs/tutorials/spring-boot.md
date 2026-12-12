@@ -22,7 +22,10 @@ jeka -cp=dev.jeka:springboot-plugin project: scaffold springboot:
 ```
 
 `-cp` adds the plugin to the classpath for this command, and `springboot:` activates it, so that `project: scaffold`
-generates a Spring Boot application. Without a version, the plugin takes the one of JeKa.
+generates a Spring Boot application. Without a version, the plugin takes the one of JeKa. If `jeka --version` prints
+a `-SNAPSHOT` version (a build from source), the plugin can't be resolved, and JeKa fails with
+`Artifact dev.jeka:springboot-plugin:...-SNAPSHOT ... not found`. Give a released version instead:
+`-cp=dev.jeka:springboot-plugin:0.11.79`.
 
 ```text
 .
@@ -40,7 +43,8 @@ generates a Spring Boot application. Without a version, the plugin takes the one
 ├── jeka.properties                    <- Build configuration
 ├── jeka, jeka.ps1                     <- Launcher scripts
 ├── AGENTS.md                          <- Build commands and conventions, for coding agents and humans
-└── README.md                          <- Points to AGENTS.md
+├── README.md                          <- Points to AGENTS.md
+└── .gitignore
 ```
 
 ```properties title="jeka.properties"
@@ -54,10 +58,11 @@ jeka.kbean.default=project
 @springboot=on
 ```
 
-`jeka.classpath` keeps the plugin on the classpath for every command, and `@springboot=on` activates it: it makes
-`project: pack` create a bootable JAR.
+`jeka.version` pins the JeKa version that builds the project: `jeka`, or `./jeka` which needs no install, downloads it
+on first use. `jeka.classpath` keeps the plugin on the classpath for every command, and `@springboot=on` activates it:
+it makes `project: pack` create a bootable JAR.
 
-The dependencies import the Spring Boot BOM, which gives the versions of the starters:
+The dependencies import the Spring Boot BOM, which gives the versions of the starters (empty sections omitted):
 
 ```ini title="jeka.project.deps"
 [version]
@@ -95,15 +100,21 @@ class Controller {
 jeka project: build
 ```
 
+Excerpt of the output:
+
 ```text
+...
 Task: execute-tests
       ALL TESTS PASSED: Test Found: 1, Run: 1, Fail: 0, Success: 1, Skipped: 0, Aborted: 0
 Task: create-jar
       Bootable jar created at: jeka-output/myweb.jar
+...
 ```
 
 `ControllerIT` starts the application and calls `/`. To add a dependency, such as
-`org.springframework.boot:spring-boot-starter-data-jpa`, add it under `[compile]` without version: the BOM gives it.
+`org.springframework.boot:spring-boot-starter-actuator`, add it under `[compile]` without version: the BOM gives it.
+Some starters need configuration: `spring-boot-starter-data-jpa` needs a database, or `ControllerIT` fails to start
+the application.
 
 ## Run It
 
@@ -146,7 +157,12 @@ Run docker image with: docker run --rm -p 8080:8080 myweb:latest
 docker run --rm -p 8080:8080 myweb:latest
 ```
 
-`curl localhost:8080/` answers `Hello World` again. `jeka docker: buildNative` creates an image of a native executable
+`curl localhost:8080/` answers `Hello World` again.
+
+With `@project.moduleId=org.example:myweb` and `@project.version=1.0.0` in `jeka.properties`, the image is
+`org.example-myweb:1.0.0`. To choose the name, pass it: `jeka docker: build jvmImageName=myorg/myweb:1.0`.
+
+`jeka docker: buildNative` creates an image of a native executable
 instead, compiled with GraalVM: see [Docker and Native Images](../how-to/docker-native.md).
 
 ## Next Steps

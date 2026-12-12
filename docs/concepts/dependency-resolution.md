@@ -66,7 +66,8 @@ A file missing from the cache fails the resolution at once, saying so. File-syst
 
 ## Repositories
 
-Only Maven repositories are supported. Declaring an Ivy repository (`ivy:` prefix) fails. Groups and modules of a
+Only Maven repositories are supported. Declaring an Ivy repository (`ivy:` prefix) fails: the error says the
+repository `ivy:...` is not defined, as JeKa takes the value for the name of a repository. Groups and modules of a
 repository cannot be listed: only the versions of a module can.
 
 ## Publication
@@ -79,4 +80,5 @@ connection or an HTTP 5xx response, and about a minute when throttled with an HT
 
 !!! note
     The Ivy engine, Ivy repositories and Ivy publication have been removed. The `jeka.dep.engine` property is
-    ignored, with a warning if set to another value than `native`.
+    ignored. If it is set to another value than `native`, JeKa logs a warning when it resolves dependencies: not on
+    a run that finds its classpath already resolved.

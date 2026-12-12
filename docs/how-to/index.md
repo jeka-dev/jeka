@@ -6,6 +6,7 @@ description: "Index of the how-to guides, one per task, for readers who know the
 
 Each guide solves one task, for readers who know the basics. To learn JeKa from zero, start with the
 [tutorials](../tutorials/basics.md); to understand how it works, read the [concepts](../concepts/index.md).
+To create a project: `jeka project: scaffold` (see [Build a Java Project](../tutorials/build-projects.md)).
 
 **Build**
 

@@ -188,7 +188,7 @@ Specifies dependencies for the *test* classpath, in addition to those of the `[c
 `[processor]`  
 Specifies annotation-processor dependencies (e.g. Lombok, MapStruct).
 These are passed to the compiler via `-processorpath` and are **not** added to the compile or runtime classpaths. Declare the annotations used in your code in `[compile]` or `[compile-only]` as well.
-Generated sources are written to `jeka-output/generated-sources/annotation-processors`.
+Generated sources are written to `jeka-output/generated-sources/java/annotation-processors`.
 
 !!! tip
     If you're using the JeKa plugin for IntelliJ, press `ctrl+<space>` for autocomplete suggestions.

@@ -39,6 +39,10 @@ For a library, produce a regular JAR, plus a shaded JAR with its dependencies, p
 @maven.pub.extraArtifacts=all
 ```
 
+`jarType=REGULAR` replaces the scaffolded `FAT`. `shadeJarClassifier` works with any `jarType`, but with `FAT` or
+`SHADE` the main JAR already holds the dependencies, so the extra one is redundant. To publish a single shaded JAR,
+use `jarType=SHADE` alone (see [Choose the JAR Type](#choose-the-jar-type)).
+
 To publish other files of `jeka-output` along, list their classifier and extension: `@maven.pub.extraArtifacts=all, doc.zip`.
 Files are expected in *jeka-output*, named after the main JAR (e.g. `org.example.my-lib-all.jar`, `org.example.my-lib-doc.zip`).
 
@@ -63,7 +67,7 @@ A javadoc error fails the publication, so that no incomplete Javadoc jar is publ
 ## Publish Locally
 
 ```shell
-jeka project: pack maven: publishLocal      # in the JeKa local repository (~/.jeka/maven-publish-dir)
+jeka project: pack maven: publishLocal      # in the JeKa local repository (~/.jeka/maven-publish-dir, or under JEKA_USER_HOME if set)
 jeka project: pack maven: publishLocalM2    # in the Maven local repository, as 'mvn install'
 ```
 
@@ -141,7 +145,7 @@ Create the JAR and publish it to a Maven repository. The JAR must exist, so run 
 jeka base: pack maven: publish
 ```
 
-Without a configured repository, the library is published in the JeKa local repository (*~/.jeka/maven-publish-dir*). 
+Without a configured repository, the library is published in the JeKa local repository (*~/.jeka/maven-publish-dir*, or under `JEKA_USER_HOME` if set). 
 See the [Maven KBean](../reference/kbeans-maven.md#publish) to configure a remote repository.
 
 ## Customize the Published POM in Java

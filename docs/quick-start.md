@@ -11,7 +11,8 @@ You need the `jeka` command: see [Installation](installation.md). You don't need
 
 !!! note "The first runs download JeKa and a JDK"
     Each directory created below pins its JeKa and JDK versions in `jeka.properties`. The first command run there
-    downloads them (about 200 MB for the JDK) into `~/.jeka/cache`, then reuses them.
+    downloads them (about 200 MB for the JDK) into `~/.jeka/cache` (or `$JEKA_USER_HOME/cache` if that variable is
+    set), then reuses them.
 
 ## Run a Java Script
 
@@ -22,7 +23,8 @@ mkdir hello && cd hello
 jeka base: scaffold
 ```
 
-This creates `jeka.properties`, the `jeka` and `jeka.ps1` launcher scripts, and a Java class:
+This creates `jeka.properties`, `.gitignore`, the `jeka` and `jeka.ps1` launcher scripts, a git-ignored `.jeka-work`
+work directory, and a Java class:
 
 ```java title="jeka-src/Script.java"
 import dev.jeka.core.tool.JkDoc;
@@ -44,6 +46,10 @@ class Script extends KBean {
 }
 ```
 
+The `jeka` on your PATH runs the JeKa version pinned in `jeka.properties`. `./jeka` does the same for people who
+haven't installed JeKa, e.g. on CI. `jeka --version` gives the installed version; `jeka --inspect` gives the one used
+in the current directory.
+
 Run its `hello` method, setting its `name` field:
 
 ```bash
@@ -56,6 +62,9 @@ Hello JeKa !
 
 `Script` extends `KBean`: its public void methods are commands, and its public fields are settings you set on the
 command line. `jeka --doc` lists them. See [Core Concepts](concepts/index.md#kbeans).
+
+`Script` is the default KBean here, so its methods and fields need no prefix. For other KBeans, prefix them with the
+KBean name, as in `jeka project: build` below.
 
 ## Use a Library
 
@@ -100,6 +109,8 @@ JeKa resolves the dependency, compiles the script, and runs it:
  |_| |_|\___|_|_|\___/   \___/ \___|_|\_\__,_|
 ```
 
+To get completion for `FigletFont` in IntelliJ, run `jeka intellij: sync` (see [IDE Setup](how-to/ide.md)).
+
 To go further with scripts (several classes, JDK version, KBeans calling each other), follow
 [Write and Run Java Scripts](tutorials/basics.md).
 
@@ -122,8 +133,25 @@ jeka project: scaffold
 ├── jeka.project.deps        <- Dependencies
 ├── jeka.properties          <- JeKa and JDK versions, build settings
 ├── jeka, jeka.ps1           <- Launcher scripts
-└── AGENTS.md                <- Build commands, for coding agents and humans
+├── AGENTS.md                <- Build commands, for coding agents and humans
+├── README.md
+└── .gitignore
 ```
+
+`jeka-src/Custom.java` is enabled by `@custom=on` in `jeka.properties`: delete both if you don't need build code.
+
+The dependencies start with JUnit:
+
+```ini title="jeka.project.deps"
+[version]
+org.junit:junit-bom:6.1.3@pom
+
+[test]
+org.junit.jupiter:junit-jupiter
+```
+
+`[version]` imports the JUnit BOM, so `junit-jupiter` needs no version. The generated file also has empty
+`[compile]`, `[compile-only]`, `[runtime]` and `[processor]` sections.
 
 Build it: this compiles, runs the tests and creates a JAR, as `mvn verify` does:
 
@@ -132,9 +160,11 @@ jeka project: build
 ```
 
 ```text
+...
       ALL TESTS PASSED: Test Found: 1, Run: 1, Fail: 0, Success: 1, Skipped: 0, Aborted: 0
 Task: create-jar
       Fat Jar created at: jeka-output/myapp.jar
+...
 ```
 
 Run the JAR:
@@ -144,6 +174,7 @@ jeka project: runJar
 ```
 
 ```text
+...
 Hello World!
 ```
 
@@ -159,6 +190,21 @@ repository pins, and runs it.
 ```bash
 jeka -r https://github.com/jeka-dev/demo-cowsay -p "Hello JeKa!"
 ```
+
+The first run clones the repository, downloads the JeKa version it pins, builds the application, and prints:
+
+```text
+ _____________
+< Hello JeKa! >
+ -------------
+        \   ^__^
+         \  (oo)\_______
+            (__)\       )\/\
+                ||----w |
+                ||     ||
+```
+
+The next runs skip the build and start at once.
 
 The clone is cached in `~/.jeka/cache/git/`, and the next runs reuse it: add `-u` to fetch the latest commits.
 Repositories under `github.com/jeka-dev/` are trusted; for other URLs, JeKa asks you to confirm first.

@@ -5,8 +5,9 @@ description: "Customize a build with Java code in jeka-src: configure the projec
 # Customize a Build in Java
 
 When properties are not enough, write a KBean in `jeka-src` that configures the others. The scaffolds create one,
-`Custom.java`, activated by `@custom=on` in `jeka.properties`. [KBean Lifecycle](../concepts/kbean-lifecycle.md)
-explains when each hook runs.
+`Custom.java`, activated by `@custom=on` in `jeka.properties`. Another KBean of `jeka-src` runs its `@JkPreInit` and
+`@JkPostInit` methods only when it is initialized: add `@<name>=on` to `jeka.properties` (as `@build=on`), or name it on
+the command line (`jeka build: ...`). [KBean Lifecycle](../concepts/kbean-lifecycle.md) explains when each hook runs.
 
 ## Configure the Project
 
@@ -158,7 +159,7 @@ See [Customize the Published POM in Java](publish.md#customize-the-published-pom
 
 JeKa compiles with any JSR 199 compiler. Set the compiler of the project:
 
-```java
+```java title="jeka-src/Custom.java"
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.tool.JkDep;
 import dev.jeka.core.tool.JkPostInit;
@@ -167,7 +168,7 @@ import dev.jeka.core.tool.builtins.project.ProjectKBean;
 import org.eclipse.jdt.internal.compiler.tool.EclipseCompiler;
 
 @JkDep("org.eclipse.jdt:ecj:3.42.0")
-public class Build extends KBean {
+class Custom extends KBean {
 
     @JkPostInit(required = true)
     private void postInit(ProjectKBean projectKBean) {
@@ -179,6 +180,8 @@ public class Build extends KBean {
     }
 }
 ```
+
+Lombok doesn't work with the Eclipse compiler as a plain annotation processor: it needs a Java agent there.
 
 ## Pass Options to the jeka-src Compiler
 

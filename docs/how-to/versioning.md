@@ -26,14 +26,19 @@ Use `@base.gitVersioning.enable=true` in base mode. The version then depends on 
 | Git state | Version | Example |
 |---|---|---|
 | Commit tagged, workspace clean | The tag | `1.2.3` |
+| Commit tagged, uncommitted changes | As not tagged: `<branch>-SNAPSHOT` on a branch | `master-SNAPSHOT` |
 | On a branch | `<branch>-SNAPSHOT`, `/` replaced by `-` | `master-SNAPSHOT`, `feat-x-SNAPSHOT` for `feat/x` |
 | Detached HEAD, not tagged | `<short commit hash>-SNAPSHOT` | `3f2a91c-SNAPSHOT` |
 
 For tags such as `v1.2.3`, set the prefix to remove: `@project.gitVersioning.tagPrefix=v`. The JAR manifest also gets
 `Git-commit` (prefixed with `dirty-` when the workspace has changes) and `Git-branch`.
 
-The directory must be in a Git repository with at least one commit; otherwise commands fail with a Git error (code 128
-or 129). In a multi-module build, set `@maven.pub.gitVersioning.enable=true` in the parent `jeka.properties`: see
+The directory must be in a Git repository with at least one commit; otherwise commands fail with:
+
+```text
+ERROR: Git versioning needs a Git repository with at least one commit in <dir>. Commit, or disable Git versioning.
+```
+ In a multi-module build, set `@maven.pub.gitVersioning.enable=true` in the parent `jeka.properties`: see
 [Multi-Module Builds](multi-module.md).
 
 ## Release by Pushing a Tag

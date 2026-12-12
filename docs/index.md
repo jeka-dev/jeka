@@ -25,11 +25,14 @@ jeka.java.version=25
 ```
 
 ```ini title="jeka.project.deps"
+[version]
+org.junit:junit-bom:6.1.3@pom
+
 [compile]
 com.google.guava:guava:33.4.0-jre
 
 [test]
-org.junit.jupiter:junit-jupiter:5.12.2
+org.junit.jupiter:junit-jupiter
 ```
 
 And built with one command, the equivalent of `mvn verify`:

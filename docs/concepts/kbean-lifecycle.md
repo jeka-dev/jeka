@@ -21,7 +21,10 @@ Then it inspects these KBean classes to find the KBeans they need, and initializ
 - the KBeans taken as parameter by a method annotated with `@JkPostInit(required = true)`;
 - the KBean classes returned by a static method annotated with `@JkRequire`.
 
-The KBeans disabled with `@<kbean>=off` are left out, even when the command line names them.
+In a multi-module build, a runbase with `@<kbean>=off` (as `_@project=off` in a parent) is left out of the methods of
+that KBean on the command line. In a standalone runbase, a KBean with `@<kbean>=off` is still initialized when the
+command line names it, or another KBean needs it: only the `@JkPreInit` and `@JkPostInit` methods it declares for
+other KBeans are left out. Those that other KBeans declare for it still apply.
 
 In this example, initializing `Custom` (as default KBean, or with `@custom=on`) also initializes `maven`, and the
 KBean that builds the runbase, returned by `getBuildableKBeanClass()`: `project` or `base` if the command line, an
@@ -53,7 +56,8 @@ Each KBean goes through these steps, in this order:
 
 1. **Instantiation**: JeKa calls its no-argument constructor. Fields have their declared value.
 2. **Pre-initialization**: the `@JkPreInit` methods that other KBeans declare for it run. They are `static`, as the
-   KBean declaring them may not exist yet.
+   KBean declaring them may not exist yet. Only those of KBeans that are going to be initialized apply: the default
+   KBean, those named on the command line, those activated with `@<kbean>=on`, and those required.
 3. **Injection**: the fields annotated with `@JkInject` receive the other KBeans they ask for.
 4. **Properties**: the `@<kbean>.<field>=` properties set its fields.
 5. **Command line**: the `<field>=<value>` arguments of the command line set its fields.
@@ -103,6 +107,9 @@ For a field of a KBean, each step overrides the previous one:
 `@JkPostInit` methods run last: a value they set wins over properties and the command line. Use them to configure
 objects, such as the `JkProject` of the `project` KBean, and `@JkPreInit` to change defaults.
 
+In this example, `Build` applies its methods when it is initialized: as the default KBean of `jeka-src`, or with
+`@build=on`. If `jeka.properties` sets `jeka.kbean.default=project`, add `@build=on`.
+
 ```java title="jeka-src/Build.java"
 import dev.jeka.core.api.testing.JkTestProcessor;
 import dev.jeka.core.tool.JkPostInit;
@@ -129,8 +136,9 @@ class Build extends KBean {
 ## KBeans Loaded Later
 
 A method can load a KBean that is not initialized yet, with `load(NativeKBean.class)`. JeKa initializes it on the spot,
-with the same steps, then applies the `@JkPostInit` methods registered for it, and returns it. `find(NativeKBean.class)`
-returns it only if it is already initialized.
+with the same steps, including the `@JkPreInit` methods of the KBeans already initialized, then applies the
+`@JkPostInit` methods registered for it, and returns it. `find(NativeKBean.class)` returns an `Optional`, empty if the
+KBean is not initialized yet.
 
 ```mermaid
 sequenceDiagram

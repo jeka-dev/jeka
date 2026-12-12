@@ -17,6 +17,12 @@ jeka intellij: sync
 It writes the `.iml` file of the module. If IntelliJ doesn't show the directory as a module yet, run
 `jeka intellij: initProject`, which also creates the `.idea` project files.
 
+The `.iml` refers to the jars of JeKa's cache through the `JEKA_CACHE_DIR` IntelliJ path variable, as in
+`jar://$JEKA_CACHE_DIR$/maven-repo/...`, so that it is the same on every machine. If IntelliJ reports it as an
+undefined path variable, define it in *Settings > Appearance & Behavior > Path Variables*, with the path of the JeKa
+cache (`~/.jeka/cache` by default). To write absolute paths instead, set `@intellij.useVarPath=false` in
+`jeka.properties`.
+
 The [JeKa plugin for IntelliJ](https://plugins.jetbrains.com/plugin/24505-jeka) syncs for you, completes
 `jeka.properties` and `jeka.project.deps`, and runs KBean methods from the editor gutter or the project tool window.
 

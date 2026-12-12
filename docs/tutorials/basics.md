@@ -27,7 +27,8 @@ JeKa creates:
 │   └── Script.java      <- Java code run by JeKa
 ├── jeka.properties      <- JeKa and JDK versions, settings
 ├── jeka, jeka.ps1       <- Launcher scripts, to run without JeKa installed
-└── .gitignore           <- Ignores jeka-output and .jeka-work
+├── .gitignore           <- Ignores jeka-output and .jeka-work
+└── .jeka-work           <- Generated work files (git-ignored)
 ```
 
 ```java title="jeka-src/Script.java"
@@ -63,8 +64,11 @@ jeka hello
 Hello World !
 ```
 
-The first run downloads the JeKa and JDK versions set in `jeka.properties`, and compiles `jeka-src`. Set the `name`
-field on the command line:
+The first run downloads the JeKa and JDK versions set in `jeka.properties`, and compiles `jeka-src`. The installed
+`jeka` command hands over to the version pinned in `jeka.properties`; `./jeka` does the same on a machine without
+JeKa.
+
+Set the `name` field on the command line:
 
 ```bash
 jeka hello name=JeKa
@@ -76,7 +80,7 @@ Hello JeKa !
 
 ## Add a Method
 
-Add a `hi` method to `Script`:
+Add a `hi` method inside the `Script` class, after `hello()`:
 
 ```java title="jeka-src/Script.java"
     @JkDoc("Print a short greeting")
@@ -111,11 +115,14 @@ Fields
 Methods
   hello  Print greeting on console.
   hi     Print a short greeting.
+...
 ```
+
+The rest of the output lists the KBeans bundled with JeKa.
 
 ## Choose the JDK
 
-The scaffold set the JDK in `jeka.properties`. Change it to 21:
+The scaffold set the JDK in `jeka.properties` (`jeka.java.version=25`). Change it to 21:
 
 ```properties title="jeka.properties"
 jeka.java.version=21
@@ -183,8 +190,10 @@ To import a BOM, use local JARs, or declare dependencies in `jeka.properties`, s
 Add another class to `jeka-src`:
 
 ```java title="jeka-src/Build.java"
+import dev.jeka.core.tool.JkDoc;
 import dev.jeka.core.tool.KBean;
 
+@JkDoc("Build tasks of this directory.")
 class Build extends KBean {
 
     public void foo() {
@@ -206,6 +215,7 @@ alphabetical order. `Build` now comes before `Script`, so `jeka hello` fails:
 
 ```text
 ERROR: Unmatched argument at index 0: 'hello'
+Try jeka --doc to see available commands and parameters
 ```
 
 Name the KBean before its methods: its class name, with a lowercase first letter.
@@ -247,9 +257,11 @@ A KBean can configure another one. This is how build code customizes the `projec
 `@JkPostInit` method to `Build`, taking the KBean to configure as parameter:
 
 ```java title="jeka-src/Build.java"
+import dev.jeka.core.tool.JkDoc;
 import dev.jeka.core.tool.JkPostInit;
 import dev.jeka.core.tool.KBean;
 
+@JkDoc("Build tasks of this directory.")
 class Build extends KBean {
 
     public void foo() {
@@ -301,7 +313,10 @@ Run unit tests with Jacoco agent coverage test tool.
 ```
 
 `jeka --doc-plugins` lists the official plugins. To add a plugin for good, set `jeka.classpath=dev.jeka:jacoco-plugin`
-in `jeka.properties`. See [Plugins](../reference/plugins.md).
+in `jeka.properties`: this makes the `jacoco` KBean available. In a project, you would also add `@jacoco=on` to
+initialize it on every run, as `@build=on` above. Here it would change nothing: `jacoco` configures the tests of the
+`project` KBean, and this directory has none (see [Build a Java Project](build-projects.md)).
+See [Plugins](../reference/plugins.md).
 
 ## Next Steps
 

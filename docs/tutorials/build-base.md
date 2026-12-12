@@ -32,8 +32,11 @@ jeka base: scaffold scaffold.kind=APP
 ├── jeka.properties          <- JeKa and JDK versions; 'base' is the default KBean
 ├── jeka, jeka.ps1           <- Launcher scripts
 ├── AGENTS.md                <- Build commands and conventions, for coding agents and humans
-└── README.md                <- Points to AGENTS.md
+├── README.md                <- Points to AGENTS.md
+└── .gitignore               <- Ignores jeka-output and .jeka-work, the work folder of JeKa
 ```
+
+`jeka.properties` pins the JeKa version: the first command downloads it if needed, whichever `jeka` you call.
 
 Production code goes in any package of `jeka-src`, here `app`. The `_dev` package holds what the application doesn't
 ship: tests, build code, and their dependencies.
@@ -92,7 +95,7 @@ jeka base: runJar
 
 ## Add Code and a Test
 
-Add a class that builds the greeting from the program arguments:
+Add a class that builds the greeting from the program arguments, and call it from `App` (highlighted line):
 
 ```java title="jeka-src/app/Greeter.java"
 package app;
@@ -105,11 +108,13 @@ public class Greeter {
 }
 ```
 
-```java title="jeka-src/app/App.java"
+```java title="jeka-src/app/App.java" hl_lines="12"
 package app;
 
 import com.github.lalyos.jfiglet.FigletFont;
 import dev.jeka.core.tool.JkDep;
+
+// Declare here, production dependencies
 
 @JkDep("com.github.lalyos:jfiglet:0.0.9")
 public class App {
@@ -121,9 +126,10 @@ public class App {
 }
 ```
 
-Test it with AssertJ. A test library is a development dependency: declare it on a class of `_dev`, next to JUnit:
+Test it with AssertJ. A test library is a development dependency: declare it on a class of `_dev`, next to JUnit, by
+adding the highlighted line:
 
-```java title="jeka-src/_dev/Custom.java"
+```java title="jeka-src/_dev/Custom.java" hl_lines="11"
 package _dev;
 
 import dev.jeka.core.tool.KBean;
@@ -176,7 +182,7 @@ The JAR contains `app` and JFiglet, but neither `_dev` nor JUnit and AssertJ.
 ## Run the Program
 
 `-p` runs the built program, passing it the arguments that follow. The launcher runs the JAR without starting JeKa,
-and builds it first if it is missing:
+and builds it first if it is missing, with `pack`, so without running the tests:
 
 ```bash
 jeka -p Ana Bob
@@ -198,8 +204,12 @@ jeka -p Ana Bob
 jeka intellij: sync
 ```
 
-Run it again after changing a `@JkDep`. The [JeKa plugin for IntelliJ](https://plugins.jetbrains.com/plugin/24505-jeka)
-does it for you. See [IDE Setup](../how-to/ide.md).
+It writes `.idea/mytool.iml`: open the directory in IntelliJ. Run it again after changing a `@JkDep`. The
+[JeKa plugin for IntelliJ](https://plugins.jetbrains.com/plugin/24505-jeka) does it for you. See
+[IDE Setup](../how-to/ide.md).
+
+IntelliJ shows `jeka-src` as a test source folder, even for the production code of `app`. This is expected: JeKa, not
+IntelliJ, decides what goes in the JAR.
 
 ## Next Steps
 

@@ -41,6 +41,8 @@ org.fluentlenium:fluentlenium-junit:3.2.0
 !!commons-logging:commons-logging
 ```
 
+`!` exclusions are written to the published POM, as `<exclusions>`; `!!` exclusions only apply to this build.
+
 ## Mark a Dependency as Optional
 
 Follow the coordinate with `optional`, in any section. The project uses it as any other dependency, but projects
@@ -64,7 +66,7 @@ org.projectlombok:lombok:1.18.38
 org.projectlombok:lombok:1.18.38
 ```
 
-Generated sources go to `jeka-output/generated-sources/annotation-processors`. See
+Generated sources go to `jeka-output/generated-sources/java/annotation-processors`. See
 [Annotation Processors](../reference/kbeans-project.md#annotation-processors).
 
 ## Use Local JARs
@@ -93,6 +95,8 @@ class Script extends KBean {
 ```
 
 In base mode, the JARs of `jeka-boot` are production dependencies: they go into the application.
+
+Local JARs are not written as dependencies in the published POM: consumers of a library don't get them.
 
 ## Declare jeka-src Dependencies in Properties
 

@@ -109,7 +109,38 @@ jeka base: scaffold scaffold.kind=PLUGIN       # or 'project: scaffold scaffold.
 └── jeka.properties
 ```
 
-Package and publish it as any library: see [Package and Publish](publish.md). Users then add it with
+The scaffolded `_dev/Custom.java` sets the module id and the version, in Java: there, `@base.moduleId` in
+`jeka.properties` would be overridden. The version, `<JeKa version>-0`, is not a SNAPSHOT: publishing it a second
+time fails.
+
+With `project: scaffold scaffold.kind=PLUGIN`, the KBean is `src/main/java/your/basepackage/XxxxxKBean.java`,
+`META-INF/jeka-kbeans` is in `src/main/resources`, and `jeka-src/Custom.java` sets the module id and a SNAPSHOT
+version with `project.setModuleId("your.org:plugin-name").setVersion("0.0.1-SNAPSHOT")`. It also creates
+`jeka.project.deps` and `breaking_versions.txt`. In the steps below, edit `jeka-src/Custom.java`, and publish with
+`jeka project: pack maven: publishLocal`.
+
+To try the plugin from another project, before publishing it to a remote repository:
+
+1. In `jeka-src/_dev/Custom.java`, set your module id and a SNAPSHOT version:
+   ```java
+   baseKBean.setModuleId("org.example:my-plugin");
+   baseKBean.setVersion("1.0.0-SNAPSHOT");
+   ```
+2. Publish it in the JeKa local repository:
+   ```bash
+   jeka base: pack maven: publishLocal
+   ```
+3. In the other project, add it to the classpath. The JeKa local repository is searched by default:
+   ```properties title="jeka.properties"
+   jeka.classpath=org.example:my-plugin:1.0.0-SNAPSHOT
+   ```
+   Then `jeka myPlugin: --doc` lists the methods of `org.example.MyPlugin`.
+
+The plugin is compiled for the `jeka.java.version` of the plugin project: a project running JeKa on an older JDK fails
+with `UnsupportedClassVersionError`, on every command. Fix it by setting, in that project, a `jeka.java.version` at
+least as high as the plugin's, or by building the plugin with a lower `jeka.java.version`.
+
+To publish it for others, see [Package and Publish](publish.md). Users then add it with
 `jeka.classpath=<group>:<name>:<version>`.
 
 ## Declare the KBeans of a Plugin
@@ -141,7 +172,9 @@ layout, `jeka-src/META-INF/jeka-kbeans` for a plugin built with the `base` KBean
 
     The breaking versions file of a plugin (`Jeka-Breaking-Change-Url`) can't warn the users of such a release: JeKa
     checks the compatibility of a plugin when it creates one of its KBeans, and it never finds the KBeans of a jar
-    without `META-INF/jeka-kbeans`. These users only get `No KBean found`, or a `WARN` for an `@<kbean>=on` property.
+    without `META-INF/jeka-kbeans`. These users get `Unmatched argument at index 0: '<method>'` when they run a
+    method, `No KBean named '<kbean>' found in classpath` with `jeka <kbean>: --doc`, or a `WARN` for an
+    `@<kbean>=on` property.
 
 ## Declare the JeKa Versions a Plugin Works With
 

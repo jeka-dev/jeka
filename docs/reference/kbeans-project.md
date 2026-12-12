@@ -154,7 +154,7 @@ org.projectlombok:lombok:1.18.38
 
 Dependencies in `[processor]` are passed to the compiler via `-processorpath`, keeping them off the compile and runtime classpaths.
 The annotations used in your code must therefore also be declared in `[compile]` or `[compile-only]`.
-Generated sources are written to: `jeka-output/generated-sources/annotation-processors`.
+Generated sources are written to: `jeka-output/generated-sources/java/annotation-processors`.
 
 ## Extending with Plugins
 

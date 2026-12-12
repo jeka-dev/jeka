@@ -29,7 +29,8 @@ jeka project: scaffold
 ├── jeka.properties          <- JeKa and JDK versions, build settings
 ├── jeka, jeka.ps1           <- Launcher scripts, to build without JeKa installed
 ├── AGENTS.md                <- Build commands and conventions, for coding agents and humans
-└── README.md                <- Points to AGENTS.md
+├── README.md                <- Points to AGENTS.md
+└── .gitignore
 ```
 
 Resources go in `src/main/resources` and `src/test/resources`. The build writes in `jeka-output`.
@@ -47,7 +48,8 @@ jeka.kbean.default=project
 @project.pack.detectMainClass=true
 ```
 
-- `jeka.version` and `jeka.java.version` pin the JeKa and JDK versions: the first build downloads them.
+- `jeka.version` and `jeka.java.version` pin the JeKa and JDK versions: the first build downloads them. Any `jeka`
+  you call runs the pinned version; to run the installed one instead, use `jeka -Djeka.version=. <command>`.
 - `jeka.kbean.default=project` makes `project` the default KBean: `jeka build` means `jeka project: build`. This
   tutorial still writes `project:`, so that commands work everywhere.
 - `@custom=on` activates the build code of `jeka-src/Custom.java`. It does nothing yet: delete the class and this line
@@ -86,6 +88,7 @@ jeka project: runJar
 ```
 
 ```text
+...
 Hello World!
 ```
 
@@ -232,7 +235,8 @@ jeka -p Bob
 Hello Bob!
 ```
 
-`-p` doesn't rebuild a JAR that exists: after changing the code, add `-c` to clean and rebuild, as `jeka -c -p Bob`.
+`-p` doesn't rebuild a JAR that exists: after changing the code, add `-c` to clean and repack it (without running the
+tests), as `jeka -c -p Bob`.
 
 ## Work in the IDE
 
@@ -255,8 +259,9 @@ The project compiles for the JDK running JeKa, set by `jeka.java.version`. To ta
 @project.javaVersion=21
 ```
 
-JeKa itself needs Java 21 or higher. Tests run on a JDK of the target version; for a target lower than 21, they run on
-the JDK running JeKa.
+JeKa compiles with a JDK of that version: one declared with `jeka.jdk.21=<path>`, or downloaded as for
+`jeka.java.version`. JeKa itself needs Java 21 or higher. Tests run on a JDK of the target version; for a target
+lower than 21, they run on the JDK running JeKa.
 
 ## Set the Project Identity
 
@@ -274,11 +279,16 @@ jeka project: info
 ```text
 ModuleId                      : org.example:myapp
 Version                       : 1.0.0
-Java Version                  : UNSPECIFIED (inherit from JeKa: 25)
+Java Version                  : 21
+...
 Main Class Name               : app.Main
+...
 ```
 
-`jeka project: pack` now creates `jeka-output/org.example.myapp.jar`. To take the version from Git tags, see
+`Java Version` shows `UNSPECIFIED (inherit from JeKa: 25)` if you skipped `@project.javaVersion=21` above.
+
+`jeka project: pack` now creates `jeka-output/org.example.myapp.jar`. The old `myapp.jar` remains until the next
+`jeka project: build`, which starts with `clean`. To take the version from Git tags, see
 [Versioning with Git](../how-to/versioning.md).
 
 ## Next Steps

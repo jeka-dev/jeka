@@ -14,6 +14,9 @@ jeka.classpath=dev.jeka:jacoco-plugin
 @jacoco=on
 ```
 
+Without a version, a `dev.jeka:` plugin takes the version of the JeKa running the build; write
+`dev.jeka:jacoco-plugin:0.11.79` to pin it, e.g. when your `jeka` is not a released version.
+
 `jeka project: test` and `jeka project: build` then run the tests with the JaCoCo agent. The reports go to
 `jeka-output/jacoco`: `html/index.html` to read, `jacoco.xml` for SonarQube. See the
 [JaCoCo plugin README](https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.jacoco/README.md) for its settings,

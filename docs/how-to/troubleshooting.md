@@ -19,13 +19,26 @@ A method or field given without KBean name goes to the default KBean, which does
 comes when a field is placed after another KBean: in `jeka project: pack maven: publish javaVersion=21`,
 `javaVersion` is looked for in `maven`. See [Default KBean](../concepts/index.md#default-kbean).
 
+The error also comes when the named KBean is not on the classpath: `jeka myPlugin: hi` gives
+`Unmatched argument at index 0: 'hi'` if no jar provides `myPlugin`. Check with `jeka myPlugin: --doc`, which then says
+`No KBean named 'myPlugin' found in classpath`. Check the `jeka.classpath` property, and that the plugin jar lists its
+KBeans in `META-INF/jeka-kbeans` (see [Declare the KBeans of a Plugin](write-kbean.md#declare-the-kbeans-of-a-plugin)).
+
 ## A Property or Field Is Ignored
 
 JeKa logs a warning when a `@<kbean>.<field>` property names no existing KBean or field: check the spelling with
 `jeka <kbean>: --doc`. Run with `--strict` to make it an error. If the value is right but not used, another source
 may win: see [Which Value Wins](../concepts/kbean-lifecycle.md#which-value-wins).
 
-## Git Error with Code 128 or 129
+A field described in these docs, but reported as not matching any field, may be newer than the JeKa your project runs:
+`jeka.version` in `jeka.properties` pins it, whichever `jeka` you call. Raise `jeka.version`, or try the installed
+JeKa with `jeka -Djeka.version=. <your command>`.
+
+## Git Versioning Needs a Git Repository with at Least One Commit
+
+```text
+ERROR: Git versioning needs a Git repository with at least one commit in <dir>. Commit, or disable Git versioning.
+```
 
 Git versioning (`gitVersioning.enable=true`) needs a Git repository with at least one commit. Run `git init` and commit,
 or disable it. See [Versioning with Git](versioning.md).

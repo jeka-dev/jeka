@@ -13,7 +13,8 @@ explains where JeKa reads them and which value wins. The standard properties are
 For each property, JeKa takes the first value found, in this order:
 
 1. **The command line**, as `-Dmy.prop=value`.
-2. **The environment**, as `my.prop` or `MY_PROP`: upper case, with `_` for `.` and `-`.
+2. **The environment**, as `my.prop` or `MY_PROP`: upper case, with `_` for `.`. For a name containing `-`, use the
+   exact name: `MY_DASH_KEY` doesn't give `my-dash.key`.
 3. **`jeka.properties`** in the base directory.
 4. **`jeka.properties` in the parent directories**, nearest first (see [Inheritance](#inheritance-between-directories)).
 5. **`global.properties`** in `~/.jeka` (or in `JEKA_USER_HOME`), for the settings of your machine.
@@ -28,6 +29,10 @@ jeka project: pack -Djeka.java.version=25
 Keep in `jeka.properties` what the project needs to build (versions, KBean settings), and in `global.properties`
 what depends on the machine or the user: repositories, credentials, local JDK paths.
 
+`jeka --inspect` lists the properties defined in the files, with the file they come from. When an environment
+variable overrides one of them, it shows that value, with the source `Environment Variables`. `-D` values are not
+shown: the table may show a value that a `-D` overrides for this run. In a KBean, read a property with `getRunbase().getProperties().get("my.prop")`.
+
 !!! note
     The launcher script reads a few properties before JeKa starts (`jeka.version`, `jeka.java.version`,
     `jeka.java.distrib`, `jeka.jdk.X`...). In the environment, it only recognizes their exact name (`jeka.version`),
@@ -35,8 +40,9 @@ what depends on the machine or the user: repositories, credentials, local JDK pa
 
 ## Inheritance Between Directories
 
-The `jeka.properties` of a directory inherits the properties of the `jeka.properties` of its parent directory, which
-inherits from its own parent, up to the first directory without a `jeka.properties` file.
+A runbase inherits the properties of the `jeka.properties` of its parent directory, which inherits from its own
+parent, up to the first directory without a `jeka.properties` file. This holds for a runbase with only `jeka-src`, and
+no `jeka.properties` of its own.
 
 ```text
 parent
@@ -55,6 +61,11 @@ Two prefixes change how a property is inherited:
 | `_` | `_jeka.child-bases=core, plugins/*` | Applies to this directory only: child directories don't inherit it. |
 | `+` | `+jeka.classpath=dev.jeka:jacoco-plugin` | Appended to the inherited value, separated by a space, instead of replacing it. |
 
+!!! warning
+    A `+` property is ignored, without warning, when the runbase inherits from no `jeka.properties`, that is when
+    its parent directory has none, even if a higher directory has one. The key is then kept as is, with its `+`, and
+    has no effect. In a standalone runbase, write the key without `+`.
+
 See [Multi-Module Builds](../how-to/multi-module.md) for complete examples.
 
 ## Interpolation
@@ -66,8 +77,14 @@ my.repo=https://repo.example.com
 jeka.repos.download=${my.repo}/maven
 ```
 
-The referenced property is searched in all the sources above, so `jeka.properties` can reference a property defined in
-`global.properties` or the environment. A reference to an undefined property fails.
+The referenced property is searched in the environment, the `jeka.properties` files and `global.properties`. A `-D`
+value is used when it overrides a property defined in one of them, but a property defined only with `-D` can't be
+referenced: pass it as an environment variable instead. A reference to an undefined property fails.
+
+A reference is resolved from the file that contains it and its parents, plus the environment and `-D` overrides. A
+child `jeka.properties` that redefines the referenced key doesn't change it. With `my.ref=${my.prop}-ref` in a parent
+file, a child setting `my.prop=mid` still sees the parent's value of `my.prop` in `my.ref`: redefine `my.ref` in the
+child too.
 
 ## Properties That Configure KBeans
 
@@ -76,7 +93,7 @@ A property starting with `@` targets a KBean:
 | Property | Effect |
 |---|---|
 | `@project=on` | Initializes the `project` KBean on every run, even when the command line doesn't name it. |
-| `@project=off` | Disables it in this runbase, even when the command line names it. A multi-module parent sets `_@project=off` so that `jeka project: pack` builds its child bases only. |
+| `@project=off` | In a multi-module build, keeps this runbase out of the `project:` methods of the command line: a parent sets `_@project=off` so that `jeka project: pack` builds its child bases only. In a standalone runbase, a KBean named on the command line, or needed by another KBean, is still initialized and its methods run; only the `@JkPreInit` and `@JkPostInit` methods it declares for other KBeans are left out. |
 | `@project.version=1.0.0` | Sets the `version` field of the `project` KBean. |
 | `@project.pack.jarType=FAT` | Sets a field of a nested object, `pack.jarType`. |
 
