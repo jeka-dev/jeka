@@ -61,18 +61,6 @@ with the bug found while adding parallel test forks, and with the bug found whil
   `@project.test.fork=false`, or target Java 21. Evidence: *reproduced* (0.11.79 and master `f187f035a`, on a
   project with `@project.javaVersion=17`, `jeka.java.version=21` and `jeka.jdk.17` declared).
 
-- **Forked tests see the build classpath (`jeka-src` classes and `@JkDep` libraries).** The forked test JVM gets the
-  test classpath followed by JeKa's whole current classpath, which includes `.jeka-work/jeka-src-classes` and the jars
-  of `@JkDep`/`jeka.classpath` (e.g. bndlib and slf4j-api 1.7.25 in the RxJava port). A class missing from the test
-  dependencies is then silently found in a build library, and tests can pass under JeKa and fail elsewhere. Where:
-  `core/src/main/java/dev/jeka/core/api/testing/JkTestProcessor.java`, forked launch
-  (`JkClassLoader.ofCurrent().getClasspath().andPrepend(...)`). Fix constraint: the fork needs part of that classpath,
-  so filtering it is not enough: jeka-core to start `JkTestProcessor.main`, and the `jeka-src` classes to deserialize
-  the callbacks defined there and sent to the fork (e.g. a `JkTestSelection.setDiscoveryConfigurer` lambda, with the
-  `@JkDep` jars its types come from). Possible fixes: keep jeka-core and load the tests in a separate classloader in
-  the fork, or add the `jeka-src` classes only when a callback needs them. Workaround: none. Evidence: *reproduced*
-  (0.11.79, command line of the forked JVM shown on failure; a `setDiscoveryConfigurer` lambda of `jeka-src` runs in
-  the fork) and *from source*.
 
 - **The packages of core have cyclic dependencies.** 38 packages depend on each other, directly or not. Four causes:
   `api.utils` uses `api.file`, `api.http`, `api.java` and `api.system` (e.g. `JkUtilsZip` uses `JkProcess` and `JkLog`);

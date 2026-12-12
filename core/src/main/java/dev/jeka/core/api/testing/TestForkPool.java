@@ -59,9 +59,7 @@ final class TestForkPool {
 
     private final int forkEvery;
 
-    private final JkTestProcessor.JkEngineBehavior engineBehavior;
-
-    private final JkTestSelection testSelection;
+    private final JkTestProcessor.Args argsTemplate;  // without dispatch info
 
     private final Map<String, Long> previousDurations;
 
@@ -86,13 +84,12 @@ final class TestForkPool {
     private boolean mismatchWarned;  // guarded by this
 
     TestForkPool(JkJavaProcess baseProcess, int forkCount, int forkEvery,
-                 JkTestProcessor.JkEngineBehavior engineBehavior, JkTestSelection testSelection,
+                 JkTestProcessor.JkEngineBehavior engineBehavior, JkTestProcessor.Args argsTemplate,
                  Map<String, Long> previousDurations) {
         this.baseProcess = baseProcess;
         this.forkCount = forkCount;
         this.forkEvery = forkEvery;
-        this.engineBehavior = engineBehavior;
-        this.testSelection = testSelection;
+        this.argsTemplate = argsTemplate;
         this.previousDurations = previousDurations;
         this.renderer = new Renderer(engineBehavior.getProgressStyle(), forkCount);
     }
@@ -152,10 +149,8 @@ final class TestForkPool {
             Session session = newSession(forkNumber);
             Path argFile = JkUtilsPath.createTempFile("testArgs-", ".ser");
             try {
-                JkTestProcessor.Args args = new JkTestProcessor.Args();
-                args.engineBehavior = engineBehavior;
-                args.testSelection = testSelection;
-                args.dispatch = new DispatchInfo(port, token, session.id, forkEvery);
+                JkTestProcessor.Args args = argsTemplate.withDispatch(
+                        new DispatchInfo(port, token, session.id, forkEvery));
                 JkUtilsIO.serialize(args, argFile);
                 boolean crashed = false;
                 int exitCode = forkLauncher.launch(forkNumber, argFile);

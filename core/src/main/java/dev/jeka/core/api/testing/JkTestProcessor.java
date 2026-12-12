@@ -28,17 +28,15 @@ import dev.jeka.core.api.utils.*;
 import dev.jeka.core.api.file.JkPathTree;
 import org.junit.platform.launcher.core.LauncherConfig;
 
-import java.io.File;
-import java.io.IOException;
-import java.io.Serializable;
-import java.io.UncheckedIOException;
+import java.io.*;
+import java.net.URISyntaxException;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
+import java.util.function.BiFunction;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -361,10 +359,13 @@ public final class JkTestProcessor {
         return run(JkTestSelection.of());
     }
 
-    private List<Path> computeClasspath(JkPathSequence testClasspath) {
+    // Adds the JUnit Platform modules that the tests lack. In a forked JVM, tests see only their classpath: classes of
+    // the classpath running JeKa (e.g. a launcher of a jeka-src @JkDep) don't count.
+    private List<Path> computeClasspath(JkPathSequence testClasspath, boolean forked) {
         JkPathSequence result = testClasspath;
 
-        JkClassLoader classloader = JkClassLoader.ofCurrent();
+        JkClassLoader classloader = forked ? JkClassLoader.of(ClassLoader.getPlatformClassLoader())
+                : JkClassLoader.ofCurrent();
 
         result = addIfNeeded(result, classloader, PLATFORM_LAUNCHER_CLASS_NAME, JUNIT_PLATFORM_LAUNCHER_MODULE);
         result = addIfNeeded(result, classloader, PLATFORM_REPORT_CLASS_NAME, JUNIT_PLATFORM_REPORTING_MODULE);
@@ -416,7 +417,7 @@ public final class JkTestProcessor {
     }
 
     private JkTestResult launchInClassloader(JkTestSelection testSelection) {
-        List<Path> classpath = computeClasspath(testClasspath.get());
+        List<Path> classpath = computeClasspath(testClasspath.get(), false);
         if (JkLog.isDebug()) {
             JkLog.debug("------------ Test Classpath --------------");
             classpath.forEach(path -> JkLog.debug(path.toString()));
@@ -426,9 +427,11 @@ public final class JkTestProcessor {
     }
 
     private JkTestResult launchInForkedProcesses(JkTestSelection testSelection) {
-        JkJavaProcess process = forkProcess();
+        List<Path> classpath = forkClasspath();
+        JkJavaProcess process = forkProcess(classpath);
+        List<String> callbackClasspath = callbackClasspath(classpath);
         if ("1".equals(forkCount)) {
-            return launchInForkedProcess(process, testSelection);
+            return launchInForkedProcess(process, testSelection, callbackClasspath);
         }
         Path durationsPath = durationsFile.get();
         Map<String, Long> previousDurations = TestForkPool.loadDurations(durationsPath);
@@ -438,24 +441,23 @@ public final class JkTestProcessor {
         JkLog.verbose("Fork count %s: run tests in %s forked JVMs (%s test classes found).",
                 forkCount, effectiveForkCount, classCount);
         if (effectiveForkCount == 1) {
-            return launchInForkedProcess(process, testSelection);
+            return launchInForkedProcess(process, testSelection, callbackClasspath);
         }
         if (JkLog.isVerbose()) {
             JkLog.verbose("Forked JVM command: %s", process.copy().getParams());
         }
         TestForkPool pool = new TestForkPool(process, effectiveForkCount, forkEvery, engineBehavior,
-                testSelection, previousDurations);
+                Args.of(engineBehavior, testSelection, callbackClasspath), previousDurations);
         JkTestResult result = pool.run();
         TestForkPool.saveDurations(durationsPath, previousDurations, pool.getDurations());
         return result;
     }
 
-    private JkTestResult launchInForkedProcess(JkJavaProcess process, JkTestSelection testSelection) {
+    private JkTestResult launchInForkedProcess(JkJavaProcess process, JkTestSelection testSelection,
+                                              List<String> callbackClasspath) {
         Path serializedResultPath = JkUtilsPath.createTempFile("testResult-", ".ser");
-        Args args = new Args();
+        Args args = Args.of(this.engineBehavior, testSelection, callbackClasspath);
         args.resultFile = serializedResultPath.toAbsolutePath().toString();
-        args.engineBehavior = this.engineBehavior;
-        args.testSelection = testSelection;
         Path serializedArgPath = JkUtilsPath.createTempFile("testArgs-", ".ser");
         JkUtilsIO.serialize(args, serializedArgPath);
         String arg = serializedArgPath.toAbsolutePath().toString();
@@ -470,18 +472,39 @@ public final class JkTestProcessor {
         return result;
     }
 
-    // Returns a copy of the forking process, set with the classpath and the JDK running the tests
-    private JkJavaProcess forkProcess() {
+    // The test classpath, plus jeka-core to start JkTestProcessor.main. Not the rest of the classpath running JeKa
+    // (jeka-src classes, @JkDep and plugin jars): tests would see build libraries missing from their dependencies.
+    private List<Path> forkClasspath() {
+        return JkPathSequence.of(computeClasspath(testClasspath.get(), true))
+                .and(jekaCoreEntry())
+                .withoutDuplicates()
+                .toList();
+    }
 
-        // JeKa loads its embedded libs in dedicated classloaders, along with libraries as Jansi.
-        // From the system classpath, their classes would not see those libraries.
-        List<Path> embeddedLibs = JkInternalEmbeddedClassloader.embeddedLibs().stream()
-                .map(path -> path.toAbsolutePath().normalize())
+    // The entries of the classpath running JeKa that the fork lacks. The fork loads them in a dedicated class loader,
+    // only to read the callbacks defined there (e.g. a discovery configurer of jeka-src): tests don't see them.
+    // JeKa loads its embedded libs in dedicated class loaders: the fork does too, so they are left out.
+    private static List<String> callbackClasspath(List<Path> forkClasspath) {
+        Set<Path> excluded = new HashSet<>();
+        forkClasspath.forEach(path -> excluded.add(path.toAbsolutePath().normalize()));
+        JkInternalEmbeddedClassloader.embeddedLibs()
+                .forEach(path -> excluded.add(path.toAbsolutePath().normalize()));
+        return JkClassLoader.ofCurrent().getClasspath().withoutDuplicates().toList().stream()
+                .filter(path -> !excluded.contains(path.toAbsolutePath().normalize()))
+                .map(path -> path.toAbsolutePath().toString())
                 .collect(Collectors.toList());
-        List<Path> classpath = JkClassLoader.ofCurrent().getClasspath()
-                .andPrepend(computeClasspath(testClasspath.get())).withoutDuplicates().toList().stream()
-                .filter(path -> !embeddedLibs.contains(path.toAbsolutePath().normalize()))
-                .collect(Collectors.toList());
+    }
+
+    private static Path jekaCoreEntry() {
+        try {
+            return Paths.get(JkTestProcessor.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        } catch (URISyntaxException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    // Returns a copy of the forking process, set with the classpath and the JDK running the tests
+    private JkJavaProcess forkProcess(List<Path> classpath) {
         if (JkLog.isDebug()) {
             JkLog.debug("------------ Test Classpath --------------");
             classpath.forEach(path -> JkLog.debug(path.toString()));
@@ -542,8 +565,8 @@ public final class JkTestProcessor {
         Path argFile = Paths.get(args[0]);
         Args data = JkUtilsIO.deserialize(argFile);
         if (data.dispatch == null) {
-            JkTestResult result = JkInternalJunitDoer.instance(Collections.emptyList())
-                    .launch(data.engineBehavior, data.testSelection);
+            JkTestResult result = data.launch((behavior, selection) ->
+                    JkInternalJunitDoer.instance(Collections.emptyList()).launch(behavior, selection));
             JkUtilsIO.serialize(result, Paths.get(data.resultFile));
         } else {
             runDispatched(data);
@@ -553,26 +576,80 @@ public final class JkTestProcessor {
 
     // Runs the units handed out by a TestForkPool, sending results to it unit by unit
     static void runDispatched(Args data) {
-        try (TestForkClient client = TestForkClient.connect(data.dispatch)) {
-            JkInternalJunitDoer.instance(Collections.emptyList())
-                    .launchDispatched(data.engineBehavior, data.testSelection, client);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        data.launch((behavior, selection) -> {
+            try (TestForkClient client = TestForkClient.connect(data.dispatch)) {
+                return JkInternalJunitDoer.instance(Collections.emptyList())
+                        .launchDispatched(behavior, selection, client);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        });
     }
 
+    /*
+     * Arguments of the forked JVM. The engine behavior and the test selection may hold callbacks whose classes are
+     * not on the fork classpath (e.g. a lambda of jeka-src): they are serialized apart, and read with a class loader
+     * on the callback classpath.
+     */
     static class Args implements Serializable {
 
-        private static final long serialVersionUID = 1L;
-
-        JkEngineBehavior engineBehavior;
+        private static final long serialVersionUID = 2L;
 
         String resultFile;  // null when results are sent to the dispatcher
 
-        JkTestSelection testSelection;
-
         TestForkPool.DispatchInfo dispatch;  // null when a single fork runs all the tests
 
+        private List<String> callbackClasspath;
+
+        private byte[] serializedLaunch;  // a Launch
+
+        static Args of(JkEngineBehavior engineBehavior, JkTestSelection testSelection,
+                       List<String> callbackClasspath) {
+            Args args = new Args();
+            args.callbackClasspath = new ArrayList<>(callbackClasspath);
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            JkUtilsIO.serialize(new Launch(engineBehavior, testSelection), bytes);
+            args.serializedLaunch = bytes.toByteArray();
+            return args;
+        }
+
+        Args withDispatch(TestForkPool.DispatchInfo dispatchInfo) {
+            Args copy = new Args();
+            copy.resultFile = resultFile;
+            copy.dispatch = dispatchInfo;
+            copy.callbackClasspath = callbackClasspath;
+            copy.serializedLaunch = serializedLaunch;
+            return copy;
+        }
+
+        // Reads the engine behavior and the test selection, and runs the launch with them
+        <T> T launch(BiFunction<JkEngineBehavior, JkTestSelection, T> launch) {
+            URL[] urls = callbackClasspath.stream()
+                    .map(entry -> JkUtilsPath.toUrl(Paths.get(entry)))
+                    .toArray(URL[]::new);
+            try (URLClassLoader callbackClassLoader = new URLClassLoader(urls,
+                    JkTestProcessor.class.getClassLoader())) {
+                Launch content = JkUtilsIO.deserialize(new ByteArrayInputStream(serializedLaunch),
+                        callbackClassLoader);
+                return launch.apply(content.engineBehavior, content.testSelection);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+    }
+
+    private static final class Launch implements Serializable {
+
+        private static final long serialVersionUID = 1L;
+
+        private final JkEngineBehavior engineBehavior;
+
+        private final JkTestSelection testSelection;
+
+        Launch(JkEngineBehavior engineBehavior, JkTestSelection testSelection) {
+            this.engineBehavior = engineBehavior;
+            this.testSelection = testSelection;
+        }
     }
 
     /**
