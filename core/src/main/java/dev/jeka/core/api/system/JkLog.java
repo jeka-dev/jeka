@@ -145,6 +145,11 @@ public final class JkLog implements Serializable {
         START_TIMES.remove();
     }
 
+    // The decorator of the current thread, or null if it logs to the global one
+    static JkLogDecorator getThreadDecorator() {
+        return THREAD_DECORATOR.get();
+    }
+
     // Makes the current thread log to the global decorator again
     static void clearThreadContext() {
         THREAD_DECORATOR.remove();
