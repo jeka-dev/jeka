@@ -91,6 +91,15 @@ public final class JkNumberLogDecorator extends JkLog.JkLogDecorator {
         }
     }
 
+    // Keeps the task numbers, so that the tasks of the copy are numbered as if run in sequence
+    @Override
+    JkLog.JkLogDecorator copy() {
+        JkNumberLogDecorator result = new JkNumberLogDecorator();
+        result.stack.addAll(this.stack);
+        result.next = this.next;
+        return result;
+    }
+
     private void startNewTask() {
         stack.addLast(next);
     }

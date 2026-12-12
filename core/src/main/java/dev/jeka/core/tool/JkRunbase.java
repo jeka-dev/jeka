@@ -24,6 +24,7 @@ import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.project.JkBuildable;
 import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkLog;
+import dev.jeka.core.api.system.JkLogBuffer;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.text.Jk2ColumnsText;
 import dev.jeka.core.api.utils.*;
@@ -118,6 +119,9 @@ public final class JkRunbase {
     private boolean initialized;
 
     private boolean cleanActionsExecuted;
+
+    // The runbases injected with @JkInject in the KBeans of this one: the parallel run waits for them
+    private final Set<JkRunbase> runbasesInjectedByAnnotation = new LinkedHashSet<>();
 
     JkRunbase(Path baseDir) {
         this.baseDir = baseDir;
@@ -567,7 +571,10 @@ public final class JkRunbase {
     private void announceChildBases(String childBaseFilter) {
         List<JkRunbase> childRunbases = new LinkedList<>(runbaseGraph().getChildren());
         if (childBaseFilter == null) {
-            String msg = JkAnsi.of().fg(JkAnsi.Color.BLUE).a("Run child bases in sequence:").reset().toString();
+            int threadCount = parallelThreadCount();
+            String mode = threadCount > 1 && childRunbases.size() > 1
+                    ? "in parallel (" + threadCount + " threads)" : "in sequence";
+            String msg = JkAnsi.of().fg(JkAnsi.Color.BLUE).a("Run child bases " + mode + ":").reset().toString();
             JkLog.info("%s %n    %s", msg, childRunbases.stream()
                     .map(JkRunbase::toRelPathName).collect(Collectors.joining("\n    ")));
             JkLog.info("    *parent base*");
@@ -602,7 +609,7 @@ public final class JkRunbase {
             // -- We remove from child actions, parent local KBeans
             KBeanAction.Container childActions = runActions
                     .withoutAnyOfKBeanClasses(kbeanResolution.localKBeanClassNames);
-            filteredChildRunbases(childBaseFilter).forEach(runbase -> runChildBase(runbase, childActions));
+            runChildBases(filteredChildRunbases(childBaseFilter), childActions);
 
             // Guard on -cb= option
             if (childBaseFilter != null && !childBaseFilter.equals(".")) {
@@ -654,6 +661,78 @@ public final class JkRunbase {
             }
         }
         return childRunbases;
+    }
+
+    // Runs the child bases in sequence, or in parallel if asked and there is more than one
+    private void runChildBases(List<JkRunbase> childRunbases, KBeanAction.Container childActions) {
+        int threadCount = parallelThreadCount();
+        if (threadCount <= 1 || childRunbases.size() <= 1) {
+            childRunbases.forEach(runbase -> runChildBase(runbase, childActions));
+            return;
+        }
+        runChildBasesInParallel(childRunbases, childActions, threadCount);
+    }
+
+    /*
+     * Each child base starts once the child bases it depends on are done, and logs to its own buffer, displayed as
+     * one block when it ends: the logs of the child bases are not interleaved.
+     */
+    private void runChildBasesInParallel(List<JkRunbase> childRunbases, KBeanAction.Container childActions,
+                                         int threadCount) {
+        Map<JkRunbase, JkLogBuffer> logBuffers = new HashMap<>();
+        childRunbases.forEach(runbase -> logBuffers.put(runbase, JkLogBuffer.of()));
+        ParallelScheduler<JkRunbase> scheduler = new ParallelScheduler<>(threadCount, RunbaseGraph::getDependencies);
+        boolean animationAccepted = JkLog.isAnimationAccepted();
+        JkLog.setAcceptAnimation(false);  // Spinners would write in the middle of the other bases' logs
+        try {
+            scheduler.run(childRunbases, runbase -> {
+                JkLogBuffer logBuffer = logBuffers.get(runbase);
+                logBuffer.activate();
+                try {
+                    runChildBase(runbase, childActions);
+                } catch (RuntimeException | Error e) {
+                    JkLog.error("Child base %s failed: %s", runbase.toRelPathName(), e.getMessage());
+                    throw e;
+                } finally {
+                    logBuffer.deactivate();
+                    logBuffer.flush();
+                }
+            });
+        } finally {
+            JkLog.setAcceptAnimation(animationAccepted);
+            List<JkRunbase> cancelled = scheduler.getCancelled();
+            if (!cancelled.isEmpty()) {
+                JkLog.warn("Child bases not run, because another one failed: %s", cancelled.stream()
+                        .map(JkRunbase::toRelPathName).collect(Collectors.joining(", ")));
+            }
+        }
+    }
+
+    /*
+     * The number of threads running the child bases: 1 runs them in sequence. Set by '--parallel' and the
+     * 'jeka.parallel' property of this base.
+     */
+    int parallelThreadCount() {
+        String value = properties.get(JkConstants.JEKA_PARALLEL_PROP);
+        value = value == null ? "" : value.trim();
+        int processors = Runtime.getRuntime().availableProcessors();
+        if (value.isEmpty() || value.equalsIgnoreCase("false")) {
+            return BehaviorSettings.INSTANCE.parallel ? processors : 1;
+        }
+        if (value.equalsIgnoreCase("true")) {
+            return processors;
+        }
+        try {
+            return Math.max(1, Integer.parseInt(value));
+        } catch (NumberFormatException e) {
+            throw new JkException("Property %s=%s is invalid: expecting true, false or a number of threads.",
+                    JkConstants.JEKA_PARALLEL_PROP, value);
+        }
+    }
+
+    // The runbases injected with @JkInject in the KBeans of this one
+    Set<JkRunbase> getRunbasesInjectedByAnnotation() {
+        return Collections.unmodifiableSet(runbasesInjectedByAnnotation);
     }
 
     private static void runChildBase(JkRunbase runbase, KBeanAction.Container childActions) {
@@ -720,7 +799,9 @@ public final class JkRunbase {
                         "a KBean of the parent injects this base, which injects the parent back.", relPath, baseDir);
         JkUtilsAssert.state(Files.isDirectory(targetBaseDir),
                 "@JkInject(\"%s\") in '%s' mentions a directory that does not exist.", relPath, baseDir);
-        return RunbaseGraph.getOrCreateRunbase(targetBaseDir);
+        JkRunbase result = RunbaseGraph.getOrCreateRunbase(targetBaseDir);
+        runbasesInjectedByAnnotation.add(result);
+        return result;
     }
 
     KBean getBean(Class<?> kbeanClass) {

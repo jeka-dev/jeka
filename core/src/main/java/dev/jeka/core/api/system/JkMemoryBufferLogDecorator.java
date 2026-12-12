@@ -67,6 +67,11 @@ public class JkMemoryBufferLogDecorator extends JkLog.JkLogDecorator {
         delegate.handle(event);
     }
 
+    @Override
+    JkLog.JkLogDecorator copy() {
+        return delegate.copy();
+    }
+
     /**
      * Replaces the current {@link JkLog} decorator with a memory buffer wrapping it.
      *
