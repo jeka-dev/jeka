@@ -106,7 +106,7 @@ public final class JkMavenPublication {
                         buildable.getRuntimesDependencies(),
                         buildable.getDependencyConflictStrategy()))
                 .setBomResolutionRepos(buildable.getDependencyResolver()::getRepos)
-                .putArtifact(JkArtifactId.MAIN_JAR_ARTIFACT_ID)
+                .putArtifact(artifactLocator.getMainArtifactId())
                 .putArtifact(JkArtifactId.SOURCES_ARTIFACT_ID, buildable::createSourceJar)
                 .putArtifact(JkArtifactId.JAVADOC_ARTIFACT_ID, buildable::createJavadocJar);
     }

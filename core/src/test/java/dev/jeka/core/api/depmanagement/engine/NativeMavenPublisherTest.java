@@ -104,6 +104,25 @@ class NativeMavenPublisherTest {
     }
 
     @Test
+    void mainArtifactOtherThanJar_givesThePomPackaging() {
+        Path artifactDir = tempDir.resolve("aar-artifacts");
+        JkArtifactLocator locator = JkArtifactLocator.of(() -> artifactDir, () -> "lib", () -> "aar");
+        write(locator.getMainArtifactPath(), "main aar");
+        Path repo = tempDir.resolve("repo");
+        JkMavenPublication.of(locator)
+                .setModuleId(MODULE)
+                .setVersion("1.0")
+                .putArtifact(locator.getMainArtifactId())
+                .setRepos(repo(repo, false).toSet())
+                .publish();
+
+        Path versionDir = repo.resolve("org/example/lib/1.0");
+        assertTrue(Files.exists(versionDir.resolve("lib-1.0.aar")), "aar not published");
+        assertTrue(read(versionDir.resolve("lib-1.0.pom")).contains("<packaging>aar</packaging>"),
+                read(versionDir.resolve("lib-1.0.pom")));
+    }
+
+    @Test
     void release_publishedTwice_refused() {
         Path repo = tempDir.resolve("repo");
         publication("1.0", repo(repo, false)).publish();

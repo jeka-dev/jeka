@@ -832,7 +832,8 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         return JkArtifactLocator.of(
                 () -> baseDir.resolve(outputDir),
                 () -> moduleId != null ? moduleId.getDotNotation()
-                        : baseDir.toAbsolutePath().getFileName().toString()
+                        : baseDir.toAbsolutePath().getFileName().toString(),
+                () -> pack.getMainArtifactExt()  // not a method reference: pack is not yet set here
         );
     }
 
