@@ -1,0 +1,31 @@
+# Turns on auto-merge (squash) for the PRs opened from a branch of this repository: GitHub merges them once the
+# required checks (the master ruleset requires `build`) are green. Draft PRs and PRs from forks are left alone:
+# mark a PR ready for review to have it merged automatically, or run `gh pr merge <n> --disable-auto` to keep it open.
+#
+# Auto-merge is turned on with the AUTO_MERGE_TOKEN secret (a personal access token), not GITHUB_TOKEN:
+# a merge done by GITHUB_TOKEN would not trigger the push workflows on master (DockerHub image, gh-pages).
+
+name: Auto-merge
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+
+permissions: {}
+
+jobs:
+  enable-auto-merge:
+    if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enable auto-merge
+        env:
+          GH_TOKEN: ${{ secrets.AUTO_MERGE_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::The AUTO_MERGE_TOKEN secret is missing: auto-merge not enabled."
+            exit 1
+          fi
+          gh pr merge "$PR" --auto --squash --repo "$REPO"

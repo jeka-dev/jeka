@@ -179,6 +179,12 @@ All public API classes are prefixed with `Jk`. Key packages:
 (ArchUnit) enforces this rule: run it when adding a dependency between packages. It ignores the cycles that already existed,
 listed in its `KNOWN_CYCLIC_DEPENDENCIES`: remove the entries you fix, never add one to make the test pass.
 
+## Pull Requests
+
+GitHub auto-merges (squash) every non-draft PR opened from a branch of `jeka-dev/jeka` once the `build` check is green
+(`.github/workflows/auto-merge.yml`). To keep a PR open, e.g. when it needs the user's decision, open it as a draft
+(`gh pr create --draft`), or run `gh pr merge <n> --disable-auto` on an open one.
+
 ## Releasing
 
 Releases are created via GitHub Releases UI, which triggers the CI workflow to tag, build, and publish to Maven Central (via Central Portal). The local `bootstrap.sh` + CI pipeline handles everything; there is no manual publish step.
