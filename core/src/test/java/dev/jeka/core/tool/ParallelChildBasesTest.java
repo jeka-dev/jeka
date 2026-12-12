@@ -67,11 +67,11 @@ class ParallelChildBasesTest {
         BehaviorSettings.INSTANCE = BehaviorSettings.ofDefault();
 
         dir = baseDir.toRealPath();
-        write(dir.resolve("jeka.properties"), "_jeka.child-bases=a, b, c\njeka.parallel=2\n");
+        write(dir.resolve("jeka.properties"), "_jeka.child-bases=a, b, c\njeka.parallel=3\n");
         write(dir.resolve("a/jeka.properties"), "");
         write(dir.resolve("b/jeka.properties"), "");
         write(dir.resolve("c/jeka.properties"), "");
-        write(dir.resolve("c/dependencies.txt"), "../a\n");
+        write(dir.resolve("c/jeka.project.deps"), "../a\n");  // Module dependency
 
         engine = Engine.of(true, dir, JkRepoSet.ofLocal(), JkDependencySet.of());
         engine.resolveKBeans();
@@ -92,7 +92,7 @@ class ParallelChildBasesTest {
     @Test
     void parallel_respectsDependencies_logsInBlocks() {
         JkRunbase runbase = engine.getOrCreateRunbase(new KBeanAction.Container(), true);
-        assertEquals(2, runbase.parallelThreadCount());
+        assertEquals(3, runbase.parallelThreadCount());
 
         runbase.run(actions(), true);
 
@@ -100,7 +100,7 @@ class ParallelChildBasesTest {
         assertTrue(TIMES.get("c")[0] >= TIMES.get("a")[1], "c started before a, which it depends on, ended");
 
         String log = out.toString(StandardCharsets.UTF_8);
-        assertTrue(log.contains("Run child bases in parallel (2 threads)"), log);
+        assertTrue(log.contains("Run child bases in parallel (3 threads)"), log);
         for (String base : List.of("a", "b", "c")) {
             assertBlock(log, base);
         }
@@ -134,9 +134,27 @@ class ParallelChildBasesTest {
     }
 
     @Test
+    void dependencies_moduleDepsAndJkInjectOfChildren() throws IOException {
+        write(dir.resolve("b/jeka-src/BuildB.java"),
+                "import dev.jeka.core.tool.*;\n" +
+                "class BuildB extends KBean {\n" +
+                "  @JkInject(\"../c\") JkRunbase cBase;\n" +
+                "}\n");
+        JkRunbase runbase = engine.getOrCreateRunbase(new KBeanAction.Container(), true);
+        Map<String, JkRunbase> children = new HashMap<>();
+        runbase.getChildRunbases().forEach(child -> children.put(child.getBaseDir().getFileName().toString(), child));
+
+        assertEquals(Set.of(), RunbaseGraph.getDependencies(children.get("a")));
+        assertEquals(Set.of(children.get("a")), RunbaseGraph.getDependencies(children.get("c")));
+
+        // 'b' injects 'c', which depends on 'a'
+        assertEquals(Set.of(children.get("c"), children.get("a")), RunbaseGraph.getDependencies(children.get("b")));
+    }
+
+    @Test
     void parallelThreadCount() throws IOException {
         JkRunbase runbase = new JkRunbase(dir);
-        assertEquals(2, runbase.parallelThreadCount());
+        assertEquals(3, runbase.parallelThreadCount());
 
         write(dir.resolve("jeka.properties"), "_jeka.child-bases=a, b, c\n");
         assertEquals(1, new JkRunbase(dir).parallelThreadCount());
@@ -144,8 +162,8 @@ class ParallelChildBasesTest {
         BehaviorSettings.INSTANCE = new BehaviorSettings(null, false, false, false, false, null, false, false, true);
         assertEquals(Runtime.getRuntime().availableProcessors(), new JkRunbase(dir).parallelThreadCount());
 
-        write(dir.resolve("jeka.properties"), "jeka.parallel=3\n");
-        assertEquals(3, new JkRunbase(dir).parallelThreadCount());
+        write(dir.resolve("jeka.properties"), "jeka.parallel=5\n");
+        assertEquals(5, new JkRunbase(dir).parallelThreadCount());
 
         write(dir.resolve("jeka.properties"), "jeka.parallel=many\n");
         assertThrows(JkException.class, () -> new JkRunbase(dir).parallelThreadCount());

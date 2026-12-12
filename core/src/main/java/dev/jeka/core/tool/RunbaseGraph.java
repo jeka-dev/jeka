@@ -78,7 +78,7 @@ class RunbaseGraph {
 
     /*
      * The runbases the specified one depends on, directly or not: those it injects with @JkInject, and those declared
-     * as module dependencies in its dependencies.txt.
+     * as module dependencies in its jeka.project.deps file.
      */
     static Set<JkRunbase> getDependencies(JkRunbase runbase) {
         Set<JkRunbase> result = new LinkedHashSet<>();
