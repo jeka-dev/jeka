@@ -30,6 +30,8 @@ import org.junit.platform.launcher.TestIdentifier;
 import org.junit.platform.launcher.TestPlan;
 
 import java.io.PrintStream;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.Optional;
 
 /*
@@ -111,13 +113,8 @@ class ProgressListeners {
 
         private final Silencer silencer;
 
-        private long startTime;
-
-        private int testCount;
-
-        private int failureCount;
-
-        private int skippedCount;
+        // One per class container running, innermost first: a @Nested class runs inside its enclosing class
+        private final Deque<ClassCounts> running = new ArrayDeque<>();
 
         private final boolean wholePlan;
 
@@ -143,17 +140,16 @@ class ProgressListeners {
                 silencer.silent(false);
                 System.out.println("Running " + className(testIdentifier));
                 silencer.silent(true);
-                startTime = System.nanoTime();
-                testCount = 0;
-                failureCount = 0;
-                skippedCount = 0;
+                running.push(new ClassCounts());
             }
         }
 
         @Override
         public void executionSkipped(TestIdentifier testIdentifier, String reason) {
             if (testIdentifier.getType().isTest()) {
-                skippedCount++;
+                if (!running.isEmpty()) {
+                    running.peek().skipped++;
+                }
             }
             if (isClassContainer(testIdentifier)) {
                 System.out.println(className(testIdentifier) + ": skipped");
@@ -163,27 +159,28 @@ class ProgressListeners {
 
         @Override
         public void executionFinished(TestIdentifier testIdentifier, TestExecutionResult testExecutionResult) {
-            if (mustShow(testIdentifier)) {
-                String status = failureCount > 0 ? "Fail" : "Success";
-                long duration = JkUtilsTime.durationInMillis(startTime);
-                String elapsed = JkUtilsTime.formatMillis(duration);
+            // As Maven does, a class counts its own tests, not those of its @Nested classes, which have their own line
+            if (testIdentifier.getType().isTest() && !running.isEmpty()) {
+                ClassCounts counts = running.peek();
+                counts.run++;
+                if (testExecutionResult.getStatus() == TestExecutionResult.Status.FAILED) {
+                    counts.failed++;
+                }
+            }
+            if (mustShow(testIdentifier) && !running.isEmpty()) {
+                ClassCounts counts = running.pop();
+                String status = counts.failed > 0 ? "Fail" : "Success";
+                String elapsed = JkUtilsTime.formatMillis(JkUtilsTime.durationInMillis(counts.startTime));
                 String message = String.format("%s, run: %s, Failure: %s, Skipped: %s, Time elapsed: %s -- in %s",
                         status,
-                        testCount,
-                        failureCount,
-                        skippedCount,
+                        counts.run,
+                        counts.failed,
+                        counts.skipped,
                         elapsed,
                         JkUtilsString.removePackagePrefix(className(testIdentifier)));
                 this.silencer.silent(false);
                 System.out.println("-> " + message);
                 this.silencer.silent(true);
-
-            }
-            if (testIdentifier.getType().isTest()) {
-                testCount++;
-                if (testExecutionResult.getStatus() == TestExecutionResult.Status.FAILED) {
-                    failureCount++;
-                }
             }
         }
 
@@ -194,6 +191,17 @@ class ProgressListeners {
 
         private static boolean mustShow(TestIdentifier testIdentifier) {
             return isClassContainer(testIdentifier);
+        }
+
+        private static final class ClassCounts {
+
+            final long startTime = System.nanoTime();
+
+            int run;
+
+            int failed;
+
+            int skipped;
         }
 
     }
