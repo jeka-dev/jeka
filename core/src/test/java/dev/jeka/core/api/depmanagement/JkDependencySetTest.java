@@ -34,4 +34,32 @@ class JkDependencySetTest {
         return JkDependencySet.of().and("454545:5445:54545").and("lkll:llljk:poo");
     }
 
+    @Test
+    void mergeLocalProjectExportedDependencies_flagsThem_withTheGreatestVersion_andTheProvidedOne() {
+        Runnable producer = () -> Assertions.fail("The local project must not be built");
+        JkLocalProjectDependency lib1 = JkLocalProjectDependency.of(producer, java.nio.file.Paths.get("lib1/lib1.jar"),
+                java.nio.file.Paths.get("lib1"), JkDependencySet.of()
+                        .and("com.example:x:1.0").and("com.example:y:1.0").and("com.example:z:1.0"));
+        JkLocalProjectDependency lib2 = JkLocalProjectDependency.of(producer, java.nio.file.Paths.get("lib2/lib2.jar"),
+                java.nio.file.Paths.get("lib2"), JkDependencySet.of().and("com.example:x:2.0"));
+        JkDependencySet merged = JkDependencySet.of()
+                .and("com.example:z:0.9")
+                .and(lib1).and(lib2)
+                .withVersionProvider(JkVersionProvider.of("com.example:y", "3.0"))
+                .mergeLocalProjectExportedDependencies();
+
+        JkCoordinateDependency x = (JkCoordinateDependency) merged.get("com.example:x");
+        Assertions.assertTrue(x.isExported());
+        Assertions.assertEquals("2.0", x.getCoordinate().getVersion().getValue());  // greatest of lib1 and lib2
+        JkCoordinateDependency y = (JkCoordinateDependency) merged.get("com.example:y");
+        Assertions.assertEquals("3.0", y.getCoordinate().getVersion().getValue());  // version provider of the consumer
+        JkCoordinateDependency z = (JkCoordinateDependency) merged.get("com.example:z");
+        Assertions.assertFalse(z.isExported());  // declared by the consumer
+        Assertions.assertEquals("0.9", z.getCoordinate().getVersion().getValue());
+        Assertions.assertEquals(1, merged.getEntries().stream()
+                .filter(dependency -> dependency instanceof JkCoordinateDependency coordinate
+                        && coordinate.getCoordinate().getModuleId().toString().equals("com.example:x"))
+                .count());
+    }
+
 }

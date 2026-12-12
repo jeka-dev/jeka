@@ -66,6 +66,7 @@ These properties can be set via command line (e.g., `project: javaVersion=21`) o
 | `version` | Hardcode the project version.              | Not set. Inferred from Git if `gitVersioning.enable=true` |
 | `moduleId` | Maven coordinates (`group:name`).          | `null` |
 | `layout.extraSources` | Extra source folders, comma-separated (see [Extra Source Folders](../how-to/layout.md#add-source-folders)). Also `extraResources`, `extraTestSources` and `extraTestResources`. | Not set |
+| `compilation.fork` | If `true`, javac always runs in a separate process. If `false`, it runs in the JeKa process when the target Java version is the one running JeKa, and the compiler options allow it: JVM options (`-J...`) and compiler plugins (`-Xplugin:...`, as ErrorProne) need a separate process, started automatically. A JVM start per module slows down multi-module builds. | `false` |
 | `compilation.skipIfUpToDate` | If `true`, Java compilation is skipped when nothing changed since the previous one. | `true` |
 | `compilation.modulePathIfModular` | If `true`, dependencies go on the module path when the sources hold a `module-info.java` (see [Modular Sources](#modular-sources)). | `true` |
 | `compilation.debugInfo` | If `true`, `-g` is passed to javac, so classes hold local variable names, as with Maven and Gradle. Not passed when `compilation.compilerOptions` holds a `-g` variant (`-g:none`, `-g:lines`...). If `false`, javac uses its default, `-g:source,lines`. | `true` |

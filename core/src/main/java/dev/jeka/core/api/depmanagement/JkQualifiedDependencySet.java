@@ -459,6 +459,7 @@ public class JkQualifiedDependencySet {
         if (dependency instanceof JkCoordinateDependency coordinateDependency) {
             update(digest, coordinateDependency.getCoordinate());
             update(digest, coordinateDependency.getTransitivity());
+            update(digest, coordinateDependency.isExported());
             update(digest, coordinateDependency.getExclusions().size());
             coordinateDependency.getExclusions().forEach(exclusion -> update(digest, exclusion));
         } else if (dependency instanceof JkComputedDependency computedDependency) {

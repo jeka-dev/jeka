@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -84,6 +85,33 @@ class NativeDependencyResolverTest {
         module("x", "2.0");
         module("a", "1.0", dep("x", "2.0"));
         assertEquals("1.0", versionOf(resolve(deps("a:1.0", "x:1.0")), "x"));
+    }
+
+    @Test
+    void resolve_default_dependenciesOfALocalProject_areTransitive() throws IOException {
+        // As a module of a multi-module build declaring x:1.0, used next to a library requiring x:2.0
+        module("x", "1.0");
+        module("x", "2.0");
+        module("a", "1.0", dep("x", "2.0"));
+        Runnable producer = () -> fail("The local project must not be built");
+        JkLocalProjectDependency localProject = JkLocalProjectDependency.of(producer, Paths.get("sub/sub.jar"),
+                Paths.get("sub"), deps("x:1.0"));
+
+        // The greatest version wins, as for any transitive dependency
+        assertEquals("2.0", versionOf(resolve(withoutLocalProjects(
+                deps("a:1.0").and(localProject).mergeLocalProjectExportedDependencies())), "x"));
+
+        // Unless the version is declared directly
+        assertEquals("1.0", versionOf(resolve(withoutLocalProjects(
+                deps("a:1.0", "x:1.0").and(localProject).mergeLocalProjectExportedDependencies())), "x"));
+    }
+
+    // The local project dependencies hold no module: the resolution would build them for their file
+    private static JkDependencySet withoutLocalProjects(JkDependencySet deps) {
+        return JkDependencySet.of(deps.getEntries().stream()
+                .filter(dependency -> !(dependency instanceof JkLocalProjectDependency))
+                .collect(Collectors.toList()))
+                .withVersionProvider(deps.getVersionProvider());
     }
 
     @Test
