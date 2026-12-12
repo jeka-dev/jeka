@@ -41,10 +41,11 @@ jeka project: test pack e2eTest base: test build: enrichMkDocs maven: publishLoc
 jeka project: test test.includePatterns='.*MyTestClassName'
 ```
 
-**Documentation (MkDocs):**
+**Documentation (Zensical, reads `mkdocs.yml`):**
 ```shell
-pip install mkdocs-material
-mkdocs serve   # serves at http://localhost:8000
+pip install -r .github/workflows/requirements.txt
+zensical serve           # serves at http://localhost:8000
+zensical build --strict  # builds into site/ (git-ignored), fails on broken links
 ```
 
 ## Known Bugs
@@ -105,7 +106,7 @@ plugins/        # Plugins released with JeKa but not bundled in core
 samples/        # Example projects used for illustration and integration testing
 jeka-src/       # Root-level build KBeans: Build.java, Triage.java, MkDocsEnricher.java
 jeka.properties # Root multi-module config; child-bases: core, plugins/*
-docs/           # MkDocs source for the documentation site
+docs/           # Sources of the documentation site (Zensical, MkDocs format)
 ```
 
 ## Architecture: Core Concepts

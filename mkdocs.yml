@@ -1,6 +1,9 @@
+# Built with Zensical (https://zensical.org), which reads this MkDocs-format file. The classic variant keeps
+# the look of Material for MkDocs; "modern" is the newer look.
 site_name: JeKa Build Tool
 theme:
     name: material
+    variant: classic
     logo: images/logo-plain-white.svg
     favicon: images/logo-plain-gradient.svg
     font:

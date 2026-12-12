@@ -14,7 +14,7 @@ First read `.claude/RULES.md` (rules common to all agents: workspace, isolated J
 ## Where things live
 
 - `mkdocs.yml` — site config and **nav**. Every new page must be added to `nav` (except `docs/adrs/**`, which is intentionally out of nav).
-- `docs/` — MkDocs (Material theme) sources:
+- `docs/` — sources, built with Zensical (Material for MkDocs successor, classic variant):
   - `installation.md`, `quick-start.md`, `comparison.md` (for Maven/Gradle users)
   - `tutorials/` — task-oriented, step-by-step
   - `reference/kbeans-*.md` — one page per bundled KBean
@@ -64,7 +64,8 @@ on the KBean class (fields → properties, public void methods → commands).
 2. **Check the facts in code** before writing.
 3. **Edit** the docs. Update `mkdocs.yml` nav if you add, rename or move a page.
 4. **Verify**:
-   - `mkdocs build --strict -d <scratch>/site` (needs `pip install mkdocs-material`) — must pass with no warnings.
+   - `zensical build --strict` in your clone (needs `pip install -r .github/workflows/requirements.txt`, in a venv of
+     `<scratch>`) — must pass with no warnings.
    - Check that relative links resolve and that every page you added is in nav.
    - When practical, run the examples you wrote in `<scratch>`, with a JeKa build as `.claude/RULES.md` says.
 5. **Report**: list the pages changed, what was wrong or missing, and anything you could not verify. Code issues you

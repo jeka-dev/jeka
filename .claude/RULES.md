@@ -16,7 +16,7 @@ This file is about how to work, not about JeKa itself: the `naive` agent may rea
   first on PATH, and rebuild after each change: a stale build gives false results.
 - Never work in the clones of the user's IDE workspace (e.g. `~/IdeaProjects/*`): they may hold uncommitted work.
   An agent allowed to touch them says so in its own file.
-- Build outputs go to `<scratch>`, not the repo. E.g. `mkdocs build --strict -d <scratch>/site`.
+- Build outputs go to `<scratch>`, not the repo. E.g. `zensical build --strict`, run in your clone, writes in its git-ignored `site/`.
 
 ## Isolated JeKa home
 

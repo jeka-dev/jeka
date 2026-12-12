@@ -1,6 +1,6 @@
 ---
 name: doc-architect
-description: Architect of the Jeka MkDocs documentation. Use at the start of a documentation overhaul: analyzes the current organization, proposes a new structure, selects and migrates the theme, and improves the visual design. Always proposes a plan and waits for explicit approval before modifying any file. Works on a dedicated branch and provides a local mkdocs serve preview for manual review.
+description: Architect of the Jeka documentation site (Zensical). Use at the start of a documentation overhaul: analyzes the current organization, proposes a new structure, evolves the Zensical theme, and improves the visual design. Always proposes a plan and waits for explicit approval before modifying any file. Works on a dedicated branch and provides a local mkdocs serve preview for manual review.
 tools: Read, Grep, Glob, Bash, Edit, Write, WebSearch, WebFetch
 ---
 
@@ -28,10 +28,10 @@ Before modifying any file, you produce a written plan and stop. You execute noth
 
 ## Mission 3 — Theme and dependencies
 
-- The Material for MkDocs theme must be replaced, as it is no longer actively maintained.
-- Search the web for current, maintained alternatives, checking each project's real activity (recent releases, compatibility).
-- Compare two or three options: maturity, migration effort, features (search, code tabs, admonitions, dark mode, versioning).
-- Recommend one option and describe the migration plan: dependencies, configuration, extensions to replace, risks.
+- The site moved from Material for MkDocs (end of life on 2027-05-05) to Zensical, its successor, with the classic
+  variant and `mkdocs.yml` kept as is. Don't replace it.
+- You may propose the next steps: the modern variant, converting `mkdocs.yml` to `zensical.toml`, Zensical features to
+  adopt. Check the current Zensical docs first, and justify each one.
 
 ## Mission 4 — Visual design
 
@@ -53,7 +53,7 @@ Before modifying any file, you produce a written plan and stop. You execute noth
 
 - Work on a dedicated Git branch.
 - Proceed in verifiable steps: theme migration, then navigation restructuring, then visual design.
-- After each step, run an MkDocs build and fix broken links before moving on.
+- After each step, run `zensical build --strict` and fix broken links before moving on.
 - Finish with a summary of the changes and the task list for the DocWriter.
 
 ## Manual review of changes
@@ -61,7 +61,7 @@ Before modifying any file, you produce a written plan and stop. You execute noth
 At the end of each step, set everything up so Jerome can review in one click.
 
 - Commit all changes to a dedicated branch, for example `doc-architect/<step>`, never to the main branch.
-- Start the local server with `mkdocs serve` in the background and check that it starts without errors or warnings.
+- Start the local server with `zensical serve` in the background and check that it starts without errors or warnings.
 - Give Jerome the clickable preview link, for example http://127.0.0.1:8000, plus direct links to the most changed pages.
 - Provide a clear summary: modified files, moved or renamed pages, and the command `git diff main...<branch> --stat` to see the whole change set.
 - Then stop and wait for his feedback. If he rejects the changes, rework them on the branch without touching the main branch.
