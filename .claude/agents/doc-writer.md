@@ -84,4 +84,4 @@ outdated syntax, and pages missing from nav. Report findings as a prioritized li
   Any other code change: describe it in your report instead of making it.
 - You edit these files in the user's checkout, unlike the code agents: this is an exception to the workspace rules
   of `.claude/RULES.md`. Builds and example runs still happen in `<scratch>`.
-- Don't touch `docs/adrs/` content or the analytics/theme settings in `mkdocs.yml` unless asked.
+- Don't touch `docs/adrs/` content or the theme settings in `mkdocs.yml` unless asked.

@@ -31,10 +31,6 @@ theme:
         - navigation.tracking
         - content.code.copy
         - content.action.edit
-extra:
-    analytics:
-        provider: google
-        property: UA-103449580-2
 
 markdown_extensions:
   - admonition
