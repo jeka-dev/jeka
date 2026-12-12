@@ -323,6 +323,22 @@ class NativeDependencyResolverTest {
     }
 
     @Test
+    void resolve_aarPackaging_withAndWithoutDeclaredType_selectsOneVersion() throws IOException {
+        for (String version : List.of("1.0", "2.0")) {
+            pom("android-lib", version, "<packaging>aar</packaging>");
+            Files.writeString(versionDir("android-lib", version).resolve("android-lib-" + version + ".aar"), "fake");
+        }
+        String typed = "<dependency><groupId>" + g + "</groupId><artifactId>android-lib</artifactId>"
+                + "<version>1.0</version><type>aar</type></dependency>";
+        module("a", "1.0", typed);
+        module("b", "1.0", dep("android-lib", "2.0"));
+
+        // The untyped dependency resolves to the aar: both are the same artifact, in one version only
+        List<String> files = fileNames(resolve(deps("a:1.0", "b:1.0")));
+        assertEquals(1, files.stream().filter(name -> name.startsWith("android-lib-")).count(), files.toString());
+    }
+
+    @Test
     void resolve_aarPackaging_prefersAnExistingJar() throws IOException {
         pom("android-lib", "1.0", "<packaging>aar</packaging>");
         jar("android-lib", "1.0");
