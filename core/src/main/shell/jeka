@@ -1179,6 +1179,14 @@ compute_JEKA_DIST_DIR() {
   fi
 }
 
+## Splits the JVM options of the JEKA_OPTS environment variable in words, as split_words does
+## (quotes group words, e.g. JEKA_OPTS='-Xmx1g "-Dfoo=a b"').
+## Returns value in JEKA_OPTS_ARGS
+compute_JEKA_OPTS_ARGS() {
+  split_words "${JEKA_OPTS:-}"
+  JEKA_OPTS_ARGS=("${SPLIT_WORDS[@]}")
+}
+
 ## Execute Jeka. Call `exec_jeka $base_dir`.
 ## Returns value in JEKA_CLASSPATH
 compute_JEKA_CLASSPATH() {
@@ -1494,11 +1502,12 @@ execute_program_if_requested() {
     fi
   fi
 
+  compute_JEKA_OPTS_ARGS
   split_words "$build_cmd"
   local -a build_args=("${SPLIT_WORDS[@]}")
   # shellcheck disable=SC2145
   info "Launch build with command : ${heading_args[@]} ${build_args[@]}"
-  "$JAVA_CMD" "${JEKA_OPTS[@]}" "-Djeka.current.basedir=$BASE_DIR" -cp "$JEKA_CLASSPATH" "dev.jeka.core.tool.Main" "${heading_args[@]}" "${build_args[@]}"
+  "$JAVA_CMD" "${JEKA_OPTS_ARGS[@]}" "-Djeka.current.basedir=$BASE_DIR" -cp "$JEKA_CLASSPATH" "dev.jeka.core.tool.Main" "${heading_args[@]}" "${build_args[@]}"
   RETRY_AFTER_BUILD="true"
   execute_program_if_requested
 
@@ -1705,6 +1714,7 @@ fi
 if [ -z "$DRY_RUN" ]; then
   compute_JEKA_DIST_DIR "$BASE_DIR"
   compute_JEKA_CLASSPATH "$JEKA_DIST_DIR"
+  compute_JEKA_OPTS_ARGS
 
-  exec "$JAVA_CMD" "${JEKA_OPTS[@]}" "-Djeka.current.basedir=$BASE_DIR" -cp "$JEKA_CLASSPATH" "dev.jeka.core.tool.Main" "$@"
+  exec "$JAVA_CMD" "${JEKA_OPTS_ARGS[@]}" "-Djeka.current.basedir=$BASE_DIR" -cp "$JEKA_CLASSPATH" "dev.jeka.core.tool.Main" "$@"
 fi
