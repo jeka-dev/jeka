@@ -187,6 +187,12 @@ final class PomLoader {
         List<PomDependency> managedDependencies = dependencies.stream()
                 .map(dep -> {
                     PomDependency managedDep = managedMap.get(dep.managementKey());
+                    // As Gradle, which ignores the type: the POMs it publishes may declare an aar dependency
+                    // whose version is managed for the jar, as androidx.media3:media3-cast with the Compose BOM
+                    if (managedDep == null && "aar".equals(dep.effectiveType())) {
+                        managedDep = managedMap.get(dep.groupId() + ":" + dep.artifactId() + ":jar:"
+                                + (dep.classifier() == null ? "" : dep.classifier()));
+                    }
                     return managedDep == null ? dep : dep.withManagement(managedDep);
                 })
                 .toList();

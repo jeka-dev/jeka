@@ -210,6 +210,23 @@ class NativeDependencyResolverTest {
     }
 
     @Test
+    void resolve_aarDependencyWithoutVersion_takesTheVersionManagedForTheJar() throws IOException {
+        // As androidx.media3:media3-cast: an aar dependency without version, managed without type by the Compose BOM
+        pom("android-lib", "1.0", "<packaging>aar</packaging>");
+        Files.writeString(versionDir("android-lib", "1.0").resolve("android-lib-1.0.aar"), "fake");
+        pom("bom", "1", "<packaging>pom</packaging><dependencyManagement><dependencies>"
+                + dep("android-lib", "1.0") + "</dependencies></dependencyManagement>");
+        module("a", "1.0", "<dependencyManagement><dependencies>"
+                        + "<dependency><groupId>" + g + "</groupId><artifactId>bom</artifactId><version>1</version>"
+                        + "<type>pom</type><scope>import</scope></dependency></dependencies></dependencyManagement>",
+                "<dependency><groupId>" + g + "</groupId><artifactId>android-lib</artifactId>"
+                        + "<type>aar</type><scope>runtime</scope></dependency>");
+        JkResolveResult result = resolve(deps("a:1.0"));
+        assertFalse(result.getErrorReport().hasErrors(), result.getErrorReport().toString());
+        assertTrue(fileNames(result).contains("android-lib-1.0.aar"), fileNames(result).toString());
+    }
+
+    @Test
     void resolve_importedBom_providesVersions_butOwnManagementWins() throws IOException {
         module("x", "1.0");
         module("y", "1.0");
