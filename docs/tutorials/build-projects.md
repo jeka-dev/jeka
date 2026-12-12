@@ -1,46 +1,43 @@
-# Building Java Projects
+---
+description: "Learn to build a Java project with the project KBean: scaffold it, build, run, add dependencies and tests, and set its identity."
+---
 
-In this tutorial, we'll use the `project` KBean to build a Java application or library. 
-This KBean provides build methods and a project layout similar to those of *Maven* and *Gradle*.
+# Build a Java Project
 
-If you prefer a lighter structure without the standard `src/main/java` layout, see the [Build Base](build-base.md) tutorial.
+In this tutorial, you build a Java application with the `project` KBean, as you would with Maven or Gradle: same
+layout, same steps. You create it, build and run it, add a dependency, a class and its tests. It takes about 20 minutes.
 
-!!! tip
-    Run `jeka project: --doc` to see all available options and methods.
+You need the `jeka` command: see [Installation](../installation.md). If you come from Maven or Gradle, keep
+[Coming from Maven or Gradle](../comparison.md) open on the side.
 
-## Scaffold a New Project
+## Create the Project
 
-Run the following command to create a standard project structure, ready for coding:
+In an empty directory:
 
 ```bash
+mkdir myapp && cd myapp
 jeka project: scaffold
 ```
 
-You'll get the following project structure:
 ```text
 .
-├── src                  
-│   ├── main
-│   │   └── java         <- Java code
-│   └── test
-│       └── java         <- Unit tests
-├── jeka-src             <- Java (or Kotlin) code for build customization
-│   └── Custom.java      
-├── jeka.project.deps    <- Project dependencies
-├── jeka.properties      <- Build configuration and properties
-├── jeka.ps1             <- PowerShell wrapper (optional)
-├── jeka                 <- Bash wrapper (optional)
-├── AGENTS.md            <- Build commands and conventions, for coding agents and humans
-└── README.md            <- Points to AGENTS.md
+├── src
+│   ├── main/java/app/Main.java
+│   └── test/java/app/MainTest.java
+├── jeka-src/Custom.java     <- Optional build code
+├── jeka.project.deps        <- Dependencies
+├── jeka.properties          <- JeKa and JDK versions, build settings
+├── jeka, jeka.ps1           <- Launcher scripts, to build without JeKa installed
+├── AGENTS.md                <- Build commands and conventions, for coding agents and humans
+└── README.md                <- Points to AGENTS.md
 ```
 
-JARs, classes and reports are generated in the `jeka-output` directory, created on the first build.
+Resources go in `src/main/resources` and `src/test/resources`. The build writes in `jeka-output`.
 
-Put resources in `src/main/resources` and `src/test/resources`.
+The build settings are in `jeka.properties`:
 
-The generated *jeka.properties* sets the JeKa and Java versions, makes `project` the default KBean, and packages the application as a FAT JAR:
 ```properties title="jeka.properties"
-jeka.version=0.11.68
+jeka.version=0.11.79
 jeka.java.version=25
 
 jeka.kbean.default=project
@@ -50,201 +47,248 @@ jeka.kbean.default=project
 @project.pack.detectMainClass=true
 ```
 
-The `jeka` and `jeka.ps1` scripts allow building the project on machines where JeKa is not globally installed.  
-You can delete `jeka-src/Custom.java` if you don't need programmatic customization. In this case, also delete the `@custom=on` line.
+- `jeka.version` and `jeka.java.version` pin the JeKa and JDK versions: the first build downloads them.
+- `jeka.kbean.default=project` makes `project` the default KBean: `jeka build` means `jeka project: build`. This
+  tutorial still writes `project:`, so that commands work everywhere.
+- `@custom=on` activates the build code of `jeka-src/Custom.java`. It does nothing yet: delete the class and this line
+  if you don't need it.
+- `@project.pack.*` makes a fat JAR, including the dependencies, with the main class found in the code.
 
-!!! tip
-    In a directory already containing sources, use `jeka project: scaffold scaffold.kind=EMPTY`. 
-    It generates the same files, without sample classes. 
-    Existing files are kept. If *jeka.properties* or *jeka.project.deps* already exist, JeKa displays the lines to add.
-
-### Simple Layout
-
-If you prefer a flatter structure, scaffold the project with the `SIMPLE` style:
-
-```bash
-jeka project: scaffold layout.style=SIMPLE layout.mixSourcesAndResources=true
-```
-
-This results in a simpler layout:
-```text
-.
-├── src       <- Java code and resources mixed
-├── test      <- Test code and resources mixed
-```
-
-and adds these properties:
-```properties title="jeka.properties"
-@project.layout.style=SIMPLE
-@project.layout.mixSourcesAndResources=true
-```
-
-To convert an existing project, add these properties and move the files: *src/main/java* and *src/main/resources* to *src*, 
-*src/test/java* and *src/test/resources* to *test*. Otherwise, the whole *src* directory, tests included, is compiled as production code.
-
-### Extra Source Folders
-
-To add folders to those of the layout, as Gradle's `srcDirs +=` or Maven's `build-helper-maven-plugin` do, list
-them, comma-separated and relative to the base directory:
-
-```properties title="jeka.properties"
-@project.layout.extraSources=src/main/module, src/main/generated
-@project.layout.extraResources=src/main/config
-@project.layout.extraTestSources=src/it/java
-@project.layout.extraTestResources=src/it/resources
-```
-
-With `layout.mixSourcesAndResources=true`, the non-Java files of the extra source folders are resources too.
-
-To add local JARs, see [Dependencies and Repositories](../how-to/dependencies.md#local-jar-dependencies).
-
-## Build the Project
-
-To build the project with its tests and its checks, run:
+## Build It
 
 ```bash
 jeka project: build
 ```
 
-This is the full build, the JeKa equivalent of `mvn verify` or `gradle build`. It runs, in this order:
+This is the full build, as `mvn verify` or `gradle build`. It runs these steps, and stops at the first failure:
 
-1. `clean`: deletes the content of `jeka-output`.
+1. `clean`: deletes `jeka-output`.
 2. `test`: compiles the code and the tests, then runs the tests.
 3. `pack`: creates the JAR.
-4. `checkQuality`: runs the registered quality checkers, such as a SonarQube analysis (see [Quality & Coverage](../how-to/quality.md)). 
-   When none is registered, it logs `No check-quality processor registered.` and goes on.
-5. `e2eTest`: runs the registered end-to-end tests. When none is registered, it logs `No test-end-to-end processor registered.`
+4. `checkQuality`: runs the quality checkers, such as a SonarQube analysis. There is none yet.
+5. `e2eTest`: runs the end-to-end tests. There is none yet.
 
-The build stops at the first failure, such as a failing test. Use it before pushing, and in CI.
-
-While coding, run only the steps you need:
-
-```bash
-jeka project: test        # compiles, then runs the tests
-jeka project: pack        # creates the JAR, without running the tests
-jeka project: test pack   # tests, then JAR: no clean, no quality check (as 'mvn package')
+```text
+Task: execute-tests
+      ALL TESTS PASSED: Test Found: 1, Run: 1, Fail: 0, Success: 1, Skipped: 0, Aborted: 0
+Task: create-jar
+      Fat Jar created at: jeka-output/myapp.jar
+Task: check-quality
+      No check-quality processor registered.
+Task: test-end-to-end
+      No test-end-to-end processor registered.
 ```
 
-!!! note
-    `project: pack` alone never runs the tests. To skip them in a full build, use `jeka project: build -Djeka.test.skip=true`: 
-    end-to-end tests are skipped too.
+Run the JAR:
 
-## IDE Integration
+```bash
+jeka project: runJar
+```
 
-To synchronize your project with **IntelliJ IDEA**, run:
+```text
+Hello World!
+```
+
+While coding, run only the steps you need: `jeka project: test` compiles and runs the tests, `jeka project: pack`
+creates the JAR without running the tests, and `jeka project: test pack` does both, as `mvn package`.
+
+## Add a Dependency
+
+Dependencies are declared in `jeka.project.deps`, one section per classpath. Add Guava to `[compile]`:
+
+```ini title="jeka.project.deps"
+[version]
+org.junit:junit-bom:6.1.3@pom
+
+[compile]
+com.google.guava:guava:33.4.0-jre
+
+[compile-only]
+
+[runtime]
+
+[test]
+org.junit.jupiter:junit-jupiter
+
+[processor]
+```
+
+| Section | Classpaths | Maven or Gradle equivalent |
+| :--- | :--- | :--- |
+| `[version]` | None: versions and BOMs (`@pom`) for the other sections | `dependencyManagement`, `platform()` |
+| `[compile]` | Compile, runtime and test | `compile` scope, `implementation` |
+| `[compile-only]` | Compile and test | `provided` scope, `compileOnly` |
+| `[runtime]` | Runtime and test | `runtime` scope, `runtimeOnly` |
+| `[test]` | Test | `test` scope, `testImplementation` |
+| `[processor]` | None: annotation processors | `annotationProcessorPaths`, `annotationProcessor` |
+
+`junit-jupiter` has no version: the JUnit BOM of `[version]` gives it.
+
+Use Guava in a new class:
+
+```java title="src/main/java/app/Greeter.java"
+package app;
+
+import com.google.common.base.Strings;
+
+public class Greeter {
+
+    public static String greet(String name) {
+        return "Hello " + (Strings.isNullOrEmpty(name) ? "World" : name) + "!";
+    }
+}
+```
+
+```java title="src/main/java/app/Main.java"
+package app;
+
+public class Main {
+
+    public static void main(String[] args) {
+        System.out.println(Greeter.greet(args.length > 0 ? args[0] : null));
+    }
+}
+```
+
+Check the dependencies JeKa resolved:
+
+```bash
+jeka project: depTree
+```
+
+```text
+Dependency tree for compile :
+------------------------------------------------------------
+com.google.guava:guava:33.4.0-jre
+    com.google.guava:failureaccess:1.0.2
+    ...
+```
+
+## Add Tests
+
+```java title="src/test/java/app/GreeterTest.java"
+package app;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class GreeterTest {
+
+    @Test
+    void greetsByName() {
+        assertEquals("Hello Ana!", Greeter.greet("Ana"));
+    }
+
+    @Test
+    void greetsTheWorldByDefault() {
+        assertEquals("Hello World!", Greeter.greet(""));
+    }
+}
+```
+
+```bash
+jeka project: test
+```
+
+```text
+      ALL TESTS PASSED: Test Found: 3, Run: 3, Fail: 0, Success: 3, Skipped: 0, Aborted: 0
+```
+
+Run only some test classes with `test.includePatterns`, regular expressions on the fully qualified class name.
+Quote them, as some shells expand `*`:
+
+```bash
+jeka project: test test.includePatterns='.*GreeterTest'
+```
+
+```text
+      ALL TESTS PASSED: Test Found: 2, Run: 2, Fail: 0, Success: 2, Skipped: 0, Aborted: 0
+```
+
+To skip the tests of a full build: `jeka project: build -Djeka.test.skip=true`. To run them in parallel, or retry flaky
+ones, see [Tests](../how-to/tests.md).
+
+## Run the Application
+
+Pass arguments to the program with the `run.programArgs` field:
+
+```bash
+jeka project: pack runJar run.programArgs=Ana
+```
+
+```text
+Hello Ana!
+```
+
+Or run the built program directly with `-p`, which passes the arguments that follow it. The launcher runs the JAR of
+`jeka-output` without starting JeKa, and builds it first if it is missing:
+
+```bash
+jeka -p Bob
+```
+
+```text
+Hello Bob!
+```
+
+`-p` doesn't rebuild a JAR that exists: after changing the code, add `-c` to clean and rebuild, as `jeka -c -p Bob`.
+
+## Work in the IDE
+
+Generate the IntelliJ IDEA metadata from the build, with the JDK and the dependencies:
 
 ```bash
 jeka intellij: sync
 ```
 
-If the project is not yet recognized as a JeKa project, use:
-```bash
-jeka intellij: initProject
-```
-
-## Dependency Management
-
-Dependencies are declared in `jeka.project.deps`. JeKa supports Maven coordinates and BOMs.
-
-```ini title="jeka.project.deps"
-[version]    # Define versions or import BOMs
-org.junit:junit-bom:5.12.2@pom
-
-[compile]    # Main dependencies
-com.google.guava:guava:33.4.0-jre
-com.google.code.gson:gson:2.13.1
-
-[compile-only] # Only needed for compilation (e.g., Lombok)
-org.projectlombok:lombok:1.18.38
-
-[runtime]    # Only needed at runtime
-org.postgresql:postgresql:42.7.4
-
-[test]       # Only needed for testing
-org.junit.jupiter:junit-jupiter
-org.junit.platform:junit-platform-launcher
-
-[processor]  # Annotation processors
-org.projectlombok:lombok:1.18.38
-```
-
-| Section | Description |
-| :--- | :--- |
-| `[version]` | Versions and BOM imports (using `@pom`). |
-| `[compile]` | Included in compile, runtime, and test classpaths. |
-| `[compile-only]` | Included in compile and test, but NOT runtime. |
-| `[runtime]` | Included in runtime and test, but NOT compile. |
-| `[test]` | Included in the test classpath only. |
-| `[processor]` | Annotation processors. Not included in any classpath. See [Annotation Processors](../reference/kbeans-project.md#annotation-processors). |
-
-You can also reference local files: `libs/my-local-lib.jar`.
-
-To publish a dependency as optional, as Maven's `<optional>true</optional>`, follow its coordinate with `optional`, in
-any section: `io.micrometer:micrometer-core:1.12.0 optional`. The project uses it as any other, but the projects
-depending on it don't get it, unless they declare it.
+Run it again after changing dependencies. If IntelliJ doesn't see the project as a module, run
+`jeka intellij: initProject`. For Eclipse: `jeka eclipse: sync`. The
+[JeKa plugin for IntelliJ](https://plugins.jetbrains.com/plugin/24505-jeka) does the sync for you. See
+[IDE Setup](../how-to/ide.md).
 
 ## Java Version
 
-By default, the project targets the Java version running JeKa, set by `jeka.java.version` in *jeka.properties*. 
-JeKa itself needs Java 21 or higher. To target another version, set:
+The project compiles for the JDK running JeKa, set by `jeka.java.version`. To target another version, set:
 
 ```properties title="jeka.properties"
 @project.javaVersion=21
 ```
 
-!!! note
-    By default, tests run in a forked process, on a JDK of the target version. As this process needs Java 21 or higher, 
-    tests of a lower target, e.g. `@project.javaVersion=17`, run on the JDK running JeKa: classes are compiled for 
-    Java 17, and tested on Java 21 or higher.
+JeKa itself needs Java 21 or higher. Tests run on a JDK of the target version; for a target lower than 21, they run on
+the JDK running JeKa.
 
-## Run Tests
+## Set the Project Identity
 
-```bash
-jeka project: test                                          # all tests
-jeka project: test test.includePatterns='.*MainTest'        # a single test class
-jeka project: test test.includePatterns='com.acme.Order.*'  # several test classes
-jeka project: build -Djeka.test.skip=true                   # full build, without tests
+To publish the project, or to name its JAR, give it a module id and a version:
+
+```properties title="jeka.properties"
+@project.moduleId=org.example:myapp
+@project.version=1.0.0
 ```
 
-`test.includePatterns` is a space-separated list of regular expressions, matching fully qualified class names. 
-Quote it, as some shells expand `*`.
+```bash
+jeka project: info
+```
 
-To run tests in parallel or retry failed tests, see [Tests](../how-to/tests.md).
+```text
+ModuleId                      : org.example:myapp
+Version                       : 1.0.0
+Java Version                  : UNSPECIFIED (inherit from JeKa: 25)
+Main Class Name               : app.Main
+```
 
-## JAR Packaging
+`jeka project: pack` now creates `jeka-output/org.example.myapp.jar`. To take the version from Git tags, see
+[Versioning with Git](../how-to/versioning.md).
 
-The scaffolded *jeka.properties* sets a FAT JAR. For the other JAR types and extra artifacts, see
-[Package and Publish](../how-to/publish.md).
+## Next Steps
 
-## Versioning
+You now know the daily commands. The `project` KBean has many more: `jeka project: --doc` lists them, and the
+[Project KBean reference](../reference/kbeans-project.md) explains them. Then, depending on what you need:
 
-To set the version, or infer it from Git, see [Versioning with Git](../how-to/versioning.md).
-
-## Essential Build Commands
-
-For the options, such as `--clean` and `--verbose`, see [Command Line](../reference/command-line.md#options).
-
-### Project Lifecycle
-| Command | Description |
-| :--- | :--- |
-| `jeka project: compile` | Compiles source code. |
-| `jeka project: test` | Runs unit tests (e.g., JUnit). |
-| `jeka project: pack` | Packages the project into a JAR. Does not run the tests. |
-| `jeka project: build` | Full build, as `mvn verify`: clean, compile, test, pack, quality checks, end-to-end tests. See [Build the Project](#build-the-project). |
-| `jeka project: runJar` | Executes the generated JAR. |
-| `jeka project: info` | Displays project setup and properties. |
-| `jeka project: depTree` | Prints the full dependency tree. |
-
-### Extensions (Optional)
-- `jeka native: compile`: Compiles to a GraalVM native executable.
-- `jeka docker: build`: Creates a Docker image.
-- `jeka project: pack maven: publishLocal`: Publishes to the JeKa local repository. See [Maven KBean](../reference/kbeans-maven.md#publish-locally).
-
-## Quality & Coverage
-
-To add JaCoCo coverage or a SonarQube analysis to the build, see [Code Quality and Coverage](../how-to/quality.md).
-
-## Programmatic Customization
-
-For logic that properties can't express, write a KBean in `jeka-src`: see
-[Customize a Build in Java](../how-to/customize-build.md).
+- [Package and Publish](../how-to/publish.md): JAR types, extra artifacts, publishing to a Maven repository.
+- [Code Quality and Coverage](../how-to/quality.md): JaCoCo and SonarQube.
+- [Docker and Native Images](../how-to/docker-native.md).
+- [Project Layout](../how-to/layout.md): a flat layout, extra source folders.
+- [Multi-Module Builds](../how-to/multi-module.md).
+- [Customize a Build in Java](../how-to/customize-build.md): when properties are not enough.

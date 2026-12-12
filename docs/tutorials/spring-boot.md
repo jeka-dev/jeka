@@ -1,57 +1,64 @@
 ---
-description: "Create, build, run and package a Spring Boot application with JeKa and its Spring Boot plugin."
+description: "Create a Spring Boot web application with the Spring Boot plugin, build and test it, run it, and package it as a Docker image."
 ---
 
 # Build a Spring Boot Application
 
-To create a new Spring Boot project, execute:
+In this tutorial, you create a Spring Boot web application, build and test it, run it, and package it as a Docker
+image. It takes about 15 minutes. The Spring Boot support comes from the
+[Spring Boot plugin](https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.springboot/README.md), whose README is
+the reference.
+
+You need the `jeka` command (see [Installation](../installation.md)), and Docker for the last step.
+[Build a Java Project](build-projects.md) explains the `project` KBean used here.
+
+## Create the Application
+
+In an empty directory:
+
 ```bash
+mkdir myweb && cd myweb
 jeka -cp=dev.jeka:springboot-plugin project: scaffold springboot:
 ```
 
-Without version, JeKa uses the plugin version matching its own version.
+`-cp` adds the plugin to the classpath for this command, and `springboot:` activates it, so that `project: scaffold`
+generates a Spring Boot application. Without a version, the plugin takes the one of JeKa.
 
-This generates the following project structure:
-```
+```text
 .
-├── src                  
-│   ├── main             
-│   │   ├── java
-│   │   │   └── app
-│   │   │       ├── Application.java      <- Spring Boot app class
-│   │   │       └── Controller.java       <- REST controller
+├── src
+│   ├── main
+│   │   ├── java/app
+│   │   │   ├── Application.java       <- Spring Boot application class
+│   │   │   └── Controller.java        <- REST controller
 │   │   └── resources
 │   │       └── application.properties
-│   └── test             
-│       └── java
-│           └── app
-│               └── ControllerIT.java     <- Integration Test for REST controller 
-├── jeka-src             
-│   └── Custom.java      <- Optional build class (if needed)
-├── jeka.project.deps    <- Spring Boot and extra dependencies
-├── jeka.properties      <- Build configuration 
-├── jeka.ps1             
-├── jeka                 
-├── AGENTS.md            <- Describes build commands and conventions, for coding agents and humans
-└── README.md            <- Points to AGENTS.md
+│   └── test/java/app
+│       └── ControllerIT.java          <- Test of the controller
+├── jeka-src/Custom.java               <- Optional build code
+├── jeka.project.deps                  <- Spring Boot dependencies
+├── jeka.properties                    <- Build configuration
+├── jeka, jeka.ps1                     <- Launcher scripts
+├── AGENTS.md                          <- Build commands and conventions, for coding agents and humans
+└── README.md                          <- Points to AGENTS.md
 ```
-This contains a minimal workable project with production and test code. 
 
-## Modify Layout
-You can choose a simpler code layout structure when scaffolding:
-```bash
-jeka -cp=dev.jeka:springboot-plugin project: scaffold layout.style=SIMPLE layout.mixSourcesAndResources=true springboot:
-```
-You'll end up with the following code layout:
-```
-.
-├── src       <- Contains both Java code and resources    
-├── test      <- Contains both Java code and resources for testing
-```
-To convert an existing project, see [Simple Layout](build-projects.md#simple-layout).
+```properties title="jeka.properties"
+jeka.version=0.11.79
+jeka.java.version=25
 
-## Modify Dependencies
-The dependencies are generated with the latest Spring Boot version:
+jeka.classpath=dev.jeka:springboot-plugin
+jeka.kbean.default=project
+
+@custom=on
+@springboot=on
+```
+
+`jeka.classpath` keeps the plugin on the classpath for every command, and `@springboot=on` activates it: it makes
+`project: pack` create a bootable JAR.
+
+The dependencies import the Spring Boot BOM, which gives the versions of the starters:
+
 ```ini title="jeka.project.deps"
 [version]
 org.springframework.boot:spring-boot-dependencies:4.2.0@pom
@@ -62,29 +69,93 @@ org.springframework.boot:spring-boot-starter-webmvc
 [test]
 org.springframework.boot:spring-boot-starter-webmvc-test
 ```
-You can start from here for modifying, adding code, tests and dependencies.
 
-## Execute Commands
+The controller answers `Hello World` on `/`:
 
-These are the most useful commands for developing Spring Boot applications.
+```java title="src/main/java/app/Controller.java"
+package app;
 
-```text title="Common Commands"
-jeka project: test       # Compiles and run tests
-jeka project: pack       # Compiles and creates Bootable Jar, without running tests
-jeka project: runJar     # Runs the bootable JAR
-jeka project: build      # Full build, as 'mvn verify': clean, compile, test, pack, quality checks, e2e tests
-jeka project: depTree    # Displays the dependency tree
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-jeka docker: build       # Creates Docker image containing the Spring Boot application
-jeka docker: buildNative # Creates Docker image for the native-compiled application
+@RestController
+class Controller {
+
+    @GetMapping("/")
+    public String helloWorld() {
+        return "Hello World";
+    }
+
+}
 ```
 
-## What Next?
+## Build and Test
 
-Explore more advanced topics and real-world examples:
+```bash
+jeka project: build
+```
 
-- **[Source-Runnable Applications](source-runnable-apps.md)**: Run or install apps directly from Git.
-- **[Spring Boot + Angular + SonarQube Example](https://github.com/jeka-dev/demo-project-springboot-angular)**: A complete full-stack example.
-- **[Kotlin + Spring Boot + ReactJS Example](https://github.com/jeka-dev/working-examples/tree/master/springboot-kotlin-reactjs)**: Using Kotlin with modern web frameworks.
-- **[JeKa + Spring Boot + GraalVM Video](https://youtu.be/yfmaAwAjJ2w)**: Watch JeKa in action.
-- **[Basics Tutorial](basics.md)**: Deep dive into JeKa core concepts.
+```text
+Task: execute-tests
+      ALL TESTS PASSED: Test Found: 1, Run: 1, Fail: 0, Success: 1, Skipped: 0, Aborted: 0
+Task: create-jar
+      Bootable jar created at: jeka-output/myweb.jar
+```
+
+`ControllerIT` starts the application and calls `/`. To add a dependency, such as
+`org.springframework.boot:spring-boot-starter-data-jpa`, add it under `[compile]` without version: the BOM gives it.
+
+## Run It
+
+```bash
+jeka project: runJar
+```
+
+```text
+Tomcat started on port 8080 (http) with context path '/'
+Started Application in 0.557 seconds
+```
+
+In another terminal:
+
+```bash
+curl localhost:8080/
+```
+
+```text
+Hello World
+```
+
+Stop the application with *Ctrl+C*.
+
+## Package It as a Docker Image
+
+With Docker running:
+
+```bash
+jeka docker: build
+```
+
+Without a module id, the image is named after the directory, `myweb:latest`. JeKa prints the command to run it:
+
+```text
+Run docker image with: docker run --rm -p 8080:8080 myweb:latest
+```
+
+```bash
+docker run --rm -p 8080:8080 myweb:latest
+```
+
+`curl localhost:8080/` answers `Hello World` again. `jeka docker: buildNative` creates an image of a native executable
+instead, compiled with GraalVM: see [Docker and Native Images](../how-to/docker-native.md).
+
+## Next Steps
+
+- The [Spring Boot plugin README](https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.springboot/README.md):
+  all its settings.
+- [Project Layout](../how-to/layout.md#use-a-flat-layout): scaffold with a flat `src`/`test` layout, adding
+  `layout.style=SIMPLE layout.mixSourcesAndResources=true` to the scaffold command.
+- [Code Quality and Coverage](../how-to/quality.md): JaCoCo and SonarQube.
+- Examples: [Spring Boot + Angular + SonarQube](https://github.com/jeka-dev/demo-project-springboot-angular),
+  [Kotlin + Spring Boot + ReactJS](https://github.com/jeka-dev/working-examples/tree/master/springboot-kotlin-reactjs),
+  and the [JeKa + Spring Boot + GraalVM video](https://youtu.be/yfmaAwAjJ2w).

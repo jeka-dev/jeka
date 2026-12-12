@@ -61,7 +61,7 @@ These properties can be set via command line (e.g., `project: javaVersion=21`) o
 | `pack.skipJarIfUpToDate` | If `true`, the main JAR is not created again when nothing changed since the previous one. | `true` |
 | `version` | Hardcode the project version.              | Not set. Inferred from Git if `gitVersioning.enable=true` |
 | `moduleId` | Maven coordinates (`group:name`).          | `null` |
-| `layout.extraSources` | Extra source folders, comma-separated (see [Extra Source Folders](../tutorials/build-projects.md#extra-source-folders)). Also `extraResources`, `extraTestSources` and `extraTestResources`. | Not set |
+| `layout.extraSources` | Extra source folders, comma-separated (see [Extra Source Folders](../how-to/layout.md#add-source-folders)). Also `extraResources`, `extraTestSources` and `extraTestResources`. | Not set |
 | `compilation.skipIfUpToDate` | If `true`, Java compilation is skipped when nothing changed since the previous one. | `true` |
 | `compilation.modulePathIfModular` | If `true`, dependencies go on the module path when the sources hold a `module-info.java` (see [Modular Sources](#modular-sources)). | `true` |
 | `compilation.debugInfo` | If `true`, `-g` is passed to javac, so classes hold local variable names, as with Maven and Gradle. Not passed when `compilation.compilerOptions` holds a `-g` variant (`-g:none`, `-g:lines`...). If `false`, javac uses its default, `-g:source,lines`. | `true` |
@@ -83,7 +83,7 @@ check. Other pack actions
 run on each `pack`: to skip their work when their inputs are unchanged, see [Skip work when inputs are unchanged](api-files.md#skip-work-when-inputs-are-unchanged).
 Use `--clean` or `pack.skipJarIfUpToDate=false` to force the JAR creation.
 
-See [Run Tests](../tutorials/build-projects.md#run-tests) to run a single test class, and
+See [Run Tests](../tutorials/build-projects.md#add-tests) to run a single test class, and
 [Run Tests in Parallel](../how-to/tests.md#run-tests-in-parallel) to speed up large test suites.
 
 ### Modular Sources

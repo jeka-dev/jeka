@@ -4,9 +4,17 @@ description: "Import BOMs, add local JARs, declare dependencies in properties, a
 
 # Dependencies and Repositories
 
-Recipes for declaring dependencies beyond the basic case. The [Build a Java project](../tutorials/build-projects.md#dependency-management)
+Recipes for declaring dependencies beyond the basic case. The [Build a Java project](../tutorials/build-projects.md#add-a-dependency)
 tutorial shows the `jeka.project.deps` file, and the [Build Library](../reference/api-dependency-management.md) the
 Java API.
+
+## Declare jeka-src Dependencies JBang-Style
+
+In `jeka-src`, JeKa also reads the dependency comments of JBang, instead of `@JkDep`:
+
+```java title="jeka-src/Script.java"
+//DEPS com.github.lalyos:jfiglet:0.0.9
+```
 
 ## Use BOM dependencies
 

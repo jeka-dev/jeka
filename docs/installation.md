@@ -22,7 +22,7 @@ iex "& { $(iwr -useb https://jeka.dev/install.ps1) } install check"
 ```shell
 sdk install jeka
 ```
-To [install applications](tutorials/source-runnable-apps.md#desktop-installation) with JeKa, also add *~/.jeka/apps* to your `PATH`. 
+To [install applications](tutorials/source-runnable-apps.md#install-an-application) with JeKa, also add *~/.jeka/apps* to your `PATH`. 
 Otherwise, they are installed in the directory of the current JeKa version.
 
 ## macOS and Linux

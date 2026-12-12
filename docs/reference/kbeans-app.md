@@ -205,7 +205,7 @@ in `~/.jeka/global.properties`. A project's `jeka.properties` is not read.
 ## Security
 
 Repositories from `github.com/jeka-dev/` are trusted by default. 
-See [Trust and Security](../tutorials/source-runnable-apps.md#trust-and-security) for the different ways to trust other URLs, and the behavior without a terminal.
+See [Trust a Repository](../tutorials/source-runnable-apps.md#trust-a-repository) for the different ways to trust other URLs, and the behavior without a terminal.
 
 Trusted URL prefixes are stored in the `jeka.app.url.trusted` property, located in the `~/.jeka/global.properties` file.  
 You can adjust this property later to make it more or less restrictive, or add a prefix by running 

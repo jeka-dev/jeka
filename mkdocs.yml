@@ -63,6 +63,7 @@ nav:
     - How-to Guides:
         - Overview: how-to/index.md
         - Dependencies and Repositories: how-to/dependencies.md
+        - Project Layout: how-to/layout.md
         - Tests: how-to/tests.md
         - Package and Publish: how-to/publish.md
         - Versioning with Git: how-to/versioning.md

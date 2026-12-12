@@ -1,139 +1,213 @@
-# Build Base-Mode
+---
+description: "Learn base mode: an application with all its code in jeka-src, tested, packaged as a JAR and run, without a src/main/java layout."
+---
 
-The `codebase` mode is a "best of both worlds" approach, sitting between single-file scripts like *JBang* and full-featured *Maven* or *Gradle* [projects](build-projects.md). 
+# Build in Base Mode
 
-It is particularly well-suited for developing reusable JeKa plugins (KBeans), as it allows you to write your plugin code directly in `jeka-src` and test it immediately.
+In this tutorial, you build an application in *base mode*: all the code, production and tests, lives in `jeka-src`,
+and dependencies are declared in the code. It sits between a script and a [Maven-like project](build-projects.md), and
+suits small applications, command-line tools and JeKa plugins. It takes about 15 minutes.
 
-In this tutorial, we'll use the [`base` KBean](../reference/kbeans-base.md) to build a Java application or library with minimal configuration.
+You need the `jeka` command: see [Installation](../installation.md). [Write and Run Java Scripts](basics.md) introduces
+`jeka-src` and `@JkDep`, used here.
 
-Visit the [demo-base-application](https://github.com/jeka-dev/demo-base-application) repository to see a concrete example.
+## Create the Application
 
-!!! tip
-    Run `jeka base: --doc` to see all available options and commands for the [base KBean](../reference/kbeans-base.md).
-
-## Scaffold a New Code Base
-
-To create a base structure ready for coding, run:
+In an empty directory:
 
 ```bash
+mkdir mytool && cd mytool
 jeka base: scaffold scaffold.kind=APP
 ```
 
-This generates the following project structure:
+```text
+.
+├── jeka-src
+│   ├── app
+│   │   └── App.java         <- Production code
+│   └── _dev                 <- Development code: tests and build, never in the JAR
+│       ├── test
+│       │   └── MyTest.java
+│       └── Custom.java
+├── jeka.properties          <- JeKa and JDK versions; 'base' is the default KBean
+├── jeka, jeka.ps1           <- Launcher scripts
+├── AGENTS.md                <- Build commands and conventions, for coding agents and humans
+└── README.md                <- Points to AGENTS.md
 ```
-. 
-├── jeka-src             <- Source root directory
-│   ├── _dev             <- Optional package containing all non-prod (build and test)
-│   │   ├── test
-│   │   └── Custom.java  
-│   └── app              <- Suggested base package for production code/resources
-│       └── App.java     
-├── jeka.properties      <- Build configuration (Java and JeKa version, KBean configurations, ...)
-├── jeka.ps1             <- PowerShell script to run JeKa on Windows
-├── jeka                 <- Bash script to run JeKa on Linux/macOS
-├── AGENTS.md            <- Describes build commands and conventions, for coding agents and humans
-└── README.md            <- Points to AGENTS.md
+
+Production code goes in any package of `jeka-src`, here `app`. The `_dev` package holds what the application doesn't
+ship: tests, build code, and their dependencies.
+
+```java title="jeka-src/app/App.java"
+package app;
+
+import com.github.lalyos.jfiglet.FigletFont;
+import dev.jeka.core.tool.JkDep;
+
+// Declare here, production dependencies
+
+@JkDep("com.github.lalyos:jfiglet:0.0.9")
+public class App {
+
+    public static void main(String[] args) throws Exception {
+        System.out.println(FigletFont.convertOneLine("Hello JeKa"));
+    }
+
+}
 ```
 
-JeKa generates JARs, reports and other artifacts in the `jeka-output` directory, created on the first build.
+`@JkDep` on a production class declares a production dependency: here JFiglet, which draws ASCII-art text.
 
-All your Java code is supposed to be in the `jeka-src` folder.
+## Test, Package and Run
 
-`_dev` is a special package for source code and dependencies used only for development (e.g., tests, builds).
-If you're new to Java, you can ignore or delete it.
+The generated `jeka.properties` makes `base` the default KBean: `jeka test` would do. This tutorial writes `base:` so
+that commands work everywhere.
 
-The scaffolded example includes an `App` class in the `app` package.  
-You can add or modify classes in any package you like.
+```bash
+jeka base: test
+```
 
-## Sync with IntelliJ
+```text
+      ALL TESTS PASSED: Test Found: 1, Run: 1, Fail: 0, Success: 1, Skipped: 0, Aborted: 0
+```
 
-The easiest way to work with JeKa in IntelliJ is by using the [JeKa IntelliJ Plugin](https://plugins.jetbrains.com/plugin/24505-jeka). It provides syntax highlighting, auto-completion, and direct execution of JeKa commands.
+```bash
+jeka base: pack
+```
 
-To synchronize your project with IntelliJ and generate the necessary project files, run:
+`pack` creates a fat JAR, `jeka-output/mytool.jar`, named after the directory and including JFiglet. It doesn't run the
+tests: `jeka base: build` runs `test`, then `pack`.
+
+```bash
+jeka base: runJar
+```
+
+```text
+  _   _      _ _             _      _  __
+ | | | | ___| | | ___       | | ___| |/ /__ _
+ | |_| |/ _ \ | |/ _ \   _  | |/ _ \ ' // _` |
+ |  _  |  __/ | | (_) | | |_| |  __/ . \ (_| |
+ |_| |_|\___|_|_|\___/   \___/ \___|_|\_\__,_|
+```
+
+## Add Code and a Test
+
+Add a class that builds the greeting from the program arguments:
+
+```java title="jeka-src/app/Greeter.java"
+package app;
+
+public class Greeter {
+
+    public static String greet(String[] args) {
+        return "Hello " + (args.length == 0 ? "JeKa" : String.join(" ", args));
+    }
+}
+```
+
+```java title="jeka-src/app/App.java"
+package app;
+
+import com.github.lalyos.jfiglet.FigletFont;
+import dev.jeka.core.tool.JkDep;
+
+@JkDep("com.github.lalyos:jfiglet:0.0.9")
+public class App {
+
+    public static void main(String[] args) throws Exception {
+        System.out.println(FigletFont.convertOneLine(Greeter.greet(args)));
+    }
+
+}
+```
+
+Test it with AssertJ. A test library is a development dependency: declare it on a class of `_dev`, next to JUnit:
+
+```java title="jeka-src/_dev/Custom.java"
+package _dev;
+
+import dev.jeka.core.tool.KBean;
+import dev.jeka.core.tool.JkDep;
+import dev.jeka.core.tool.JkPostInit;
+import dev.jeka.core.tool.builtins.base.BaseKBean;
+
+// Declare non-prod dependencies here (build, tests, compile-only deps)
+@JkDep("org.junit.jupiter:junit-jupiter")
+@JkDep("org.junit:junit-bom:6.1.3@pom")
+@JkDep("org.assertj:assertj-core:3.27.3")
+class Custom extends KBean {
+
+    @JkPostInit(required = true)
+    private void postInit(BaseKBean baseKBean) {
+        // configure baseKBean here
+    }
+
+}
+```
+
+Tests go in the `_dev.test` package:
+
+```java title="jeka-src/_dev/test/GreeterTest.java"
+package _dev.test;
+
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class GreeterTest {
+
+    @Test
+    void greetsWithArguments() {
+        assertThat(app.Greeter.greet(new String[] {"Ana"})).isEqualTo("Hello Ana");
+    }
+}
+```
+
+```bash
+jeka base: build
+```
+
+```text
+      ALL TESTS PASSED: Test Found: 2, Run: 2, Fail: 0, Success: 2, Skipped: 0, Aborted: 0
+```
+
+The JAR contains `app` and JFiglet, but neither `_dev` nor JUnit and AssertJ.
+
+## Run the Program
+
+`-p` runs the built program, passing it the arguments that follow. The launcher runs the JAR without starting JeKa,
+and builds it first if it is missing:
+
+```bash
+jeka -p Ana Bob
+```
+
+```text
+  _   _      _ _            _                  ____        _
+ | | | | ___| | | ___      / \   _ __   __ _  | __ )  ___ | |__
+ | |_| |/ _ \ | |/ _ \    / _ \ | '_ \ / _` | |  _ \ / _ \| '_ \
+ |  _  |  __/ | | (_) |  / ___ \| | | | (_| | | |_) | (_) | |_) |
+ |_| |_|\___|_|_|\___/  /_/   \_\_| |_|\__,_| |____/ \___/|_.__/
+```
+
+`-p` doesn't rebuild a JAR that exists: after changing the code, add `-c` to clean and rebuild, as `jeka -c -p Ana`.
+
+## Work in the IDE
 
 ```bash
 jeka intellij: sync
 ```
 
-If changes don't appear or you need to re-initialize the project structure, use:
+Run it again after changing a `@JkDep`. The [JeKa plugin for IntelliJ](https://plugins.jetbrains.com/plugin/24505-jeka)
+does it for you. See [IDE Setup](../how-to/ide.md).
 
-```bash
-jeka intellij: initProject
-```
+## Next Steps
 
-## Add Dependencies
+`jeka base: --doc` lists the other methods of the `base` KBean, such as `info` and `depTree`. See the
+[Base KBean reference](../reference/kbeans-base.md). Then:
 
-In `base` mode, dependencies are declared directly in your Java source files using the `@JkDep` annotation. This keeps your build configuration close to the code that uses it.
-
-The scaffolded `App.java` includes an example:
-
-```java title="jeka-src/app/App.java"
-@JkDep("com.github.lalyos:jfiglet:0.0.9")
-public class App {
-    // ...
-}
-```
-
-For more details on how to specify dependencies, see the [Dependency Management](../reference/api-dependency-management.md#string-notation) guide.
-
-To add local JARs, see [Dependencies and Repositories](../how-to/dependencies.md#file-based-dependencies).
-
-### Non-production Dependencies
-
-Dependencies used only for development (like testing or custom build logic) should be declared in classes under the `_dev` package. This ensures they are not included in the final application bundle.
-
-```java title="jeka-src/_dev/Custom.java"
-@JkDep("org.junit.jupiter:junit-jupiter")
-@JkDep("org.junit:junit-bom:6.1.3@pom")
-class Custom extends KBean {
-    // ...
-}
-```
-
-!!! note
-    Remember to run `jeka intellij: sync` after modifying dependencies to update your IDE's classpath.
-
-## Run your Application
-
-You can execute your application directly from the command line:
-
-```bash
-jeka -p arg0 arg1 ...  # or --program
-```
-
-Use the `--clean` (`-c`) option to force a clean compilation before running:
-
-```bash
-jeka -c -p
-```
-
-### Run from Remote Git
-
-JeKa can run applications directly from a remote Git repository without having to clone it manually:
-
-```bash
-jeka --remote https://github.com/jeka-dev/demo-base-application.git -p
-```
-
-## Native and Docker
-
-To compile a native executable or build a Docker image, see [Docker and Native Images](../how-to/docker-native.md).
-
-## Pre-defined Build Commands
-
-The [`base` KBean](../reference/kbeans-base.md) provides several built-in commands for common tasks:
-
-```text title="Available Base Commands"
-jeka base: test       # Run all tests in the _dev package
-jeka base: pack       # Create application JARs (does not run tests)
-jeka base: build      # Run tests, then pack
-jeka base: runJar     # Execute the generated JAR
-jeka base: info       # Display project configuration and dependencies
-jeka base: depTree    # Display the full dependency tree 
-```
-
-For more advanced commands, see the [Project Build tutorial](build-projects.md#essential-build-commands).
-
-## Create a Library
-
-To publish a library built in base mode, see [Package and Publish](../how-to/publish.md#publish-a-library-built-in-base-mode).
+- [Docker and Native Images](../how-to/docker-native.md): `jeka docker: build`, `jeka native: compile`.
+- [Package and Publish](../how-to/publish.md#publish-a-library-built-in-base-mode): build and publish a library.
+- [Write a KBean or a Plugin](../how-to/write-kbean.md): base mode is the simplest way to develop a plugin.
+- [Run Applications from Git](source-runnable-apps.md): others can run your application from its repository.
+- [Dependencies and Repositories](../how-to/dependencies.md): local JARs, BOMs.

@@ -34,15 +34,16 @@ below point to the Markdown sources of the site's pages, on the `master` branch.
 
 ## Tutorials
 
-- [Write and Run Java Scripts](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/tutorials/basics.md): running Java code as scripts, with dependencies, and combining KBeans.
-- [Build a Java Project](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/tutorials/build-projects.md): building a Java application or library with the `project` KBean, as with Maven or Gradle.
+- [Write and Run Java Scripts](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/tutorials/basics.md): running Java code as scripts: methods and fields, JDK, dependencies, default KBean, KBeans configuring each other.
+- [Build a Java Project](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/tutorials/build-projects.md): building a Java application with the `project` KBean, as with Maven or Gradle: build, dependencies, tests, run, identity.
 - [Build in Base Mode](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/tutorials/build-base.md): base mode, a codebase in `jeka-src/` between single-file scripts and full projects.
-- [Build a Spring Boot Application](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/tutorials/spring-boot.md): scaffolding, building, running and packaging a Spring Boot application.
+- [Build a Spring Boot Application](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/tutorials/spring-boot.md): scaffolding, building, running a Spring Boot application, and packaging it as a Docker image.
 - [Run Applications from Git](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/tutorials/source-runnable-apps.md): running and installing applications directly from their remote Git repository.
 
 ## How-to Guides
 
 - [Dependencies and Repositories](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/dependencies.md): BOMs, local JARs, dependencies in properties, other repositories than Maven Central.
+- [Project Layout](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/layout.md): a flat `src`/`test` layout, and extra source and resource folders.
 - [Tests](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/tests.md): running tests in parallel (several JVMs or JUnit Jupiter), retrying flaky tests.
 - [Package and Publish](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/publish.md): JAR types (regular, fat, shaded), extra artifacts, publishing a library.
 - [Versioning with Git](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/versioning.md): setting the version, or inferring it from Git tags and branches.

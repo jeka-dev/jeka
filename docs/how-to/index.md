@@ -10,6 +10,7 @@ Each guide solves one task, for readers who know the basics. To learn JeKa from 
 **Build**
 
 - [Dependencies and Repositories](dependencies.md): BOMs, local JARs, dependencies in properties, other repositories.
+- [Project Layout](layout.md): a flat `src`/`test` layout, extra source folders.
 - [Tests](tests.md): run tests in parallel, retry flaky tests.
 - [Package and Publish](publish.md): JAR types, extra artifacts, publication of a library.
 - [Versioning with Git](versioning.md): set the version, or infer it from Git.

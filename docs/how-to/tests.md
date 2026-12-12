@@ -5,7 +5,7 @@ description: "Run tests in parallel, in several JVMs or with JUnit Jupiter, and 
 # Tests
 
 Recipes for the tests of a project built with the `project` KBean. To select or skip tests, see
-[Run Tests](../tutorials/build-projects.md#run-tests).
+[Run Tests](../tutorials/build-projects.md#add-tests).
 
 ## Run Tests in Parallel
 

@@ -212,3 +212,17 @@ public class Build extends KBean {
     }
 }
 ```
+
+## Pass Options to the jeka-src Compiler
+
+JeKa compiles `jeka-src` before running. Pass options to the Java compiler with `@JkCompileOption`, on any class of
+`jeka-src`:
+
+```java title="jeka-src/Script.java"
+import dev.jeka.core.tool.JkCompileOption;
+import dev.jeka.core.tool.KBean;
+
+@JkCompileOption("-Xlint:-options")
+class Script extends KBean {
+}
+```
