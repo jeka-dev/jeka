@@ -73,7 +73,9 @@ Follow `.claude/DOC_STYLE.md`: kinds of pages, page opening, examples, vocabular
 4. **Verify**:
    - `zensical build --strict` in your clone (needs `pip install --require-hashes --only-binary :all: -r .github/workflows/requirements.txt`, in a venv of
      `<scratch>`) — must pass with no warnings.
-   - Check that relative links resolve and that every page you added is in nav.
+   - Check that relative links resolve and that every page you added is in nav, with a `description` front matter.
+   - `python .github/llms/generate.py` (in the same venv) when you added, moved or renamed a page, or changed a
+     `description`: `llms.txt` is generated, and CI fails when it is stale.
    - When practical, run the examples you wrote in `<scratch>`, with a JeKa build as `.claude/RULES.md` says.
 5. **Report**: list the pages changed, what was wrong or missing, and anything you could not verify. Code issues you
    noticed but did not change go in the "To hand over" part.

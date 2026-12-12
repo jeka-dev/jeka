@@ -1,5 +1,5 @@
 ---
-description: "Run tests in parallel, in several JVMs or with JUnit Jupiter, and retry flaky tests."
+description: "Run some test classes only, skip tests, run them in parallel in several JVMs or with JUnit Jupiter, and retry flaky tests."
 ---
 
 # Tests

@@ -1,0 +1,41 @@
+# JeKa
+
+> JeKa is a Java build tool configured with properties or plain Java, with no XML and no DSL. It builds projects
+> (as Maven or Gradle do), runs Java code as scripts, and runs or installs applications directly from their Git
+> repository. It is a single zero-dependency jar under 2 MB, plus `jeka` launcher scripts, and downloads the JDK each
+> project needs.
+
+Key facts for working with JeKa:
+
+- **KBeans** are the unit of behavior: a Java class extending `KBean` exposes public methods as commands and public
+  fields as settings. The class name without the `KBean` suffix is its name: `ProjectKBean` is `project`.
+- **Command line:** `jeka <kbean>: <method> <field>=<value>`, for example `jeka project: test pack` or
+  `jeka project: build` (clean, test, pack, quality checks, end-to-end tests).
+- **`jeka.properties`** configures a base directory: `@project=on` activates a KBean, `@project.moduleId=org.acme:lib`
+  sets a field, `jeka.java.version=21` picks the JDK, `jeka.classpath=dev.jeka:springboot-plugin` adds plugins.
+  Properties are inherited from the `jeka.properties` of parent directories.
+- **Dependencies** go in `jeka.project.deps` (projects) or in `@JkDep` annotations of `jeka-src` code (scripts and
+  base mode). Build code lives in `jeka-src/`.
+- **Two build modes:** `project` for Maven/Gradle-like projects (`src/main/java`, `src/test/java`), `base` for a
+  codebase kept in `jeka-src/` alone, between a script and a project.
+- **Dependency engine:** JeKa's own engine, relying on the JDK only, resolves dependencies as Maven does and
+  publishes to Maven repositories. Ivy is no longer supported.
+- **Maven coordinates:** `dev.jeka:jeka-core`; plugins are `dev.jeka:<name>-plugin`.
+
+The documentation site is https://jeka-dev.github.io/jeka/, and the source is https://github.com/jeka-dev/jeka. Links
+below point to the Markdown sources of the site's pages, on the `master` branch. The whole documentation of the last
+release, KBean reference included, is in one file: https://jeka-dev.github.io/jeka/llms-full.txt.
+
+{{NAV}}
+## Plugins
+
+Plugins add KBeans; add them with `jeka.classpath=dev.jeka:<name>-plugin`. `jeka --doc-plugins` lists them.
+
+{{PLUGINS}}
+## Help
+
+- [Release Notes](https://raw.githubusercontent.com/jeka-dev/jeka/master/release-notes.md): changes, upgrade notes and fixes of each release.
+
+## Optional
+
+- [Samples](https://github.com/jeka-dev/jeka/tree/master/samples): the sample projects used to test JeKa.

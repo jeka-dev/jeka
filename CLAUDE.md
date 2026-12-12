@@ -46,7 +46,12 @@ jeka project: test test.includePatterns='.*MyTestClassName'
 pip install --require-hashes --only-binary :all: -r .github/workflows/requirements.txt
 zensical serve           # serves at http://localhost:8000
 zensical build --strict  # builds into site/ (git-ignored), fails on broken links
+python .github/llms/generate.py   # regenerates llms.txt; CI fails when it is stale
 ```
+
+`llms.txt` is generated from the `mkdocs.yml` nav, the `description` front matter of each page, and
+`official-plugins.properties`: never edit it by hand, edit `.github/llms/template.txt` for the rest. The release
+deploys `llms-full.txt`, every page of the enriched docs in one file, with the site.
 
 ## Known Bugs
 

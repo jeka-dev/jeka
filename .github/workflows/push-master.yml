@@ -47,7 +47,7 @@ jobs:
               if [ "$file" = "docs/reference/kbeans.md" ] || [[ "$file" == src/* ]] || [[ "$file" == */src/* ]]; then
                 reason="$file changed"; break
               fi
-              if ! echo "$file" | grep -Eq '\.md$|^docs/|^\.claude/|^mkdocs\.yml$|^\.github/ISSUE_TEMPLATE/|^\.github/workflows/(check-docs\.yml|requirements\.txt)$'; then
+              if ! echo "$file" | grep -Eq '\.md$|^docs/|^\.claude/|^mkdocs\.yml$|^llms\.txt$|^\.github/llms/|^\.github/ISSUE_TEMPLATE/|^\.github/workflows/(check-docs\.yml|requirements\.txt)$'; then
                 reason="$file changed"; break
               fi
             done <<< "$files"
@@ -150,6 +150,7 @@ jobs:
       run: |
         pip install --require-hashes --only-binary :all: -r .github/workflows/requirements.txt
         zensical build --strict -f jeka-output/mkdocs/mkdocs.yml
+        python .github/llms/generate.py --full jeka-output/mkdocs/docs jeka-output/mkdocs/site/llms-full.txt
 
     # Replaces the whole gh-pages branch, as 'mkdocs gh-deploy' did: the next steps add the Javadoc back.
     - name: Deploy docs

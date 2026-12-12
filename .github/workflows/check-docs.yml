@@ -1,12 +1,13 @@
-# Checks that the documentation builds without warning (broken links or anchors, missing pages, ...).
+# Checks that the documentation builds without warning (broken links or anchors, missing pages, ...), and that
+# llms.txt is the one generated from the nav and the page descriptions.
 
 name: Check Docs
 
 on:
   push:
-    paths: ['docs/**', 'mkdocs.yml', '.github/workflows/check-docs.yml', '.github/workflows/requirements.txt']
+    paths: ['docs/**', 'mkdocs.yml', 'llms.txt', '.github/llms/**', 'core/src/main/java/dev/jeka/core/tool/official-plugins.properties', '.github/workflows/check-docs.yml', '.github/workflows/requirements.txt']
   pull_request:
-    paths: ['docs/**', 'mkdocs.yml', '.github/workflows/check-docs.yml', '.github/workflows/requirements.txt']
+    paths: ['docs/**', 'mkdocs.yml', 'llms.txt', '.github/llms/**', 'core/src/main/java/dev/jeka/core/tool/official-plugins.properties', '.github/workflows/check-docs.yml', '.github/workflows/requirements.txt']
 
 permissions:
   contents: read
@@ -27,3 +28,6 @@ jobs:
 
     - name: Build documentation
       run: zensical build --strict
+
+    - name: Check llms.txt is up to date
+      run: python .github/llms/generate.py --check
