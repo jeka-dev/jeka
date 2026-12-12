@@ -73,6 +73,9 @@ final class GraphBuilder {
     // Kotlin platforms whose module is resolved for a Kotlin Multiplatform root module, in order of preference
     private final List<String> kotlinPlatforms;
 
+    // Packagings whose artifact is fetched before the jar, for a module declared without type
+    private final List<String> preferredPackagings;
+
     // Platform modules of each Kotlin Multiplatform root module, keyed by coordinate
     private final Map<String, Optional<GradleModuleMetadata.Content>> gradleMetadataCache = new HashMap<>();
 
@@ -146,7 +149,9 @@ final class GraphBuilder {
     }
 
     GraphBuilder(RepoClient repoClient, PomLoader pomLoader, JkQualifiedDependencySet dependencies,
-                 JkConflictResolver conflictResolver, boolean nearestWins, List<String> kotlinPlatforms) {
+                 JkConflictResolver conflictResolver, boolean nearestWins, List<String> kotlinPlatforms,
+                 List<String> preferredPackagings) {
+        this.preferredPackagings = preferredPackagings;
         this.repoClient = repoClient;
         this.kotlinPlatforms = kotlinPlatforms;
         this.pomLoader = pomLoader;
@@ -719,6 +724,18 @@ final class GraphBuilder {
     }
 
     private void downloadArtifact(Node node) {
+        // As Gradle does for an Android project: the aar of a library publishing both a jar and an aar
+        String packagingExtension = packagingExtension(node);
+        boolean packagingPreferred = packagingExtension != null
+                && preferredPackagings.contains(node.packaging.trim());
+        if (packagingPreferred) {
+            RepoClient.Fetch packagingFetch = repoClient.fetch(new ArtifactRef(node.groupId, node.artifactId,
+                    node.version, null, packagingExtension));
+            if (packagingFetch.found()) {
+                node.files.add(packagingFetch.file());
+                return;
+            }
+        }
         RepoClient.Fetch fetch = repoClient.fetch(node.artifactRef());
         if (fetch.found()) {
             node.files.add(fetch.file());
@@ -732,8 +749,7 @@ final class GraphBuilder {
 
         // As Gradle does, falls back on the packaging for the main artifact of a module declared without type,
         // e.g. an Android library ('aar' packaging) required by a POM which doesn't declare its type
-        String packagingExtension = packagingExtension(node);
-        if (packagingExtension != null) {
+        if (packagingExtension != null && !packagingPreferred) {
             RepoClient.Fetch packagingFetch = repoClient.fetch(new ArtifactRef(node.groupId, node.artifactId,
                     node.version, null, packagingExtension));
             if (packagingFetch.found()) {
