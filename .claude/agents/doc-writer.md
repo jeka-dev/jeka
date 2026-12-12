@@ -64,7 +64,7 @@ on the KBean class (fields → properties, public void methods → commands).
 2. **Check the facts in code** before writing.
 3. **Edit** the docs. Update `mkdocs.yml` nav if you add, rename or move a page.
 4. **Verify**:
-   - `zensical build --strict` in your clone (needs `pip install -r .github/workflows/requirements.txt`, in a venv of
+   - `zensical build --strict` in your clone (needs `pip install --require-hashes --only-binary :all: -r .github/workflows/requirements.txt`, in a venv of
      `<scratch>`) — must pass with no warnings.
    - Check that relative links resolve and that every page you added is in nav.
    - When practical, run the examples you wrote in `<scratch>`, with a JeKa build as `.claude/RULES.md` says.

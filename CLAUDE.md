@@ -43,7 +43,7 @@ jeka project: test test.includePatterns='.*MyTestClassName'
 
 **Documentation (Zensical, reads `mkdocs.yml`):**
 ```shell
-pip install -r .github/workflows/requirements.txt
+pip install --require-hashes --only-binary :all: -r .github/workflows/requirements.txt
 zensical serve           # serves at http://localhost:8000
 zensical build --strict  # builds into site/ (git-ignored), fails on broken links
 ```

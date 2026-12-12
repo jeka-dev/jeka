@@ -14,7 +14,7 @@ This repository is a _monorepo_ containing JeKa's core, plugins, automation samp
 
 Documentation is built with [Zensical](https://zensical.org/), from `mkdocs.yml`. Source files are in the [docs folder](docs).  
 To render it locally:
-1. Install _Python_, then the required packages: `pip install -r .github/workflows/requirements.txt`
+1. Install _Python_, then the required packages: `pip install --require-hashes --only-binary :all: -r .github/workflows/requirements.txt`
 2. Run from the repo root:  
    ```shell
    zensical serve

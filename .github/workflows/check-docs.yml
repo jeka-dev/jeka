@@ -22,7 +22,7 @@ jobs:
         python-version: '3.12'
 
     - name: Install Zensical
-      run: pip install -r .github/workflows/requirements.txt
+      run: pip install --require-hashes --only-binary :all: -r .github/workflows/requirements.txt
 
     - name: Build documentation
       run: zensical build --strict

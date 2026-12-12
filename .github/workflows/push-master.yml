@@ -96,7 +96,7 @@ jobs:
     - name: Build docs
       if: startsWith(github.ref, 'refs/tags/')
       run: |
-        pip install -r .github/workflows/requirements.txt
+        pip install --require-hashes --only-binary :all: -r .github/workflows/requirements.txt
         zensical build --strict -f jeka-output/mkdocs/mkdocs.yml
 
     # Replaces the whole gh-pages branch, as 'mkdocs gh-deploy' did: the next steps add the Javadoc back.
