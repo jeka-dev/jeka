@@ -117,10 +117,17 @@ For the agents allowed to merge, per branch:
    - A review is required: leave the PR open and report it.
 5. **Merge** with `gh pr merge <n> --squash --match-head-commit <sha>`, then delete the remote branch
    (`gh api -X DELETE repos/<owner>/<repo>/git/refs/heads/<branch>`), after checking it still points at the merged commit.
+   On the JeKa repo, auto-merge may have merged it already (`gh pr view <n> --json state`): then only check that it is
+   `MERGED`.
 
 **Don't merge**, and leave the PR open with the question in your report, when the change needs a decision of the user:
 a behaviour change users may rely on, a changed test assertion, a feature removed, or anything your own file lists.
 Never merge a PR you didn't open.
+
+**Auto-merge on the JeKa repo**: GitHub merges every non-draft PR opened from a branch of `jeka-dev/jeka` once `build`
+is green (`.github/workflows/auto-merge.yml`). So a PR that must stay open, whatever the reason in these rules or your own
+file, is opened as a draft (`gh pr create --draft`); if it is already open, run `gh pr merge <n> --disable-auto` and
+`gh pr ready <n> --undo`. Never mark ready a draft PR that needs a decision of the user.
 
 On the JeKa repo, a merge on `master` makes the CI publish the Docker image on DockerHub and redeploy gh-pages (Javadoc).
 That is expected. A release only happens from a tag, which agents never create.
