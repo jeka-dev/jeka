@@ -17,10 +17,13 @@
 package dev.jeka.core.api.testing;
 
 import dev.jeka.core.api.java.JkJavaProcess;
+import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkLog;
+import dev.jeka.core.api.system.JkProcResult;
 import dev.jeka.core.api.utils.JkUtilsIO;
 import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.api.utils.JkUtilsSystem;
 
 import java.io.*;
 import java.net.InetAddress;
@@ -30,9 +33,12 @@ import java.net.SocketException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.security.SecureRandom;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /*
  * Runs tests in several forked JVMs in parallel. The forks discover the tests, register the units found (typically
@@ -69,7 +75,7 @@ final class TestForkPool {
 
     private final String token = newToken();
 
-    private final Renderer renderer;
+    private Renderer renderer;
 
     private ForkLauncher forkLauncher = this::launchForkedJvm;
 
@@ -99,6 +105,14 @@ final class TestForkPool {
      */
     Map<String, Long> getDurations() {
         return durations;
+    }
+
+    /*
+     * Replaces the progress display. For testing.
+     */
+    TestForkPool setRenderer(Renderer renderer) {
+        this.renderer = renderer;
+        return this;
     }
 
     /*
@@ -177,12 +191,23 @@ final class TestForkPool {
     }
 
     private int launchForkedJvm(int forkNumber, Path argFile) {
-        return baseProcess.copy()
+        JkJavaProcess process = baseProcess.copy()
                 .setLogCommand(false)
                 .setFailOnError(false)
                 .addJavaOptions("-D" + FORK_NUMBER_PROP + "=" + forkNumber)
-                .addParams(argFile.toAbsolutePath().toString())
-                .exec().getExitCode();
+                .addParams(argFile.toAbsolutePath().toString());
+        if (!renderer.isLive()) {
+            return process.exec().getExitCode();
+        }
+
+        // What the JVM writes outside of the test classes (e.g. JVM warnings) would break the block redrawn in place
+        JkProcResult result = process
+                .setLogWithJekaDecorator(false)
+                .setCollectStdout(true)
+                .setCollectStderr(true)
+                .exec();
+        renderer.processOutput(result.getStdoutAsString() + result.getStderrAsString());
+        return result.getExitCode();
     }
 
     private synchronized Session newSession(int forkNumber) {
@@ -265,6 +290,7 @@ final class TestForkPool {
                 String next = take(session);
                 out.writeUTF(next == null ? "" : next);
                 out.flush();
+                renderer.unitStarted(session.forkNumber, next == null ? null : labelOf(next));
                 return true;
             case CMD_DONE:
                 String id = in.readUTF();
@@ -277,7 +303,7 @@ final class TestForkPool {
                 durations.put(id, millis);
                 session.addResult(unitResult);
                 session.current = null;
-                renderer.unitDone(labelOf(id), output);
+                renderer.unitDone(session.forkNumber, labelOf(id), !unitResult.getFailures().isEmpty(), output);
                 return true;
             case CMD_QUOTA:
                 session.quotaReached = true;
@@ -567,42 +593,111 @@ final class TestForkPool {
     }
 
     /*
-     * Displays the progress: the output of each unit as a whole, or a progress bar.
+     * Displays the progress. With the BAR style on an ANSI console, a block redrawn in place: a progress bar, then
+     * the test class each fork runs. Otherwise, the output of each unit as a whole, or a bar redrawn with backspaces.
+     * Lines are written to the JeKa log stream, so they are indented as the task running the tests.
      */
-    private static final class Renderer {
+    static final class Renderer {
 
-        private static final int BAR_LENGTH = 50;
+        private static final int BAR_LENGTH = 30;
+
+        private static final long TICK_MILLIS = 1000;
+
+        private static final int MARGIN_UNIT_LENGTH = 6;  // that of the indent log decorator
+
+        private static final String ESC = "\u001B[";
 
         private final JkTestProcessor.JkProgressStyle style;
 
         private final int forkCount;
 
-        private final PrintStream out = JkLog.getOutPrintStream();
+        private final PrintStream out;
+
+        private final boolean live;
+
+        private final String[] running;  // label of the unit run by each fork, null if none
+
+        private final long[] runningSince;
+
+        private final Set<String> printedProcessOutputs = new HashSet<>();
+
+        private final long startTime = System.currentTimeMillis();
 
         private int total;
 
         private int done;
+
+        private int failed;
+
+        private int drawnLines;  // lines of the live block on screen
+
+        private int width;
+
+        private Timer ticker;
 
         private int barCharCount;
 
         private boolean stepPrinted;
 
         Renderer(JkTestProcessor.JkProgressStyle style, int forkCount) {
+            this(style, forkCount, JkLog.getOutPrintStream(), style == JkTestProcessor.JkProgressStyle.BAR
+                    && JkLog.isAnimationAccepted() && JkUtilsSystem.CONSOLE != null && JkAnsi.isEnabled());
+        }
+
+        Renderer(JkTestProcessor.JkProgressStyle style, int forkCount, PrintStream out, boolean live) {
             this.style = style;
             this.forkCount = forkCount;
+            this.out = out;
+            this.live = live;
+            this.running = new String[forkCount];
+            this.runningSince = new long[forkCount];
+        }
+
+        boolean isLive() {
+            return live;
         }
 
         synchronized void start(int total) {
             this.total = total;
-            if (style != JkTestProcessor.JkProgressStyle.MUTE) {
-                out.println("Found " + total + " test containers, run in " + forkCount + " forked JVMs.");
-                out.flush();
+            if (style == JkTestProcessor.JkProgressStyle.MUTE) {
+                return;
+            }
+            out.println("Found " + total + " test containers, run in " + forkCount + " forked JVMs.");
+            if (live) {
+                width = terminalWidth();
+                draw();
+                ticker = new Timer("jeka-test-progress", true);
+                ticker.scheduleAtFixedRate(new TimerTask() {
+                    @Override
+                    public void run() {
+                        redraw();
+                    }
+                }, TICK_MILLIS, TICK_MILLIS);
+            }
+            out.flush();
+        }
+
+        synchronized void unitStarted(int forkNumber, String label) {
+            if (live && forkNumber >= 1 && forkNumber <= forkCount) {
+                running[forkNumber - 1] = label;
+                runningSince[forkNumber - 1] = System.currentTimeMillis();
+                redraw();
             }
         }
 
-        synchronized void unitDone(String label, byte[] output) {
+        synchronized void unitDone(int forkNumber, String label, boolean unitFailed, byte[] output) {
             done++;
+            if (unitFailed) {
+                failed++;
+            }
             if (style == JkTestProcessor.JkProgressStyle.MUTE) {
+                return;
+            }
+            if (live) {
+                if (forkNumber >= 1 && forkNumber <= forkCount) {
+                    running[forkNumber - 1] = null;
+                }
+                redraw();
                 return;
             }
             if (style == JkTestProcessor.JkProgressStyle.BAR) {
@@ -620,13 +715,75 @@ final class TestForkPool {
             out.flush();
         }
 
+        // Output of a forked JVM outside of the test classes, e.g. a JVM warning: printed once, above the block
+        synchronized void processOutput(String text) {
+            String trimmed = text.trim();
+            if (trimmed.isEmpty() || !printedProcessOutputs.add(trimmed)) {
+                return;
+            }
+            erase();
+            out.println(trimmed);
+            draw();
+            out.flush();
+        }
+
         synchronized void end() {
-            if (style == JkTestProcessor.JkProgressStyle.BAR) {
+            if (ticker != null) {
+                ticker.cancel();
+            }
+            if (live) {
+                erase();
+            } else if (style == JkTestProcessor.JkProgressStyle.BAR) {
                 deleteBar();
             } else if (style == JkTestProcessor.JkProgressStyle.STEP && stepPrinted) {
                 out.println();
             }
             out.flush();
+        }
+
+        private synchronized void redraw() {
+            if (drawnLines == 0) {  // not started, or ended
+                return;
+            }
+            erase();
+            draw();
+            out.flush();
+        }
+
+        // The block ends with a line break: the log stream indents each of its lines
+        private void draw() {
+            List<String> lines = new ArrayList<>();
+            lines.add(headLine());
+            long now = System.currentTimeMillis();
+            for (int i = 0; i < forkCount; i++) {
+                String label = running[i] == null ? "-" : simpleName(running[i])
+                        + " (" + seconds(now - runningSince[i]) + ")";
+                lines.add("  #" + (i + 1) + " " + label);
+            }
+            int maxLength = Math.max(20, width - JkLog.getCurrentNestedLevel() * MARGIN_UNIT_LENGTH - 1);
+            for (String line : lines) {
+                out.print(line.length() > maxLength ? line.substring(0, maxLength - 1) + "~" : line);
+                out.print('\n');
+            }
+            drawnLines = lines.size();
+        }
+
+        // Goes back to the first line of the block, and clears to the end of the screen. The cursor stays after the
+        // margin the log stream writes at the start of a line, so the next line written is indented.
+        private void erase() {
+            if (drawnLines == 0) {
+                return;
+            }
+            out.print("\r" + ESC + (drawnLines + 1) + "A\n" + ESC + "J");
+            drawnLines = 0;
+        }
+
+        private String headLine() {
+            int count = Math.min(BAR_LENGTH, BAR_LENGTH * done / Math.max(total, 1));
+            String bar = "[" + JkUtilsString.repeat("=", count) + JkUtilsString.repeat(" ", BAR_LENGTH - count) + "]";
+            String failures = failed == 0 ? "" : ", " + JkAnsi.colorize(JkAnsi.Color.RED, failed + " failed");
+            return String.format("Testing %s %s/%s classes, %s%s", bar, done, total,
+                    seconds(System.currentTimeMillis() - startTime), failures);
         }
 
         private void deleteBar() {
@@ -640,13 +797,80 @@ final class TestForkPool {
 
         private String barLine(String label) {
             int digits = Integer.toString(total).length();
-            int count = Math.min(BAR_LENGTH, BAR_LENGTH * done / Math.max(total, 1));
-            String bar = "[" + JkUtilsString.repeat("=", count) + JkUtilsString.repeat(" ", BAR_LENGTH - count) + "]";
+            int count = Math.min(50, 50 * done / Math.max(total, 1));
+            String bar = "[" + JkUtilsString.repeat("=", count) + JkUtilsString.repeat(" ", 50 - count) + "]";
             return String.format("Executed test %s/%s %s %s",
                     JkUtilsString.padStart(Integer.toString(done), digits, '0'),
                     JkUtilsString.padStart(Integer.toString(total), digits, '0'),
                     bar,
-                    label.substring(label.lastIndexOf('.') + 1));
+                    simpleName(label));
+        }
+
+        // e.g. 7s, 2m05s: redrawn every second, so no milliseconds
+        private static String seconds(long millis) {
+            long secs = millis / 1000;
+            return secs < 60 ? secs + "s" : String.format("%sm%02ds", secs / 60, secs % 60);
+        }
+
+        private static String simpleName(String label) {
+            return label.substring(label.lastIndexOf('.') + 1);
+        }
+
+        private static int terminalWidth() {
+            return terminalWidth(System.getenv("COLUMNS"), Renderer::sttySize);
+        }
+
+        // The COLUMNS variable, or the size given by stty ('<rows> <columns>'), or 120. Non-private for testing.
+        static int terminalWidth(String columnsVariable, Supplier<String> sttySize) {
+            Integer columns = parsePositive(columnsVariable);
+            if (columns != null) {
+                return columns;
+            }
+            String size = sttySize.get();
+            if (size != null) {
+                Integer sttyColumns = parsePositive(JkUtilsString.substringAfterLast(size.trim(), " "));
+                if (sttyColumns != null) {
+                    return sttyColumns;
+                }
+            }
+            return 120;
+        }
+
+        // Runs stty from a fixed location, not looked up in the PATH. Null if unavailable.
+        private static String sttySize() {
+            if (JkUtilsSystem.IS_WINDOWS) {
+                return null;
+            }
+            Path stty = Stream.of("/bin/stty", "/usr/bin/stty")
+                    .map(Paths::get)
+                    .filter(Files::isExecutable)
+                    .findFirst().orElse(null);
+            if (stty == null) {
+                return null;
+            }
+            try {
+                Process process = new ProcessBuilder(stty.toString(), "size")
+                        .redirectInput(new File("/dev/tty"))
+                        .redirectErrorStream(true)
+                        .start();
+                if (process.waitFor(2, TimeUnit.SECONDS) && process.exitValue() == 0) {
+                    return JkUtilsIO.readAsString(process.getInputStream());
+                }
+                process.destroy();
+            } catch (IOException e) {
+                // No terminal size
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return null;
+        }
+
+        private static Integer parsePositive(String value) {
+            if (value == null || !value.trim().matches("\\d+")) {
+                return null;
+            }
+            int result = Integer.parseInt(value.trim());
+            return result > 0 ? result : null;
         }
     }
 
