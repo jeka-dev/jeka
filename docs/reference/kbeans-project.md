@@ -64,6 +64,7 @@ These properties can be set via command line (e.g., `project: javaVersion=21`) o
 | `layout.extraSources` | Extra source folders, comma-separated (see [Extra Source Folders](../tutorials/build-projects.md#extra-source-folders)). Also `extraResources`, `extraTestSources` and `extraTestResources`. | Not set |
 | `compilation.skipIfUpToDate` | If `true`, Java compilation is skipped when nothing changed since the previous one. | `true` |
 | `compilation.modulePathIfModular` | If `true`, dependencies go on the module path when the sources hold a `module-info.java` (see [Modular Sources](#modular-sources)). | `true` |
+| `compilation.debugInfo` | If `true`, `-g` is passed to javac, so classes hold local variable names, as with Maven and Gradle. Not passed when `compilation.compilerOptions` holds a `-g` variant (`-g:none`, `-g:lines`...). If `false`, javac uses its default, `-g:source,lines`. | `true` |
 
 !!! note
     The forked process needs Java 21 or higher. For a lower `javaVersion`, forked tests run on the JDK running JeKa.

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
@@ -109,6 +110,33 @@ class JkProjectCompilationTest {
         JkProject app = modularApp();
         app.compilation.setModulePathIfModular(false);
         assertThrows(IllegalStateException.class, app.compilation::run);
+    }
+
+    @Test
+    void run_debugInfo_writesLocalVariableTable() throws Exception {
+        write("src/main/java/A.java", "public class A { int f() { int local = 1; return local; } }");
+        JkProject project = project();
+        project.compilation.setDebugInfo(true).setSkipIfUpToDate(false);
+        project.compilation.run();
+        assertTrue(hasLocalVariableTable(classDir(project).resolve("A.class")));
+
+        project.compilation.setDebugInfo(false);
+        project.compilation.run();
+        assertFalse(hasLocalVariableTable(classDir(project).resolve("A.class")));
+    }
+
+    @Test
+    void run_debugInfoAndGVariantInOptions_keepsTheVariant() throws Exception {
+        write("src/main/java/A.java", "public class A { int f() { int local = 1; return local; } }");
+        JkProject project = project();
+        project.compilation.setDebugInfo(true).addJavaCompilerOptions("-g:none");
+        project.compilation.run();
+        assertFalse(hasLocalVariableTable(classDir(project).resolve("A.class")));
+    }
+
+    private static boolean hasLocalVariableTable(Path classFile) throws IOException {
+        return new String(Files.readAllBytes(classFile), StandardCharsets.ISO_8859_1)
+                .contains("LocalVariableTable");
     }
 
     // A modular 'app' project requiring the module of a 'lib' jar

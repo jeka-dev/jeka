@@ -367,6 +367,11 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
                 "to javac on the module path instead of the classpath, as Maven and Gradle do.")
         public boolean modulePathIfModular = true;
 
+        @JkDoc("If true, '-g' is passed to javac, so that class files hold all debugging information, " +
+                "local variables included, as Maven and Gradle do. Not passed when 'compilerOptions' already " +
+                "holds a '-g' variant (-g:none, -g:lines...). If false, javac uses its default: -g:source,lines.")
+        public boolean debugInfo = true;
+
     }
 
     /**
@@ -530,6 +535,8 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         project.test.compilation.setSkipIfUpToDate(compilation.skipIfUpToDate);
         project.compilation.setModulePathIfModular(compilation.modulePathIfModular);
         project.test.compilation.setModulePathIfModular(compilation.modulePathIfModular);
+        project.compilation.setDebugInfo(compilation.debugInfo);
+        project.test.compilation.setDebugInfo(compilation.debugInfo);
         if (compilation.compilerOptions != null) {
             String[] options = JkUtilsString.parseCommandline(compilation.compilerOptions);
             project.compilation.addJavaCompilerOptions(options);

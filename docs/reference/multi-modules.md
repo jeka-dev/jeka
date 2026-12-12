@@ -86,7 +86,7 @@ _jeka.child-bases=core, plugins/*
 _@project=off
 
 # Common settings for child modules containing a JVM project
-@project.compilation.compilerOptions=-g
+@project.compilation.compilerOptions=-parameters
 @project.pack.javadocOptions=-notimestamp
 
 # Enable Git-based versioning for Maven (needs a Git repository with at least one commit)
@@ -116,7 +116,7 @@ To make a property non-transmitted to the children, we need to prefix it with `_
 The child modules inherit properties from the parent, except for properties prefixed with `_`
 
 When a property declaration is prefixed with `+`, the specified value is appended to the parent value instead of overriding it.
-In this example, `-g -Xlint:none` will be passed to the compiler options.
+In this example, `-parameters -Xlint:none` will be passed to the compiler options.
 
 ## Running JeKa commands 
 
