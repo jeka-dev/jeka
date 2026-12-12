@@ -323,6 +323,53 @@ class NativeDependencyResolverTest {
     }
 
     @Test
+    void resolve_kotlinMultiplatformRoot_addsTheModuleOfThePlatform() throws IOException {
+        // As androidx.annotation:annotation: an empty jar, the platform modules only in the Gradle module metadata
+        pom("kmp-lib", "1.0", "<!-- " + PomLoader.GRADLE_METADATA_MARKER + " -->");
+        jar("kmp-lib", "1.0");
+        Files.writeString(versionDir("kmp-lib", "1.0").resolve("kmp-lib-1.0.module"), """
+                {"formatVersion": "1.1", "variants": [
+                  {"name": "metadataApiElements", "attributes": {"org.jetbrains.kotlin.platform.type": "common"},
+                   "files": [{"name": "kmp-lib-metadata-1.0.jar"}]},
+                  {"name": "jvmRuntimeElements-published", "attributes": {"org.gradle.usage": "java-runtime",
+                   "org.jetbrains.kotlin.platform.type": "jvm"},
+                   "available-at": {"url": "../../kmp-lib-jvm/1.0/kmp-lib-jvm-1.0.module",
+                                    "group": "%s", "module": "kmp-lib-jvm", "version": "1.0"}},
+                  {"name": "androidDebugRuntimeElements-published", "attributes": {"org.gradle.usage": "java-runtime",
+                   "org.jetbrains.kotlin.platform.type": "androidJvm"},
+                   "available-at": {"group": "%s", "module": "kmp-lib-android-debug", "version": "1.0"}},
+                  {"name": "androidReleaseRuntimeElements-published", "attributes": {"org.gradle.usage":
+                   "java-runtime", "org.jetbrains.kotlin.platform.type": "androidJvm"},
+                   "available-at": {"group": "%s", "module": "kmp-lib-android", "version": "1.0"}}
+                ]}
+                """.formatted(g, g, g));
+        module("kmp-lib-jvm", "1.0");
+        pom("kmp-lib-android", "1.0", "<packaging>aar</packaging>");
+        Files.writeString(versionDir("kmp-lib-android", "1.0").resolve("kmp-lib-android-1.0.aar"), "fake");
+        module("a", "1.0", dep("kmp-lib", "1.0"));
+
+        assertEquals(List.of("a-1.0.jar", "kmp-lib-1.0.jar", "kmp-lib-jvm-1.0.jar"), fileNames(resolve(deps("a:1.0"))));
+
+        JkResolveResult android = resolver().resolve(null, JkQualifiedDependencySet.of(deps("a:1.0")),
+                JkResolutionParameters.of().setKotlinPlatforms(JkResolutionParameters.KOTLIN_PLATFORM_ANDROID,
+                        JkResolutionParameters.KOTLIN_PLATFORM_JVM));
+        assertFalse(android.getErrorReport().hasErrors(), android.getErrorReport().toString());
+        assertEquals(List.of("a-1.0.jar", "kmp-lib-1.0.jar", "kmp-lib-android-1.0.aar"), fileNames(android));
+    }
+
+    @Test
+    void resolve_gradleMetadataWithoutPlatformModule_keepsThePomDependencies() throws IOException {
+        pom("gradle-lib", "1.0", "<!-- " + PomLoader.GRADLE_METADATA_MARKER + " -->");
+        jar("gradle-lib", "1.0");
+        Files.writeString(versionDir("gradle-lib", "1.0").resolve("gradle-lib-1.0.module"),
+                "{\"variants\": [{\"name\": \"runtimeElements\", \"attributes\": {}, \"files\": []}]}");
+        pom("other-lib", "1.0", "<!-- " + PomLoader.GRADLE_METADATA_MARKER + " -->");
+        jar("other-lib", "1.0");  // no .module file
+        assertEquals(List.of("gradle-lib-1.0.jar", "other-lib-1.0.jar"),
+                fileNames(resolve(deps("gradle-lib:1.0", "other-lib:1.0"))));
+    }
+
+    @Test
     void resolve_aarPackaging_prefersAnExistingJar() throws IOException {
         pom("android-lib", "1.0", "<packaging>aar</packaging>");
         jar("android-lib", "1.0");

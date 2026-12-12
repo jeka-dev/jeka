@@ -24,6 +24,8 @@ import dev.jeka.core.api.depmanagement.resolution.JkResolvedDependencyNode;
 import dev.jeka.core.api.depmanagement.resolution.JkResolvedDependencyNode.JkModuleNodeInfo;
 import dev.jeka.core.api.system.JkLog;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.*;
@@ -65,6 +67,12 @@ final class GraphBuilder {
     // Maven behavior: the nearest version wins, and the first declared at equal depth. The conflict resolver
     // is then ignored. Not selectable from the public API: used to compare resolved trees with Maven ones.
     private final boolean nearestWins;
+
+    // Kotlin platforms whose module is resolved for a Kotlin Multiplatform root module, in order of preference
+    private final List<String> kotlinPlatforms;
+
+    // Platform module of each Kotlin Multiplatform root module, keyed by coordinate
+    private final Map<String, Optional<ArtifactRef>> platformModules = new HashMap<>();
 
     private final Map<String, Set<String>> versionListCache = new HashMap<>();
 
@@ -124,8 +132,9 @@ final class GraphBuilder {
     }
 
     GraphBuilder(RepoClient repoClient, PomLoader pomLoader, JkQualifiedDependencySet dependencies,
-                 JkConflictResolver conflictResolver, boolean nearestWins) {
+                 JkConflictResolver conflictResolver, boolean nearestWins, List<String> kotlinPlatforms) {
         this.repoClient = repoClient;
+        this.kotlinPlatforms = kotlinPlatforms;
         this.pomLoader = pomLoader;
         this.conflictResolver = conflictResolver == null ? JkConflictResolver.DEFAULT : conflictResolver;
         this.nearestWins = nearestWins;
@@ -266,7 +275,7 @@ final class GraphBuilder {
             if (pom == null || !node.transitive) {
                 continue;
             }
-            for (PomDependency dep : pom.dependencies()) {
+            for (PomDependency dep : dependenciesOf(node, pom)) {
                 Node child = childNode(node, dep, pom);
                 if (child == null) {
                     continue;
@@ -285,6 +294,41 @@ final class GraphBuilder {
                 queue.add(child);
                 prefetchPom(child);
             }
+        }
+    }
+
+    // The dependencies of the POM, plus the module of the Kotlin platform for a Kotlin Multiplatform root module
+    // which points to it in its Gradle module metadata only
+    private List<PomDependency> dependenciesOf(Node node, EffectivePom pom) {
+        if (!pom.gradleMetadata()) {
+            return pom.dependencies();
+        }
+        ArtifactRef platformModule = platformModules.computeIfAbsent(node.coordinate().toString(),
+                key -> Optional.ofNullable(platformModule(node))).orElse(null);
+        if (platformModule == null || isSameArtifact(platformModule, node) || pom.dependencies().stream()
+                .anyMatch(dep -> platformModule.groupId().equals(dep.groupId())
+                        && platformModule.artifactId().equals(dep.artifactId()))) {
+            return pom.dependencies();
+        }
+        JkLog.verbose("%s points to %s:%s:%s in its Gradle module metadata", node, platformModule.groupId(),
+                platformModule.artifactId(), platformModule.version());
+        List<PomDependency> result = new ArrayList<>(pom.dependencies());
+        result.add(new PomDependency(platformModule.groupId(), platformModule.artifactId(),
+                platformModule.version(), null, null, COMPILE, null, List.of()));
+        return result;
+    }
+
+    private ArtifactRef platformModule(Node node) {
+        RepoClient.Fetch fetch = repoClient.fetch(new ArtifactRef(node.groupId, node.artifactId, node.version,
+                null, "module"));
+        if (!fetch.found()) {
+            return null;
+        }
+        try {
+            return GradleModuleMetadata.platformModule(Files.readString(fetch.file()), kotlinPlatforms);
+        } catch (IOException | RuntimeException e) {
+            JkLog.warn("Cannot read the Gradle module metadata of %s: %s", node, e.getMessage());
+            return null;
         }
     }
 

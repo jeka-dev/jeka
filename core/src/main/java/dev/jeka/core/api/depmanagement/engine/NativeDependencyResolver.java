@@ -59,7 +59,9 @@ final class NativeDependencyResolver implements JkInternalDependencyResolver {
                                    JkResolutionParameters parameters) {
         JkResolutionParameters.JkConflictResolver conflictResolver = parameters == null ? null
                 : parameters.getConflictResolver();
-        return resolve(coordinate, deps, conflictResolver, false);
+        List<String> kotlinPlatforms = parameters == null ? List.of(JkResolutionParameters.KOTLIN_PLATFORM_JVM)
+                : parameters.getKotlinPlatforms();
+        return resolve(coordinate, deps, conflictResolver, false, kotlinPlatforms);
     }
 
     /**
@@ -67,15 +69,15 @@ final class NativeDependencyResolver implements JkInternalDependencyResolver {
      * The public API cannot select this: it is used to compare resolved trees with Maven ones.
      */
     JkResolveResult resolveAsMaven(JkCoordinate coordinate, JkQualifiedDependencySet deps) {
-        return resolve(coordinate, deps, null, true);
+        return resolve(coordinate, deps, null, true, List.of(JkResolutionParameters.KOTLIN_PLATFORM_JVM));
     }
 
     private JkResolveResult resolve(JkCoordinate coordinate, JkQualifiedDependencySet deps,
                                     JkResolutionParameters.JkConflictResolver conflictResolver,
-                                    boolean nearestWins) {
+                                    boolean nearestWins, List<String> kotlinPlatforms) {
         long start = System.nanoTime();
-        JkResolveResult result = new GraphBuilder(repoClient, pomLoader, deps, conflictResolver, nearestWins)
-                .resolve(coordinate, deps);
+        JkResolveResult result = new GraphBuilder(repoClient, pomLoader, deps, conflictResolver, nearestWins,
+                kotlinPlatforms).resolve(coordinate, deps);
         JkLog.verbose("Native engine resolved dependencies in %s ms.", (System.nanoTime() - start) / 1_000_000);
         return result;
     }

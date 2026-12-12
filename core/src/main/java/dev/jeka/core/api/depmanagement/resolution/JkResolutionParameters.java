@@ -62,6 +62,18 @@ public final class JkResolutionParameters  {
 
     private final List<UnaryOperator<JkResolveResult>> resolveResultCustomizers = new LinkedList<>();
 
+    private List<String> kotlinPlatforms = List.of(KOTLIN_PLATFORM_JVM);
+
+    /**
+     * Kotlin platform of the JVM artifacts.
+     */
+    public static final String KOTLIN_PLATFORM_JVM = "jvm";
+
+    /**
+     * Kotlin platform of the Android artifacts.
+     */
+    public static final String KOTLIN_PLATFORM_ANDROID = "androidJvm";
+
     private JkResolutionParameters() {
 
     }
@@ -87,6 +99,31 @@ public final class JkResolutionParameters  {
     public JkResolutionParameters  setConflictResolver(JkConflictResolver conflictResolver) {
         JkUtilsAssert.argument(conflictResolver != null, "conflictResolver can not be null.");
         this.conflictResolver = conflictResolver;
+        return this;
+    }
+
+    /**
+     * Returns the Kotlin platforms whose artifacts are resolved for a Kotlin Multiplatform module, in order of
+     * preference. <code>[jvm]</code> by default.
+     *
+     * @see #setKotlinPlatforms(String...)
+     */
+    public List<String> getKotlinPlatforms() {
+        return kotlinPlatforms;
+    }
+
+    /**
+     * Sets the Kotlin platforms whose artifacts are resolved for a Kotlin Multiplatform module, in order of
+     * preference, as {@link #KOTLIN_PLATFORM_ANDROID} then {@link #KOTLIN_PLATFORM_JVM} for an Android project.
+     * <p>
+     * The root module of a Kotlin Multiplatform library may hold no code, and point to the module of each
+     * platform only in its Gradle module metadata, as <code>androidx.annotation:annotation</code> points to
+     * <code>annotation-jvm</code>: the module of the first available platform is then resolved as a dependency of
+     * the root one.
+     */
+    public JkResolutionParameters setKotlinPlatforms(String... platforms) {
+        JkUtilsAssert.argument(platforms.length > 0, "At least one Kotlin platform must be given.");
+        this.kotlinPlatforms = List.of(platforms);
         return this;
     }
 
