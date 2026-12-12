@@ -181,9 +181,8 @@ listed in its `KNOWN_CYCLIC_DEPENDENCIES`: remove the entries you fix, never add
 
 ## Pull Requests
 
-GitHub auto-merges (squash) every non-draft PR opened from a branch of `jeka-dev/jeka` once the `build` check is green
-(`.github/workflows/auto-merge.yml`). To keep a PR open, e.g. when it needs the user's decision, open it as a draft
-(`gh pr create --draft`), or run `gh pr merge <n> --disable-auto` on an open one.
+GitHub auto-merge is disabled on `jeka-dev/jeka`: PRs stay open until they are merged by hand (see
+`.claude/RULES.md` for when agents may merge their own PRs).
 
 ## Releasing
 
