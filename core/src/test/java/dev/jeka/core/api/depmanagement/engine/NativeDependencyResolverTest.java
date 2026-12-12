@@ -374,6 +374,26 @@ class NativeDependencyResolverTest {
     }
 
     @Test
+    void resolve_kotlinMultiplatformRootWithoutArtifact_isNotAnError() throws IOException {
+        // As androidx.compose.runtime:runtime:1.5.4: no artifact, a POM depending on the Android module, required
+        // with <type>aar</type>
+        module("lib-android", "1.0");
+        pom("kmp-root", "1.0", "<!-- " + PomLoader.GRADLE_METADATA_MARKER + " --><dependencies>"
+                + dep("lib-android", "1.0") + "</dependencies>");
+        String typed = "<dependency><groupId>" + g + "</groupId><artifactId>kmp-root</artifactId>"
+                + "<version>1.0</version><type>aar</type></dependency>";
+        module("a", "1.0", typed);
+
+        JkResolveResult result = resolve(deps("a:1.0", "kmp-root:1.0"));
+        assertFalse(result.getErrorReport().hasErrors(), result.getErrorReport().toString());
+        assertEquals(List.of("a-1.0.jar", "lib-android-1.0.jar"), fileNames(result));
+
+        // Without the Gradle metadata marker, a missing artifact is still an error
+        pom("plain", "1.0", "");
+        assertTrue(resolve(deps("plain:1.0")).getErrorReport().hasErrors());
+    }
+
+    @Test
     void resolve_gradleMetadataWithoutPlatformModule_keepsThePomDependencies() throws IOException {
         pom("gradle-lib", "1.0", "<!-- " + PomLoader.GRADLE_METADATA_MARKER + " -->");
         jar("gradle-lib", "1.0");

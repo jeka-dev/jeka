@@ -109,6 +109,7 @@ final class GraphBuilder {
         boolean transitive;
         boolean pomPackaging;
         String packaging;      // the packaging declared in the POM, null if the POM is not read
+        boolean gradleMetadata;  // the POM says the module is published with a Gradle module metadata file
         String rootQualifier;  // qualifier of the direct dependency this node comes from, possibly null
         List<PomDependency.Exclusion> exclusions = List.of();
         final List<Node> children = new ArrayList<>();
@@ -551,6 +552,7 @@ final class GraphBuilder {
             if (relocation == null || isSameArtifact(relocation, node)) {
                 node.pomPackaging = "pom".equals(pom.packaging());
                 node.packaging = pom.packaging();
+                node.gradleMetadata = pom.gradleMetadata();
                 return pom;
             }
             JkLog.verbose("%s is relocated to %s:%s:%s", node, relocation.groupId(), relocation.artifactId(),
@@ -668,6 +670,12 @@ final class GraphBuilder {
                 node.files.add(packagingFetch.file());
                 return;
             }
+        }
+        // The root module of a Kotlin Multiplatform library may have no artifact: its code is in the module of
+        // each platform, resolved as its dependency (see dependenciesOf)
+        if (node.gradleMetadata && node.classifier == null) {
+            JkLog.verbose("%s has no artifact: its POM says it is published with Gradle module metadata.", node);
+            return;
         }
         addProblem(node.coordinate(), "Artifact " + node.artifactRef() + " not found" + path(node)
                 + ". Tried:\n" + fetch.failureReport());
