@@ -428,6 +428,10 @@ public class JkDependencySet {
      * Returns a copy of this dependency set where the dependencies exported by local project dependencies are
      * added, recursively, unless already present. The local project dependencies are kept, without their exported
      * dependencies, and their version providers are merged into the one of the result.
+     * <p>
+     * The added module dependencies are flagged as exported ({@link JkCoordinateDependency#isExported()}): they are
+     * transitive dependencies for the resolution. The version provider of this set overrides their version, and of
+     * a module exported by several local projects, the greatest version is kept.
      */
     public JkDependencySet mergeLocalProjectExportedDependencies() {
         List<JkDependency> result = new LinkedList<>();
@@ -443,7 +447,7 @@ public class JkDependencySet {
                 for (JkDependency exportedDependency : recursiveExportedDependencies.entries) {
                     JkDependency matchedDependency = getMatching(exportedDependency);
                     if (matchedDependency == null) {
-                        result.add(exportedDependency);
+                        addExported(result, exported(exportedDependency));
                     }
                 }
             } else {
@@ -451,6 +455,35 @@ public class JkDependencySet {
             }
         }
         return new JkDependencySet(result, this.globalExclusions, mergedVersionProvider);
+    }
+
+    // A module dependency exported by a local project, with the version given by the version provider of this set
+    private JkDependency exported(JkDependency dependency) {
+        if (!(dependency instanceof JkCoordinateDependency coordinateDependency)) {
+            return dependency;
+        }
+        JkCoordinateDependency result = coordinateDependency.withExported(true);
+        JkVersion providedVersion = versionProvider.getVersionOf(result.getCoordinate().getModuleId());
+        return providedVersion == null ? result : result.withVersion(providedVersion);
+    }
+
+    // Of a module exported by several local projects, keeps the greatest version, at the place of the first one
+    private static void addExported(List<JkDependency> result, JkDependency exported) {
+        if (exported instanceof JkCoordinateDependency exportedCoordinate) {
+            for (ListIterator<JkDependency> it = result.listIterator(); it.hasNext(); ) {
+                if (it.next() instanceof JkCoordinateDependency existing && existing.isExported()
+                        && existing.matches(exportedCoordinate)) {
+                    JkVersion existingVersion = existing.getCoordinate().getVersion();
+                    JkVersion exportedVersion = exportedCoordinate.getCoordinate().getVersion();
+                    if (!existingVersion.isUnspecified() && !exportedVersion.isUnspecified()
+                            && exportedVersion.compareTo(existingVersion) > 0) {
+                        it.set(exportedCoordinate);
+                    }
+                    return;
+                }
+            }
+        }
+        result.add(exported);
     }
 
     /**

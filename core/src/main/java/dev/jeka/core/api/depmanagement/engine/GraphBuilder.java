@@ -113,6 +113,7 @@ final class GraphBuilder {
         String declaredScope;  // the scope declared in the parent POM, or the scope of the direct dependency
         String scope;          // effective scope
         boolean direct;
+        boolean exported;      // a direct dependency exported by a local project: its version is not forced
         boolean compileOnly;   // a direct ancestor has JkTransitivity.COMPILE
         boolean transitive;
         boolean pomPackaging;
@@ -252,6 +253,7 @@ final class GraphBuilder {
             for (String classifier : spec.getClassifiers()) {
                 Node node = directNode(coordinate, type, classifier, qualifiedDependency.getQualifier(),
                         transitivity, exclusions);
+                node.exported = dependency.isExported();
                 if (selected.containsKey(node.key())) {
                     JkLog.verbose("Dependency %s declared twice. Keep the first declaration.", node);
                 } else if (selectVersion(node, null)) {
@@ -527,9 +529,10 @@ final class GraphBuilder {
         Map<String, String> result = new HashMap<>();
         occurrences.forEach((key, nodes) -> {
             String version = switch (conflictResolver) {
-                // As with a latest-revision conflict manager, direct versions being forced
+                // As with a latest-revision conflict manager, direct versions being forced. The dependencies of
+                // a local project dependency are transitive ones: their versions are not forced.
                 case DEFAULT -> nodes.stream()
-                        .filter(node -> node.direct && !node.constraint.isDynamic())
+                        .filter(node -> node.direct && !node.exported && !node.constraint.isDynamic())
                         .map(node -> node.requestedVersion)
                         .findFirst()
                         .orElseGet(() -> greatest(nodes, constrainedVersions(nodes)));

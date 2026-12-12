@@ -47,9 +47,11 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
 
     private final boolean optional;
 
+    private final boolean exported;
+
     private JkCoordinateDependency(JkCoordinate coordinate,
                                    JkTransitivity transitivity, List<JkDependencyExclusion> exclusions,
-                                   Path ideProjectDir, boolean optional) {
+                                   Path ideProjectDir, boolean optional, boolean exported) {
         JkUtilsAssert.argument(coordinate != null, "coordinate cannot be null.");
         JkUtilsAssert.argument(exclusions != null, exclusions + " module dependency can't be instantiated with null excludes, use empty list instead");
         this.coordinate = coordinate;
@@ -57,6 +59,7 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
         this.exclusions = exclusions;
         this.ideProjectDir = ideProjectDir;
         this.optional = optional;
+        this.exported = exported;
     }
 
     /**
@@ -64,7 +67,7 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
      */
     @SuppressWarnings("unchecked")
     public static JkCoordinateDependency of(JkCoordinate coordinate) {
-        return new JkCoordinateDependency(coordinate, null, Collections.emptyList(), null, false);
+        return new JkCoordinateDependency(coordinate, null, Collections.emptyList(), null, false, false);
     }
 
     /**
@@ -111,7 +114,7 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
      * Returns a copy of this dependency with the specified transitivity.
      */
     public JkCoordinateDependency withTransitivity(JkTransitivity transitivity) {
-        return new JkCoordinateDependency(coordinate, transitivity, exclusions, ideProjectDir, optional);
+        return new JkCoordinateDependency(coordinate, transitivity, exclusions, ideProjectDir, optional, exported);
     }
 
 
@@ -130,7 +133,7 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
      * @see #isOptional()
      */
     public JkCoordinateDependency withOptional(boolean optional) {
-        return new JkCoordinateDependency(coordinate, transitivity, exclusions, ideProjectDir, optional);
+        return new JkCoordinateDependency(coordinate, transitivity, exclusions, ideProjectDir, optional, exported);
     }
 
     /**
@@ -169,7 +172,7 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
         final List<JkDependencyExclusion> list = new LinkedList<>(exclusions);
         list.addAll(JkUtilsIterable.listOf(depExcludes));
         return new JkCoordinateDependency(this.coordinate, transitivity,
-                Collections.unmodifiableList(list), ideProjectDir, optional);
+                Collections.unmodifiableList(list), ideProjectDir, optional, exported);
     }
 
     /**
@@ -188,6 +191,9 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
         if (optional) {
             result.append(" optional");
         }
+        if (exported) {
+            result.append(" exported");
+        }
         return result.toString();
     }
 
@@ -198,7 +204,7 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
 
     @Override
     public JkCoordinateDependency withIdeProjectDir(Path path) {
-        return new JkCoordinateDependency(coordinate, transitivity, exclusions, path, optional);
+        return new JkCoordinateDependency(coordinate, transitivity, exclusions, path, optional, exported);
     }
 
     /**
@@ -207,9 +213,28 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
      */
     public JkCoordinateDependency withVersion(JkVersion version) {
         return new JkCoordinateDependency(coordinate.withVersion(version), transitivity, exclusions, ideProjectDir,
-                optional);
+                optional, exported);
     }
 
+
+    /**
+     * Returns <code>true</code> if this dependency is declared by a local project dependency, and exported to the
+     * dependency set holding it (see {@link JkDependencySet#mergeLocalProjectExportedDependencies()}). For the
+     * resolution, it is transitive: its version doesn't win over greater ones, as the version of a dependency
+     * declared directly does.
+     */
+    public boolean isExported() {
+        return exported;
+    }
+
+    /**
+     * Returns a copy of this dependency, flagged as exported by a local project dependency or not.
+     *
+     * @see #isExported()
+     */
+    public JkCoordinateDependency withExported(boolean exported) {
+        return new JkCoordinateDependency(coordinate, transitivity, exclusions, ideProjectDir, optional, exported);
+    }
 
     @Override
     public boolean matches(JkDependency other) {
@@ -231,6 +256,7 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
         if (!Objects.equals(transitivity, that.transitivity)) return false;
         if (!exclusions.equals(that.exclusions)) return false;
         if (optional != that.optional) return false;
+        if (exported != that.exported) return false;
         return Objects.equals(ideProjectDir, that.ideProjectDir);
     }
 
@@ -240,6 +266,7 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
         result = 31 * result + (transitivity != null ? transitivity.hashCode() : 0);
         result = 31 * result + exclusions.hashCode();
         result = 31 * result + Boolean.hashCode(optional);
+        result = 31 * result + Boolean.hashCode(exported);
         result = 31 * result + (ideProjectDir != null ? ideProjectDir.hashCode() : 0);
         return result;
     }
