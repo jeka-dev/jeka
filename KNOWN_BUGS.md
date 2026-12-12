@@ -18,12 +18,6 @@ with the bug found while adding parallel test forks, and with the bug found whil
 
 ## Engine and command line
 
-- **`project: scaffold` in an existing Maven or Gradle project adds misleading content.** It writes `src/main/java/app/Main.java`
-  and `src/test/java/app/MainTest.java` next to the existing sources, an `AGENTS.md` stating "there is no `pom.xml`
-  nor `build.gradle`" while they are kept, and `@project.pack.jarType=FAT` with `detectMainClass=true`, which don't fit
-  a library. Workaround: delete the sample classes and `AGENTS.md`, edit `jeka.properties`. Evidence: *reproduced*
-  (0.11.79, on a fork of ReactiveX/RxJava).
-
 - **With BusyBox `wget` only (no curl), the `jeka` script can't download the distribution when the repository has
   credentials.** BusyBox `wget` follows the redirections itself, sends the `Authorization` header to their host too,
   and has no option to stop at a redirection (no `--max-redirect`): when `jeka.repos.download.headers.Authorization`
