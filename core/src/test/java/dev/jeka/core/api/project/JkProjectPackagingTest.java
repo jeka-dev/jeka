@@ -135,6 +135,17 @@ class JkProjectPackagingTest {
         assertEquals(3, calls.get());
     }
 
+    @Test
+    void setMainArtifactExt_changesTheMainArtifactFile() {
+        JkProject project = project();
+        assertEquals("jar", project.artifactLocator.getMainArtifactExt());
+
+        project.pack.setMainArtifactExt(" aar ");
+        assertEquals("aar", project.artifactLocator.getMainArtifactExt());
+        assertTrue(project.artifactLocator.getMainArtifactPath().toString().endsWith(".aar"));
+        assertThrows(IllegalArgumentException.class, () -> project.pack.setMainArtifactExt(" "));
+    }
+
     private void packWithPostProcessor(String fingerprint, AtomicInteger calls) {
         JkProject project = project();
         project.pack.addJarPostProcessor(new JkProjectPackaging.JarPostProcessor() {

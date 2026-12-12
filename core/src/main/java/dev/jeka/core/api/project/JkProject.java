@@ -833,7 +833,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
                 () -> baseDir.resolve(outputDir),
                 () -> moduleId != null ? moduleId.getDotNotation()
                         : baseDir.toAbsolutePath().getFileName().toString(),
-                () -> pack.getMainArtifactExt()
+                () -> pack.getMainArtifactExt()  // not a method reference: pack is not yet set here
         );
     }
 
