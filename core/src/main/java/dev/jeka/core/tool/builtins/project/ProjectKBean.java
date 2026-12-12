@@ -348,8 +348,10 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
      */
     public static class JkCompilationOptions {
 
-        @JkDoc("Specify whether to fork the compilation process.")
-        public boolean fork = true;
+        @JkDoc("If true, javac always runs in a separate process. If false, it runs in the JeKa process when the " +
+                "target Java version is the one running JeKa, and the compiler options allow it: JVM options " +
+                "(-J...) and compiler plugins (-Xplugin:..., as ErrorProne) need a separate process.")
+        public boolean fork;
 
         @JkDoc("Extra arguments to be passed to the compiler (example -Xlint:unchecked).")
         @JkDepSuggest(versionOnly = true, hint = "-Xlint,-Xlint:deprecation,-Xlint:unchecked")

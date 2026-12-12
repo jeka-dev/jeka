@@ -28,6 +28,20 @@ class JkJavaCompilerToolChainTest {
     }
 
     @Test
+    void isCompilationForked_inProcessForTheRunningJdk_unlessTheOptionsNeedAProcess() {
+        JkJavaCompilerToolChain toolChain = JkJavaCompilerToolChain.of();
+        JkJavaVersion current = JkJavaVersion.ofCurrent();
+        assertFalse(toolChain.isCompilationForked(current, JkJavaCompileSpec.of().addOptions("-Xlint:all")));
+        assertTrue(toolChain.isCompilationForked(current, JkJavaCompileSpec.of()
+                .addOptions("-J--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED")));
+        assertTrue(toolChain.isCompilationForked(current, JkJavaCompileSpec.of()
+                .addOptions("-Xplugin:ErrorProne")));
+        // Forced
+        assertTrue(JkJavaCompilerToolChain.of().setForkCompiler(true)
+                .isCompilationForked(current, JkJavaCompileSpec.of()));
+    }
+
+    @Test
     void compile_forkedOnJdk8_noModuleExportOptions() throws IOException {
         Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
         assertFalse(forkedJavacArgs("8").contains("--add-exports"));
