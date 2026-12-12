@@ -421,28 +421,52 @@ class NativeDependencyResolverTest {
 
     @Test
     void resolve_gradleConstraints_alignTheVersionsOfModulesInTheGraph() throws IOException {
-        // As androidx.activity:activity:1.11.0, whose POM requires activity-ktx 1.11.0 in <dependencyManagement>
+        // As androidx.activity:activity:1.11.0, whose Gradle module metadata requires activity-ktx 1.11.0
         String marker = "<!-- " + PomLoader.GRADLE_METADATA_MARKER + " -->";
-        String constraints = "<dependencyManagement><dependencies>" + dep("lib-ktx", "2.0") + dep("absent", "1.0")
-                + "</dependencies></dependencyManagement>";
-        pom("lib", "2.0", marker + constraints);
+        pom("lib", "2.0", marker);
         jar("lib", "2.0");
+        Files.writeString(versionDir("lib", "2.0").resolve("lib-2.0.module"), """
+                {"formatVersion": "1.1", "variants": [
+                  {"name": "sourcesElements", "attributes": {"org.gradle.category": "documentation",
+                   "org.gradle.usage": "java-runtime"},
+                   "dependencyConstraints": [{"group": "%s", "module": "lib-ktx", "version": {"requires": "3.0"}}]},
+                  {"name": "runtimeElements", "attributes": {"org.gradle.category": "library",
+                   "org.gradle.usage": "java-runtime"},
+                   "dependencyConstraints": [
+                     {"group": "%s", "module": "lib-ktx", "version": {"requires": "2.0"}},
+                     {"group": "%s", "module": "absent", "version": {"requires": "1.0"}}]}
+                ]}
+                """.formatted(g, g, g));
         module("lib-ktx", "1.0");
         module("lib-ktx", "2.0");
+        module("lib-ktx", "3.0");
         module("other", "1.0", dep("lib-ktx", "1.0"));
 
         List<String> files = fileNames(resolve(deps("lib:2.0", "other:1.0")));
         assertEquals(List.of("lib-2.0.jar", "lib-ktx-2.0.jar", "other-1.0.jar"), files.stream().sorted().toList());
 
-        // The same constraints in a POM not published by Gradle are Maven's dependency management: no effect
-        pom("maven-lib", "2.0", constraints);
-        jar("maven-lib", "2.0");
-        files = fileNames(resolve(deps("maven-lib:2.0", "other:1.0")));
-        assertEquals(List.of("lib-ktx-1.0.jar", "maven-lib-2.0.jar", "other-1.0.jar"), files.stream().sorted().toList());
-
         // A direct version still wins
         files = fileNames(resolve(deps("lib:2.0", "lib-ktx:1.0")));
         assertEquals(List.of("lib-2.0.jar", "lib-ktx-1.0.jar"), files.stream().sorted().toList());
+    }
+
+    @Test
+    void resolve_dependencyManagementOfPomWithGradleMetadata_hasNoEffectOutsideItsSubtree() throws IOException {
+        // As jackson-databind, built with Maven, whose parent imports junit-bom for its own tests: Gradle reads the
+        // constraints of the .module only
+        String marker = "<!-- " + PomLoader.GRADLE_METADATA_MARKER + " -->";
+        pom("maven-lib", "2.0", marker + "<dependencyManagement><dependencies>" + dep("lib-ktx", "2.0")
+                + "</dependencies></dependencyManagement>");
+        jar("maven-lib", "2.0");
+        Files.writeString(versionDir("maven-lib", "2.0").resolve("maven-lib-2.0.module"),
+                "{\"variants\": [{\"name\": \"runtimeElements\", \"attributes\": "
+                        + "{\"org.gradle.usage\": \"java-runtime\"}, \"files\": []}]}");
+        module("lib-ktx", "1.0");
+        module("lib-ktx", "2.0");
+        module("other", "1.0", dep("lib-ktx", "1.0"));
+
+        List<String> files = fileNames(resolve(deps("maven-lib:2.0", "other:1.0")));
+        assertEquals(List.of("lib-ktx-1.0.jar", "maven-lib-2.0.jar", "other-1.0.jar"), files.stream().sorted().toList());
     }
 
     @Test

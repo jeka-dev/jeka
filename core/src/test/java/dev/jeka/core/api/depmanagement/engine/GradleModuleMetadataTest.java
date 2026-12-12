@@ -46,6 +46,33 @@ class GradleModuleMetadataTest {
     }
 
     @Test
+    void read_takesTheConstraintsOfTheRuntimeLibraryVariant() {
+        String json = """
+                {"variants": [
+                  {"name": "sourcesElements", "attributes": {"org.gradle.category": "documentation",
+                   "org.gradle.usage": "java-runtime"},
+                   "dependencyConstraints": [{"group": "g", "module": "sources", "version": {"requires": "9"}}]},
+                  {"name": "apiElements", "attributes": {"org.gradle.category": "library", "org.gradle.usage": "java-api"},
+                   "dependencyConstraints": [{"group": "g", "module": "api", "version": {"requires": "9"}}]},
+                  {"name": "debugRuntime", "attributes": {"org.gradle.category": "library",
+                   "org.gradle.usage": "java-runtime"},
+                   "dependencyConstraints": [{"group": "g", "module": "debug", "version": {"requires": "9"}}]},
+                  {"name": "releaseRuntime", "attributes": {"org.gradle.category": "library",
+                   "org.gradle.usage": "java-runtime"},
+                   "dependencyConstraints": [
+                     {"group": "g", "module": "a", "version": {"requires": "1.0"}},
+                     {"group": "g", "module": "b", "version": {"strictly": "2.0", "requires": "1.5"}},
+                     {"group": "g", "module": "c", "version": {"rejects": ["3.0"]}},
+                     {"group": "g", "module": "d"}]}
+                ]}
+                """;
+        GradleModuleMetadata.Content content = GradleModuleMetadata.read(json, List.of("jvm"));
+        assertEquals(Map.of("g:a", "1.0", "g:b", "2.0"), content.constraints());
+        assertNull(content.selected());
+        assertTrue(GradleModuleMetadata.read("{}", List.of("jvm")).constraints().isEmpty());
+    }
+
+    @Test
     void platformModule_followsThePreferredPlatforms() {
         String json = """
                 {"variants": [

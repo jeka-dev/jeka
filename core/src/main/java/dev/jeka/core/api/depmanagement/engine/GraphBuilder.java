@@ -74,7 +74,7 @@ final class GraphBuilder {
     private final List<String> kotlinPlatforms;
 
     // Platform modules of each Kotlin Multiplatform root module, keyed by coordinate
-    private final Map<String, Optional<GradleModuleMetadata.PlatformModules>> platformModulesCache = new HashMap<>();
+    private final Map<String, Optional<GradleModuleMetadata.Content>> gradleMetadataCache = new HashMap<>();
 
     private final Map<String, Set<String>> versionListCache = new HashMap<>();
 
@@ -89,9 +89,9 @@ final class GraphBuilder {
     // All occurrences of each module met in the graph, keyed as Node#key()
     private Map<String, List<Node>> occurrences;
 
-    // Versions required by the dependency constraints of the POMs published by Gradle, keyed by
-    // 'groupId:artifactId'. Gradle writes its constraints in <dependencyManagement> and applies them to the whole
-    // graph, as androidx.activity:activity:1.11.0 requires activity-ktx 1.11.0, whose classes it now contains.
+    // Versions required by the dependency constraints of the Gradle module metadata, keyed by 'groupId:artifactId'.
+    // Gradle applies them to the whole graph, as androidx.activity:activity:1.11.0 requires activity-ktx 1.11.0,
+    // whose classes it now contains.
     private Map<String, Set<String>> gradleConstraints;
 
     // Versions selected by the previous round, keyed as Node#key()
@@ -287,7 +287,7 @@ final class GraphBuilder {
             Node node = queue.poll();
             bfsOrder.add(node);
             EffectivePom pom = pomOf(node);
-            recordGradleConstraints(pom);
+            recordGradleConstraints(node, pom);
             if (pom == null || !node.transitive) {
                 continue;
             }
@@ -320,8 +320,7 @@ final class GraphBuilder {
         if (!pom.gradleMetadata()) {
             return pom.dependencies();
         }
-        GradleModuleMetadata.PlatformModules platformModules = platformModulesCache.computeIfAbsent(
-                node.coordinate().toString(), key -> Optional.ofNullable(platformModules(node))).orElse(null);
+        GradleModuleMetadata.Content platformModules = gradleMetadata(node);
         if (platformModules == null || platformModules.selected() == null
                 || isSameArtifact(platformModules.selected(), node)) {
             return pom.dependencies();
@@ -358,32 +357,40 @@ final class GraphBuilder {
         return result;
     }
 
-    private GradleModuleMetadata.PlatformModules platformModules(Node node) {
+    private GradleModuleMetadata.Content gradleMetadata(Node node) {
+        return gradleMetadataCache.computeIfAbsent(node.coordinate().toString(),
+                key -> Optional.ofNullable(readGradleMetadata(node))).orElse(null);
+    }
+
+    private GradleModuleMetadata.Content readGradleMetadata(Node node) {
         RepoClient.Fetch fetch = repoClient.fetch(new ArtifactRef(node.groupId, node.artifactId, node.version,
                 null, "module"));
         if (!fetch.found()) {
             return null;
         }
         try {
-            return GradleModuleMetadata.platformModules(Files.readString(fetch.file()), kotlinPlatforms);
+            return GradleModuleMetadata.read(Files.readString(fetch.file()), kotlinPlatforms);
         } catch (IOException | RuntimeException e) {
             JkLog.warn("Cannot read the Gradle module metadata of %s: %s", node, e.getMessage());
             return null;
         }
     }
 
-    private void recordGradleConstraints(EffectivePom pom) {
+    // Read from the Gradle module metadata, not from the <dependencyManagement> of the POM: projects built with Maven
+    // also publish one, and their <dependencyManagement> may manage their own test dependencies.
+    private void recordGradleConstraints(Node node, EffectivePom pom) {
         if (pom == null || !pom.gradleMetadata()) {
             return;
         }
-        for (PomDependency managed : pom.managedDependencies()) {
-            String version = managed.version();
-            if (version == null || version.isBlank() || VersionConstraint.parse(version).isDynamic()) {
-                continue;
-            }
-            gradleConstraints.computeIfAbsent(managed.groupId() + ":" + managed.artifactId(),
-                    key -> new LinkedHashSet<>()).add(version.trim());
+        GradleModuleMetadata.Content metadata = gradleMetadata(node);
+        if (metadata == null) {
+            return;
         }
+        metadata.constraints().forEach((module, version) -> {
+            if (!VersionConstraint.parse(version).isDynamic()) {
+                gradleConstraints.computeIfAbsent(module, key -> new LinkedHashSet<>()).add(version);
+            }
+        });
     }
 
     // The versions required by Gradle constraints for the module of these nodes
