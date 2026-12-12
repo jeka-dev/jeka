@@ -1,0 +1,52 @@
+# Temporary benchmark for #555, on a throwaway branch: never merged.
+name: Parallel benchmark
+
+on:
+  push:
+    branches: [parallel-555-bench]
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+    - uses: actions/checkout@0717577d45739eb3c851188b29f50ed6c0b2194e # v2.8.0
+    - run: git fetch --prune --unshallow --tag
+    - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+      with:
+        java-version: 21
+        distribution: temurin
+    - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: ~/.jeka/cache
+        key: ${{ runner.os }}-jeka-${{ hashFiles('**/jeka.properties', '**/jeka.project.deps', '**/jeka-src/**/*.java') }}
+        restore-keys: |
+          ${{ runner.os }}-jeka-
+          ${{ runner.os }}
+    - name: Bootstrap, then copy the distrib out of the tree ('--clean' on core would delete it while it runs)
+      run: |
+        bash bootstrap.sh project: pack --clean --stacktrace
+        cp -r core/jeka-output/distrib "$RUNNER_TEMP/jeka-distrib"
+    - name: Root build, sequential vs --parallel
+      env:
+        JEKA_RUN_SLOW_TEST: true
+      run: |
+        J="$RUNNER_TEMP/jeka-distrib/bin/jeka"
+        echo "CPUs: $(nproc)" | tee -a "$GITHUB_STEP_SUMMARY"
+        for i in 1 2; do
+          for mode in seq par; do
+            opt=""; [ "$mode" = par ] && opt="--parallel"
+            start=$(date +%s%N)
+            if ! "$J" project: test pack --clean --stacktrace $opt > "$RUNNER_TEMP/$mode-$i.log" 2>&1; then
+              echo "$mode run $i FAILED" | tee -a "$GITHUB_STEP_SUMMARY"; tail -150 "$RUNNER_TEMP/$mode-$i.log"; exit 1
+            fi
+            end=$(date +%s%N)
+            echo "$mode run $i: $(( (end - start) / 1000000 )) ms" | tee -a "$GITHUB_STEP_SUMMARY"
+            sha256sum core/jeka-output/*.jar plugins/*/jeka-output/*.jar | sed "s#^#$mode-$i #" >> "$RUNNER_TEMP/checksums.txt"
+          done
+        done
+    - name: Logs
+      if: always()
+      run: |
+        for f in "$RUNNER_TEMP"/*.log; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
+        echo "::group::checksums"; cat "$RUNNER_TEMP/checksums.txt"; echo "::endgroup::"
