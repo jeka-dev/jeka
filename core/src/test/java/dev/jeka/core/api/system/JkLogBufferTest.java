@@ -130,6 +130,40 @@ class JkLogBufferTest {
         assertEquals(List.of("err 1"), lines(err.toString(StandardCharsets.UTF_8)));
     }
 
+    @Test
+    void routeSystemStreams_toBufferOfCurrentThread() throws Exception {
+        ByteArrayOutputStream previous = new ByteArrayOutputStream();
+        PrintStream previousStream = new PrintStream(previous, true);
+        System.setOut(previousStream);
+        System.setErr(previousStream);
+        JkLogBuffer buffer = JkLogBuffer.of();
+        try (AutoCloseable ignored = JkLogBuffer.routeSystemStreams()) {
+            Thread thread = new Thread(() -> {
+                buffer.activate();
+                try {
+                    System.out.println("sysout of buffered thread");
+                    System.err.println("syserr of buffered thread");
+                    Thread other = new Thread(() -> System.out.println("sysout of created thread"));
+                    other.start();
+                    join(other);
+                } finally {
+                    buffer.deactivate();
+                }
+            });
+            thread.start();
+            System.out.println("sysout of main thread");
+            thread.join();
+        }
+        assertSame(previousStream, System.out);
+        assertSame(previousStream, System.err);
+        assertEquals(List.of("sysout of main thread"), lines(previous.toString(StandardCharsets.UTF_8)));
+
+        buffer.flush();
+        assertEquals(List.of("sysout of buffered thread", "sysout of created thread"),
+                lines(out.toString(StandardCharsets.UTF_8)));
+        assertEquals(List.of("syserr of buffered thread"), lines(err.toString(StandardCharsets.UTF_8)));
+    }
+
     private static void logSome(String prefix) {
         JkLog.info(prefix + " info");
         JkLog.startTask(prefix + " task");
