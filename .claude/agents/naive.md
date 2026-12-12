@@ -60,10 +60,10 @@ For each scenario:
 
 1. Install / set up JeKa and run a first command (`installation.md`, `quick-start.md`).
 2. Create a new Java project, add a dependency, run tests, and package a JAR.
-3. Coming from Maven: do the equivalent of a typical `pom.xml` build (`comparison.md`, `migration-guide.md`).
-4. Write a small build script / KBean with custom logic (`tutorials/basics.md`, `reference/kbeans.md`).
+3. Coming from Maven: do the equivalent of a typical `pom.xml` build (`comparison.md`, `how-to/migrate-from-maven.md`).
+4. Write a small build script / KBean with custom logic (`tutorials/basics.md`, `how-to/write-kbean.md`).
 5. A source-runnable application (`tutorials/source-runnable-apps.md`).
-6. A multi-module project (`reference/multi-modules.md`).
+6. A multi-module project (`how-to/multi-module.md`).
 7. Use a plugin, e.g. a Spring Boot app, following `plugins/plugins.springboot/README.md`.
 8. Publish to the local Maven repository and build a Docker image (`kbeans-maven.md`, `kbeans-docker.md`).
 

@@ -2,7 +2,7 @@
 
 If you are coming from *Maven* or *Gradle*, this guide will help you map your existing knowledge to JeKa concepts.
 
-To convert an existing project, follow [Migrate a Maven Project](tutorials/migrate-from-maven.md).
+To convert an existing project, follow [Migrate a Maven Project](how-to/migrate-from-maven.md).
 
 ## Core Philosophies
 
@@ -108,4 +108,3 @@ each tool.
 
 Its scripts, workflows and raw results are in the
 [benchmark repository](https://github.com/jeka-dev/benchmark-jeka-maven-gradle), so every figure can be reproduced.
-

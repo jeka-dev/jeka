@@ -2,7 +2,6 @@
 
 <!-- header-autogen-doc -->
 
-
 [`MavenKBean`](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/builtins/tooling/maven/MavenKBean.java) provides the ability to publish artifacts to a 
 Maven repository. The artifacts are those produced by the [`project`](kbeans-project.md) or [`base` KBeans](kbeans-base.md). 
 It also provides convenient means to migrate from Maven projects.
@@ -89,7 +88,7 @@ Files are expected in *jeka-output*, named after the main JAR (e.g. `org.example
 
 ### Publish a BOM
 
-In a [multi-module project](multi-modules.md), the parent can publish a BOM listing the modules that contain a `project` KBean:
+In a [multi-module project](../how-to/multi-module.md), the parent can publish a BOM listing the modules that contain a `project` KBean:
 ```properties title="jeka.properties of the parent directory"
 _jeka.child-bases=core, plugins/*
 _@project=off
@@ -142,7 +141,7 @@ jeka maven: wrapPackage
 jeka maven: wrapPackage appModule=app args="-Pnative"
 ```
 `wrapPackage` runs `clean package` without tests. In multi-module Maven projects, `appModule` is the module containing the application.
-See [Source-Runnable Applications](../tutorials/source-runnable-apps.md#maven-projects).
+See [Source-Runnable Applications](../how-to/source-runnable.md#maven-projects).
 
 ## Migrate from Maven
 
@@ -150,7 +149,7 @@ From a directory containing a *pom.xml* file, display its dependencies as Java c
 ```shell
 jeka maven: migrateDeps
 ```
-See [Migrate a Maven Project](../tutorials/migrate-from-maven.md) for all the steps.
+See [Migrate a Maven Project](../how-to/migrate-from-maven.md) for all the steps.
 
 ## Summary
 

@@ -25,7 +25,7 @@ set -e
 
 # declare MAVEN_REPO="https://oss.sonatype.org/content/repositories/snapshots"
 declare MAVEN_REPO="https://repo1.maven.org/maven2"
-declare MANUAL_NOTICE="https://jeka-dev.github.io/jeka/reference-guide/installation"
+declare MANUAL_NOTICE="https://jeka-dev.github.io/jeka/installation/"
 
 
 download_and_unpack() {

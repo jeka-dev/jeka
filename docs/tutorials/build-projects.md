@@ -96,18 +96,7 @@ them, comma-separated and relative to the base directory:
 
 With `layout.mixSourcesAndResources=true`, the non-Java files of the extra source folders are resources too.
 
-### Local JAR Dependencies
-
-You can also include local JARs by placing them in the `libs` directory:
-
-```text
-.
-├── libs                  
-│   ├── compile          <- JARs for compile, runtime, and test classpaths
-│   ├── compile-only     <- JARs for compile and test classpaths only
-│   ├── runtime          <- JARs for runtime and test classpaths
-│   └── test             <- JARs for test classpath only
-```
+To add local JARs, see [Dependencies and Repositories](../how-to/dependencies.md#local-jar-dependencies).
 
 ## Build the Project
 
@@ -122,7 +111,7 @@ This is the full build, the JeKa equivalent of `mvn verify` or `gradle build`. I
 1. `clean`: deletes the content of `jeka-output`.
 2. `test`: compiles the code and the tests, then runs the tests.
 3. `pack`: creates the JAR.
-4. `checkQuality`: runs the registered quality checkers, such as a SonarQube analysis (see [Quality & Coverage](#quality-coverage-plugins)). 
+4. `checkQuality`: runs the registered quality checkers, such as a SonarQube analysis (see [Quality & Coverage](../how-to/quality.md)). 
    When none is registered, it logs `No check-quality processor registered.` and goes on.
 5. `e2eTest`: runs the registered end-to-end tests. When none is registered, it logs `No test-end-to-end processor registered.`
 
@@ -220,149 +209,20 @@ jeka project: build -Djeka.test.skip=true                   # full build, withou
 `test.includePatterns` is a space-separated list of regular expressions, matching fully qualified class names. 
 Quote it, as some shells expand `*`.
 
-### Run Tests in Parallel
-
-By default, JeKa runs the tests in a single forked JVM. There are two ways to run them in parallel.
-
-#### In Several JVMs
-
-Set the number of forked JVMs, as Gradle's `maxParallelForks` or Maven Surefire's `forkCount`:
-
-```properties title="jeka.properties"
-@project.test.forkCount=4
-```
-
-Or on the command line: `jeka project: test test.forkCount=4`. The value is a number of JVMs, a number per CPU core
-(`0.5C`: half the cores), or `auto`. Each JVM takes the next test class from a queue shared by all, until none is left,
-so that they finish at about the same time.
-
-- **Isolation**: test classes running at the same time don't share static fields, system properties or singletons.
-  They share the file system and the network: to use distinct ports or directories, read the number of the JVM, from
-  1, in the `jeka.test.forkNumber` system property.
-- **Order**: JeKa records the duration of each test class in *.jeka-work/test-durations.properties*, kept by `--clean`,
-  and starts the longest first on the next runs. New classes start first.
-- **Output**: the output of a test class is displayed once the class is done, so that lines of different JVMs don't
-  mix. In a terminal, the `BAR` progress style (the default there) shows a progress bar, then a line per JVM with the
-  test class it runs and for how long, redrawn in place; what a JVM prints outside of the test classes (e.g. a JVM
-  warning) is displayed once, above.
-- **Reports**: there is an XML report per test class in *jeka-output/test-report*, *TEST-&lt;class name&gt;.xml*.
-- **`auto`**: a single JVM for fewer than 50 test classes, until durations are recorded; then, the number of JVMs, up
-  to half the cores, giving the shortest run according to those durations.
-- **Memory**: `test.forkEvery=200` replaces a JVM by a new one after 200 test classes, for test suites that leak memory.
-
-JeKa never starts more JVMs than there are test classes. A JVM that crashes fails the build, naming the test class it
-was running; the remaining classes run in a new JVM.
-
-!!! note
-    With several JVMs, each test class runs in its own JUnit test plan: JUnit Jupiter's parallel execution then runs
-    the methods of a class in parallel, not the classes. `test.forkCount` applies when `test.fork=true`, the default.
-
-#### In One JVM, with JUnit Jupiter
-
-Enable the parallel execution of JUnit Jupiter in *src/test/resources/junit-platform.properties*, the standard JUnit
-configuration file, also read by IDEs, Maven and Gradle:
-
-```properties title="src/test/resources/junit-platform.properties"
-junit.jupiter.execution.parallel.enabled=true
-junit.jupiter.execution.parallel.mode.default=concurrent
-junit.jupiter.execution.parallel.mode.classes.default=concurrent
-```
-
-Tests then share the JVM: those that change a global state (static fields, system properties, singletons) must not run
-alongside the others. Annotate their classes with `@Isolated` to run them alone, or use `@ResourceLock` or
-`@Execution(ExecutionMode.SAME_THREAD)`. See the
-[JUnit parallel execution guide](https://docs.junit.org/current/writing-tests/parallel-execution.html) for
-the thread pool settings. This starts no extra JVM, but needs tests written for it: prefer several JVMs for
-test suites sharing global state.
-
-### Retry Failed Tests
-
-To tell flaky tests (a timeout under load, a race) from broken ones, run the failed tests again:
-
-```properties title="jeka.properties"
-@project.test.retryCount=2
-```
-
-Or on the command line: `jeka project: test test.retryCount=2`. Once all tests have run, JeKa runs the failed ones
-again, up to 2 times, in a single JVM.
-
-- A test that passes on a retry counts as passed, and is listed as flaky: the summary ends with `Flaky: <n>`.
-- A test that fails on every retry fails the build, with the failure of its last run.
-- Only failed tests are retried, not failed containers: a test class whose `@BeforeAll` fails, or a forked JVM that
-  crashes, still fails the build.
-- The XML reports of the retries go to *jeka-output/test-report/retry-&lt;n&gt;*.
-
-Use it as a safety net, not as a fix: a flaky test hides real failures.
-
-!!! note
-    These settings apply to JUnit Jupiter tests only, not to those of other engines (TestNG, JUnit 4 with Vintage).
+To run tests in parallel or retry failed tests, see [Tests](../how-to/tests.md).
 
 ## JAR Packaging
 
-The scaffolded *jeka.properties* sets a FAT JAR. Without this property, JeKa creates a regular JAR.
+The scaffolded *jeka.properties* sets a FAT JAR. For the other JAR types and extra artifacts, see
+[Package and Publish](../how-to/publish.md).
 
-```properties title="jeka.properties"
-@project.pack.jarType=FAT
-```
+## Versioning
 
-| Type | Description |
-| :--- | :--- |
-| `REGULAR` (default) | Contains the project classes and resources only. |
-| `FAT` | Includes all runtime dependencies. |
-| `SHADE` | Same as `FAT`, with the dependency packages relocated. |
-
-!!! note
-    `SHADE` relocates classes and `META-INF/services` files, but not the class names written in other text files.
-    For example, `logback.xml` must mention the relocated name: `my.app._shaded.ch.qos.logback.core.ConsoleAppender`,
-    where `my.app` is the root package of your application. Prefer `FAT` for applications that don't need relocation.
-
-    Frameworks that list classes in their own resource files, such as Micronaut (`META-INF/micronaut/...`),
-    don't start from a shaded jar: use `FAT` for them.
-
-### Multiple Artifacts
-
-For libraries, you might want to produce both a regular JAR and an extra shaded JAR:
-
-```properties title="jeka.properties"
-# Main JAR without dependencies
-@project.pack.jarType=REGULAR
-
-# Produce an extra shaded jar suffixed with '-all'
-@project.pack.shadeJarClassifier=all
-
-# Ensure the extra artifact is published to Maven
-@maven.pub.extraArtifacts=all
-```
-
-## Versioning and Git
-
-You can hardcode the version in `jeka.properties`:
-
-```properties title="jeka.properties"
-@project.moduleId=com.example:my-app
-@project.version=1.0.0-SNAPSHOT
-```
-
-### Automatic Git Versioning
-
-The recommended approach is to let JeKa infer the version from Git:
-
-```properties title="jeka.properties"
-@project.gitVersioning.enable=true
-```
-
-The project must be in a Git repository having at least one commit. Otherwise, commands fail with a bare Git error (code 128 or 129).
-
-- If you are on a **Tag**: The version is the tag name (e.g., `1.2.3`).
-- If you are on a **Branch**: The version is `[branch]-SNAPSHOT` (e.g., `master-SNAPSHOT`), with `/` replaced by `-` (`feat/x` gives `feat-x-SNAPSHOT`).
-- **Metadata**: The JAR manifest will automatically include Git commit ID, branch, and "dirty" state.
+To set the version, or infer it from Git, see [Versioning with Git](../how-to/versioning.md).
 
 ## Essential Build Commands
 
-### Common Flags
-- `-c` or `--clean`: Deletes `jeka-output` before running.
-- `-v` or `--verbose`: Shows detailed logs.
-- `-p` or `--program`: Runs the generated application.
+For the options, such as `--clean` and `--verbose`, see [Command Line](../reference/command-line.md#options).
 
 ### Project Lifecycle
 | Command | Description |
@@ -380,62 +240,11 @@ The project must be in a Git repository having at least one commit. Otherwise, c
 - `jeka docker: build`: Creates a Docker image.
 - `jeka project: pack maven: publishLocal`: Publishes to the JeKa local repository. See [Maven KBean](../reference/kbeans-maven.md#publish-locally).
 
-## Quality & Coverage (Plugins)
+## Quality & Coverage
 
-JeKa plugins like **JaCoCo** and **SonarQube** can be added via `jeka.properties`.
-
-```properties title="jeka.properties"
-# Inject plugins into the build classpath
-jeka.classpath=dev.jeka:sonarqube-plugin dev.jeka:jacoco-plugin
-
-# Activate JaCoCo for the project
-@jacoco=on
-
-# Activate SonarQube: registers its analysis as a quality checker of the project
-@sonarqube=on
-sonar.host.url=http://localhost:9000
-
-# Optional: also check the quality gate, failing the build if it is not met
-@sonarqube.gate=true
-```
-
-Then `jeka project: build` runs the tests with the JaCoCo agent, packs, and runs the SonarQube analysis in its `checkQuality` step.
-Without `@sonarqube=on`, the plugin is on the classpath but not registered: `checkQuality` does nothing, and 
-you run the analysis explicitly, e.g. `jeka project: test pack sonarqube: run`.
-
-See the [SonarQube](https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.sonarqube/README.md) and 
-[JaCoCo](https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.jacoco/README.md) plugin pages.
+To add JaCoCo coverage or a SonarQube analysis to the build, see [Code Quality and Coverage](../how-to/quality.md).
 
 ## Programmatic Customization
 
-For complex logic, use `jeka-src/Custom.java`. This allows you to hook into the build lifecycle using `@JkPostInit`.
-
-```java title="jeka-src/Custom.java"
-import dev.jeka.core.tool.JkDoc;
-import dev.jeka.core.tool.KBean;
-import dev.jeka.core.tool.builtins.project.ProjectKBean;
-import dev.jeka.core.tool.JkPostInit;
-
-public class Custom extends KBean {
-
-    @JkPostInit(required = true)
-    private void postInit(ProjectKBean projectKBean) {
-        // Customize compiler options
-        projectKBean.project.compilation.addJavaCompilerOptions("-Xlint:unchecked");
-        
-        // Add a runtime dependency
-        projectKBean.project.pack.runtimeDependencies.add("org.postgresql:postgresql:42.7.4");
-    }
-
-    @JkDoc("Custom action that can be called from CLI")
-    public void myAction() {
-        System.out.println("Hello from Custom KBean!");
-    }
-}
-```
-
-Run your custom action with: `jeka custom: myAction`.
-
-!!! note
-    The `JkProject` object is the heart of the `project` KBean. It provides a rich API for every aspect of the build. [See API Reference](../reference/api-project.md).
- 
+For logic that properties can't express, write a KBean in `jeka-src`: see
+[Customize a Build in Java](../how-to/customize-build.md).

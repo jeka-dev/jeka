@@ -125,37 +125,8 @@ This displays runtime information about the JeKa run, including the resulting cl
     JeKa also supports JBang-style dependency declarations:
     `//DEPS com.github.lalyos:jfiglet:0.0.9`
 
-### Use BOM dependencies
-
-For complex dependencies, you can import a Maven BOM:
-
-```java
-@JkDep("com.google.cloud:libraries-bom:5.0.0@pom")
-@JkDep("com.google.cloud:google-cloud-storage")
-@JkDep("com.google.cloud:google-cloud-bigquery")
-```
-
-### File system dependencies
-
-You can add local JARs or class folders:
-
-- Place JARs in the `jeka-boot` directory (create it if not present).
-- Or use `@JkDep` with relative paths:
-
-```java
-@JkDep("../other-project/mylib.jar")
-@JkDep("../other-project/my-classes")
-```
-
-### Dependencies in properties
-
-Alternatively, define dependencies in `jeka.properties`:
-```properties
-jeka.classpath=\
-  com.google.cloud:libraries-bom:5.0.0@pom \
-  com.google.cloud:google-cloud-storage \
-  com.google.cloud:google-cloud-bigquery
-```
+To import a BOM, add local JARs, or declare these dependencies in *jeka.properties*, see
+[Dependencies and Repositories](../how-to/dependencies.md).
 
 ## Compilation directives
 
@@ -279,7 +250,7 @@ jeka.classpath=\
     If you omit the version for `dev.jeka` group dependencies, JeKa uses its own version.
 
 Run `jeka --doc-plugins` to list the official plugins (coverage, SonarQube, Spring Boot, Kotlin, Gradle...), or see
-[Official Plugins](../reference/kbeans.md#official-plugins).
+[Official Plugins](../reference/plugins.md#official-plugins).
 
 ### Example: Running Node.js via JeKa
 

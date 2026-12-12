@@ -95,7 +95,7 @@ jeka.kbean.default=project
 | Repositories of *settings.xml*              | [`jeka.repos.download`](../reference/properties.md#repositories) |
 | Other plugins                               | [KBeans](../reference/kbeans.md), in `jeka-src` or from a plugin JAR |
 
-For a target lower than Java 21, see [Java Version](build-projects.md#java-version).
+For a target lower than Java 21, see [Java Version](../tutorials/build-projects.md#java-version).
 
 ## 4. Build and Compare
 
@@ -126,7 +126,7 @@ Repeat the steps above in each module, then:
 - Replace dependencies between modules by relative paths in *jeka.project.deps*, as `../core`.
 - Move the content of `<dependencyManagement>` to the `[version]` section of the *jeka.project.deps* of the parent directory.
 
-See [Multi-Module](../reference/multi-modules.md).
+See [Multi-Module](multi-module.md).
 
 !!! note
     For now, dependencies on sibling modules are missing from the published POM.

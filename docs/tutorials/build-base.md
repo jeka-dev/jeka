@@ -76,13 +76,7 @@ public class App {
 
 For more details on how to specify dependencies, see the [Dependency Management](../reference/api-dependency-management.md#string-notation) guide.
 
-### File-based Dependencies
-
-You can also include JAR files as dependencies by placing them in the `jeka-boot` directory. They will be automatically added to the production classpath:
-
-```text
-├── jeka-boot      <- JARs included in the production classpath.
-```
+To add local JARs, see [Dependencies and Repositories](../how-to/dependencies.md#file-based-dependencies).
 
 ### Non-production Dependencies
 
@@ -121,45 +115,9 @@ JeKa can run applications directly from a remote Git repository without having t
 jeka --remote https://github.com/jeka-dev/demo-base-application.git -p
 ```
 
-## Native Compilation
+## Native and Docker
 
-JeKa makes it easy to compile your application into a standalone native executable using GraalVM.
-
-To compile to native, execute:
-
-```bash
-jeka native: compile
-```
-
-Once compiled, running `jeka --program ...` will automatically use the native executable instead of the JVM.
-
-!!! note
-    If your application requires resources (like icons or config files) at runtime, you might need to set:
-    ```properties title="jeka.properties"
-    @native.includeAllResources=true
-    ```
-
-To always trigger a native build when running the application, add this to your `jeka.properties`:
-
-```properties title="jeka.properties"
-jeka.program.build=native: compile
-```
-
-## Dockerization
-
-You can package your application into a Docker image with a single command:
-
-```bash
-jeka docker: build
-```
-
-This builds the image and registers it with your local Docker daemon. The console output will provide the exact command to run your new image.
-
-To create an even smaller, faster-starting image using your native executable, run:
-
-```bash
-jeka docker: buildNative
-```
+To compile a native executable or build a Docker image, see [Docker and Native Images](../how-to/docker-native.md).
 
 ## Pre-defined Build Commands
 
@@ -178,20 +136,4 @@ For more advanced commands, see the [Project Build tutorial](build-projects.md#e
 
 ## Create a Library
 
-While `base` mode is often used for applications, it can also be used to build and publish libraries. To do so, you must define a `moduleId` and a `version`.
-
-Add these to your `jeka.properties`:
-
-```properties title="jeka.properties"
-@base.moduleId=org.example:my-lib
-@maven.pub.version=1.0.0-SNAPSHOT
-```
-
-Create the JAR and publish it to a Maven repository. The JAR must exist, so run `pack` in the same command:
-
-```bash
-jeka base: pack maven: publish
-```
-
-Without a configured repository, the library is published in the JeKa local repository (*~/.jeka/maven-publish-dir*). 
-See the [Maven KBean](../reference/kbeans-maven.md#publish) to configure a remote repository.
+To publish a library built in base mode, see [Package and Publish](../how-to/publish.md#publish-a-library-built-in-base-mode).

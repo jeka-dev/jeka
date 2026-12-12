@@ -47,7 +47,7 @@ mention the difference in the report. What they share today:
 - `README.md`: what it does, how to add it (`jeka.classpath`, `@<name>=on`), its properties and commands, an example.
 - Picked up automatically by the root build (`_jeka.child-bases=core, plugins/*`), its tests, the BOM and the publication.
 - To add an internal plugin, also update:
-  - `official-plugins.properties`, and its row in the "Official Plugins" tables of `docs/reference/kbeans.md`
+  - `official-plugins.properties`, and its row in the "Official Plugins" tables of `docs/reference/plugins.md`
     (`OfficialPluginsTest` fails otherwise);
   - the "External Plugins" list of the root `README.md`;
   - `release-notes.md`;
@@ -227,7 +227,7 @@ In a clone of the JeKa repo, on a branch `list-<name>-plugin`, add the plugin, a
 - `core/src/main/java/dev/jeka/core/tool/official-plugins.properties`: `<name>.coordinate=dev.jeka:<name>-plugin`,
   `<name>.description` (one sentence, the same as the KBean's class-level `@JkDoc` summary), `<name>.url` (the repository)
   and `<name>.bundledRelease=false`;
-- the external plugins table of "Official Plugins" in `docs/reference/kbeans.md`, with the same description;
+- the external plugins table of "Official Plugins" in `docs/reference/plugins.md`, with the same description;
 - the "maintained in their own repository" list of the root `README.md`, linking to the repository;
 - `release-notes.md`, under `# Next release`: one line announcing the plugin, with its link.
 

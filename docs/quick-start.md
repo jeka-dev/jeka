@@ -74,6 +74,7 @@ class Script extends KBean {
     }
 }
 ```
+
 ### Run methods
 You can run the method `hello()` and change the parameter, by executing:
 ```bash
@@ -180,6 +181,7 @@ JeKa includes several standard KBeans (such as `base`, used below), which you ca
 ```bash
 jeka --doc
 ```
+
 ### Change Java Version
 The scaffold pins a recent JDK in `jeka.properties` (e.g. `jeka.java.version=25`). To use another version, change the value:
 ```properties title="jeka.properties"
@@ -219,13 +221,7 @@ For more details, see the [Source-Runnable Applications tutorial](tutorials/sour
 
 ### Common Options & Commands
 
-```bash
-jeka --help          # Displays help message
-jeka --doc           # Displays documentation on available KBeans
-jeka --doc-plugins   # Lists official plugins (coverage, SonarQube, Spring Boot, Kotlin...)
-jeka --inspect       # Displays details about JeKa setup and properties
-jeka base: depTree   # Show dependency tree
-```
+`jeka --help` lists the options, `jeka --doc` the KBeans and their commands. See [Command Line](reference/command-line.md).
 
 ### Resources
 - [Basics Tutorial](tutorials/basics.md)
@@ -266,36 +262,8 @@ jeka base: runJar    # Runs the JAR
 `test` ends with `ALL TESTS PASSED`, and `runJar` prints a "Hello JeKa" ASCII-art banner, made by the JFiglet
 library that `App.java` declares with `@JkDep`.
 
-The JAR is compiled for the JDK set in `jeka.java.version` (25 in the scaffold). `runJar` uses that JDK; to run the
-JAR yourself with `java -jar jeka-output/<directory-name>.jar`, use that JDK or a newer one, or lower
-`jeka.java.version` and run `jeka base: pack` again (see [Change Java Version](#change-java-version)): the JAR
-already built stays compiled for the former version. Otherwise `java` fails, here with Java 21 on the `PATH`:
-```
-Error: LinkageError occurred while loading main class app.App
-	java.lang.UnsupportedClassVersionError: app/App has been compiled by a more recent version of the Java Runtime (class file version 69.0), this version of the Java Runtime only recognizes class file versions up to 65.0
-```
-The cause is on the second line: class file version 69 is Java 25, 65 is Java 21.
-
-`runJar` logs a line like `start-program >java -Dhttp.nonProxyHosts=... -jar .../myapp.jar`. The `java` there is
-the `bin/java` of that JDK, not the `java` on your `PATH`: run `jeka -v base: runJar` to see its full path on the
-`command path` line. The `-D` options are the proxy settings of the JVM running JeKa, which JeKa passes on to the
-program; you didn't set them.
-
-JeKa may have downloaded that JDK itself: `jeka --inspect` shows where it is, on the `Java Home` line.
-Run its `bin/java` directly:
-```bash
-jeka --inspect | grep 'Java Home'    # e.g. Java Home          : /Users/me/.jeka/cache/jdks/temurin-25
-/Users/me/.jeka/cache/jdks/temurin-25/bin/java -jar jeka-output/<directory-name>.jar
-```
-Or in one line, without copying the path:
-```bash
-"$(jeka --inspect | grep 'Java Home' | sed 's/.*: //')/bin/java" -jar jeka-output/<directory-name>.jar
-```
-In PowerShell, on Windows:
-```powershell
-$javaHome = (jeka --inspect | Select-String 'Java Home').Line -replace '^.*?: ', ''
-& "$javaHome\bin\java" -jar jeka-output\<directory-name>.jar
-```
+To run the JAR with `java -jar`, use the JDK it was compiled for: see
+[UnsupportedClassVersionError](how-to/troubleshooting.md#unsupportedclassversionerror-when-running-the-jar).
 
 The generated `jeka.properties` sets `jeka.kbean.default=base`, so you can leave out `base:` in this project:
 `jeka test pack runJar` does the same as the three commands above.
@@ -344,96 +312,4 @@ Follow the [tutorial](tutorials/build-projects.md) for more details.
 
 ## Create a Spring Boot Project
 
-To create a new Spring Boot project, execute:
-```bash
-jeka -cp=dev.jeka:springboot-plugin project: scaffold springboot:
-```
-
-Without version, JeKa uses the plugin version matching its own version.
-
-This generates the following project structure:
-```
-.
-├── src                  
-│   ├── main             
-│   │   ├── java
-│   │   │   └── app
-│   │   │       ├── Application.java      <- Spring Boot app class
-│   │   │       └── Controller.java       <- REST controller
-│   │   └── resources
-│   │       └── application.properties
-│   └── test             
-│       └── java
-│           └── app
-│               └── ControllerIT.java     <- Integration Test for REST controller 
-├── jeka-src             
-│   └── Custom.java      <- Optional build class (if needed)
-├── jeka.project.deps    <- Spring Boot and extra dependencies
-├── jeka.properties      <- Build configuration 
-├── jeka.ps1             
-├── jeka                 
-├── AGENTS.md            <- Describes build commands and conventions, for coding agents and humans
-└── README.md            <- Points to AGENTS.md
-```
-This contains a minimal workable project with production and test code. 
-
-### Modify Layout
-You can choose a simpler code layout structure when scaffolding:
-```bash
-jeka -cp=dev.jeka:springboot-plugin project: scaffold layout.style=SIMPLE layout.mixSourcesAndResources=true springboot:
-```
-You'll end up with the following code layout:
-```
-.
-├── src       <- Contains both Java code and resources    
-├── test      <- Contains both Java code and resources for testing
-```
-To convert an existing project, see [Simple Layout](tutorials/build-projects.md#simple-layout).
-
-### Modify Dependencies
-The dependencies are generated with the latest Spring Boot version:
-```ini title="jeka.project.deps"
-[version]
-org.springframework.boot:spring-boot-dependencies:4.2.0@pom
-
-[compile]
-org.springframework.boot:spring-boot-starter-webmvc
-
-[test]
-org.springframework.boot:spring-boot-starter-webmvc-test
-```
-You can start from here for modifying, adding code, tests and dependencies.
-
-### Execute Commands
-
-These are the most useful commands for developing Spring Boot applications.
-
-```text title="Common Commands"
-jeka project: test       # Compiles and run tests
-jeka project: pack       # Compiles and creates Bootable Jar, without running tests
-jeka project: runJar     # Runs the bootable JAR
-jeka project: build      # Full build, as 'mvn verify': clean, compile, test, pack, quality checks, e2e tests
-jeka project: depTree    # Displays the dependency tree
-
-jeka docker: build       # Creates Docker image containing the Spring Boot application
-jeka docker: buildNative # Creates Docker image for the native-compiled application
-```
-
-### Customize Docker File
-
-To reduce a Docker native image size, use a distroless base image. The native executable must be statically linked as libc is unavailable in such distributions. Configure it as follows:
-```properties title="jeka.properties"
-@native.staticLink=MUSL
-@docker.nativeBaseImage=gcr.io/distroless/static-debian12:nonroot
-```
-
-### What Next?
-
-Explore more advanced topics and real-world examples:
-
-- **[Source-Runnable Applications](tutorials/source-runnable-apps.md)**: Run or install apps directly from Git.
-- **[Spring Boot + Angular + SonarQube Example](https://github.com/jeka-dev/demo-project-springboot-angular)**: A complete full-stack example.
-- **[Kotlin + Spring Boot + ReactJS Example](https://github.com/jeka-dev/working-examples/tree/master/springboot-kotlin-reactjs)**: Using Kotlin with modern web frameworks.
-- **[JeKa + Spring Boot + GraalVM Video](https://youtu.be/yfmaAwAjJ2w)**: Watch JeKa in action.
-- **[Basics Tutorial](tutorials/basics.md)**: Deep dive into JeKa core concepts.
-
+Follow [Build a Spring Boot Application](tutorials/spring-boot.md).

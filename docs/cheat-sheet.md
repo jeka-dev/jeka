@@ -27,7 +27,7 @@
 | jeka.repos.publish    |                                       | Comma-separated string of repositories to publish Maven artifacts. More details [here](reference/properties.md#repositories).                                                          |
 | jeka.repos.publish.unique-snapshot | `false`                  | Publish snapshots with timestamped file names, as Maven does, instead of overwriting the same files. |
 | jeka.repos.publish.checksums |                                | Checksum files to upload next to each published file: comma-separated among `md5`, `sha1`, `sha256`, `sha512`. |
-| jeka.program.build    | See [here](tutorials/source-runnable-apps.md#jeka-projects) | Command line to execute to build the application when execution files are absent.                                                                                                          |
+| jeka.program.build    | See [here](how-to/source-runnable.md#jeka-projects) | Command line to execute to build the application when execution files are absent.                                                                                                          |
 | jeka.kbean.default    |                                       | Name or class name of the KBean to use as default (when none is specified).                                                                                                            |
 | jeka.test.skip        |                                       | Skip tests when building projects or codebases.                                                                                                                                        |
 | jeka.platform.os      | *linux*, *windows* or *mac*           | Provides the OS of the running machine.                                                                                                                                                |
@@ -35,21 +35,5 @@
 | maven.classifier.os   | *linux*, *windows* or *osx*           | Provides the OS of the running machine, using maven nomenclature.                                                                                                                      |
 | maven.classifier.arch | *aarch_64*, *x86_64* or *x86*         | Provides the architecture of the running machine, using maven nomenclature.                                                                                                            |
 
-
-## JDK Selection Rules
-1. If `JEKA_JDK_HOME` is set, use this JDK.
-2. If `jeka.java.version` is specified:
-    - Use JDK from `jeka.jdk.[version]` if available.
-    - Otherwise, fetch JDK from local cache or download it.
-3. If no version is specified:
-    - Use JDK from `JAVA_HOME` if set.
-    - Otherwise, fetch JDK 21 from local cache or download it.
-
-## How JeKa Reads Properties
-JeKa reads properties in this order:
-
-- Command-line arguments (as `-Dmy.prop=xxx`).
-- Environment variables (`my.prop` or `MY_PROP`). The bash launcher only recognizes the exact `my.prop` name for the properties it reads itself (`jeka.version`, `jeka.java.version`, `jeka.java.distrib`, `jeka.jdk.X`, ...).
-- The `jeka.properties` file in the base directory.
-- The `jeka.properties` files in parent directories, up to the first directory without one.
-- The `global.properties` file in `[JEKA_USER_HOME]`.
+See [Properties and Their Resolution](concepts/properties.md) for the order in which
+properties are read, and how JeKa selects the JDK.
