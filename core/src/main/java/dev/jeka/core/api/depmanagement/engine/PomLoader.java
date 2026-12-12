@@ -19,6 +19,9 @@ package dev.jeka.core.api.depmanagement.engine;
 import dev.jeka.core.api.system.JkLog;
 import org.w3c.dom.Element;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -33,6 +36,9 @@ import java.util.regex.Pattern;
  * BOM imports and injection of the dependency management into the declared dependencies.
  */
 final class PomLoader {
+
+    static final String GRADLE_METADATA_MARKER = "do_not_remove: published-with-gradle-metadata";
+
 
     private static final String GROUP_ID = "groupId";
     private static final String ARTIFACT_ID = "artifactId";
@@ -142,6 +148,7 @@ final class PomLoader {
         model.relocationArtifactId = pom.relocationArtifactId;
         model.relocationVersion = pom.relocationVersion;
         model.hasRelocation = pom.hasRelocation;
+        model.gradleMetadata = pom.gradleMetadata;
 
         // Interpolate
         UnaryOperator<String> interpolator = interpolator(model);
@@ -193,7 +200,7 @@ final class PomLoader {
         }
         return new EffectivePom(groupId, artifactId, version,
                 Objects.requireNonNullElse(interpolator.apply(model.packaging), "jar"),
-                managedDependencies, List.copyOf(managedMap.values()), relocation);
+                managedDependencies, List.copyOf(managedMap.values()), relocation, model.gradleMetadata);
     }
 
     // The POM itself first, then its parent, grand-parent, ...
@@ -311,6 +318,7 @@ final class PomLoader {
         String relocationGroupId;
         String relocationArtifactId;
         String relocationVersion;
+        boolean gradleMetadata;  // the module is published with a Gradle module metadata file
         Map<String, String> properties = new LinkedHashMap<>();
         LinkedHashMap<String, PomDependency> dependencies = new LinkedHashMap<>();
         LinkedHashMap<String, PomDependency> managedDependencies = new LinkedHashMap<>();
@@ -318,6 +326,7 @@ final class PomLoader {
         static RawModel parse(Path file) {
             Element project = Xml.parse(file);
             RawModel result = new RawModel();
+            result.gradleMetadata = hasGradleMetadataMarker(file);
             result.groupId = Xml.text(project, GROUP_ID);
             result.artifactId = Xml.text(project, ARTIFACT_ID);
             result.version = Xml.text(project, VERSION);
@@ -382,6 +391,15 @@ final class PomLoader {
             return result;
         }
 
+        // Gradle writes this comment in the POMs of the modules it publishes with a module metadata file
+        private static boolean hasGradleMetadataMarker(Path file) {
+            try {
+                return Files.readString(file).contains(GRADLE_METADATA_MARKER);
+            } catch (IOException | UncheckedIOException e) {
+                return false;
+            }
+        }
+
         RawModel copy() {
             RawModel result = new RawModel();
             result.groupId = groupId;
@@ -391,6 +409,7 @@ final class PomLoader {
             result.parentGroupId = parentGroupId;
             result.parentArtifactId = parentArtifactId;
             result.parentVersion = parentVersion;
+            result.gradleMetadata = gradleMetadata;
             result.properties = new LinkedHashMap<>(properties);
             result.dependencies = new LinkedHashMap<>(dependencies);
             result.managedDependencies = new LinkedHashMap<>(managedDependencies);

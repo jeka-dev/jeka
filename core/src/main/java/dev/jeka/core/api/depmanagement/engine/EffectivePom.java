@@ -23,9 +23,10 @@ import java.util.List;
  * dependency management applied) that matters for dependency resolution.
  *
  * @param relocation <code>null</code> if the POM declares no relocation.
+ * @param gradleMetadata <code>true</code> if the module is also published with a Gradle module metadata file.
  */
 record EffectivePom(String groupId, String artifactId, String version, String packaging,
                     List<PomDependency> dependencies, List<PomDependency> managedDependencies,
-                    ArtifactRef relocation) {
+                    ArtifactRef relocation, boolean gradleMetadata) {
 
 }
