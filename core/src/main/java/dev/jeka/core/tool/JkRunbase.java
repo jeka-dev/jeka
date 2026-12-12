@@ -690,7 +690,7 @@ public final class JkRunbase {
                 logBuffer.activate();
                 try {
                     runChildBase(runbase, childActions);
-                } catch (RuntimeException | Error e) {
+                } catch (RuntimeException | Error e) {  //NOSONAR logged in the block of the base, then thrown again
                     JkLog.error("Child base %s failed: %s", runbase.toRelPathName(), e.getMessage());
                     throw e;
                 } finally {

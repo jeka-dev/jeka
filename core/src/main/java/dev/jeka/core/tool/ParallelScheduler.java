@@ -38,7 +38,7 @@ final class ParallelScheduler<T> {
 
     private final List<T> cancelled = Collections.synchronizedList(new ArrayList<>());
 
-    /*
+    /**
      * @param dependencies returns the items an item depends on. Items not among those to run are ignored.
      */
     ParallelScheduler(int threadCount, Function<T, Collection<T>> dependencies) {
@@ -46,21 +46,20 @@ final class ParallelScheduler<T> {
         this.dependencies = dependencies;
     }
 
-    /*
-     * Runs the task on each item, and returns once they are all done or cancelled.
+    /**
+     * Runs the task on each item, and returns once they are all done or cancelled. Throws the first exception
+     * thrown by a task, as is if unchecked.
      * @param items in the order to start them, when they don't depend on each other.
-     * @throws the first exception thrown by a task, as is if unchecked.
      */
     void run(List<T> items, Consumer<T> task) {
         AtomicReference<Throwable> failure = new AtomicReference<>();
         AtomicInteger threadIndex = new AtomicInteger();
-        ExecutorService executor = Executors.newFixedThreadPool(threadCount, runnable -> {
+        Map<T, CompletableFuture<Void>> futures = new LinkedHashMap<>();
+        try (ExecutorService executor = Executors.newFixedThreadPool(threadCount, runnable -> {
             Thread thread = new Thread(runnable, "jeka-parallel-" + threadIndex.incrementAndGet());
             thread.setDaemon(true);
             return thread;
-        });
-        Map<T, CompletableFuture<Void>> futures = new LinkedHashMap<>();
-        try {
+        })) {
             for (T item : sorted(items)) {
                 CompletableFuture<?>[] dependencyFutures = dependenciesAmong(item, items).stream()
                         .map(futures::get)
@@ -77,9 +76,7 @@ final class ParallelScheduler<T> {
             } catch (CompletionException | CancellationException e) {
                 // Completes once all the tasks are done or cancelled: the first failure is thrown below
             }
-        } finally {
-            executor.shutdownNow();
-        }
+        }  // All the tasks are done: closing the executor doesn't wait
         Throwable throwable = failure.get();
         if (throwable instanceof RuntimeException runtimeException) {
             throw runtimeException;
