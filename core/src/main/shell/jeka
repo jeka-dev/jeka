@@ -343,6 +343,98 @@ find_jdk_package() {
 }
 
 #######################################
+# Downloads a file with Java, for a wget that can't stop at a redirection (BusyBox). Follows the redirections, and
+# sends the Authorization header to the origin (scheme, host and port) of the url only, as download_and_unpack does
+# with wget. Retries HTTP 408, 429 and 5xx as curl does.
+# Globals:
+#   JAVA_CMD (read) : the java command; a JDK is needed to launch a source file
+# Arguments:
+#   $1 : url to download
+#   $2 : the file to write
+#   $3 : the value of the Authorization header
+# Returns:
+#   0 if the file is downloaded
+#######################################
+java_download() {
+  if [ -z "$JAVA_CMD" ] || [ ! -x "$JAVA_CMD" ]; then
+    msg "No java command found to download with."
+    return 1
+  fi
+  local src_dir
+  src_dir=$(mktemp -d)
+  cat > "$src_dir/Download.java" <<'EOF'
+  import java.net.URI;
+  import java.net.http.HttpClient;
+  import java.net.http.HttpRequest;
+  import java.net.http.HttpResponse;
+  import java.nio.file.Path;
+  import java.time.Duration;
+  import java.util.Locale;
+  import java.util.Set;
+
+  public class Download {
+
+      public static void main(String[] args) throws Exception {
+          URI uri = URI.create(args[0]);
+          Path file = Path.of(args[1]);
+          String auth = System.getenv("JEKA_DOWNLOAD_AUTHORIZATION");
+          String origin = origin(uri);
+          HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER)
+                  .connectTimeout(Duration.ofSeconds(30)).build();
+          int redirects = 0;
+          int retries = 0;
+          long delay = 1000;
+          while (true) {
+              HttpRequest.Builder request = HttpRequest.newBuilder(uri).timeout(Duration.ofMinutes(5));
+              if (auth != null && !auth.isEmpty()) {
+                  request.header("Authorization", auth);
+              }
+              HttpResponse<Path> response = client.send(request.build(), HttpResponse.BodyHandlers.ofFile(file));
+              int status = response.statusCode();
+              if (status >= 200 && status < 300) {
+                  return;
+              }
+              String location = response.headers().firstValue("Location").orElse(null);
+              if (Set.of(301, 302, 303, 307, 308).contains(status) && location != null) {
+                  if (++redirects > 10) {
+                      fail("more than 10 redirections");
+                  }
+                  uri = uri.resolve(location);
+                  if (!origin.equals(origin(uri))) {
+                      auth = null;  // never sent again, as with wget
+                  }
+                  continue;
+              }
+              if ((status == 408 || status == 429 || status >= 500) && retries < 6) {
+                  Thread.sleep(delay);
+                  delay *= 2;
+                  retries++;
+                  continue;
+              }
+              fail("HTTP " + status + " on " + uri);
+          }
+      }
+
+      private static String origin(URI uri) {
+          String scheme = uri.getScheme().toLowerCase(Locale.ROOT);
+          int port = uri.getPort() != -1 ? uri.getPort() : "https".equals(scheme) ? 443 : 80;
+          return scheme + "://" + uri.getHost().toLowerCase(Locale.ROOT) + ":" + port;
+      }
+
+      private static void fail(String message) {
+          System.err.println(message);
+          System.exit(1);
+      }
+  }
+EOF
+  # The header is passed in the environment, not visible in the process list
+  JEKA_DOWNLOAD_AUTHORIZATION="$3" "$JAVA_CMD" "$src_dir/Download.java" "$1" "$2"
+  local result=$?
+  rm -rf "$src_dir"
+  return $result
+}
+
+#######################################
 # Download specified zip/tgz file and unpack it to the specified dir
 # Globals:
 #   none
@@ -382,16 +474,20 @@ download_and_unpack() {
         msg "Returned code: $?"
         exit 1
     fi
+  elif [ -x "$(command -v wget)" ] && [ -n "$auth_header" ] && ! wget --help 2>&1 | grep -q -- '--max-redirect'; then
+
+    # BusyBox wget sends the credentials to the host of a redirection, and can't stop at one: Java downloads instead
+    debug "wget can't stop at a redirection: download with Java"
+    if ! java_download "$url" "$temp_file" "$auth_header"; then
+      msg "Java download failed $url"
+      msg "This wget (BusyBox?) can't download with credentials without sending them to the host of a redirection:"
+      msg "Java downloads instead. Install curl or GNU Wget if it can't."
+      exit 1
+    fi
   elif [ -x "$(command -v wget)" ]; then
 
     # wget sends the Authorization header to the host of a redirection too, unlike curl: with credentials, the
     # redirections are followed here, and the header is sent to the origin (scheme, host and port) of the url only.
-    # BusyBox wget can't stop at a redirection.
-    if [ -n "$auth_header" ] && ! wget --help 2>&1 | grep -q -- '--max-redirect'; then
-      msg "This wget (BusyBox?) can't download with credentials without sending them to the host of a redirection."
-      msg "Install curl or GNU Wget to download $url"
-      exit 1
-    fi
     local origin
     origin=$(url_origin "$url")
     local current_url=$url

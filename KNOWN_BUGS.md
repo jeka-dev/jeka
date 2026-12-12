@@ -18,15 +18,6 @@ with the bug found while adding parallel test forks, and with the bug found whil
 
 ## Engine and command line
 
-- **With BusyBox `wget` only (no curl), the `jeka` script can't download the distribution when the repository has
-  credentials.** BusyBox `wget` follows the redirections itself, sends the `Authorization` header to their host too,
-  and has no option to stop at a redirection (no `--max-redirect`): when `jeka.repos.download.headers.Authorization`
-  (or `username` and `password`) is set, `download_and_unpack` stops with `This wget (BusyBox?) can't download with
-  credentials without sending them to the host of a redirection.` GNU Wget works: the script follows the redirections
-  and sends the header to the same origin only. Where: `core/src/main/shell/jeka`, `download_and_unpack`, wget branch.
-  Workaround: install curl or GNU Wget (`apk add curl`). Evidence: *reproduced* (BusyBox 1.38.0, Alpine: a local
-  server redirecting to another port received the credentials).
-
 ## KBeans
 
 - **A Spring Boot native executable using springdoc 3.x stops at startup on macOS** (`NoClassDefFoundError: Could

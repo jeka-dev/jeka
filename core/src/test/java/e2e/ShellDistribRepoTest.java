@@ -442,6 +442,103 @@ class ShellDistribRepoTest {
         }
     }
 
+    // BusyBox wget sends the credentials to the host of a redirection and can't stop at one: Java downloads instead
+    @Test
+    void download_withCredentialsAndBusyBoxWget_downloadsWithJava() throws Exception {
+
+        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        // No real wget needed: a fake one is added
+        Path binDir = binDir(List.of("mktemp", "rm", "cat", "grep", "tail", "cut", "sleep", "mkdir", "unzip", "mv"));
+        Path scriptFile = wgetOnlyDownloadScript(binDir);
+        Path targetDir = Files.createTempDirectory("jk-shell-busybox-target");
+        Path wgetCalls = binDir.resolveSibling(binDir.getFileName() + "-wget-calls.txt");
+        byte[] zipBytes = helloZip();
+        String authHeader = "Basic dXNlcjpwYXNz";
+
+        // A wget whose help has no --max-redirect, as BusyBox's: records its downloads, which fail
+        Files.writeString(binDir.resolve("wget"), String.join("\n",
+                "#!/bin/bash",
+                "if [ \"$1\" == \"--help\" ]; then",
+                "  echo 'BusyBox v1.38.0 multi-call binary. Usage: wget [-cqS] [--spider] [--header STR] [-O FILE] URL' >&2",
+                "  exit 1",
+                "fi",
+                "echo \"$@\" >> '" + wgetCalls + "'",
+                "exit 1", ""));
+        binDir.resolve("wget").toFile().setExecutable(true);
+
+        // A storage service, on another host
+        List<String> otherHostAuthHeaders = new ArrayList<>();
+        HttpServer otherHost = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        otherHost.createContext("/", exchange -> {
+            otherHostAuthHeaders.add(String.valueOf(exchange.getRequestHeaders().getFirst("Authorization")));
+            exchange.sendResponseHeaders(200, zipBytes.length);
+            exchange.getResponseBody().write(zipBytes);
+            exchange.close();
+        });
+
+        // A private repository: answers 401 without the credentials. Redirects 'same/distrib.zip' to itself with a
+        // relative location, and '/moved/' to the other host.
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/my-repo/", exchange -> {
+            String path = exchange.getRequestURI().getPath();
+            if (!authHeader.equals(exchange.getRequestHeaders().getFirst("Authorization"))) {
+                exchange.sendResponseHeaders(401, -1);
+            } else if (path.endsWith("/same/distrib.zip")) {
+                exchange.getResponseHeaders().add("Location", "../distrib.zip");
+                exchange.sendResponseHeaders(302, -1);
+            } else if (path.contains("/moved/")) {
+                exchange.getResponseHeaders().add("Location",
+                        "http://localhost:" + otherHost.getAddress().getPort() + "/distrib.zip");
+                exchange.sendResponseHeaders(302, -1);
+            } else {
+                exchange.sendResponseHeaders(200, zipBytes.length);
+                exchange.getResponseBody().write(zipBytes);
+            }
+            exchange.close();
+        });
+        server.start();
+        otherHost.start();
+        String javaCmd = Paths.get(System.getProperty("java.home"), "bin", "java").toString();
+        try {
+            String repoUrl = "http://127.0.0.1:" + server.getAddress().getPort() + "/my-repo/";
+
+            // Same origin: the credentials are sent again
+            Path sameDir = targetDir.resolve("same");
+            JkProcResult result = runBusyBoxDownload(binDir, scriptFile, repoUrl + "same/distrib.zip", sameDir,
+                    authHeader, javaCmd);
+            String output = result.getStdoutAsString() + result.getStderrAsString();
+            Assertions.assertEquals(0, result.getExitCode(), output);
+            Assertions.assertEquals("hello", Files.readString(sameDir.resolve("hello.txt")), output);
+
+            // Other host: followed, without the credentials
+            Path movedDir = targetDir.resolve("moved");
+            result = runBusyBoxDownload(binDir, scriptFile, repoUrl + "moved/distrib.zip", movedDir, authHeader,
+                    javaCmd);
+            output = result.getStdoutAsString() + result.getStderrAsString();
+            Assertions.assertEquals(0, result.getExitCode(), output);
+            Assertions.assertEquals("hello", Files.readString(movedDir.resolve("hello.txt")), output);
+            Assertions.assertEquals(List.of("null"), otherHostAuthHeaders, output);
+
+            // No java: fails, without sending the credentials elsewhere
+            result = runBusyBoxDownload(binDir, scriptFile, repoUrl + "moved/distrib.zip", targetDir.resolve("none"),
+                    authHeader, "");
+            output = result.getStdoutAsString() + result.getStderrAsString();
+            Assertions.assertNotEquals(0, result.getExitCode(), output);
+            Assertions.assertTrue(output.contains("Install curl or GNU Wget"), output);
+            Assertions.assertEquals(List.of("null"), otherHostAuthHeaders, output);
+
+            // wget never downloaded with the credentials
+            Assertions.assertFalse(Files.exists(wgetCalls), () -> wgetCalls + " exists");
+        } finally {
+            server.stop(0);
+            otherHost.stop(0);
+            Files.deleteIfExists(scriptFile);
+            Files.deleteIfExists(wgetCalls);
+            JkPathTree.of(binDir).deleteRoot();
+            JkPathTree.of(targetDir).deleteRoot();
+        }
+    }
+
     @Test
     void download_throttledWithPowerShell_isRetried() throws Exception {
 
@@ -653,10 +750,26 @@ class ShellDistribRepoTest {
                 .exec();
     }
 
+    private static JkProcResult runBusyBoxDownload(Path binDir, Path scriptFile, String url, Path targetDir,
+                                                   String authHeader, String javaCmd) {
+        return JkProcess.of("/bin/bash", scriptFile.toString(), url, targetDir.toString(), authHeader)
+                .setEnv("PATH", binDir.toString())
+                .setEnv("JAVA_CMD", javaCmd)
+                .setFailOnError(false)
+                .setCollectStderr(true)
+                .setCollectStdout(true)
+                .exec();
+    }
+
     // A PATH holding wget but not curl
     private static Path wgetOnlyBinDir() throws Exception {
+        return binDir(List.of("wget", "mktemp", "rm", "cat", "grep", "tail", "cut", "sleep", "mkdir", "unzip", "mv"));
+    }
+
+    // A PATH holding the specified commands only
+    private static Path binDir(List<String> commands) throws Exception {
         Path binDir = Files.createTempDirectory("jk-shell-wget-bin");
-        for (String command : List.of("wget", "mktemp", "rm", "cat", "grep", "tail", "cut", "sleep", "mkdir", "unzip", "mv")) {
+        for (String command : commands) {
             Optional<Path> commandPath = findOnPath(command);
             if (commandPath.isEmpty()) {
                 JkPathTree.of(binDir).deleteRoot();
@@ -671,7 +784,8 @@ class ShellDistribRepoTest {
     private Path wgetOnlyDownloadScript(Path binDir) throws Exception {
         String jekaScript = Files.readString(executor.getJekaShellPath());
         StringBuilder script = new StringBuilder();
-        for (String function : List.of("msg", "debug", "url_origin", "resolve_location", "download_and_unpack")) {
+        for (String function : List.of("msg", "debug", "url_origin", "resolve_location", "java_download",
+                "download_and_unpack")) {
             Matcher matcher = Pattern.compile("(?ms)^" + function + "\\(\\) \\{.*?^}$").matcher(jekaScript);
             Assertions.assertTrue(matcher.find(), "Function " + function + " not found in the jeka script");
             script.append(matcher.group()).append("\n");
