@@ -42,11 +42,11 @@ below point to the Markdown sources of the site's pages, on the `master` branch.
 
 ## How-to Guides
 
-- [Dependencies and Repositories](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/dependencies.md): BOMs, local JARs, dependencies in properties, other repositories than Maven Central.
+- [Dependencies and Repositories](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/dependencies.md): BOMs, exclusions, optional dependencies, annotation processors, local JARs, other repositories, offline builds.
 - [Project Layout](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/layout.md): a flat `src`/`test` layout, and extra source and resource folders.
 - [Tests](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/tests.md): running tests in parallel (several JVMs or JUnit Jupiter), retrying flaky tests.
-- [Package and Publish](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/publish.md): JAR types (regular, fat, shaded), extra artifacts, publishing a library.
-- [Versioning with Git](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/versioning.md): setting the version, or inferring it from Git tags and branches.
+- [Package and Publish](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/publish.md): JAR types (regular, fat, shaded), extra artifacts, publishing locally, to a company repository or Maven Central, BOMs, POM customization.
+- [Versioning with Git](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/versioning.md): setting the version, inferring it from Git tags and branches, releasing by pushing a tag.
 - [Code Quality and Coverage](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/quality.md): JaCoCo coverage and SonarQube analysis in the build.
 - [Docker and Native Images](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/docker-native.md): GraalVM native executables and Docker images, distroless images.
 - [Multi-Module Builds](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/multi-module.md): building several modules together with `_jeka.child-bases`, and sharing configuration.
@@ -55,7 +55,7 @@ below point to the Markdown sources of the site's pages, on the `master` branch.
 - [Make an Application Source-Runnable](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/source-runnable.md): what a JeKa, Maven or Gradle repository needs to be run or installed from source.
 - [Migrate a Maven Project](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/migrate-from-maven.md): converting a single-module Maven project to JeKa, step by step.
 - [Use JeKa with Maven or Gradle](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/maven-gradle.md): JeKa next to Maven or Gradle, and running Maven or Gradle builds from JeKa.
-- [Corporate Network and CI](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/network-ci.md): no Maven Central, no JDK download, proxies, and caching in GitHub Actions.
+- [Corporate Network and CI](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/network-ci.md): company repositories, JeKa from an internal location, local JDKs, proxies, caching in GitHub Actions, offline builds.
 - [IDE Setup](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/ide.md): IntelliJ IDEA and Eclipse synchronization, running KBeans from the IDE.
 - [Troubleshooting](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/troubleshooting.md): common errors and their fix.
 

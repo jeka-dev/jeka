@@ -1,59 +1,67 @@
 ---
-description: "Run JeKa behind a proxy, without access to Maven Central or to JDK downloads, and cache its downloads in CI."
+description: "Run JeKa behind a proxy, with a company repository instead of Maven Central, with local JDKs, and with a cache in CI."
 ---
 
 # Corporate Network and CI
 
 JeKa downloads JDKs, JeKa distributions and Maven artifacts on demand, and caches them in `~/.jeka/cache`. These
-recipes adapt it to restricted networks and CI runners. Properties are explained in
-[Properties and Their Resolution](../concepts/properties.md).
+recipes adapt it to restricted networks and CI runners. Settings that apply to all projects of a machine go in
+`~/.jeka/global.properties`: see [Properties and Their Resolution](../concepts/properties.md).
 
-## Use a Corporate Repository instead of Maven Central
+## Use a Company Repository instead of Maven Central
 
-You can [configure Maven repositories](../reference/properties.md#repositories) in a central place by editing the `[USER HOME]/.jeka/global.properties` file.
-
-```properties
+```properties title="~/.jeka/global.properties"
 jeka.repos.download=https://my.company/repo
-
-# You can specify username/password
 jeka.repos.download.username=myName
-jeka.repos.download.password=myPassw0rd!
-
-# ... or specify Authorization header to avoid password in clear
-jeka.repos.download.headers.Authorization=Basic hKXhhtggjREfg4P=
+jeka.repos.download.password=${MY_REPO_PASSWORD}
 ```
 
-To fetch JeKa distributions, specify the `jeka.distrib.location` property, pointing to a folder. 
-This property is better placed in the `jeka.properties` file, as it may vary from one project to another.
+`${MY_REPO_PASSWORD}` reads the environment variable, so the password is not written in the file. Or send an
+`Authorization` header instead: `jeka.repos.download.headers.Authorization=Basic hKXhhtggjREfg4P=`. See
+[Repositories](../reference/properties.md#repositories) for several repositories and aliases.
+
+## Get JeKa from a Company Location
+
+The launcher downloads the JeKa version of `jeka.version` from the first repository of `jeka.repos.download`. To take
+it from another repository, or from a folder:
+
+```properties title="jeka.properties"
+jeka.distrib.repo=https://my.company/repo
+# or a folder holding an unpacked distribution, which ignores jeka.version
+jeka.distrib.location=/opt/jeka/0.11.79
+```
+
+To refuse a distribution that was tampered with, set its checksum: `jeka.distrib.sha256=<sha256 of the zip>`.
 
 ## Use Local JDKs instead of Downloading Them
 
-You can specify a local location for each JDK version you are using as follows:
-```properties
-jeka.jdk.11=/my/path/to/jdk11/home
-jeka.jdk.17=/my/path/to/jdk17/home
-...
+Tell JeKa where each JDK version is:
+
+```properties title="~/.jeka/global.properties"
+jeka.jdk.21=/opt/jdk-21
+jeka.jdk.25=/opt/jdk-25
 ```
-This information can be stored in the project's `jeka.properties` file, in `[USER HOME]/.jeka/global.properties`, or passed as environment variables.
+
+A project pinning `jeka.java.version=21` then runs on `/opt/jdk-21`. The `JEKA_JDK_HOME` environment variable forces
+one JDK for everything. See [JDK Selection](../concepts/properties.md#jdk-selection).
 
 ## Use a Proxy
 
-JeKa just leverages the standard Java mechanism to handle proxies. For example, you can:
+JeKa uses the standard proxy settings of Java. Pass them on the command line:
 
-- Set the `JAVA_TOOL_OPTIONS` environment variable to `-Dhttps.proxyHost=my.proxy.host -Dhttps.proxyPort=8888`.
-- Or specify proxy properties to the JeKa command line, such as: `-Dhttps.proxyHost=my.proxy.host -Dhttps.proxyPort=8888`.
+```bash
+jeka project: build -Dhttps.proxyHost=proxy.my.company -Dhttps.proxyPort=8080
+```
 
-See [here](https://stackoverflow.com/questions/120797/how-do-i-set-the-proxy-to-be-used-by-the-jvm) for more details on arguments.
+Or once for all, in the `JAVA_TOOL_OPTIONS` environment variable:
+`-Dhttps.proxyHost=proxy.my.company -Dhttps.proxyPort=8080`. The `jeka` script also uses the `https_proxy` and
+`http_proxy` environment variables when it downloads a JDK.
 
 ## Cache Downloads in GitHub Actions
 
-*JeKa* caches downloaded dependencies (JDKs, JeKa distributions, Maven artifacts, Node.js executables, etc.) in a single 
-directory at `[USER HOME]/.jeka/cache`.
+A CI runner starts with an empty `~/.jeka/cache`. Save and restore it with the
+[cache action](https://github.com/actions/cache), so that JDKs and dependencies are downloaded once:
 
-When running as a *GitHub Action*, this directory is empty at the start of the build. We need to save/restore it in 
-order to make it persist from one build to another.
-
-For this, we can use the [cache action](https://github.com/actions/cache) as follows:
 ```yaml
     - name: Restore JeKa cache
       uses: actions/cache/restore@v4
@@ -61,12 +69,24 @@ For this, we can use the [cache action](https://github.com/actions/cache) as fol
         path: ~/.jeka/cache
         key: ${{ runner.os }}
 
-    - name: Run some JeKa commands
-      run: "./jeka project: build ..."
-      
+    - name: Build
+      run: ./jeka project: build
+
     - name: Save JeKa cache
       uses: actions/cache/save@v4
       with:
         path: ~/.jeka/cache
         key: ${{ runner.os }}
 ```
+
+The `JEKA_CACHE_DIR` environment variable moves the cache elsewhere, for example to a volume of the runner.
+
+## Build without Network
+
+Once the cache holds what the build needs:
+
+```bash
+jeka project: build -Djeka.dep.offline=true
+```
+
+See [Offline Mode](../concepts/dependency-resolution.md#offline-mode).

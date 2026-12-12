@@ -4,15 +4,30 @@ description: "Run tests in parallel, in several JVMs or with JUnit Jupiter, and 
 
 # Tests
 
-Recipes for the tests of a project built with the `project` KBean. To select or skip tests, see
-[Run Tests](../tutorials/build-projects.md#add-tests).
+Recipes for the tests of a project built with the `project` KBean: select, skip, parallelize and retry them. The test
+fields are listed in the [Project KBean reference](../reference/kbeans-project.md).
 
-## Run Tests in Parallel
+## Run Some Test Classes Only
 
-By default, JeKa runs the tests in a single forked JVM. There are two ways to run them in parallel.
+```bash
+jeka project: test test.includePatterns='.*OrderTest'        # one class
+jeka project: test test.includePatterns='com.acme.order.*'   # a package
+```
 
-### In Several JVMs
+The value is a space-separated list of regular expressions, matching fully qualified class names. Quote it, as some
+shells expand `*`. To set a default selection, use `@project.test.includePatterns=` in `jeka.properties`.
 
+## Skip the Tests
+
+```bash
+jeka project: build -Djeka.test.skip=true
+```
+
+End-to-end tests are skipped too. `jeka project: pack` alone never runs the tests.
+
+## Run Tests in Several JVMs
+
+By default, JeKa runs the tests in a single forked JVM.
 Set the number of forked JVMs, as Gradle's `maxParallelForks` or Maven Surefire's `forkCount`:
 
 ```properties title="jeka.properties"
@@ -44,7 +59,7 @@ was running; the remaining classes run in a new JVM.
     With several JVMs, each test class runs in its own JUnit test plan: JUnit Jupiter's parallel execution then runs
     the methods of a class in parallel, not the classes. `test.forkCount` applies when `test.fork=true`, the default.
 
-### In One JVM, with JUnit Jupiter
+## Run Tests in Parallel in One JVM
 
 Enable the parallel execution of JUnit Jupiter in *src/test/resources/junit-platform.properties*, the standard JUnit
 configuration file, also read by IDEs, Maven and Gradle:

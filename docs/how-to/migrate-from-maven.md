@@ -1,6 +1,10 @@
+---
+description: "Convert a single-module or multi-module Maven project to JeKa, step by step, and compare the result with the Maven build."
+---
+
 # Migrate a Maven Project
 
-This tutorial converts an existing single-module Maven project to JeKa. Sources stay in place, as JeKa uses the same 
+This guide converts an existing single-module Maven project to JeKa. Sources stay in place, as JeKa uses the same 
 `src/main/java` and `src/test/java` layout by default. The *pom.xml* file is kept until you are satisfied with the result.
 
 You need the [JeKa CLI](../installation.md), and Maven (`mvn` in the PATH, or a `mvnw` wrapper in the project).
@@ -134,4 +138,4 @@ See [Multi-Module](multi-module.md).
 ## Keep Building with Maven
 
 JeKa can also run an existing Maven build, for instance to make the application runnable from Git. 
-See [Run Maven](../reference/kbeans-maven.md#run-maven).
+See [Use JeKa with Maven or Gradle](maven-gradle.md).

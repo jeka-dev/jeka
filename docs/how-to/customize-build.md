@@ -1,72 +1,99 @@
 ---
-description: "Customize a build with Java code in jeka-src: configure the project, call other KBeans, change the compiler."
+description: "Customize a build with Java code in jeka-src: configure the project, add commands and settings, call other KBeans, change the compiler."
 ---
 
 # Customize a Build in Java
 
-When properties are not enough, write a KBean in `jeka-src` that configures the others. See
-[KBean Lifecycle](../concepts/kbean-lifecycle.md) for the order in which KBeans are initialized.
+When properties are not enough, write a KBean in `jeka-src` that configures the others. The scaffolds create one,
+`Custom.java`, activated by `@custom=on` in `jeka.properties`. [KBean Lifecycle](../concepts/kbean-lifecycle.md)
+explains when each hook runs.
 
-## Customize a Project
+## Configure the Project
 
-For complex logic, use `jeka-src/Custom.java`. This allows you to hook into the build lifecycle using `@JkPostInit`.
+Configure the `JkProject` of the `project` KBean in a `@JkPostInit` method. It runs once the KBean is initialized with
+its properties and command-line values, so what it sets always applies:
 
 ```java title="jeka-src/Custom.java"
-import dev.jeka.core.tool.JkDoc;
-import dev.jeka.core.tool.KBean;
-import dev.jeka.core.tool.builtins.project.ProjectKBean;
-import dev.jeka.core.tool.JkPostInit;
-
-public class Custom extends KBean {
-
-    @JkPostInit(required = true)
-    private void postInit(ProjectKBean projectKBean) {
-        // Customize compiler options
-        projectKBean.project.compilation.addJavaCompilerOptions("-Xlint:unchecked");
-        
-        // Add a runtime dependency
-        projectKBean.project.pack.runtimeDependencies.add("org.postgresql:postgresql:42.7.4");
-    }
-
-    @JkDoc("Custom action that can be called from CLI")
-    public void myAction() {
-        System.out.println("Hello from Custom KBean!");
-    }
-}
-```
-
-Run your custom action with: `jeka custom: myAction`.
-
-!!! note
-    The `JkProject` object is the heart of the `project` KBean. It provides a rich API for every aspect of the build. [See API Reference](../reference/api-project.md).
-
-## Configure the JkProject, not the ProjectKBean
-
-If you want to configure a project programmatically, either within the project itself or to create a plugin, you should access the `JkProject` instance directly instead of using the `ProjectKBean`.
-
-The `ProjectKBean` initializes the project and configures it with its own settings in its `init` method. After that, it should not be modified. If you change the `ProjectKBean` instance in your code, the underlying `JkProject` instance will already have been configured by the `ProjectKBean`, meaning your changes will have no effect.
-
-```java
 import dev.jeka.core.api.project.JkProject;
-import dev.jeka.core.api.testing.JkTestProcessor;
 import dev.jeka.core.tool.JkPostInit;
 import dev.jeka.core.tool.KBean;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 
-public class Build extends KBean {
+class Custom extends KBean {
 
     @JkPostInit(required = true)
     private void postInit(ProjectKBean projectKBean) {
         JkProject project = projectKBean.project;
-        project.test.processor.engineBehavior
-                .setProgressDisplayer(JkTestProcessor.JkProgressStyle.STEP);
+        project.compilation.addJavaCompilerOptions("-Xlint:unchecked");
+        project.pack.runtimeDependencies.add("org.postgresql:postgresql:42.7.4");
     }
 }
 ```
 
-## Invoke KBean from another KBean
+Change the `JkProject`, not the fields of `ProjectKBean`: the KBean has already copied its fields into the project
+when `@JkPostInit` methods run. `required = true` initializes the `project` KBean even when the command doesn't name it.
+The `JkProject` API is described in the [Project API](../reference/api-project.md).
 
-### Using @JkInject
+## Change a Default that Users Can Override
+
+Set fields of another KBean in a static `@JkPreInit` method. It runs before properties and command-line values are
+injected, so they still override it:
+
+```java title="jeka-src/Custom.java"
+import dev.jeka.core.api.testing.JkTestProcessor;
+import dev.jeka.core.tool.JkPreInit;
+import dev.jeka.core.tool.KBean;
+import dev.jeka.core.tool.builtins.project.ProjectKBean;
+
+class Custom extends KBean {
+
+    @JkPreInit
+    private static void preInit(ProjectKBean projectKBean) {
+        projectKBean.test.progress = JkTestProcessor.JkProgressStyle.PLAIN;
+    }
+}
+```
+
+`jeka project: test test.progress=BAR` still shows the bar.
+
+## Add a Command and a Setting
+
+Public void methods are commands, public fields are settings, of your KBean as of any other:
+
+```java title="jeka-src/Custom.java"
+import dev.jeka.core.api.project.JkProject;
+import dev.jeka.core.tool.JkDoc;
+import dev.jeka.core.tool.JkPostInit;
+import dev.jeka.core.tool.KBean;
+import dev.jeka.core.tool.builtins.project.ProjectKBean;
+
+class Custom extends KBean {
+
+    @JkDoc("If true, tests whose class name ends with 'IT' are skipped")
+    public boolean skipIT;
+
+    @JkPostInit(required = true)
+    private void postInit(ProjectKBean projectKBean) {
+        projectKBean.project.flatFacade.addTestExcludeSuffixIf(skipIT, "IT");
+    }
+
+    @JkDoc("Prints the version of the project")
+    public void showVersion() {
+        System.out.println(load(ProjectKBean.class).project.getVersion());
+    }
+}
+```
+
+```bash
+jeka project: test custom: skipIT=true
+jeka custom: showVersion
+```
+
+`@JkDoc` texts appear in `jeka custom: --doc`.
+
+## Call Other KBeans from a Command
+
+Inject the KBeans you need with `@JkInject`, then call their methods:
 
 ```java title="jeka-src/Build.java"
 import dev.jeka.core.tool.JkDoc;
@@ -94,19 +121,11 @@ class Build extends KBean {
 
 }
 ```
-Both `ProjectKBean` and `MavenKBean` are created and injected into the `Build` KBean during initialization.
 
-Publishing needs a module ID and a version. Set them, then run `jeka build: packPublish`:
-```properties title="jeka.properties"
-@project.moduleId=org.example:my-lib
-@project.version=1.0.0-SNAPSHOT
-```
+Both KBeans are created and initialized with `Build`. `jeka build: packPublish` then runs them in sequence. The
+publication needs a module id and a version: `@project.moduleId` and `@project.version`.
 
-### Using #load and #find methods
-
-As we saw earlier, you can dynamically retrieve a `KBean` using the `KBean#load(Class)` method.  
-This method forces the initialization of the `KBean` if it is not already present.  
-It is useful when you need a specific `KBean` only within certain methods.
+To get a KBean only when a command needs it, call `load(Class)`. It initializes the KBean if it is not yet:
 
 ```java
 import dev.jeka.core.tool.JkDoc;
@@ -119,9 +138,7 @@ public void createNativeExec() {
 
 ```
 
-On the other hand, the `KBean#find(Class)` method returns an `Optional<? extends KBean>`,  
-which is empty if the specified `KBean` is not initialized.  
-This is helpful for performing conditional tasks based on the presence of a `KBean`.
+`find(Class)` returns the KBean only if it is already initialized, as an `Optional`:
 
 ```java
 import dev.jeka.core.tool.builtins.tooling.docker.DockerKBean;
@@ -133,63 +150,13 @@ public void cleanup() {
 }
 ```
 
-## Configure a KBean from another KBean
+## Customize the Published POM
 
-Whether you want to create a JeKa plugin or simply configure a build, the approach is the same: 
-create a `KBean` and configure an existing one.
-
-For example, to configure a build, you can create a `Build` class as follows:
-
-```java title="jeka-src/Build.java"
-import dev.jeka.core.api.depmanagement.JkTransitivity;
-import dev.jeka.core.api.project.JkProject;
-import dev.jeka.core.api.testing.JkTestProcessor;
-import dev.jeka.core.tool.JkPostInit;
-import dev.jeka.core.tool.JkPreInit;
-import dev.jeka.core.tool.KBean;
-import dev.jeka.core.tool.builtins.project.ProjectKBean;
-import dev.jeka.core.tool.builtins.tooling.maven.MavenKBean;
-
-class Build extends KBean {
-
-    public boolean skipIT;
-
-    @JkPreInit
-    private static void preInit(ProjectKBean projectKBean) {
-        projectKBean.test.progress = JkTestProcessor.JkProgressStyle.PLAIN;
-    }
-
-    @JkPostInit(required = true)
-    private void postInit(ProjectKBean projectKBean) {
-        JkProject project = projectKBean.project;
-        project.flatFacade.dependencies.compile
-                .add("com.google.guava:guava:33.3.1-jre")
-                .add("org.openjfx:javafx-base:21");
-        project.flatFacade.dependencies.test
-                .add("org.junit.jupiter:junit-jupiter:5.8.1");
-        project.flatFacade
-                .addTestExcludeSuffixIf(skipIT, "IT");
-    }
-
-    @JkPostInit
-    private void postInit(MavenKBean mavenKBean) {
-
-        // Customize the published pom dependencies
-        mavenKBean.getPublication().customizeDependencies(deps -> deps
-                .withTransitivity("com.google.guava:guava", JkTransitivity.RUNTIME)
-                .minus("org.openjfx:javafx-base")
-        );
-    }
-
-}
-```
-This KBean defines a `Build` class that customizes the `project` and `maven` KBeans. 
-
-See [KBean Lifecycle](../concepts/kbean-lifecycle.md#which-value-wins) for when `@JkPreInit` and `@JkPostInit` methods run.
+See [Customize the Published POM in Java](publish.md#customize-the-published-pom-in-java).
 
 ## Use the Eclipse Compiler
 
-JeKa can use any JSR199 Java compiler to compile your Java code. Just set the compiler instance you need as follows:
+JeKa compiles with any JSR 199 compiler. Set the compiler of the project:
 
 ```java
 import dev.jeka.core.api.project.JkProject;

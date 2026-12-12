@@ -4,14 +4,42 @@ description: "Common errors when building with JeKa, with their cause and fix."
 
 # Troubleshooting
 
-Run the failing command again with `--stacktrace` (`-st`) or `--verbose` (`-v`) for details. Known bugs are listed in
-[KNOWN_BUGS.md](https://github.com/jeka-dev/jeka/blob/master/KNOWN_BUGS.md).
+Common errors, with their cause and fix. For any error, run the command again with `--stacktrace` (`-st`) or
+`--verbose` (`-v`), and check `jeka --inspect` for the versions, properties and classpath in use. Known bugs are listed
+in [KNOWN_BUGS.md](https://github.com/jeka-dev/jeka/blob/master/KNOWN_BUGS.md).
+
+## Unmatched argument at index 0
+
+```text
+ERROR: Unmatched argument at index 0: 'hello'
+```
+
+A method or field given without KBean name goes to the default KBean, which doesn't have it. Name the KBean
+(`jeka script: hello`), or set the default KBean with `jeka.kbean.default=script` in `jeka.properties`. The same error
+comes when a field is placed after another KBean: in `jeka project: pack maven: publish javaVersion=21`,
+`javaVersion` is looked for in `maven`. See [Default KBean](../concepts/index.md#default-kbean).
+
+## A Property or Field Is Ignored
+
+JeKa logs a warning when a `@<kbean>.<field>` property names no existing KBean or field: check the spelling with
+`jeka <kbean>: --doc`. Run with `--strict` to make it an error. If the value is right but not used, another source
+may win: see [Which Value Wins](../concepts/kbean-lifecycle.md#which-value-wins).
+
+## Git Error with Code 128 or 129
+
+Git versioning (`gitVersioning.enable=true`) needs a Git repository with at least one commit. Run `git init` and commit,
+or disable it. See [Versioning with Git](versioning.md).
+
+## The Program Run by -p Is Not Up to Date
+
+`jeka -p` runs the program already in `jeka-output`, without building it again. After changing the code, add `-c`:
+`jeka -c -p`.
 
 ## UnsupportedClassVersionError When Running the JAR
 
 The JAR is compiled for the JDK set in `jeka.java.version` (25 in the scaffold). `runJar` uses that JDK; to run the
 JAR yourself with `java -jar jeka-output/<directory-name>.jar`, use that JDK or a newer one, or lower
-`jeka.java.version` and run `jeka base: pack` again (see [JDK Selection](../concepts/properties.md#jdk-selection)): the JAR
+`jeka.java.version` and build the JAR again (see [JDK Selection](../concepts/properties.md#jdk-selection)): the JAR
 already built stays compiled for the former version. Otherwise `java` fails, here with Java 21 on the `PATH`:
 ```
 Error: LinkageError occurred while loading main class app.App
@@ -42,13 +70,16 @@ $javaHome = (jeka --inspect | Select-String 'Java Home').Line -replace '^.*?: ',
 
 ## OutputDirectoryProvider not available (JUnit Platform)
 
-I see this error message when I launch tests. What can I do?
 ```text
 OutputDirectoryProvider not available; probably due to unaligned versions of the junit-platform-engine and junit-platform-launcher jars on the classpath/module path.
 ```
-You can explicitly declare the JUnit component versions in `jeka.project.deps` as:
-```ini
+
+The JUnit artifacts on the test classpath have mismatched versions. Import the JUnit BOM, which aligns them:
+
+```ini title="jeka.project.deps"
+[version]
+org.junit:junit-bom:6.1.3@pom
+
 [test]
-org.junit.platform:junit-platform-launcher:1.12.2
-org.junit.jupiter:junit-jupiter:5.12.2
+org.junit.jupiter:junit-jupiter
 ```

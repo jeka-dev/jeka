@@ -1,17 +1,17 @@
 ---
-description: "Write a KBean, run and debug it from the IDE, and package KBeans as a plugin."
+description: "Write a KBean, document it, run and debug it from the IDE, and package KBeans as a plugin others add to their classpath."
 ---
 
 # Write a KBean or a Plugin
 
-A KBean is a Java class extending `KBean`: see [Core Concepts](../concepts/index.md#kbeans). A plugin is a jar of
-KBeans; base mode is well suited to develop one (see [Build in Base Mode](../tutorials/build-base.md)). The annotations
-and naming rules are in the [KBeans reference](../reference/kbeans.md).
+A KBean is a Java class extending `KBean` (see [Core Concepts](../concepts/index.md#kbeans)); a plugin is a jar of
+KBeans that builds add to their classpath. The rules for methods, fields and names are in the
+[KBeans reference](../reference/kbeans.md).
 
 ## Write a KBean
 
-The following KBean exposes the `hello` and `bye` methods. The rendering can be configured 
-through `name` and `uppercase` attributes.
+Put the class in `jeka-src`. Public void methods without arguments are commands, public fields are settings, and
+`@JkDoc` documents both:
 
 ```java title="jeka-src/Greeting.java"
 import dev.jeka.core.tool.JkDoc;
@@ -39,16 +39,24 @@ public class Greeting extends KBean {
     }
 }
 ```
-To execute a method from the command line, run the following example:
+
 ```bash
-jeka hello name=Alice uppercase=true
+jeka greeting: hello name=Alice uppercase=true
 ```
-To show help for this KBean, run:
-```bash
-jeka greeting: --doc
-```
-This will display:
+
 ```text
+HELLO ALICE!
+```
+
+A boolean field given without value is set to `true`: `uppercase` alone is the same as `uppercase=true`.
+
+## Document It
+
+`jeka greeting: --doc` shows the `@JkDoc` texts:
+
+```text
+KBean greeting: Greeting
+
 Displays greeting messages.
 
 Fields
@@ -60,6 +68,9 @@ Methods
   bye    No Description.
   hello  Prints a hello message.
 ```
+
+`jeka greeting: --doc-md` prints the same as Markdown, to paste into a README. `@JkDocUrl` on the class adds a link to
+online documentation in the output of `--doc`.
 
 ## Run or Debug a KBean from the IDE
 
@@ -75,6 +86,31 @@ Invoking the `dev.jeka.core.tool.Main` method with arguments `project:` and `com
     To update IntelliJ defaults:  
     - Navigate to **Run | Edit Configurations... | Application | Working Directory**  
     - Set the value to `$MODULE_DIR$`.
+
+With the [JeKa plugin for IntelliJ](https://plugins.jetbrains.com/plugin/24505-jeka), run or debug KBean methods from
+the editor gutter instead.
+
+## Create a Plugin
+
+A plugin is a library: build it in base mode or project mode. Generate one with:
+
+```bash
+jeka base: scaffold scaffold.kind=PLUGIN       # or 'project: scaffold scaffold.kind=PLUGIN'
+```
+
+```text
+.
+├── jeka-src
+│   ├── org/example/MyPlugin.java    <- The KBean of the plugin
+│   ├── META-INF/jeka-kbeans         <- Declares the KBeans of the plugin
+│   └── _dev
+│       ├── Custom.java              <- Module id, version, compatible JeKa versions
+│       └── samples/Sample1.java
+└── jeka.properties
+```
+
+Package and publish it as any library: see [Package and Publish](publish.md). Users then add it with
+`jeka.classpath=<group>:<name>:<version>`.
 
 ## Declare the KBeans of a Plugin
 
@@ -106,3 +142,24 @@ layout, `jeka-src/META-INF/jeka-kbeans` for a plugin built with the `base` KBean
     The breaking versions file of a plugin (`Jeka-Breaking-Change-Url`) can't warn the users of such a release: JeKa
     checks the compatibility of a plugin when it creates one of its KBeans, and it never finds the KBeans of a jar
     without `META-INF/jeka-kbeans`. These users only get `No KBean found`, or a `WARN` for an `@<kbean>=on` property.
+
+## Declare the JeKa Versions a Plugin Works With
+
+A plugin declares the lowest JeKa version it works with, and the URL of a file listing the JeKa versions that broke
+it, in its manifest. The scaffolded `_dev/Custom.java` does it:
+
+```java title="jeka-src/_dev/Custom.java"
+baseKBean.manifestCustomizers.append(
+        JkJekaVersionRanges.manifestCustomizer(JkInfo.getJekaVersion(),
+                "https://raw.githubusercontent.com/my-org/my-plugin/master/breaking_versions.txt"));
+```
+
+The breaking versions file has a line `<plugin version> : <JeKa version>` per break, meaning that this plugin version
+and the older ones don't work with this JeKa version and the newer ones:
+
+```text title="breaking_versions.txt"
+1.2.1 : 0.11.60
+```
+
+When a KBean of the plugin is created, JeKa reads the file (cached one day), and logs a warning if the running JeKa
+version breaks the plugin. Nothing is checked for SNAPSHOT versions.

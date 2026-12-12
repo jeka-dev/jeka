@@ -1,33 +1,47 @@
 ---
-description: "Set up IntelliJ IDEA or Eclipse for a JeKa build, and run KBeans from the IDE."
+description: "Synchronize IntelliJ IDEA or Eclipse with a JeKa build, put jeka-src in its own module, and run KBeans from the IDE."
 ---
 
 # IDE Setup
 
-`jeka intellij: sync` and `jeka eclipse: sync` generate the IDE metadata from the build: run them after changing
-dependencies. See the [IntelliJ KBean](../reference/kbeans-intellij.md) and [Eclipse KBean](../reference/kbeans-eclipse.md).
-To debug a KBean, see [Run or Debug a KBean from the IDE](write-kbean.md#run-or-debug-a-kbean-from-the-ide).
+JeKa generates the IDE metadata from the build: source folders, JDK and dependencies, `jeka-src` included. Run the
+sync again after changing dependencies. The settings are in the [IntelliJ KBean](../reference/kbeans-intellij.md) and
+[Eclipse KBean](../reference/kbeans-eclipse.md) references.
+
+## Sync IntelliJ IDEA
+
+```bash
+jeka intellij: sync
+```
+
+It writes the `.iml` file of the module. If IntelliJ doesn't show the directory as a module yet, run
+`jeka intellij: initProject`, which also creates the `.idea` project files.
+
+The [JeKa plugin for IntelliJ](https://plugins.jetbrains.com/plugin/24505-jeka) syncs for you, completes
+`jeka.properties` and `jeka.project.deps`, and runs KBean methods from the editor gutter or the project tool window.
+
+## Sync Eclipse
+
+```bash
+jeka eclipse: sync
+```
+
+It writes the `.classpath` and `.project` files.
 
 ## Put jeka-src in Its Own IntelliJ Module
 
-By default, `jeka intellij: sync` declares `jeka-src` as a test source folder of the module. To isolate it in a
-module of its own (experimental):
+By default, `jeka intellij: sync` declares `jeka-src` as a test source folder of the module. To give it a module of
+its own (experimental), as when the project is also built by Maven or Gradle:
 
-```bash
-jeka intellij: sync splitModule=true
+```properties title="jeka.properties"
+@intellij.splitModule=true
 ```
 
-If IntelliJ doesn't reflect the changes, run `jeka intellij: initProject`.
+## Debug a KBean
 
-## Run KBeans from IntelliJ
+See [Run or Debug a KBean from the IDE](write-kbean.md#run-or-debug-a-kbean-from-the-ide).
 
-The [IntelliJ Jeka Plugin](https://plugins.jetbrains.com/plugin/24505-jeka) enables invoking KBean methods directly from the IDE, 
-either from the code editor or the project explorer tool window.
+## Sync a Build Not Made with the project or base KBean
 
-## Sync the IDE without ProjectKBean or BaseKBean
-
-[`ProjectKBean`](../reference/kbeans-project.md) and [`BaseKBean`](../reference/kbeans-base.md) provide IDE synchronization out-of-the-box, but you may prefer not to use them.
-
-If you use a different structure to build your project, simply let your `KBean` implement `JkIdeSupportSupplier` and implement its `getJavaIdeSupport()` method to provide the information necessary to generate IDE metadata files.
-
-For synchronization, just execute `jeka intellij: sync` as usual.
+The `project` and `base` KBeans give the sync what it needs. A KBean building code its own way can do the same:
+implement `JkIdeSupportSupplier` and its `getJavaIdeSupport()` method, then run `jeka intellij: sync` as usual.

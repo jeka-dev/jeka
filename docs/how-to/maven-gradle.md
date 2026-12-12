@@ -1,47 +1,47 @@
 ---
-description: "Use JeKa in a Maven or Gradle project, and run Maven or Gradle builds from JeKa."
+description: "Run Maven or Gradle builds from JeKa, and add JeKa build code next to a Maven or Gradle build."
 ---
 
 # Use JeKa with Maven or Gradle
 
-To replace Maven by JeKa, see [Migrate a Maven Project](migrate-from-maven.md). For the command equivalents, see
+JeKa can drive a Maven or Gradle build, or live next to it. To replace Maven by JeKa, see
+[Migrate a Maven Project](migrate-from-maven.md); for the command equivalents, see
 [Coming from Maven or Gradle](../comparison.md#common-commands).
 
-## Use JeKa Alongside Maven or Gradle
+## Run a Maven Build from JeKa
 
-Nothing prevents using JeKa alongside Maven or Gradle in the same project, except that in an IDE, synchronization may interfere between the two systems.
+The bundled `maven` KBean runs Maven on the JDK selected by JeKa, with the Maven wrapper (`mvnw`) when present:
 
-To avoid this, the `jeka-src` folder should exist in its own IntelliJ module. JeKa provides a simple way to achieve this.
-
-From an existing *Maven*/*Gradle* project, execute:
-```bash
-jeka base: scaffold
-```
-This will generate a `jeka-src` folder,along with a `jeka.properties` file.
-
-Edit the `jeka.properties` file, and add:
-```properties
-@intellij.splitModule=true
-```
-Generate the `.iml` file by synchronizing within the IDE, or by running:
-```bash
-jeka intellij: sync
-```
-In IntelliJ, go to `Project Settings` -> `Modules` -> `Import Module` -> choose `[project dir]/.idea/xxxx-jeka.iml`.
-
-## Run a Maven or Gradle Build from JeKa
-
-The `maven` KBean, built in, runs Maven with the JDK selected by JeKa, using the Maven wrapper (`mvnw`) when present:
 ```bash
 jeka maven: wrap args="clean install"
 ```
 
-For Gradle, add the [Gradle plugin](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.gradle). It runs the
-Gradle wrapper (`gradlew`) when present:
+## Run a Gradle Build from JeKa
+
+The [Gradle plugin](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.gradle) does the same, with the Gradle
+wrapper (`gradlew`) when present:
+
 ```bash
 jeka -cp=dev.jeka:gradle-plugin gradle: wrap args="clean build"
 ```
 
-Both offer `wrapPackage`, which builds the application and copies it to `jeka-output`, so that `jeka -p` can run a
-Maven or Gradle project from its sources. See [Maven Projects](../how-to/source-runnable.md#maven-projects) and
-[Gradle Projects](../how-to/source-runnable.md#gradle-projects).
+Both offer `wrapPackage`, which builds the application and copies it to `jeka-output`: this is how a Maven or Gradle
+project becomes runnable from its Git repository. See
+[Make an Application Source-Runnable](source-runnable.md#make-a-maven-project-runnable).
+
+## Add JeKa Build Code to a Maven or Gradle Project
+
+To script tasks in Java next to the Maven or Gradle build, generate `jeka-src` and `jeka.properties` in the project:
+
+```bash
+jeka base: scaffold
+```
+
+So that IntelliJ sync of JeKa and of Maven or Gradle don't interfere, give `jeka-src` its own module:
+
+```properties title="jeka.properties"
+@intellij.splitModule=true
+```
+
+Then run `jeka intellij: sync`, and in IntelliJ, *Project Settings > Modules > Import Module*, choose
+`.idea/<name>-jeka.iml`.

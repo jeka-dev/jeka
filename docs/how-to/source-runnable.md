@@ -4,10 +4,11 @@ description: "Make an application built with JeKa, Maven, Gradle or another tool
 
 # Make an Application Source-Runnable
 
-When a user runs or installs an application from its Git repository, JeKa builds it first. This page shows what the
-repository must contain. To run such applications, see [Run Applications from Git](../tutorials/source-runnable-apps.md).
+When a user runs or installs an application from its Git repository (`jeka -r <url> -p`, `jeka app: install`), JeKa
+builds it first, then runs what the build left in `jeka-output`. These recipes show what the repository needs, for each
+build tool. To run such applications, see [Run Applications from Git](../tutorials/source-runnable-apps.md).
 
-## JeKa Projects
+## Make a JeKa Project Runnable
 
 Applications built with JeKa are "source-runnable" by default. 
 
@@ -25,7 +26,7 @@ For native execution (or when `runtime=NATIVE`), JeKa:
 
 JeKa then looks in the `jeka-output` directory to run the resulting JAR or native binary.
 
-## Maven Projects
+## Make a Maven Project Runnable
 
 Maven projects can be installed from source using the `maven:` KBean. 
 Add a `jeka.properties` file to your Maven project root to configure the build delegation:
@@ -82,7 +83,7 @@ jeka.program.bundle.dist=target/dist
 
 See a complete example at [demo-maven-multimodule](https://github.com/jeka-dev/demo-maven-multimodule).
 
-## Gradle Projects
+## Make a Gradle Project Runnable
 
 Gradle projects can be made source-runnable using the `gradle:` KBean from the [Gradle plugin](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.gradle).
 It works as the `maven:` KBean above: same commands (`wrap`, `wrapPackage`) and properties (`args`, `appModule`).
@@ -143,7 +144,7 @@ plugins {
 
 See a complete example at [plugins/plugins.gradle/sample](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.gradle/sample).
 
-## Custom Build Commands
+## Use a Custom Build Command
 
 For other build tools or custom requirements, you can create a custom KBean to handle the build process:
 
