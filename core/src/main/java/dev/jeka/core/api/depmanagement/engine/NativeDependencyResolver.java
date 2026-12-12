@@ -61,7 +61,8 @@ final class NativeDependencyResolver implements JkInternalDependencyResolver {
                 : parameters.getConflictResolver();
         List<String> kotlinPlatforms = parameters == null ? List.of(JkResolutionParameters.KOTLIN_PLATFORM_JVM)
                 : parameters.getKotlinPlatforms();
-        return resolve(coordinate, deps, conflictResolver, false, kotlinPlatforms);
+        List<String> preferredPackagings = parameters == null ? List.of() : parameters.getPreferredPackagings();
+        return resolve(coordinate, deps, conflictResolver, false, kotlinPlatforms, preferredPackagings);
     }
 
     /**
@@ -69,15 +70,16 @@ final class NativeDependencyResolver implements JkInternalDependencyResolver {
      * The public API cannot select this: it is used to compare resolved trees with Maven ones.
      */
     JkResolveResult resolveAsMaven(JkCoordinate coordinate, JkQualifiedDependencySet deps) {
-        return resolve(coordinate, deps, null, true, List.of(JkResolutionParameters.KOTLIN_PLATFORM_JVM));
+        return resolve(coordinate, deps, null, true, List.of(JkResolutionParameters.KOTLIN_PLATFORM_JVM), List.of());
     }
 
     private JkResolveResult resolve(JkCoordinate coordinate, JkQualifiedDependencySet deps,
                                     JkResolutionParameters.JkConflictResolver conflictResolver,
-                                    boolean nearestWins, List<String> kotlinPlatforms) {
+                                    boolean nearestWins, List<String> kotlinPlatforms,
+                                    List<String> preferredPackagings) {
         long start = System.nanoTime();
         JkResolveResult result = new GraphBuilder(repoClient, pomLoader, deps, conflictResolver, nearestWins,
-                kotlinPlatforms).resolve(coordinate, deps);
+                kotlinPlatforms, preferredPackagings).resolve(coordinate, deps);
         JkLog.verbose("Native engine resolved dependencies in %s ms.", (System.nanoTime() - start) / 1_000_000);
         return result;
     }

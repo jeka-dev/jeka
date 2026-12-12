@@ -64,6 +64,8 @@ public final class JkResolutionParameters  {
 
     private List<String> kotlinPlatforms = List.of(KOTLIN_PLATFORM_JVM);
 
+    private List<String> preferredPackagings = List.of();
+
     /**
      * Kotlin platform of the JVM artifacts.
      */
@@ -124,6 +126,29 @@ public final class JkResolutionParameters  {
     public JkResolutionParameters setKotlinPlatforms(String... platforms) {
         JkUtilsAssert.argument(platforms.length > 0, "At least one Kotlin platform must be given.");
         this.kotlinPlatforms = List.of(platforms);
+        return this;
+    }
+
+    /**
+     * Returns the packagings whose artifact is resolved in place of the jar, for a module declared without type.
+     * Empty by default.
+     *
+     * @see #setPreferredPackagings(String...)
+     */
+    public List<String> getPreferredPackagings() {
+        return preferredPackagings;
+    }
+
+    /**
+     * Sets the packagings whose artifact is resolved in place of the jar, for a module declared without type, as
+     * <code>aar</code> for an Android project, as Gradle does.
+     * <p>
+     * By default, as Maven does, a module declared without type resolves to its jar, and to the artifact of its
+     * packaging only when it has no jar. Some Android libraries, as <code>com.github.bumptech.glide:glide</code>,
+     * publish both: a jar of their classes, and the aar holding their resources too.
+     */
+    public JkResolutionParameters setPreferredPackagings(String... packagings) {
+        this.preferredPackagings = List.of(packagings);
         return this;
     }
 
@@ -192,6 +217,8 @@ public final class JkResolutionParameters  {
                 .setFailOnDependencyResolutionError(this.failOnDependencyResolutionError)
                 .setConflictResolver(this.conflictResolver)
                 .setRefreshed(refreshed);
+        parameters.kotlinPlatforms = this.kotlinPlatforms;
+        parameters.preferredPackagings = this.preferredPackagings;
         parameters.resolveResultCustomizers.addAll(this.resolveResultCustomizers);
         return parameters;
 

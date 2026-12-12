@@ -323,6 +323,21 @@ class NativeDependencyResolverTest {
     }
 
     @Test
+    void resolve_aarPackaging_withJarAndAar_fetchesTheJar_unlessAarIsPreferred() throws IOException {
+        // As com.github.bumptech.glide:glide, publishing a jar of its classes and the aar
+        pom("android-lib", "1.0", "<packaging>aar</packaging>");
+        jar("android-lib", "1.0");
+        Files.writeString(versionDir("android-lib", "1.0").resolve("android-lib-1.0.aar"), "fake");
+        JkQualifiedDependencySet deps = JkQualifiedDependencySet.of(deps("android-lib:1.0"));
+
+        assertEquals(List.of("android-lib-1.0.jar"), fileNames(resolve(deps)));
+        JkResolutionParameters parameters = JkResolutionParameters.of().setPreferredPackagings("aar");
+        assertEquals(List.of("android-lib-1.0.aar"), fileNames(resolver().resolve(null, deps, parameters)));
+        // Kept by a copy
+        assertEquals(List.of("android-lib-1.0.aar"), fileNames(resolver().resolve(null, deps, parameters.copy())));
+    }
+
+    @Test
     void resolve_aarPackaging_withAndWithoutDeclaredType_selectsOneVersion() throws IOException {
         for (String version : List.of("1.0", "2.0")) {
             pom("android-lib", version, "<packaging>aar</packaging>");
