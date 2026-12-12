@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 class ProjectKBeanOptionsTest {
@@ -40,6 +41,18 @@ class ProjectKBeanOptionsTest {
         assertEquals(List.of("-Xmx1200m", "-Dfoo=a b"), params.subList(1, 3), params.toString());
     }
 
+    // The test launcher needs Java 21: for a lower target, the forked tests run on the running JDK, not the target one
+    @Test
+    void testFork_targetBelow21WithJdkDeclared_keepsRunningJdk(@TempDir Path tempDir) throws Exception {
+        Path baseDir = tempDir.toRealPath();
+        Path jdk17 = Files.createDirectories(baseDir.resolve("jdk-17"));
+        Files.writeString(baseDir.resolve("jeka.properties"), String.join("\n",
+                "@project.javaVersion=17",
+                "jeka.jdk.17=" + jdk17.toString().replace('\\', '/')));
+        JkProject project = KBeanTestLoader.load(baseDir, ProjectKBean.class).project;
+        String javaCommand = project.test.processor.getForkingProcess().getParams().get(0);
+        assertFalse(javaCommand.startsWith(jdk17.toString()), javaCommand);
+    }
 
     @Test
     void layoutExtraDirs_fromProperties_areAddedToTheLayout(@TempDir Path tempDir) throws Exception {

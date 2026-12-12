@@ -51,17 +51,6 @@ with the bug found while adding parallel test forks, and with the bug found whil
 
 ## Tests and CI
 
-- **`project: test` fails for a project targeting Java 17 or lower when a JDK of that version is available.** The
-  forked test JVM stops with `UnsupportedClassVersionError: dev/jeka/core/api/testing/JkTestProcessor has been compiled
-  by a more recent version of the Java Runtime (class file version 65.0)`, right after the log `Tests run on Java 21,
-  the JDK running JeKa: its test launcher needs Java 21 or higher, and the target is Java 17.` `JkTestProcessor` keeps
-  the running JDK for targets below 21, but `ProjectKBean.configureTestProcessor` has already set the forking process
-  to the target JDK (`javaProcess.setParamAt(0, javaHome.resolve("bin/java"))`). Where:
-  `core/src/main/java/dev/jeka/core/tool/builtins/project/ProjectKBean.java`, `configureTestProcessor`. Workaround:
-  `@project.test.fork=false`, or target Java 21. Evidence: *reproduced* (0.11.79 and master `f187f035a`, on a
-  project with `@project.javaVersion=17`, `jeka.java.version=21` and `jeka.jdk.17` declared).
-
-
 - **The packages of core have cyclic dependencies.** 38 packages depend on each other, directly or not. Four causes:
   `api.utils` uses `api.file`, `api.http`, `api.java` and `api.system` (e.g. `JkUtilsZip` uses `JkProcess` and `JkLog`);
   some `api` packages use a higher one (e.g. `JkAnsiConsole` uses `api.depmanagement`); `api` uses `tool` (`JkException`,
