@@ -20,6 +20,7 @@ JeKa resolves dependencies with its own engine, relying on the JDK only and reso
     Otherwise, the engine resolves as Maven does (scopes, optional dependencies, exclusions, 
     dependency management, BOM imports, ...). For example, the `dependencyManagement` section of a dependency POM
     applies only to the dependencies declared in this POM.
+
 - **Cache**: downloaded files are stored in *[JEKA CACHE]/maven-repo*, using the Maven repository layout. 
   This cache is not shared with *~/.m2/repository*.
 - **Checksums**: each downloaded jar or POM is checked against the SHA-1 checksum published next to it, or the MD5 one 
