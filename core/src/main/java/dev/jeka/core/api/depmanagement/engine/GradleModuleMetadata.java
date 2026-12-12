@@ -25,8 +25,9 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Reads the part of a Gradle module metadata file (<i>.module</i>) that Maven POMs miss: the module of each Kotlin
- * platform that a Kotlin Multiplatform root module points to, with <code>available-at</code>.
+ * Reads the parts of a Gradle module metadata file (<i>.module</i>) that Maven POMs miss: the module of each Kotlin
+ * platform that a Kotlin Multiplatform root module points to, with <code>available-at</code>, and the dependency
+ * constraints of the runtime variant.
  */
 final class GradleModuleMetadata {
 
@@ -34,19 +35,24 @@ final class GradleModuleMetadata {
 
     private static final String USAGE_ATTRIBUTE = "org.gradle.usage";
 
+    private static final String CATEGORY_ATTRIBUTE = "org.gradle.category";
+
     private GradleModuleMetadata() {
     }
 
     /**
-     * The modules that a Kotlin Multiplatform root module points to.
+     * What JeKa reads from a Gradle module metadata file.
      *
-     * @param selected The module of the first preferred platform, or null if there is none.
-     * @param all      'groupId:artifactId' of all the modules it points to, for all platforms.
+     * @param selected    The module of the first preferred platform that a Kotlin Multiplatform root module points to,
+     *                    or null if there is none.
+     * @param all         'groupId:artifactId' of all the modules it points to, for all platforms.
+     * @param constraints The versions required by the dependency constraints of the runtime variant, keyed by
+     *                    'groupId:artifactId'.
      */
-    record PlatformModules(ArtifactRef selected, Set<String> all) {
+    record Content(ArtifactRef selected, Set<String> all, Map<String, String> constraints) {
     }
 
-    static PlatformModules platformModules(String json, List<String> platforms) {
+    static Content read(String json, List<String> platforms) {
         Object root = new JsonParser(json).parse();
         Set<String> all = new LinkedHashSet<>();
         if (root instanceof Map<?, ?> rootMap && rootMap.get("variants") instanceof List<?> variants) {
@@ -59,7 +65,56 @@ final class GradleModuleMetadata {
                 }
             }
         }
-        return new PlatformModules(platformModule(root, platforms), all);
+        return new Content(platformModule(root, platforms), all, constraints(root));
+    }
+
+    /**
+     * The versions required by the dependency constraints of the runtime library variant, as Gradle applies them to
+     * the whole graph. A Maven POM has no equivalent: its <code>&lt;dependencyManagement&gt;</code> may also manage the
+     * build's own test dependencies, as the parent of jackson-databind imports junit-bom.
+     */
+    private static Map<String, String> constraints(Object root) {
+        Map<String, String> result = new LinkedHashMap<>();
+        if (!(root instanceof Map<?, ?> rootMap) || !(rootMap.get("variants") instanceof List<?> variants)) {
+            return result;
+        }
+        Map<?, ?> best = null;
+        int bestScore = -1;
+        for (Object variant : variants) {
+            if (variant instanceof Map<?, ?> variantMap
+                    && !(variantMap.get("available-at") instanceof Map<?, ?>)
+                    && variantMap.get("attributes") instanceof Map<?, ?> attributes
+                    && "java-runtime".equals(attributes.get(USAGE_ATTRIBUTE))
+                    && isLibrary(attributes)) {
+                int score = score(variantMap, attributes);
+                if (score > bestScore) {
+                    best = variantMap;
+                    bestScore = score;
+                }
+            }
+        }
+        if (best == null || !(best.get("dependencyConstraints") instanceof List<?> constraints)) {
+            return result;
+        }
+        for (Object constraint : constraints) {
+            if (constraint instanceof Map<?, ?> constraintMap
+                    && constraintMap.get("group") instanceof String group
+                    && constraintMap.get("module") instanceof String module
+                    && constraintMap.get("version") instanceof Map<?, ?> version) {
+                String required = version.get("strictly") instanceof String strictly ? strictly
+                        : version.get("requires") instanceof String requires ? requires : null;
+                if (required != null && !required.isBlank()) {
+                    result.put(group + ":" + module, required.trim());
+                }
+            }
+        }
+        return result;
+    }
+
+    // The sources and javadoc variants also have the 'java-runtime' usage
+    private static boolean isLibrary(Map<?, ?> attributes) {
+        Object category = attributes.get(CATEGORY_ATTRIBUTE);
+        return category == null || "library".equals(category);
     }
 
     /**

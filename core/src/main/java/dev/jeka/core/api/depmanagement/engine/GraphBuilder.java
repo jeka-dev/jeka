@@ -74,7 +74,7 @@ final class GraphBuilder {
     private final List<String> kotlinPlatforms;
 
     // Platform modules of each Kotlin Multiplatform root module, keyed by coordinate
-    private final Map<String, Optional<GradleModuleMetadata.PlatformModules>> platformModulesCache = new HashMap<>();
+    private final Map<String, Optional<GradleModuleMetadata.Content>> gradleMetadataCache = new HashMap<>();
 
     private final Map<String, Set<String>> versionListCache = new HashMap<>();
 
@@ -88,6 +88,11 @@ final class GraphBuilder {
 
     // All occurrences of each module met in the graph, keyed as Node#key()
     private Map<String, List<Node>> occurrences;
+
+    // Versions required by the dependency constraints of the Gradle module metadata, keyed by 'groupId:artifactId'.
+    // Gradle applies them to the whole graph, as androidx.activity:activity:1.11.0 requires activity-ktx 1.11.0,
+    // whose classes it now contains.
+    private Map<String, Set<String>> gradleConstraints;
 
     // Versions selected by the previous round, keyed as Node#key()
     private Map<String, String> selection = new HashMap<>();
@@ -200,6 +205,7 @@ final class GraphBuilder {
         selected = new HashMap<>();
         bfsOrder = new ArrayList<>();
         occurrences = new LinkedHashMap<>();
+        gradleConstraints = new HashMap<>();
         List<Node> roots = directNodes(dependencies);
         collect(roots);
         return roots;
@@ -281,6 +287,7 @@ final class GraphBuilder {
             Node node = queue.poll();
             bfsOrder.add(node);
             EffectivePom pom = pomOf(node);
+            recordGradleConstraints(node, pom);
             if (pom == null || !node.transitive) {
                 continue;
             }
@@ -313,8 +320,7 @@ final class GraphBuilder {
         if (!pom.gradleMetadata()) {
             return pom.dependencies();
         }
-        GradleModuleMetadata.PlatformModules platformModules = platformModulesCache.computeIfAbsent(
-                node.coordinate().toString(), key -> Optional.ofNullable(platformModules(node))).orElse(null);
+        GradleModuleMetadata.Content platformModules = gradleMetadata(node);
         if (platformModules == null || platformModules.selected() == null
                 || isSameArtifact(platformModules.selected(), node)) {
             return pom.dependencies();
@@ -351,18 +357,56 @@ final class GraphBuilder {
         return result;
     }
 
-    private GradleModuleMetadata.PlatformModules platformModules(Node node) {
+    private GradleModuleMetadata.Content gradleMetadata(Node node) {
+        return gradleMetadataCache.computeIfAbsent(node.coordinate().toString(),
+                key -> Optional.ofNullable(readGradleMetadata(node))).orElse(null);
+    }
+
+    private GradleModuleMetadata.Content readGradleMetadata(Node node) {
         RepoClient.Fetch fetch = repoClient.fetch(new ArtifactRef(node.groupId, node.artifactId, node.version,
                 null, "module"));
         if (!fetch.found()) {
             return null;
         }
         try {
-            return GradleModuleMetadata.platformModules(Files.readString(fetch.file()), kotlinPlatforms);
+            return GradleModuleMetadata.read(Files.readString(fetch.file()), kotlinPlatforms);
         } catch (IOException | RuntimeException e) {
             JkLog.warn("Cannot read the Gradle module metadata of %s: %s", node, e.getMessage());
             return null;
         }
+    }
+
+    // Read from the Gradle module metadata, not from the <dependencyManagement> of the POM: projects built with Maven
+    // also publish one, and their <dependencyManagement> may manage their own test dependencies.
+    private void recordGradleConstraints(Node node, EffectivePom pom) {
+        if (pom == null || !pom.gradleMetadata()) {
+            return;
+        }
+        GradleModuleMetadata.Content metadata = gradleMetadata(node);
+        if (metadata == null) {
+            return;
+        }
+        metadata.constraints().forEach((module, version) -> {
+            if (isConcrete(version)) {
+                gradleConstraints.computeIfAbsent(module, key -> new LinkedHashSet<>()).add(version);
+            }
+        });
+    }
+
+    // Ranges and dynamic versions don't pin a version. Gradle also writes ranges as '[2.17.1, 3[', which Maven
+    // syntax rejects.
+    private static boolean isConcrete(String version) {
+        try {
+            return !VersionConstraint.parse(version).isDynamic();
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    // The versions required by Gradle constraints for the module of these nodes
+    private Set<String> constrainedVersions(List<Node> nodes) {
+        Node first = nodes.getFirst();
+        return gradleConstraints.getOrDefault(first.groupId + ":" + first.artifactId, Set.of());
     }
 
     private void prefetchPom(Node node) {
@@ -483,10 +527,10 @@ final class GraphBuilder {
                         .filter(node -> node.direct && !node.constraint.isDynamic())
                         .map(node -> node.requestedVersion)
                         .findFirst()
-                        .orElseGet(() -> greatest(nodes));
+                        .orElseGet(() -> greatest(nodes, constrainedVersions(nodes)));
                 case LATEST_COMPATIBLE -> latestCompatible(nodes).orElseGet(() -> {
                     incompatibleKeys.add(key);
-                    return greatest(nodes);
+                    return greatest(nodes, constrainedVersions(nodes));
                 });
                 case STRICT -> throw new IllegalStateException("STRICT does not select versions");
             };
@@ -495,13 +539,15 @@ final class GraphBuilder {
         return result;
     }
 
-    private static String greatest(List<Node> nodes) {
-        return nodes.stream().map(node -> node.requestedVersion).max(JkVersion.VERSION_COMPARATOR).orElseThrow();
+    private static String greatest(List<Node> nodes, Set<String> constrainedVersions) {
+        Set<String> versions = new HashSet<>(constrainedVersions);
+        nodes.forEach(node -> versions.add(node.requestedVersion));
+        return versions.stream().max(JkVersion.VERSION_COMPARATOR).orElseThrow();
     }
 
     // The greatest version satisfying all constraints, among the requested ones and the available ones.
     private Optional<String> latestCompatible(List<Node> nodes) {
-        Set<String> pool = new HashSet<>();
+        Set<String> pool = new HashSet<>(constrainedVersions(nodes));
         nodes.forEach(node -> pool.add(node.requestedVersion));
         if (nodes.stream().anyMatch(node -> node.constraint.isDynamic())) {
             Node first = nodes.getFirst();
