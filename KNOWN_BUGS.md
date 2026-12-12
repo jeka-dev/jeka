@@ -74,15 +74,6 @@ with the bug found while adding parallel test forks, and with the bug found whil
   (0.11.79, command line of the forked JVM shown on failure; a `setDiscoveryConfigurer` lambda of `jeka-src` runs in
   the fork) and *from source*.
 
-- **`FULL` and `PLAIN` test progress give wrong counts and times for classes holding `@Nested` classes.** The line
-  `-> Success, run: N, ..., Time elapsed: ... -- in MyTest` of a class whose `@Nested` class runs first shows only the
-  tests run after it (e.g. `run: 1` for 3 tests) and a time of a few milliseconds for a class of 1.5 s: the counters and
-  the start time are shared by all class containers, and reset when the nested class starts. The summary and the XML
-  reports are right. Where: `core/src/main/java/dev/jeka/core/api/testing/embedded/junitplatform/ProgressListeners.java`,
-  `MavenLikeProgressExecutionListener` (single fields instead of a stack per class container). Workaround: read the
-  summary or the XML reports. Evidence: *reproduced* (master of 2026-12-11, test classes with a `@Nested` class, with
-  one fork and with `test.forkCount=4`).
-
 - **The packages of core have cyclic dependencies.** 38 packages depend on each other, directly or not. Four causes:
   `api.utils` uses `api.file`, `api.http`, `api.java` and `api.system` (e.g. `JkUtilsZip` uses `JkProcess` and `JkLog`);
   some `api` packages use a higher one (e.g. `JkAnsiConsole` uses `api.depmanagement`); `api` uses `tool` (`JkException`,
