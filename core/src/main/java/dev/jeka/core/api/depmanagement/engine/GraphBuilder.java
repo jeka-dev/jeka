@@ -38,7 +38,9 @@ import java.util.concurrent.*;
  *     <li>the version provider of the resolved dependency set overrides the versions of transitive dependencies,
  *     as the <code>dependencyManagement</code> section of a Maven project does.</li>
  * </ul>
- * Conflicts are detected on groupId, artifactId, extension and classifier, as in Maven.
+ * Conflicts are detected on groupId, artifactId, extension and classifier, as in Maven, except that the main
+ * artifact of type <i>aar</i> conflicts with the main artifact of type <i>jar</i>: a module declared without type
+ * resolves to its aar when its packaging is <i>aar</i>.
  */
 final class GraphBuilder {
 
@@ -106,7 +108,13 @@ final class GraphBuilder {
         final List<Path> files = new ArrayList<>();
 
         String key() {
-            return groupId + ":" + artifactId + ":" + extension + ":" + (classifier == null ? "" : classifier);
+            return groupId + ":" + artifactId + ":" + conflictExtension() + ":" + (classifier == null ? "" : classifier);
+        }
+
+        // A main artifact declared without type resolves to the aar of an Android library (see
+        // packagingExtension): declared with type 'aar' or not, it is the same artifact, in one version.
+        private String conflictExtension() {
+            return classifier == null && "aar".equals(extension) ? "jar" : extension;
         }
 
         ArtifactRef artifactRef() {
