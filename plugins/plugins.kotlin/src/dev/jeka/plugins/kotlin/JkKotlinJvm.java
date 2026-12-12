@@ -18,8 +18,10 @@ package dev.jeka.plugins.kotlin;
 
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkVersionProvider;
+import dev.jeka.core.api.file.JkPathMatcher;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.file.JkPathTreeSet;
+import dev.jeka.core.api.function.JkRunnables;
 import dev.jeka.core.api.java.JkJavaVersion;
 import dev.jeka.core.api.kotlin.JkKotlinCompiler;
 import dev.jeka.core.api.kotlin.JkKotlinJvmCompileSpec;
@@ -133,10 +135,10 @@ public class JkKotlinJvm {
         JkPathTreeSet javaSourceTestTree = project.test.compilation.layout.getSources();
 
         if (!javaSourceTree.containFiles()) {
-            project.compilation.compileActions.remove(JAVA_SOURCES_COMPILE_ACTION);
+            compileJavaOnlyIfAny(project.compilation);
         }
         if (!javaSourceTestTree.containFiles()) {
-            project.test.compilation.compileActions.remove(JAVA_SOURCES_COMPILE_ACTION);
+            compileJavaOnlyIfAny(project.test.compilation);
         }
 
         JkProjectCompilation prodCompile = project.compilation;
@@ -189,6 +191,27 @@ public class JkKotlinJvm {
 
     private JkVersionProvider kotlinVersionProvider() {
         return JkKotlinModules.versionProvider(kotlinCompiler.getVersion());
+    }
+
+    // Java sources may still be generated before compilation, as the R classes of Android: the Java compilation
+    // is skipped only if there is no Java source when it runs.
+    static void compileJavaOnlyIfAny(JkProjectCompilation compilation) {
+        JkRunnables actions = compilation.compileActions;
+        int index = actions.getRunnableNames().indexOf(JAVA_SOURCES_COMPILE_ACTION);
+        if (index < 0) {
+            return;
+        }
+        Runnable javaCompile = actions.getRunnable(index);
+        actions.replaceOrAppend(JAVA_SOURCES_COMPILE_ACTION, () -> {
+            JkPathTreeSet javaSources = compilation.layout.resolveSources()
+                    .and(compilation.getGeneratedSourceDirs().toArray(new Path[0]))
+                    .andMatcher(JkPathMatcher.of("**/*.java"));
+            if (javaSources.containFiles()) {
+                javaCompile.run();
+            } else {
+                JkLog.verbose("No Java source to compile.");
+            }
+        });
     }
 
     private void compileKotlinInSpinner(JkJavaVersion targetVersion,
