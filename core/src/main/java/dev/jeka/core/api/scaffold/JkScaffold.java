@@ -31,6 +31,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.*;
 import java.util.*;
 import java.util.function.UnaryOperator;
+import java.util.regex.Matcher;
 import java.util.stream.Collectors;
 
 /**
@@ -49,6 +50,9 @@ public abstract class JkScaffold {
     private static final String JEKA_WORK_IGNORE = "/.jeka-work";
 
     private static final String JEKA_OUTPUT_IGNORE = "/jeka-output";
+
+    private static final List<String> MAVEN_GRADLE_FILES = List.of("pom.xml", "build.gradle", "build.gradle.kts",
+            "settings.gradle", "settings.gradle.kts");
 
     private static final String LAST_VERSION_OF_TOKEN = "${lastVersionOf:";
 
@@ -227,11 +231,27 @@ public abstract class JkScaffold {
      * Existing files are kept untouched.
      */
     protected void writeAgentsAndReadme(String agentsContent) {
+        List<String> buildFiles = mavenOrGradleFiles();
+        if (!buildFiles.isEmpty()) {
+            String fileList = buildFiles.stream().map(name -> "`" + name + "`").collect(Collectors.joining(", "));
+            agentsContent = agentsContent.replaceFirst(
+                    ", not with Maven or Gradle: there is no `pom\\.xml` nor\\s+`build\\.gradle`\\. ",
+                    Matcher.quoteReplacement(". The Maven or Gradle files (" + fileList
+                            + ") are kept, but\nJeKa doesn't read them: change the build in the JeKa files.\n"));
+        }
         writeIfAbsent(baseDir.resolve("AGENTS.md"), agentsContent);
         Path dirName = baseDir.toAbsolutePath().normalize().getFileName();
         String projectName = dirName == null ? "" : dirName.toString();
         String readme = readResource(JkScaffold.class, "README.md").replace("${projectName}", projectName);
         writeIfAbsent(baseDir.resolve("README.md"), readme);
+    }
+
+    /**
+     * Returns the names of the Maven or Gradle build files present in the base folder, as when scaffolding
+     * an existing Maven or Gradle project.
+     */
+    protected List<String> mavenOrGradleFiles() {
+        return MAVEN_GRADLE_FILES.stream().filter(name -> Files.exists(baseDir.resolve(name))).toList();
     }
 
     /**

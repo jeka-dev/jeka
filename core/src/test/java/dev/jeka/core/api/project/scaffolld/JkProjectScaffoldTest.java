@@ -60,6 +60,11 @@ class JkProjectScaffoldTest {
         // Check Build class is present
         assertTrue(Files.exists(baseDir.resolve(JkConstants.JEKA_SRC_DIR).resolve("Custom.java")));
 
+        // Check sample classes and application settings, in a new project
+        assertTrue(Files.exists(baseDir.resolve("src/main/java/app/Main.java")));
+        assertTrue(Files.exists(baseDir.resolve("src/test/java/app/MainTest.java")));
+        assertTrue(JkPathFile.of(baseDir.resolve(JkConstants.PROPERTIES_FILE)).readAsString().contains("jarType=FAT"));
+
         // Check project layout
         assertTrue(Files.isDirectory(baseDir.resolve("src/main/java")));
         assertTrue(Files.isDirectory(baseDir.resolve("src/main/resources")));
@@ -67,6 +72,47 @@ class JkProjectScaffoldTest {
         assertTrue(Files.isDirectory(baseDir.resolve("src/test/resources")));
 
         // cleanup
+        JkPathTree.of(baseDir).deleteRoot();
+    }
+
+    // In an existing Maven project, no sample class, no application setting and no false statement in AGENTS.md
+    @Test
+    void scaffold_regularInMavenProject_noMisleadingContent() throws Exception {
+        Path baseDir = JkUtilsPath.createTempDirectory("jk-test-");
+        Files.writeString(baseDir.resolve("pom.xml"), "<project/>");
+        Path existingClass = baseDir.resolve("src/main/java/org/foo/Lib.java");
+        Files.createDirectories(existingClass.getParent());
+        Files.writeString(existingClass, "package org.foo; public class Lib {}");
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        JkProjectScaffold.of(project).setKind(JkProjectScaffold.Kind.REGULAR).run();
+
+        assertFalse(Files.exists(baseDir.resolve("src/main/java/app/Main.java")));
+        assertFalse(Files.exists(baseDir.resolve("src/test/java/app/MainTest.java")));
+        String jekaContent = JkPathFile.of(baseDir.resolve(JkConstants.PROPERTIES_FILE)).readAsString();
+        assertFalse(jekaContent.contains("jarType=FAT"), jekaContent);
+        assertFalse(jekaContent.contains("detectMainClass"), jekaContent);
+        String agents = JkPathFile.of(baseDir.resolve("AGENTS.md")).readAsString();
+        assertFalse(agents.contains("there is no `pom.xml`"), agents);
+        assertTrue(agents.contains("(`pom.xml`) are kept"), agents);
+
+        JkPathTree.of(baseDir).deleteRoot();
+    }
+
+    // Existing sources, without Maven or Gradle files, are not mixed with sample classes either
+    @Test
+    void scaffold_regularWithExistingSources_noSampleClass() throws Exception {
+        Path baseDir = JkUtilsPath.createTempDirectory("jk-test-");
+        Path existingClass = baseDir.resolve("src/main/java/org/foo/Lib.java");
+        Files.createDirectories(existingClass.getParent());
+        Files.writeString(existingClass, "package org.foo; public class Lib {}");
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        JkProjectScaffold.of(project).setKind(JkProjectScaffold.Kind.REGULAR).run();
+
+        assertFalse(Files.exists(baseDir.resolve("src/main/java/app/Main.java")));
+        assertFalse(Files.exists(baseDir.resolve("src/test/java/app/MainTest.java")));
+        String agents = JkPathFile.of(baseDir.resolve("AGENTS.md")).readAsString();
+        assertTrue(agents.contains("there is no `pom.xml`"), agents);
+
         JkPathTree.of(baseDir).deleteRoot();
     }
 

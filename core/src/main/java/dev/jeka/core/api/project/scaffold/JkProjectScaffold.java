@@ -103,6 +103,9 @@ public final class JkProjectScaffold extends JkScaffold {
 
     private final JkConsumers<JkProjectScaffold> customizers = JkConsumers.of();
 
+    // Computed before the source folders are created
+    private boolean hasExistingCode;
+
     private JkProjectScaffold(JkProject project) {
         super(project.getBaseDir());
         this.project = project;
@@ -196,6 +199,7 @@ public final class JkProjectScaffold extends JkScaffold {
     @Override
     public void run() {
         JkLog.startTask("scaffold-project");
+        hasExistingCode = hasExistingCode();
         if (customizers.isEmpty()) {
             configureDefault();
         }
@@ -240,8 +244,10 @@ public final class JkProjectScaffold extends JkScaffold {
             addJekaPropValue(MIX_SOURCES_RES);
         }
         if (kind == Kind.REGULAR) {
-            addJekaPropsContent("\n@project.pack.jarType=FAT\n" +
-                    "@project.pack.detectMainClass=true\n");
+            if (!hasExistingCode) {   // Existing code may be a library: don't assume an application
+                addJekaPropsContent("\n@project.pack.jarType=FAT\n" +
+                        "@project.pack.detectMainClass=true\n");
+            }
             addCustomKbeanFileEntry();
 
         } else if (kind == Kind.PLUGIN) {
@@ -284,6 +290,9 @@ public final class JkProjectScaffold extends JkScaffold {
             writeIfAbsent(resourceDir.resolve(JkJarPacker.KBEAN_DECLARATION_ENTRY),
                     "# KBeans provided by this plugin: one fully qualified class name per line\n" +
                     "your.basepackage.XxxxxKBean\n");
+
+        } else if (kind == Kind.REGULAR && hasExistingCode) {
+            JkLog.info("Existing code found: no sample classes generated.");
 
         } else if (kind == Kind.REGULAR) {
             String mainClass = JkUtilsIO.read(JkProjectScaffold.class.getResource("main-class.snippet"));
@@ -340,6 +349,13 @@ public final class JkProjectScaffold extends JkScaffold {
                     .filter(line -> !existingLines.contains(line))
                     .toList());
         }
+    }
+
+    // An existing Maven or Gradle project, or existing source files
+    private boolean hasExistingCode() {
+        return !mavenOrGradleFiles().isEmpty()
+                || project.compilation.layout.resolveSources().containFiles()
+                || project.test.compilation.layout.resolveSources().containFiles();
     }
 
     private void generateReadme() {
