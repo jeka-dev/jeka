@@ -18,6 +18,7 @@ package dev.jeka.core.api.testing;
 
 import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.file.JkPathSequence;
+import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.utils.JkUtilsIO;
 import dev.jeka.core.api.utils.JkUtilsPath;
@@ -154,7 +155,9 @@ class TestForkPoolTest {
         Path durationsFile = JkUtilsPath.createTempFile("jeka-test-durations-", ".properties");
         JkUtilsPath.deleteIfExists(durationsFile);
         JkTestProcessor processor = JkTestProcessor.of(
-                () -> JkPathSequence.of(testClasses), () -> testClasses)
+                // The fork sees only the test classpath: JUnit comes from the classpath of this JVM
+                () -> JkPathSequence.of(testClasses).and(JkClassLoader.ofCurrent().getClasspath()),
+                () -> testClasses)
                 .setForkingProcess(true)
                 .setForkCount(2)
                 .setDurationsFile(() -> durationsFile)
@@ -196,7 +199,9 @@ class TestForkPoolTest {
                 final TestForkPool pool;
                 final JkTestResult result;
                 try (MutedLog ignored = new MutedLog()) {  // Before creating the pool: it keeps the log stream
-                    pool = new TestForkPool(null, 1, 1, behavior, threeClassSelection(), Collections.emptyMap());
+                    pool = new TestForkPool(null, 1, 1, behavior,
+                            JkTestProcessor.Args.of(behavior, threeClassSelection(), Collections.emptyList()),
+                            Collections.emptyMap());
                     pool.setForkLauncher((forkNumber, argFile) -> {
                         launched.add(forkNumber);
                         JkTestProcessor.Args args = JkUtilsIO.deserialize(argFile);
@@ -278,7 +283,9 @@ class TestForkPoolTest {
     private JkTestResult runMuted(JkTestProcessor.JkEngineBehavior behavior,
                                   TestForkPool.ForkLauncher launcher) {
         try (MutedLog ignored = new MutedLog()) {
-            return new TestForkPool(null, 1, 0, behavior, threeClassSelection(), Collections.emptyMap())
+            return new TestForkPool(null, 1, 0, behavior,
+                    JkTestProcessor.Args.of(behavior, threeClassSelection(), Collections.emptyList()),
+                    Collections.emptyMap())
                     .setForkLauncher(launcher)
                     .run();
         }

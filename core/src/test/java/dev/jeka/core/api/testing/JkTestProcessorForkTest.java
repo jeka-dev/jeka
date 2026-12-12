@@ -2,6 +2,7 @@ package dev.jeka.core.api.testing;
 
 import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.file.JkPathSequence;
+import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.java.JkJavaCompilerToolChain;
 import dev.jeka.core.api.java.JkJavaVersion;
 import dev.jeka.core.api.system.JkLog;
@@ -33,7 +34,9 @@ class JkTestProcessorForkTest {
     void run_forkedWithTargetBelow21_runsOnCurrentJdk() throws Exception {
         Path testClasses = Paths.get(getClass().getProtectionDomain().getCodeSource().getLocation().toURI());
         JkTestProcessor processor = JkTestProcessor.of(
-                () -> JkPathSequence.of(testClasses), () -> testClasses)
+                // The fork sees only the test classpath: JUnit comes from the classpath of this JVM
+                () -> JkPathSequence.of(testClasses).and(JkClassLoader.ofCurrent().getClasspath()),
+                () -> testClasses)
                 .setForkingProcess(true)
                 .setToolChain(JkJavaCompilerToolChain.JkJdks.of(), JkJavaVersion.V8, null)
                 .setRepoSetSupplier(() -> JkRepo.ofMavenCentral().toSet());
