@@ -390,7 +390,8 @@ public class JkProjectPackaging {
         return path;
     }
 
-    private void createMainJar(Path target) {
+    // Creates the main artifact with the jar maker: package-private, for the dependencies on this project
+    void createMainJar(Path target) {
         Path fingerprintFile = jarFingerprintFile();
         if (jarType == null || !skipJarIfUpToDate) {
             CompilationFingerprint.delete(fingerprintFile);

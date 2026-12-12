@@ -146,6 +146,25 @@ class JkProjectPackagingTest {
         assertThrows(IllegalArgumentException.class, () -> project.pack.setMainArtifactExt(" "));
     }
 
+    @Test
+    void toDependency_mainArtifactOtherThanJar_isMadeByTheJarMaker() throws Exception {
+        writeSources();
+        JkProject project = project();
+        project.pack.setMainArtifactExt("aar");
+        AtomicInteger calls = new AtomicInteger();
+        project.pack.setJarMaker(path -> {
+            calls.incrementAndGet();
+            project.pack.createBinJar(path);
+        });
+
+        // As an Android library: the consumer gets the aar made by the jar maker
+        java.util.List<Path> files = project.toDependency().getFiles();
+        assertEquals(1, files.size());
+        assertTrue(files.get(0).toString().endsWith(".aar"), files.toString());
+        assertTrue(Files.isRegularFile(files.get(0)));
+        assertEquals(1, calls.get());
+    }
+
     private void packWithPostProcessor(String fingerprint, AtomicInteger calls) {
         JkProject project = project();
         project.pack.addJarPostProcessor(new JkProjectPackaging.JarPostProcessor() {

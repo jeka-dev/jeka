@@ -613,7 +613,14 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
      * @see #toDependency(Runnable, Path, JkTransitivity)
      */
     public JkLocalProjectDependency toDependency(JkTransitivity transitivity) {
-        return toDependency(pack::createBinJar, artifactLocator.getMainArtifactPath().toAbsolutePath(), transitivity)
+        Path mainArtifact = artifactLocator.getMainArtifactPath().toAbsolutePath();
+        // A main artifact other than a jar, as the aar of an Android library, is made by the jar maker
+        Runnable artifactMaker = "jar".equals(pack.getMainArtifactExt()) ? pack::createBinJar
+                : () -> {
+                    compilation.runIfNeeded();
+                    pack.createMainJar(mainArtifact);
+                };
+        return toDependency(artifactMaker, mainArtifact, transitivity)
                 .withCoordinate(() -> moduleId == null ? null : JkCoordinate.of(moduleId, getVersion()));
     }
 
