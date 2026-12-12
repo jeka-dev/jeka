@@ -53,7 +53,30 @@ declare GLOBAL_PROP_FILE
 declare BASE_DIR  # To find BASE_DIR/jeka/local.properties, BASE_DIR/jeka/def, ...
 declare CURRENT_SCRIPT_DIR
 declare -i PROGRAM_OPTION_INDEX
-CURRENT_SCRIPT_DIR="$( cd "$(dirname "$0")" ; pwd -P )"
+# Each process started costs several ms: the startup avoids them ('dirname', 'printenv', 'grep', 'uname'...).
+declare SCRIPT_PATH_DIR="${0%/*}"
+if [ "$SCRIPT_PATH_DIR" == "$0" ]; then
+  SCRIPT_PATH_DIR="."
+elif [ -z "$SCRIPT_PATH_DIR" ]; then
+  SCRIPT_PATH_DIR="/"
+fi
+CURRENT_SCRIPT_DIR="$( cd "$SCRIPT_PATH_DIR" ; pwd -P )"
+
+# The environment, one variable per line, framed by new lines: see compute_ENV_VALUE
+declare ENV_LINES
+ENV_LINES=$'\n'"$(env)"$'\n'
+# The lines of ENV_LINES whose variable name is not a valid bash name (e.g. 'jeka.version'), as bash 3.2 searches
+# a pattern in a string slowly. Usually empty.
+declare ENV_NON_BASH_LINES=$'\n'
+while IFS= read -r env_line; do
+  if [[ "${env_line%%=*}" == *[!A-Za-z0-9_]* ]]; then
+    ENV_NON_BASH_LINES+="$env_line"$'\n'
+  fi
+done <<< "$ENV_LINES"
+unset env_line
+declare ENV_VALUE
+declare FILE_PROP_VALUE
+declare PROP_VALUE
 
 # Global variables are preferred over passing all arguments
 # in method call, cause they are too many.
@@ -571,17 +594,63 @@ get_git_cache_dir() {
 #   Write property value to stdout
 #######################################
 get_prop_value_from_file() {
+    compute_FILE_PROP_VALUE "$1" "$2"
+    echo "$FILE_PROP_VALUE"
+}
+
+#######################################
+# Same as get_prop_value_from_file, without starting a process nor a subshell: the startup runs it several times.
+# The values of the lines starting with 'key=' are joined with new lines, as 'grep' outputs them.
+# Globals:
+#   FILE_PROP_VALUE (write)
+# Arguments:
+#   $1 : the path of the property file
+#   $2 : the property name
+#######################################
+compute_FILE_PROP_VALUE() {
     local file=$1
-    local key=$2
+    local prefix="$2="
+    FILE_PROP_VALUE=""
     if [ ! -f "$file" ]; then
-        return
+        return 0
     fi
-    local value
-    value=$(grep "^${key}=" "${file}")
-    local -i key_length
-    key_length=${#key}
-    ((key_length++))
-    echo "${value:key_length}"
+    local line
+    local found=""
+    while IFS= read -r line || [ -n "$line" ]; do
+        if [[ "$line" == "$prefix"* ]]; then
+            if [ -n "$found" ]; then
+                FILE_PROP_VALUE+=$'\n'
+            fi
+            FILE_PROP_VALUE+="${line#"$prefix"}"
+            found="true"
+        fi
+    done < "$file"
+    return 0
+}
+
+#######################################
+# Gets the value of an environment variable, including the ones that bash can't read because their name has a dot
+# (e.g. 'jeka.version'). The environment is read once, by ENV_LINES, to start no process per lookup.
+# A multi-line value is cut at its first line.
+# Globals:
+#   ENV_LINES (read)
+#   ENV_NON_BASH_LINES (read)
+#   ENV_VALUE (write)
+# Arguments:
+#   $1 : the variable name
+#######################################
+compute_ENV_VALUE() {
+  ENV_VALUE=""
+  local lines="$ENV_LINES"
+  if [[ "$1" == *[!A-Za-z0-9_]* ]]; then
+    lines="$ENV_NON_BASH_LINES"
+  fi
+  if [[ "$lines" != *$'\n'"$1"=* ]]; then
+    return 0
+  fi
+  local rest="${lines#*$'\n'"$1"=}"
+  ENV_VALUE="${rest%%$'\n'*}"
+  return 0
 }
 
 #######################################
@@ -612,38 +681,58 @@ get_env_var_name() {
 #   Write env var name to stdout
 #######################################
 get_prop_value_from_base_dir() {
+  compute_PROP_VALUE "$1" "$2"
+  echo "$PROP_VALUE"
+}
+
+#######################################
+# Same as get_prop_value_from_base_dir, without starting a process nor a subshell: the startup runs it several times.
+# Globals:
+#   CMD_LINE_ARGS (read)
+#   GLOBAL_PROP_FILE (read)
+#   PROP_VALUE (write)
+# Arguments:
+#   $1 : the base directory from where looking for jeka.properties file
+#   $2 : the property name
+#######################################
+compute_PROP_VALUE() {
   local base_dir=$1
   local prop_name=$2
+  PROP_VALUE=""
 
-  # First look in command line args
-  local cmd_args_value
-  cmd_args_value="$(get_system_prop_from_args "$prop_name")"
-  if [ "$cmd_args_value" != "" ]; then
-    echo "$cmd_args_value"
+  # First look in command line args (all the matching values, one per line, as get_system_prop_from_args)
+  local prefix="-D$prop_name="
+  local arg
+  for arg in "${CMD_LINE_ARGS[@]}"; do
+    if [[ "$arg" == "$prefix"* ]]; then
+      if [ -n "$PROP_VALUE" ]; then
+        PROP_VALUE+=$'\n'
+      fi
+      PROP_VALUE+="${arg#"$prefix"}"
+    fi
+  done
+  if [ -n "$PROP_VALUE" ]; then
     return 0
   fi
 
   # Then look in env variables
-  local env_value
-  env_value=$(printenv "$prop_name")
-  if [ "$env_value" != "" ]; then
-    echo "$env_value"
+  compute_ENV_VALUE "$prop_name"
+  if [ -n "$ENV_VALUE" ]; then
+    PROP_VALUE="$ENV_VALUE"
     return 0
   fi
 
-  local value
-  value=$(get_prop_value_from_file "$base_dir/jeka.properties" "$prop_name")
-  if [ -z "$value" ]; then
+  compute_FILE_PROP_VALUE "$base_dir/jeka.properties" "$prop_name"
+  if [ -z "$FILE_PROP_VALUE" ]; then
     local parent_dir="$base_dir/.."
-    local parent_jeka_props="$parent_dir/jeka.properties"
-    if [ -f "$parent_jeka_props" ]; then
-      get_prop_value_from_base_dir "$parent_dir" "$prop_name"
-    else
-      get_prop_value_from_file "$GLOBAL_PROP_FILE" "$prop_name"
+    if [ -f "$parent_dir/jeka.properties" ]; then
+      compute_PROP_VALUE "$parent_dir" "$prop_name"
+      return 0
     fi
-    return 0
+    compute_FILE_PROP_VALUE "$GLOBAL_PROP_FILE" "$prop_name"
   fi
-  echo "$value"
+  PROP_VALUE="$FILE_PROP_VALUE"
+  return 0
 }
 
 #######################################
@@ -1118,12 +1207,14 @@ compute_JEKA_DIST_DIR() {
 
   local base_dir=$1
   local explicit_distrib_dir
-  explicit_distrib_dir=$(get_prop_value_from_base_dir "$base_dir" "jeka.distrib.location")
+  compute_PROP_VALUE "$base_dir" "jeka.distrib.location"
+  explicit_distrib_dir="$PROP_VALUE"
   if [ -n "$explicit_distrib_dir" ]; then
     JEKA_DIST_DIR="$explicit_distrib_dir"
   else
     local jeka_version=
-    jeka_version=$(get_prop_value_from_base_dir "$base_dir" "jeka.version")
+    compute_PROP_VALUE "$base_dir" "jeka.version"
+    jeka_version="$PROP_VALUE"
     if [[ -z "$jeka_version" || "$jeka_version" == "." ]]; then
       JEKA_DIST_DIR="$CURRENT_SCRIPT_DIR"  # if no version and distrib location specified, use the current script dir
     else
@@ -1236,6 +1327,50 @@ compute_JEKA_CLASSPATH() {
   JEKA_CLASSPATH="$boot_dir_args$jar_file"
 }
 
+#######################################
+# Computes the OS and architecture of the JDK to download. Called only before a download: 'uname' starts processes.
+# Globals:
+#   JDK_DOWNLOAD_OS (write)
+#   JDK_DOWNLOAD_LIBC_TYPE (write)
+#   JDK_DOWNLOAD_ARCH (write)
+#######################################
+compute_JDK_DOWNLOAD_PLATFORM() {
+  # OS specific support.  $var _must_ be set to either true or false.
+  case "$(uname -s)" in
+    Linux*)
+      JDK_DOWNLOAD_OS="linux"
+      if [ -f /etc/alpine-release ]; then
+        JDK_DOWNLOAD_OS=alpine-linux
+      fi
+      ;;
+    Darwin*)
+      JDK_DOWNLOAD_OS="mac"
+      JDK_DOWNLOAD_LIBC_TYPE="libc"; # necessary to download proper JDK
+      ;;
+  esac
+
+  case "$(uname -m)" in
+    i?86)
+      JDK_DOWNLOAD_ARCH="x32";;
+    x86_64|amd64)
+      JDK_DOWNLOAD_ARCH="x64";;
+    aarch64)
+      JDK_DOWNLOAD_ARCH="aarch64";;
+    armv7l)
+      JDK_DOWNLOAD_ARCH="arm";;
+    ppc64le)
+      JDK_DOWNLOAD_ARCH="ppc64le";;
+    s390x)
+      JDK_DOWNLOAD_ARCH="s390x";;
+    arm64)
+      JDK_DOWNLOAD_ARCH="arm64"
+      ;;
+    *)
+      JDK_DOWNLOAD_ARCH=""
+      ;;
+  esac
+}
+
 # call `get_or_download_jdk $JAVA_VERSION`. The result is set to DOWNLOAD_JDK_DIR var.
 get_or_download_jdk() {
   local JAVA_VERSION="$1"
@@ -1247,6 +1382,7 @@ get_or_download_jdk() {
   local jdk_cache_dir
   jdk_cache_dir="$(get_cache_dir)/jdks/$JDK_DOWNLOAD_DISTRIB-$JAVA_VERSION"
   if [ ! -d "$jdk_cache_dir" ]; then
+    compute_JDK_DOWNLOAD_PLATFORM
     if [ -z "$JDK_DOWNLOAD_OS" ]; then
       msg "Unable to download JDK, unsupported Operating System: $(uname -s)"
       msg "You may workaround this problem by specifying a 'jeka.jdk.$JAVA_VERSION' env var or property in ~/jeka/global.properties file."
@@ -1346,43 +1482,9 @@ compute_JAVA_CMD() {
     return 0;
   fi
 
-  # OS specific support.  $var _must_ be set to either true or false.
-  case "$(uname -s)" in
-    Linux*)
-      JDK_DOWNLOAD_OS="linux"
-      if [ -f /etc/alpine-release ]; then
-        JDK_DOWNLOAD_OS=alpine-linux
-      fi
-      ;;
-    Darwin*)
-      JDK_DOWNLOAD_OS="mac"
-      JDK_DOWNLOAD_LIBC_TYPE="libc"; # necessary to download proper JDK
-      ;;
-  esac
-
-  case "$(uname -m)" in
-    i?86)
-      JDK_DOWNLOAD_ARCH="x32";;
-    x86_64|amd64)
-      JDK_DOWNLOAD_ARCH="x64";;
-    aarch64)
-      JDK_DOWNLOAD_ARCH="aarch64";;
-    armv7l)
-      JDK_DOWNLOAD_ARCH="arm";;
-    ppc64le)
-      JDK_DOWNLOAD_ARCH="ppc64le";;
-    s390x)
-      JDK_DOWNLOAD_ARCH="s390x";;
-    arm64)
-      JDK_DOWNLOAD_ARCH="arm64"
-      ;;
-    *)
-      JDK_DOWNLOAD_ARCH=""
-      ;;
-  esac
-
   if [[ -z "$REQUESTED_JAVA_VERSION" ]]; then
-      REQUESTED_JAVA_VERSION=$(get_java_version_from_props "$BASE_DIR" )
+      compute_PROP_VALUE "$BASE_DIR" "$JEKA_VERSION_PROP_NAME"
+      REQUESTED_JAVA_VERSION="${PROP_VALUE// /}"  # as get_java_version_from_props
   fi
 
   # Validate that REQUESTED_JAVA_VERSION starts with a digit
@@ -1402,7 +1504,8 @@ compute_JAVA_CMD() {
         info "No JAVA_HOME defined and no jeka.java.version defined. Use Java $DEFAULT_JAVA_VERSION."
       fi
     fi
-    jdkPath=$(get_jdk_home_from_props "$BASE_DIR" "$REQUESTED_JAVA_VERSION")
+    compute_PROP_VALUE "$BASE_DIR" "jeka.jdk.$REQUESTED_JAVA_VERSION"  # as get_jdk_home_from_props
+    jdkPath="$PROP_VALUE"
     debug "JDK HOME $REQUESTED_JAVA_VERSION from env or props : $jdkPath "
     if [ -z "$jdkPath" ]; then
       get_or_download_jdk "$REQUESTED_JAVA_VERSION"
