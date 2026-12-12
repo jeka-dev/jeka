@@ -52,6 +52,14 @@ download_and_unpack() {
       gzip -cd "$temp_file" | tar xf - -C "$dir"
   else
     unzip -q -o -j "$temp_file" -d "$dir"
+    # 'unzip' restores the modes stored in the archive as is: some distributions store 'rwxrwxrwx' for scripts
+    local entry
+    unzip -Z1 "$temp_file" | while IFS= read -r entry; do
+      case "$entry" in
+        */) ;;
+        *) chmod go-w "$dir/${entry##*/}" ;;
+      esac
+    done
   fi
   rm "$temp_file"
 }
@@ -156,8 +164,8 @@ install() {
   touch "$HOME/.jeka/global.properties"
   echo "Installing Jeka Version $LAST_VERSION in $install_dir ..."
   download_and_unpack "$url" "$install_dir" "zip"
-  chmod +x "$install_dir/jeka"
-  chmod +x "$install_dir/jeka-update"
+  chmod 755 "$install_dir/jeka"
+  chmod 755 "$install_dir/jeka-update"
 
   # Adapt shell script
   compute_SHELL_CONFIG_FILE
@@ -202,7 +210,7 @@ update() {
     echo "Are you sure JeKa is properly installed on your system ?"
     exit 1
   fi
-  download_and_unpack "$url" "$jeka_path" "zip"
+  download_and_unpack "$url" "$(dirname "$jeka_path")" "zip"
   echo "Jeka updated to version $version"
 }
 

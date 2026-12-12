@@ -14,17 +14,24 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -103,6 +110,63 @@ class ShellDistribRepoTest {
             String output = result.getStdoutAsString() + result.getStderrAsString();
             Assertions.assertEquals(0, result.getExitCode(), output);
             Assertions.assertEquals(2, requestCount.get(), output);
+        } finally {
+            server.stop(0);
+            JkPathTree.of(distribCacheDir).deleteRootIfExist();
+            JkPathTree.of(baseDir).deleteRoot();
+        }
+    }
+
+    @Test
+    void distribDownload_scriptStoredWritableByAll_unpackedWithoutGroupOrOthersWrite() throws Exception {
+
+        // Unix modes don't apply to jeka.ps1
+        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Path baseDir = Files.createTempDirectory("jk-shell-distrib-modes");
+        String version = "0.0.1-modes-test-" + System.nanoTime();
+        Path distribCacheDir = JkLocator.getCacheDir().resolve("distributions").resolve(version);
+
+        // A distribution holding the JeKa jar under test, and a script stored with mode 'rwxrwxrwx'
+        Path coreJar = executor.getJekaShellPath().resolveSibling("dev.jeka.jeka-core.jar");
+        Path zipFile = baseDir.resolve("distrib.zip");
+        try (FileSystem zipFs = FileSystems.newFileSystem(zipFile,
+                Map.of("create", "true", "enablePosixFileAttributes", "true"))) {
+            Path zipBin = Files.createDirectories(zipFs.getPath("bin"));
+            Files.copy(coreJar, zipBin.resolve("dev.jeka.jeka-core.jar"));
+            Path script = Files.writeString(zipBin.resolve("jeka"), "#!/bin/bash\n");
+            Files.setPosixFilePermissions(script, PosixFilePermissions.fromString("rwxrwxrwx"));
+        }
+        byte[] zipBytes = Files.readAllBytes(zipFile);
+
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/my-repo/", exchange -> {
+            exchange.sendResponseHeaders(200, zipBytes.length);
+            exchange.getResponseBody().write(zipBytes);
+            exchange.close();
+        });
+        server.start();
+        try {
+            Files.writeString(baseDir.resolve("jeka.properties"), "jeka.version=" + version + "\n"
+                    + "jeka.distrib.repo=http://127.0.0.1:" + server.getAddress().getPort() + "/my-repo\n");
+
+            JkProcResult result = executor.prepareJeka(false, baseDir, "--version")
+                    .setEnv("jeka.distrib.location", "")
+                    .setFailOnError(false)
+                    .setCollectStderr(true)
+                    .setCollectStdout(true)
+                    .exec();
+
+            String output = result.getStdoutAsString() + result.getStderrAsString();
+            Assertions.assertEquals(0, result.getExitCode(), output);
+            Assertions.assertEquals("rwxr-xr-x", PosixFilePermissions.toString(
+                    Files.getPosixFilePermissions(distribCacheDir.resolve("bin/jeka"))));
+            try (Stream<Path> paths = Files.walk(distribCacheDir)) {
+                for (Path path : paths.toList()) {
+                    Set<PosixFilePermission> perms = Files.getPosixFilePermissions(path);
+                    Assertions.assertFalse(perms.contains(PosixFilePermission.GROUP_WRITE), path.toString());
+                    Assertions.assertFalse(perms.contains(PosixFilePermission.OTHERS_WRITE), path.toString());
+                }
+            }
         } finally {
             server.stop(0);
             JkPathTree.of(distribCacheDir).deleteRootIfExist();
@@ -815,7 +879,7 @@ class ShellDistribRepoTest {
     // A PATH without curl, holding a wget whose help has no --max-redirect, as BusyBox's: records its downloads,
     // which fail
     private static Path busyBoxWgetBinDir() throws Exception {
-        Path binDir = binDir(List.of("mktemp", "rm", "cat", "grep", "tail", "cut", "sleep", "mkdir", "unzip", "mv"));
+        Path binDir = binDir(List.of("mktemp", "rm", "cat", "grep", "tail", "cut", "sleep", "mkdir", "unzip", "chmod", "mv"));
         Files.writeString(binDir.resolve("wget"), String.join("\n",
                 "#!/bin/bash",
                 "if [ \"$1\" == \"--help\" ]; then",
@@ -834,7 +898,7 @@ class ShellDistribRepoTest {
 
     // A PATH holding wget but not curl
     private static Path wgetOnlyBinDir() throws Exception {
-        return binDir(List.of("wget", "mktemp", "rm", "cat", "grep", "tail", "cut", "sleep", "mkdir", "unzip", "mv"));
+        return binDir(List.of("wget", "mktemp", "rm", "cat", "grep", "tail", "cut", "sleep", "mkdir", "unzip", "chmod", "mv"));
     }
 
     // A PATH holding the specified commands only

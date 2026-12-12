@@ -36,8 +36,10 @@ import dev.jeka.core.tool.builtins.base.BaseKBean;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 import dev.jeka.core.tool.builtins.tooling.ide.IntellijKBean;
 import dev.jeka.core.tool.builtins.tooling.maven.MavenKBean;
+import org.apache.commons.compress.archivers.zip.UnixStat;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
+import org.apache.commons.compress.archivers.zip.ZipFile;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -45,6 +47,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.Collections;
 
 /**
  * Defines build for <i>core</i> module..
@@ -125,6 +128,7 @@ public class CoreCustom extends KBean {
         JkPathFile.of(binDir.resolve("jeka-update")).setPosixExecPermissions();
         JkLog.info("Distribution created in " + distrib.getRoot());
         zipDistrib(distrib.getRoot(), distribFile);
+        checkZipModes(distribFile);
         JkLog.info("Distribution zipped in " + distribFile);
     }
 
@@ -164,11 +168,28 @@ public class CoreCustom extends KBean {
         }
     }
 
+    // Extractors such as 'unzip' restore the stored modes as is, ignoring the umask
+    private static void checkZipModes(Path zipFile) {
+        try (ZipFile zip = new ZipFile(zipFile.toFile())) {
+            Collections.list(zip.getEntries()).forEach(entry -> {
+                int mode = entry.getUnixMode();
+                JkUtilsAssert.state(mode != 0 && (mode & 022) == 0,
+                        "Entry %s of %s has mode %s: an explicit mode without group or others write is expected.",
+                        entry.getName(), zipFile, Integer.toOctalString(mode));
+            });
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     private static void appendRecursively(final Path file, String relativeFile, final ZipArchiveOutputStream out) throws IOException {
         boolean isDirectory = Files.isDirectory(file);
         final ZipArchiveEntry entry = new ZipArchiveEntry(file, relativeFile);
-        if (!isDirectory && Files.isExecutable(file)) {
-            entry.setUnixMode(0777);  // necessary to mark it as executable inside the archive
+        // Explicit modes, so that the extracted files don't depend on the modes of the build machine
+        if (isDirectory) {
+            entry.setUnixMode(UnixStat.DIR_FLAG | 0755);
+        } else {
+            entry.setUnixMode(UnixStat.FILE_FLAG | (Files.isExecutable(file) ? 0755 : 0644));
         }
         boolean isRoot = isDirectory && relativeFile.isEmpty();
         if (!isRoot) {

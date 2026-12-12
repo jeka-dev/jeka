@@ -29,6 +29,7 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.io.UncheckedIOException;
 import java.nio.file.*;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.*;
 import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
@@ -369,19 +370,35 @@ public abstract class JkScaffold {
     }
 
     private static void createShellScripts(Path baseDir, boolean replaceExisting) {
-        final Path jekaBat = JkLocator.getJekaHomeDir().resolve(JEKA_PS1);
+        createShellScripts(JkLocator.getJekaHomeDir(), baseDir, replaceExisting);
+    }
+
+    static void createShellScripts(Path jekaHomeDir, Path baseDir, boolean replaceExisting) {
+        final Path jekaBat = jekaHomeDir.resolve(JEKA_PS1);
         if (Files.exists(jekaBat) && (replaceExisting || !keepExisting(baseDir.resolve(JEKA_PS1)))) {
             JkLog.verbose("Create jeka.ps1 file");
             JkUtilsPath.copy(jekaBat, baseDir.resolve(JEKA_PS1), StandardCopyOption.REPLACE_EXISTING);
         }
-        Path jekaShell = JkLocator.getJekaHomeDir().resolve("jeka");
+        Path jekaShell = jekaHomeDir.resolve("jeka");
         if (Files.isDirectory(jekaShell)) {
             JkLog.warn("%s directory is still present. Cannot create jeka shell file in base directory.", jekaShell);
         } else if (Files.exists(jekaShell) && (replaceExisting || !keepExisting(baseDir.resolve("jeka")))) {
             JkLog.verbose("Create jeka shell file");
-            JkUtilsPath.copy(jekaShell, baseDir.resolve("jeka"),
-                    StandardCopyOption.COPY_ATTRIBUTES, StandardCopyOption.REPLACE_EXISTING);
-            JkPathFile.of(jekaShell).setPosixExecPermissions(true, true, true);
+            Path baseDirJekaShell = baseDir.resolve("jeka");
+            JkUtilsPath.copy(jekaShell, baseDirJekaShell, StandardCopyOption.REPLACE_EXISTING);
+            setScriptMode(baseDirJekaShell);
+        }
+    }
+
+    // The mode Git gives to executable files, whatever the mode of the installed script
+    private static void setScriptMode(Path file) {
+        if (!file.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+            return;
+        }
+        try {
+            Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rwxr-xr-x"));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 
