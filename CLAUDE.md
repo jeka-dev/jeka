@@ -79,7 +79,8 @@ put the update in your report instead. End your report with one line: `KNOWN_BUG
   git-ignored `PERF_AUDIT.md`).
 - `.claude/RULES.md`: rules common to all agents (workspace, isolated JeKa home, autonomy, merging, end of report).
 - `.claude/DOC_STYLE.md`: conventions of the documentation pages (kinds of pages, page opening, examples, vocabulary).
-- `.claude/skills/`: `/doc-cycle` (naive → doc-writer → naive) and `/sample-cycle`
+- `.claude/skills/`: `/doc-cycle` (naive → doc-writer → naive), `/doc-overhaul` (doc-architect → user approval →
+  doc-writer → naive → doc-writer, on one docs section) and `/sample-cycle`
   (sample-maintainer → `KNOWN_BUGS.md` → known-bug-fixer) chain the agents. `/sonar-cycle` triages the SonarCloud
   issues (project `dev.jeka.jeka-core`), records the real bugs in `KNOWN_BUGS.md`, has security-auditor check the
   vulnerabilities and known-bug-fixer fix the bugs. `/release-prep` runs the checks before a
