@@ -1,0 +1,4 @@
+# Windows batch files need CRLF line endings on disk: cmd.exe mis-parses labels and GOTO/CALL in LF-only files.
+# They are stored with LF in the repository and checked out with CRLF on every OS, so no false diff appears.
+*.bat text eol=crlf
+*.cmd text eol=crlf
