@@ -110,6 +110,8 @@ public class JkProjectCompilation {
 
     private boolean modulePathIfModular = true;
 
+    private boolean debugInfo;
+
     // Spec computed by the up-to-date check, reused by the compilation of the same run
     private JkJavaCompileSpec runCompileSpec;
 
@@ -263,6 +265,27 @@ public class JkProjectCompilation {
      */
     public JkProjectCompilation setModulePathIfModular(boolean modulePathIfModular) {
         this.modulePathIfModular = modulePathIfModular;
+        return this;
+    }
+
+    /**
+     * Returns whether <code>-g</code> is passed to javac.
+     *
+     * @see #setDebugInfo(boolean)
+     */
+    public boolean isDebugInfo() {
+        return debugInfo;
+    }
+
+    /**
+     * Sets whether <code>-g</code> is passed to javac, so that class files hold all debugging information,
+     * local variables included, as Maven and Gradle do. It is not passed when the compiler options already
+     * hold a <code>-g</code> variant (<code>-g:none</code>, <code>-g:lines</code>...). Otherwise, javac uses
+     * its default, <code>-g:source,lines</code>. Default is <code>false</code>, but <code>ProjectKBean</code>
+     * sets it to <code>true</code>.
+     */
+    public JkProjectCompilation setDebugInfo(boolean debugInfo) {
+        this.debugInfo = debugInfo;
         return this;
     }
 
@@ -449,12 +472,19 @@ public class JkProjectCompilation {
         compileSpec
             .setSources(layout.resolveSources().and(getGeneratedSourceDirs().toArray(new Path[0])))
             .addOptions(extraJavaCompilerOptions)
+            .addOptions(debugInfoOptions())
             .addOptions("-s", getGeneratedSourcesForAnnoProcessors().toString())
             .setOutputDir(layout.resolveClassDir());
         if (JkLog.isDebug()) {
             compileSpec.addOptions("-verbose");
         }
         return compileSpec;
+    }
+
+    private List<String> debugInfoOptions() {
+        boolean gSpecified = extraJavaCompilerOptions.stream()
+                .anyMatch(option -> option.equals("-g") || option.startsWith("-g:"));
+        return debugInfo && !gSpecified ? List.of("-g") : List.of();
     }
 
     private Path getGeneratedSourcesForAnnoProcessors() {
