@@ -56,6 +56,7 @@ These properties can be set via command line (e.g., `project: javaVersion=21`) o
 | `test.includePatterns` | Space-separated regular expressions selecting the test classes to run. | All classes |
 | `test.forkCount` | Number of forked JVMs running tests in parallel: an integer, a number per CPU core (`0.5C`), or `auto` (see [Run Tests in Parallel](../tutorials/build-projects.md#run-tests-in-parallel)). | `1` |
 | `test.forkEvery` | Number of test classes a forked JVM runs before being replaced by a new one, when `test.forkCount` is more than 1. `0` means no limit. | `0` |
+| `test.retryCount` | Number of times a failed test is run again. A test passing on a retry counts as passed and is reported as flaky; one failing on every retry fails the build. `0` means no retry. | `0` |
 | `pack.jarType` | Type of JAR to produce (`REGULAR`, `FAT`, `SHADE`). | `REGULAR` (scaffolded projects set `FAT`) |
 | `pack.skipJarIfUpToDate` | If `true`, the main JAR is not created again when nothing changed since the previous one. | `true` |
 | `version` | Hardcode the project version.              | Not set. Inferred from Git if `gitVersioning.enable=true` |

@@ -302,6 +302,11 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
                 "leak memory. 0 means no limit. Applies when 'forkCount' is more than 1.")
         public int forkEvery;
 
+        /** Number of times a failed test is run again. */
+        @JkDoc("Number of times a failed test is run again. A test passing on a retry counts as passed and is " +
+                "reported as flaky; one failing on every retry fails the build. 0 means no retry.")
+        public int retryCount;
+
         /** Options passed to the JVM when tests run in a forked process (e.g. <code>-Xms2G -Xmx2G</code>). */
         @JkDoc("Argument passed to the JVM if tests are executed in a forked process (example -Xms2G -Xmx2G).")
         public String jvmOptions;
@@ -571,7 +576,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     private void configureTestProcessor(String javaDistrib) {
         JkTestProcessor testProcessor = project.test.processor;
         testProcessor.setToolChain(jdks(), project.getJvmTargetVersion(), javaDistrib);
-        testProcessor.setForkCount(test.forkCount).setForkEvery(test.forkEvery);
+        testProcessor.setForkCount(test.forkCount).setForkEvery(test.forkEvery).setRetryCount(test.retryCount);
         if (!test.fork) {
             testProcessor.setForkingProcess(false);
             return;

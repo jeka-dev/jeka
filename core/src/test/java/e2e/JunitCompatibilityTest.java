@@ -70,7 +70,7 @@ class JunitCompatibilityTest {
     }
 
     // Each fork runs the test classes it takes from a queue, in its own test plan: this uses more of the
-    // JUnit Platform API than a single fork.
+    // JUnit Platform API than a single fork. The failed test is retried, selected by its unique id.
     private void runProjectTestsInParallelForks(String junitVersion) {
         Path baseDir = JkUtilsPath.createTempDirectory("jeka-junit-compat-test-");
         try {
@@ -89,7 +89,7 @@ class JunitCompatibilityTest {
                     "    }\n" +
                     "}\n");
             JkProcResult procResult = executor
-                    .prepareJeka(false, baseDir, "project: test test.forkCount=2 test.progress=PLAIN")
+                    .prepareJeka(false, baseDir, "project: test test.forkCount=2 test.progress=PLAIN test.retryCount=1")
                     .setCollectStdout(true)
                     .setCollectStderr(true)
                     .setLogWithJekaDecorator(false)
@@ -103,6 +103,10 @@ class JunitCompatibilityTest {
             Assertions.assertTrue(output.contains("1 failure found."), output);
             Assertions.assertTrue(output.contains(FAILURE_MESSAGE), output);
             Assertions.assertTrue(output.contains("Test Found: 5, Run: 4, Fail: 1, Success: 3, Skipped: 1"), output);
+
+            // The failing test is retried alone, selected by its unique id, and fails again
+            Assertions.assertTrue(output.contains("Retry 1 failed test, attempt 1 of 1."), output);
+            Assertions.assertFalse(output.contains("results are ignored"), output);
 
             // A report per test class, so that forks don't overwrite each other's
             Path reportDir = baseDir.resolve("jeka-output/test-report");
