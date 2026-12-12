@@ -41,6 +41,16 @@ class ChildBaseOptionTest {
         String childOnlyOutput = childOnly.getStdoutAsString() + childOnly.getStderrAsString();
         Assertions.assertEquals(0, childOnly.getExitCode(), childOnlyOutput);
         Assertions.assertTrue(childOnlyOutput.contains("hi from a"), childOnlyOutput);
+        // Field value given on the command line, for a KBean of the child
+        Files.writeString(baseDir.resolve("mods/a/jeka-src/Greeter.java"),
+                "public class Greeter extends dev.jeka.core.tool.KBean {\n"
+                + "  public String name = \"nobody\";\n"
+                + "  public void greet() { System.out.println(\"greeting \" + name); }\n"
+                + "}\n");
+        JkProcResult withValue = run(baseDir, "-cb=mods/a greeter: greet name=Bob");
+        String withValueOutput = withValue.getStdoutAsString() + withValue.getStderrAsString();
+        Assertions.assertEquals(0, withValue.getExitCode(), withValueOutput);
+        Assertions.assertTrue(withValueOutput.contains("greeting Bob"), withValueOutput);
         JkPathTree.of(baseDir).deleteRoot();
     }
 

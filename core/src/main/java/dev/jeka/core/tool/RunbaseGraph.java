@@ -175,7 +175,8 @@ class RunbaseGraph {
             Engine engine = Engines.get(baseDir);
             engine.resolveKBeans();
             AppendableClassloader.append(engine.getClasspathSetupResult().runClasspath);
-            return engine.getOrCreateRunbase(new KBeanAction.Container(), false);
+            // The field values of the command line, as 'project: pack version=1.0', apply to the child bases too
+            return engine.getOrCreateRunbase(JkRunbase.masterCmdLineFieldValues(), false);
         }
 
         @Override
