@@ -186,13 +186,7 @@ final class PomLoader {
         // Inject dependency management into declared dependencies
         List<PomDependency> managedDependencies = dependencies.stream()
                 .map(dep -> {
-                    PomDependency managedDep = managedMap.get(dep.managementKey());
-                    // As Gradle, which ignores the type: the POMs it publishes may declare an aar dependency
-                    // whose version is managed for the jar, as androidx.media3:media3-cast with the Compose BOM
-                    if (managedDep == null && "aar".equals(dep.effectiveType())) {
-                        managedDep = managedMap.get(dep.groupId() + ":" + dep.artifactId() + ":jar:"
-                                + (dep.classifier() == null ? "" : dep.classifier()));
-                    }
+                    PomDependency managedDep = managementOf(dep, managedMap);
                     return managedDep == null ? dep : dep.withManagement(managedDep);
                 })
                 .toList();
@@ -433,6 +427,19 @@ final class PomLoader {
             version = version == null ? parent.version : version;
             return this;
         }
+    }
+
+
+    // The managed dependency of the specified one. As Gradle, which ignores the type: the POMs it publishes may
+    // declare an aar dependency whose version is managed for the jar, as androidx.media3:media3-cast with the
+    // Compose BOM
+    private static PomDependency managementOf(PomDependency dep, Map<String, PomDependency> managedMap) {
+        PomDependency result = managedMap.get(dep.managementKey());
+        if (result == null && "aar".equals(dep.effectiveType())) {
+            String classifier = dep.classifier() == null ? "" : dep.classifier();
+            result = managedMap.get(dep.groupId() + ":" + dep.artifactId() + ":jar:" + classifier);
+        }
+        return result;
     }
 
 }
