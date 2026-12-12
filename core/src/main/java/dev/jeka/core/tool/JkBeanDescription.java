@@ -257,7 +257,7 @@ public final class JkBeanDescription {
     private static String preInitContent(InitMethodInfo preInitInfo) {
         return String.format("|%s |%s |%n",
                 preInitInfo.targetKBean.getSimpleName(),
-                preInitInfo.description == null ? "Undocumented." : oneLiner(preInitInfo.description));
+                oneLiner(preInitInfo.description));
     }
 
     private static String oneLiner(String original) {

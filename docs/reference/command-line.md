@@ -53,7 +53,7 @@ Options start with `-` and can be placed anywhere on the command line. `jeka --h
 | `-cp`, `--classpath=<COORDINATE\|PATH>` | Add `groupId:artifactId[:version]` coordinates or paths to the classpath (comma-separated). |
 | `-p`, `--program` | Run the built program directly when present, without the JeKa engine. The arguments that follow go to the program. |
 | `-r`, `--remote=<LOCATION>` | Run in another base directory: a path, a Git URL or an alias. |
-| `-u`, `--update` | With `-r`, fetch the Git repository again. |
+| `-u`, `--update` | With `-r`, delete the cached clone of the Git repository and clone it again. |
 | `-kb`, `--kbean=<NAME>` | Set the default KBean. |
 | `-cb`, `--child-base=<PATH>` | Run only in the given child base of a multi-module project. |
 | `-sk`, `--skip-compile` | Don't compile `jeka-src`. |

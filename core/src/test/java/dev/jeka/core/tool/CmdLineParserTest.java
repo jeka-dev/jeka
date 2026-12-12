@@ -17,6 +17,7 @@
 package dev.jeka.core.tool;
 
 import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.tool.builtins.project.ProjectKBean;
 import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
@@ -107,6 +108,23 @@ class CmdLineParserTest {
         assertEquals(Boolean.FALSE, valueOf(parse("project: test.skip=false").toList(), "test.skip"));
     }
 
+    @Test
+    void unknownKBean_withDefaultKBean_failsNamingIt() {
+        KBeanResolution resolution = kBeanResolution(ProjectKBean.class.getName());
+        CmdLineArgs cmdArgs = new CmdLineArgs(JkUtilsString.parseCommandline("myPlugin: hi"));
+        CommandLine.ParameterException e = assertThrows(CommandLine.ParameterException.class,
+                () -> CmdLineParser.parse(cmdArgs, resolution));
+        assertTrue(e.getMessage().contains("No KBean named 'myPlugin' found in classpath"), e.getMessage());
+        assertTrue(e.getMessage().contains("META-INF/jeka-kbeans"), e.getMessage());
+    }
+
+    @Test
+    void unknownKBean_withoutDefaultKBean_failsNamingIt() {
+        CommandLine.ParameterException e = assertThrows(CommandLine.ParameterException.class,
+                () -> parse("myPlugin: hi"));
+        assertTrue(e.getMessage().contains("No KBean named 'myPlugin' found in classpath"), e.getMessage());
+    }
+
     private static Object valueOf(List<KBeanAction> kBeanActions, String member) {
         return kBeanActions.stream()
                 .filter(action -> member.equals(action.member))
@@ -120,9 +138,13 @@ class CmdLineParserTest {
     }
 
     private static KBeanResolution kBeanResolution() {
+        return kBeanResolution(null);
+    }
+
+    private static KBeanResolution kBeanResolution(String defaultKBeanClassName) {
         List<String> kbeanClasses = JkBeanDescription.STANDARD_KBEAN_CLASSES.stream()
                 .map(Class::getName).collect(Collectors.toList());
-        return new KBeanResolution(kbeanClasses, Collections.emptyList(), null, true);
+        return new KBeanResolution(kbeanClasses, Collections.emptyList(), defaultKBeanClassName, true);
     }
 
 

@@ -50,7 +50,7 @@ public final class JkIntelliJImlGenerator {
     // This is used only to download sources, as for bin jar, we relieve on runbase classpath.
     private JkDependencySet runbaseDependencies = JkDependencySet.of();
 
-    /* When true, the path will be mentioned with $JEKA_HOME$ and $JEKA_REPO$ instead of an explicit absolute path. */
+    /* When true, paths in the JeKa cache are written with $JEKA_CACHE_DIR$ instead of an explicit absolute path. */
     private boolean useVarPath = true;
 
     private Supplier<JkIdeSupport> ideSupportSupplier;

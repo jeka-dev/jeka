@@ -61,7 +61,7 @@ Run `jeka centralportal: publish` to publish artifacts.
 
 |Post-initialised KBean   |Description  |
 |-------|-------------|
-|MavenKBean |Undocumented. |
+|MavenKBean | |
 
 
 **This KBean exposes the following fields:**

@@ -374,7 +374,7 @@ public final class JkJavaCompilerToolChain {
         CompilationTask task = compiler.getTask(new PrintWriter(JkLog.getOutPrintStream()),
                 null, new JkDiagnosticListener(), options, null, javaFileObjects);
         if (JkLog.isVerbose()) {
-            JkLog.verbose("Compile in-process.");
+            JkLog.verbose("Compile in-process with %s.", compiler.getClass().getName());
             if (JkLog.isVerbose()) {
                 JkLog.verbose("Compile options: %s", JkUtilsString.formatOptions(options));
             }

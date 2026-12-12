@@ -181,6 +181,10 @@ class Custom extends KBean {
 }
 ```
 
+Check that it is used with `jeka project: compile --verbose`: the compilation of the project logs
+`Compile in-process with org.eclipse.jdt.internal.compiler.tool.EclipseCompiler.` (`jeka-src` is still compiled
+with `javac`).
+
 Lombok doesn't work with the Eclipse compiler as a plain annotation processor: it needs a Java agent there.
 
 ## Pass Options to the jeka-src Compiler

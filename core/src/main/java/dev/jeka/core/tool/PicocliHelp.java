@@ -261,7 +261,8 @@ class PicocliHelp {
 
         // The trailing space separates long KBean names from the description
         String kbeanName = JkAnsi.yellow(info.targetKBean.getSimpleName()) + " ";
-        String description = info.description == null ? "Undocumented."
+        // A hook without @JkDoc only shows the KBean it acts on
+        String description = info.description == null ? ""
                 : PicocliCommands.escapeVariables(info.description);
         return "      " + JkUtilsString.padEnd(kbeanName, 26, ' ') + description;
     }

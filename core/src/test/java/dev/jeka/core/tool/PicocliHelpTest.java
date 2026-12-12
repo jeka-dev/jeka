@@ -44,7 +44,8 @@ class PicocliHelpTest {
                 .replaceAll("\u001B\\[[;\\d]*m", "");  // JkAnsi colors
 
         assertFalse(help.contains("null"), help);
-        assertTrue(help.contains("AVeryLongNameForATargetedKBean Undocumented."), help);
+        assertTrue(help.contains("AVeryLongNameForATargetedKBean"), help);
+        assertFalse(help.contains("Undocumented."), help);  // A hook without @JkDoc shows no description
     }
 
     public static class UndocumentedPostInitKBean extends KBean {
@@ -173,7 +174,8 @@ class PicocliHelpTest {
                 .replaceAll("\u001B\\[[;\\d]*m", "");
 
         assertTrue(help.contains("Pre-initialize (on activation)"), help);
-        assertTrue(help.contains("AVeryLongNameForATargetedKBean Undocumented."), help);
+        assertTrue(help.contains("AVeryLongNameForATargetedKBean"), help);
+        assertFalse(help.contains("Undocumented."), help);  // A hook without @JkDoc shows no description
     }
 
     public static class PreInitKBean extends KBean {

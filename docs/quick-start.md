@@ -206,7 +206,7 @@ The first run clones the repository, downloads the JeKa version it pins, builds 
 
 The next runs skip the build and start at once.
 
-The clone is cached in `~/.jeka/cache/git/`, and the next runs reuse it: add `-u` to fetch the latest commits.
+The clone is cached in `~/.jeka/cache/git/`, and the next runs reuse it: add `-u` to delete it and clone the repository again, with its latest commits.
 Repositories under `github.com/jeka-dev/` are trusted; for other URLs, JeKa asks you to confirm first.
 See [Run Applications from Git](tutorials/source-runnable-apps.md).
 

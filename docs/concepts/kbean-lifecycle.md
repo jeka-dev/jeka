@@ -22,9 +22,11 @@ Then it inspects these KBean classes to find the KBeans they need, and initializ
 - the KBean classes returned by a static method annotated with `@JkRequire`.
 
 In a multi-module build, a runbase with `@<kbean>=off` (as `_@project=off` in a parent) is left out of the methods of
-that KBean on the command line. In a standalone runbase, a KBean with `@<kbean>=off` is still initialized when the
-command line names it, or another KBean needs it: only the `@JkPreInit` and `@JkPostInit` methods it declares for
-other KBeans are left out. Those that other KBeans declare for it still apply.
+that KBean on the command line. In a standalone runbase, the command line wins: a KBean with `@<kbean>=off` that the
+command line names is initialized and runs as usual, and JeKa logs a `WARN` saying that the KBean is `off` in the
+properties, but runs because the command line names it. A KBean with `@<kbean>=off` that another KBean needs is still
+initialized: only the `@JkPreInit` and `@JkPostInit` methods it declares for other KBeans are left out. Those that
+other KBeans declare for it still apply.
 
 In this example, initializing `Custom` (as default KBean, or with `@custom=on`) also initializes `maven`, and the
 KBean that builds the runbase, returned by `getBuildableKBeanClass()`: `project` or `base` if the command line, an

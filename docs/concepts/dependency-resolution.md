@@ -66,9 +66,9 @@ A file missing from the cache fails the resolution at once, saying so. File-syst
 
 ## Repositories
 
-Only Maven repositories are supported. Declaring an Ivy repository (`ivy:` prefix) fails: the error says the
-repository `ivy:...` is not defined, as JeKa takes the value for the name of a repository. Groups and modules of a
-repository cannot be listed: only the versions of a module can.
+Only Maven repositories are supported. Declaring an Ivy repository (`ivy:` prefix) fails, saying that Ivy
+repositories are no longer supported. Groups and modules of a repository cannot be listed: only the versions of a
+module can.
 
 ## Publication
 

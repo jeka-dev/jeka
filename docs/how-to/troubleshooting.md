@@ -19,10 +19,15 @@ A method or field given without KBean name goes to the default KBean, which does
 comes when a field is placed after another KBean: in `jeka project: pack maven: publish javaVersion=21`,
 `javaVersion` is looked for in `maven`. See [Default KBean](../concepts/index.md#default-kbean).
 
-The error also comes when the named KBean is not on the classpath: `jeka myPlugin: hi` gives
-`Unmatched argument at index 0: 'hi'` if no jar provides `myPlugin`. Check with `jeka myPlugin: --doc`, which then says
-`No KBean named 'myPlugin' found in classpath`. Check the `jeka.classpath` property, and that the plugin jar lists its
-KBeans in `META-INF/jeka-kbeans` (see [Declare the KBeans of a Plugin](write-kbean.md#declare-the-kbeans-of-a-plugin)).
+## No KBean named 'myPlugin' found in classpath
+
+```text
+ERROR: No KBean named 'myPlugin' found in classpath (from cmd line). Check the jeka.classpath property, and that plugin jars list their KBeans in META-INF/jeka-kbeans.
+```
+
+The command line names a KBean that no class of `jeka-src` nor jar of the classpath provides. Check the spelling with
+`jeka --doc`, the `jeka.classpath` property, and that the plugin jar lists its KBeans in `META-INF/jeka-kbeans` (see
+[Declare the KBeans of a Plugin](write-kbean.md#declare-the-kbeans-of-a-plugin)).
 
 ## A Property or Field Is Ignored
 

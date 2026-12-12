@@ -172,9 +172,8 @@ layout, `jeka-src/META-INF/jeka-kbeans` for a plugin built with the `base` KBean
 
     The breaking versions file of a plugin (`Jeka-Breaking-Change-Url`) can't warn the users of such a release: JeKa
     checks the compatibility of a plugin when it creates one of its KBeans, and it never finds the KBeans of a jar
-    without `META-INF/jeka-kbeans`. These users get `Unmatched argument at index 0: '<method>'` when they run a
-    method, `No KBean named '<kbean>' found in classpath` with `jeka <kbean>: --doc`, or a `WARN` for an
-    `@<kbean>=on` property.
+    without `META-INF/jeka-kbeans`. These users get `No KBean named '<kbean>' found in classpath` when they run a
+    method or `jeka <kbean>: --doc`, or a `WARN` for an `@<kbean>=on` property.
 
 ## Declare the JeKa Versions a Plugin Works With
 
