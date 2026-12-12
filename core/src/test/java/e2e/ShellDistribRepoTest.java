@@ -447,24 +447,12 @@ class ShellDistribRepoTest {
     void download_withCredentialsAndBusyBoxWget_downloadsWithJava() throws Exception {
 
         Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
-        // No real wget needed: a fake one is added
-        Path binDir = binDir(List.of("mktemp", "rm", "cat", "grep", "tail", "cut", "sleep", "mkdir", "unzip", "mv"));
+        Path binDir = busyBoxWgetBinDir();
         Path scriptFile = wgetOnlyDownloadScript(binDir);
         Path targetDir = Files.createTempDirectory("jk-shell-busybox-target");
-        Path wgetCalls = binDir.resolveSibling(binDir.getFileName() + "-wget-calls.txt");
+        Path wgetCalls = wgetCalls(binDir);
         byte[] zipBytes = helloZip();
         String authHeader = "Basic dXNlcjpwYXNz";
-
-        // A wget whose help has no --max-redirect, as BusyBox's: records its downloads, which fail
-        Files.writeString(binDir.resolve("wget"), String.join("\n",
-                "#!/bin/bash",
-                "if [ \"$1\" == \"--help\" ]; then",
-                "  echo 'BusyBox v1.38.0 multi-call binary. Usage: wget [-cqS] [--spider] [--header STR] [-O FILE] URL' >&2",
-                "  exit 1",
-                "fi",
-                "echo \"$@\" >> '" + wgetCalls + "'",
-                "exit 1", ""));
-        binDir.resolve("wget").toFile().setExecutable(true);
 
         // A storage service, on another host
         List<String> otherHostAuthHeaders = new ArrayList<>();
@@ -534,6 +522,62 @@ class ShellDistribRepoTest {
             otherHost.stop(0);
             Files.deleteIfExists(scriptFile);
             Files.deleteIfExists(wgetCalls);
+            JkPathTree.of(binDir).deleteRoot();
+            JkPathTree.of(targetDir).deleteRoot();
+        }
+    }
+
+    // With BusyBox wget, Java downloads through the proxy of http_proxy, with the credentials of its url
+    @Test
+    void download_withCredentialsAndBusyBoxWget_usesProxy() throws Exception {
+
+        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Path binDir = busyBoxWgetBinDir();
+        Path scriptFile = wgetOnlyDownloadScript(binDir);
+        Path targetDir = Files.createTempDirectory("jk-shell-busybox-target");
+        byte[] zipBytes = helloZip();
+        String authHeader = "Bearer repo-token";
+        String proxyAuthHeader = "Basic " + Base64.getEncoder().encodeToString("pu:p@ss".getBytes(StandardCharsets.UTF_8));
+
+        // A proxy asking for its credentials. It answers itself, so the repository host needs not exist.
+        List<String> proxiedRequests = new ArrayList<>();
+        HttpServer proxy = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        proxy.createContext("/", exchange -> {
+            if (!proxyAuthHeader.equals(exchange.getRequestHeaders().getFirst("Proxy-Authorization"))) {
+                exchange.getResponseHeaders().add("Proxy-Authenticate", "Basic realm=\"proxy\"");
+                exchange.sendResponseHeaders(407, -1);
+            } else {
+                proxiedRequests.add(exchange.getRequestURI() + " "
+                        + exchange.getRequestHeaders().getFirst("Authorization"));
+                exchange.sendResponseHeaders(200, zipBytes.length);
+                exchange.getResponseBody().write(zipBytes);
+            }
+            exchange.close();
+        });
+        proxy.start();
+        String javaCmd = Paths.get(System.getProperty("java.home"), "bin", "java").toString();
+        String proxyUrl = "http://pu:p%40ss@127.0.0.1:" + proxy.getAddress().getPort();
+        String url = "http://repo.invalid/my-repo/distrib.zip";
+        try {
+            Path proxiedDir = targetDir.resolve("proxied");
+            JkProcResult result = runBusyBoxDownload(binDir, scriptFile, url, proxiedDir, authHeader, javaCmd,
+                    "http_proxy", proxyUrl);
+            String output = result.getStdoutAsString() + result.getStderrAsString();
+            Assertions.assertEquals(0, result.getExitCode(), output);
+            Assertions.assertEquals("hello", Files.readString(proxiedDir.resolve("hello.txt")), output);
+            Assertions.assertEquals(List.of(url + " " + authHeader), proxiedRequests, output);
+
+            // The host is in no_proxy: not proxied, so it fails as the host doesn't exist
+            result = runBusyBoxDownload(binDir, scriptFile, url, targetDir.resolve("direct"), authHeader, javaCmd,
+                    "HTTP_PROXY", proxyUrl, "no_proxy", "localhost,.invalid");
+            output = result.getStdoutAsString() + result.getStderrAsString();
+            Assertions.assertNotEquals(0, result.getExitCode(), output);
+            Assertions.assertEquals(1, proxiedRequests.size(), output);
+            Assertions.assertFalse(Files.exists(wgetCalls(binDir)), output);
+        } finally {
+            proxy.stop(0);
+            Files.deleteIfExists(scriptFile);
+            Files.deleteIfExists(wgetCalls(binDir));
             JkPathTree.of(binDir).deleteRoot();
             JkPathTree.of(targetDir).deleteRoot();
         }
@@ -750,15 +794,42 @@ class ShellDistribRepoTest {
                 .exec();
     }
 
+    // envNamesAndValues: other environment variables, as name, value, name, value...
     private static JkProcResult runBusyBoxDownload(Path binDir, Path scriptFile, String url, Path targetDir,
-                                                   String authHeader, String javaCmd) {
-        return JkProcess.of("/bin/bash", scriptFile.toString(), url, targetDir.toString(), authHeader)
+                                                   String authHeader, String javaCmd, String... envNamesAndValues) {
+        JkProcess process = JkProcess.of("/bin/bash", scriptFile.toString(), url, targetDir.toString(), authHeader)
                 .setEnv("PATH", binDir.toString())
                 .setEnv("JAVA_CMD", javaCmd)
                 .setFailOnError(false)
                 .setCollectStderr(true)
-                .setCollectStdout(true)
-                .exec();
+                .setCollectStdout(true);
+        for (String name : List.of("http_proxy", "https_proxy", "no_proxy", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY")) {
+            process.setEnv(name, "");  // not those of the machine running the tests
+        }
+        for (int i = 0; i < envNamesAndValues.length; i += 2) {
+            process.setEnv(envNamesAndValues[i], envNamesAndValues[i + 1]);
+        }
+        return process.exec();
+    }
+
+    // A PATH without curl, holding a wget whose help has no --max-redirect, as BusyBox's: records its downloads,
+    // which fail
+    private static Path busyBoxWgetBinDir() throws Exception {
+        Path binDir = binDir(List.of("mktemp", "rm", "cat", "grep", "tail", "cut", "sleep", "mkdir", "unzip", "mv"));
+        Files.writeString(binDir.resolve("wget"), String.join("\n",
+                "#!/bin/bash",
+                "if [ \"$1\" == \"--help\" ]; then",
+                "  echo 'BusyBox v1.38.0 multi-call binary. Usage: wget [-cqS] [--spider] [--header STR] [-O FILE] URL' >&2",
+                "  exit 1",
+                "fi",
+                "echo \"$@\" >> '" + wgetCalls(binDir) + "'",
+                "exit 1", ""));
+        binDir.resolve("wget").toFile().setExecutable(true);
+        return binDir;
+    }
+
+    private static Path wgetCalls(Path binDir) {
+        return binDir.resolveSibling(binDir.getFileName() + "-wget-calls.txt");
     }
 
     // A PATH holding wget but not curl

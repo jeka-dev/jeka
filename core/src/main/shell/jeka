@@ -345,7 +345,8 @@ find_jdk_package() {
 #######################################
 # Downloads a file with Java, for a wget that can't stop at a redirection (BusyBox). Follows the redirections, and
 # sends the Authorization header to the origin (scheme, host and port) of the url only, as download_and_unpack does
-# with wget. Retries HTTP 408, 429 and 5xx as curl does.
+# with wget. Retries HTTP 408, 429 and 5xx as curl does. Uses the proxies of the http_proxy, https_proxy and no_proxy
+# environment variables (or in upper case), as wget does, with the user and password of their url if any.
 # Globals:
 #   JAVA_CMD (read) : the java command; a JDK is needed to launch a source file
 # Arguments:
@@ -363,24 +364,41 @@ java_download() {
   local src_dir
   src_dir=$(mktemp -d)
   cat > "$src_dir/Download.java" <<'EOF'
+  import java.net.InetSocketAddress;
+  import java.net.Proxy;
+  import java.net.ProxySelector;
+  import java.net.SocketAddress;
   import java.net.URI;
+  import java.net.URLDecoder;
   import java.net.http.HttpClient;
   import java.net.http.HttpRequest;
   import java.net.http.HttpResponse;
+  import java.nio.charset.StandardCharsets;
   import java.nio.file.Path;
   import java.time.Duration;
+  import java.util.Base64;
+  import java.util.List;
   import java.util.Locale;
   import java.util.Set;
 
   public class Download {
 
       public static void main(String[] args) throws Exception {
-          URI uri = URI.create(args[0]);
-          Path file = Path.of(args[1]);
+          try {
+              download(URI.create(args[0]), Path.of(args[1]));
+          } catch (java.io.IOException e) {
+              fail("Download failed " + args[0] + ": " + e);
+          }
+      }
+
+      private static void download(URI uri, Path file) throws Exception {
           String auth = System.getenv("JEKA_DOWNLOAD_AUTHORIZATION");
           String origin = origin(uri);
+          // No Authenticator: with one, the client drops the Authorization header set here
           HttpClient client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER)
-                  .connectTimeout(Duration.ofSeconds(30)).build();
+                  .connectTimeout(Duration.ofSeconds(30))
+                  .proxy(new EnvProxySelector())
+                  .build();
           int redirects = 0;
           int retries = 0;
           long delay = 1000;
@@ -388,6 +406,12 @@ java_download() {
               HttpRequest.Builder request = HttpRequest.newBuilder(uri).timeout(Duration.ofMinutes(5));
               if (auth != null && !auth.isEmpty()) {
                   request.header("Authorization", auth);
+              }
+
+              // Sent to the proxy only: in the CONNECT request for an https url
+              String proxyAuth = proxyAuthorization(uri);
+              if (proxyAuth != null) {
+                  request.header("Proxy-Authorization", proxyAuth);
               }
               HttpResponse<Path> response = client.send(request.build(), HttpResponse.BodyHandlers.ofFile(file));
               int status = response.statusCode();
@@ -421,6 +445,75 @@ java_download() {
           return scheme + "://" + uri.getHost().toLowerCase(Locale.ROOT) + ":" + port;
       }
 
+      // The value of the environment variable, in lower case first, as curl and wget read them
+      private static String env(String name) {
+          String value = System.getenv(name);
+          if (value == null || value.isBlank()) {
+              value = System.getenv(name.toUpperCase(Locale.ROOT));
+          }
+          return value == null || value.isBlank() ? null : value.trim();
+      }
+
+      // The proxy url for the scheme, with 'http://' when it has no scheme
+      private static URI proxyUri(String scheme) {
+          String value = env(scheme + "_proxy");
+          if (value == null) {
+              return null;
+          }
+          return URI.create(value.contains("://") ? value : "http://" + value);
+      }
+
+      private static boolean noProxy(String host) {
+          String value = env("no_proxy");
+          if (value == null) {
+              return false;
+          }
+          host = host.toLowerCase(Locale.ROOT);
+          for (String entry : value.toLowerCase(Locale.ROOT).split("[,\\s]+")) {
+              entry = entry.replaceFirst(":\\d+$", "");
+              if (entry.equals("*")) {
+                  return true;
+              }
+              entry = entry.startsWith("*.") ? entry.substring(2) : entry.startsWith(".") ? entry.substring(1) : entry;
+              if (!entry.isEmpty() && (host.equals(entry) || host.endsWith("." + entry))) {
+                  return true;
+              }
+          }
+          return false;
+      }
+
+      private static final class EnvProxySelector extends ProxySelector {
+
+          @Override
+          public List<Proxy> select(URI uri) {
+              URI proxy = proxyUri(uri.getScheme().toLowerCase(Locale.ROOT));
+              if (proxy == null || noProxy(uri.getHost())) {
+                  return List.of(Proxy.NO_PROXY);
+              }
+              int port = proxy.getPort() != -1 ? proxy.getPort() : "https".equals(proxy.getScheme()) ? 443 : 80;
+              return List.of(new Proxy(Proxy.Type.HTTP, InetSocketAddress.createUnresolved(proxy.getHost(), port)));
+          }
+
+          @Override
+          public void connectFailed(URI uri, SocketAddress address, java.io.IOException e) {
+          }
+      }
+
+      // The value of the Proxy-Authorization header for the proxy of the url, from the user and password of its url
+      private static String proxyAuthorization(URI uri) {
+          URI proxy = proxyUri(uri.getScheme().toLowerCase(Locale.ROOT));
+          if (proxy == null || noProxy(uri.getHost()) || proxy.getRawUserInfo() == null) {
+              return null;
+          }
+          String[] userInfo = proxy.getRawUserInfo().split(":", 2);
+          String credentials = decode(userInfo[0]) + ":" + (userInfo.length > 1 ? decode(userInfo[1]) : "");
+          return "Basic " + Base64.getEncoder().encodeToString(credentials.getBytes(StandardCharsets.UTF_8));
+      }
+
+      private static String decode(String value) {
+          return URLDecoder.decode(value.replace("+", "%2B"), StandardCharsets.UTF_8);
+      }
+
       private static void fail(String message) {
           System.err.println(message);
           System.exit(1);
@@ -428,7 +521,9 @@ java_download() {
   }
 EOF
   # The header is passed in the environment, not visible in the process list
-  JEKA_DOWNLOAD_AUTHORIZATION="$3" "$JAVA_CMD" "$src_dir/Download.java" "$1" "$2"
+  # Basic authentication to a proxy is disabled by default for https urls (tunneling): wget and curl allow it
+  JEKA_DOWNLOAD_AUTHORIZATION="$3" "$JAVA_CMD" -Djdk.http.auth.tunneling.disabledSchemes= \
+      -Djdk.http.auth.proxying.disabledSchemes= "$src_dir/Download.java" "$1" "$2"
   local result=$?
   rm -rf "$src_dir"
   return $result
