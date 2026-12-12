@@ -20,7 +20,6 @@ import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.utils.*;
 
 import java.io.*;
-import java.lang.reflect.Field;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -42,7 +41,7 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
 
     private static final String WILD_CARD = "*";
 
-    private final List<Path> entries;
+    private final transient List<Path> entries;  // Serialized through SerializedForm
 
     // ----- Constructors & factory methods --------------------------------
 
@@ -359,16 +358,29 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
         return entries.hashCode();
     }
 
-    private  void writeObject(ObjectOutputStream oos) throws IOException {
-        List<File> files = JkUtilsPath.toFiles(this.entries);
-        oos.writeObject(files);
+    // Serialized as a SerializedForm: Path is not serializable, and setting the final field on reading would need
+    // reflection, which JDK 26 warns about (JEP 500).
+    private Object writeReplace() {
+        return new SerializedForm(JkUtilsPath.toFiles(entries));
     }
 
-    private  void readObject(ObjectInputStream ois) throws IOException, ClassNotFoundException {
-        List<File> files = (List<File>) ois.readObject();
-        List<Path> paths = JkUtilsPath.toPaths(files);
-        Field field = JkUtilsReflect.getField(JkPathSequence.class, "entries");
-        JkUtilsReflect.setFieldValue(this, field, paths);
+    private void readObject(ObjectInputStream ois) throws InvalidObjectException {
+        throw new InvalidObjectException("A JkPathSequence is read from its SerializedForm.");
+    }
+
+    private static final class SerializedForm implements Serializable {
+
+        private static final long serialVersionUID = 1L;
+
+        private final List<File> files;
+
+        SerializedForm(List<File> files) {
+            this.files = new ArrayList<>(files);
+        }
+
+        private Object readResolve() {
+            return JkPathSequence.of(JkUtilsPath.toPaths(files));
+        }
     }
 
     private static List<Path> resolveWildCard(String candidatePath) {

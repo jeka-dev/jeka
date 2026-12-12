@@ -23,4 +23,16 @@ class JkPathSequenceTest {
         Assertions.assertEquals(2, deser.toList().size());
     }
 
+    // Read without reflection on the final field (JDK 26 warns about it), through the factory: entries stay
+    // unmodifiable, as those of a sequence created directly.
+    @Test
+    void serialize_readBackThroughFactory_entriesUnmodifiable() {
+        JkPathSequence original = JkPathSequence.of(Paths.get("a"), Paths.get("b/c"));
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        JkUtilsIO.serialize(original, baos);
+        JkPathSequence deser = JkUtilsIO.deserialize(new ByteArrayInputStream(baos.toByteArray()));
+        Assertions.assertEquals(original, deser);
+        Assertions.assertThrows(UnsupportedOperationException.class, () -> deser.toList().add(Paths.get("d")));
+    }
+
 }
