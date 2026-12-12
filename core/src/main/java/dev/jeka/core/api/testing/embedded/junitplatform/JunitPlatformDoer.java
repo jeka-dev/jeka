@@ -205,10 +205,15 @@ class JunitPlatformDoer implements JkInternalJunitDoer {
 
     private static LauncherDiscoveryRequestBuilder discoveryRequestBuilder(JkTestSelection testSelection) {
         LauncherDiscoveryRequestBuilder requestBuilder = LauncherDiscoveryRequestBuilder.request()
-                .filters(getFilters(testSelection))
-                .selectors(
-                        DiscoverySelectors.selectClasspathRoots(testSelection.getTestClassRoots().toSet())
-                );
+                .filters(getFilters(testSelection));
+        if (testSelection.getUniqueIds().isEmpty()) {
+            requestBuilder.selectors(
+                    DiscoverySelectors.selectClasspathRoots(testSelection.getTestClassRoots().toSet()));
+        } else {  // Retry of failed tests
+            requestBuilder.selectors(testSelection.getUniqueIds().stream()
+                    .map(DiscoverySelectors::selectUniqueId)
+                    .collect(Collectors.toList()));
+        }
         if (testSelection.getDiscoveryConfigurer() != null) {
             requestBuilder = testSelection.getDiscoveryConfigurer().apply(requestBuilder);
         }

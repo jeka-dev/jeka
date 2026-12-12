@@ -273,6 +273,25 @@ alongside the others. Annotate their classes with `@Isolated` to run them alone,
 the thread pool settings. This starts no extra JVM, but needs tests written for it: prefer several JVMs for
 test suites sharing global state.
 
+### Retry Failed Tests
+
+To tell flaky tests (a timeout under load, a race) from broken ones, run the failed tests again:
+
+```properties title="jeka.properties"
+@project.test.retryCount=2
+```
+
+Or on the command line: `jeka project: test test.retryCount=2`. Once all tests have run, JeKa runs the failed ones
+again, up to 2 times, in a single JVM.
+
+- A test that passes on a retry counts as passed, and is listed as flaky: the summary ends with `Flaky: <n>`.
+- A test that fails on every retry fails the build, with the failure of its last run.
+- Only failed tests are retried, not failed containers: a test class whose `@BeforeAll` fails, or a forked JVM that
+  crashes, still fails the build.
+- The XML reports of the retries go to *jeka-output/test-report/retry-&lt;n&gt;*.
+
+Use it as a safety net, not as a fix: a flaky test hides real failures.
+
 !!! note
     These settings apply to JUnit Jupiter tests only, not to those of other engines (TestNG, JUnit 4 with Vintage).
 

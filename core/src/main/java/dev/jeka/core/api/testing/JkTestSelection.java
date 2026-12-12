@@ -68,6 +68,8 @@ public final class JkTestSelection implements Serializable {
 
     private JkUnaryOperator<LauncherDiscoveryRequestBuilder> discoveryConfigurer;
 
+    private Set<String> uniqueIds = new LinkedHashSet<>();
+
     private JkTestSelection() {
     }
 
@@ -78,6 +80,7 @@ public final class JkTestSelection implements Serializable {
         this.testClassRoots = other.testClassRoots;
         this.includePatterns = new HashSet<>(other.includePatterns);
         this.includeTags = new HashSet<>(other.includeTags);
+        this.uniqueIds = new LinkedHashSet<>(other.uniqueIds);
     }
 
     /**
@@ -283,6 +286,9 @@ public final class JkTestSelection implements Serializable {
         if (!excludeTags.isEmpty()) {
             sb.append(", Exclude Tags: ").append(excludeTags);
         }
+        if (!uniqueIds.isEmpty()) {
+            sb.append(", Unique Ids: ").append(uniqueIds);
+        }
         return sb.toString();
     }
 
@@ -294,6 +300,23 @@ public final class JkTestSelection implements Serializable {
         List<Path> pathList = JkUtilsPath.disambiguate(paths);
         JkTestSelection result = copy();
         result.testClassRoots = JkPathSequence.of(pathList);
+        return result;
+    }
+
+    /**
+     * Returns the unique ids of the tests to run, as JUnit Platform identifies them. Set when failed tests are
+     * retried. Empty, the default, means the tests found in the test class root folders.
+     */
+    public Set<String> getUniqueIds() {
+        return Collections.unmodifiableSet(uniqueIds);
+    }
+
+    /*
+     * Returns a copy of this selection running only the tests having the specified unique ids.
+     */
+    JkTestSelection withUniqueIds(Collection<String> ids) {
+        JkTestSelection result = copy();
+        result.uniqueIds = new LinkedHashSet<>(ids);
         return result;
     }
 
