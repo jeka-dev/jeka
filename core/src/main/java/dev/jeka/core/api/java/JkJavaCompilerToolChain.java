@@ -264,7 +264,7 @@ public final class JkJavaCompilerToolChain {
     public boolean isCompilationForked(JkJavaVersion javaVersion, JkJavaCompileSpec compileSpec) {
         JkJavaVersion effectiveJavaVersion = Optional.ofNullable(javaVersion)
                 .orElse(compileSpec.minJavaVersion());
-        ToolOrProcess guessedToolOrProcess = guess(effectiveJavaVersion);
+        ToolOrProcess guessedToolOrProcess = guess(effectiveJavaVersion, compileSpec);
         return guessedToolOrProcess.isForkedInProcess();
     }
 
@@ -293,13 +293,23 @@ public final class JkJavaCompilerToolChain {
         if (toolOrProcess.isSpecified()) {
             return toolOrProcess.run(compileSpec);
         }
-        return guess(javaVersion).run(compileSpec);
+        return guess(javaVersion, compileSpec).run(compileSpec);
     }
 
-    private ToolOrProcess guess(JkJavaVersion javaVersion) {
+    /**
+     * Returns <code>true</code> if the specified options can't be passed to the in-process compiler: JVM options of
+     * javac (<code>-J...</code>), or compiler plugins (<code>-Xplugin:...</code>, as ErrorProne), which need the
+     * internal packages of <code>jdk.compiler</code> to be exported to them.
+     */
+    static boolean needsForkedCompiler(List<String> options) {
+        return options.stream().anyMatch(option -> option.startsWith("-J") || option.startsWith("-Xplugin:"));
+    }
+
+    private ToolOrProcess guess(JkJavaVersion javaVersion, JkJavaCompileSpec compileSpec) {
+        boolean preferTool = jdkHints.preferTool && !needsForkedCompiler(compileSpec.getOptions());
         String javacFileName = JkUtilsSystem.IS_WINDOWS ? "javac.exe" : "javac";
         if (javaVersion == null) {
-            return guessForCurrentJava(javacFileName);
+            return guessForCurrentJava(javacFileName, preferTool);
         }
         Path currentJavaHome = Paths.get(System.getProperty(JAVA_HOME_PROP));
         boolean hasJavac = Files.exists(currentJavaHome.resolve("bin").resolve(javacFileName));
@@ -311,7 +321,7 @@ public final class JkJavaCompilerToolChain {
 
         boolean currentVersionMatch = javaVersion.equals(JkJavaVersion.ofCurrent());
         if (currentVersionMatch) {
-            if (jdkHints.preferTool || !hasJavac) {
+            if (preferTool || !hasJavac) {
                 return new ToolOrProcess(compileToolOrFail());
             }
             return new ToolOrProcess(currentJavaHome, javaVersion);
@@ -324,8 +334,8 @@ public final class JkJavaCompilerToolChain {
         return downloadedJdk(javaVersion);
     }
 
-    private ToolOrProcess guessForCurrentJava(String javacFileName) {
-        if (jdkHints.preferTool && ToolProvider.getSystemJavaCompiler() != null) {
+    private ToolOrProcess guessForCurrentJava(String javacFileName, boolean preferTool) {
+        if (preferTool && ToolProvider.getSystemJavaCompiler() != null) {
             JkLog.verbose("Use current JDK tool to compile.");
             return new ToolOrProcess(compileToolOrFail());
         }
