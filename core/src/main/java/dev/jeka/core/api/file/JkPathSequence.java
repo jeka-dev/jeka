@@ -41,7 +41,7 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
 
     private static final String WILD_CARD = "*";
 
-    private final List<Path> entries;
+    private final transient List<Path> entries;  // Serialized through SerializedForm
 
     // ----- Constructors & factory methods --------------------------------
 
