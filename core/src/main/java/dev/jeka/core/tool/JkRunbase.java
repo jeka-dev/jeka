@@ -64,6 +64,9 @@ public final class JkRunbase {
 
     private static JkRunbase MASTER;
 
+    // The actions of the command line, as given to the master runbase
+    private KBeanAction.Container masterCmdLineActions;
+
     private final Path baseDir; // Relative Path
 
     private KBeanResolution kbeanResolution;
@@ -386,6 +389,11 @@ public final class JkRunbase {
 
     void init(KBeanAction.Container cmdLineActionContainer, boolean master) {
 
+        // Kept for the child bases, which may be created before this method ends
+        if (master) {
+            this.masterCmdLineActions = cmdLineActionContainer;
+        }
+
         // Add default KBean
         Class<? extends KBean> defaultKBeanClass = kbeanResolution.findDefaultBeanClass();
 
@@ -660,6 +668,18 @@ public final class JkRunbase {
             String msgPrefix = "run-child-base " + JkAnsi.of().fg(JkAnsi.Color.MAGENTA).a(relPath);
             JkLog.verbose(msgPrefix + " -skipped-");
         }
+    }
+
+    // The field values set on the command line of the master runbase, to inject in the KBeans of the child bases
+    static KBeanAction.Container masterCmdLineFieldValues() {
+        KBeanAction.Container result = new KBeanAction.Container();
+        if (MASTER == null || MASTER.masterCmdLineActions == null) {
+            return result;
+        }
+        result.addAll(MASTER.masterCmdLineActions.toList().stream()
+                .filter(action -> action.type == KBeanAction.Action.SET_FIELD_VALUE)
+                .collect(Collectors.toList()));
+        return result;
     }
 
     // inject values in fields from command-line and properties.
