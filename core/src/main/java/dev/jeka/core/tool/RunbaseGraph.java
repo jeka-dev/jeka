@@ -76,6 +76,32 @@ class RunbaseGraph {
 
 
 
+    /*
+     * The runbases the specified one depends on, directly or not: those it injects with @JkInject, and those declared
+     * as module dependencies in its jeka.project.deps file.
+     */
+    static Set<JkRunbase> getDependencies(JkRunbase runbase) {
+        Set<JkRunbase> result = new LinkedHashSet<>();
+        Deque<JkRunbase> toVisit = new ArrayDeque<>(getDirectDependencies(runbase));
+        while (!toVisit.isEmpty()) {
+            JkRunbase current = toVisit.pop();
+            if (current != runbase && result.add(current)) {
+                toVisit.addAll(getDirectDependencies(current));
+            }
+        }
+        return result;
+    }
+
+    private static List<JkRunbase> getDirectDependencies(JkRunbase runbase) {
+        List<JkRunbase> result = new ArrayList<>(runbase.getRunbasesInjectedByAnnotation());
+        Node.ALL.stream()
+                .filter(node -> node.runbase == runbase)
+                .flatMap(node -> node.getInjectedNodes().stream())
+                .map(Node::getRunbase)
+                .forEach(result::add);
+        return result;
+    }
+
     static void forgetAll() {
         Node.ALL.clear();
     }

@@ -42,6 +42,8 @@ class BehaviorSettings {
 
     final boolean adminMode; // To run specific KBeans as 'app' or 'setup' which are agnostic to current dir (no need to compile or traverse children)
 
+    final boolean parallel; // run child bases in parallel ('--parallel')
+
     BehaviorSettings(String defaultKbeanName,
                      boolean cleanWork,
                      boolean cleanOutput,
@@ -50,6 +52,19 @@ class BehaviorSettings {
                      String childBase,
                      boolean strict,
                      boolean adminMode) {
+        this(defaultKbeanName, cleanWork, cleanOutput, forceMode, skipCompile, childBase, strict, adminMode, false);
+    }
+
+    BehaviorSettings(String defaultKbeanName,
+                     boolean cleanWork,
+                     boolean cleanOutput,
+                     boolean forceMode,
+                     boolean skipCompile,
+                     String childBase,
+                     boolean strict,
+                     boolean adminMode,
+                     boolean parallel) {
+        this.parallel = parallel;
         this.defaultKbeanName = Optional.ofNullable(defaultKbeanName);
         this.cleanWork = cleanWork;
         this.cleanOutput = cleanOutput;
@@ -73,7 +88,8 @@ class BehaviorSettings {
                 INSTANCE.skipCompile,
                 INSTANCE.childBase,
                 INSTANCE.strict,
-                INSTANCE.adminMode);
+                INSTANCE.adminMode,
+                INSTANCE.parallel);
     }
 
     static void setAdminMode() {

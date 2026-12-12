@@ -65,6 +65,12 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
         err = new PrintStream(marginErr);
     }
 
+    @Override
+    void notifyLineStart() {
+        marginOut.mustPrintMargin = true;
+        marginErr.mustPrintMargin = true;
+    }
+
     private void readObject(ObjectInputStream objectInputStream) {
         marginOut = new MarginStream(System.out);
         marginErr = new MarginStream(System.err);

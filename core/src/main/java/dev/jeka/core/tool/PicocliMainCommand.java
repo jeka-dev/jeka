@@ -190,6 +190,11 @@ public class PicocliMainCommand {
             description = "Run uniquely the specified child base.")
     private String childBase;
 
+    @Option(names = {"--parallel"},
+            description = "Run the child bases in parallel, each one once the child bases it depends on are done. " +
+                    "Uses 'jeka.parallel' threads if it is a number, one per processor otherwise.")
+    private boolean parallel;
+
     @Option(names = "-D", mapFallbackValue = "", description = "Define system property as '-Dmy.key=my.value'.") // allow -Dkey
     void setProperty(Map<String, String> props) {
         props.forEach(System::setProperty);
@@ -218,7 +223,8 @@ public class PicocliMainCommand {
                 skipCompile,
                 childBase,
                 strict,
-                false);
+                false,
+                parallel);
     }
 
     JkDependencySet dependencies() {

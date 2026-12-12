@@ -23,6 +23,7 @@ import dev.jeka.core.api.utils.JkUtilsTime;
 
 import java.io.PrintStream;
 import java.io.Serializable;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.util.LinkedList;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -96,6 +97,12 @@ public final class JkLog implements Serializable {
 
     private static AtomicInteger currentNestedTaskLevel = new AtomicInteger(0);
 
+    // Log context of the current thread, set when the logs of a thread are buffered (see JkLogBuffer).
+    // Inheritable, so that the threads created by this thread, as those reading the output of a process, share it.
+    private static final InheritableThreadLocal<JkLogDecorator> THREAD_DECORATOR = new InheritableThreadLocal<>();  //NOSONAR
+
+    private static final InheritableThreadLocal<AtomicInteger> THREAD_NESTED_TASK_LEVEL = new InheritableThreadLocal<>();  //NOSONAR
+
     private static final ThreadLocal<LinkedList<Long>> START_TIMES = new ThreadLocal<>();  //NOSONAR
 
     private static Style decoratorStyle;
@@ -114,6 +121,35 @@ public final class JkLog implements Serializable {
             START_TIMES.set(result);
         }
         return result;
+    }
+
+    // The decorator of the current thread if any, the global one otherwise
+    private static JkLogDecorator decorator() {
+        JkLogDecorator threadDecorator = THREAD_DECORATOR.get();
+        return threadDecorator != null ? threadDecorator : decorator;
+    }
+
+    // The task nesting level of the current thread if any, the global one otherwise
+    private static AtomicInteger nestedTaskLevel() {
+        AtomicInteger threadLevel = THREAD_NESTED_TASK_LEVEL.get();
+        return threadLevel != null ? threadLevel : currentNestedTaskLevel;
+    }
+
+    /*
+     * Makes the current thread, and the threads it creates from now on, log to the specified decorator, starting at
+     * the specified task nesting level. The other threads keep the global decorator and level.
+     */
+    static void setThreadContext(JkLogDecorator threadDecorator, int nestedTaskLevel) {
+        THREAD_DECORATOR.set(threadDecorator);
+        THREAD_NESTED_TASK_LEVEL.set(new AtomicInteger(nestedTaskLevel));
+        START_TIMES.remove();
+    }
+
+    // Makes the current thread log to the global decorator again
+    static void clearThreadContext() {
+        THREAD_DECORATOR.remove();
+        THREAD_NESTED_TASK_LEVEL.remove();
+        START_TIMES.remove();
     }
 
     /**
@@ -211,7 +247,7 @@ public final class JkLog implements Serializable {
      * Returns the nesting level of the current task: 0 when no task is running.
      */
     public static int getCurrentNestedLevel() {
-        return currentNestedTaskLevel.get();
+        return nestedTaskLevel().get();
     }
 
     /**
@@ -221,7 +257,7 @@ public final class JkLog implements Serializable {
         if (Verbosity.MUTE == verbosity()) {
             return NO_OP_STREAM;
         }
-        return decorator.getOut();
+        return decorator().getOut();
     }
 
     /**
@@ -231,7 +267,7 @@ public final class JkLog implements Serializable {
         if (Verbosity.MUTE == verbosity()) {
             return NO_OP_STREAM;
         }
-        return decorator.getErr();
+        return decorator().getErr();
     }
 
     /**
@@ -330,7 +366,7 @@ public final class JkLog implements Serializable {
      */
     public static void endTask(String message) {
         if (shouldPrint(Type.END_TASK)) {
-            currentNestedTaskLevel.decrementAndGet();
+            nestedTaskLevel().decrementAndGet();
             Long startTime = getStartTimes().pollLast();
             if (startTime == null) {
                 for (StackTraceElement ste : Thread.currentThread().getStackTrace()) {
@@ -399,7 +435,7 @@ public final class JkLog implements Serializable {
     private static void doStartTask(Type type, String message, Object... params)  {
         consume(JkLogEvent.ofRegular(type, String.format(message, params)));
         if (shouldPrint(type)) {
-            currentNestedTaskLevel.incrementAndGet();
+            nestedTaskLevel().incrementAndGet();
             getStartTimes().addLast(System.nanoTime());
         }
     }
@@ -408,19 +444,20 @@ public final class JkLog implements Serializable {
         if (!shouldPrint(event.getType()) ){
             return;
         }
+        JkLogDecorator current = decorator();
 
         // This is necessary for avoiding class cast exception when run in other classloader (unit tests)
-        if (event.getClass().getClassLoader() != decorator.getClass().getClassLoader()) {  // survive to classloader change
-            final Object evt = JkUtilsIO.cloneBySerialization(event, decorator.getClass().getClassLoader());
+        if (event.getClass().getClassLoader() != current.getClass().getClassLoader()) {  // survive to classloader change
+            final Object evt = JkUtilsIO.cloneBySerialization(event, current.getClass().getClassLoader());
             try {
-                Method handle = handleMethod(decorator.getClass(), evt.getClass());
+                Method handle = handleMethod(current.getClass(), evt.getClass());
                 handle.setAccessible(true);
-                handle.invoke(decorator, evt);
+                handle.invoke(current, evt);
             } catch (ReflectiveOperationException e) {
                 throw new RuntimeException(e);
             }
         } else {
-            decorator.handle(event);
+            current.handle(event);
         }
     }
 
@@ -437,11 +474,11 @@ public final class JkLog implements Serializable {
     }
 
     /**
-     * Returns the current decorator.
+     * Returns the current decorator: the one of the current thread when its logs are buffered
+     * (see {@link JkLogBuffer}), the global one otherwise.
      */
-
     public static JkLogDecorator getDecorator() {
-        return decorator;
+        return decorator();
     }
 
     /**
@@ -547,6 +584,28 @@ public final class JkLog implements Serializable {
          * Displays the specified event on the streams passed to {@link #init(PrintStream, PrintStream)}.
          */
         abstract void handle(JkLogEvent event);
+
+        /*
+         * Returns a new decorator of the same style, not initialized yet, to display the logs of another thread.
+         * Decorators keeping a state, as the task numbers, copy it.
+         */
+        JkLogDecorator copy() {
+            try {
+                Constructor<? extends JkLogDecorator> constructor = getClass().getDeclaredConstructor();
+                constructor.setAccessible(true);
+                return constructor.newInstance();
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                return new JkIndentLogDecorator();
+            }
+        }
+
+        /*
+         * Tells this decorator, once initialized, that its streams start at the beginning of a line, so that the
+         * first line written gets its margin.
+         */
+        void notifyLineStart() {
+            // Nothing to do for decorators without margin
+        }
 
     }
 

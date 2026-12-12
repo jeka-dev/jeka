@@ -95,6 +95,14 @@ public final class JkConstants {
     public static final String JEKA_CHILD_BASES_PROP = "jeka.child-bases";
 
     /**
+     * Property running the child bases of a multi-module build in parallel: <code>true</code> uses one thread per
+     * available processor, a number sets the number of threads, <code>false</code> (the default) runs them in
+     * sequence. The <code>--parallel</code> option has the same effect as <code>true</code>, or uses the number set
+     * by this property.
+     */
+    public static final String JEKA_PARALLEL_PROP = "jeka.parallel";
+
+    /**
      * Property telling IDE plugins not to synchronize the project. Used by external tools.
      */
     public static final String JEKA_IDE_SKIP_SYNC_PROP = "jeka.ide.skip-sync";
