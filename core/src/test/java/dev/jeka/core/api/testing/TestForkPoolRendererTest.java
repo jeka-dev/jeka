@@ -16,12 +16,17 @@
 
 package dev.jeka.core.api.testing;
 
+import dev.jeka.core.api.file.JkPathSequence;
+import dev.jeka.core.api.java.JkClassLoader;
+import dev.jeka.core.api.java.JkJavaProcess;
 import dev.jeka.core.api.system.JkLog;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -84,6 +89,73 @@ class TestForkPoolRendererTest {
         assertTrue(end.contains(MARGIN + "After the tests"), end.toString());
     }
 
+    @Test
+    void terminalWidth_columnsVariable_thenStty_thenDefault() {
+        assertEquals(90, TestForkPool.Renderer.terminalWidth("90", () -> "40 200"));
+        assertEquals(200, TestForkPool.Renderer.terminalWidth(null, () -> "40 200\n"));
+        assertEquals(200, TestForkPool.Renderer.terminalWidth("abc", () -> "40 200"));
+        assertEquals(120, TestForkPool.Renderer.terminalWidth(null, () -> null));
+        assertEquals(120, TestForkPool.Renderer.terminalWidth("0", () -> "garbage"));
+    }
+
+    // Without a terminal, BAR redraws a single line; STEP and FULL print the output of each class as a whole
+    @Test
+    void notLive_barRedrawsOneLine_othersPrintTheOutputOfEachClass() {
+        ByteArrayOutputStream bar = new ByteArrayOutputStream();
+        TestForkPool.Renderer barRenderer = new TestForkPool.Renderer(JkTestProcessor.JkProgressStyle.BAR, 2,
+                new PrintStream(bar, true), false);
+        assertFalse(barRenderer.isLive());
+        barRenderer.start(2);
+        barRenderer.unitStarted(1, "a.ATest");
+        barRenderer.unitDone(1, "a.ATest", false, "ignored\n".getBytes(StandardCharsets.UTF_8));
+        barRenderer.unitDone(2, "b.BTest", false, new byte[0]);
+        barRenderer.end();
+        List<String> barScreen = screen(bar.toString(StandardCharsets.UTF_8).replace("\b", "\u001B[D"));
+        assertEquals("Found 2 test containers, run in 2 forked JVMs.", barScreen.get(0));
+        assertFalse(bar.toString(StandardCharsets.UTF_8).contains("ignored"));
+        assertTrue(bar.toString(StandardCharsets.UTF_8).contains("Executed test 2/2"));
+
+        for (JkTestProcessor.JkProgressStyle style : new JkTestProcessor.JkProgressStyle[] {
+                JkTestProcessor.JkProgressStyle.STEP, JkTestProcessor.JkProgressStyle.FULL}) {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            TestForkPool.Renderer renderer = new TestForkPool.Renderer(style, 2, new PrintStream(bytes, true), false);
+            renderer.start(1);
+            renderer.unitDone(1, "a.ATest", false, "Running a.ATest\n".getBytes(StandardCharsets.UTF_8));
+            renderer.end();
+            assertTrue(bytes.toString(StandardCharsets.UTF_8).contains("Running a.ATest"), style.toString());
+        }
+    }
+
+    // Real forked JVMs: what they print outside of the test classes is shown above the block, not inside it
+    @Test
+    void liveRun_realForks_jvmOutputPrintedAboveTheBlock() throws Exception {
+        Path testClasses = Paths.get(getClass().getProtectionDomain().getCodeSource().getLocation().toURI());
+        JkJavaProcess process = JkJavaProcess.ofJava(JkTestProcessor.class.getName())
+                .setClasspath(JkClassLoader.ofCurrent().getClasspath())
+                .addJavaOptions("-Xlog:gc");
+        JkTestProcessor.JkEngineBehavior behavior = JkTestProcessor.of(() -> JkPathSequence.of(testClasses),
+                () -> testClasses).engineBehavior.setProgressDisplayer(JkTestProcessor.JkProgressStyle.BAR);
+        JkTestSelection selection = JkTestSelection.of()
+                .addIncludePatterns(".*JkModuleIdTest", ".*JkVersionTest", ".*JkCoordinateTest")
+                .withTestClassRoots(testClasses);
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        TestForkPool.Renderer renderer = new TestForkPool.Renderer(JkTestProcessor.JkProgressStyle.BAR, 2,
+                new PrintStream(bytes, true), true);
+        TestForkPool pool = new TestForkPool(process, 2, 0, behavior,
+                JkTestProcessor.Args.of(behavior, selection, java.util.Collections.emptyList()),
+                java.util.Collections.emptyMap())
+                .setRenderer(renderer);
+
+        JkTestResult result = pool.run();
+
+        String output = bytes.toString(StandardCharsets.UTF_8);
+        assertTrue(result.getFailures().isEmpty(), result.getFailures() + "\n" + output);
+        assertEquals(3, pool.getDurations().size(), output);
+        List<String> end = screen(output);
+        assertTrue(end.stream().anyMatch(line -> line.contains("[gc]")), end.toString());
+        assertFalse(end.stream().anyMatch(line -> line.contains("Testing [")), end.toString());
+    }
+
     // Replays the output as a terminal does: line feeds, carriage returns, cursor up, clear to the end of screen
     private static List<String> screen(String output) {
         List<StringBuilder> lines = new ArrayList<>();
@@ -97,6 +169,8 @@ class TestForkPoolRendererTest {
                 int n = csi.group(1).isEmpty() ? 1 : Integer.parseInt(csi.group(1).split(";")[0]);
                 if (csi.group(2).equals("A")) {
                     row = Math.max(0, row - n);
+                } else if (csi.group(2).equals("D")) {
+                    col = Math.max(0, col - n);
                 } else if (csi.group(2).equals("J")) {
                     lines.get(row).setLength(Math.min(col, lines.get(row).length()));
                     while (lines.size() > row + 1) {
@@ -129,7 +203,7 @@ class TestForkPoolRendererTest {
             }
         }
         List<String> result = new ArrayList<>();
-        lines.forEach(line -> result.add(line.toString().replaceAll("\\s+$", "")));
+        lines.forEach(line -> result.add(line.toString().stripTrailing()));
         return result;
     }
 

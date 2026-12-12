@@ -33,9 +33,12 @@ import java.net.SocketException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.security.SecureRandom;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /*
  * Runs tests in several forked JVMs in parallel. The forks discover the tests, register the units found (typically
@@ -72,7 +75,7 @@ final class TestForkPool {
 
     private final String token = newToken();
 
-    private final Renderer renderer;
+    private Renderer renderer;
 
     private ForkLauncher forkLauncher = this::launchForkedJvm;
 
@@ -102,6 +105,14 @@ final class TestForkPool {
      */
     Map<String, Long> getDurations() {
         return durations;
+    }
+
+    /*
+     * Replaces the progress display. For testing.
+     */
+    TestForkPool setRenderer(Renderer renderer) {
+        this.renderer = renderer;
+        return this;
     }
 
     /*
@@ -805,36 +816,57 @@ final class TestForkPool {
             return label.substring(label.lastIndexOf('.') + 1);
         }
 
-        // The COLUMNS variable, or the size given by stty, or 120
         private static int terminalWidth() {
-            Integer columns = parsePositive(System.getenv("COLUMNS"));
+            return terminalWidth(System.getenv("COLUMNS"), Renderer::sttySize);
+        }
+
+        // The COLUMNS variable, or the size given by stty ('<rows> <columns>'), or 120. Non-private for testing.
+        static int terminalWidth(String columnsVariable, Supplier<String> sttySize) {
+            Integer columns = parsePositive(columnsVariable);
             if (columns != null) {
                 return columns;
             }
-            if (!JkUtilsSystem.IS_WINDOWS) {
-                try {
-                    Process process = new ProcessBuilder("sh", "-c", "stty size < /dev/tty")
-                            .redirectErrorStream(true).start();
-                    if (process.waitFor(2, TimeUnit.SECONDS) && process.exitValue() == 0) {
-                        String size = JkUtilsIO.readAsString(process.getInputStream()).trim();
-                        Integer cols = parsePositive(JkUtilsString.substringAfterLast(size, " "));
-                        if (cols != null) {
-                            return cols;
-                        }
-                    } else {
-                        process.destroy();
-                    }
-                } catch (IOException e) {
-                    // No terminal size
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
+            String size = sttySize.get();
+            if (size != null) {
+                Integer sttyColumns = parsePositive(JkUtilsString.substringAfterLast(size.trim(), " "));
+                if (sttyColumns != null) {
+                    return sttyColumns;
                 }
             }
             return 120;
         }
 
+        // Runs stty from a fixed location, not looked up in the PATH. Null if unavailable.
+        private static String sttySize() {
+            if (JkUtilsSystem.IS_WINDOWS) {
+                return null;
+            }
+            Path stty = Stream.of("/bin/stty", "/usr/bin/stty")
+                    .map(Paths::get)
+                    .filter(Files::isExecutable)
+                    .findFirst().orElse(null);
+            if (stty == null) {
+                return null;
+            }
+            try {
+                Process process = new ProcessBuilder(stty.toString(), "size")
+                        .redirectInput(new File("/dev/tty"))
+                        .redirectErrorStream(true)
+                        .start();
+                if (process.waitFor(2, TimeUnit.SECONDS) && process.exitValue() == 0) {
+                    return JkUtilsIO.readAsString(process.getInputStream());
+                }
+                process.destroy();
+            } catch (IOException e) {
+                // No terminal size
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return null;
+        }
+
         private static Integer parsePositive(String value) {
-            if (value == null || !value.trim().matches("[0-9]+")) {
+            if (value == null || !value.trim().matches("\\d+")) {
                 return null;
             }
             int result = Integer.parseInt(value.trim());
