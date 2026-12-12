@@ -1,147 +1,150 @@
+---
+description: "Rules for KBean classes, methods and fields, their names, the default KBean, the annotations and the methods KBeans inherit, and the bundled KBeans."
+---
+
 # KBeans
 
-A KBean is a class that exposes commands and settings to the command line: see
-[Core Concepts](../concepts/index.md#kbeans). This page lists the rules for writing them; to start, see
-[Write a KBean or a Plugin](../how-to/write-kbean.md).
+The rules that a KBean class follows, and the annotations and methods it can use. For what a KBean is, see
+[Core Concepts](../concepts/index.md#kbeans); to write one, see [Write a KBean or a Plugin](../how-to/write-kbean.md).
 
-## Location
+## KBean Class
 
-KBeans can exist as source code in the local project *jeka-src* folder (at the root or in any package), or 
-as a class in the JeKa classpath.
+A KBean class:
 
-**Multiple KBeans in jeka-src**
+- extends `dev.jeka.core.tool.KBean`;
+- has a constructor without arguments, and is instantiated by JeKa only: get other KBeans with `load`, `find` or
+  `@JkInject`, never with `new`;
+- puts its initialization code in `init()`, not in the constructor, where fields are not set yet;
+- lives in `jeka-src` (any package), or in a jar of the classpath that lists it in `META-INF/jeka-kbeans`
+  (see [Declare the KBeans of a Plugin](../how-to/write-kbean.md#declare-the-kbeans-of-a-plugin)).
 
-Many KBeans may coexist in a single *jeka-src* directory. In this case, use KBean names to specify 
-which bean to invoke, for example:
+There is one instance per KBean class and runbase.
 
-```bash
-jeka greeting: hello bye other: foo
+## Methods
+
+A method is runnable from the command line if it is `public`, not `static`, not `abstract`, takes no argument and
+returns `void`. Methods run in the order of the command line.
+
+## Fields
+
+A field is settable from the command line and the properties if it is a `public` instance field, or a non-public field
+annotated with `@JkDoc`.
+
+| Topic | Rule |
+|---|---|
+| Types | Those of [picocli](https://picocli.info/#_built_in_types): `String`, primitives and their wrappers, enums, `Path`, `File`, ... |
+| Command line | `<field>=<value>`, after the KBean name: `jeka project: version=1.0`. |
+| Property | `@<kbean>.<field>=<value>`: `@project.version=1.0`. See [Properties](properties.md#kbean-field-value-injection). |
+| Boolean | Without value, set to `true`: `project: test.skip` is `project: test.skip=true`. |
+| Nested objects | A public field of an object type is a group: `pack.jarType` sets the `jarType` field of the `pack` object. |
+| From a property | `@JkPropValue("my.prop")` sets the field from the `my.prop` property or environment variable. |
+
+### Multi-Value Fields
+
+A `JkMultiValue` field holds values by key, as a map. Its values are set per key, in properties or on the command line.
+
+```java
+class MyBean extends KBean {
+ 
+      public final JkMultiValue<String> phones = JkMultiValue.of(String.class);
+      public final JkMultiValue<Address> addresses = JkMultiValue.of(Address.class);
+ 
+      public static class Address {
+     
+          @JkDoc("The street name and number")
+          public String street;
+          public int zip;
+      }
+ }
 ```
-In the above example, three methods from two distinct KBeans are invoked.
+`JkMultiValue` is a map-like structure that allows access to values according to a given `key`.
 
-**Classpath KBeans**
-
-JeKa bundles a collection of KBeans for building projects, creating Docker images, performing Git operations, and more.
-
-- [Project KBean](kbeans-project.md): The standard KBean for building JVM-based projects.
-- [Base KBean](kbeans-base.md): For building simpler JVM-based projects without a standard Maven/Gradle layout.
-- [Bundle KBean](kbeans-bundle.md): For creating self-contained applications and installers.
-- [Maven KBean](kbeans-maven.md): For publishing artifacts to Maven repositories.
-- [Docker KBean](kbeans-docker.md): For creating Docker images.
-- [Native KBean](kbeans-native.md): For compiling code to native executables.
-- [App KBean](kbeans-app.md): For installing/uninstalling applications locally. _(Admin KBean)_
-- [Git KBean](kbeans-git.md): For performing Git operations.
-- [IntelliJ KBean](kbeans-intellij.md): For generating IntelliJ IDEA project files.
-- [Eclipse KBean](kbeans-eclipse.md): For generating Eclipse project files.
-- [Setup KBean](kbeans-setup.md): For global JeKa configuration. _(Admin KBean)_
-
-For example, running:
-```bash
-jeka project: compile
-```
-will compile the source code located in the `src/main/java` directory, using dependencies specified in the `jeka.project.deps` file.
-
-To display the documentation for the `project` KBean, run:
-```bash
-jeka project: --doc
-```
-
-To list all available KBeans in the classpath, execute:
-```bash
-jeka --doc
-```
-
-To add KBeans of other jars (plugins) to the classpath, see [Plugins](plugins.md).
-
-## KBean Methods
-
-A _KBean method_ is a specific method defined in a KBean class, designed to be executable from the command line interface. For successful recognition as a _command_, the method must adhere to the following criteria:
-
-* It must be designated as `public`.
-* It must be an instance method, not static or abstract.
-* It must not require any arguments upon invocation.
-* It must not return any value, as indicated by a `void` return type.
-
-## KBean Fields
-
-A _KBean field_ is a `public` instance field of a KBean class. Its value can be injected from the command line or from a property file.  
-Additionally, it can be a non-public field annotated with `@JkDoc`.
-
-Fields can be annotated with `@JkPropValue("my.prop.name")` to inject the value of a _property_ into the field.
-
-We can also inject value using `jeka.properties` file.
-
-The accepted field types are listed [here](https://picocli.info/#_built_in_types).
-
-On the command line, a value is set with `name=value`, e.g. `project: version=1.0`. A boolean field without value
-is set to `true`: `project: test.skip` is the same as `project: test.skip=true`.
-
-_KBean fields_ can also represent nested composite objects. See the example in the `ProjectKBean#pack` [field](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/builtins/project/ProjectKBean.java).
-
-## Naming KBeans
-
-To be referenced conveniently, _KBeans_ can be identified by specific names. For any given _KBean_ class, the accepted names are:
-
-1. Fully qualified class name.
-2. Uncapitalized simple class name (e.g., `myBuild` matches `org.example.MyBuild`).
-3. Uncapitalized simple class name without the `KBean` suffix (e.g., `project` matches `dev.jeka.core.tool.builtins.project.ProjectKBean`).
-
-!!! tip
-    Execute `jeka --doc` at the root of a project to display the _KBeans_ available on the _Jeka classpath_.
-
-## Document KBeans
-
-_KBean_ classes, methods, and attributes can include the `@JkDoc` annotation to provide self-documentation.  
-The text from these annotations is displayed when running the command:
-```shell
-jeka <kbeanName>: --doc
-```
-To display documentation for the default KBean, simply run:
-```shell
-jeka --doc
+```java
+Address mainAddress = myBean.addresses.get("main");
+String gsmNum = myBean.phones.get("gsm");
 ```
 
-Use the `@JkDocUrl` annotation to indicate that a KBean has online documentation.
-This URL will be displayed in the output of the `--doc` command.
+These values can be set using *jeka.properties* files or command-line arguments as:
+```properties
+@myBean.phones.gsm=0978765432
+@myBean.phones.home=0111334455
 
-To document your KBean, you can use the following command:
-```shell
-jeka <kbeanName>: --doc-md
+@myBean.addresses.main.street=Georges street 32
+@myBean.addresses.main.zip=50600
 ```
-This command generates a markdown-formatted document of the specified KBean.
-You can copy and paste the output directly into your online documentation.
+
+!!! note
+    `JkMultiValue` objects support nesting, allowing you to create hierarchical data structures with multiple levels of key-value pairs.
+
+## Names
+
+A KBean is referred to by any of these names:
+
+| Name | Example for `org.example.MyBuildKBean` |
+|---|---|
+| Fully qualified class name | `org.example.MyBuildKBean` |
+| Simple class name, first letter in lower case | `myBuildKBean` |
+| The same, without the `KBean` suffix | `myBuild` |
+
+On the command line, a name ends with `:`: `jeka myBuild: run`.
 
 ## Default KBean
 
-When invoking Kbean methods or fields, we generally specify to which KBean this applies:
+Methods and fields given before any KBean name go to the *default KBean*. It is, in this order of priority:
 
-Examples:
-```shell
-jeka project: pack
-jeka myBean: foo bar=1
-```
+1. the KBean given by the `--kbean=<name>` (`-kb`) option;
+2. the KBean given by the `jeka.kbean.default` property;
+3. the first KBean found in `jeka-src`: root classes first, then those in packages, in alphabetical order.
 
-If the target KBean is the *default KBean*, then we don't need to mention the KBean name.
+A lone `:` goes back to the default KBean after another one: `jeka project: pack : foo` runs `project: pack`, then
+`foo` of the default KBean. The default KBean is always initialized.
 
-By default, the *default KBean* is the first KBean found in *jeka-src* dir: root classes come first, then those in packages, in alphabetical order. For instance, if you have a single KBean 
-`MyBean` in *jeka-src*, then you can invoke directly the methods and fields as following:
-```shell
-jeka foo bar=1
-```
-If you need to invoke methods of other KBean, in between, you can use the `:` symbol as:
-```shell
-jeka project: pack : foo bar=1
-```
-The above example invokes the `ProjectKBean#pack` method, then the  `MyBean#foo` method.
+## Annotations
 
-You can select a specific default KBean, by setting the following property in *jeka.properties* or as command-line argument:
-```properties
-jeka.kbean.default=project
-```
+From the `dev.jeka.core.tool` package:
 
-You can also mention the default KBean using `--kbean=` option.
+| Annotation | On | Effect |
+|---|---|---|
+| `@JkDoc` | Class, method, field | Documents it in `--doc`. The text before the first line break is the summary. |
+| `@JkDocUrl` | Class | URL of the online documentation, shown in `--doc`. |
+| `@JkDep` | Class of `jeka-src` | Adds a dependency to the classpath of `jeka-src`: coordinate, path, or BOM with `@pom`. |
+| `@JkCompileOption` | Class of `jeka-src` | Adds options to the compiler of `jeka-src`. |
+| `@JkInject` | Field | Injects another KBean, or with a path (`@JkInject("./core")`), a KBean or the `JkRunbase` of another runbase. |
+| `@JkPreInit` | Static method | Pre-initializes the KBean it takes as parameter: sets defaults before properties and command line. |
+| `@JkPostInit` | Method | Post-initializes the KBean it takes as parameter, once initialized. `required = true` initializes that KBean. |
+| `@JkRequire` | Static method | Returns a KBean class to initialize too; takes the `JkRunbase`. |
+| `@JkPropValue` | Field | Sets the field from a property or environment variable. |
+| `@JkSuggest` | Field, method, parameter | Values that IDEs suggest for it. |
 
-The default KBean always participates in the runbase initialisation.
+When each hook runs is explained in [KBean Lifecycle](../concepts/kbean-lifecycle.md).
 
-Project builds frequently use this setting, as it shortens the command line and encourages using the standard 
-`ProjectKBean` methods.
+## Methods of KBean
+
+| Method | Returns |
+|---|---|
+| `init()` | Override it to initialize the KBean, once its fields are set. |
+| `load(Class)` | The KBean of this class in the runbase, initialized first if needed. |
+| `find(Class)` | The KBean of this class, as an `Optional`, if already initialized. |
+| `getBaseDir()` | The base directory of the runbase. Resolve paths against it, not the working directory. |
+| `getBasePath(String)` | A path relative to the base directory. |
+| `getOutputDir()` | The `jeka-output` directory. |
+| `getRunbase()` | The `JkRunbase`: properties, other KBeans, child bases. |
+
+## Bundled KBeans
+
+| KBean | Use |
+|---|---|
+| [`project`](kbeans-project.md) | Build a project with the Maven and Gradle layout. |
+| [`base`](kbeans-base.md) | Build an application or a library kept in `jeka-src`. |
+| [`native`](kbeans-native.md) | Compile to a native executable with GraalVM. |
+| [`bundle`](kbeans-bundle.md) | Create self-contained applications and installers. |
+| [`docker`](kbeans-docker.md) | Build Docker images. |
+| [`git`](kbeans-git.md) | Git commands for releasing. |
+| [`maven`](kbeans-maven.md) | Publish to Maven repositories, run Maven, migrate from Maven. |
+| [`intellij`](kbeans-intellij.md) | Generate IntelliJ IDEA files. |
+| [`eclipse`](kbeans-eclipse.md) | Generate Eclipse files. |
+| [`app`](kbeans-app.md) | Install and manage applications built from source. Admin KBean. |
+| [`setup`](kbeans-setup.md) | Global JeKa configuration. Admin KBean. |
+
+Admin KBeans run in admin mode: see [Admin KBeans](../concepts/index.md#admin-kbeans). Plugins add more KBeans: see
+[Plugins](plugins.md).

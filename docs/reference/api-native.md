@@ -1,3 +1,7 @@
+---
+description: "Native API of the Build Library: JkNativeCompilation, native executables from classes or jars."
+---
+
 # Native API
 
 The **Native API** offers a [`JkNativeCompilation` class](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/api/tooling/nativ/JkNativeCompilation.java) that creates an executable file from compiled classes or JARs. 

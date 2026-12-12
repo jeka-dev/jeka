@@ -1,3 +1,7 @@
+---
+description: "The app KBean: installs, lists, updates and uninstalls applications built from source, and manages trusted URLs and catalogs."
+---
+
 # App KBean
 
 <!-- header-autogen-doc -->

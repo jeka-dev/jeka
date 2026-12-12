@@ -1,3 +1,7 @@
+---
+description: "The intellij KBean: generates the IntelliJ IDEA module and project files from the build."
+---
+
 # IntelliJ KBean
 
 <!-- header-autogen-doc -->

@@ -1,3 +1,7 @@
+---
+description: "Docker API of the Build Library: define and build Docker images from Java."
+---
+
 # Docker API
 
 The **Docker API** provides classes for defining and building Docker images programmatically.  

@@ -1,3 +1,7 @@
+---
+description: "Dependency API of the Build Library: dependency sets, transitivity, resolution and publication in Java."
+---
+
 # Dependency Management API
 
 In JeKa, a _dependency_ is something that can be resolved to a set of files by a `JkDependencyResolver`.

@@ -1,3 +1,7 @@
+---
+description: "The docker KBean: builds JVM and native Docker images with a generated Dockerfile; its settings."
+---
+
 # Docker KBean
 
 <!-- header-autogen-doc -->

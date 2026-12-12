@@ -1,3 +1,7 @@
+---
+description: "The native KBean: compiles a project or base-mode code to a native executable with GraalVM; its settings."
+---
+
 # Native KBean
 
 <!-- header-autogen-doc -->

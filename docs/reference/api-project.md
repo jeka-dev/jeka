@@ -1,3 +1,7 @@
+---
+description: "Project API of the Build Library: JkProject, its compilation, tests, packaging, and the jeka.project.deps format."
+---
+
 # Project API
 
 The **JeKa Project API** provides a high-level interface for building Java/JVM projects. `JkProject` is its entry point.

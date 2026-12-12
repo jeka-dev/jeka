@@ -1,3 +1,7 @@
+---
+description: "The project KBean: builds a project with the Maven and Gradle layout; its methods, fields, layout, packaging and programmatic customization."
+---
+
 # Project KBean - The Java Build Engine
 
 <!-- header-autogen-doc -->

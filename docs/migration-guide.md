@@ -1,3 +1,7 @@
+---
+description: "Changes needed to upgrade JeKa: removed deprecated elements, and the move from 0.10 to 0.11."
+---
+
 # Migration Guide
 
 This page helps you upgrade JeKa. To migrate from Maven, see [Migrate a Maven Project](how-to/migrate-from-maven.md).

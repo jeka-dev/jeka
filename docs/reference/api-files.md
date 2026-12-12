@@ -1,3 +1,7 @@
+---
+description: "File API of the Build Library: path trees, matchers, zip files, and checksums to skip work when inputs are unchanged."
+---
+
 # Files API
 
 File manipulation is a key aspect of software development.  

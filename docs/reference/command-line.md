@@ -4,35 +4,36 @@ description: "Syntax of the jeka command line, its options, and how to address K
 
 # Command Line
 
-See [Core Concepts](../concepts/index.md#command-line) for the principle.
+The syntax of the `jeka` command and its options. The principle is explained in
+[Core Concepts](../concepts/index.md#command-line).
 
 ## Syntax
 
-_KBean_ methods can be executed directly from the command line using the syntax:
-
-```shell
-jeka <kbeanName>: [methodName...] [attributeName=xxx...]
+```text
+jeka [options] [<kbean>:] [<method>...] [<field>=<value>...] [<kbean>: ...] [-p <program arguments>]
 ```
 
-**Example:** 
-```shell
+```bash
 jeka project: info pack test.fork=false pack.jarType=FAT sonarqube: run
 ```
 
-You can call multiple methods and set multiple fields in a single command.
-
-Methods and fields go to the KBean mentioned just before them. Those given before any KBean go to the
-[default KBean](kbeans.md#default-kbean). Properties shorten long command lines: see
-[Command shorthands](properties.md#command-shorthands).
+- `<kbean>:` names a KBean (see [Names](kbeans.md#names)). The methods and fields after it belong to it, up to the next
+  KBean name.
+- Methods run in the order given, after all KBeans are initialized.
+- `<field>=<value>` sets a field; a dot reaches a nested field (`pack.jarType`). A boolean field alone is set to `true`.
+- Methods and fields before any KBean name go to the [default KBean](kbeans.md#default-kbean). A lone `:` goes back
+  to it.
+- `::<name>` is replaced by the [command shorthand](properties.md#command-shorthands) `jeka.cmd.<name>`.
+- `-p` ends the JeKa arguments: those after it go to the program.
 
 ## Useful Commands
 
 ```bash
-jeka --help          # Displays help message
-jeka --doc           # Displays documentation on available KBeans
-jeka --doc-plugins   # Lists official plugins (coverage, SonarQube, Spring Boot, Kotlin...)
-jeka --inspect       # Displays details about JeKa setup and properties
-jeka base: depTree   # Show dependency tree
+jeka --help                # options of the command line
+jeka --doc                 # KBeans available here, with their methods and fields
+jeka <kbean>: --doc        # methods and fields of one KBean
+jeka --doc-plugins         # official plugins (coverage, SonarQube, Spring Boot, Kotlin...)
+jeka --inspect             # versions, properties, locations, classpath
 ```
 
 ## Options

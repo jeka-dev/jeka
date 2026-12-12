@@ -1,3 +1,7 @@
+---
+description: "The maven KBean: publishes to Maven repositories, runs Maven builds, and migrates Maven dependencies."
+---
+
 # Maven KBean
 
 <!-- header-autogen-doc -->

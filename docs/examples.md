@@ -1,3 +1,7 @@
+---
+description: "Example repositories built with JeKa: zero-configuration builds, Git runs, pipelines, multi-module, Maven-wrapped, native and Docker."
+---
+
 # Examples
 
 You can find some examples below to learn more about JeKa:
