@@ -21,6 +21,7 @@ import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.function.JkRunnables;
 import dev.jeka.core.api.java.JkJavaCompileSpec;
 import dev.jeka.core.api.java.JkJavaCompilerToolChain;
+import dev.jeka.core.api.java.JkJavaProcess;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.testing.JkTestProcessor;
 import dev.jeka.core.api.testing.JkTestResult;
@@ -202,9 +203,19 @@ public class JkProjectTesting {
     }
 
     private void executeWithTestProcessor() {
+        setDefaultWorkingDir();
         JkTestResult result = processor.run(selection);
         if (breakOnFailures) {
             result.assertSuccess();
+        }
+    }
+
+    // As Maven and Gradle, forked tests run in the base folder of the project, unless a working folder is set: the
+    // relative paths of the tests resolve against the project, also for a module of a build run from its root
+    void setDefaultWorkingDir() {
+        JkJavaProcess forkingProcess = processor.getForkingProcess();
+        if (forkingProcess != null && forkingProcess.getWorkingDir() == null) {
+            forkingProcess.setWorkingDir(project.getBaseDir().toAbsolutePath().normalize());
         }
     }
 
