@@ -30,14 +30,6 @@ Bugs found but not fixed yet. Last updated on 2026-12-13; `git log -- KNOWN_BUGS
   with Maven and Gradle in the build benchmark (#495), and with JeKa (`native: compile` of a scaffolded Spring Boot
   4.2.0 app with springdoc 3.2.1, macOS arm64, repository 1.1.18).
 
-## Tests and CI
-
-- **A test report of an earlier run stays in `jeka-output/test-report`.** After a single-JVM run, then a run with
-  `test.forkCount=4`, the old `TEST-junit-jupiter.xml` sits next to the new per-class `TEST-app.*.xml` files: tools
-  reading every XML file of the folder count those tests twice. Cause: the report folder seems not cleared before the
-  tests run. Workaround: `--clean`. Evidence: *naive agent* (0.11.79 run, then master-SNAPSHOT with forks), not
-  re-checked with a single version.
-
 ## Not bugs, but to plan
 
 - Known limitation: the Jupiter 5.9.3 jars of `core/libs/test` stay old on purpose. They must match the JUnit Platform

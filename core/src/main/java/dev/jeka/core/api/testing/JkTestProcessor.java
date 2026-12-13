@@ -329,6 +329,7 @@ public final class JkTestProcessor {
         JkTestSelection effectiveSelection = testSelection.withTestClassRoots(testClassRootDirs.get());
         final JkTestResult result;
         preActions.run();
+        deleteReportsOfEarlierRun();
         JkLog.startTask("execute-tests");
         JkLog.verbose(effectiveSelection.toString());
         if (!effectiveSelection.hasTestClasses()) {
@@ -408,6 +409,16 @@ public final class JkTestProcessor {
             flakyTests.forEach(test -> JkLog.warn("  %s", test.getDisplayName()));
         }
         return result;
+    }
+
+    // Otherwise, the reports of an earlier run (another fork mode, a test class since removed) stay next to the new ones,
+    // and tools reading every report of the folder count them. Only the reports are deleted, not the other files.
+    private void deleteReportsOfEarlierRun() {
+        Path reportDir = engineBehavior.getLegacyReportDir();
+        if (reportDir == null || !Files.isDirectory(reportDir)) {
+            return;
+        }
+        JkPathTree.of(reportDir).andMatching("TEST-*.xml", "retry-*", "retry-*/**").deleteContent();
     }
 
     // Retries run in a single JVM, as they are few: their reports go to a sub-folder, not to overwrite the first ones

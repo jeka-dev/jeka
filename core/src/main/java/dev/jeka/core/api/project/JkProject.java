@@ -1044,11 +1044,14 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         }
 
         /**
-         * Creates a test processor configured as the default one of the project, with the full progress style.
+         * Creates a test processor configured as the default one of the project, with the full progress style. Its
+         * reports go to <i>e2e-test-report</i> in the output folder, so that they don't replace those of the tests.
          */
         public JkTestProcessor createProcessor() {
             JkTestProcessor processor = test.createDefaultProcessor();
-            processor.engineBehavior.setProgressDisplayer(JkTestProcessor.JkProgressStyle.FULL);
+            processor.engineBehavior
+                    .setProgressDisplayer(JkTestProcessor.JkProgressStyle.FULL)
+                    .setLegacyReportDir(JkProject.this.getOutputDir().resolve("e2e-test-report"));
             return processor;
         }
 
