@@ -210,6 +210,15 @@ update() {
     echo "Are you sure JeKa is properly installed on your system ?"
     exit 1
   fi
+  # 'jeka' on the PATH may be a symlink to the install directory: update the install directory, not the link's one
+  local link_target
+  while [ -L "$jeka_path" ]; do
+    link_target=$(readlink "$jeka_path")
+    case "$link_target" in
+      /*) jeka_path="$link_target" ;;
+      *) jeka_path="$(dirname "$jeka_path")/$link_target" ;;
+    esac
+  done
   download_and_unpack "$url" "$(dirname "$jeka_path")" "zip"
   echo "Jeka updated to version $version"
 }

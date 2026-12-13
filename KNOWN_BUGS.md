@@ -20,14 +20,6 @@ Bugs found but not fixed yet. Last updated on 2026-12-13; `git log -- KNOWN_BUGS
 
 ## Engine and command line
 
-- **`jeka-update <version>` installs next to a symlinked `jeka` instead of in the install directory.** When the
-  `jeka` found on the `PATH` is a symlink (e.g. `/usr/local/bin/jeka` pointing to `~/.jeka/bin/jeka`), the update
-  unpacks the whole distribution (jars, scripts, `LICENSE`) into the symlink's directory, replaces the symlink by a
-  copy of the script, and leaves the install directory at the old version, while reporting `Jeka updated to version
-  <version>`. Cause: `update()` takes `$(dirname "$(which jeka)")` without resolving the symlink
-  (`core/src/main/shell/jeka-update`, `update()`). Workaround: run `jeka-update` with the install directory first
-  on the `PATH`, or reinstall with the install script. Evidence: *reproduced* on master (499bcab39), with a symlinked
-  `jeka` and `echo y | jeka-update 0.11.79`.
 - **A `+`-prefixed property is ignored when no parent directory has a `jeka.properties`.** `+@probe.value=plus` leaves
   the field at its declared value, without warning; `jeka --inspect` lists the key as `+my.x`, and `${my.x}` is
   undefined. With a parent `jeka.properties`, `+` appends as documented. Cause: the `+` prefix is only handled while
