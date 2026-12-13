@@ -22,7 +22,7 @@ Every property JeKa reads. Where properties are read from, and which value wins,
 | `jeka.classpath` | | Space-separated coordinates or paths (relative to the base directory) added to the classpath of `jeka-src`: plugins, libraries. |
 | `jeka.kbean.default` | | Name or class name of the [default KBean](kbeans.md#default-kbean). |
 | `jeka.child-bases` | | Comma-separated child bases of a multi-module build, `*` for all. Usually `_jeka.child-bases`. See [Multi-Module Builds](../how-to/multi-module.md). |
-| `jeka.parallel` | | `true`, or a number of threads: runs the child bases of a multi-module build in parallel, as `--parallel`. A number sets the threads, otherwise one per processor. |
+| `jeka.parallel` | `false` | `true`, or a number of threads: runs the child bases of a multi-module build in parallel, as `--parallel`. A number sets the threads, otherwise one per processor. See [Run the Modules in Parallel](../how-to/multi-module.md#run-the-modules-in-parallel). |
 | `jeka.test.skip` | `false` | Skips the tests. |
 | `jeka.dep.offline` | `false` | Resolves dependencies from the cache only. |
 | `jeka.dep.updatePolicy` | `daily` | How often snapshots and dynamic versions are checked: `always`, `daily`, `never` or `interval:<minutes>`. `always` is `mvn -U`. |

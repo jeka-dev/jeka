@@ -7,7 +7,7 @@ the sample-maintainer run on 0.11.77; updated on 2026-12-08, with the bug found 
 the benchmark campaign on 0.11.77; updated on 2026-12-11, with the bugs found by the port of ReactiveX/RxJava on 0.11.79,
 with the bug found while adding parallel test forks, and with the bug found while building the Android plugin; updated
 on 2026-12-12, with the bugs found by the doc-cycle on the rewritten docs (#554); updated on 2026-12-13, with the
-`jeka-update` symlink bug.
+`jeka-update` symlink bug, and with the bug found while measuring the parallel run of child bases (#555).
 
 - Read this before diagnosing a failure or documenting a feature: the problem may already be known.
 - Don't fix an entry as a side effect of another task. Report it instead.
@@ -15,6 +15,15 @@ on 2026-12-12, with the bugs found by the doc-cycle on the rewritten docs (#554)
 - **Evidence**: *reproduced* = observed by running it; *from source* = read in code, not run; *xxx agent* = observed by that agent only.
 
 ## Build and packaging
+
+- **The JeKa core jar is not reproducible: its content changes on each build.** Two builds of the same commit give a
+  `dev.jeka.jeka-core.jar` whose entries differ (manifest put aside), while the plugin jars are identical. Cause:
+  `CoreCustom#doPackWithEmbeddedJar` zips the embedded classes into `embedded.jar` with the files' timestamps, then
+  names it after its MD5 (`META-INF/jeka-embedded-<md5>.jar`), so both the name and the content of this entry change
+  with the build time. Where: `core/jeka-src/dev/jeka/core/CoreCustom.java`, building JeKa itself only. Workaround:
+  none needed for users; compare the core jars without this entry. Evidence: *reproduced* (content checksums of 9
+  builds of the root in the #555 benchmark, sequential and parallel: the core jar differs in all of them) and *from
+  source* for the cause.
 
 ## Versioning (Git)
 
