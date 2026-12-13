@@ -48,8 +48,9 @@ so that they finish at about the same time.
   test class it runs and for how long, redrawn in place; what a JVM prints outside of the test classes (e.g. a JVM
   warning) is displayed once, above. Outside a terminal (CI, piped output), the default style is `STEP`, which prints
   dots only. Set `test.progress=FULL` to see each test class and what its tests print.
-- **Reports**: there is an XML report per test class in *jeka-output/test-report*, *TEST-&lt;class name&gt;.xml*. Each
-  run first deletes the reports of the previous one. The end-to-end tests write theirs in
+- **Reports**: the XML reports go to *jeka-output/test-report*. With several JVMs, there is one per test class,
+  *TEST-&lt;class name&gt;.xml*; with a single JVM, one per test engine, such as *TEST-junit-jupiter.xml*. Each run first
+  deletes the reports of the previous one. The end-to-end tests write theirs in
   *jeka-output/e2e-test-report*.
 - **`auto`**: a single JVM for fewer than 50 test classes, until durations are recorded; then, the number of JVMs, up
   to half the cores, giving the shortest run according to those durations.
