@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.depmanagement.engine;
 
+import dev.jeka.core.api.system.JkLog;
 import org.w3c.dom.Element;
 
 import java.util.Locale;
@@ -70,7 +71,13 @@ final class ProfileActivation {
             return !javaVersion.startsWith(jdk.substring(1));
         }
         if (jdk.startsWith("[") || jdk.startsWith("(")) {
-            return VersionConstraint.parse(jdk).matches(javaVersion);
+            try {
+                return VersionConstraint.parse(jdk).matches(javaVersion);
+            } catch (IllegalArgumentException e) {
+                // As Maven: a malformed range doesn't fail the resolution, the profile is just inactive
+                JkLog.verbose("Ignore profile activation on JDK '%s': %s", jdk, e.getMessage());
+                return false;
+            }
         }
         return javaVersion.startsWith(jdk);
     }

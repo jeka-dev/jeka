@@ -39,6 +39,12 @@ class ProfileActivationTest {
         assertFalse(isActive("<file><exists>pom.xml</exists></file>"));
     }
 
+    @Test
+    void isActive_malformedJdkRange_isNotActive() throws Exception {
+        // commons-parent-58 declares <jdk>[9</jdk>: Maven ignores such a profile instead of failing
+        assertFalse(isActive("<jdk>[9</jdk>"));
+    }
+
     private static boolean isActive(String content) throws Exception {
         String xml = "<activation>" + content + "</activation>";
         Element activation = DocumentBuilderFactory.newInstance().newDocumentBuilder()

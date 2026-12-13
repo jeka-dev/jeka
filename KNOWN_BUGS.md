@@ -54,15 +54,6 @@ Bugs found but not fixed yet. Last updated on 2026-12-13; `git log -- KNOWN_BUGS
   with Maven and Gradle in the build benchmark (#495), and with JeKa (`native: compile` of a scaffolded Spring Boot
   4.2.0 app with springdoc 3.2.1, macOS arm64, repository 1.1.18).
 
-## Dependency resolution
-
-- **A malformed `<jdk>` profile activation in a parent POM fails the whole resolution.**
-  `org.apache.commons:commons-lang3:3.13.0` fails with `Invalid POM: Invalid version range [9`: its parent
-  `commons-parent-58.pom` has `<jdk>[9</jdk>` in a profile activation, and the POM reader throws instead of ignoring
-  that profile, as Maven does. Where: profile-activation parsing of the native engine, under
-  `JkDependencyResolver.doResolve`. Workaround: use commons-lang3 3.14.0 or later (parent 64). Evidence: *reproduced*
-  on master-SNAPSHOT (2026-12-12), first seen by the naive agent.
-
 ## Tests and CI
 
 - **A test report of an earlier run stays in `jeka-output/test-report`.** After a single-JVM run, then a run with
