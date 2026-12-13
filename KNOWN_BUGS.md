@@ -21,6 +21,11 @@ Bugs found but not fixed yet. Last updated on 2026-12-13; `git log -- KNOWN_BUGS
 
 ## Not bugs, but to plan
 
+- To plan: with a single test JVM, the XML report is per test engine (`TEST-junit-jupiter.xml`), not per test class
+  as with several JVMs (`TEST-<class name>.xml`): the layout of `jeka-output/test-report` depends on the fork mode. With
+  forks, `JunitPlatformDoer` runs each class apart and renames its report (`moveUnitReport`); in a single JVM, JUnit's
+  `LegacyXmlReportGeneratingListener` writes one file per engine. Splitting it per class there too would give one
+  layout, as Maven Surefire does. `docs/how-to/tests.md` describes both layouts: update it with the change.
 - Known limitation: the Jupiter 5.9.3 jars of `core/libs/test` stay old on purpose. They must match the JUnit Platform
   1.9.3 of `core/libs/compile-only`, which JeKa's test launcher is compiled against (see `JunitCompatibilityTest`):
   IntelliJ puts it on the test classpath of core, and newer Jupiter engines fail on it (5.14.5: `NoSuchMethodError` on
