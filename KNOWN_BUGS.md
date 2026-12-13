@@ -6,7 +6,8 @@ for the javadoc, not checked a second time); updated on 2026-12-06, with the bug
 the sample-maintainer run on 0.11.77; updated on 2026-12-08, with the bug found by the samples bump and the bug found by
 the benchmark campaign on 0.11.77; updated on 2026-12-11, with the bugs found by the port of ReactiveX/RxJava on 0.11.79,
 with the bug found while adding parallel test forks, and with the bug found while building the Android plugin; updated
-on 2026-12-12, with the bugs found by the doc-cycle on the rewritten docs (#554).
+on 2026-12-12, with the bugs found by the doc-cycle on the rewritten docs (#554); updated on 2026-12-13, with the
+`jeka-update` symlink bug.
 
 - Read this before diagnosing a failure or documenting a feature: the problem may already be known.
 - Don't fix an entry as a side effect of another task. Report it instead.
@@ -19,6 +20,14 @@ on 2026-12-12, with the bugs found by the doc-cycle on the rewritten docs (#554)
 
 ## Engine and command line
 
+- **`jeka-update <version>` installs next to a symlinked `jeka` instead of in the install directory.** When the
+  `jeka` found on the `PATH` is a symlink (e.g. `/usr/local/bin/jeka` pointing to `~/.jeka/bin/jeka`), the update
+  unpacks the whole distribution (jars, scripts, `LICENSE`) into the symlink's directory, replaces the symlink by a
+  copy of the script, and leaves the install directory at the old version, while reporting `Jeka updated to version
+  <version>`. Cause: `update()` takes `$(dirname "$(which jeka)")` without resolving the symlink
+  (`core/src/main/shell/jeka-update`, lines 207-213). Workaround: run `jeka-update` with the install directory first
+  on the `PATH`, or reinstall with the install script. Evidence: *reproduced* on master (499bcab39), with a symlinked
+  `jeka` and `echo y | jeka-update 0.11.79`.
 - **A `+`-prefixed property is ignored when no parent directory has a `jeka.properties`.** `+@probe.value=plus` leaves
   the field at its declared value, without warning; `jeka --inspect` lists the key as `+my.x`, and `${my.x}` is
   undefined. With a parent `jeka.properties`, `+` appends as documented. Cause: the `+` prefix is only handled while
