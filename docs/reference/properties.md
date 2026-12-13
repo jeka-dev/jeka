@@ -70,24 +70,24 @@ to get the repositories defined by _properties_.
     By default, when no repository is configured, artifacts are downloaded from the _Maven Central_ repo.
 
 Using a single repo
-```
+```properties
 jeka.repos.download=https://my.company/repo
 ```
 
 Using multiple repos
-```
+```properties
 jeka.repos.download=https://my.company/repo1, file://path/to/a/local/repo 
 ```
 
 Using a single repo with credentials
-```
+```properties
 jeka.repos.download=https://my.company/repo
 jeka.repos.download.username=myUsername
 jeka.repos.download.password=myPassword
 ```
 
 Specifying HTTP headers to include in each request towards the repo
-```
+```properties
 jeka.repos.download.headers.my-header-name=myHeaderValue
 jeka.repos.download.headers.another-header-name=anotherHeaderValue
 ```
@@ -110,7 +110,7 @@ jeka.repos.publish.checksums=md5, sha1
 Use `unique-snapshot` when the repository refuses to overwrite files (HTTP 409 on the second snapshot publication).
 
 For convenience, we can define multiple repositories and reference them using aliases:
-```
+```properties
 jeka.repos.myRepo1=https://my.company/repo
 jeka.repos.myRepo1.username=myUsername
 jeka.repos.myRepo1.password=myPassword
@@ -126,7 +126,7 @@ When the publish repo is an alias, its options are read from the alias: `jeka.re
 `jeka.repos.myRepo2.checksums`.
 
 Aliases are predefined for _Maven Central_ and JeKa GitHub Repos:
-```
+```properties
 jeka.repos.download=https://my.company/repo1, mavenCentral, jekaGithub
 jeka.repos.jekaGithub.username=myGithubAccountName
 jeka.repos.jekaGithub.password=myGithubPersonalAccessToken
@@ -138,7 +138,7 @@ If a property is named as `@xxx.yyyyy` then Jeka will inject its value
 in field `yyyyy` of KBean `xxx`. If no such KBean or field exists, JeKa displays a warning, or fails when running with the `--strict` option.
 
 Examples:
-```
+```properties
 @springboot.exposedPorts=8081
 @project.test.skip=true
 ```
