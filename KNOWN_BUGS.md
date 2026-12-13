@@ -40,12 +40,6 @@ on 2026-12-12, with the bugs found by the doc-cycle on the rewritten docs (#554)
   `getRunbase().getProperties()` returns it. Cause: unknown, probably the `jeka-src` classpath is resolved
   (`Engine.resolveClassPaths`) with the repositories read before the `-D` values apply. Workaround: set it in the
   environment or in a file. Evidence: *reproduced* on master-SNAPSHOT (2026-12-12), first seen by the naive agent.
-- **`@<kbean>=off` doesn't stop a KBean named on the command line, in a standalone runbase.** With `@project=off` (or
-  `@probe=off`), `jeka project: info` (or `jeka probe: show`) still initializes the KBean and runs the method, without
-  warning; `@x=off` only removes its `@JkPreInit`/`@JkPostInit` hooks. In a multi-module build, `_@project=off` does
-  keep the parent out of `jeka project: ...`. `JkRunbase#kbeansToExclude` is applied to the actions (line 416), so the
-  intent seems to be the documented one. Evidence: *reproduced* on master-SNAPSHOT (2026-12-12), first seen by the
-  naive agent. To decide: fix the code, or document `off` as multi-module only.
 
 ## KBeans
 

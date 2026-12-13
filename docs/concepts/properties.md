@@ -93,7 +93,7 @@ A property starting with `@` targets a KBean:
 | Property | Effect |
 |---|---|
 | `@project=on` | Initializes the `project` KBean on every run, even when the command line doesn't name it. |
-| `@project=off` | In a multi-module build, keeps this runbase out of the `project:` methods of the command line: a parent sets `_@project=off` so that `jeka project: pack` builds its child bases only. In a standalone runbase, a KBean named on the command line, or needed by another KBean, is still initialized and its methods run; only the `@JkPreInit` and `@JkPostInit` methods it declares for other KBeans are left out. |
+| `@project=off` | In a multi-module build, keeps this runbase out of the `project:` methods of the command line: a parent sets `_@project=off` so that `jeka project: pack` builds its child bases only. In a standalone runbase, the command line wins: a KBean it names is initialized and runs, and JeKa logs a `WARN` saying it is `off` in the properties. A KBean needed by another KBean is still initialized; only the `@JkPreInit` and `@JkPostInit` methods it declares for other KBeans are left out. |
 | `@project.version=1.0.0` | Sets the `version` field of the `project` KBean. |
 | `@project.pack.jarType=FAT` | Sets a field of a nested object, `pack.jarType`. |
 

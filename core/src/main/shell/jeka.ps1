@@ -105,6 +105,7 @@ class BaseDirResolver {
     $path = $this.cacheDir + "\git\" + $this.FolderName()
     if ([System.IO.Directory]::Exists($path)) {
       if ($this.updateFlag) {
+        MessageInfo "Deleting the cached clone $path, to clone $($this.SubstringBeforeHash()) again (-u option)"
         Remove-Item -Path $path -Recurse -Force -ErrorAction SilentlyContinue
         $this.GitClone($path)
       }

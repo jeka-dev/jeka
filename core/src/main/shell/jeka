@@ -1319,15 +1319,18 @@ compute_base_dir_from_resolved_remote_arg() {
   local cache_dir_name
   cache_dir_name=$(get_folder_name_from_git_url "$remote_path")
   result=$(get_git_cache_dir)/"$cache_dir_name"
-  if [ "$should_clean" == "true" ]; then
+  local clone_msg="Cloning"
+  if [ "$should_clean" == "true" ] && [ -d "$result" ]; then
+    info "Deleting the cached clone $result, to clone $git_url again (-u option)"
     rm -rf "$result"
+    clone_msg="Cloning again"
   fi
   if [ ! -d "$result" ]; then
       local quiet_flag="--quiet"
       if [ "$IS_VERBOSE" != "" ]; then
         quiet_flag=""
       fi
-      info "Cloning $git_url into $result  ..."
+      info "$clone_msg $git_url into $result  ..."
       # $quiet_flag and $branch_args are not doubled-quoted on purpose (they may contains 0 or 2 args)
       # shellcheck disable=SC2086
       git clone $quiet_flag -c advice.detachedHead=false --depth 1 $branch_args "$git_url" "$result"

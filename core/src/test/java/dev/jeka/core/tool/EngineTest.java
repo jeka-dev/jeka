@@ -86,6 +86,15 @@ class EngineTest {
         assertEquals(JkCompileLayout.Style.SIMPLE, projectKBean.layout.style);
     }
 
+    @Test
+    public void kbeanOffInProps_namedOnCmdLine_initializedWithCmdLineValues() {
+        JkProperties props = JkProperties.ofMap(JkUtilsIterable.mapOf("@project", "off"));
+        EngineWrapper engineWrapper = new EngineWrapper().run(props, "project:", "layout.style=SIMPLE");
+        ProjectKBean projectKBean = engineWrapper.find(ProjectKBean.class).orElse(null);
+        assertNotNull(projectKBean, "The KBean named on the command line should be initialized");
+        assertEquals(JkCompileLayout.Style.SIMPLE, projectKBean.layout.style);
+    }
+
     static class NestedProp extends KBean {
 
         public final Options options = new Options();

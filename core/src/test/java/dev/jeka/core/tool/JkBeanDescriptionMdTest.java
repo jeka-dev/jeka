@@ -2,6 +2,7 @@ package dev.jeka.core.tool;
 
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JkBeanDescriptionMdTest {
@@ -17,6 +18,7 @@ class JkBeanDescriptionMdTest {
     void toMdContent_postInitializer_listsPostInitializedKBeans() {
         String body = JkBeanDescription.of(PicocliHelpTest.UndocumentedPostInitKBean.class, false).toMdContent().body;
         assertTrue(body.contains("post-initializes the following KBeans"), body);
+        assertFalse(body.contains("Undocumented."), body);  // A hook without @JkDoc shows no description
     }
 
 }

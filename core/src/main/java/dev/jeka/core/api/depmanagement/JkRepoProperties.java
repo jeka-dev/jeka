@@ -188,6 +188,10 @@ public class JkRepoProperties {
             applyPublishConfig(repoNameProperty, repo);
             return repo;
         }
+        if (nameOrUrl.toLowerCase(Locale.ROOT).startsWith("ivy:")) {
+            throw new IllegalArgumentException("Property " + repoNameProperty + " refers to the Ivy repository '"
+                    + nameOrUrl + "'. Ivy repositories are no longer supported: only Maven ones can be used.");
+        }
         JkRepo repo = getRepoByName(nameOrUrl);
         if (repo == null) {
             throw new IllegalArgumentException("Property " + repoNameProperty + " refers to repository '"

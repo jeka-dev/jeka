@@ -24,7 +24,8 @@ jeka -r https://github.com/jeka-dev/demo-cowsay -p "Hello JeKa!"
 
 The first run clones the repository into `~/.jeka/cache/git`, and builds the application with the JeKa and JDK versions
 set in its `jeka.properties`, downloading them if needed. The next runs reuse the clone and the build, and start at
-once: add `-u` (`jeka -ru ...`) to fetch the latest commits.
+once: add `-u` (`jeka -ru ...`) to delete the clone and clone the repository again, with its latest commits. The
+application is then built again.
 
 ## Run a Specific Version
 

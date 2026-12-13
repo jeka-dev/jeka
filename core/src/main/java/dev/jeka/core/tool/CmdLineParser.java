@@ -62,20 +62,28 @@ class CmdLineParser {
             return Collections.emptyList();
         }
         String kbeanName = args.findKbeanName();
-        String kbeanClassName = resolution.findKbeanClassName(kbeanName).orElse(resolution.defaultKbeanClassName);
+        boolean kbeanNamed = !JkUtilsString.isBlank(kbeanName);
+        String kbeanClassName = kbeanNamed
+                ? resolution.findKbeanClassName(kbeanName).orElse(null)
+                : resolution.defaultKbeanClassName;
         final String[] methodOrFieldArgs = args.truncatedKBeanRef().get();
 
         if (kbeanClassName == null) {
             CommandLine cmdLine = allKBeanCommandLine(resolution.allKbeanClassNames, source);
             String origin = source.isEmpty() ? "." : " (from " + source + ").";
             String firstArg = args.isEmpty() ? "" : args.get()[0];
-            String msg = JkUtilsString.isBlank(kbeanName)  ?
-                    "No default KBean defined. You need to precise on which kbean apply '" + firstArg + "'"
-                    : "No KBean found for name '" + kbeanName + "'";
+            String msg = kbeanNamed
+                    ? "No KBean named '" + kbeanName + "' found in classpath"
+                    : "No default KBean defined. You need to precise on which kbean apply '" + firstArg + "'";
             if (JkLog.isVerbose()) {
                 msg = msg + ". Available KBeans : \n    " + String.join("\n    ", resolution.allKbeanClassNames);
             }
-            throw new CommandLine.ParameterException(cmdLine, msg + origin);
+            msg = msg + origin;
+            if (kbeanNamed) {
+                msg = msg + " Check the jeka.classpath property, and that plugin jars list their KBeans in "
+                        + "META-INF/jeka-kbeans.";
+            }
+            throw new CommandLine.ParameterException(cmdLine, msg);
         }
         Class<? extends KBean> kbeanClass = JkClassLoader.ofCurrent().load(kbeanClassName);
 

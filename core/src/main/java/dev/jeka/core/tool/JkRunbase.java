@@ -418,6 +418,9 @@ public final class JkRunbase {
 
         // Remove Kbean explicitly disabled
         List<String> kbeansToExclude = kbeansToExclude();
+        if (master) {
+            kbeansToExclude = keepKBeansNamedOnCmdLine(kbeansToExclude, cmdLineActionContainer);
+        }
         actions = actions.withoutAnyOfKBeanClasses(kbeansToExclude);
 
         // With '-cb=<child>', the command line may name KBeans existing only in that child: the parent skips them
@@ -1040,6 +1043,26 @@ public final class JkRunbase {
                 .map(key -> kbeanResolution.findKbeanClassName(key))
                 .filter(Optional::isPresent)
                 .map(Optional::get)
+                .collect(Collectors.toList());
+    }
+
+    // In a standalone runbase, a KBean named on the command line runs even if it is 'off' in the properties.
+    // A parent runbase keeps it excluded, so that it runs only in the child bases.
+    private List<String> keepKBeansNamedOnCmdLine(List<String> kbeansToExclude,
+                                                  KBeanAction.Container cmdLineActionContainer) {
+        List<String> namedOnCmdLine = cmdLineActionContainer.findInvolvedKBeanClasses().stream()
+                .map(Class::getName)
+                .filter(kbeansToExclude::contains)
+                .collect(Collectors.toList());
+        if (namedOnCmdLine.isEmpty() || BehaviorSettings.INSTANCE.adminMode
+                || !RunbaseGraph.getChildBaseProps(baseDir, properties).isEmpty()) {
+            return kbeansToExclude;
+        }
+        namedOnCmdLine.forEach(className -> JkLog.warn(
+                "KBean '%s' is 'off' in the properties, but runs because the command line names it.",
+                KBean.name(className)));
+        return kbeansToExclude.stream()
+                .filter(className -> !namedOnCmdLine.contains(className))
                 .collect(Collectors.toList());
     }
 

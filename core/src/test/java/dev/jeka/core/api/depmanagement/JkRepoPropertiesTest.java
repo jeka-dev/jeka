@@ -30,6 +30,16 @@ class JkRepoPropertiesTest {
     }
 
     @Test
+    void getDownloadRepos_ivyPrefix_failsSayingIvyIsNotSupported() {
+        Map<String, String> props = new HashMap<>();
+        props.put("jeka.repos.download", "ivy:https://myurl");
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> of(props).getDownloadRepos());
+        assertTrue(e.getMessage().contains("Ivy repositories are no longer supported"), e.getMessage());
+        assertFalse(e.getMessage().contains("not defined"), e.getMessage());
+    }
+
+    @Test
     void getPublishRepository_downloadPropWithCredential_present() {
         String name = "myname";
         String pwd = "myPwd";
