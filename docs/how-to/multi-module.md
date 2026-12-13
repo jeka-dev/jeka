@@ -135,6 +135,10 @@ Then the `maven: publish` action is invoked on all child modules and the parent 
 If a child module is not concerned by a specific KBean, it should be explicitly disabled (e.g. `@maven=off`).
 This could be the case if *plugin-common* should not be published as a Maven artifact.
 
+To run the child bases in parallel, add `--parallel` (or set `jeka.parallel=true`, or a number of threads). Each child
+base starts once those it depends on (`@JkInject`, dependencies in `jeka.project.deps`) are done, and the parent runs
+last. The first failure stops the bases not started yet.
+
 ## Run a Command on One Module
 
 If you need to run some Jeka command for a child module, you have 2 options:

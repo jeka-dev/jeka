@@ -56,6 +56,7 @@ Options start with `-` and can be placed anywhere on the command line. `jeka --h
 | `-u`, `--update` | With `-r`, delete the cached clone of the Git repository and clone it again. |
 | `-kb`, `--kbean=<NAME>` | Set the default KBean. |
 | `-cb`, `--child-base=<PATH>` | Run only in the given child base of a multi-module project. |
+| `--parallel` | Run the child bases of a multi-module project in parallel, each one once the child bases it depends on are done. See `jeka.parallel`. |
 | `-sk`, `--skip-compile` | Don't compile `jeka-src`. |
 | `-f`, `--force` | Keep running even if the compilation of `jeka-src` fails. |
 | `--strict` | Fail if a KBean property set doesn't match an existing field. |
