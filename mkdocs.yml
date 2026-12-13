@@ -117,6 +117,7 @@ nav:
     - More:
         - Cheat Sheet: cheat-sheet.md
         - Examples: examples.md
+        - Benchmark: https://jeka-dev.github.io/benchmark-jeka-maven-gradle/
         - External Resources: external-resources.md
         - Upgrade Guide: migration-guide.md
 

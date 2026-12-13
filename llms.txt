@@ -123,6 +123,7 @@ release, KBean reference included, is in one file: https://jeka-dev.github.io/je
 
 - [Cheat Sheet](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/cheat-sheet.md): The commands, files and properties of JeKa you use every day, on one page, with links to the details.
 - [Examples](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/examples.md): Example repositories built with JeKa: zero-configuration builds, Git runs, pipelines, multi-module, Maven-wrapped, native and Docker.
+- [Benchmark](https://jeka-dev.github.io/benchmark-jeka-maven-gradle/)
 - [External Resources](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/external-resources.md): Articles and videos about JeKa.
 - [Upgrade Guide](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/migration-guide.md): Changes needed to upgrade JeKa: removed deprecated elements, and the move from 0.10 to 0.11.
 
