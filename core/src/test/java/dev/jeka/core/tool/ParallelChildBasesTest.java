@@ -119,7 +119,7 @@ class ParallelChildBasesTest {
         String log = out.toString(StandardCharsets.UTF_8);
         assertTrue(log.contains("Child base a failed: boom in a"), log);
         // 'b' may be cancelled too, if 'a' fails before it starts
-        assertTrue(log.matches("(?s).*Child bases not run, because another one failed: (b, )?c\\R.*"), log);
+        assertTrue(log.matches("(?s).*Child bases not run, because another one failed: (b, c|c, b|c)\\R.*"), log);
     }
 
     @Test
@@ -186,7 +186,9 @@ class ParallelChildBasesTest {
         String margin = startLine.substring(0, startLine.length() - startLine.stripLeading().length())
                 + "            ";  // Other tests may leave tasks open
         assertEquals(margin + "first line of " + base, lines.get(start + 2), log);
-        assertEquals(margin + "last line of " + base, lines.get(start + 3), log);
+        assertEquals(margin + "sysout of " + base, lines.get(start + 3), log);
+        assertEquals(margin + "syserr of a thread of " + base, lines.get(start + 4), log);
+        assertEquals(margin + "last line of " + base, lines.get(start + 5), log);
     }
 
     private static KBeanAction.Container actions() {
@@ -207,6 +209,10 @@ class ParallelChildBasesTest {
             long start = System.nanoTime();
             JkLog.startTask("work-" + name);
             JkLog.info("first line of " + name);
+            System.out.println("sysout of " + name);  // As tests do
+            Thread thread = new Thread(() -> System.err.println("syserr of a thread of " + name));  // As processes
+            thread.start();
+            thread.join();
             if (name.equals(failingBase)) {
                 throw new IllegalStateException("boom in " + name);
             }

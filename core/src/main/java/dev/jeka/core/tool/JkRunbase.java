@@ -25,6 +25,7 @@ import dev.jeka.core.api.project.JkBuildable;
 import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkLogBuffer;
+import dev.jeka.core.api.system.JkProgressLine;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.text.Jk2ColumnsText;
 import dev.jeka.core.api.utils.*;
@@ -35,6 +36,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 /**
@@ -685,23 +687,42 @@ public final class JkRunbase {
         Map<JkRunbase, JkLogBuffer> logBuffers = new HashMap<>();
         childRunbases.forEach(runbase -> logBuffers.put(runbase, JkLogBuffer.of()));
         ParallelScheduler<JkRunbase> scheduler = new ParallelScheduler<>(threadCount, RunbaseGraph::getDependencies);
+        Set<String> running = Collections.synchronizedSet(new LinkedHashSet<>());
+        AtomicInteger doneCount = new AtomicInteger();
+        int total = childRunbases.size();
         boolean animationAccepted = JkLog.isAnimationAccepted();
-        JkLog.setAcceptAnimation(false);  // Spinners would write in the middle of the other bases' logs
-        try {
+
+        // One line for all the bases, instead of their own animations, which would be written in the other blocks
+        JkProgressLine.start(() -> {
+            synchronized (running) {
+                return String.format("%s/%s child bases done, running: %s", doneCount.get(), total,
+                        String.join(", ", running));
+            }
+        });
+        JkLog.setAcceptAnimation(false);
+        // Tests and some tools write to System.out and System.err directly
+        try (JkLogBuffer.SystemStreamsRoute ignored = JkLogBuffer.routeSystemStreams()) {
             scheduler.run(childRunbases, runbase -> {
+                String relPath = runbase.toRelPathName();
                 JkLogBuffer logBuffer = logBuffers.get(runbase);
+                running.add(relPath);
                 logBuffer.activate();
                 try {
                     runChildBase(runbase, childActions);
                 } catch (RuntimeException | Error e) {  //NOSONAR logged in the block of the base, then thrown again
-                    JkLog.error("Child base %s failed: %s", runbase.toRelPathName(), e.getMessage());
+                    JkLog.error("Child base %s failed: %s", relPath, e.getMessage());
                     throw e;
                 } finally {
+                    System.out.flush();
+                    System.err.flush();
                     logBuffer.deactivate();
+                    running.remove(relPath);
+                    doneCount.incrementAndGet();
                     logBuffer.flush();
                 }
             });
         } finally {
+            JkProgressLine.stop();
             JkLog.setAcceptAnimation(animationAccepted);
             List<JkRunbase> cancelled = scheduler.getCancelled();
             if (!cancelled.isEmpty()) {

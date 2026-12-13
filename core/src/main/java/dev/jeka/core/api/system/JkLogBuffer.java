@@ -33,7 +33,10 @@ import java.util.List;
  * write at the same time.<p>
  *
  * The standard and error outputs are kept apart: each part of the buffer is written to the stream it was intended
- * for, in the order it was logged.
+ * for, in the order it was logged.<p>
+ *
+ * Code writing to {@link System#out} or {@link System#err} directly, as tests do, bypasses the logs: use
+ * {@link #routeSystemStreams()} so that these writes go to the buffer of the writing thread too.
  */
 public final class JkLogBuffer {
 
@@ -50,14 +53,16 @@ public final class JkLogBuffer {
 
     private final List<Segment> segments = new ArrayList<>();
 
+    private final PrintStream bufferOut = new PrintStream(new SegmentStream(false), true);
+
+    private final PrintStream bufferErr = new PrintStream(new SegmentStream(true), true);
+
     private JkLogBuffer(JkLog.JkLogDecorator decorator, int nestedTaskLevel, PrintStream targetOut,
                         PrintStream targetErr) {
         this.decorator = decorator;
         this.nestedTaskLevel = nestedTaskLevel;
         this.targetOut = targetOut;
         this.targetErr = targetErr;
-        PrintStream bufferOut = new PrintStream(new SegmentStream(false), true);
-        PrintStream bufferErr = new PrintStream(new SegmentStream(true), true);
         decorator.doInit(bufferOut, bufferErr);
         decorator.notifyLineStart();
     }
@@ -106,7 +111,11 @@ public final class JkLogBuffer {
             toWrite = new ArrayList<>(segments);
             segments.clear();
         }
+        if (toWrite.isEmpty()) {
+            return;
+        }
         synchronized (CONSOLE_LOCK) {
+            JkProgressLine.eraseCurrent();
             for (Segment segment : toWrite) {
                 PrintStream target = segment.err ? targetErr : targetOut;
                 if (segment.err) {
@@ -118,6 +127,95 @@ public final class JkLogBuffer {
             }
             targetOut.flush();
             targetErr.flush();
+        }
+    }
+
+    /**
+     * Replaces {@link System#out} and {@link System#err} with streams writing to the buffer of the current thread,
+     * if a buffer is active on it, and to the replaced streams otherwise.
+     *
+     * @return An {@link AutoCloseable} restoring the replaced streams.
+     */
+    public static SystemStreamsRoute routeSystemStreams() {
+        SystemStreamsRoute route = new SystemStreamsRoute(System.out, System.err);
+        System.setOut(route.routingOut);
+        System.setErr(route.routingErr);
+        return route;
+    }
+
+    // Runs the specified runnable while no buffer writes to the console
+    static void runOnConsole(Runnable runnable) {
+        synchronized (CONSOLE_LOCK) {
+            runnable.run();
+        }
+    }
+
+    /**
+     * Replacement of {@link System#out} and {@link System#err} made by {@link #routeSystemStreams()}.
+     */
+    public static final class SystemStreamsRoute implements AutoCloseable {
+
+        private final PrintStream previousOut;
+
+        private final PrintStream previousErr;
+
+        private final PrintStream routingOut;
+
+        private final PrintStream routingErr;
+
+        private SystemStreamsRoute(PrintStream previousOut, PrintStream previousErr) {
+            this.previousOut = previousOut;
+            this.previousErr = previousErr;
+            this.routingOut = new PrintStream(new ThreadRoutingStream(previousOut, false), true);
+            this.routingErr = new PrintStream(new ThreadRoutingStream(previousErr, true), true);
+        }
+
+        /**
+         * Restores the replaced streams. The routing streams are not closed: they don't own the streams they
+         * write to.
+         */
+        @Override
+        public void close() {
+            routingOut.flush();
+            routingErr.flush();
+            System.setOut(previousOut);
+            System.setErr(previousErr);
+        }
+    }
+
+    // Writes to the stream of the decorator of the current thread, if any, to the default one otherwise
+    private static final class ThreadRoutingStream extends OutputStream {
+
+        private final PrintStream defaultStream;
+
+        private final boolean err;
+
+        private ThreadRoutingStream(PrintStream defaultStream, boolean err) {
+            this.defaultStream = defaultStream;
+            this.err = err;
+        }
+
+        private PrintStream target() {
+            JkLog.JkLogDecorator threadDecorator = JkLog.getThreadDecorator();
+            if (threadDecorator == null) {
+                return defaultStream;
+            }
+            return err ? threadDecorator.getErr() : threadDecorator.getOut();
+        }
+
+        @Override
+        public void write(int b) {
+            target().write(b);
+        }
+
+        @Override
+        public void write(byte[] bytes, int off, int len) {
+            target().write(bytes, off, len);
+        }
+
+        @Override
+        public void flush() {
+            target().flush();
         }
     }
 
