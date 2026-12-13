@@ -1,5 +1,5 @@
 # Temporary measurement on a throwaway branch, never merged: where the time of the AntennaPod JeKa build goes.
-name: AntennaPod build steps
+name: AntennaPod build profile
 
 on:
   push:
@@ -30,37 +30,49 @@ jobs:
         git clone -q --depth 1 https://github.com/jeka-dev/port-AntennaPod "$RUNNER_TEMP/ap"
         # Sequential: in parallel, several modules download the same SDK package at once on a cold cache and fail
         cd "$RUNNER_TEMP/ap" && jeka project: pack -Djeka.parallel=false --stacktrace > "$RUNNER_TEMP/warmup.log" 2>&1 || { tail -150 "$RUNNER_TEMP/warmup.log"; exit 1; }
-    - name: Measure
+    - name: Profile a build from scratch, modules one after the other
       run: |
         cd "$RUNNER_TEMP/ap"
         S="$GITHUB_STEP_SUMMARY"
-        echo "CPUs: $(nproc), RAM: $(free -g | awk '/Mem:/{print $2}') GB" | tee -a "$S"
+        echo "CPUs: $(nproc)" | tee -a "$S"
         ms() { echo $(( ($(date +%s%N) - $1) / 1000000 )); }
-        # 1. Task durations, modules one after the other so that the log is in order
-        t=$(date +%s%N); jeka project: pack --clean -Djeka.parallel=false --duration > "$RUNNER_TEMP/seq-duration.log" 2>&1; echo "seq --clean --duration: $(ms $t) ms (rc $?)" | tee -a "$S"
-        # 2. Same, verbose: every external command is logged
-        t=$(date +%s%N); jeka project: pack --clean -Djeka.parallel=false --verbose > "$RUNNER_TEMP/seq-verbose.log" 2>&1; echo "seq --clean --verbose: $(ms $t) ms" | tee -a "$S"
-        # 3. Parallel from scratch, with the processes sampled
-        : > "$RUNNER_TEMP/ps.txt"
-        t=$(date +%s%N)
-        jeka project: pack --clean > "$RUNNER_TEMP/par.log" 2>&1 &
-        b=$!
-        while kill -0 $b 2>/dev/null; do echo "--" >> "$RUNNER_TEMP/ps.txt"; ps -eo pid=,rss=,comm=,args= | awk '$3=="java" || $3 ~ /aapt2/ {print $1, $2, $3, $0}' >> "$RUNNER_TEMP/ps.txt"; sleep 0.2; done
-        wait $b; echo "par --clean: $(ms $t) ms (rc $?)" | tee -a "$S"
-        # 4. Nothing changed, then one Java file of ui/common edited, with durations
-        t=$(date +%s%N); jeka project: pack -Djeka.parallel=false --duration > "$RUNNER_TEMP/seq-nochange.log" 2>&1; echo "seq no change: $(ms $t) ms" | tee -a "$S"
-        f=$(find ui/common/src/main/java -name '*.java' | head -1); echo "// touched" >> "$f"
-        t=$(date +%s%N); jeka project: pack -Djeka.parallel=false --duration > "$RUNNER_TEMP/seq-edit.log" 2>&1; echo "seq after editing $f: $(ms $t) ms" | tee -a "$S"
-        {
-          echo; echo "External commands logged by the verbose build (first word of the command):"; echo '```'
-          grep -oE '(/[^ ]*/)?(aapt2|java|javac|keytool|jarsigner|zipalign)( |$)' "$RUNNER_TEMP/seq-verbose.log" | sed 's#.*/##' | sort | uniq -c | sort -rn
-          echo '```'
-          echo "Processes sampled in the parallel build (distinct pids by command):"; echo '```'
-          grep -v '^--$' "$RUNNER_TEMP/ps.txt" | awk '!seen[$1]++ {n[$3]++} END {for (k in n) print n[k], k}'
-          echo '```'
-        } | tee -a "$S"
+        t=$(date +%s%N); jeka project: pack --clean -Djeka.parallel=false --duration > "$RUNNER_TEMP/seq-duration.log" 2>&1; echo "seq --clean --duration (no profiler): $(ms $t) ms" | tee -a "$S"
+        export JEKA_OPTS="-XX:StartFlightRecording=filename=$RUNNER_TEMP/rec.jfr,settings=profile,dumponexit=true"
+        t=$(date +%s%N); jeka project: pack --clean -Djeka.parallel=false > "$RUNNER_TEMP/seq-jfr.log" 2>&1; echo "seq --clean with JFR: $(ms $t) ms" | tee -a "$S"
+        unset JEKA_OPTS
+        jfr print --events jdk.ExecutionSample,jdk.NativeMethodSample --stack-depth 200 "$RUNNER_TEMP/rec.jfr" > "$RUNNER_TEMP/samples.txt"
+        jfr summary "$RUNNER_TEMP/rec.jfr" | head -40
+        python3 - "$RUNNER_TEMP/samples.txt" <<'PY' | tee -a "$S"
+        import re, sys, collections
+        text = open(sys.argv[1], errors="replace").read()
+        events = re.split(r"\n(?=jdk\.(?:ExecutionSample|NativeMethodSample) \{)", text)
+        incl = {"cpu": collections.Counter(), "native": collections.Counter()}
+        self_ = {"cpu": collections.Counter(), "native": collections.Counter()}
+        total = collections.Counter()
+        for ev in events:
+            kind = "native" if ev.startswith("jdk.NativeMethodSample") else "cpu"
+            frames = re.findall(r"^\s+([\w$.<>/]+)\(.*?\)\s+line:", ev, re.M)
+            if not frames:
+                continue
+            total[kind] += 1
+            self_[kind][frames[0]] += 1
+            seen = set()
+            for f in frames:
+                if f.startswith("dev.jeka.") and f not in seen:
+                    seen.add(f); incl[kind][f] += 1
+        for kind, title in (("cpu", "Java threads running (CPU)"), ("native", "Java threads waiting in native code (I/O, processes, sockets)")):
+            n = total[kind] or 1
+            print(f"\n### {title}: {total[kind]} samples\n")
+            print("Inclusive, JeKa and plugin methods (share of samples):\n```")
+            for f, c in incl[kind].most_common(45):
+                print(f"{100*c/n:5.1f} %  {f}")
+            print("```\nSelf (top frame), any method:\n```")
+            for f, c in self_[kind].most_common(25):
+                print(f"{100*c/n:5.1f} %  {f}")
+            print("```")
+        PY
     - name: Logs
       if: always()
       run: |
         shopt -s nullglob
-        for f in "$RUNNER_TEMP"/seq-duration.log "$RUNNER_TEMP"/seq-verbose.log "$RUNNER_TEMP"/seq-nochange.log "$RUNNER_TEMP"/seq-edit.log; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
+        for f in "$RUNNER_TEMP"/seq-duration.log; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
