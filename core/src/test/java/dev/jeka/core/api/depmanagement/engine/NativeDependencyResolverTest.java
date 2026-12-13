@@ -171,6 +171,41 @@ class NativeDependencyResolverTest {
         assertTrue(result.getErrorReport().toString().contains("LATEST_COMPATIBLE"));
     }
 
+    // The examples of the "Version Conflicts" section of docs/concepts/dependency-resolution.md
+    private void writeVersionConflictExamples() throws IOException {
+        for (String version : List.of("31.0", "32.0", "33.0", "33.5", "34.0")) {
+            module("x", version);
+        }
+        metadata("x", "31.0", "32.0", "33.0", "33.5", "34.0");
+        module("a", "1.0", dep("x", "33.0"));
+        module("b", "1.0", dep("x", "32.0"));
+        module("r1", "1.0", dep("x", "[32,34)"));
+        module("r2", "1.0", dep("x", "[33,)"));
+        module("p", "1.0", dep("x", "33.+"));
+    }
+
+    @Test
+    void resolve_versionConflictExamplesOfTheDocs() throws IOException {
+        writeVersionConflictExamples();
+        JkConflictResolver latestCompatible = JkConflictResolver.LATEST_COMPATIBLE;
+
+        // 31.0 direct, 33.0 transitive
+        assertEquals("31.0", versionOf(resolve(deps("x:31.0", "a:1.0")), "x"));
+        assertTrue(resolve(deps("x:31.0", "a:1.0"), latestCompatible).getErrorReport().hasErrors());
+
+        // 32.0 and 33.0, both transitive: plain versions match only themselves, even if the minor version differs
+        assertEquals("33.0", versionOf(resolve(deps("b:1.0", "a:1.0")), "x"));
+        assertTrue(resolve(deps("b:1.0", "a:1.0"), latestCompatible).getErrorReport().hasErrors());
+
+        // [32,34) and [33,): each range takes its greatest available version, then DEFAULT takes the greatest one
+        assertEquals("34.0", versionOf(resolve(deps("r1:1.0", "r2:1.0")), "x"));
+        assertEquals("33.5", versionOf(resolve(deps("r1:1.0", "r2:1.0"), latestCompatible), "x"));
+
+        // 33.+ and 33.0
+        assertEquals("33.5", versionOf(resolve(deps("p:1.0", "a:1.0")), "x"));
+        assertEquals("33.0", versionOf(resolve(deps("p:1.0", "a:1.0"), latestCompatible), "x"));
+    }
+
     // Maven behavior, used to compare with 'mvn dependency:tree'
     @Test
     void resolve_nearest_nearestWins_andFirstDeclarationAtSameDepth() throws IOException {

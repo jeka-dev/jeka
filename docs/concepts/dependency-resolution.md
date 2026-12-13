@@ -14,9 +14,32 @@ differs, and how it downloads and caches files. To declare dependencies, see
 When several versions of a module are met, the conflict resolver set with
 `JkResolutionParameters#setConflictResolver` chooses, not the Maven rule (where the nearest version wins):
 
-- `DEFAULT`: the greatest version wins, unless a fixed version is declared in a direct dependency.
+- `DEFAULT`: a fixed version declared in a direct dependency wins, even if older. Otherwise the greatest version met
+  wins, without checking the ranges declared elsewhere. It never fails on a conflict.
 - `STRICT`: resolution fails when several versions of a module are met.
-- `LATEST_COMPATIBLE`: the greatest version satisfying all version constraints wins. Resolution fails if there is none.
+- `LATEST_COMPATIBLE`: the greatest version satisfying all the version constraints wins. Resolution fails if there is
+  none.
+
+A *version constraint* is a declared version that is not a plain one:
+
+- a Maven range, as `[1.0,2.0)`, `[1.5]`, `(,2.0]`, or several ranges, as `[1.0,2.0),[3.0,)`;
+- a dynamic version: `+` or `latest.release` (any release), `latest.integration` (snapshots included), or a prefix, as
+  `1.+` (any version starting with `1.`).
+
+A plain version, as `33.0`, matches only itself. "Compatible" is not semantic versioning: with `LATEST_COMPATIBLE`,
+two different plain versions of a module fail the resolution, as with `STRICT`, even when only the minor version
+differs. To accept any `33.x` version, declare `33.+`. When a constraint is a range or a dynamic version,
+`LATEST_COMPATIBLE` also considers the versions available in the repositories, and takes the greatest one that matches
+every constraint.
+
+For example, for a module available in versions 31.0, 32.0, 33.0, 33.5 and 34.0:
+
+| Declared versions | `DEFAULT` | `LATEST_COMPATIBLE` |
+|---|---|---|
+| `31.0` direct, `33.0` transitive | `31.0` | Fails |
+| `32.0` and `33.0`, both transitive | `33.0` | Fails |
+| `[32,34)` and `[33,)`, both transitive | `34.0`: each range takes its greatest available version, then the greatest wins | `33.5` |
+| `33.+` and `33.0`, both transitive | `33.5` | `33.0`, the only version both match |
 
 `DEFAULT` applies unless you set another one, in Java. In a project build:
 

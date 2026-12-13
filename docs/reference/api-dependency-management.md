@@ -200,6 +200,15 @@ If you only need the files, `JkDependencyResolver#resolveFiles` returns them dir
 JeKa resolves dependencies with its own engine, as Maven does: see
 [Dependency Resolution](../concepts/dependency-resolution.md) for the differences, the cache, retries and offline mode.
 
+When several versions of a module are met, `JkResolutionParameters#setConflictResolver` chooses the rule:
+
+- `DEFAULT`: a fixed version declared in a direct dependency wins, otherwise the greatest one.
+- `STRICT`: fails when several versions are met.
+- `LATEST_COMPATIBLE`: the greatest version satisfying all the ranges and dynamic versions declared; not semantic
+  versioning.
+
+See [Version Conflicts](../concepts/dependency-resolution.md#version-conflicts) for the details and examples.
+
 ## Publication
 
 JeKa publishes to Maven repositories, including [Sonatype Nexus](https://www.sonatype.com/products/sonatype-nexus-repository).
