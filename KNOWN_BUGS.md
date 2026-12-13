@@ -25,23 +25,11 @@ Bugs found but not fixed yet. Last updated on 2026-12-13; `git log -- KNOWN_BUGS
   undefined. With a parent `jeka.properties`, `+` appends as documented. Cause: the `+` prefix is only handled while
   merging with the parent properties (`PropertiesHandler#resolvePlus`). Workaround: drop the `+` in a standalone
   runbase. Evidence: *reproduced* on master-SNAPSHOT (2026-12-12), first seen by the naive agent.
-- **A property defined only with `-D` can't be referenced by `${}` in `jeka.properties`.** `my.ref=${my.donly}/y` with
-  `jeka show -Dmy.donly=D` fails with `Property 'my.ref' references '${my.donly}' which is not defined`. The same value
-  from the environment (`MY_DONLY=E`), `global.properties`, or a `-D` overriding a key of a file, works. Where:
-  interpolation of the `jeka.properties` files (`PropertiesHandler#interpolate`). Workaround: pass it as an environment
-  variable. Evidence: *reproduced* on master-SNAPSHOT (2026-12-12), first seen by the naive agent.
 - **The upper-case environment form doesn't map `_` back to `-`.** With `MY_DASH_KEY=E`, the property `my-dash.key`
   is `null`, and `${my-dash.key}` undefined; the exact name `my-dash.key` in the environment works.
   `JkProperties` builds `MY_DASH_KEY` from `my-dash.key`, but maps environment names back with `_` to `.` only.
   Workaround: use the exact name, or avoid `-` in property names read from the environment. Evidence: *reproduced* on
   master-SNAPSHOT (2026-12-12).
-- **`-Djeka.repos.download` is ignored when resolving the dependencies of `jeka-src`.** `jeka go -cw
-  -Djeka.repos.download=https://example.invalid/maven` resolves an `@JkDep` from Maven Central. The same value as an
-  environment variable, or in `jeka.properties`, is used; project-mode resolution honors the `-D` value, and
-  `getRunbase().getProperties()` returns it. Cause: unknown, probably the `jeka-src` classpath is resolved
-  (`Engine.resolveClassPaths`) with the repositories read before the `-D` values apply. Workaround: set it in the
-  environment or in a file. Evidence: *reproduced* on master-SNAPSHOT (2026-12-12), first seen by the naive agent.
-
 ## KBeans
 
 - **A Spring Boot native executable using springdoc 3.x stops at startup on macOS** (`NoClassDefFoundError: Could

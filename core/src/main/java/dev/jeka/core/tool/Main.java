@@ -373,18 +373,7 @@ public class Main {
      * Invalid properties are ignored here: they are reported later, when the properties are fully constructed.
      */
     static void applyDependencyEngineSettings(Path baseDir, CmdLineArgs cmdArgs) {
-        String[] args = cmdArgs.get();
-        int i = 0;
-        while (i < args.length) {
-            String arg = args[i];
-            i++;
-            if (arg.equals("-D") && i < args.length) {   // picocli also accepts '-D xxx=yyy'
-                applyDependencyEngineDefinition(args[i]);
-                i++;
-            } else if (arg.startsWith("-D")) {
-                applyDependencyEngineDefinition(arg.substring(2));
-            }
-        }
+        applySystemPropertyOptions(cmdArgs);
         JkProperties props;
         try {
             props = PropertiesHandler.constructProperties(baseDir, cmdArgs.containsAdminKBeans());
@@ -399,14 +388,34 @@ public class Main {
         }
     }
 
-    // Sets the system property defined by a 'name=value' definition, if it is a dependency engine one
-    private static void applyDependencyEngineDefinition(String definition) {
-        for (String name : DEPENDENCY_ENGINE_PROPERTIES) {
-            String prefix = name + "=";
-            if (definition.startsWith(prefix)) {
-                System.setProperty(name, definition.substring(prefix.length()));
+    /*
+     * Sets the '-Dxxx=yyy' and '-D xxx=yyy' options as system properties, before the jeka.properties files are read,
+     * so that their '${xxx}' references and the settings read early (e.g. repositories) see them. Picocli sets them
+     * again, once the command line is interpolated.
+     */
+    static void applySystemPropertyOptions(CmdLineArgs cmdArgs) {
+        String[] args = cmdArgs.withoutShellArgs().withOptionsOnly().get();
+        int i = 0;
+        while (i < args.length) {
+            String arg = args[i];
+            i++;
+            if (arg.equals("-D") && i < args.length) {   // picocli also accepts '-D xxx=yyy'
+                applySystemPropertyDefinition(args[i]);
+                i++;
+            } else if (arg.startsWith("-D")) {
+                applySystemPropertyDefinition(arg.substring(2));
             }
         }
+    }
+
+    // As picocli does for '-D': 'name=value', or 'name' alone for an empty value
+    private static void applySystemPropertyDefinition(String definition) {
+        int index = definition.indexOf('=');
+        String name = index < 0 ? definition : definition.substring(0, index);
+        if (name.isEmpty()) {
+            return;
+        }
+        System.setProperty(name, index < 0 ? "" : definition.substring(index + 1));
     }
 
     private static boolean embedded(Path jarFolder) {

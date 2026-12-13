@@ -83,4 +83,23 @@ class MainTest {
         assertEquals("true", System.getProperty(JkInternalDependencyResolver.OFFLINE_PROPERTY));
     }
 
+    // A property defined only with '-D' must be usable in a '${}' reference of jeka.properties
+    @Test
+    void applyDependencyEngineSettings_systemPropertyOptionReferencedInJekaProperties(@TempDir Path baseDir)
+            throws IOException {
+        Files.writeString(baseDir.resolve("jeka.properties"), "my.ref=${my.donly}/y\n");
+        try {
+            Main.applyDependencyEngineSettings(baseDir,
+                    new CmdLineArgs("-Dmy.donly=D", "-D", "my.separate=a=b", "-Dmy.empty", "base:", "info"));
+
+            assertEquals("D/y", PropertiesHandler.constructRunbaseProperties(baseDir).get("my.ref"));
+            assertEquals("a=b", System.getProperty("my.separate"));
+            assertEquals("", System.getProperty("my.empty"));
+        } finally {
+            System.clearProperty("my.donly");
+            System.clearProperty("my.separate");
+            System.clearProperty("my.empty");
+        }
+    }
+
 }

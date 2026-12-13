@@ -79,9 +79,8 @@ my.repo=https://repo.example.com
 jeka.repos.download=${my.repo}/maven
 ```
 
-The referenced property is searched in the environment, the `jeka.properties` files and `global.properties`. A `-D`
-value is used when it overrides a property defined in one of them, but a property defined only with `-D` can't be
-referenced: pass it as an environment variable instead. A reference to an undefined property makes every run fail,
+The referenced property is searched in the `-D` options, the environment, the `jeka.properties` files and
+`global.properties`. A reference to an undefined property makes every run fail,
 except the admin commands (`jeka app: list`...), even when nothing reads the property that holds it.
 
 A reference is resolved from the file that contains it and its parents, plus the environment and `-D` overrides. A
