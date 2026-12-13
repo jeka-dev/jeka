@@ -24,7 +24,8 @@ jeka -cp=dev.jeka:springboot-plugin project: scaffold springboot:
 `-cp` adds the plugin to the classpath for this command, and `springboot:` activates it, so that `project: scaffold`
 generates a Spring Boot application. Without a version, the plugin takes the one of JeKa. If `jeka --version` prints
 a `-SNAPSHOT` version (a build from source), the plugin can't be resolved, and JeKa fails with
-`Artifact dev.jeka:springboot-plugin:...-SNAPSHOT ... not found`. Give a released version instead:
+`Artifact dev.jeka:springboot-plugin:...-SNAPSHOT ... not found`. Give the latest released version instead, listed on
+[Maven Central](https://central.sonatype.com/artifact/dev.jeka/springboot-plugin/versions), e.g.
 `-cp=dev.jeka:springboot-plugin:0.11.79`.
 
 ```text
@@ -146,6 +147,10 @@ With Docker running:
 ```bash
 jeka docker: build
 ```
+
+The image is made of the compiled classes and the dependency jars, not of the JAR file, so `project: pack` is not
+needed. `docker: build` compiles only when there are no compiled classes yet: after changing the code, run
+`jeka project: compile docker: build`.
 
 Without a module id, the image is named after the directory, `myweb:latest`. JeKa prints the command to run it:
 

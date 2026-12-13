@@ -103,7 +103,7 @@ jeka base: scaffold scaffold.kind=PLUGIN       # or 'project: scaffold scaffold.
 ├── jeka-src
 │   ├── org/example/MyPlugin.java    <- The KBean of the plugin
 │   ├── META-INF/jeka-kbeans         <- Declares the KBeans of the plugin
-│   └── _dev
+│   └── _dev                         <- Build and sample code, never in the plugin JAR
 │       ├── Custom.java              <- Module id, version, compatible JeKa versions
 │       └── samples/Sample1.java
 └── jeka.properties
@@ -116,29 +116,38 @@ time fails.
 With `project: scaffold scaffold.kind=PLUGIN`, the KBean is `src/main/java/your/basepackage/XxxxxKBean.java`,
 `META-INF/jeka-kbeans` is in `src/main/resources`, and `jeka-src/Custom.java` sets the module id and a SNAPSHOT
 version with `project.setModuleId("your.org:plugin-name").setVersion("0.0.1-SNAPSHOT")`. It also creates
-`jeka.project.deps` and `breaking_versions.txt`. In the steps below, edit `jeka-src/Custom.java`, and publish with
+`jeka.project.deps` and `breaking_versions.txt`. `jeka-src/Custom.java` puts the JeKa JAR on the compile classpath,
+as a file: it is not written to the POM, so don't declare `jeka-core` in `jeka.project.deps`. In the steps below, edit `jeka-src/Custom.java`, and publish with
 `jeka project: pack maven: publishLocal`.
 
 To try the plugin from another project, before publishing it to a remote repository:
 
-1. In `jeka-src/_dev/Custom.java`, set your module id and a SNAPSHOT version:
+1. The scaffolded `MyPlugin` has no command yet. Add one to `jeka-src/org/example/MyPlugin.java`:
+   ```java
+   public void hi() {
+       System.out.println("Hi from my plugin");
+   }
+   ```
+2. In `jeka-src/_dev/Custom.java`, set your module id and a SNAPSHOT version:
    ```java
    baseKBean.setModuleId("org.example:my-plugin");
    baseKBean.setVersion("1.0.0-SNAPSHOT");
    ```
-2. Publish it in the JeKa local repository:
+3. Publish it in the JeKa local repository:
    ```bash
    jeka base: pack maven: publishLocal
    ```
-3. In the other project, add it to the classpath. The JeKa local repository is searched by default:
+4. In the other project, add it to the classpath. The JeKa local repository is searched by default:
    ```properties title="jeka.properties"
    jeka.classpath=org.example:my-plugin:1.0.0-SNAPSHOT
+   # At least the jeka.java.version of the plugin project
+   jeka.java.version=25
    ```
-   Then `jeka myPlugin: --doc` lists the methods of `org.example.MyPlugin`.
+   Then `jeka myPlugin: --doc` lists `hi`, and `jeka myPlugin: hi` runs it.
 
 The plugin is compiled for the `jeka.java.version` of the plugin project: a project running JeKa on an older JDK fails
-with `UnsupportedClassVersionError`, on every command. Fix it by setting, in that project, a `jeka.java.version` at
-least as high as the plugin's, or by building the plugin with a lower `jeka.java.version`.
+with `UnsupportedClassVersionError`, on every command. Set, in that project, a `jeka.java.version` at least as high as
+the plugin's, as above, or build the plugin with a lower `jeka.java.version`.
 
 To publish it for others, see [Package and Publish](publish.md). Users then add it with
 `jeka.classpath=<group>:<name>:<version>`.

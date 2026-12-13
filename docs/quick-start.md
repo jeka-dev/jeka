@@ -64,7 +64,7 @@ Hello JeKa !
 command line. `jeka --doc` lists them. See [Core Concepts](concepts/index.md#kbeans).
 
 `Script` is the default KBean here, so its methods and fields need no prefix. For other KBeans, prefix them with the
-KBean name, as in `jeka project: build` below.
+KBean name, as in `jeka intellij: sync` below.
 
 ## Use a Library
 
@@ -135,7 +135,8 @@ jeka project: scaffold
 ├── jeka, jeka.ps1           <- Launcher scripts
 ├── AGENTS.md                <- Build commands, for coding agents and humans
 ├── README.md
-└── .gitignore
+├── .gitignore
+└── .jeka-work/              <- JeKa working files, git-ignored
 ```
 
 `jeka-src/Custom.java` is enabled by `@custom=on` in `jeka.properties`: delete both if you don't need build code.
@@ -191,9 +192,12 @@ repository pins, and runs it.
 jeka -r https://github.com/jeka-dev/demo-cowsay -p "Hello JeKa!"
 ```
 
-The first run clones the repository, downloads the JeKa version it pins, builds the application, and prints:
+`-r` gives the repository; `-p` runs the application, and passes it the arguments that follow.
+
+The first run clones the repository, downloads the JeKa version it pins, builds the application, then prints:
 
 ```text
+...
  _____________
 < Hello JeKa! >
  -------------

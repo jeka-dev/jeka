@@ -118,7 +118,7 @@ Methods
 ...
 ```
 
-The rest of the output lists the KBeans bundled with JeKa.
+The rest of the output lists the KBeans bundled with JeKa, under *Standard KBeans*.
 
 ## Choose the JDK
 
@@ -230,7 +230,8 @@ Or choose the default KBean in `jeka.properties`:
 jeka.kbean.default=script
 ```
 
-`jeka hello` works again, and `Build` methods need their prefix: `jeka build: foo`.
+`jeka hello` works again, and `Build` methods need their prefix: `jeka build: foo`. `jeka --doc` lists `build` at
+the end, under *Other KBeans*, and `jeka build: --doc` details it.
 
 ## Set Defaults in Properties
 
@@ -299,7 +300,7 @@ a default that users can still override.
 
 ## Use Other KBeans
 
-JeKa bundles KBeans to build projects, create Docker images, sync IDEs, and more. `jeka --doc` lists them after yours.
+JeKa bundles KBeans to build projects, create Docker images, sync IDEs, and more. `jeka --doc` lists them under *Standard KBeans*.
 Plugins add more: each is a jar of KBeans, published on Maven Central. Add one to the classpath with `-cp`:
 
 ```bash

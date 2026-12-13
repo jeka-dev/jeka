@@ -61,6 +61,8 @@ Two prefixes change how a property is inherited:
 | `_` | `_jeka.child-bases=core, plugins/*` | Applies to this directory only: child directories don't inherit it. |
 | `+` | `+jeka.classpath=dev.jeka:jacoco-plugin` | Appended to the inherited value, separated by a space, instead of replacing it. |
 
+The prefix is not part of the name: read `_my.prop` and `+my.prop` as `my.prop`.
+
 !!! warning
     A `+` property is ignored, without warning, when the runbase inherits from no `jeka.properties`, that is when
     its parent directory has none, even if a higher directory has one. The key is then kept as is, with its `+`, and
@@ -79,7 +81,8 @@ jeka.repos.download=${my.repo}/maven
 
 The referenced property is searched in the environment, the `jeka.properties` files and `global.properties`. A `-D`
 value is used when it overrides a property defined in one of them, but a property defined only with `-D` can't be
-referenced: pass it as an environment variable instead. A reference to an undefined property fails.
+referenced: pass it as an environment variable instead. A reference to an undefined property makes every run fail,
+except the admin commands (`jeka app: list`...), even when nothing reads the property that holds it.
 
 A reference is resolved from the file that contains it and its parents, plus the environment and `-D` overrides. A
 child `jeka.properties` that redefines the referenced key doesn't change it. With `my.ref=${my.prop}-ref` in a parent

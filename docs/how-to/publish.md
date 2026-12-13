@@ -43,6 +43,9 @@ For a library, produce a regular JAR, plus a shaded JAR with its dependencies, p
 `SHADE` the main JAR already holds the dependencies, so the extra one is redundant. To publish a single shaded JAR,
 use `jarType=SHADE` alone (see [Choose the JAR Type](#choose-the-jar-type)).
 
+All the classifiers share one POM, which lists the dependencies: a consumer of the `all` JAR still gets them, unless it
+excludes them.
+
 To publish other files of `jeka-output` along, list their classifier and extension: `@maven.pub.extraArtifacts=all, doc.zip`.
 Files are expected in *jeka-output*, named after the main JAR (e.g. `org.example.my-lib-all.jar`, `org.example.my-lib-doc.zip`).
 

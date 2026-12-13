@@ -18,12 +18,24 @@ When several versions of a module are met, the conflict resolver set with
 - `STRICT`: resolution fails when several versions of a module are met.
 - `LATEST_COMPATIBLE`: the greatest version satisfying all version constraints wins. Resolution fails if there is none.
 
+`DEFAULT` applies unless you set another one, in Java. In a project build:
+
+```java title="jeka-src/Custom.java"
+@JkPostInit
+private void postInit(ProjectKBean projectKBean) {
+    projectKBean.project.dependencyResolver.getDefaultParams()
+            .setConflictResolver(JkResolutionParameters.JkConflictResolver.STRICT);
+}
+```
+
 As in Maven, the `dependencyManagement` section of a dependency POM applies only to the dependencies declared in this
 POM.
 
 ## Cache
 
-Downloaded files are stored in *~/.jeka/cache/maven-repo* (in `$JEKA_CACHE_DIR/maven-repo` if this environment variable is set), using the Maven repository layout. 
+Downloaded files are stored in *~/.jeka/cache/maven-repo*, using the Maven repository layout. With the
+`JEKA_USER_HOME` environment variable set, they go to `$JEKA_USER_HOME/cache/maven-repo`; with `JEKA_CACHE_DIR` set,
+to `$JEKA_CACHE_DIR/maven-repo`.
 This cache is not shared with *~/.m2/repository*.
 
 ## Checksums
