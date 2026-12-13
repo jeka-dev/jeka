@@ -29,7 +29,6 @@ import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.testing.JkTestProcessor;
 import dev.jeka.core.api.utils.JkUtilsAssert;
 import dev.jeka.core.api.utils.JkUtilsObject;
-import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsString;
 
 import java.nio.file.Files;
@@ -351,7 +350,8 @@ public final class JkJacoco {
             if (!JkUtilsString.isBlank(result)) {
                 result = result + ",";
             }
-            result = result + "destfile=" + JkUtilsPath.relativizeFromWorkingDir(execFile);
+            // Absolute: the tests may run in another working folder, as the base folder of the project
+            result = result + "destfile=" + execFile.toAbsolutePath().normalize();
         }
         return result;
     }
