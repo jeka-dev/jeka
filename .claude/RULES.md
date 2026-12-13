@@ -39,6 +39,13 @@ for d in ~/.jeka/cache/jdks/temurin-*; do
 done >> "$JEKA_USER_HOME/global.properties"
 ```
 
+These `jeka.jdk.<version>` lines take precedence over `jeka.java.distrib`: a project with `jeka.java.distrib=graalvm`
+would get Temurin, without `native-image`. For such projects, use a home without the line of that version, and
+symlink the user's `~/.jeka/cache/jdks/graalvm-<version>` into `<home>/cache/jdks/`.
+
+On macOS, the agent shell may run under Rosetta (`uname -m` gives `x86_64`): host native builds (`native: compile`)
+then fail on the architecture. Run them through `arch -arm64 /bin/bash -c '...'`.
+
 ## User's files
 
 - Never write in or delete from `~/.m2`, `~/.jeka` or another place of the user's home. Never run `maven: publishLocalM2`.
