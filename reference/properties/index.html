@@ -2720,7 +2720,7 @@
 <tr>
 <td><code>jeka.jdk.&lt;version&gt;</code></td>
 <td></td>
-<td>Location of a JDK, used instead of downloading it, and to compile projects targeting another version than the one running JeKa. <code>JkProject.of()</code> in code reads it from the command line, the environment and <code>global.properties</code> only.</td>
+<td>Location of a JDK, used instead of downloading it, and to compile projects targeting another version than the one running JeKa. <code>JkProject.of()</code> in code reads it from the command line, the environment and <code>global.properties</code> only. It takes precedence over <code>jeka.java.distrib</code>: a project setting <code>jeka.java.distrib=graalvm</code> gets this JDK, without <code>native-image</code>, when it points to another distribution.</td>
 </tr>
 <tr>
 <td><code>jeka.kotlin.version</code></td>

@@ -2704,8 +2704,8 @@ explains where JeKa reads them and which value wins. The standard properties are
 <p>For each property, JeKa takes the first value found, in this order:</p>
 <ol>
 <li><strong>The command line</strong>, as <code>-Dmy.prop=value</code>.</li>
-<li><strong>The environment</strong>, as <code>my.prop</code> or <code>MY_PROP</code>: upper case, with <code>_</code> for <code>.</code>. For a name containing <code>-</code>, use the
-   exact name: <code>MY_DASH_KEY</code> doesn't give <code>my-dash.key</code>.</li>
+<li><strong>The environment</strong>, as <code>my.prop</code> or <code>MY_PROP</code>: upper case, with <code>_</code> for <code>.</code> and <code>-</code> (<code>MY_DASH_KEY</code> gives
+   <code>my-dash.key</code>).</li>
 <li><strong><code>jeka.properties</code></strong> in the base directory.</li>
 <li><strong><code>jeka.properties</code> in the parent directories</strong>, nearest first (see <a href="#inheritance-between-directories">Inheritance</a>).</li>
 <li><strong><code>global.properties</code></strong> in <code>~/.jeka</code> (or in <code>JEKA_USER_HOME</code>), for the settings of your machine.</li>
@@ -2759,21 +2759,15 @@ empty, in each intermediate directory.</p>
 </tbody>
 </table>
 <p>The prefix is not part of the name: read <code>_my.prop</code> and <code>+my.prop</code> as <code>my.prop</code>.</p>
-<div class="admonition warning">
-<p class="admonition-title">Warning</p>
-<p>A <code>+</code> property is ignored, without warning, when the runbase inherits from no <code>jeka.properties</code>, that is when
-its parent directory has none, even if a higher directory has one. The key is then kept as is, with its <code>+</code>, and
-has no effect. In a standalone runbase, write the key without <code>+</code>.</p>
-</div>
+<p>With no inherited value, that is when the parent directory has no <code>jeka.properties</code>, <code>+my.prop</code> is read as <code>my.prop</code>.</p>
 <p>See <a href="../../how-to/multi-module/">Multi-Module Builds</a> for complete examples.</p>
 <h2 id="interpolation">Interpolation<a class="headerlink" href="#interpolation" title="Permanent link">&para;</a></h2>
 <p>A value can reference another property with <code>${...}</code>:</p>
 <div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-2-1"><span class="na">my.repo</span><span class="o">=</span><span class="s">https://repo.example.com</span>
 </span><span id="__span-2-2"><span class="na">jeka.repos.download</span><span class="o">=</span><span class="s">${my.repo}/maven</span>
 </span></code></pre></div>
-<p>The referenced property is searched in the environment, the <code>jeka.properties</code> files and <code>global.properties</code>. A <code>-D</code>
-value is used when it overrides a property defined in one of them, but a property defined only with <code>-D</code> can't be
-referenced: pass it as an environment variable instead. A reference to an undefined property makes every run fail,
+<p>The referenced property is searched in the <code>-D</code> options, the environment, the <code>jeka.properties</code> files and
+<code>global.properties</code>. A reference to an undefined property makes every run fail,
 except the admin commands (<code>jeka app: list</code>...), even when nothing reads the property that holds it.</p>
 <p>A reference is resolved from the file that contains it and its parents, plus the environment and <code>-D</code> overrides. A
 child <code>jeka.properties</code> that redefines the referenced key doesn't change it. With <code>my.ref=${my.prop}-ref</code> in a parent

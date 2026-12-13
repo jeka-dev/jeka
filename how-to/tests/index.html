@@ -2728,9 +2728,10 @@ so that they finish at about the same time.</p>
   test class it runs and for how long, redrawn in place; what a JVM prints outside of the test classes (e.g. a JVM
   warning) is displayed once, above. Outside a terminal (CI, piped output), the default style is <code>STEP</code>, which prints
   dots only. Set <code>test.progress=FULL</code> to see each test class and what its tests print.</li>
-<li><strong>Reports</strong>: there is an XML report per test class in <em>jeka-output/test-report</em>, <em>TEST-&lt;class name&gt;.xml</em>. The
-  report of an earlier single-JVM run, <em>TEST-junit-jupiter.xml</em>, may stay there: add <code>--clean</code> so that tools reading
-  every XML file of the folder don't count tests twice.</li>
+<li><strong>Reports</strong>: the XML reports go to <em>jeka-output/test-report</em>. With several JVMs, there is one per test class,
+  <em>TEST-&lt;class name&gt;.xml</em>; with a single JVM, one per test engine, such as <em>TEST-junit-jupiter.xml</em>. Each run first
+  deletes the reports of the previous one. The end-to-end tests write theirs in
+  <em>jeka-output/e2e-test-report</em>.</li>
 <li><strong><code>auto</code></strong>: a single JVM for fewer than 50 test classes, until durations are recorded; then, the number of JVMs, up
   to half the cores, giving the shortest run according to those durations.</li>
 <li><strong>Memory</strong>: <code>test.forkEvery=200</code> replaces a JVM by a new one after 200 test classes, for test suites that leak memory.</li>

@@ -2635,19 +2635,19 @@
 <h2 id="add-a-plugin">Add a Plugin<a class="headerlink" href="#add-a-plugin" title="Permanent link">&para;</a></h2>
 <p>KBeans can be added to the classpath like any third-party dependency.<br />
 This can be done by setting the <code>jeka.classpath</code> property in the <code>jeka.properties</code> file as follows:
-<div class="language-properties highlight"><pre><span></span><code><span id="__span-0-1"><span class="na">jeka.classpath</span><span class="o">=</span><span class="s">dev.jeka:springboot-plugin   dev.jeka:openapi-plugin:0.11.8-1</span>
+<div class="language-properties highlight"><pre><span></span><code><span id="__span-0-1"><span class="na">jeka.classpath</span><span class="o">=</span><span class="s">dev.jeka:springboot-plugin   dev.jeka:openapi-plugin:0.11.80-0</span>
 </span></code></pre></div></p>
 <p>KBeans can also be included directly in the source code using the <code>@JkDep</code> annotation:
 <div class="language-java highlight"><pre><span></span><code><span id="__span-1-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDep</span><span class="p">;</span>
 </span><span id="__span-1-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
 </span><span id="__span-1-3">
 </span><span id="__span-1-4"><span class="nd">@JkDep</span><span class="p">(</span><span class="s">"dev.jeka:springboot-plugin"</span><span class="p">)</span>
-</span><span id="__span-1-5"><span class="nd">@JkDep</span><span class="p">(</span><span class="s">"dev.jeka:openapi-plugin:0.11.8-1"</span><span class="p">)</span>
+</span><span id="__span-1-5"><span class="nd">@JkDep</span><span class="p">(</span><span class="s">"dev.jeka:openapi-plugin:0.11.80-0"</span><span class="p">)</span>
 </span><span id="__span-1-6"><span class="kd">class</span> <span class="nc">Custom</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-1-7"><span class="p">}</span>
 </span></code></pre></div></p>
 <p>Additionally, KBeans can be dynamically added from the command line like this:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1">jeka<span class="w"> </span>--classpath<span class="o">=</span>dev.jeka:openapi-plugin:0.11.8-1<span class="w"> </span>openapi:<span class="w"> </span>--doc
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1">jeka<span class="w"> </span>--classpath<span class="o">=</span>dev.jeka:openapi-plugin:0.11.80-0<span class="w"> </span>openapi:<span class="w"> </span>--doc
 </span></code></pre></div></p>
 <p>JeKa doesn't scan the jars of its classpath: each jar declares the KBeans it provides (see
 <a href="../../how-to/write-kbean/#declare-the-kbeans-of-a-plugin">Declaring the KBeans of a Plugin</a>). The KBeans of <code>jeka-src</code> are found without

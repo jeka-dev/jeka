@@ -2033,9 +2033,10 @@ so that they finish at about the same time.
   test class it runs and for how long, redrawn in place; what a JVM prints outside of the test classes (e.g. a JVM
   warning) is displayed once, above. Outside a terminal (CI, piped output), the default style is `STEP`, which prints
   dots only. Set `test.progress=FULL` to see each test class and what its tests print.
-- **Reports**: there is an XML report per test class in *jeka-output/test-report*, *TEST-&lt;class name&gt;.xml*. The
-  report of an earlier single-JVM run, *TEST-junit-jupiter.xml*, may stay there: add `--clean` so that tools reading
-  every XML file of the folder don't count tests twice.
+- **Reports**: the XML reports go to *jeka-output/test-report*. With several JVMs, there is one per test class,
+  *TEST-&lt;class name&gt;.xml*; with a single JVM, one per test engine, such as *TEST-junit-jupiter.xml*. Each run first
+  deletes the reports of the previous one. The end-to-end tests write theirs in
+  *jeka-output/e2e-test-report*.
 - **`auto`**: a single JVM for fewer than 50 test classes, until durations are recorded; then, the number of JVMs, up
   to half the cores, giving the shortest run according to those durations.
 - **Memory**: `test.forkEvery=200` replaces a JVM by a new one after 200 test classes, for test suites that leak memory.
@@ -4111,8 +4112,8 @@ explains where JeKa reads them and which value wins. The standard properties are
 For each property, JeKa takes the first value found, in this order:
 
 1. **The command line**, as `-Dmy.prop=value`.
-2. **The environment**, as `my.prop` or `MY_PROP`: upper case, with `_` for `.`. For a name containing `-`, use the
-   exact name: `MY_DASH_KEY` doesn't give `my-dash.key`.
+2. **The environment**, as `my.prop` or `MY_PROP`: upper case, with `_` for `.` and `-` (`MY_DASH_KEY` gives
+   `my-dash.key`).
 3. **`jeka.properties`** in the base directory.
 4. **`jeka.properties` in the parent directories**, nearest first (see [Inheritance](#inheritance-between-directories)).
 5. **`global.properties`** in `~/.jeka` (or in `JEKA_USER_HOME`), for the settings of your machine.
@@ -4161,10 +4162,7 @@ Two prefixes change how a property is inherited:
 
 The prefix is not part of the name: read `_my.prop` and `+my.prop` as `my.prop`.
 
-!!! warning
-    A `+` property is ignored, without warning, when the runbase inherits from no `jeka.properties`, that is when
-    its parent directory has none, even if a higher directory has one. The key is then kept as is, with its `+`, and
-    has no effect. In a standalone runbase, write the key without `+`.
+With no inherited value, that is when the parent directory has no `jeka.properties`, `+my.prop` is read as `my.prop`.
 
 See [Multi-Module Builds](../how-to/multi-module.md) for complete examples.
 
@@ -4177,9 +4175,8 @@ my.repo=https://repo.example.com
 jeka.repos.download=${my.repo}/maven
 ```
 
-The referenced property is searched in the environment, the `jeka.properties` files and `global.properties`. A `-D`
-value is used when it overrides a property defined in one of them, but a property defined only with `-D` can't be
-referenced: pass it as an environment variable instead. A reference to an undefined property makes every run fail,
+The referenced property is searched in the `-D` options, the environment, the `jeka.properties` files and
+`global.properties`. A reference to an undefined property makes every run fail,
 except the admin commands (`jeka app: list`...), even when nothing reads the property that holds it.
 
 A reference is resolved from the file that contains it and its parents, plus the environment and `-D` overrides. A
@@ -4676,7 +4673,7 @@ Every property JeKa reads. Where properties are read from, and which value wins,
 | `jeka.distrib.sha256` | | SHA-256 checksum that the downloaded distribution zip (`jeka-core-<version>-distrib.zip`) must have, or it is refused. Checked on download only. Change it along with `jeka.version`. |
 | `jeka.java.version` | `JAVA_HOME`, else 21 | JDK version running JeKa and compiling `jeka-src`; projects target it too, unless `@project.javaVersion` is set. 21 or higher. See [JDK Selection](../concepts/properties.md#jdk-selection). |
 | `jeka.java.distrib` | `temurin` | JDK distribution to download. Checked against the checksum that [foojay](https://foojay.io) publishes for `temurin`, `zulu` and `liberica`; others, such as `corretto` and `graalvm`, are downloaded without this check. |
-| `jeka.jdk.<version>` | | Location of a JDK, used instead of downloading it, and to compile projects targeting another version than the one running JeKa. `JkProject.of()` in code reads it from the command line, the environment and `global.properties` only. |
+| `jeka.jdk.<version>` | | Location of a JDK, used instead of downloading it, and to compile projects targeting another version than the one running JeKa. `JkProject.of()` in code reads it from the command line, the environment and `global.properties` only. It takes precedence over `jeka.java.distrib`: a project setting `jeka.java.distrib=graalvm` gets this JDK, without `native-image`, when it points to another distribution. |
 | `jeka.kotlin.version` | | Kotlin version compiling `jeka-src` and Kotlin sources. |
 | `jeka.classpath` | | Space-separated coordinates or paths (relative to the base directory) added to the classpath of `jeka-src`: plugins, libraries. |
 | `jeka.kbean.default` | | Name or class name of the [default KBean](kbeans.md#default-kbean). |
@@ -5027,6 +5024,7 @@ These properties can be set via command line (e.g., `project: javaVersion=21`) o
 | `test.includePatterns` | Space-separated regular expressions selecting the test classes to run. | All classes |
 | `test.forkCount` | Number of forked JVMs running tests in parallel: an integer, a number per CPU core (`0.5C`), or `auto` (see [Run Tests in Parallel](../how-to/tests.md#run-tests-in-several-jvms)). | `1` |
 | `test.forkEvery` | Number of test classes a forked JVM runs before being replaced by a new one, when `test.forkCount` is more than 1. `0` means no limit. | `0` |
+| `test.skipIfUpToDate` | If `true`, the tests are not run again when their classes, classpath, selection and JVM options are unchanged since their last successful run. Set it to `false` for tests reading files outside their classpath. | `true` |
 | `test.retryCount` | Number of times a failed test is run again. A test passing on a retry counts as passed and is reported as flaky; one failing on every retry fails the build. `0` means no retry. | `0` |
 | `pack.jarType` | Type of JAR to produce (`REGULAR`, `FAT`, `SHADE`). | `REGULAR` (scaffolded projects set `FAT`) |
 | `pack.skipJarIfUpToDate` | If `true`, the main JAR is not created again when nothing changed since the previous one. | `true` |
@@ -5045,6 +5043,11 @@ These properties can be set via command line (e.g., `project: javaVersion=21`) o
 compiled classes are unchanged since the previous run. When one of them changed, all sources are compiled again.
 The check is not applied when a plugin or the build adds its own compilation actions (e.g. Kotlin).
 Use `--clean` or `compilation.skipIfUpToDate=false` to force a full compilation.
+
+In the same way, `test` does not run the tests again when they passed last time and their classes and classpath
+(class folders by content, jars by size and date), selection, and test JVM are unchanged: a change that leaves the
+classes the same, as of a comment, doesn't run them again either. A failed run, `--clean`, or
+`test.skipIfUpToDate=false` runs them.
 
 In the same way, `pack` does not create the main JAR again when its type, classes, resources, manifest (except
 `Build-Time`) and, for `FAT` and `SHADE` JARs, runtime dependencies are unchanged, and the JAR was not modified since.
@@ -5172,6 +5175,7 @@ See [Official Plugins](plugins.md#official-plugins) for the full list, or run `j
 |test.forkEvery [int] |Number of test classes a fork runs before being replaced by a new one, for test suites that leak memory. 0 means no limit. Applies when 'forkCount' is more than 1. |
 |test.retryCount [int] |Number of times a failed test is run again. A test passing on a retry counts as passed and is reported as flaky; one failing on every retry fails the build. 0 means no retry. |
 |test.jvmOptions [String] |Argument passed to the JVM if tests are executed in a forked process (example -Xms2G -Xmx2G). |
+|test.skipIfUpToDate [boolean] |If true, tests are not run again when their classes, classpath, selection and JVM options are unchanged since their last successful run, and their report is still there. Set to false for tests reading files outside their classpath. |
 |test.progress [enum:JkTestProcessor$JkProgressStyle] |The style to use to show test execution progress. |
 |scaffold.generateLibsFolders [boolean] |Generate libs sub-folders for hosting local libraries. |
 |scaffold.kind [enum:JkProjectScaffold$Kind] |The template used for scaffolding the build class. |
@@ -6413,7 +6417,7 @@ A plugin is a jar of KBeans. Each plugin is documented in its own README, linked
 KBeans can be added to the classpath like any third-party dependency.  
 This can be done by setting the `jeka.classpath` property in the `jeka.properties` file as follows:
 ```properties
-jeka.classpath=dev.jeka:springboot-plugin   dev.jeka:openapi-plugin:0.11.8-1
+jeka.classpath=dev.jeka:springboot-plugin   dev.jeka:openapi-plugin:0.11.80-0
 ```
 
 KBeans can also be included directly in the source code using the `@JkDep` annotation:
@@ -6422,14 +6426,14 @@ import dev.jeka.core.tool.JkDep;
 import dev.jeka.core.tool.KBean;
 
 @JkDep("dev.jeka:springboot-plugin")
-@JkDep("dev.jeka:openapi-plugin:0.11.8-1")
+@JkDep("dev.jeka:openapi-plugin:0.11.80-0")
 class Custom extends KBean {
 }
 ```
 
 Additionally, KBeans can be dynamically added from the command line like this:
 ```bash
-jeka --classpath=dev.jeka:openapi-plugin:0.11.8-1 openapi: --doc
+jeka --classpath=dev.jeka:openapi-plugin:0.11.80-0 openapi: --doc
 ```
 
 JeKa doesn't scan the jars of its classpath: each jar declares the KBeans it provides (see

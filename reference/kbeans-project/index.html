@@ -2898,6 +2898,11 @@ For a faster loop, run single steps, e.g. <code>jeka project: test</code> or <co
 <td style="text-align: left;"><code>0</code></td>
 </tr>
 <tr>
+<td style="text-align: left;"><code>test.skipIfUpToDate</code></td>
+<td style="text-align: left;">If <code>true</code>, the tests are not run again when their classes, classpath, selection and JVM options are unchanged since their last successful run. Set it to <code>false</code> for tests reading files outside their classpath.</td>
+<td style="text-align: left;"><code>true</code></td>
+</tr>
+<tr>
 <td style="text-align: left;"><code>test.retryCount</code></td>
 <td style="text-align: left;">Number of times a failed test is run again. A test passing on a retry counts as passed and is reported as flaky; one failing on every retry fails the build. <code>0</code> means no retry.</td>
 <td style="text-align: left;"><code>0</code></td>
@@ -2957,6 +2962,10 @@ For a faster loop, run single steps, e.g. <code>jeka project: test</code> or <co
 compiled classes are unchanged since the previous run. When one of them changed, all sources are compiled again.
 The check is not applied when a plugin or the build adds its own compilation actions (e.g. Kotlin).
 Use <code>--clean</code> or <code>compilation.skipIfUpToDate=false</code> to force a full compilation.</p>
+<p>In the same way, <code>test</code> does not run the tests again when they passed last time and their classes and classpath
+(class folders by content, jars by size and date), selection, and test JVM are unchanged: a change that leaves the
+classes the same, as of a comment, doesn't run them again either. A failed run, <code>--clean</code>, or
+<code>test.skipIfUpToDate=false</code> runs them.</p>
 <p>In the same way, <code>pack</code> does not create the main JAR again when its type, classes, resources, manifest (except
 <code>Build-Time</code>) and, for <code>FAT</code> and <code>SHADE</code> JARs, runtime dependencies are unchanged, and the JAR was not modified since.
 The check is not applied when the build sets its own JAR maker (<code>project.pack.setJarMaker(...)</code>). To modify the main
@@ -3141,6 +3150,10 @@ See <a href="../plugins/#official-plugins">Official Plugins</a> for the full lis
 <tr>
 <td>test.jvmOptions [String]</td>
 <td>Argument passed to the JVM if tests are executed in a forked process (example -Xms2G -Xmx2G).</td>
+</tr>
+<tr>
+<td>test.skipIfUpToDate [boolean]</td>
+<td>If true, tests are not run again when their classes, classpath, selection and JVM options are unchanged since their last successful run, and their report is still there. Set to false for tests reading files outside their classpath.</td>
 </tr>
 <tr>
 <td>test.progress [enum:JkTestProcessor$JkProgressStyle]</td>
