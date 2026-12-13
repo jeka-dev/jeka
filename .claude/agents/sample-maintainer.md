@@ -62,7 +62,7 @@ fails. This tells existing failures apart from those you introduce.
 |---|---|---|
 | JeKa | `jeka.version`, `jeka`/`jeka.ps1` scripts | Latest **release** on Maven Central (`dev.jeka:jeka-core`). Never a SNAPSHOT or a local build |
 | JeKa plugins | `jeka.classpath`, `@JkDep` | Leave `dev.jeka:*` without version, as it follows `jeka.version`. Check that the plugin is released |
-| Java | `jeka.java.version`, `@project.javaVersion`, `pom.xml`... | Latest LTS supported by the sample's frameworks and by JeKa. Prefer `jeka.java.version` alone, inherited by the project, unless the target must differ |
+| Java | `jeka.java.version`, `@project.javaVersion`, `pom.xml`, CI workflows... | **Java 25**, everywhere: the JDK running JeKa (`jeka.java.version=25`), the target, the CI and the Docker base images. Prefer `jeka.java.version` alone, inherited by the project, unless the target must differ. Exceptions: plugin projects, whose jar goes on `jeka.classpath` (e.g. `demo-build-conventions`), keep the lowest Java their consumers need; a published library keeps its target (see "Boundaries") |
 | Libraries | `jeka.project.deps`, `dependencies.txt`, `@JkDep`, `pom.xml` | Latest stable: no alpha, beta, milestone or RC |
 | Others | Node.js, Maven wrapper, Docker base images, GraalVM | Latest stable or LTS |
 
