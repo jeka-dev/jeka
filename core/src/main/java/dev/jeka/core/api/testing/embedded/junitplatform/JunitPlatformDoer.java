@@ -222,6 +222,7 @@ class JunitPlatformDoer implements JkInternalJunitDoer {
 
     private static Filter[] getFilters(JkTestSelection testSelection) {
         List<Filter> result = new LinkedList<>();
+        result.add(new EnclosedNestedClassFilter());
         if (!testSelection.getIncludePatterns().isEmpty()) {
             result.add(ClassNameFilter.includeClassNamePatterns(toArray(testSelection.getIncludePatterns())));
         }
