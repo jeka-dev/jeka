@@ -9,7 +9,8 @@ image. It takes about 15 minutes. The Spring Boot support comes from the
 [Spring Boot plugin](https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.springboot/README.md), whose README is
 the reference.
 
-You need the `jeka` command (see [Installation](../installation.md)), and Docker for the last step.
+You need the `jeka` command (see [Installation](../installation.md)), and a Docker daemon for the last step, or the
+Jib plugin, which needs none (see [Without a Docker Daemon](#without-a-docker-daemon)).
 [Build a Java Project](build-projects.md) explains the `project` KBean used here.
 
 ## Create the Application
@@ -169,6 +170,23 @@ With `@project.moduleId=org.example:myweb` and `@project.version=1.0.0` in `jeka
 
 `jeka docker: buildNative` creates an image of a native executable
 instead, compiled with GraalVM: see [Docker and Native Images](../how-to/docker-native.md).
+
+### Without a Docker Daemon
+
+The [Jib plugin](https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.jib/README.md) builds the image without
+Docker: it writes it to a tar file, or pushes it to a registry. Add it to `jeka.properties`:
+
+```properties title="jeka.properties"
+jeka.classpath=dev.jeka:springboot-plugin dev.jeka:jib-plugin
+```
+
+```bash
+jeka jib: buildToTar        # writes jeka-output/jib-image.tar
+jeka jib: buildToRegistry   # needs @jib.imageName, as ghcr.io/acme/myweb:1.0
+```
+
+Load the tar file with `docker load --input jeka-output/jib-image.tar`, or with Podman. The plugin README explains the
+registry credentials.
 
 ## Next Steps
 
