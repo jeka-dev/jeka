@@ -1,5 +1,5 @@
 ---
-description: "Build several modules together: lay them out, share settings and dependency versions, run commands on all or one module, and share build code."
+description: "Build several modules together: lay them out, share settings and dependency versions, run commands on all modules, in parallel, or on one, and share build code."
 ---
 
 # Multi-Module Builds
@@ -135,9 +135,37 @@ Then the `maven: publish` action is invoked on all child modules and the parent 
 If a child module is not concerned by a specific KBean, it should be explicitly disabled (e.g. `@maven=off`).
 This could be the case if *plugin-common* should not be published as a Maven artifact.
 
-To run the child bases in parallel, add `--parallel` (or set `jeka.parallel=true`, or a number of threads). Each child
-base starts once those it depends on (`@JkInject`, dependencies in `jeka.project.deps`) are done, and the parent runs
-last. The first failure stops the bases not started yet.
+## Run the Modules in Parallel
+
+Add `--parallel` to run the child bases at the same time, one thread per processor:
+
+```shell
+jeka project: test pack --parallel
+```
+
+To set the number of threads, or to make it the default, set `jeka.parallel` in the parent `jeka.properties`
+(`-Djeka.parallel=2` works too):
+
+```properties title="jeka.properties"
+jeka.parallel=2
+```
+
+- A child base starts once the child bases it depends on are done: the paths in its `jeka.project.deps`, and the
+  runbases it injects with `@JkInject`. The parent runs last.
+- Only the methods run in parallel: JeKa first initializes every child base in sequence. With several KBeans, as in
+  `jeka project: pack maven: publish`, `project: pack` runs on all child bases, then `maven: publish`.
+- `-cb=` works as without `--parallel`.
+- When a child base fails, those not started yet are skipped, those running finish, and the build fails with the
+  first error.
+
+The log of each child base is printed as one block when it ends, with the usual style, including what its tests and
+processes write to the console. On a terminal, one line shows the child bases running.
+
+!!! warning
+    Child bases running together share the JeKa JVM. Tests running in it (`@project.test.fork=false`) run one child
+    base at a time; forked tests, the default, run in parallel. Code that changes the JVM state, as system
+    properties or `System.setOut`, affects the other child bases. Output of threads a child base didn't create,
+    as those of a shared pool, is printed outside its block.
 
 ## Run a Command on One Module
 
