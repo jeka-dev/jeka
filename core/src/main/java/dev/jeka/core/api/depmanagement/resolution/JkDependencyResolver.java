@@ -396,8 +396,9 @@ public final class JkDependencyResolver  {
             JkQualifiedDependencySet qualifiedDependencies,
             JkResolutionParameters params) {
 
-        // If there's some resolution customizer, we cannot cache resolution.
-        if (!useFileSystemCache || !params.getResolveResultCustomizers().isEmpty()) {
+        // The files customized are cached only if the customizers declare it possible
+        if (!useFileSystemCache
+                || (!params.getResolveResultCustomizers().isEmpty() && !params.isCustomizedFilesCacheable())) {
             return resolve(purpose, qualifiedDependencies, params).getFiles().toList();
         }
 

@@ -17,6 +17,7 @@
 package dev.jeka.core.api.depmanagement.resolution;
 
 import dev.jeka.core.api.depmanagement.JkDependencySet;
+import dev.jeka.core.api.depmanagement.JkFileSystemDependency;
 import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.file.JkPathTree;
 import org.junit.jupiter.api.AfterEach;
@@ -26,6 +27,8 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -98,6 +101,51 @@ class JkDependencyResolverCacheTest {
         resolver.resolve(deps, params);
         resolver.resolve(deps, params);
 
+        assertEquals(2, calls.get());
+    }
+
+    @Test
+    void resolveFiles_fileSystemCacheWithCustomizer_resolvesAgain() throws IOException {
+        JkDependencyResolver resolver = resolver().setUseFileSystemCache(true)
+                .setFileSystemCacheDir(Files.createTempDirectory("jk-fs-cache"));
+        AtomicInteger calls = new AtomicInteger();
+        JkResolutionParameters params = JkResolutionParameters.of();
+        params.addResolveResultCustomizer(result -> {
+            calls.incrementAndGet();
+            return result;
+        });
+        JkDependencySet deps = JkDependencySet.of().and(group + ":lib:1.0");
+
+        resolver.resolveFiles(null, deps, params);
+        resolver.resolveFiles(null, deps, params);
+
+        assertEquals(2, calls.get());
+    }
+
+    @Test
+    void resolveFiles_fileSystemCacheWithCacheableCustomizer_readsCustomizedFilesFromCache() throws IOException {
+        JkDependencyResolver resolver = resolver().setUseFileSystemCache(true)
+                .setFileSystemCacheDir(Files.createTempDirectory("jk-fs-cache"));
+        Path customized = Files.writeString(repoDir.resolve("customized.jar"), "customized");
+        AtomicInteger calls = new AtomicInteger();
+        JkResolutionParameters params = JkResolutionParameters.of().setCustomizedFilesCacheable(true);
+        params.addResolveResultCustomizer(result -> {
+            calls.incrementAndGet();
+            return JkResolveResult.of(JkResolvedDependencyNode.ofRoot(List.of(JkResolvedDependencyNode.ofFileDep(
+                    JkFileSystemDependency.of(List.of(customized)), Set.of()))), result.getErrorReport());
+        });
+        JkDependencySet deps = JkDependencySet.of().and(group + ":lib:1.0");
+
+        List<Path> first = resolver.resolveFiles(null, deps, params);
+        List<Path> second = resolver.resolveFiles(null, deps, params);
+
+        assertEquals(List.of(customized), first);
+        assertEquals(first, second);
+        assertEquals(1, calls.get());
+
+        // A customized file removed, as outdated: resolved and customized again
+        Files.delete(customized);
+        resolver.resolveFiles(null, deps, params);
         assertEquals(2, calls.get());
     }
 

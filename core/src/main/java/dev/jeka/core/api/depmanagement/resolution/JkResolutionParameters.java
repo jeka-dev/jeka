@@ -62,6 +62,8 @@ public final class JkResolutionParameters  {
 
     private final List<UnaryOperator<JkResolveResult>> resolveResultCustomizers = new LinkedList<>();
 
+    private boolean customizedFilesCacheable;
+
     private List<String> kotlinPlatforms = List.of(KOTLIN_PLATFORM_JVM);
 
     private List<String> preferredPackagings = List.of();
@@ -210,6 +212,28 @@ public final class JkResolutionParameters  {
     }
 
     /**
+     * Returns <code>true</code> if the files of a result changed by the customizers can be cached on the file
+     * system.
+     *
+     * @see #setCustomizedFilesCacheable(boolean)
+     */
+    public boolean isCustomizedFilesCacheable() {
+        return customizedFilesCacheable;
+    }
+
+    /**
+     * Declares that the customizers give the same files for the same resolved dependencies, and that a file they
+     * return is removed when it becomes outdated. Then {@link JkDependencyResolver#resolveFiles} can cache the files
+     * customized on the file system (see {@link JkDependencyResolver#setUseFileSystemCache(boolean)}): it reads
+     * them from the cache when all of them exist, without resolving nor customizing again. Otherwise, files are
+     * not cached when there is a customizer. <code>false</code> by default.
+     */
+    public JkResolutionParameters setCustomizedFilesCacheable(boolean customizedFilesCacheable) {
+        this.customizedFilesCacheable = customizedFilesCacheable;
+        return this;
+    }
+
+    /**
      * Returns an independent copy of these parameters.
      */
     public JkResolutionParameters copy() {
@@ -220,6 +244,7 @@ public final class JkResolutionParameters  {
         parameters.kotlinPlatforms = this.kotlinPlatforms;
         parameters.preferredPackagings = this.preferredPackagings;
         parameters.resolveResultCustomizers.addAll(this.resolveResultCustomizers);
+        parameters.customizedFilesCacheable = this.customizedFilesCacheable;
         return parameters;
 
     }
