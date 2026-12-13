@@ -1,0 +1,78 @@
+# Temporary measurement on a throwaway branch, never merged: JVMs started and memory of the root multi-module build.
+name: JVM and memory measurement
+
+on:
+  push:
+    branches: [parallel-555-bench]
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+    - uses: actions/checkout@0717577d45739eb3c851188b29f50ed6c0b2194e # v2.8.0
+    - run: git fetch --prune --unshallow --tag
+    - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+      with:
+        java-version: 21
+        distribution: temurin
+    - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: ~/.jeka/cache
+        key: ${{ runner.os }}-jeka-${{ hashFiles('**/jeka.properties', '**/jeka.project.deps', '**/jeka-src/**/*.java') }}
+        restore-keys: |
+          ${{ runner.os }}-jeka-
+          ${{ runner.os }}
+    - name: Bootstrap, then copy the distrib out of the tree
+      run: |
+        bash bootstrap.sh project: pack --clean --stacktrace
+        cp -r core/jeka-output/distrib "$RUNNER_TEMP/jeka-distrib"
+    - name: Measure the root build, sequential then --parallel
+      env:
+        JEKA_RUN_SLOW_TEST: true
+      run: |
+        J="$RUNNER_TEMP/jeka-distrib/bin/jeka"
+        S="$GITHUB_STEP_SUMMARY"
+        echo "CPUs: $(nproc), RAM: $(free -g | awk '/Mem:/{print $2}') GB" | tee -a "$S"
+        for mode in seq par; do
+          opt=""; [ "$mode" = par ] && opt="--parallel"
+          procs="$RUNNER_TEMP/procs-$mode.txt"; : > "$procs"
+          "$J" project: test pack --clean --stacktrace $opt > "$RUNNER_TEMP/build-$mode.log" 2>&1 &
+          build=$!
+          main=""; jstatpid=""
+          start=$(date +%s%N)
+          while kill -0 $build 2>/dev/null; do
+            # Every java process: pid, parent, resident memory (KB), main class or jar
+            echo "--" >> "$procs"
+            ps -eo pid=,ppid=,rss=,args= | awk '$4 ~ /\/java$|^java$/ {cls=""; for (i=5;i<=NF;i++) { if ($i !~ /^-/ && $(i-1) != "-cp" && $(i-1) != "-classpath" && $(i-1) != "-jar") {cls=$i; break} if ($(i-1)=="-jar") {cls=$i; break} } print $1, $2, $3, cls}' >> "$procs"
+            if [ -z "$main" ]; then
+              main=$(ps -eo pid=,args= | awk '/dev.jeka.core.tool.Main/ && !/awk/ {print $1; exit}')
+              if [ -n "$main" ]; then
+                jstat -gc "$main" 1000 > "$RUNNER_TEMP/jstat-$mode.txt" 2>/dev/null & jstatpid=$!
+              fi
+            fi
+            sleep 0.3
+          done
+          wait $build; rc=$?
+          end=$(date +%s%N)
+          [ -n "$jstatpid" ] && kill $jstatpid 2>/dev/null
+          {
+            echo "### $mode: exit code $rc, $(( (end - start) / 1000000 )) ms"
+            echo
+            echo "JVMs started, by main class (count, peak RSS in MB):"
+            echo '```'
+            grep -v '^--$' "$procs" | awk '{ if (!($1 in cls)) { cls[$1]=$4; n[$4]++ } if ($3 > peak[$1]) peak[$1]=$3 } END { for (p in cls) { k=cls[p]; if (peak[p] > maxk[k]) maxk[k]=peak[p] } for (k in n) printf "%4d  %6d MB  %s\n", n[k], maxk[k]/1024, k }' | sort -rn
+            echo '```'
+            echo "Max java processes alive at once: $(awk '/^--$/ { if (c>m) m=c; c=0; next } { c++ } END { if (c>m) m=c; print m }' "$procs")"
+            echo
+            echo "JeKa JVM heap (jstat -gc, KB): peak used, peak committed, young/full GCs, GC time"
+            echo '```'
+            awk 'NR>1 && NF>=17 { used=$3+$4+$6+$8; cap=$1+$2+$5+$7; if (used>pu) pu=used; if (cap>pc) pc=cap; ygc=$13; fgc=$15; gct=$NF } END { printf "peak used %d MB, peak committed %d MB, YGC %s, FGC %s, GC time %s s\n", pu/1024, pc/1024, ygc, fgc, gct }' "$RUNNER_TEMP/jstat-$mode.txt"
+            echo '```'
+          } | tee -a "$S"
+          [ $rc -ne 0 ] && { tail -150 "$RUNNER_TEMP/build-$mode.log"; exit 1; }
+        done
+    - name: Logs
+      if: always()
+      run: |
+        for f in "$RUNNER_TEMP"/*.log "$RUNNER_TEMP"/jstat-*.txt; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
