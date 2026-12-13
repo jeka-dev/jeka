@@ -1,10 +1,12 @@
 package dev.jeka.core.api.system;
 
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -12,6 +14,20 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JkPropertiesTest {
+
+    // 'my-dash.key' must find MY_DASH_KEY, also when the environment is a fallback of other properties
+    @Test
+    void get_dashedNameInFallbackChain_findsUpperCaseEnvVar() {
+        Optional<String> envVar = System.getenv().keySet().stream()
+                .filter(name -> name.matches("[A-Z0-9]+_[A-Z0-9_]+"))
+                .findFirst();
+        Assumptions.assumeTrue(envVar.isPresent(), "No environment variable named as MY_VAR");
+        String dashedName = envVar.get().toLowerCase().replaceFirst("_", "-");
+        JkProperties props = JkProperties.ofSysPropsThenEnv().withFallback(JkProperties.ofMap("test", Map.of()));
+
+        assertEquals(System.getenv(envVar.get()), props.get(dashedName));
+        assertTrue(props.containsKey(dashedName));
+    }
 
     @Test
     void getTrimmedNonBlank_trims() {

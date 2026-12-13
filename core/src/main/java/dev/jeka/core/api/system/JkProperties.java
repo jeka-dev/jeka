@@ -286,7 +286,7 @@ public final class JkProperties {
      * Returns <code>true</code> if the specified property is defined, in these properties or their fallbacks.
      */
     public boolean containsKey(String propName) {
-        if (this == ENVIRONMENT_VARIABLES) {
+        if (isEnvironment()) {
             String envValue = System.getenv(propNameToEnvVarName(propName));
             if (envValue != null) {
                 return true;
@@ -305,7 +305,7 @@ public final class JkProperties {
 
 
     private String getRawValue(String propName) {
-        if (this == ENVIRONMENT_VARIABLES) {
+        if (isEnvironment()) {
             String envValue = System.getenv(propNameToEnvVarName(propName));
             if (envValue != null) {
                 return envValue;
@@ -322,8 +322,7 @@ public final class JkProperties {
     }
 
     private static JkProperties ofEnvironmentVariables() {
-        // On Windows, env var names are case-insensitive: 'PATH' must find 'Path'. withFallback() copies this
-        // instance, so the System.getenv() lookups guarded by 'this == ENVIRONMENT_VARIABLES' can't be relied on.
+        // On Windows, env var names are case-insensitive: 'PATH' must find 'Path' in this map too.
         Map<String, String> props = JkUtilsSystem.IS_WINDOWS
                 ? new TreeMap<>(String.CASE_INSENSITIVE_ORDER)
                 : new HashMap<>();
@@ -488,6 +487,11 @@ public final class JkProperties {
             return fallback == null ? null : fallback.systemLess();
         }
         return fallback == null ? this : new JkProperties(source, props, fallback.systemLess());
+    }
+
+    // Also true for the copies of ENVIRONMENT_VARIABLES made by withFallback()
+    private boolean isEnvironment() {
+        return ENV_VARS_NAME == source;  // source is set using constant
     }
 
     private boolean isSystem() {

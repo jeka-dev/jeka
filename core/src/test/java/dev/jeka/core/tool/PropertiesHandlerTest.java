@@ -56,6 +56,16 @@ class PropertiesHandlerTest {
         assertNull(props.get("hidden"));
     }
 
+    // With no parent jeka.properties, there is nothing to append to: '+my.x' is read as 'my.x'
+    @Test
+    void plusPrefix_noParentJekaProperties_readAsPlainKey() throws IOException {
+        write(baseDir, "+my.x=plus\nref=${my.x}\n");
+        JkProperties props = PropertiesHandler.constructRunbaseProperties(baseDir);
+        assertEquals("plus", props.get("my.x"));
+        assertEquals("plus", props.get("ref"));
+        assertNull(props.get("+my.x"));
+    }
+
     @Test
     void interpolation_undefined_fails() throws IOException {
         write(baseDir, "foo=${undefined.zzz}\n");

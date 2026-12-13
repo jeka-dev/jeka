@@ -76,8 +76,8 @@ class PropertiesHandler {
         Path parentDir = baseDir.getParent();
         if (parentDir != null && Files.exists(parentDir.resolve(JkConstants.PROPERTIES_FILE))) {
             parentProps = readJekaPropertiesRecursively(parentDir, false);
-            rawProps = resolvePlus(rawProps, parentProps);
         }
+        rawProps = resolvePlus(rawProps, parentProps);  // with no parent, '+my.prop' is read as 'my.prop'
         return interpolate(file, rawProps, parentProps).withFallback(parentProps);
     }
 

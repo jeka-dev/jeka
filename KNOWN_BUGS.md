@@ -18,18 +18,6 @@ Bugs found but not fixed yet. Last updated on 2026-12-13; `git log -- KNOWN_BUGS
   builds of the root in the #555 benchmark, sequential and parallel: the core jar differs in all of them) and *from
   source* for the cause.
 
-## Engine and command line
-
-- **A `+`-prefixed property is ignored when no parent directory has a `jeka.properties`.** `+@probe.value=plus` leaves
-  the field at its declared value, without warning; `jeka --inspect` lists the key as `+my.x`, and `${my.x}` is
-  undefined. With a parent `jeka.properties`, `+` appends as documented. Cause: the `+` prefix is only handled while
-  merging with the parent properties (`PropertiesHandler#resolvePlus`). Workaround: drop the `+` in a standalone
-  runbase. Evidence: *reproduced* on master-SNAPSHOT (2026-12-12), first seen by the naive agent.
-- **The upper-case environment form doesn't map `_` back to `-`.** With `MY_DASH_KEY=E`, the property `my-dash.key`
-  is `null`, and `${my-dash.key}` undefined; the exact name `my-dash.key` in the environment works.
-  `JkProperties` builds `MY_DASH_KEY` from `my-dash.key`, but maps environment names back with `_` to `.` only.
-  Workaround: use the exact name, or avoid `-` in property names read from the environment. Evidence: *reproduced* on
-  master-SNAPSHOT (2026-12-12).
 ## KBeans
 
 - **A Spring Boot native executable using springdoc 3.x stops at startup on macOS** (`NoClassDefFoundError: Could

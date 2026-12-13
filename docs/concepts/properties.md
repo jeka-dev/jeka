@@ -13,8 +13,8 @@ explains where JeKa reads them and which value wins. The standard properties are
 For each property, JeKa takes the first value found, in this order:
 
 1. **The command line**, as `-Dmy.prop=value`.
-2. **The environment**, as `my.prop` or `MY_PROP`: upper case, with `_` for `.`. For a name containing `-`, use the
-   exact name: `MY_DASH_KEY` doesn't give `my-dash.key`.
+2. **The environment**, as `my.prop` or `MY_PROP`: upper case, with `_` for `.` and `-` (`MY_DASH_KEY` gives
+   `my-dash.key`).
 3. **`jeka.properties`** in the base directory.
 4. **`jeka.properties` in the parent directories**, nearest first (see [Inheritance](#inheritance-between-directories)).
 5. **`global.properties`** in `~/.jeka` (or in `JEKA_USER_HOME`), for the settings of your machine.
@@ -63,10 +63,7 @@ Two prefixes change how a property is inherited:
 
 The prefix is not part of the name: read `_my.prop` and `+my.prop` as `my.prop`.
 
-!!! warning
-    A `+` property is ignored, without warning, when the runbase inherits from no `jeka.properties`, that is when
-    its parent directory has none, even if a higher directory has one. The key is then kept as is, with its `+`, and
-    has no effect. In a standalone runbase, write the key without `+`.
+With no inherited value, that is when the parent directory has no `jeka.properties`, `+my.prop` is read as `my.prop`.
 
 See [Multi-Module Builds](../how-to/multi-module.md) for complete examples.
 
