@@ -45,12 +45,15 @@ jobs:
         import sys, collections, re
         wall_ms = int(sys.argv[2])
         main = []
+        roots = collections.Counter()
         for line in open(sys.argv[1], errors="replace"):
             stack, _, n = line.rstrip("\n").rpartition(" ")
             frames = stack.split(";")
-            if frames and frames[0].startswith("[main"):
-                main.append((frames[1:], int(n)))
+            roots[frames[0]] += int(n)
+            if any("tool/Main.main" in f or "tool.Main.main" in f for f in frames):
+                main.append(([f for f in frames if not f.startswith("[")], int(n)))
         total = sum(n for _, n in main) or 1
+        print("Top root frames:", roots.most_common(5))
         def secs(c): return f"{wall_ms * c / total / 1000:5.1f} s ({100*c/total:4.1f} %)"
         incl = collections.Counter(); leaf = collections.Counter()
         for frames, n in main:
