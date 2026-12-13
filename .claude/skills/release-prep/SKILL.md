@@ -139,7 +139,10 @@ the previous release did (`git log -p -1 --grep "release notes" -- release-notes
 3. Start with a short summary of the release, in two or three lines.
 4. **Upgrade notes**: every change that may need action from users, with what to do. Take the breaking changes from the
    PRs and the reports (e.g. `upgrade.md`, if step 2 ran).
-5. Keep the sections and style of the previous releases.
+5. Add, as written, the lines listed under "Pending release notes" in the git-ignored `SECURITY_AUDIT.md` of the
+   user's checkout, if any. Don't add anything else from that file. Tell the user in the report, so that they remove
+   them from there once released.
+6. Keep the sections and style of the previous releases.
 
 Commit `Prepare the <version> release notes`, push, and open a PR. **Don't merge it**: the user reviews it.
 
