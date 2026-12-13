@@ -21,6 +21,7 @@ import dev.jeka.core.api.system.JkLog;
 import java.nio.charset.StandardCharsets;
 import java.io.*;
 import java.net.*;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Utility methods to deal with network: HTTP checks and ports.
@@ -180,16 +181,21 @@ public class JkUtilsNet {
     }
 
     /**
-     * Returns the first free local port within the specified range, both bounds included.
+     * Returns a free local port within the specified range, both bounds included. The search starts at a random port
+     * of the range, so that processes looking for a port at the same time, as parallel test JVMs, rarely get the same
+     * one before binding it.
      *
      * @throws IllegalStateException if no port of the range is free.
      */
     public static int findFreePort(int from, int to) {
-        for (int port = from; port <= to; port++) {
+        int size = to - from + 1;
+        int offset = ThreadLocalRandom.current().nextInt(size);
+        for (int i = 0; i < size; i++) {
+            int port = from + (offset + i) % size;
             try (ServerSocket serverSocket = new ServerSocket(port)) {
                 return port;
             } catch (IOException e) {
-                JkLog.verbose("Tested ort %s is already in use", port);
+                JkLog.verbose("Tested port %s is already in use", port);
             }
         }
         throw new IllegalStateException("No free port found between " + from + " and " + to);
