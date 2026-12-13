@@ -1,13 +1,6 @@
 # Known Bugs
 
-Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 2026-12-05, with the bugs found by the sample-maintainer and plugin-developer runs on 0.11.75; updated on
-2026-12-06, with the bugs found by the javadoc pass (*from source, not re-checked* = reported while reading the code
-for the javadoc, not checked a second time); updated on 2026-12-06, with the bug found by the SonarCloud cycle; updated on 2026-12-07, with the bugs found by
-the sample-maintainer run on 0.11.77; updated on 2026-12-08, with the bug found by the samples bump and the bug found by
-the benchmark campaign on 0.11.77; updated on 2026-12-11, with the bugs found by the port of ReactiveX/RxJava on 0.11.79,
-with the bug found while adding parallel test forks, and with the bug found while building the Android plugin; updated
-on 2026-12-12, with the bugs found by the doc-cycle on the rewritten docs (#554); updated on 2026-12-13, with the
-`jeka-update` symlink bug, and with the bug found while measuring the parallel run of child bases (#555).
+Bugs found but not fixed yet. Last updated on 2026-12-13; `git log -- KNOWN_BUGS.md` gives the history.
 
 - Read this before diagnosing a failure or documenting a feature: the problem may already be known.
 - Don't fix an entry as a side effect of another task. Report it instead.
@@ -25,8 +18,6 @@ on 2026-12-12, with the bugs found by the doc-cycle on the rewritten docs (#554)
   builds of the root in the #555 benchmark, sequential and parallel: the core jar differs in all of them) and *from
   source* for the cause.
 
-## Versioning (Git)
-
 ## Engine and command line
 
 - **`jeka-update <version>` installs next to a symlinked `jeka` instead of in the install directory.** When the
@@ -34,7 +25,7 @@ on 2026-12-12, with the bugs found by the doc-cycle on the rewritten docs (#554)
   unpacks the whole distribution (jars, scripts, `LICENSE`) into the symlink's directory, replaces the symlink by a
   copy of the script, and leaves the install directory at the old version, while reporting `Jeka updated to version
   <version>`. Cause: `update()` takes `$(dirname "$(which jeka)")` without resolving the symlink
-  (`core/src/main/shell/jeka-update`, lines 207-213). Workaround: run `jeka-update` with the install directory first
+  (`core/src/main/shell/jeka-update`, `update()`). Workaround: run `jeka-update` with the install directory first
   on the `PATH`, or reinstall with the install script. Evidence: *reproduced* on master (499bcab39), with a symlinked
   `jeka` and `echo y | jeka-update 0.11.79`.
 - **A `+`-prefixed property is ignored when no parent directory has a `jeka.properties`.** `+@probe.value=plus` leaves
@@ -80,10 +71,6 @@ on 2026-12-12, with the bugs found by the doc-cycle on the rewritten docs (#554)
   `JkDependencyResolver.doResolve`. Workaround: use commons-lang3 3.14.0 or later (parent 64). Evidence: *reproduced*
   on master-SNAPSHOT (2026-12-12), first seen by the naive agent.
 
-## Public API
-
-## Plugins
-
 ## Tests and CI
 
 - **A test report of an earlier run stays in `jeka-output/test-report`.** After a single-JVM run, then a run with
@@ -91,6 +78,8 @@ on 2026-12-12, with the bugs found by the doc-cycle on the rewritten docs (#554)
   reading every XML file of the folder count those tests twice. Cause: the report folder seems not cleared before the
   tests run. Workaround: `--clean`. Evidence: *naive agent* (0.11.79 run, then master-SNAPSHOT with forks), not
   re-checked with a single version.
+
+## Code structure
 
 - **The packages of core have cyclic dependencies.** 38 packages depend on each other, directly or not. Four causes:
   `api.utils` uses `api.file`, `api.http`, `api.java` and `api.system` (e.g. `JkUtilsZip` uses `JkProcess` and `JkLog`);
@@ -102,9 +91,8 @@ on 2026-12-12, with the bugs found by the doc-cycle on the rewritten docs (#554)
   `core/src/test/java/dev/jeka/core/PackageCyclicDependencyTest.java`; remove those fixed. Workaround: none needed, no
   effect for users. Evidence: *reproduced* (`jdeps` and ArchUnit on d2bbfa210).
 
-
-
 ## Not bugs, but to plan
+
 - Known limitation: the Jupiter 5.9.3 jars of `core/libs/test` stay old on purpose. They must match the JUnit Platform
   1.9.3 of `core/libs/compile-only`, which JeKa's test launcher is compiled against (see `JunitCompatibilityTest`):
   IntelliJ puts it on the test classpath of core, and newer Jupiter engines fail on it (5.14.5: `NoSuchMethodError` on
