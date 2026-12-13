@@ -56,7 +56,7 @@ The manual installation is straightforward and may help when script installation
   and download file named *jeka-core-xxx-distrib.zip*.
 - Unzip the content of the zip file and copy the content of the `bin` directory to `[USER HOME]/.jeka/bin`. 
 - Add `[USER HOME]/.jeka/bin` and `[USER HOME]/.jeka/apps` to your `PATH` environment variable.
-- On macOS and Linux, make the scripts executable, and writable by you only: `chmod 755 ~/.jeka/bin/jeka ~/.jeka/bin/jeka-update`.
+- On macOS and Linux, set the mode of the scripts: `chmod 755 ~/.jeka/bin/jeka ~/.jeka/bin/jeka-update`.
 - On Windows, edit the user `PATH` in *System Properties > Environment Variables*, then open a new terminal.
 
 ### With Maven

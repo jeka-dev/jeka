@@ -670,6 +670,8 @@ download_and_unpack() {
     msg "Cannot unpack $url"
     exit 1
   fi
+  # 'unzip' restores the modes stored in the archive as is: some distributions store 'rwxrwxrwx' for scripts
+  chmod -R go-w "$unpack_dir"
   rm -rf "${dir:?}"
   mv "$unpack_dir" "$dir"
 }
