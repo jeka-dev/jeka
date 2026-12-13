@@ -970,16 +970,28 @@ public final class JkRunbase {
 
         List<String> propNames = BeanUtils.extractKBeanPropertyNamesFromProps(kbeanClass, this.properties);
         List<JkBeanDescription.BeanField> beanFields = BeanUtils.enhanceWithMultiValues(desc.beanFields, propNames);
-        CommandLine commandLine = new CommandLine(PicocliCommands.fromKBeanDesc(desc, propNames));
-        commandLine.setDefaultValueProvider(optionSpec -> getDefaultFromProps(optionSpec, kbeanClass, beanFields));
+
+        // Looked up by name once for all: a KBean of a multi-module build is injected in each module
+        Map<String, JkBeanDescription.BeanField> beanFieldsByName = new HashMap<>();
+        beanFields.forEach(beanField -> beanFieldsByName.putIfAbsent(beanField.name, beanField));
+        List<String> acceptedNames = new LinkedList<>(KBean.acceptedNames(kbeanClass));
+        if (kbeanClass.getName().equals(kbeanResolution.defaultKbeanClassName)) {
+            acceptedNames.add("");
+        }
+
+        CommandLine commandLine = new CommandLine(PicocliCommands.optionsOfKBeanDesc(desc, propNames));
+        commandLine.setDefaultValueProvider(optionSpec ->
+                getDefaultFromProps(optionSpec, kbeanClass, beanFieldsByName, acceptedNames));
         // Values come from properties only, so they can't be confused with a method or a field name
         commandLine.setAllowSubcommandsAsOptionParameters(true);
         commandLine.setAllowOptionsAsOptionParameters(true);
         commandLine.parseArgs();
-        CommandLine.Model.CommandSpec commandSpec = commandLine.getCommandSpec();
+        Map<String, CommandLine.Model.OptionSpec> optionsByName = new HashMap<>();
+        commandLine.getCommandSpec().options()
+                .forEach(optionSpec -> optionsByName.putIfAbsent(optionSpec.longestName(), optionSpec));
 
         for (JkBeanDescription.BeanField beanField : beanFields) {
-            CommandLine.Model.OptionSpec optionSpec = commandSpec.findOption(beanField.name);
+            CommandLine.Model.OptionSpec optionSpec = optionsByName.get(beanField.name);
             Object value = optionSpec.getValue();
             if (value != null) {  // cannot set "null" on non-primitive
                 setValue(kbean, beanField.name, value);
@@ -992,14 +1004,15 @@ public final class JkRunbase {
 
     private String getDefaultFromProps(CommandLine.Model.ArgSpec argSpec,
                                        Class<? extends KBean> kbeanClass,
-                                       List<JkBeanDescription.BeanField> beanFields) {
+                                       Map<String, JkBeanDescription.BeanField> beanFieldsByName,
+                                       List<String> acceptedNames) {
         CommandLine.Model.OptionSpec optionSpec = (CommandLine.Model.OptionSpec) argSpec;
 
-        JkBeanDescription.BeanField beanField = beanFields.stream()
-                .filter(beanField1 -> beanField1.name.equals(optionSpec.longestName()))
-                .findFirst().orElseThrow(
-                        () -> new IllegalStateException("Cannot find field " + optionSpec.longestName()
-                                + " in bean " + kbeanClass.getName()));
+        JkBeanDescription.BeanField beanField = beanFieldsByName.get(optionSpec.longestName());
+        if (beanField == null) {
+            throw new IllegalStateException("Cannot find field " + optionSpec.longestName()
+                    + " in bean " + kbeanClass.getName());
+        }
 
         // from the property, env var or sys prop named with @JkPropValue
         if (beanField.injectedPropertyName != null) {
@@ -1011,10 +1024,6 @@ public final class JkRunbase {
 
 
         // from property names formatted as '@kbeanName.field.name='
-        List<String> acceptedNames = new LinkedList<>(KBean.acceptedNames(kbeanClass));
-        if (kbeanClass.getName().equals(kbeanResolution.defaultKbeanClassName)) {
-            acceptedNames.add("");
-        }
         for (String acceptedName : acceptedNames) {
             String candidateProp = propNameForField(acceptedName, beanField.name);
             String value = this.properties.get(candidateProp);

@@ -58,6 +58,17 @@ class PicocliCommands {
         return spec;
     }
 
+    /**
+     * The options of the fields only, to inject the property values in a KBean: the methods, that the command line
+     * may invoke, are not needed there.
+     */
+    static CommandSpec optionsOfKBeanDesc(JkBeanDescription beanDesc, List<String> fieldArgs) {
+        CommandSpec spec = CommandSpec.create();
+        BeanUtils.enhanceWithMultiValues(beanDesc.beanFields, fieldArgs)
+                .forEach(beanField -> spec.addOption(optionSpec(beanField, beanDesc.includeDefaultValues)));
+        return spec;
+    }
+
     private static OptionSpec optionSpec(JkBeanDescription.BeanField beanField, boolean includeDefaultValues) {
 
         // No 'Default: _NULL_' line for a field without default: its description tells what applies, if any
