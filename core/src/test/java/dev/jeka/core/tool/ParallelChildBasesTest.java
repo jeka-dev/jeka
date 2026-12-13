@@ -119,7 +119,7 @@ class ParallelChildBasesTest {
         String log = out.toString(StandardCharsets.UTF_8);
         assertTrue(log.contains("Child base a failed: boom in a"), log);
         // 'b' may be cancelled too, if 'a' fails before it starts
-        assertTrue(log.matches("(?s).*Child bases not run, because another one failed: (b, )?c\\R.*"), log);
+        assertTrue(log.matches("(?s).*Child bases not run, because another one failed: (b, c|c, b|c)\\R.*"), log);
     }
 
     @Test

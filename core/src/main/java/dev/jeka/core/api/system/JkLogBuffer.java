@@ -136,7 +136,7 @@ public final class JkLogBuffer {
      *
      * @return An {@link AutoCloseable} restoring the replaced streams.
      */
-    public static AutoCloseable routeSystemStreams() {
+    public static SystemStreamsRoute routeSystemStreams() {
         SystemStreamsRoute route = new SystemStreamsRoute(System.out, System.err);
         System.setOut(route.routingOut);
         System.setErr(route.routingErr);
@@ -150,7 +150,10 @@ public final class JkLogBuffer {
         }
     }
 
-    private static final class SystemStreamsRoute implements AutoCloseable {
+    /**
+     * Replacement of {@link System#out} and {@link System#err} made by {@link #routeSystemStreams()}.
+     */
+    public static final class SystemStreamsRoute implements AutoCloseable {
 
         private final PrintStream previousOut;
 
@@ -167,7 +170,10 @@ public final class JkLogBuffer {
             this.routingErr = new PrintStream(new ThreadRoutingStream(previousErr, true), true);
         }
 
-        // Restores the previous streams. The routing streams are not closed: they don't own the streams they write to.
+        /**
+         * Restores the replaced streams. The routing streams are not closed: they don't own the streams they
+         * write to.
+         */
         @Override
         public void close() {
             routingOut.flush();

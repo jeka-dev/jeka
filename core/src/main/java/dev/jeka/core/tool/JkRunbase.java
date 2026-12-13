@@ -697,7 +697,8 @@ public final class JkRunbase {
             }
         });
         JkLog.setAcceptAnimation(false);
-        try (AutoCloseable ignored = JkLogBuffer.routeSystemStreams()) {  // As tests and some tools write to them
+        // Tests and some tools write to System.out and System.err directly
+        try (JkLogBuffer.SystemStreamsRoute ignored = JkLogBuffer.routeSystemStreams()) {
             scheduler.run(childRunbases, runbase -> {
                 String relPath = runbase.toRelPathName();
                 JkLogBuffer logBuffer = logBuffers.get(runbase);
@@ -717,10 +718,6 @@ public final class JkRunbase {
                     logBuffer.flush();
                 }
             });
-        } catch (RuntimeException | Error e) {
-            throw e;
-        } catch (Exception e) {  // Thrown by close(), which doesn't
-            throw new IllegalStateException(e);
         } finally {
             JkProgressLine.stop();
             JkLog.setAcceptAnimation(animationAccepted);

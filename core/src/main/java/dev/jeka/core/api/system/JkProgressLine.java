@@ -66,8 +66,16 @@ public final class JkProgressLine {
      * Does nothing if there is no console, or animations are disabled, or a line is already running.
      */
     public static synchronized void start(PrintStream printStream, Supplier<String> text) {
-        if (!JkLog.isAnimationAccepted() || JkUtilsSystem.CONSOLE == null || instance != null
+        if (!JkLog.isAnimationAccepted() || JkUtilsSystem.CONSOLE == null
                 || JkLog.verbosity() == JkLog.Verbosity.MUTE) {
+            return;
+        }
+        startWithoutConsoleCheck(printStream, text);
+    }
+
+    // Starts even without console: for tests
+    static synchronized void startWithoutConsoleCheck(PrintStream printStream, Supplier<String> text) {
+        if (instance != null) {
             return;
         }
         instance = new JkProgressLine(printStream, text);
