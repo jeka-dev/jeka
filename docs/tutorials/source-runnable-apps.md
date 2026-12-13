@@ -117,33 +117,6 @@ Once installed, you can simply call the application by name:
 kill8 8081
 ```
 
-### Managing Installed Applications
-
-To list all applications installed on your system via JeKa:
-```bash
-jeka app: list
-```
-
-To update an application to its latest version (highest semantic tag or latest commit):
-```bash
-jeka app: update name=kill8
-```
-
-To remove an application from your system:
-```bash
-jeka app: uninstall name=kill8
-```
-
-### Desktop GUI Applications
-
-If the application is a GUI, you can install it as a standalone desktop application.
-```bash
-jeka app: install repo=kill8@djeang runtime=BUNDLE
-```
-This will create a .dmg (macOS) or .exe (Windows) installer that you can use to install the application on your desktop.
-
-For more details on application management, see the [App KBean Reference](../reference/kbeans-app.md).
-
 ### Manage Installed Applications
 
 To list all applications installed on your system via JeKa:
