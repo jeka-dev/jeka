@@ -7,17 +7,6 @@ Bugs found but not fixed yet. Last updated on 2026-12-13; `git log -- KNOWN_BUGS
 - Remove an entry in the same commit that fixes it. Add new ones with their evidence.
 - **Evidence**: *reproduced* = observed by running it; *from source* = read in code, not run; *xxx agent* = observed by that agent only.
 
-## Build and packaging
-
-- **The JeKa core jar is not reproducible: its content changes on each build.** Two builds of the same commit give a
-  `dev.jeka.jeka-core.jar` whose entries differ (manifest put aside), while the plugin jars are identical. Cause:
-  `CoreCustom#doPackWithEmbeddedJar` zips the embedded classes into `embedded.jar` with the files' timestamps, then
-  names it after its MD5 (`META-INF/jeka-embedded-<md5>.jar`), so both the name and the content of this entry change
-  with the build time. Where: `core/jeka-src/dev/jeka/core/CoreCustom.java`, building JeKa itself only. Workaround:
-  none needed for users; compare the core jars without this entry. Evidence: *reproduced* (content checksums of 9
-  builds of the root in the #555 benchmark, sequential and parallel: the core jar differs in all of them) and *from
-  source* for the cause.
-
 ## KBeans
 
 - **A Spring Boot native executable using springdoc 3.x stops at startup on macOS** (`NoClassDefFoundError: Could

@@ -19,7 +19,6 @@ package dev.jeka.core;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactId;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathTree;
-import dev.jeka.core.api.file.JkPathTreeSet;
 import dev.jeka.core.api.file.JkZipTree;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLog;
@@ -47,7 +46,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Collections;
+import java.util.SortedSet;
+import java.util.TreeSet;
 
 /**
  * Defines build for <i>core</i> module..
@@ -217,8 +220,7 @@ public class CoreCustom extends KBean {
         // Create an embedded jar containing all 3rd party libs + embedded part code in jeka project
         Path embeddedJar = project.getOutputDir().resolve("embedded.jar");
         JkPathTree classTree = JkPathTree.of(project.compilation.layout.resolveClassDir());
-        JkPathTreeSet.of(classTree.andMatching("**/embedded/**/*")).zipTo(embeddedJar);
-        JkZipTree.of(embeddedJar).andMatching( "META-INF/*.SF", "META-INF/*.RSA").deleteContent().close();
+        zipReproducibly(classTree.andMatching("**/embedded/**/*"), embeddedJar);
 
         // Name uniquely this embedded jar according its content
         String checksum = JkPathFile.of(embeddedJar).getChecksum("MD5");
@@ -234,6 +236,39 @@ public class CoreCustom extends KBean {
 
         // Cleanup
         JkUtilsPath.deleteIfExists(embeddedJar);
+    }
+
+    // Sorted entries with a fixed time: the content of the jar, and the name derived from its checksum, only depend on
+    // the classes, not on the build time
+    private static void zipReproducibly(JkPathTree tree, Path zipFile) {
+        Path root = tree.getRoot();
+        SortedSet<String> entryNames = new TreeSet<>();
+        for (Path file : tree.getFiles()) {
+            Path relative = root.relativize(file);
+            for (Path dir = relative.getParent(); dir != null; dir = dir.getParent()) {
+                entryNames.add(zipName(dir) + "/");
+            }
+            entryNames.add(zipName(relative));
+        }
+        // DOS times are stored in local time: the same local time gives the same bytes on any machine
+        long time = LocalDateTime.of(1980, 2, 1, 0, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        try (ZipArchiveOutputStream out = new ZipArchiveOutputStream(zipFile)) {
+            for (String name : entryNames) {
+                ZipArchiveEntry entry = new ZipArchiveEntry(name);
+                entry.setTime(time);
+                out.putArchiveEntry(entry);
+                if (!name.endsWith("/")) {
+                    Files.copy(root.resolve(name), out);
+                }
+                out.closeArchiveEntry();
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static String zipName(Path relativePath) {
+        return relativePath.toString().replace('\\', '/');
     }
 
     public void selfTest() {
