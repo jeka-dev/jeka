@@ -1,3 +1,123 @@
+# 0.11.80
+
+Faster builds: child bases run in parallel with `--parallel`, tests in several forked JVMs with `test.forkCount`,
+compilation runs in the JeKa process by default, and an unchanged jar is no longer rebuilt. Adds modular sources on the
+module path, optional dependencies, test retries, the osgi plugin, and the resolution of Android (AAR) and Kotlin
+Multiplatform libraries. Fixes the file modes of the distribution, and the documentation is rewritten.
+
+## Upgrade notes
+
+- (SEC-004) Up to 0.11.79, the distribution stored the `jeka` and `jeka-update` scripts writable by all users, and
+  installs and updates kept that mode. Remove the write permission of group and others on the installed files:
+  `chmod -R go-w ~/.jeka`, and `chmod go-w jeka` in the projects with a `jeka` wrapper script.
+- **Compilation runs in the JeKa process by default**: `@project.compilation.fork` defaults to `false`. JeKa still
+  forks javac for another target JDK, and for `-J...` and `-Xplugin:...` options. Annotation processors now run in the
+  JeKa JVM: set `@project.compilation.fork=true` for one that needs its own JVM
+  ([#558](https://github.com/jeka-dev/jeka/pull/558)).
+- **`project` compiles with `-g` by default** (`@project.compilation.debugInfo=true`): classes hold the local variable
+  tables. Set it to `false` to keep javac's default ([#538](https://github.com/jeka-dev/jeka/pull/538)).
+- **Modular sources**: a source folder with a `module-info.java` is compiled with its dependencies on the module path.
+  Set `@project.compilation.modulePathIfModular=false` to keep the class path
+  ([#521](https://github.com/jeka-dev/jeka/pull/521)).
+- **The dependencies of a local project are transitive ones** for its consumers: the greatest version wins, as with
+  Gradle, instead of the version pinned by the module. To keep the lower version, declare it in the consumer
+  ([#560](https://github.com/jeka-dev/jeka/pull/560)).
+- **Forked tests get only their classpath**, no longer the one running JeKa (`jeka-src` classes, `@JkDep` and
+  `jeka.classpath` jars): a test using a class found only there now fails. Declare it as a test dependency
+  ([#529](https://github.com/jeka-dev/jeka/pull/529)).
+- **Forked tests run in the base folder of their project**, not in the working folder of the JeKa process, as with
+  Maven and Gradle: relative paths of tests resolve from their module in a multi-module build
+  ([#569](https://github.com/jeka-dev/jeka/pull/569)).
+- **`JEKA_OPTS` is split into arguments**: a single option containing spaces must be quoted, as
+  `JEKA_OPTS='-Xmx1g "-Dfoo=a b"'` ([#544](https://github.com/jeka-dev/jeka/pull/544)).
+- **`jeka.project.deps`**: a word other than `optional` after a coordinate fails, instead of being read as a file path
+  ([#523](https://github.com/jeka-dev/jeka/pull/523)).
+- **`project: pack` skips the jar creation** when nothing changed; the manifest `Build-Time` is then that of the last
+  creation. `@project.pack.skipJarIfUpToDate=false` forces it ([#513](https://github.com/jeka-dev/jeka/pull/513)).
+- **`@<kbean>=off` and a KBean named on the command line**: the command line wins, the KBean runs and JeKa logs a
+  warning.
+
+## Performance
+
+- **Child bases run in parallel** with `--parallel`, or `jeka.parallel` (`true`, or a number of threads): each base
+  starts once those it depends on are done, its logs are written as one block, and a progress line shows the bases
+  running. Initialization stays sequential, and in-process tests run one base at a time
+  ([#567](https://github.com/jeka-dev/jeka/pull/567), [#568](https://github.com/jeka-dev/jeka/pull/568),
+  [#570](https://github.com/jeka-dev/jeka/pull/570), [#571](https://github.com/jeka-dev/jeka/pull/571)).
+- **Tests run in several forked JVMs** with `@project.test.forkCount` (a number, `0.5C` or `auto`; default `1`). The
+  longest test classes go first, from the durations of the previous run; `test.forkEvery` replaces a fork after N
+  classes. On a terminal, the progress of each fork is shown, indented
+  ([#526](https://github.com/jeka-dev/jeka/pull/526), [#535](https://github.com/jeka-dev/jeka/pull/535)).
+- **In-process compilation** by default (see the upgrade notes): on a 36-module build, 145 s forked against 59 s
+  ([#558](https://github.com/jeka-dev/jeka/pull/558)).
+- **An unchanged jar is not rebuilt** by `project: pack` ([#513](https://github.com/jeka-dev/jeka/pull/513)).
+- **The `jeka` script starts no process** to read its properties and the environment: it no longer takes longer than
+  the JVM to start ([#546](https://github.com/jeka-dev/jeka/pull/546)).
+
+## Changes
+
+- New plugin [osgi](plugins/plugins.osgi/README.md): computes the OSGi bundle headers of the jar with bnd
+  (`jeka.classpath=dev.jeka:osgi-plugin`, `@osgi=on`, `@osgi.instructions.<header>=...`). New
+  `JkProjectPackaging.addJarPostProcessor(...)` ([#520](https://github.com/jeka-dev/jeka/pull/520)).
+- **Optional dependencies**: `optional` after a coordinate in `jeka.project.deps`, published as
+  `<optional>true</optional>`. `maven: migrateDeps` keeps them ([#523](https://github.com/jeka-dev/jeka/pull/523)).
+- **Extra source and resource folders** in `jeka.properties`: `@project.layout.extraSources`, `extraResources`,
+  `extraTestSources` and `extraTestResources` ([#522](https://github.com/jeka-dev/jeka/pull/522)).
+- **Test retries**: `@project.test.retryCount` runs the failed tests again; a test passing on a retry is listed as flaky
+  ([#534](https://github.com/jeka-dev/jeka/pull/534)).
+- **Android and Kotlin Multiplatform libraries** resolve: modules with the `aar` packaging, declared with or without
+  type, the platform module of Kotlin Multiplatform libraries, the dependency constraints of the POMs published by
+  Gradle, and the versions managed for the jar of an `aar` dependency. `JkResolutionParameters#setPreferredPackagings`
+  prefers the packaging's artifact over the jar, and `setCustomizedFilesCacheable` caches customized resolutions
+  ([#524](https://github.com/jeka-dev/jeka/pull/524), [#531](https://github.com/jeka-dev/jeka/pull/531),
+  [#533](https://github.com/jeka-dev/jeka/pull/533), [#536](https://github.com/jeka-dev/jeka/pull/536),
+  [#537](https://github.com/jeka-dev/jeka/pull/537), [#552](https://github.com/jeka-dev/jeka/pull/552),
+  [#563](https://github.com/jeka-dev/jeka/pull/563), [#573](https://github.com/jeka-dev/jeka/pull/573)).
+- **Main artifact other than a jar**: `project.pack.setMainArtifactExt("aar")`, used for the published POM packaging,
+  and for the dependencies on that project ([#524](https://github.com/jeka-dev/jeka/pull/524),
+  [#541](https://github.com/jeka-dev/jeka/pull/541)).
+- **Kotlin plugin**: Kotlin code compiles with the generated sources, and the generated Java sources are compiled in a
+  project without Java sources ([#525](https://github.com/jeka-dev/jeka/pull/525),
+  [#532](https://github.com/jeka-dev/jeka/pull/532)).
+- `eclipse: sync` adds the generated source folders to `.classpath` ([#549](https://github.com/jeka-dev/jeka/pull/549)).
+- `project: scaffold` in an existing Maven or Gradle project, or with existing sources, adds no sample classes, nor FAT
+  jar settings, and its `AGENTS.md` names the build files kept ([#542](https://github.com/jeka-dev/jeka/pull/542)).
+- `jeka myPlugin: ...` without a KBean `myPlugin` on the classpath fails with `No KBean named 'myPlugin' found in
+  classpath` and a hint, and an `ivy:` repository says that Ivy is no longer supported.
+- The `jeka` script downloads with Java when only BusyBox `wget` is there and the repository has credentials, following
+  `http_proxy`, `https_proxy` and `no_proxy` ([#547](https://github.com/jeka-dev/jeka/pull/547),
+  [#548](https://github.com/jeka-dev/jeka/pull/548)).
+
+## Security
+
+- The distribution zip stores explicit file modes (`0755` for scripts and folders, `0644` for the others), and the
+  `jeka` and `jeka-update` scripts remove the write permission of group and others from what they unpack, for the
+  distributions already published too. Scaffolds give the `jeka` script mode `rwxr-xr-x` (see the upgrade notes).
+
+## Fixes
+
+- `@project.test.jvmOptions` with several options, as `-Xms2G -Xmx2G`, failed to start the test JVM
+  ([#507](https://github.com/jeka-dev/jeka/pull/507)).
+- A global option value after a space, as `jeka -ls DEBUG`, failed with `Missing required parameter`
+  ([#518](https://github.com/jeka-dev/jeka/pull/518)).
+- The field values given on the command line, as `jeka project: info version=9.9.9`, didn't reach the KBeans of the
+  child bases ([#543](https://github.com/jeka-dev/jeka/pull/543)).
+- `project: test` of a project targeting Java 17 or lower failed with `UnsupportedClassVersionError` when a JDK of that
+  version was declared ([#540](https://github.com/jeka-dev/jeka/pull/540)).
+- `FULL` and `PLAIN` test progress gave wrong counts and times for classes holding `@Nested` classes
+  ([#528](https://github.com/jeka-dev/jeka/pull/528)).
+- Several options in `JEKA_OPTS` were passed to `java` as one argument ([#544](https://github.com/jeka-dev/jeka/pull/544)).
+- `jeka-update <version>` unpacked into the path of the `jeka` file: nothing was updated.
+- No more JDK 26 warnings on final fields mutated by reflection, at startup and in forked tests
+  ([#515](https://github.com/jeka-dev/jeka/pull/515), [#530](https://github.com/jeka-dev/jeka/pull/530)).
+- `jeka.bat` is packaged with CRLF line endings ([#566](https://github.com/jeka-dev/jeka/pull/566)).
+
+## Documentation
+
+- The documentation is rewritten along Diátaxis (get started, tutorials, how-to guides, concepts, reference), and
+  built with Zensical. `llms.txt` and `llms-full.txt` are published with the site
+  ([#553](https://github.com/jeka-dev/jeka/pull/553), [#554](https://github.com/jeka-dev/jeka/issues/554)).
+
 # 0.11.79
 
 Fixes of the `jeka` scripts and of the JDK selection: JeKa runs in the Docker images that export `JAVA_VERSION`,
