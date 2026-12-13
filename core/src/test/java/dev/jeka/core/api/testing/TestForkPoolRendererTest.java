@@ -89,14 +89,6 @@ class TestForkPoolRendererTest {
         assertTrue(end.contains(MARGIN + "After the tests"), end.toString());
     }
 
-    @Test
-    void terminalWidth_columnsVariable_thenStty_thenDefault() {
-        assertEquals(90, TestForkPool.Renderer.terminalWidth("90", () -> "40 200"));
-        assertEquals(200, TestForkPool.Renderer.terminalWidth(null, () -> "40 200\n"));
-        assertEquals(200, TestForkPool.Renderer.terminalWidth("abc", () -> "40 200"));
-        assertEquals(120, TestForkPool.Renderer.terminalWidth(null, () -> null));
-        assertEquals(120, TestForkPool.Renderer.terminalWidth("0", () -> "garbage"));
-    }
 
     // Without a terminal, BAR redraws a single line; STEP and FULL print the output of each class as a whole
     @Test

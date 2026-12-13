@@ -33,12 +33,9 @@ import java.net.SocketException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.security.SecureRandom;
 import java.util.*;
 import java.util.concurrent.*;
-import java.util.function.Supplier;
-import java.util.stream.Stream;
 
 /*
  * Runs tests in several forked JVMs in parallel. The forks discover the tests, register the units found (typically
@@ -664,7 +661,7 @@ final class TestForkPool {
             }
             out.println("Found " + total + " test containers, run in " + forkCount + " forked JVMs.");
             if (live) {
-                width = terminalWidth();
+                width = JkUtilsSystem.getTerminalWidth();
                 draw();
                 ticker = new Timer("jeka-test-progress", true);
                 ticker.scheduleAtFixedRate(new TimerTask() {
@@ -816,62 +813,6 @@ final class TestForkPool {
             return label.substring(label.lastIndexOf('.') + 1);
         }
 
-        private static int terminalWidth() {
-            return terminalWidth(System.getenv("COLUMNS"), Renderer::sttySize);
-        }
-
-        // The COLUMNS variable, or the size given by stty ('<rows> <columns>'), or 120. Non-private for testing.
-        static int terminalWidth(String columnsVariable, Supplier<String> sttySize) {
-            Integer columns = parsePositive(columnsVariable);
-            if (columns != null) {
-                return columns;
-            }
-            String size = sttySize.get();
-            if (size != null) {
-                Integer sttyColumns = parsePositive(JkUtilsString.substringAfterLast(size.trim(), " "));
-                if (sttyColumns != null) {
-                    return sttyColumns;
-                }
-            }
-            return 120;
-        }
-
-        // Runs stty from a fixed location, not looked up in the PATH. Null if unavailable.
-        private static String sttySize() {
-            if (JkUtilsSystem.IS_WINDOWS) {
-                return null;
-            }
-            Path stty = Stream.of("/bin/stty", "/usr/bin/stty")
-                    .map(Paths::get)
-                    .filter(Files::isExecutable)
-                    .findFirst().orElse(null);
-            if (stty == null) {
-                return null;
-            }
-            try {
-                Process process = new ProcessBuilder(stty.toString(), "size")
-                        .redirectInput(new File("/dev/tty"))
-                        .redirectErrorStream(true)
-                        .start();
-                if (process.waitFor(2, TimeUnit.SECONDS) && process.exitValue() == 0) {
-                    return JkUtilsIO.readAsString(process.getInputStream());
-                }
-                process.destroy();
-            } catch (IOException e) {
-                // No terminal size
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-            return null;
-        }
-
-        private static Integer parsePositive(String value) {
-            if (value == null || !value.trim().matches("\\d+")) {
-                return null;
-            }
-            int result = Integer.parseInt(value.trim());
-            return result > 0 ? result : null;
-        }
     }
 
 }

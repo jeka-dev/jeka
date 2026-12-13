@@ -21,14 +21,19 @@ import dev.jeka.core.api.java.JkClassLoader;
 
 import java.io.Console;
 import java.io.File;
+import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /**
  * Utility class to deal with the underlying system: OS, console, processor, threads.
@@ -79,6 +84,67 @@ public final class JkUtilsSystem {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /**
+     * Returns the number of columns of the terminal: the <code>COLUMNS</code> environment variable, otherwise the size
+     * given by <code>stty</code> on the controlling terminal, otherwise 120.
+     */
+    public static int getTerminalWidth() {
+        return terminalWidth(System.getenv("COLUMNS"), JkUtilsSystem::sttySize);
+    }
+
+    // Non-private for testing. 'sttySize' supplies the output of 'stty size' ('<rows> <columns>'), or null.
+    static int terminalWidth(String columnsVariable, Supplier<String> sttySize) {
+        Integer columns = parsePositive(columnsVariable);
+        if (columns != null) {
+            return columns;
+        }
+        String size = sttySize.get();
+        if (size != null) {
+            Integer sttyColumns = parsePositive(JkUtilsString.substringAfterLast(size.trim(), " "));
+            if (sttyColumns != null) {
+                return sttyColumns;
+            }
+        }
+        return 120;
+    }
+
+    // Runs stty from a fixed location, not looked up in the PATH. Null if unavailable.
+    private static String sttySize() {
+        if (IS_WINDOWS) {
+            return null;
+        }
+        Path stty = Stream.of("/bin/stty", "/usr/bin/stty")
+                .map(Paths::get)
+                .filter(Files::isExecutable)
+                .findFirst().orElse(null);
+        if (stty == null) {
+            return null;
+        }
+        try {
+            Process process = new ProcessBuilder(stty.toString(), "size")
+                    .redirectInput(new File("/dev/tty"))
+                    .redirectErrorStream(true)
+                    .start();
+            if (process.waitFor(2, TimeUnit.SECONDS) && process.exitValue() == 0) {
+                return JkUtilsIO.readAsString(process.getInputStream());
+            }
+            process.destroy();
+        } catch (IOException e) {
+            // No terminal size
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        return null;
+    }
+
+    private static Integer parsePositive(String value) {
+        if (value == null || !value.trim().matches("\\d+")) {
+            return null;
+        }
+        int result = Integer.parseInt(value.trim());
+        return result > 0 ? result : null;
     }
 
     private static boolean isWindows() {

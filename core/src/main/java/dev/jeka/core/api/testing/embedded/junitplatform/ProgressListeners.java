@@ -295,6 +295,10 @@ class ProgressListeners {
 
         private static final int BAR_LENGTH = 50;
 
+        private static final int MIN_BAR_LENGTH = 10;
+
+        private static final int LOG_INDENT_MARGIN = 12;
+
         private final Silencer silencer = new Silencer();
 
         int index;
@@ -303,9 +307,12 @@ class ProgressListeners {
 
         private long testContainerCount;
 
+        private int terminalWidth;
+
         @Override
         public void testPlanExecutionStarted(TestPlan testPlan) {
             testContainerCount = printTestContainerCount(testPlan);
+            terminalWidth = JkUtilsSystem.getTerminalWidth();
             String bootingLine = "Booting tests ...";
             System.out.print(bootingLine);
             charCount = bootingLine.length();
@@ -317,19 +324,18 @@ class ProgressListeners {
         @Override
         public void executionStarted(TestIdentifier testIdentifier) {
             if(mustShow(testIdentifier)) {
+                index++;  // counts the class containers only, as 'testContainerCount' does
 
                 deleteCurrentLine();  // may need to delete booting line
 
                 // Print new line
                 silencer.silent(false);
-                String line = line(testIdentifier);
+                String line = line(index, testContainerCount,
+                        JkUtilsString.substringAfterLast(friendlyName(testIdentifier), "."), terminalWidth);
                 charCount = line.length();
                 System.out.print(line);
                 System.out.flush();
                 silencer.silent(true);
-            }
-            if (testIdentifier.getType().isContainer()) {
-                index++;
             }
         }
 
@@ -353,19 +359,25 @@ class ProgressListeners {
             silencer.silent(true);
         }
 
-        private String line(TestIdentifier testIdentifier) {
-            int digitLenght =  Long.toString(testContainerCount).length();
-            return String.format("Executing test %s/%s %s %s",
-                    JkUtilsString.padStart(Integer.toString(index), digitLenght, '0'),
-                    JkUtilsString.padStart(Long.toString(testContainerCount), digitLenght, '0'),
-                    bar(),
-                    JkUtilsString.substringAfterLast(friendlyName(testIdentifier), "."));
+        // Shorter than the terminal, as the backspaces that erase the line can't go back over a wrapped line: the bar
+        // shrinks first, then the line is cut. Keeps a margin for the indentation that JeKa's log adds to the first
+        // line. Non-private for testing.
+        static String line(int index, long containerCount, String testName, int terminalWidth) {
+            int digitLength = Long.toString(containerCount).length();
+            String counter = String.format("Executing test %s/%s ",
+                    JkUtilsString.padStart(Integer.toString(index), digitLength, '0'),
+                    JkUtilsString.padStart(Long.toString(containerCount), digitLength, '0'));
+            int maxLength = Math.max(terminalWidth - 1 - LOG_INDENT_MARGIN, 0);
+            int barLength = maxLength - counter.length() - testName.length() - 3;  // 2 brackets and a space
+            barLength = Math.max(MIN_BAR_LENGTH, Math.min(BAR_LENGTH, barLength));
+            String line = counter + bar(index, containerCount, barLength) + " " + testName;
+            return line.length() > maxLength ? line.substring(0, maxLength) : line;
         }
 
-        private String bar() {
-            int count = (int) ((BAR_LENGTH * index) / Math.max(testContainerCount, 1));
-            count = Math.min(BAR_LENGTH, count);
-            int spaceCount = BAR_LENGTH - count;
+        private static String bar(int index, long containerCount, int barLength) {
+            int count = (int) ((barLength * (long) index) / Math.max(containerCount, 1));
+            count = Math.min(barLength, count);
+            int spaceCount = barLength - count;
             return "[" + JkUtilsString.repeat("=", count) + JkUtilsString.repeat(" ", spaceCount) + "]";
         }
 
@@ -380,9 +392,10 @@ class ProgressListeners {
      */
     static class Silencer {
 
-        private static final PrintStream standardOutputStream = System.out;
+        // The streams in use when the listener is created, restored after each silence
+        private final PrintStream standardOutputStream = System.out;
 
-        private static final PrintStream standardErrStream = System.err;
+        private final PrintStream standardErrStream = System.err;
 
         static final Silencer NO_OP = new NoOp();
 
