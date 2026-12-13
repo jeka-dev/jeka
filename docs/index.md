@@ -14,7 +14,7 @@ repository.
 - **Gradual.** Start with a script, grow into a project with tests, Docker images and native executables.
 - **Shared conventions and pipelines.** Package your
   [build conventions](https://github.com/jeka-dev/demo-build-conventions) and pipeline steps as KBeans in a jar,
-  publish it, and reuse it in any project with two lines in `jeka.properties`.
+  publish it, and reuse it in any project.
 
 ## What It Looks Like
 
