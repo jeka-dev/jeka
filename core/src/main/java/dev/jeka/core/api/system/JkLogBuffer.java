@@ -94,6 +94,14 @@ public final class JkLogBuffer {
     }
 
     /**
+     * Returns <code>true</code> if the logs of the current thread go to a buffer, as when child bases run in
+     * parallel.
+     */
+    public static boolean isActiveOnCurrentThread() {
+        return JkLog.getThreadDecorator() != null;
+    }
+
+    /**
      * Returns <code>true</code> if nothing has been logged to this buffer since its creation or its last flush.
      */
     public boolean isEmpty() {

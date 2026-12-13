@@ -23,6 +23,7 @@ import dev.jeka.core.api.function.JkUnaryOperator;
 import dev.jeka.core.api.java.*;
 import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkLog;
+import dev.jeka.core.api.system.JkLogBuffer;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.utils.*;
 import dev.jeka.core.api.file.JkPathTree;
@@ -36,6 +37,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.*;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
@@ -91,6 +93,9 @@ public final class JkTestProcessor {
     // Using the latest platform versions might break compatibility with older JUnit 5 versions.
     @JkDepSuggest(versionOnly = true, hint="org.junit.platform:junit-platform-commons")
     private static String DEFAULT_PLATFORM_VERSION = "1.9.3";
+
+    // Held while tests run in the JeKa JVM: see runInProcess()
+    private static final ReentrantLock IN_PROCESS_LOCK = new ReentrantLock();
 
     private static final String ENGINE_SERVICE = "org.junit.platform.engine.TestEngine";
 
@@ -526,7 +531,28 @@ public final class JkTestProcessor {
             classpath.forEach(path -> JkLog.debug(path.toString()));
             JkLog.debug("------------------------------------------");
         }
-        return JkInternalJunitDoer.instance(classpath).launch(engineBehavior, testSelection);
+        return runInProcess(() -> JkInternalJunitDoer.instance(classpath).launch(engineBehavior, testSelection));
+    }
+
+    /*
+     * Tests running in the JVM change its global state: System.out and System.err, the global JkLog state, system
+     * properties... So when child bases run in parallel (their logs are buffered), only one of them runs tests in the
+     * JVM at a time. Tests running in forked processes are not concerned.
+     */
+    static <T> T runInProcess(Supplier<T> launch) {
+        if (!JkLogBuffer.isActiveOnCurrentThread()) {
+            return launch.get();
+        }
+        if (IN_PROCESS_LOCK.isLocked()) {
+            JkLog.info("Waiting for the tests running in the JeKa JVM for another base: tests run in this JVM " +
+                    "one base at a time. Fork them (default) to run them in parallel.");
+        }
+        IN_PROCESS_LOCK.lock();
+        try {
+            return launch.get();
+        } finally {
+            IN_PROCESS_LOCK.unlock();
+        }
     }
 
     private JkTestResult launchInForkedProcesses(JkTestSelection testSelection) {
