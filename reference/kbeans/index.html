@@ -1,4 +1,6 @@
 
+
+
 <!doctype html>
 <html lang="en" class="no-js">
   <head>
@@ -6,17 +8,24 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
+        <meta name="description" content="Rules for KBean classes, methods and fields, their names, the default KBean, the annotations and the methods KBeans inherit, and the bundled KBeans.">
       
       
       
-        <link rel="prev" href="../../tutorials/migrate-from-maven/">
+      
+      
+      
+        <link rel="prev" href="../properties/">
       
       
         <link rel="next" href="../kbeans-project/">
       
       
+        
+      
+      
       <link rel="icon" href="../../images/logo-plain-gradient.svg">
-      <meta name="generator" content="mkdocs-1.5.3, mkdocs-material-9.5.17">
+      <meta name="generator" content="zensical-0.1.6">
     
     
       
@@ -24,10 +33,16 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.bcfcd587.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.06af60db.min.css">
+      
+      <link rel="stylesheet" href="../../assets/stylesheets/classic/main.616b03a6.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/classic/palette.813d4b3f.min.css">
+      
       
       
 
@@ -41,28 +56,17 @@
         
         
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CFira+Code:400,400i,700,700i&display=fallback">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CFira+Code:400,400i,700,700i&amp;display=fallback">
         <style>:root{--md-text-font:"Inter";--md-code-font:"Fira Code"}</style>
       
     
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
       
-  
 
-
-  
-  
-
-<script id="__analytics">function __md_analytics(){function n(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],n("js",new Date),n("config","UA-103449580-2"),document.addEventListener("DOMContentLoaded",function(){document.forms.search&&document.forms.search.query.addEventListener("blur",function(){this.value&&n("event","search",{search_term:this.value})}),document$.subscribe(function(){var a=document.forms.feedback;if(void 0!==a)for(var e of a.querySelectorAll("[type=submit]"))e.addEventListener("click",function(e){e.preventDefault();var t=document.location.pathname,e=this.getAttribute("data-md-value");n("event","feedback",{page:t,data:e}),a.firstElementChild.disabled=!0;e=a.querySelector(".md-feedback__note [data-md-value='"+e+"']");e&&(e.hidden=!1)}),a.hidden=!1}),location$.subscribe(function(e){n("config","UA-103449580-2",{page_path:e.pathname})})});var e=document.createElement("script");e.async=!0,e.src="https://www.googletagmanager.com/gtag/js?id=UA-103449580-2",document.getElementById("__analytics").insertAdjacentElement("afterEnd",e)}</script>
-  
-    <script>"undefined"!=typeof __md_analytics&&__md_analytics()</script>
-  
-
-    
     
     
   </head>
@@ -80,14 +84,11 @@
     
     <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
     <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
-    <label class="md-overlay" for="__drawer"></label>
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
     <div data-md-component="skip">
-      
-        
-        <a href="#kbeans" class="md-skip">
-          Skip to content
-        </a>
-      
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
     </div>
     <div data-md-component="announce">
       
@@ -102,12 +103,13 @@
   <nav class="md-header__inner md-grid" aria-label="Header">
     <a href="../.." title="JeKa Build Tool" class="md-header__button md-logo" aria-label="JeKa Build Tool" data-md-component="logo">
       
-  <img src="../../images/logo-plain-white.svg" alt="logo">
+  <img src="../../images/logo-plain-white.svg" alt="JeKa Build Tool">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
       
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2Z"/></svg>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
     </label>
     <div class="md-header__title" data-md-component="header-title">
       <div class="md-header__ellipsis">
@@ -132,20 +134,20 @@
     
     
     
-    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="purple"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="purple"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
     
       <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
       </label>
     
   
     
     
     
-    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="deep-purple" data-md-color-accent="purple"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    <input class="md-option" data-md-color-media="None" data-md-color-scheme="slate" data-md-color-primary="deep-purple" data-md-color-accent="purple"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
     
       <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12c0-2.42-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z"/></svg>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
       </label>
     
   
@@ -153,60 +155,37 @@
       
     
     
-      <script>var media,input,key,value,palette=__md_get("__palette");if(palette&&palette.color){"(prefers-color-scheme)"===palette.color.media&&(media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']"),palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent"));for([key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
     
     
     
-      <label class="md-header__button md-icon" for="__search">
-        
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
-      </label>
-      <div class="md-search" data-md-component="search" role="dialog">
-  <label class="md-search__overlay" for="__search"></label>
-  <div class="md-search__inner" role="search">
-    <form class="md-search__form" name="search">
-      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
-      <label class="md-search__icon md-icon" for="__search">
-        
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.516 6.516 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5Z"/></svg>
-        
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11h12Z"/></svg>
-      </label>
-      <nav class="md-search__options" aria-label="Search">
-        
-        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
-          
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41Z"/></svg>
-        </button>
-      </nav>
       
-    </form>
-    <div class="md-search__output">
-      <div class="md-search__scrollwrap" data-md-scrollfix>
-        <div class="md-search-result" data-md-component="search-result">
-          <div class="md-search-result__meta">
-            Initializing search
-          </div>
-          <ol class="md-search-result__list" role="presentation"></ol>
-        </div>
-      </div>
-    </div>
-  </div>
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
 </div>
+      
     
-    
-      <div class="md-header__source">
+    <div class="md-header__source">
+      
         <a href="https://github.com/jeka-dev/jeka" title="Go to repository" class="md-source" data-md-component="source">
   <div class="md-source__icon md-icon">
     
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.5.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2023 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"/></svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
   </div>
   <div class="md-source__repository">
     GitHub
   </div>
 </a>
-      </div>
-    
+      
+    </div>
   </nav>
   
 </header>
@@ -234,7 +213,7 @@
   <label class="md-nav__title" for="__drawer">
     <a href="../.." title="JeKa Build Tool" class="md-nav__button md-logo" aria-label="JeKa Build Tool" data-md-component="logo">
       
-  <img src="../../images/logo-plain-white.svg" alt="logo">
+  <img src="../../images/logo-plain-white.svg" alt="JeKa Build Tool">
 
     </a>
     JeKa Build Tool
@@ -244,7 +223,7 @@
       <a href="https://github.com/jeka-dev/jeka" title="Go to repository" class="md-source" data-md-component="source">
   <div class="md-source__icon md-icon">
     
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.5.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2023 Fonticons, Inc.--><path d="M439.55 236.05 244 40.45a28.87 28.87 0 0 0-40.81 0l-40.66 40.63 51.52 51.52c27.06-9.14 52.68 16.77 43.39 43.68l49.66 49.66c34.23-11.8 61.18 31 35.47 56.69-26.49 26.49-70.21-2.87-56-37.34L240.22 199v121.85c25.3 12.54 22.26 41.85 9.08 55a34.34 34.34 0 0 1-48.55 0c-17.57-17.6-11.07-46.91 11.25-56v-123c-20.8-8.51-24.6-30.74-18.64-45L142.57 101 8.45 235.14a28.86 28.86 0 0 0 0 40.81l195.61 195.6a28.86 28.86 0 0 0 40.8 0l194.69-194.69a28.86 28.86 0 0 0 0-40.81z"/></svg>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
   </div>
   <div class="md-source__repository">
     GitHub
@@ -261,12 +240,18 @@
   
   
     <li class="md-nav__item">
-      <a href="../../installation/" class="md-nav__link">
+      <a href="../.." class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    Installation
+    
+  
+  Home
+
+    
   </span>
+  
   
 
       </a>
@@ -276,6 +261,79 @@
     
       
       
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Get Started
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Get Started
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
   
   
   
@@ -284,18 +342,25 @@
       <a href="../../quick-start/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    Quick Start
+    
+  
+  Quick Start
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
-    
-      
-      
+                
+              
+                
+                  
   
   
   
@@ -304,12 +369,27 @@
       <a href="../../comparison/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    For Maven/Gradle Users
+    
+  
+  Coming from Maven or Gradle
+
+    
   </span>
+  
   
 
       </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
     </li>
   
 
@@ -320,6 +400,196 @@
   
   
   
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tutorials
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Tutorials
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/basics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Write and Run Java Scripts
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/build-projects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Build a Java Project
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/build-base/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Build in Base Mode
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/spring-boot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Build a Spring Boot Application
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/source-runnable-apps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Run Applications from Git
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
     
     
     
@@ -334,128 +604,682 @@
           <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
             
   
+  
   <span class="md-ellipsis">
-    Tutorials
+    
+  
+  How-to Guides
+
+    
   </span>
+  
   
 
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  How-to Guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Overview
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/dependencies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Dependencies and Repositories
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Project Layout
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/tests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Tests
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/publish/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Package and Publish
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/versioning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Versioning with Git
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/quality/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Code Quality and Coverage
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/docker-native/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Docker and Native Images
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/multi-module/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Multi-Module Builds
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/customize-build/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Customize a Build in Java
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/write-kbean/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Write a KBean or a Plugin
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/source-runnable/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Make an Application Source-Runnable
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/migrate-from-maven/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Migrate a Maven Project
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/maven-gradle/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Use JeKa with Maven or Gradle
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/network-ci/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Corporate Network and CI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/ide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  IDE Setup
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Troubleshooting
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Concepts
+
+    
+  </span>
+  
+  
+
             <span class="md-nav__icon md-icon"></span>
-            Tutorials
           </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Concepts
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
   
     <li class="md-nav__item">
-      <a href="../../tutorials/basics/" class="md-nav__link">
+      <a href="../../concepts/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    Basics
+    
+  
+  Core Concepts
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
   
     <li class="md-nav__item">
-      <a href="../../tutorials/build-projects/" class="md-nav__link">
+      <a href="../../concepts/properties/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    Build Projects
+    
+  
+  Properties and Their Resolution
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
   
     <li class="md-nav__item">
-      <a href="../../tutorials/build-base/" class="md-nav__link">
+      <a href="../../concepts/kbean-lifecycle/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    Build Codebase
+    
+  
+  KBean Lifecycle
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
   
     <li class="md-nav__item">
-      <a href="../../tutorials/source-runnable-apps/" class="md-nav__link">
+      <a href="../../concepts/dependency-resolution/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    Source-Runnable Applications
+    
+  
+  Dependency Resolution
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
   
     <li class="md-nav__item">
-      <a href="../../tutorials/migrate-from-maven/" class="md-nav__link">
+      <a href="../../under-the-hood/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    Migrate a Maven Project
+    
+  
+  Under the Hood
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
@@ -469,6 +1293,7 @@
   
   
   
+    
     
     
     
@@ -477,29 +1302,93 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
             
   
+  
   <span class="md-ellipsis">
-    Reference
+    
+  
+  Reference
+
+    
   </span>
+  
   
 
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_5">
-            <span class="md-nav__icon md-icon"></span>
-            Reference
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Reference
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../command-line/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Command Line
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../properties/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Properties
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
   
   
     
@@ -508,7 +1397,9 @@
   
     <li class="md-nav__item md-nav__item--active">
       
-      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+        <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
       
       
         
@@ -517,27 +1408,40 @@
         <label class="md-nav__link md-nav__link--active" for="__toc">
           
   
+  
   <span class="md-ellipsis">
-    KBeans
+    
+  
+  KBeans
+
+    
   </span>
+  
   
 
           <span class="md-nav__icon md-icon"></span>
         </label>
       
-      <a href="./" class="md-nav__link md-nav__link--active">
+      <a href="././" class="md-nav__link md-nav__link--active">
         
   
+  
   <span class="md-ellipsis">
-    KBeans
+    
+  
+  KBeans
+
+    
   </span>
+  
   
 
       </a>
       
         
 
-<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
   
   
   
@@ -546,114 +1450,50 @@
   
     <label class="md-nav__title" for="__toc">
       <span class="md-nav__icon md-icon"></span>
-      Table of contents
+      On this page
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#simple-example" class="md-nav__link">
+  <a href="#kbean-class" class="md-nav__link">
     <span class="md-ellipsis">
-      Simple Example
+      <span class="md-typeset">
+        KBean Class
+      </span>
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#location" class="md-nav__link">
+  <a href="#methods" class="md-nav__link">
     <span class="md-ellipsis">
-      Location
+      <span class="md-typeset">
+        Methods
+      </span>
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#declaring-the-kbeans-of-a-plugin" class="md-nav__link">
+  <a href="#fields" class="md-nav__link">
     <span class="md-ellipsis">
-      Declaring the KBeans of a Plugin
+      <span class="md-typeset">
+        Fields
+      </span>
     </span>
   </a>
   
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#official-plugins" class="md-nav__link">
-    <span class="md-ellipsis">
-      Official Plugins
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#kbean-methods" class="md-nav__link">
-    <span class="md-ellipsis">
-      KBean Methods
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#kbean-fields" class="md-nav__link">
-    <span class="md-ellipsis">
-      KBean Fields
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#naming-kbeans" class="md-nav__link">
-    <span class="md-ellipsis">
-      Naming KBeans
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#document-kbeans" class="md-nav__link">
-    <span class="md-ellipsis">
-      Document KBeans
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#invoke-kbeans" class="md-nav__link">
-    <span class="md-ellipsis">
-      Invoke KBeans
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Invoke KBeans">
+    <nav class="md-nav" aria-label="Fields">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#from-the-command-line" class="md-nav__link">
+  <a href="#multi-value-fields" class="md-nav__link">
     <span class="md-ellipsis">
-      From the Command Line
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#from-intellij-jeka-plugin" class="md-nav__link">
-    <span class="md-ellipsis">
-      From IntelliJ Jeka Plugin
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#from-a-plain-ide-setup" class="md-nav__link">
-    <span class="md-ellipsis">
-      From a Plain IDE Setup
+      <span class="md-typeset">
+        Multi-Value Fields
+      </span>
     </span>
   </a>
   
@@ -661,121 +1501,59 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#names" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Names
+      </span>
+    </span>
+  </a>
   
 </li>
       
         <li class="md-nav__item">
   <a href="#default-kbean" class="md-nav__link">
     <span class="md-ellipsis">
-      Default KBean
+      <span class="md-typeset">
+        Default KBean
+      </span>
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#kbean-initialization" class="md-nav__link">
+  <a href="#annotations" class="md-nav__link">
     <span class="md-ellipsis">
-      KBean Initialization
+      <span class="md-typeset">
+        Annotations
+      </span>
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#invoke-kbean-from-another-kbean" class="md-nav__link">
+  <a href="#methods-of-kbean" class="md-nav__link">
     <span class="md-ellipsis">
-      Invoke KBean from another KBean
+      <span class="md-typeset">
+        Methods of KBean
+      </span>
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="Invoke KBean from another KBean">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#using-jkinject" class="md-nav__link">
-    <span class="md-ellipsis">
-      Using @JkInject
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#using-load-and-find-methods" class="md-nav__link">
-    <span class="md-ellipsis">
-      Using #load and #find methods
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#configure-a-kbean-from-another-kbean" class="md-nav__link">
+  <a href="#bundled-kbeans" class="md-nav__link">
     <span class="md-ellipsis">
-      Configure a Kbean from another KBean.
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Configure a Kbean from another KBean.">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#pre-initialize-kbeans" class="md-nav__link">
-    <span class="md-ellipsis">
-      Pre-initialize KBeans
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#post-initialize-kbeans" class="md-nav__link">
-    <span class="md-ellipsis">
-      Post-initialize KBeans
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#lifecycle" class="md-nav__link">
-    <span class="md-ellipsis">
-      Lifecycle
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Lifecycle">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#post-initialisation" class="md-nav__link">
-    <span class="md-ellipsis">
-      Post initialisation.
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#multi-project-setup" class="md-nav__link">
-    <span class="md-ellipsis">
-      Multi-Project setup
+      <span class="md-typeset">
+        Bundled KBeans
+      </span>
     </span>
   </a>
   
@@ -788,14 +1566,15 @@
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
   
+    
     
     
     
@@ -804,33 +1583,44 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4" >
         
           
-          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_4" id="__nav_6_4_label" tabindex="0">
             
   
+  
   <span class="md-ellipsis">
-    Bundled KBeans
+    
+  
+  Bundled KBeans
+
+    
   </span>
+  
   
 
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_2">
-            <span class="md-nav__icon md-icon"></span>
-            Bundled KBeans
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Bundled KBeans
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
   
+    
     
     
     
@@ -839,29 +1629,39 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2_1" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4_1" >
         
           
-          <label class="md-nav__link" for="__nav_5_2_1" id="__nav_5_2_1_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_4_1" id="__nav_6_4_1_label" tabindex="0">
             
   
+  
   <span class="md-ellipsis">
-    Build
+    
+  
+  Build
+
+    
   </span>
+  
   
 
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_2_1_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_2_1">
-            <span class="md-nav__icon md-icon"></span>
-            Build
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_4_1_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_4_1">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Build
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -870,19 +1670,25 @@
       <a href="../kbeans-project/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    project
+    
+  
+  project
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -891,19 +1697,25 @@
       <a href="../kbeans-base/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    base
+    
+  
+  base
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -912,19 +1724,25 @@
       <a href="../kbeans-native/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    native
+    
+  
+  native
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -933,31 +1751,39 @@
       <a href="../kbeans-bundle/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    bundle
+    
+  
+  bundle
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
   
+    
     
     
     
@@ -966,29 +1792,39 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2_2" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4_2" >
         
           
-          <label class="md-nav__link" for="__nav_5_2_2" id="__nav_5_2_2_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_4_2" id="__nav_6_4_2_label" tabindex="0">
             
   
+  
   <span class="md-ellipsis">
-    DevOps
+    
+  
+  DevOps
+
+    
   </span>
+  
   
 
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_2_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_2_2">
-            <span class="md-nav__icon md-icon"></span>
-            DevOps
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_4_2_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_4_2">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  DevOps
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -997,19 +1833,25 @@
       <a href="../kbeans-docker/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    docker
+    
+  
+  docker
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1018,19 +1860,25 @@
       <a href="../kbeans-git/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    git
+    
+  
+  git
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1039,31 +1887,39 @@
       <a href="../kbeans-maven/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    maven
+    
+  
+  maven
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
   
+    
     
     
     
@@ -1072,29 +1928,39 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4_3" >
         
           
-          <label class="md-nav__link" for="__nav_5_2_3" id="__nav_5_2_3_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_4_3" id="__nav_6_4_3_label" tabindex="0">
             
   
+  
   <span class="md-ellipsis">
-    IDE Support
+    
+  
+  IDE Support
+
+    
   </span>
+  
   
 
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_2_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_2_3">
-            <span class="md-nav__icon md-icon"></span>
-            IDE Support
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_4_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_4_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  IDE Support
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -1103,19 +1969,25 @@
       <a href="../kbeans-intellij/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    intellij
+    
+  
+  intellij
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1124,31 +1996,39 @@
       <a href="../kbeans-eclipse/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    eclipse
+    
+  
+  eclipse
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
   
+    
     
     
     
@@ -1157,29 +2037,39 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_4_4" >
         
           
-          <label class="md-nav__link" for="__nav_5_2_4" id="__nav_5_2_4_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_4_4" id="__nav_6_4_4_label" tabindex="0">
             
   
+  
   <span class="md-ellipsis">
-    Admin & Management
+    
+  
+  Admin & Management
+
+    
   </span>
+  
   
 
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_5_2_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_2_4">
-            <span class="md-nav__icon md-icon"></span>
-            Admin & Management
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_6_4_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_4_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Admin & Management
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -1188,19 +2078,25 @@
       <a href="../kbeans-app/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    app
+    
+  
+  app
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1209,81 +2105,75 @@
       <a href="../kbeans-setup/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    setup
+    
+  
+  setup
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
   
     <li class="md-nav__item">
-      <a href="../properties/" class="md-nav__link">
+      <a href="../plugins/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    Properties
+    
+  
+  Plugins
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
   
-    <li class="md-nav__item">
-      <a href="../multi-modules/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Multi-Module
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
+    
     
     
     
@@ -1292,29 +2182,39 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6" >
         
           
-          <label class="md-nav__link" for="__nav_5_5" id="__nav_5_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
             
   
+  
   <span class="md-ellipsis">
-    Build Library
+    
+  
+  Build Library
+
+    
   </span>
+  
   
 
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_5">
-            <span class="md-nav__icon md-icon"></span>
-            Build Library
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_6_6">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Build Library
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
               
                 
+                  
   
   
   
@@ -1323,19 +2223,25 @@
       <a href="../api-intro/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    Intro
+    
+  
+  Intro
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1344,19 +2250,25 @@
       <a href="../api-files/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    Files
+    
+  
+  Files
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1365,19 +2277,25 @@
       <a href="../api-native/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    Native
+    
+  
+  Native
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1386,19 +2304,25 @@
       <a href="../api-docker/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    Docker
+    
+  
+  Docker
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1407,19 +2331,25 @@
       <a href="../api-git/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    Git
+    
+  
+  Git
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1428,19 +2358,25 @@
       <a href="../api-dependency-management/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    Dependency Management
+    
+  
+  Dependency Management
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
-              
-            
+                
               
                 
+                  
   
   
   
@@ -1449,114 +2385,34 @@
       <a href="../api-project/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    Project
+    
+  
+  Project
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
+            </ul>
+          </nav>
+        
       
     </li>
   
 
+                
               
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../cheat-sheet/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Cheat Sheet
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../faq/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    FAQ
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../examples/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    Examples
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../external-resources/" class="md-nav__link">
-        
-  
-  <span class="md-ellipsis">
-    External Resources
-  </span>
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
+                
+                  
   
   
   
@@ -1565,18 +2421,187 @@
       <a href="https://jeka-dev.github.io/jeka/javadoc/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    Javadoc
+    
+  
+  Javadoc
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
     
       
       
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  More
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  More
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cheat-sheet/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Cheat Sheet
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Examples
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://jeka-dev.github.io/benchmark-jeka-maven-gradle/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Benchmark
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../external-resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  External Resources
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
   
   
   
@@ -1585,32 +2610,27 @@
       <a href="../../migration-guide/" class="md-nav__link">
         
   
+  
   <span class="md-ellipsis">
-    Migration Guide
+    
+  
+  Upgrade Guide
+
+    
   </span>
+  
   
 
       </a>
     </li>
   
 
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../under-the-hood/" class="md-nav__link">
+                
+              
+            </ul>
+          </nav>
         
-  
-  <span class="md-ellipsis">
-    Under The Hood
-  </span>
-  
-
-      </a>
+      
     </li>
   
 
@@ -1625,10 +2645,12 @@
               
               <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
                 <div class="md-sidebar__scrollwrap">
+                  
                   <div class="md-sidebar__inner">
                     
 
-<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
   
   
   
@@ -1637,114 +2659,50 @@
   
     <label class="md-nav__title" for="__toc">
       <span class="md-nav__icon md-icon"></span>
-      Table of contents
+      On this page
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#simple-example" class="md-nav__link">
+  <a href="#kbean-class" class="md-nav__link">
     <span class="md-ellipsis">
-      Simple Example
+      <span class="md-typeset">
+        KBean Class
+      </span>
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#location" class="md-nav__link">
+  <a href="#methods" class="md-nav__link">
     <span class="md-ellipsis">
-      Location
+      <span class="md-typeset">
+        Methods
+      </span>
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#declaring-the-kbeans-of-a-plugin" class="md-nav__link">
+  <a href="#fields" class="md-nav__link">
     <span class="md-ellipsis">
-      Declaring the KBeans of a Plugin
+      <span class="md-typeset">
+        Fields
+      </span>
     </span>
   </a>
   
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#official-plugins" class="md-nav__link">
-    <span class="md-ellipsis">
-      Official Plugins
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#kbean-methods" class="md-nav__link">
-    <span class="md-ellipsis">
-      KBean Methods
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#kbean-fields" class="md-nav__link">
-    <span class="md-ellipsis">
-      KBean Fields
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#naming-kbeans" class="md-nav__link">
-    <span class="md-ellipsis">
-      Naming KBeans
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#document-kbeans" class="md-nav__link">
-    <span class="md-ellipsis">
-      Document KBeans
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#invoke-kbeans" class="md-nav__link">
-    <span class="md-ellipsis">
-      Invoke KBeans
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Invoke KBeans">
+    <nav class="md-nav" aria-label="Fields">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#from-the-command-line" class="md-nav__link">
+  <a href="#multi-value-fields" class="md-nav__link">
     <span class="md-ellipsis">
-      From the Command Line
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#from-intellij-jeka-plugin" class="md-nav__link">
-    <span class="md-ellipsis">
-      From IntelliJ Jeka Plugin
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#from-a-plain-ide-setup" class="md-nav__link">
-    <span class="md-ellipsis">
-      From a Plain IDE Setup
+      <span class="md-typeset">
+        Multi-Value Fields
+      </span>
     </span>
   </a>
   
@@ -1752,121 +2710,59 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#names" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Names
+      </span>
+    </span>
+  </a>
   
 </li>
       
         <li class="md-nav__item">
   <a href="#default-kbean" class="md-nav__link">
     <span class="md-ellipsis">
-      Default KBean
+      <span class="md-typeset">
+        Default KBean
+      </span>
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#kbean-initialization" class="md-nav__link">
+  <a href="#annotations" class="md-nav__link">
     <span class="md-ellipsis">
-      KBean Initialization
+      <span class="md-typeset">
+        Annotations
+      </span>
     </span>
   </a>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#invoke-kbean-from-another-kbean" class="md-nav__link">
+  <a href="#methods-of-kbean" class="md-nav__link">
     <span class="md-ellipsis">
-      Invoke KBean from another KBean
+      <span class="md-typeset">
+        Methods of KBean
+      </span>
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="Invoke KBean from another KBean">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#using-jkinject" class="md-nav__link">
-    <span class="md-ellipsis">
-      Using @JkInject
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#using-load-and-find-methods" class="md-nav__link">
-    <span class="md-ellipsis">
-      Using #load and #find methods
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
         <li class="md-nav__item">
-  <a href="#configure-a-kbean-from-another-kbean" class="md-nav__link">
+  <a href="#bundled-kbeans" class="md-nav__link">
     <span class="md-ellipsis">
-      Configure a Kbean from another KBean.
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Configure a Kbean from another KBean.">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#pre-initialize-kbeans" class="md-nav__link">
-    <span class="md-ellipsis">
-      Pre-initialize KBeans
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#post-initialize-kbeans" class="md-nav__link">
-    <span class="md-ellipsis">
-      Post-initialize KBeans
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#lifecycle" class="md-nav__link">
-    <span class="md-ellipsis">
-      Lifecycle
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Lifecycle">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#post-initialisation" class="md-nav__link">
-    <span class="md-ellipsis">
-      Post initialisation.
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#multi-project-setup" class="md-nav__link">
-    <span class="md-ellipsis">
-      Multi-Project setup
+      <span class="md-typeset">
+        Bundled KBeans
+      </span>
     </span>
   </a>
   
@@ -1882,689 +2778,302 @@
           
           
             <div class="md-content" data-md-component="content">
+              
               <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
                 
                   
 
   
-    <a href="https://github.com/jeka-dev/jeka/edit/master/docs/reference/kbeans.md" title="Edit this page" class="md-content__button md-icon">
+    <a href="https://github.com/jeka-dev/jeka/edit/master/docs/reference/kbeans.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
       
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4v-2m10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1 2.1 2.1Z"/></svg>
+      <span aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+      </span>
+      <span class="md-visually-hidden">Edit this page</span>
     </a>
   
   
 
 
 <h1 id="kbeans">KBeans<a class="headerlink" href="#kbeans" title="Permanent link">&para;</a></h1>
-<p><em>KBean</em> is the central concept of the execution engine. <em>KBeans</em> are classes with declared executable methods.<br />
-There is only one <em>KBean</em> instance per <em>KBean</em> class in any given Jeka base directory.</p>
-<p><em>KBean</em> classes share the following characteristics:</p>
+<p>The rules that a KBean class follows, and the annotations and methods it can use. For what a KBean is, see
+<a href="../../concepts/#kbeans">Core Concepts</a>; to write one, see <a href="../../how-to/write-kbean/">Write a KBean or a Plugin</a>.</p>
+<h2 id="kbean-class">KBean Class<a class="headerlink" href="#kbean-class" title="Permanent link">&para;</a></h2>
+<p>A KBean class:</p>
 <ul>
-<li>They extend the <code>KBean</code> class.</li>
-<li>They may declare <code>public void</code> methods without arguments. All these methods can be invoked from the command line.</li>
-<li>They may declare <code>public</code> fields <em>(also known as KBean properties)</em>. These field values can be injected from the command line.<br />
-  Additionally, they can have non-public fields annotated with <code>@JkDoc</code>.</li>
-<li>They must provide a no-argument constructor.</li>
-<li>They may override the <code>init()</code> method.</li>
-<li>They must be instantiated by the execution engine and not by user code.</li>
+<li>extends <code>dev.jeka.core.tool.KBean</code>;</li>
+<li>has a constructor without arguments, and is instantiated by JeKa only: get other KBeans with <code>load</code>, <code>find</code> or
+  <code>@JkInject</code>, never with <code>new</code>;</li>
+<li>puts its initialization code in <code>init()</code>, not in the constructor, where fields are not set yet;</li>
+<li>lives in <code>jeka-src</code> (any package), or in a jar of the classpath that lists it in <code>META-INF/jeka-kbeans</code>
+  (see <a href="../../how-to/write-kbean/#declare-the-kbeans-of-a-plugin">Declare the KBeans of a Plugin</a>).</li>
 </ul>
-<h2 id="simple-example">Simple Example<a class="headerlink" href="#simple-example" title="Permanent link">&para;</a></h2>
-<p>The following KBean exposes the <code>hello</code> and <code>bye</code> methods. The rendering can be configured 
-through <code>name</code> and <code>uppercase</code> attributes.</p>
-<p><div class="language-java highlight"><span class="filename">jeka-src/Greeting.java</span><pre><span></span><code><span id="__span-0-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDoc</span><span class="p">;</span>
-</span><span id="__span-0-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
-</span><span id="__span-0-3">
-</span><span id="__span-0-4"><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">&quot;Displays greeting messages&quot;</span><span class="p">)</span>
-</span><span id="__span-0-5"><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">Greeting</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-6">
-</span><span id="__span-0-7"><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;Bob&quot;</span><span class="p">;</span>
-</span><span id="__span-0-8">
-</span><span id="__span-0-9"><span class="w">    </span><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">&quot;If true, the message is shown in upper case.&quot;</span><span class="p">)</span>
-</span><span id="__span-0-10"><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="n">uppercase</span><span class="p">;</span>
-</span><span id="__span-0-11">
-</span><span id="__span-0-12"><span class="w">    </span><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">&quot;Prints a hello message.&quot;</span><span class="p">)</span>
-</span><span id="__span-0-13"><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">hello</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-14"><span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">formatMessage</span><span class="p">(</span><span class="s">&quot;Hello &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot;!&quot;</span><span class="p">));</span>
-</span><span id="__span-0-15"><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-0-16">
-</span><span id="__span-0-17"><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">bye</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-18"><span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">formatMessage</span><span class="p">(</span><span class="s">&quot;Goodbye &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot;!&quot;</span><span class="p">));</span>
-</span><span id="__span-0-19"><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-0-20">
-</span><span id="__span-0-21"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">formatMessage</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">message</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-0-22"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">uppercase</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">message</span><span class="p">.</span><span class="na">toUpperCase</span><span class="p">()</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">message</span><span class="p">;</span>
-</span><span id="__span-0-23"><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-0-24"><span class="p">}</span>
-</span></code></pre></div>
-To execute a method from the command line, run the following example:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1">jeka<span class="w"> </span>hello<span class="w"> </span><span class="nv">name</span><span class="o">=</span>Alice<span class="w"> </span><span class="nv">uppercase</span><span class="o">=</span><span class="nb">true</span>
-</span></code></pre></div>
-To show help for this KBean, run:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1">jeka<span class="w"> </span>greeting:<span class="w"> </span>--doc
-</span></code></pre></div>
-This will display:
-<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1">Displays greeting messages.
-</span><span id="__span-3-2">
-</span><span id="__span-3-3">Fields
-</span><span id="__span-3-4">      name=&lt;String&gt;   No description.
-</span><span id="__span-3-5">                        Default: Bob
-</span><span id="__span-3-6">      uppercase       If true, the message is shown in upper case.
-</span><span id="__span-3-7">                        Default: false
-</span><span id="__span-3-8">Methods
-</span><span id="__span-3-9">  bye    No Description.
-</span><span id="__span-3-10">  hello  Prints a hello message.
-</span></code></pre></div></p>
-<h2 id="location">Location<a class="headerlink" href="#location" title="Permanent link">&para;</a></h2>
-<p>KBeans can exist as source code in the local project <em>jeka-src</em> folder (at the root or in any package), or 
-as a class in the JeKa classpath.</p>
-<p><strong>Multiple KBeans in jeka-src</strong></p>
-<p>Many KBeans may coexist in a single <em>jeka-src</em> directory. In this case, use KBean names to specify 
-which bean to invoke, for example:</p>
-<p><div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1">jeka<span class="w"> </span>greeting:<span class="w"> </span>hello<span class="w"> </span>bye<span class="w"> </span>other:<span class="w"> </span>foo
-</span></code></pre></div>
-In the above example, three methods from two distinct KBeans are invoked.</p>
-<p><strong>Classpath KBeans</strong></p>
-<p>JeKa bundles a collection of KBeans for building projects, creating Docker images, performing Git operations, and more.</p>
-<ul>
-<li><a href="../kbeans-project/">Project KBean</a>: The standard KBean for building JVM-based projects.</li>
-<li><a href="../kbeans-base/">Base KBean</a>: For building simpler JVM-based projects without a standard Maven/Gradle layout.</li>
-<li><a href="../kbeans-bundle/">Bundle KBean</a>: For creating self-contained applications and installers.</li>
-<li><a href="../kbeans-maven/">Maven KBean</a>: For publishing artifacts to Maven repositories.</li>
-<li><a href="../kbeans-docker/">Docker KBean</a>: For creating Docker images.</li>
-<li><a href="../kbeans-native/">Native KBean</a>: For compiling code to native executables.</li>
-<li><a href="../kbeans-app/">App KBean</a>: For installing/uninstalling applications locally. <em>(Admin KBean)</em></li>
-<li><a href="../kbeans-git/">Git KBean</a>: For performing Git operations.</li>
-<li><a href="../kbeans-intellij/">IntelliJ KBean</a>: For generating IntelliJ IDEA project files.</li>
-<li><a href="../kbeans-eclipse/">Eclipse KBean</a>: For generating Eclipse project files.</li>
-<li><a href="../kbeans-setup/">Setup KBean</a>: For global JeKa configuration. <em>(Admin KBean)</em></li>
-</ul>
-<p>For example, running:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1">jeka<span class="w"> </span>project:<span class="w"> </span>compile
-</span></code></pre></div>
-will compile the source code located in the <code>src/main/java</code> directory, using dependencies specified in the <code>jeka.project.deps</code> file.</p>
-<p>To display the documentation for the <code>project</code> KBean, run:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1">jeka<span class="w"> </span>project:<span class="w"> </span>--doc
-</span></code></pre></div></p>
-<p>To list all available KBeans in the classpath, execute:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1">jeka<span class="w"> </span>--doc
-</span></code></pre></div></p>
-<p><strong>Admin KBeans</strong></p>
-<p><em>Admin KBeans</em> are special KBeans designed to operate independently of the current project structure.
-They run in <em>admin mode</em>, which means:</p>
-<ul>
-<li>No compilation of the <em>jeka-src</em> directory is performed</li>
-<li>No dependency resolution is executed</li>
-<li>No child modules are traversed in multi-module projects</li>
-<li><em>jeka.properties</em> files are ignored. Only system properties, environment variables and <em>global.properties</em> are read.</li>
-</ul>
-<p>JeKa automatically enters admin mode when at least one admin KBean is specified on the command line.</p>
-<p>Currently, JeKa includes two admin KBeans:</p>
-<ul>
-<li><strong>app</strong>: For installing, updating, and managing applications globally</li>
-<li><strong>setup</strong>: For global JeKa configuration tasks</li>
-</ul>
-<p>Examples:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><span class="c1"># Install an application (runs in admin mode)</span>
-</span><span id="__span-8-2">jeka<span class="w"> </span>app:<span class="w"> </span>install<span class="w"> </span><span class="nv">repo</span><span class="o">=</span>cowsay@demo
-</span><span id="__span-8-3">
-</span><span id="__span-8-4"><span class="c1"># Configure global JeKa settings (runs in admin mode)</span>
-</span><span id="__span-8-5">jeka<span class="w"> </span>setup:<span class="w"> </span>editGlobalProps
-</span></code></pre></div></p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Do not mix admin KBeans with regular KBeans in a single command: regular KBeans would run in admin mode too,
-without <code>jeka-src</code> KBeans, child modules and <em>jeka.properties</em> settings. Execute them in separate commands.</p>
-</div>
-<p>KBeans can be added to the classpath like any third-party dependency.<br />
-This can be done by setting the <code>jeka.classpath</code> property in the <code>jeka.properties</code> file as follows:
-<div class="language-properties highlight"><pre><span></span><code><span id="__span-9-1"><span class="na">jeka.classpath</span><span class="o">=</span><span class="s">dev.jeka:springboot-plugin   dev.jeka:openapi-plugin:0.11.8-1</span>
-</span></code></pre></div></p>
-<p>KBeans can also be included directly in the source code using the <code>@JkDep</code> annotation:
-<div class="language-java highlight"><pre><span></span><code><span id="__span-10-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDep</span><span class="p">;</span>
-</span><span id="__span-10-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
-</span><span id="__span-10-3">
-</span><span id="__span-10-4"><span class="nd">@JkDep</span><span class="p">(</span><span class="s">&quot;dev.jeka:springboot-plugin&quot;</span><span class="p">)</span>
-</span><span id="__span-10-5"><span class="nd">@JkDep</span><span class="p">(</span><span class="s">&quot;dev.jeka:openapi-plugin:0.11.8-1&quot;</span><span class="p">)</span>
-</span><span id="__span-10-6"><span class="kd">class</span> <span class="nc">Custom</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-10-7"><span class="p">}</span>
-</span></code></pre></div></p>
-<p>Additionally, KBeans can be dynamically added from the command line like this:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1">jeka<span class="w"> </span>--classpath<span class="o">=</span>dev.jeka:openapi-plugin:0.11.8-1<span class="w"> </span>openapi:<span class="w"> </span>--doc
-</span></code></pre></div></p>
-<p>JeKa doesn't scan the jars of its classpath: each jar declares the KBeans it provides (see
-<a href="#declaring-the-kbeans-of-a-plugin">Declaring the KBeans of a Plugin</a>). The KBeans of <code>jeka-src</code> are found without
-declaration.</p>
-<div class="admonition tip">
-<p class="admonition-title">Tip</p>
-<p>Execute <code>jeka --doc-plugins</code> to list the official plugins (coverage, SonarQube, Spring Boot, Kotlin...), with their
-KBean name, Maven coordinate and documentation URL. <code>jeka --doc</code> only lists the KBeans already on the classpath.
-The list comes from <a href="https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/official-plugins.properties">official-plugins.properties</a>.</p>
-</div>
-<h2 id="declaring-the-kbeans-of-a-plugin">Declaring the KBeans of a Plugin<a class="headerlink" href="#declaring-the-kbeans-of-a-plugin" title="Permanent link">&para;</a></h2>
-<p>A jar provides KBeans to JeKa only if it lists them in a <code>META-INF/jeka-kbeans</code> file. The format is the one of
-<code>META-INF/services</code> files: UTF-8 text, one fully qualified class name per line; <code>#</code> starts a comment and blank lines
-are ignored.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"># KBeans provided by this plugin
-</span><span id="__span-12-2">com.example.jeka.FooKBean
-</span><span id="__span-12-3">com.example.jeka.BarKBean
-</span></code></pre></div>
-<p>Put this file in the resources of the plugin: <code>src/main/resources/META-INF/jeka-kbeans</code> for a project with a Maven
-layout, <code>jeka-src/META-INF/jeka-kbeans</code> for a plugin built with the <code>base</code> KBean. Plugins created with
-<code>base: scaffold scaffold.kind=PLUGIN</code> or <code>project: scaffold scaffold.kind=PLUGIN</code> have it already.</p>
-<ul>
-<li>A KBean of a jar without this file is not found, even if the jar is on the JeKa classpath.</li>
-<li>A plugin can't replace a KBean of JeKa core: if a jar declares a KBean having the name of a core KBean (as
-  <code>project</code>, <code>base</code> or <code>git</code>), JeKa fails and names the class and the jar.</li>
-<li><code>FAT</code> and <code>SHADE</code> jars keep only the <code>META-INF/jeka-kbeans</code> of the packed project: the files of its dependencies
-  are dropped, so that a plugin doesn't expose the KBeans of its dependencies.</li>
-</ul>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Plugins built for JeKa versions that scanned the classpath have no <code>META-INF/jeka-kbeans</code> file: add it, and raise
-the lowest JeKa version the plugin is compatible with (<code>Jeka-Lowest-Compatible-Version</code>) to the first JeKa version
-reading it.</p>
-<p>The breaking versions file of a plugin (<code>Jeka-Breaking-Change-Url</code>) can't warn the users of such a release: JeKa
-checks the compatibility of a plugin when it creates one of its KBeans, and it never finds the KBeans of a jar
-without <code>META-INF/jeka-kbeans</code>. These users only get <code>No KBean found</code>, or a <code>WARN</code> for an <code>@&lt;kbean&gt;=on</code> property.</p>
-</div>
-<h2 id="official-plugins">Official Plugins<a class="headerlink" href="#official-plugins" title="Permanent link">&para;</a></h2>
-<p>Official plugins are KBeans published on Maven Central, under the <code>dev.jeka</code> group. Add one to the classpath as shown above,
-then activate its KBean in <code>jeka.properties</code> (e.g. <code>@jacoco=on</code>) or invoke it from the command line (e.g. <code>jacoco: --doc</code>).</p>
-<p>Plugins released with JeKa take the version of the JeKa running them: no version is needed.</p>
+<p>There is one instance per KBean class and runbase.</p>
+<h2 id="methods">Methods<a class="headerlink" href="#methods" title="Permanent link">&para;</a></h2>
+<p>A method is runnable from the command line if it is <code>public</code>, not <code>static</code>, not <code>abstract</code>, takes no argument and
+returns <code>void</code>. Methods run in the order of the command line.</p>
+<h2 id="fields">Fields<a class="headerlink" href="#fields" title="Permanent link">&para;</a></h2>
+<p>A field is settable from the command line and the properties if it is a <code>public</code> instance field, or a non-public field
+annotated with <code>@JkDoc</code>.</p>
 <table>
 <thead>
 <tr>
-<th>KBean</th>
-<th>Coordinate</th>
-<th>Use</th>
+<th>Topic</th>
+<th>Rule</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><a href="https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.jacoco"><code>jacoco</code></a></td>
-<td><code>dev.jeka:jacoco-plugin</code></td>
-<td>Test code coverage with JaCoCo (HTML/XML reports).</td>
+<td>Types</td>
+<td>Those of <a href="https://picocli.info/#_built_in_types">picocli</a>: <code>String</code>, primitives and their wrappers, enums, <code>Path</code>, <code>File</code>, ...</td>
 </tr>
 <tr>
-<td><a href="https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.sonarqube"><code>sonarqube</code></a></td>
-<td><code>dev.jeka:sonarqube-plugin</code></td>
-<td>Static analysis and quality gate with SonarQube.</td>
+<td>Command line</td>
+<td><code>&lt;field&gt;=&lt;value&gt;</code>, after the KBean name: <code>jeka project: version=1.0</code>.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.springboot"><code>springboot</code></a></td>
-<td><code>dev.jeka:springboot-plugin</code></td>
-<td>Build Spring Boot applications (bootable jars, scaffolding).</td>
+<td>Property</td>
+<td><code>@&lt;kbean&gt;.&lt;field&gt;=&lt;value&gt;</code>: <code>@project.version=1.0</code>. See <a href="../properties/#kbean-field-value-injection">Properties</a>.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.kotlin"><code>kotlin</code></a></td>
-<td><code>dev.jeka:kotlin-plugin</code></td>
-<td>Compile Kotlin sources in a project.</td>
+<td>Boolean</td>
+<td>Without value, set to <code>true</code>: <code>project: test.skip</code> is <code>project: test.skip=true</code>.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.nodejs"><code>nodeJs</code></a></td>
-<td><code>dev.jeka:nodejs-plugin</code></td>
-<td>Build and test a Node.js application inside a project.</td>
+<td>Nested objects</td>
+<td>A public field of an object type is a group: <code>pack.jarType</code> sets the <code>jarType</code> field of the <code>pack</code> object.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.protobuf"><code>protobuf</code></a></td>
-<td><code>dev.jeka:protobuf-plugin</code></td>
-<td>Compile Protocol Buffers (.proto) files.</td>
-</tr>
-<tr>
-<td><a href="https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.nexus"><code>nexus</code></a></td>
-<td><code>dev.jeka:nexus-plugin</code></td>
-<td>Close and release staging repositories on Nexus (OSSRH) after publishing.</td>
-</tr>
-<tr>
-<td><a href="https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.centralportal"><code>centralportal</code></a></td>
-<td><code>dev.jeka:centralportal-plugin</code></td>
-<td>Publish to Maven Central via Central Portal.</td>
-</tr>
-<tr>
-<td><a href="https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.gradle"><code>gradle</code></a></td>
-<td><code>dev.jeka:gradle-plugin</code></td>
-<td>Run Gradle builds from JeKa, as the <code>maven</code> KBean does for Maven.</td>
-</tr>
-<tr>
-<td><a href="https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.jib"><code>jib</code></a></td>
-<td><code>dev.jeka:jib-plugin</code></td>
-<td>Build container images without a Docker daemon, with Jib (registry, Docker or tar file).</td>
+<td>From a property</td>
+<td><code>@JkPropValue("my.prop")</code> sets the field from the <code>my.prop</code> property or environment variable.</td>
 </tr>
 </tbody>
 </table>
-<p>Plugins maintained in their own repository need a version, as <code>dev.jeka:openapi-plugin:&lt;version&gt;</code>:</p>
+<h3 id="multi-value-fields">Multi-Value Fields<a class="headerlink" href="#multi-value-fields" title="Permanent link">&para;</a></h3>
+<p>A <code>JkMultiValue</code> field holds values by key, as a map. Its values are set per key, in properties or on the command line.</p>
+<p><div class="language-java highlight"><pre><span></span><code><span id="__span-0-1"><span class="kd">class</span> <span class="nc">MyBean</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-2">
+</span><span id="__span-0-3"><span class="w">      </span><span class="kd">public</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">JkMultiValue</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">phones</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JkMultiValue</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">String</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
+</span><span id="__span-0-4"><span class="w">      </span><span class="kd">public</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">JkMultiValue</span><span class="o">&lt;</span><span class="n">Address</span><span class="o">&gt;</span><span class="w"> </span><span class="n">addresses</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JkMultiValue</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">Address</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
+</span><span id="__span-0-5">
+</span><span id="__span-0-6"><span class="w">      </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kd">class</span> <span class="nc">Address</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-0-7">
+</span><span id="__span-0-8"><span class="w">          </span><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">"The street name and number"</span><span class="p">)</span>
+</span><span id="__span-0-9"><span class="w">          </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">street</span><span class="p">;</span>
+</span><span id="__span-0-10"><span class="w">          </span><span class="kd">public</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">zip</span><span class="p">;</span>
+</span><span id="__span-0-11"><span class="w">      </span><span class="p">}</span>
+</span><span id="__span-0-12"><span class="w"> </span><span class="p">}</span>
+</span></code></pre></div>
+<code>JkMultiValue</code> is a map-like structure that allows access to values according to a given <code>key</code>.</p>
+<div class="language-java highlight"><pre><span></span><code><span id="__span-1-1"><span class="n">Address</span><span class="w"> </span><span class="n">mainAddress</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">myBean</span><span class="p">.</span><span class="na">addresses</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="s">"main"</span><span class="p">);</span>
+</span><span id="__span-1-2"><span class="n">String</span><span class="w"> </span><span class="n">gsmNum</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">myBean</span><span class="p">.</span><span class="na">phones</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="s">"gsm"</span><span class="p">);</span>
+</span></code></pre></div>
+<p>These values can be set using <em>jeka.properties</em> files or command-line arguments as:
+<div class="language-properties highlight"><pre><span></span><code><span id="__span-2-1"><span class="na">@myBean.phones.gsm</span><span class="o">=</span><span class="s">0978765432</span>
+</span><span id="__span-2-2"><span class="na">@myBean.phones.home</span><span class="o">=</span><span class="s">0111334455</span>
+</span><span id="__span-2-3">
+</span><span id="__span-2-4"><span class="na">@myBean.addresses.main.street</span><span class="o">=</span><span class="s">Georges street 32</span>
+</span><span id="__span-2-5"><span class="na">@myBean.addresses.main.zip</span><span class="o">=</span><span class="s">50600</span>
+</span></code></pre></div></p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><code>JkMultiValue</code> objects support nesting, allowing you to create hierarchical data structures with multiple levels of key-value pairs.</p>
+</div>
+<h2 id="names">Names<a class="headerlink" href="#names" title="Permanent link">&para;</a></h2>
+<p>A KBean is referred to by any of these names:</p>
 <table>
 <thead>
 <tr>
-<th>KBean</th>
-<th>Coordinate</th>
-<th>Use</th>
+<th>Name</th>
+<th>Example for <code>org.example.MyBuildKBean</code></th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><a href="https://github.com/jeka-dev/openapi-plugin"><code>openapi</code></a></td>
-<td><code>dev.jeka:openapi-plugin</code></td>
-<td>Generate code from OpenAPI definitions.</td>
+<td>Fully qualified class name</td>
+<td><code>org.example.MyBuildKBean</code></td>
 </tr>
 <tr>
-<td><a href="https://github.com/jeka-dev/javafx-plugin"><code>javafx</code></a></td>
-<td><code>dev.jeka:javafx-plugin</code></td>
-<td>Build and run JavaFX applications.</td>
+<td>Simple class name, first letter in lower case</td>
+<td><code>myBuildKBean</code></td>
 </tr>
 <tr>
-<td><a href="https://github.com/jeka-dev/findbugs-plugin"><code>findbugs</code></a></td>
-<td><code>dev.jeka:findbugs-plugin</code></td>
-<td>Run SpotBugs static analysis on compiled bytecode.</td>
-</tr>
-<tr>
-<td><a href="https://github.com/jeka-dev/checkstyle-plugin"><code>checkstyle</code></a></td>
-<td><code>dev.jeka:checkstyle-plugin</code></td>
-<td>Check Java code style with Checkstyle (XML/HTML reports, violation threshold).</td>
-</tr>
-<tr>
-<td><a href="https://github.com/jeka-dev/pitest-plugin"><code>pitest</code></a></td>
-<td><code>dev.jeka:pitest-plugin</code></td>
-<td>Mutation testing with PIT (pitest), with mutation score and coverage thresholds.</td>
+<td>The same, without the <code>KBean</code> suffix</td>
+<td><code>myBuild</code></td>
 </tr>
 </tbody>
 </table>
-<p><code>jeka --doc-plugins</code> prints the same list, and marks the plugins already on the classpath.</p>
-<h2 id="kbean-methods">KBean Methods<a class="headerlink" href="#kbean-methods" title="Permanent link">&para;</a></h2>
-<p>A <em>KBean method</em> is a specific method defined in a KBean class, designed to be executable from the command line interface. For successful recognition as a <em>command</em>, the method must adhere to the following criteria:</p>
-<ul>
-<li>It must be designated as <code>public</code>.</li>
-<li>It must be an instance method, not static or abstract.</li>
-<li>It must not require any arguments upon invocation.</li>
-<li>It must not return any value, as indicated by a <code>void</code> return type.</li>
-</ul>
-<h2 id="kbean-fields">KBean Fields<a class="headerlink" href="#kbean-fields" title="Permanent link">&para;</a></h2>
-<p>A <em>KBean field</em> is a <code>public</code> instance field of a KBean class. Its value can be injected from the command line or from a property file.<br />
-Additionally, it can be a non-public field annotated with <code>@JkDoc</code>.</p>
-<p>Fields can be annotated with <code>@JkPropValue("my.prop.name")</code> to inject the value of a <em>property</em> into the field.</p>
-<p>We can also inject value using <code>jeka.properties</code> file.</p>
-<p>The accepted field types are listed <a href="https://picocli.info/#_built_in_types">here</a>.</p>
-<p>On the command line, a value is set with <code>name=value</code>, e.g. <code>project: version=1.0</code>. A boolean field without value
-is set to <code>true</code>: <code>project: test.skip</code> is the same as <code>project: test.skip=true</code>.</p>
-<p><em>KBean fields</em> can also represent nested composite objects. See the example in the <code>ProjectKBean#pack</code> <a href="https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/builtins/project/ProjectKBean.java">field</a>.</p>
-<h2 id="naming-kbeans">Naming KBeans<a class="headerlink" href="#naming-kbeans" title="Permanent link">&para;</a></h2>
-<p>To be referenced conveniently, <em>KBeans</em> can be identified by specific names. For any given <em>KBean</em> class, the accepted names are:</p>
-<ol>
-<li>Fully qualified class name.</li>
-<li>Uncapitalized simple class name (e.g., <code>myBuild</code> matches <code>org.example.MyBuild</code>).</li>
-<li>Uncapitalized simple class name without the <code>KBean</code> suffix (e.g., <code>project</code> matches <code>dev.jeka.core.tool.builtins.project.ProjectKBean</code>).</li>
-</ol>
-<div class="admonition tip">
-<p class="admonition-title">Tip</p>
-<p>Execute <code>jeka --doc</code> at the root of a project to display the <em>KBeans</em> available on the <em>Jeka classpath</em>.</p>
-</div>
-<h2 id="document-kbeans">Document KBeans<a class="headerlink" href="#document-kbeans" title="Permanent link">&para;</a></h2>
-<p><em>KBean</em> classes, methods, and attributes can include the <code>@JkDoc</code> annotation to provide self-documentation.<br />
-The text from these annotations is displayed when running the command:
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-13-1">jeka<span class="w"> </span>&lt;kbeanName&gt;:<span class="w"> </span>--doc
-</span></code></pre></div>
-To display documentation for the default KBean, simply run:
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-14-1">jeka<span class="w"> </span>--doc
-</span></code></pre></div></p>
-<p>Use the <code>@JkDocUrl</code> annotation to indicate that a KBean has online documentation.
-This URL will be displayed in the output of the <code>--doc</code> command.</p>
-<p>To document your KBean, you can use the following command:
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-15-1">jeka<span class="w"> </span>&lt;kbeanName&gt;:<span class="w"> </span>--doc-md
-</span></code></pre></div>
-This command generates a markdown-formatted document of the specified KBean.
-You can copy and paste the output directly into your online documentation.</p>
-<h2 id="invoke-kbeans">Invoke KBeans<a class="headerlink" href="#invoke-kbeans" title="Permanent link">&para;</a></h2>
-<h3 id="from-the-command-line">From the Command Line<a class="headerlink" href="#from-the-command-line" title="Permanent link">&para;</a></h3>
-<p><em>KBean</em> methods can be executed directly from the command line using the syntax:</p>
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-16-1">jeka<span class="w"> </span>&lt;kbeanName&gt;:<span class="w"> </span><span class="o">[</span>methodName...<span class="o">]</span><span class="w"> </span><span class="o">[</span><span class="nv">attributeName</span><span class="o">=</span>xxx...<span class="o">]</span>
-</span></code></pre></div>
-<p><strong>Example:</strong> 
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-17-1">jeka<span class="w"> </span>project:<span class="w"> </span>info<span class="w"> </span>pack<span class="w"> </span>test.fork<span class="o">=</span><span class="nb">false</span><span class="w"> </span>pack.jarType<span class="o">=</span>FAT<span class="w"> </span>sonarqube:<span class="w"> </span>run
-</span></code></pre></div></p>
-<p>You can call multiple methods and set multiple fields in a single command.</p>
-<h3 id="from-intellij-jeka-plugin">From IntelliJ Jeka Plugin<a class="headerlink" href="#from-intellij-jeka-plugin" title="Permanent link">&para;</a></h3>
-<p>The <a href="https://plugins.jetbrains.com/plugin/24505-jeka">IntelliJ Jeka Plugin</a> enables invoking KBean methods directly from the IDE, 
-either from the code editor or the project explorer tool window.</p>
-<h3 id="from-a-plain-ide-setup">From a Plain IDE Setup<a class="headerlink" href="#from-a-plain-ide-setup" title="Permanent link">&para;</a></h3>
-<p><em>KBean</em> methods can also be launched or debugged in an IDE by invoking the <code>dev.jeka.core.tool.Main</code> method and passing the corresponding command-line arguments.</p>
-<p><strong>Example:</strong><br />
-Invoking the <code>dev.jeka.core.tool.Main</code> method with arguments <code>project:</code> and <code>compile</code> will instantiate the <code>ProjectKBean</code> class and invoke its <code>compile</code> method.</p>
-<div class="admonition warning">
-<p class="admonition-title">Warning</p>
-<p>Ensure that the <em>main</em> method is launched with the <strong>module directory</strong> set as the <strong>working directory</strong>.<br />
-In IntelliJ, the default working directory is the <em>project directory</em>, which may cause issues.</p>
-<p>To update IntelliJ defaults:<br />
-- Navigate to <strong>Run | Edit Configurations... | Application | Working Directory</strong><br />
-- Set the value to <code>$MODULE_DIR$</code>.</p>
-</div>
+<p>On the command line, a name ends with <code>:</code>: <code>jeka myBuild: run</code>.</p>
 <h2 id="default-kbean">Default KBean<a class="headerlink" href="#default-kbean" title="Permanent link">&para;</a></h2>
-<p>When invoking Kbean methods or fields, we generally specify to which KBean this applies:</p>
-<p>Examples:
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-18-1">jeka<span class="w"> </span>project:<span class="w"> </span>pack
-</span><span id="__span-18-2">jeka<span class="w"> </span>myBean:<span class="w"> </span>foo<span class="w"> </span><span class="nv">bar</span><span class="o">=</span><span class="m">1</span>
-</span></code></pre></div></p>
-<p>If the target KBean is the <em>default KBean</em>, then we don't need to mention the KBean name.</p>
-<p>By default, the <em>default KBean</em> is the first KBean found in <em>jeka-src</em> dir: root classes come first, then those in packages, in alphabetical order. For instance, if you have a single KBean 
-<code>MyBean</code> in <em>jeka-src</em>, then you can invoke directly the methods and fields as following:
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-19-1">jeka<span class="w"> </span>foo<span class="w"> </span><span class="nv">bar</span><span class="o">=</span><span class="m">1</span>
-</span></code></pre></div>
-If you need to invoke methods of other KBean, in between, you can use the <code>:</code> symbol as:
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-20-1">jeka<span class="w"> </span>project:<span class="w"> </span>pack<span class="w"> </span>:<span class="w"> </span>foo<span class="w"> </span><span class="nv">bar</span><span class="o">=</span><span class="m">1</span>
-</span></code></pre></div>
-The above example invokes the <code>ProjectKBean#pack</code> method, then the  <code>MyBean#foo</code> method.</p>
-<p>You can select a specific default KBean, by setting the following property in <em>jeka.properties</em> or as command-line argument:
-<div class="language-properties highlight"><pre><span></span><code><span id="__span-21-1"><span class="na">jeka.kbean.default</span><span class="o">=</span><span class="s">project</span>
-</span></code></pre></div></p>
-<p>You can also mention the default KBean using <code>--kbean=</code> option.</p>
-<p>The default KBean always participates in the runbase initialisation.</p>
-<p>Project builds frequently use this setting, as it shortens the command line and encourages using the standard 
-<code>ProjectKBean</code> methods.</p>
-<h2 id="kbean-initialization">KBean Initialization<a class="headerlink" href="#kbean-initialization" title="Permanent link">&para;</a></h2>
-<p>During startup, JeKa initializes these KBeans:</p>
-<ul>
-<li>The default KBean</li>
-<li>KBeans specified with <code>@myKbean=on</code> in <em>jeka.properties</em></li>
-</ul>
-<p>After identifying these initial KBeans, JeKa performs a discovery phase to find additional KBeans that need initialization:</p>
-<ul>
-<li>KBeans referenced as parameters in methods annotated with <code>@JkPostInit(required = true)</code></li>
-<li>KBeans returned by static methods annotated with <code>@JkRequire</code></li>
-</ul>
-<p>This discovery mechanism allows dynamic addition of KBeans to the initialization list.</p>
-<p><strong>Example:</strong></p>
-<p>If you have a <code>Custom</code> KBean located in the <em>jeka-src</em> directory, its class will be inspected under two conditions:</p>
+<p>Methods and fields given before any KBean name go to the <em>default KBean</em>. It is, in this order of priority:</p>
 <ol>
-<li>It is set as the default KBean</li>
-<li>It is enabled with <code>@custom=on</code> in the <em>jeka.properties</em> file</li>
+<li>the KBean given by the <code>--kbean=&lt;name&gt;</code> (<code>-kb</code>) option;</li>
+<li>the KBean given by the <code>jeka.kbean.default</code> property;</li>
+<li>the first KBean found in <code>jeka-src</code>: root classes first, then those in packages, in alphabetical order.</li>
 </ol>
-<p>Then it will be inspected to discover other KBeans to initialize.</p>
-<div class="language-java highlight"><pre><span></span><code><span id="__span-22-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkPostInit</span><span class="p">;</span>
-</span><span id="__span-22-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkRequire</span><span class="p">;</span>
-</span><span id="__span-22-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkRunbase</span><span class="p">;</span>
-</span><span id="__span-22-4"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
-</span><span id="__span-22-5"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.tooling.maven.MavenKBean</span><span class="p">;</span>
-</span><span id="__span-22-6">
-</span><span id="__span-22-7"><span class="kd">class</span> <span class="nc">Custom</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-22-8">
-</span><span id="__span-22-9"><span class="w">    </span><span class="nd">@JkRequire</span>
-</span><span id="__span-22-10"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="n">Class</span><span class="o">&lt;?</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">require</span><span class="p">(</span><span class="n">JkRunbase</span><span class="w"> </span><span class="n">runbase</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-22-11"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">runbase</span><span class="p">.</span><span class="na">getBuildableKBeanClass</span><span class="p">();</span>
-</span><span id="__span-22-12"><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-22-13">
-</span><span id="__span-22-14"><span class="w">    </span><span class="nd">@JkPostInit</span><span class="p">(</span><span class="n">required</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span>
-</span><span id="__span-22-15"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">postInit</span><span class="p">(</span><span class="n">MavenKBean</span><span class="w"> </span><span class="n">mavenKBean</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-22-16"><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-22-17"><span class="p">}</span>
-</span></code></pre></div>
-<p>In this example, the <code>MavenKBean</code> will be included in the initialized KBeans.</p>
-<p>The <code>require(JkRunbase)</code> method will be invoked to know which KBean should be initialized too (either <a href="../kbeans-project/"><code>ProjectKBean</code></a> or <a href="../kbeans-base/"><code>BaseKBean</code></a>.)</p>
-<h2 id="invoke-kbean-from-another-kbean">Invoke KBean from another KBean<a class="headerlink" href="#invoke-kbean-from-another-kbean" title="Permanent link">&para;</a></h2>
-<h3 id="using-jkinject">Using @JkInject<a class="headerlink" href="#using-jkinject" title="Permanent link">&para;</a></h3>
-<p><div class="language-java highlight"><span class="filename">jeka-src/Build.java</span><pre><span></span><code><span id="__span-23-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDoc</span><span class="p">;</span>
-</span><span id="__span-23-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkInject</span><span class="p">;</span>
-</span><span id="__span-23-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
-</span><span id="__span-23-4"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.project.ProjectKBean</span><span class="p">;</span>
-</span><span id="__span-23-5"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.tooling.maven.MavenKBean</span><span class="p">;</span>
-</span><span id="__span-23-6">
-</span><span id="__span-23-7"><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">&quot;A simple example to illustrate KBean concept.&quot;</span><span class="p">)</span>
-</span><span id="__span-23-8"><span class="kd">class</span> <span class="nc">Build</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-23-9">
-</span><span id="__span-23-10"><span class="w">    </span><span class="nd">@JkInject</span>
-</span><span id="__span-23-11"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">ProjectKBean</span><span class="w"> </span><span class="n">projectKBean</span><span class="p">;</span>
-</span><span id="__span-23-12">
-</span><span id="__span-23-13"><span class="w">    </span><span class="nd">@JkInject</span>
-</span><span id="__span-23-14"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">MavenKBean</span><span class="w"> </span><span class="n">mavenKBean</span><span class="p">;</span>
-</span><span id="__span-23-15">
-</span><span id="__span-23-16"><span class="w">    </span><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">&quot;Clean, compile, test, create jar files, and publish them.&quot;</span><span class="p">)</span>
-</span><span id="__span-23-17"><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">packPublish</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-23-18"><span class="w">        </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">clean</span><span class="p">();</span>
-</span><span id="__span-23-19"><span class="w">        </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">test</span><span class="p">();</span>
-</span><span id="__span-23-20"><span class="w">        </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">pack</span><span class="p">();</span>
-</span><span id="__span-23-21"><span class="w">        </span><span class="n">mavenKBean</span><span class="p">.</span><span class="na">publishLocal</span><span class="p">();</span>
-</span><span id="__span-23-22"><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-23-23">
-</span><span id="__span-23-24"><span class="p">}</span>
-</span></code></pre></div>
-Both <code>ProjectKBean</code> and <code>MavenKBean</code> are created and injected into the <code>Build</code> KBean during initialization.</p>
-<p>Publishing needs a module ID and a version. Set them, then run <code>jeka build: packPublish</code>:
-<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-24-1"><span class="na">@project.moduleId</span><span class="o">=</span><span class="s">org.example:my-lib</span>
-</span><span id="__span-24-2"><span class="na">@project.version</span><span class="o">=</span><span class="s">1.0.0-SNAPSHOT</span>
-</span></code></pre></div></p>
-<h3 id="using-load-and-find-methods">Using #load and #find methods<a class="headerlink" href="#using-load-and-find-methods" title="Permanent link">&para;</a></h3>
-<p>As we saw earlier, you can dynamically retrieve a <code>KBean</code> using the <code>KBean#load(Class)</code> method.<br />
-This method forces the initialization of the <code>KBean</code> if it is not already present.<br />
-It is useful when you need a specific <code>KBean</code> only within certain methods.</p>
-<div class="language-java highlight"><pre><span></span><code><span id="__span-25-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDoc</span><span class="p">;</span>
-</span><span id="__span-25-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.tooling.nativ.NativeKBean</span><span class="p">;</span>
-</span><span id="__span-25-3">
-</span><span id="__span-25-4"><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">&quot;Compiles application to native executable&quot;</span><span class="p">)</span>
-</span><span id="__span-25-5"><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">createNativeExec</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-25-6"><span class="w">    </span><span class="n">load</span><span class="p">(</span><span class="n">NativeKBean</span><span class="p">.</span><span class="na">class</span><span class="p">).</span><span class="na">compile</span><span class="p">();</span>
-</span><span id="__span-25-7"><span class="p">}</span>
-</span></code></pre></div>
-<p>On the other hand, the <code>KBean#find(Class)</code> method returns an <code>Optional&lt;? extends KBean&gt;</code>,<br />
-which is empty if the specified <code>KBean</code> is not initialized.<br />
-This is helpful for performing conditional tasks based on the presence of a <code>KBean</code>.</p>
-<div class="language-java highlight"><pre><span></span><code><span id="__span-26-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.tooling.docker.DockerKBean</span><span class="p">;</span>
-</span><span id="__span-26-2">
-</span><span id="__span-26-3"><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">cleanup</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-26-4"><span class="w">    </span><span class="n">find</span><span class="p">(</span><span class="n">DockerKBean</span><span class="p">.</span><span class="na">class</span><span class="p">).</span><span class="na">ifPresent</span><span class="p">(</span><span class="n">dockerKBean</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-26-5"><span class="w">        </span><span class="c1">// Do something</span>
-</span><span id="__span-26-6"><span class="w">    </span><span class="p">});</span>
-</span><span id="__span-26-7"><span class="p">}</span>
-</span></code></pre></div>
-<h2 id="configure-a-kbean-from-another-kbean">Configure a Kbean from another KBean.<a class="headerlink" href="#configure-a-kbean-from-another-kbean" title="Permanent link">&para;</a></h2>
-<p>Whether you want to create a JeKa plugin or simply configure a build, the approach is the same: 
-create a <code>KBean</code> and configure an existing one.</p>
-<p>For example, to configure a build, you can create a <code>Build</code> class as follows:</p>
-<p><div class="language-java highlight"><span class="filename">jeka-src/Build.java</span><pre><span></span><code><span id="__span-27-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.depmanagement.JkTransitivity</span><span class="p">;</span>
-</span><span id="__span-27-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.project.JkProject</span><span class="p">;</span>
-</span><span id="__span-27-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.testing.JkTestProcessor</span><span class="p">;</span>
-</span><span id="__span-27-4"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkPostInit</span><span class="p">;</span>
-</span><span id="__span-27-5"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkPreInit</span><span class="p">;</span>
-</span><span id="__span-27-6"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
-</span><span id="__span-27-7"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.project.ProjectKBean</span><span class="p">;</span>
-</span><span id="__span-27-8"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.tooling.maven.MavenKBean</span><span class="p">;</span>
-</span><span id="__span-27-9">
-</span><span id="__span-27-10"><span class="kd">class</span> <span class="nc">Build</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-27-11">
-</span><span id="__span-27-12"><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="n">skipIT</span><span class="p">;</span>
-</span><span id="__span-27-13">
-</span><span id="__span-27-14"><span class="w">    </span><span class="nd">@JkPreInit</span>
-</span><span id="__span-27-15"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">preInit</span><span class="p">(</span><span class="n">ProjectKBean</span><span class="w"> </span><span class="n">projectKBean</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-27-16"><span class="w">        </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">test</span><span class="p">.</span><span class="na">progress</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JkTestProcessor</span><span class="p">.</span><span class="na">JkProgressStyle</span><span class="p">.</span><span class="na">PLAIN</span><span class="p">;</span>
-</span><span id="__span-27-17"><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-27-18">
-</span><span id="__span-27-19"><span class="w">    </span><span class="nd">@JkPostInit</span><span class="p">(</span><span class="n">required</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span>
-</span><span id="__span-27-20"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">postInit</span><span class="p">(</span><span class="n">ProjectKBean</span><span class="w"> </span><span class="n">projectKBean</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-27-21"><span class="w">        </span><span class="n">JkProject</span><span class="w"> </span><span class="n">project</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">project</span><span class="p">;</span>
-</span><span id="__span-27-22"><span class="w">        </span><span class="n">project</span><span class="p">.</span><span class="na">flatFacade</span><span class="p">.</span><span class="na">dependencies</span><span class="p">.</span><span class="na">compile</span>
-</span><span id="__span-27-23"><span class="w">                </span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="s">&quot;com.google.guava:guava:33.3.1-jre&quot;</span><span class="p">)</span>
-</span><span id="__span-27-24"><span class="w">                </span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="s">&quot;org.openjfx:javafx-base:21&quot;</span><span class="p">);</span>
-</span><span id="__span-27-25"><span class="w">        </span><span class="n">project</span><span class="p">.</span><span class="na">flatFacade</span><span class="p">.</span><span class="na">dependencies</span><span class="p">.</span><span class="na">test</span>
-</span><span id="__span-27-26"><span class="w">                </span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="s">&quot;org.junit.jupiter:junit-jupiter:5.8.1&quot;</span><span class="p">);</span>
-</span><span id="__span-27-27"><span class="w">        </span><span class="n">project</span><span class="p">.</span><span class="na">flatFacade</span>
-</span><span id="__span-27-28"><span class="w">                </span><span class="p">.</span><span class="na">addTestExcludeSuffixIf</span><span class="p">(</span><span class="n">skipIT</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;IT&quot;</span><span class="p">);</span>
-</span><span id="__span-27-29"><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-27-30">
-</span><span id="__span-27-31"><span class="w">    </span><span class="nd">@JkPostInit</span>
-</span><span id="__span-27-32"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">postInit</span><span class="p">(</span><span class="n">MavenKBean</span><span class="w"> </span><span class="n">mavenKBean</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-27-33">
-</span><span id="__span-27-34"><span class="w">        </span><span class="c1">// Customize the published pom dependencies</span>
-</span><span id="__span-27-35"><span class="w">        </span><span class="n">mavenKBean</span><span class="p">.</span><span class="na">getPublication</span><span class="p">().</span><span class="na">customizeDependencies</span><span class="p">(</span><span class="n">deps</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">deps</span>
-</span><span id="__span-27-36"><span class="w">                </span><span class="p">.</span><span class="na">withTransitivity</span><span class="p">(</span><span class="s">&quot;com.google.guava:guava&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">JkTransitivity</span><span class="p">.</span><span class="na">RUNTIME</span><span class="p">)</span>
-</span><span id="__span-27-37"><span class="w">                </span><span class="p">.</span><span class="na">minus</span><span class="p">(</span><span class="s">&quot;org.openjfx:javafx-base&quot;</span><span class="p">)</span>
-</span><span id="__span-27-38"><span class="w">        </span><span class="p">);</span>
-</span><span id="__span-27-39"><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-27-40">
-</span><span id="__span-27-41"><span class="p">}</span>
-</span></code></pre></div>
-This KBean defines a <code>Build</code> class that customizes the <code>project</code> and <code>maven</code> KBeans. </p>
-<h3 id="pre-initialize-kbeans">Pre-initialize KBeans<a class="headerlink" href="#pre-initialize-kbeans" title="Permanent link">&para;</a></h3>
-<p>The <code>preInit</code> methods are invoked before the KBean is instantiated; therefore, they must be declared as <code>static</code>.<br />
-These methods are applied to the target KBean immediately after it is instantiated but before it is initialized.<br />
-This means they are executed prior to the injection of properties or command-line values.</p>
-<p>The sole purpose of <code>preInit</code> methods is to provide default values, which can later be overridden by properties or command-line arguments.<br />
-They should not perform further configuration, as the target KBean has not yet been fully initialized when these methods are invoked.</p>
-<h3 id="post-initialize-kbeans">Post-initialize KBeans<a class="headerlink" href="#post-initialize-kbeans" title="Permanent link">&para;</a></h3>
-<p>The <code>postInit</code> methods are invoked only if their respective <code>KBean</code> is fully initialized. 
-This occurs after its properties and command-line values have been injected, and its <code>init()</code> method has been executed.</p>
-<p>As they run last, values set in <code>postInit</code> methods win over properties and command-line values. Use <code>preInit</code> for values 
-that the user should be able to override.</p>
-<p>The <code>required = true</code> attribute means that the KBean project must be instantiated by JeKa, if not already setup.</p>
-<p>For example, when executing <code>jeka project: pack</code>, the <code>ProjectKBean</code> will be initialized with the settings provided by 
-command-line arguments and <code>@project...=</code> properties defined in the <em>jeka.properties</em> file. 
-The instance will then be passed to the <code>postInit</code> method before invoking the <code>pack</code> method.</p>
-<p>When executing <code>jeka maven: publish</code>, the <code>project</code> KBean will be implicitly loaded and configured, 
-followed by the same process for the <code>maven</code> KBean, before invoking the <code>publish</code> method.</p>
-<h2 id="lifecycle">Lifecycle<a class="headerlink" href="#lifecycle" title="Permanent link">&para;</a></h2>
-<p>Before Kbean methods are executed, Kbeans are configured as described in the detailed sequence:</p>
-<pre class="mermaid"><code>sequenceDiagram
-    participant RB as Run Base
-    participant IN as Init class resolver
-    participant IT as Instantiater
-    participant KB as KBean
-    participant PR as Pre-initializer
-    participant PO as Post-initializer
-    participant RK as Registered KBeans
-
-    RB-&gt;&gt;IN:  Discover classes to init
-    RB-&gt;&gt;PR:  Register pre-init methods
-    RB-&gt;&gt;IT:  Instantiate classes to init
-    IT-&gt;&gt;KB:  New
-    IT-&gt;&gt;RK:  Register Kbean instance
-    IT-&gt;&gt;PR:  Pre-initialise KBean
-    IT-&gt;&gt;KB:  Inject fields annotated with @JkInject
-    IT-&gt;&gt;KB:  Inject values from properties
-    IT-&gt;&gt;KB:  Inject values from Command-line
-    IT-&gt;&gt;KB:  Init()
-    IT-&gt;&gt;PO:  Register KBean post-init methods
-    RB-&gt;&gt;PO:  Post-initialize all initialized KBeans</code></pre>
-<h3 id="post-initialisation">Post initialisation.<a class="headerlink" href="#post-initialisation" title="Permanent link">&para;</a></h3>
-<p>Once all the KBeans have been initialized, KBean methods can invoke already initialized KBeans or load extra ones.</p>
-<pre class="mermaid"><code>sequenceDiagram
-    participant AK as A KBean
-    participant RB as Run Base
-    participant IT as Instantiater
-    participant KB as KBean
-    participant PR as Pre-initializer
-    participant PO as Post-initializer
-    participant RK as Registered KBeans
-
-    AK-&gt;&gt;RB:  Load a KBean 
-    RB-&gt;&gt;RK:  Find if KBean is already instantiated
-    RB--&gt;&gt;AK:  Returns Kbean instance if found
-    RB-&gt;&gt;IT:  Initialise KBean
-    IT-&gt;&gt;RK:  Register KBean
-    RB-&gt;&gt;PO:  Register KBean post-init methods
-    RB-&gt;&gt;PO:  Post-initialize all initialized KBeans
-    RB--&gt;&gt;AK: done</code></pre>
-<pre class="mermaid"><code>classDiagram
-    class JkRunBase {
-        +Path baseDir
-        +KBean initKBean
-        +KBean defaultKBean
-        +JkProperties properties
-        +List dependencies
-
-        +KBean load()
-        +KBean find()
-        +List getKBeans()
-
-    }
-
-    class KBean {
-        +JkRunbase runbase
-    }
-
-    JkRunBase "1" &lt;--&gt; "0..*" KBean
-    JkRunBase --&gt; "0..*" BaseDir: Imported Base Dirs (multi-modules)
-
-    note for JkRunBase "There is only one JkRunBase per base folder.&lt;br/&gt;The base folder is the project root.&lt;br/&gt;In multi-module projects, usually one JkRunBase exists per module."
-    note for BaseDir "This class doesn’t exist. It represents the base directory &lt;br/&gt;of another runbase in a multi-module project."
-</code></pre>
-<h2 id="multi-project-setup">Multi-Project setup<a class="headerlink" href="#multi-project-setup" title="Permanent link">&para;</a></h2>
-<p>In multi-module projects, use <code>@JkInject</code> with the relative path of a module to access its KBeans.</p>
-<p><div class="language-java highlight"><pre><span></span><code><span id="__span-28-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDoc</span><span class="p">;</span>
-</span><span id="__span-28-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkInject</span><span class="p">;</span>
-</span><span id="__span-28-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
-</span><span id="__span-28-4"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.project.ProjectKBean</span><span class="p">;</span>
-</span><span id="__span-28-5"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.tooling.maven.MavenKBean</span><span class="p">;</span>
-</span><span id="__span-28-6">
-</span><span id="__span-28-7"><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.List</span><span class="p">;</span>
-</span><span id="__span-28-8">
-</span><span id="__span-28-9"><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">&quot;A simple example to illustrate KBean concept.&quot;</span><span class="p">)</span>
-</span><span id="__span-28-10"><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">MasterBuild</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-28-11">
-</span><span id="__span-28-12"><span class="w">    </span><span class="nd">@JkInject</span><span class="p">(</span><span class="s">&quot;./foo&quot;</span><span class="p">)</span>
-</span><span id="__span-28-13"><span class="w">    </span><span class="n">ProjectKBean</span><span class="w"> </span><span class="n">fooProject</span><span class="p">;</span>
-</span><span id="__span-28-14">
-</span><span id="__span-28-15"><span class="w">    </span><span class="nd">@JkInject</span><span class="p">(</span><span class="s">&quot;./bar&quot;</span><span class="p">)</span>
-</span><span id="__span-28-16"><span class="w">    </span><span class="n">ProjectKBean</span><span class="w"> </span><span class="n">barProject</span><span class="p">;</span>
-</span><span id="__span-28-17">
-</span><span id="__span-28-18"><span class="w">    </span><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">&quot;For all sub-modules: clean, compile, create jar files, and publish them.&quot;</span><span class="p">)</span>
-</span><span id="__span-28-19"><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">buildAll</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-28-20"><span class="w">        </span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">fooProject</span><span class="p">,</span><span class="w"> </span><span class="n">barProject</span><span class="p">).</span><span class="na">forEach</span><span class="p">(</span><span class="n">projectKBean</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-28-21"><span class="w">            </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">clean</span><span class="p">();</span>
-</span><span id="__span-28-22"><span class="w">            </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">pack</span><span class="p">();</span>
-</span><span id="__span-28-23"><span class="w">            </span><span class="n">MavenKBean</span><span class="w"> </span><span class="n">mavenKBean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">load</span><span class="p">(</span><span class="n">MavenKBean</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
-</span><span id="__span-28-24"><span class="w">            </span><span class="n">mavenKBean</span><span class="p">.</span><span class="na">publishLocal</span><span class="p">();</span>
-</span><span id="__span-28-25"><span class="w">        </span><span class="p">});</span>
-</span><span id="__span-28-26"><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-28-27"><span class="p">}</span>
-</span></code></pre></div>
-In this example, JeKa initializes KBeans from the sub-modules <em>./foo</em> and <em>./bar</em>, then injects them into the <code>MasterBuild</code> KBean.</p>
-<div class="admonition tip">
-<p class="admonition-title">Tip</p>
-<p>Ensure that the imported <em>KBean</em> uses <code>KBean#getBaseDir</code> for handling file paths. This practice ensures safe execution from any working directory.</p>
-</div>
-<p>We can create or load a KBean on the fly using the <code>KBean#load</code> method.
-This means we only need to declare one KBean per sub-module.</p>
-<p>Another option is to inject <code>JkRunbase</code> and make all calls through it:</p>
-<div class="language-java highlight"><pre><span></span><code><span id="__span-29-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDoc</span><span class="p">;</span>
-</span><span id="__span-29-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkInject</span><span class="p">;</span>
-</span><span id="__span-29-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkRunbase</span><span class="p">;</span>
-</span><span id="__span-29-4"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
-</span><span id="__span-29-5"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.project.ProjectKBean</span><span class="p">;</span>
-</span><span id="__span-29-6"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.tooling.maven.MavenKBean</span><span class="p">;</span>
-</span><span id="__span-29-7">
-</span><span id="__span-29-8"><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.List</span><span class="p">;</span>
-</span><span id="__span-29-9">
-</span><span id="__span-29-10"><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">&quot;A simple example to illustrate KBean concept.&quot;</span><span class="p">)</span>
-</span><span id="__span-29-11"><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">MasterBuild</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-29-12">
-</span><span id="__span-29-13"><span class="w">    </span><span class="nd">@JkInject</span><span class="p">(</span><span class="s">&quot;./foo&quot;</span><span class="p">)</span>
-</span><span id="__span-29-14"><span class="w">    </span><span class="n">JkRunbase</span><span class="w"> </span><span class="n">foo</span><span class="p">;</span>
-</span><span id="__span-29-15">
-</span><span id="__span-29-16"><span class="w">    </span><span class="nd">@JkInject</span><span class="p">(</span><span class="s">&quot;./bar&quot;</span><span class="p">)</span>
-</span><span id="__span-29-17"><span class="w">    </span><span class="n">JkRunbase</span><span class="w"> </span><span class="n">bar</span><span class="p">;</span>
-</span><span id="__span-29-18">
-</span><span id="__span-29-19"><span class="w">    </span><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">&quot;For all sub-modules: clean, compile, create jar files, and publish them.&quot;</span><span class="p">)</span>
-</span><span id="__span-29-20"><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">buildAll</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-29-21"><span class="w">        </span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">foo</span><span class="p">,</span><span class="w"> </span><span class="n">bar</span><span class="p">).</span><span class="na">forEach</span><span class="p">(</span><span class="n">runbase</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-29-22"><span class="w">            </span><span class="n">ProjectKBean</span><span class="w"> </span><span class="n">projectKBean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">runbase</span><span class="p">.</span><span class="na">load</span><span class="p">(</span><span class="n">ProjectKBean</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
-</span><span id="__span-29-23"><span class="w">            </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">clean</span><span class="p">();</span>
-</span><span id="__span-29-24"><span class="w">            </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">pack</span><span class="p">();</span>
-</span><span id="__span-29-25"><span class="w">            </span><span class="n">MavenKBean</span><span class="w"> </span><span class="n">mavenKBean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">runbase</span><span class="p">.</span><span class="na">load</span><span class="p">(</span><span class="n">MavenKBean</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
-</span><span id="__span-29-26"><span class="w">            </span><span class="n">mavenKBean</span><span class="p">.</span><span class="na">publishLocal</span><span class="p">();</span>
-</span><span id="__span-29-27"><span class="w">        </span><span class="p">});</span>
-</span><span id="__span-29-28"><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-29-29"><span class="p">}</span>
-</span></code></pre></div>
-<p>When the parent declares its modules with <code>_jeka.child-bases</code>, use <code>JkRunbase#loadChildren</code> to get the KBeans of all child modules:</p>
-<p><div class="language-java highlight"><pre><span></span><code><span id="__span-30-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDoc</span><span class="p">;</span>
-</span><span id="__span-30-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.project.ProjectKBean</span><span class="p">;</span>
-</span><span id="__span-30-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.tooling.maven.MavenKBean</span><span class="p">;</span>
-</span><span id="__span-30-4">
-</span><span id="__span-30-5"><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">&quot;For all child modules: compile, create jar files, and publish them.&quot;</span><span class="p">)</span>
-</span><span id="__span-30-6"><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">buildAll</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-30-7"><span class="w">    </span><span class="n">getRunbase</span><span class="p">().</span><span class="na">loadChildren</span><span class="p">(</span><span class="n">ProjectKBean</span><span class="p">.</span><span class="na">class</span><span class="p">).</span><span class="na">forEach</span><span class="p">(</span><span class="n">ProjectKBean</span><span class="p">::</span><span class="n">pack</span><span class="p">);</span>
-</span><span id="__span-30-8"><span class="w">    </span><span class="n">getRunbase</span><span class="p">().</span><span class="na">loadChildren</span><span class="p">(</span><span class="n">MavenKBean</span><span class="p">.</span><span class="na">class</span><span class="p">).</span><span class="na">forEach</span><span class="p">(</span><span class="n">MavenKBean</span><span class="p">::</span><span class="n">publish</span><span class="p">);</span>
-</span><span id="__span-30-9"><span class="p">}</span>
-</span></code></pre></div>
-<code>JkRunbase#findChildren</code> does the same, limited to the child modules where the KBean is already initialized.</p>
-<p>After changing injected modules, run <code>jeka intellij: sync</code> or <code>jeka eclipse: sync</code> to refresh IDE metadata.</p>
-<p>See <a href="../multi-modules/">Multi-Modules</a> for more details.</p>
+<p>A lone <code>:</code> goes back to the default KBean after another one: <code>jeka project: pack : foo</code> runs <code>project: pack</code>, then
+<code>foo</code> of the default KBean. The default KBean is always initialized.</p>
+<h2 id="annotations">Annotations<a class="headerlink" href="#annotations" title="Permanent link">&para;</a></h2>
+<p>From the <code>dev.jeka.core.tool</code> package:</p>
+<table>
+<thead>
+<tr>
+<th>Annotation</th>
+<th>On</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@JkDoc</code></td>
+<td>Class, method, field</td>
+<td>Documents it in <code>--doc</code>. The text before the first line break is the summary.</td>
+</tr>
+<tr>
+<td><code>@JkDocUrl</code></td>
+<td>Class</td>
+<td>URL of the online documentation, shown in <code>--doc</code>.</td>
+</tr>
+<tr>
+<td><code>@JkDep</code></td>
+<td>Class of <code>jeka-src</code></td>
+<td>Adds a dependency to the classpath of <code>jeka-src</code>: coordinate, path, or BOM with <code>@pom</code>.</td>
+</tr>
+<tr>
+<td><code>@JkCompileOption</code></td>
+<td>Class of <code>jeka-src</code></td>
+<td>Adds options to the compiler of <code>jeka-src</code>.</td>
+</tr>
+<tr>
+<td><code>@JkInject</code></td>
+<td>Field</td>
+<td>Injects another KBean, or with a path (<code>@JkInject("./core")</code>), a KBean or the <code>JkRunbase</code> of another runbase.</td>
+</tr>
+<tr>
+<td><code>@JkPreInit</code></td>
+<td>Static method</td>
+<td>Pre-initializes the KBean it takes as parameter: sets defaults before properties and command line.</td>
+</tr>
+<tr>
+<td><code>@JkPostInit</code></td>
+<td>Method</td>
+<td>Post-initializes the KBean it takes as parameter, once initialized. <code>required = true</code> initializes that KBean.</td>
+</tr>
+<tr>
+<td><code>@JkRequire</code></td>
+<td>Static method</td>
+<td>Returns a KBean class to initialize too; takes the <code>JkRunbase</code>.</td>
+</tr>
+<tr>
+<td><code>@JkPropValue</code></td>
+<td>Field</td>
+<td>Sets the field from a property or environment variable.</td>
+</tr>
+<tr>
+<td><code>@JkSuggest</code></td>
+<td>Field, method, parameter</td>
+<td>Values that IDEs suggest for it.</td>
+</tr>
+</tbody>
+</table>
+<p>When each hook runs is explained in <a href="../../concepts/kbean-lifecycle/">KBean Lifecycle</a>.</p>
+<h2 id="methods-of-kbean">Methods of KBean<a class="headerlink" href="#methods-of-kbean" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>init()</code></td>
+<td>Override it to initialize the KBean, once its fields are set.</td>
+</tr>
+<tr>
+<td><code>load(Class)</code></td>
+<td>The KBean of this class in the runbase, initialized first if needed.</td>
+</tr>
+<tr>
+<td><code>find(Class)</code></td>
+<td>The KBean of this class, as an <code>Optional</code>, if already initialized.</td>
+</tr>
+<tr>
+<td><code>getBaseDir()</code></td>
+<td>The base directory of the runbase. Resolve paths against it, not the working directory.</td>
+</tr>
+<tr>
+<td><code>getBasePath(String)</code></td>
+<td>A path relative to the base directory.</td>
+</tr>
+<tr>
+<td><code>getOutputDir()</code></td>
+<td>The <code>jeka-output</code> directory.</td>
+</tr>
+<tr>
+<td><code>getRunbase()</code></td>
+<td>The <code>JkRunbase</code>: properties, other KBeans, child bases.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="bundled-kbeans">Bundled KBeans<a class="headerlink" href="#bundled-kbeans" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>KBean</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../kbeans-project/"><code>project</code></a></td>
+<td>Build a project with the Maven and Gradle layout.</td>
+</tr>
+<tr>
+<td><a href="../kbeans-base/"><code>base</code></a></td>
+<td>Build an application or a library kept in <code>jeka-src</code>.</td>
+</tr>
+<tr>
+<td><a href="../kbeans-native/"><code>native</code></a></td>
+<td>Compile to a native executable with GraalVM.</td>
+</tr>
+<tr>
+<td><a href="../kbeans-bundle/"><code>bundle</code></a></td>
+<td>Create self-contained applications and installers.</td>
+</tr>
+<tr>
+<td><a href="../kbeans-docker/"><code>docker</code></a></td>
+<td>Build Docker images.</td>
+</tr>
+<tr>
+<td><a href="../kbeans-git/"><code>git</code></a></td>
+<td>Git commands for releasing.</td>
+</tr>
+<tr>
+<td><a href="../kbeans-maven/"><code>maven</code></a></td>
+<td>Publish to Maven repositories, run Maven, migrate from Maven.</td>
+</tr>
+<tr>
+<td><a href="../kbeans-intellij/"><code>intellij</code></a></td>
+<td>Generate IntelliJ IDEA files.</td>
+</tr>
+<tr>
+<td><a href="../kbeans-eclipse/"><code>eclipse</code></a></td>
+<td>Generate Eclipse files.</td>
+</tr>
+<tr>
+<td><a href="../kbeans-app/"><code>app</code></a></td>
+<td>Install and manage applications built from source. Admin KBean.</td>
+</tr>
+<tr>
+<td><a href="../kbeans-setup/"><code>setup</code></a></td>
+<td>Global JeKa configuration. Admin KBean.</td>
+</tr>
+</tbody>
+</table>
+<p>Admin KBeans run in admin mode: see <a href="../../concepts/#admin-kbeans">Admin KBeans</a>. Plugins add more KBeans: see
+<a href="../plugins/">Plugins</a>.</p>
 
 
 
@@ -2575,6 +3084,9 @@ This means we only need to declare one KBean per sub-module.</p>
 
 
   
+  
+
+
 
 
 
@@ -2597,8 +3109,8 @@ This means we only need to declare one KBean per sub-module.</p>
   
   
     Made with
-    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
-      Material for MkDocs
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
     </a>
   
 </div>
@@ -2608,15 +3120,25 @@ This means we only need to declare one KBean per sub-module.</p>
 </footer>
       
     </div>
-    <div class="md-dialog" data-md-component="dialog">
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
       <div class="md-dialog__inner md-typeset"></div>
     </div>
     
     
-    <script id="__config" type="application/json">{"base": "../..", "features": ["navigation.instant", "navigation.tracking", "content.code.copy", "content.action.edit"], "search": "../../assets/javascripts/workers/search.b8dbb3d2.min.js", "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}}</script>
+    
+      
+      
+      
+      
+        
+        
+          
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../..","features":["navigation.instant","navigation.tracking","content.code.copy","content.action.edit"],"redirect":"../../redirect.json","search":"../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
     
     
-      <script src="../../assets/javascripts/bundle.1e8ae164.min.js"></script>
+      <script src="../../assets/javascripts/bundle.6e080b7b.min.js"></script>
+      
       
     
   </body>
