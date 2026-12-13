@@ -30,46 +30,47 @@ jobs:
         git clone -q --depth 1 https://github.com/jeka-dev/port-AntennaPod "$RUNNER_TEMP/ap"
         # Sequential: in parallel, several modules download the same SDK package at once on a cold cache and fail
         cd "$RUNNER_TEMP/ap" && jeka project: pack -Djeka.parallel=false --stacktrace > "$RUNNER_TEMP/warmup.log" 2>&1 || { tail -150 "$RUNNER_TEMP/warmup.log"; exit 1; }
-    - name: Profile a build from scratch, modules one after the other
+    - name: Wall-clock profile of the main thread, build from scratch, modules one after the other
       run: |
         cd "$RUNNER_TEMP/ap"
         S="$GITHUB_STEP_SUMMARY"
-        echo "CPUs: $(nproc)" | tee -a "$S"
+        curl -sSL https://github.com/async-profiler/async-profiler/releases/download/v3.0/async-profiler-3.0-linux-x64.tar.gz | tar xz -C "$RUNNER_TEMP"
+        AP=$(ls -d "$RUNNER_TEMP"/async-profiler-3.0-linux-x64)/lib/libasyncProfiler.so
         ms() { echo $(( ($(date +%s%N) - $1) / 1000000 )); }
-        t=$(date +%s%N); jeka project: pack --clean -Djeka.parallel=false --duration > "$RUNNER_TEMP/seq-duration.log" 2>&1; echo "seq --clean --duration (no profiler): $(ms $t) ms" | tee -a "$S"
-        export JEKA_OPTS="-XX:StartFlightRecording=filename=$RUNNER_TEMP/rec.jfr,settings=profile,dumponexit=true"
-        t=$(date +%s%N); jeka project: pack --clean -Djeka.parallel=false > "$RUNNER_TEMP/seq-jfr.log" 2>&1; echo "seq --clean with JFR: $(ms $t) ms" | tee -a "$S"
+        t=$(date +%s%N); jeka project: pack --clean -Djeka.parallel=false --duration > "$RUNNER_TEMP/seq-duration.log" 2>&1; echo "seq --clean, no profiler: $(ms $t) ms" | tee -a "$S"
+        export JEKA_OPTS="-agentpath:$AP=start,event=wall,interval=5ms,threads,file=$RUNNER_TEMP/wall.collapsed,collapsed"
+        t=$(date +%s%N); jeka project: pack --clean -Djeka.parallel=false > "$RUNNER_TEMP/seq-wall.log" 2>&1; W=$(ms $t); echo "seq --clean, wall-clock profiler: $W ms" | tee -a "$S"
         unset JEKA_OPTS
-        jfr print --events jdk.ExecutionSample,jdk.NativeMethodSample --stack-depth 200 "$RUNNER_TEMP/rec.jfr" > "$RUNNER_TEMP/samples.txt"
-        jfr summary "$RUNNER_TEMP/rec.jfr" | head -40
-        python3 - "$RUNNER_TEMP/samples.txt" <<'PY' | tee -a "$S"
-        import re, sys, collections
-        text = open(sys.argv[1], errors="replace").read()
-        events = re.split(r"\n(?=jdk\.(?:ExecutionSample|NativeMethodSample) \{)", text)
-        incl = {"cpu": collections.Counter(), "native": collections.Counter()}
-        self_ = {"cpu": collections.Counter(), "native": collections.Counter()}
-        total = collections.Counter()
-        for ev in events:
-            kind = "native" if ev.startswith("jdk.NativeMethodSample") else "cpu"
-            frames = re.findall(r"^\s+([\w$.<>/]+)\(.*?\)\s+line:", ev, re.M)
-            if not frames:
-                continue
-            total[kind] += 1
-            self_[kind][frames[0]] += 1
+        python3 - "$RUNNER_TEMP/wall.collapsed" "$W" <<'PY' | tee -a "$S"
+        import sys, collections, re
+        wall_ms = int(sys.argv[2])
+        main = []
+        for line in open(sys.argv[1], errors="replace"):
+            stack, _, n = line.rstrip("\n").rpartition(" ")
+            frames = stack.split(";")
+            if frames and frames[0].startswith("[main"):
+                main.append((frames[1:], int(n)))
+        total = sum(n for _, n in main) or 1
+        def secs(c): return f"{wall_ms * c / total / 1000:5.1f} s ({100*c/total:4.1f} %)"
+        incl = collections.Counter(); leaf = collections.Counter()
+        for frames, n in main:
             seen = set()
             for f in frames:
-                if f.startswith("dev.jeka.") and f not in seen:
-                    seen.add(f); incl[kind][f] += 1
-        for kind, title in (("cpu", "Java threads running (CPU)"), ("native", "Java threads waiting in native code (I/O, processes, sockets)")):
-            n = total[kind] or 1
-            print(f"\n### {title}: {total[kind]} samples\n")
-            print("Inclusive, JeKa and plugin methods (share of samples):\n```")
-            for f, c in incl[kind].most_common(45):
-                print(f"{100*c/n:5.1f} %  {f}")
-            print("```\nSelf (top frame), any method:\n```")
-            for f, c in self_[kind].most_common(25):
-                print(f"{100*c/n:5.1f} %  {f}")
-            print("```")
+                f = re.sub(r"_\[[a-z]\]$", "", f)
+                if f not in seen and (f.startswith("dev/jeka") or f.startswith("dev.jeka")):
+                    seen.add(f); incl[f] += n
+            # what the main thread is doing at the leaf, grouped
+            last = re.sub(r"_\[[a-z]\]$", "", frames[-1]) if frames else "?"
+            jeka = [f for f in frames if "jeka" in f]
+            leaf[(jeka[-1] if jeka else "(outside JeKa)") + "  ->  " + last] += n
+        print(f"\nMain thread: {total} samples over {wall_ms} ms\n")
+        print("Inclusive time of JeKa and plugin methods:\n```")
+        for f, c in incl.most_common(60):
+            print(f"{secs(c)}  {f}")
+        print("```\nDeepest JeKa or plugin frame -> leaf frame:\n```")
+        for k, c in leaf.most_common(40):
+            print(f"{secs(c)}  {k}")
+        print("```")
         PY
     - name: Logs
       if: always()
