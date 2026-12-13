@@ -30,6 +30,7 @@ import dev.jeka.core.api.utils.JkUtilsSystem;
 import dev.jeka.core.tool.JkConstants;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -69,6 +70,8 @@ public class JkProjectTesting {
     private boolean skipped;
 
     private boolean breakOnFailures = true;
+
+    private boolean skipIfUpToDate = true;
 
     JkProjectTesting(JkProject project) {
         this.project = project;
@@ -135,6 +138,26 @@ public class JkProjectTesting {
     }
 
     /**
+     * Returns <code>true</code> if {@link #run()} skips the tests when they are up to date.
+     * @see #setSkipIfUpToDate(boolean)
+     */
+    public boolean isSkipIfUpToDate() {
+        return skipIfUpToDate;
+    }
+
+    /**
+     * Sets whether {@link #run()} skips the tests, and their post actions, when they are up to date: the test
+     * classpath (class directories by content, jars by size and modification time), the test selection and the
+     * test JVM are unchanged since their last successful run, the output folder was not cleaned since, and their
+     * report, if any, is still there. Tests reading files
+     * outside their classpath may need <code>false</code>, as a change of these files doesn't make them run again.
+     */
+    public JkProjectTesting setSkipIfUpToDate(boolean skipIfUpToDate) {
+        this.skipIfUpToDate = skipIfUpToDate;
+        return this;
+    }
+
+    /**
      * Returns the folder where the test reports are written.
      */
     public Path getReportDir() {
@@ -153,7 +176,7 @@ public class JkProjectTesting {
      * Runs the whole test phase, unless tests are skipped: <ul>
      * <li>compiles the production code if needed</li>
      * <li>compiles the test code and processes the test resources</li>
-     * <li>executes the tests</li>
+     * <li>executes the tests, unless they are up to date (see {@link #setSkipIfUpToDate(boolean)})</li>
      * <li>runs the post actions</li>
      * </ul>
      */
@@ -166,8 +189,58 @@ public class JkProjectTesting {
             this.project.compilation.runIfNeeded();
         }
         this.compilation.run();
-        executeWithTestProcessor();
+        Path fingerprintFile = fingerprintFile();
+        if (!skipIfUpToDate) {
+            CompilationFingerprint.delete(fingerprintFile);
+            executeWithTestProcessor();
+            postActions.run();
+            return;
+        }
+        String inputDigest = inputDigest();
+        List<String> stored = CompilationFingerprint.read(fingerprintFile);
+        if (stored.size() == 2 && stored.get(0).equals(inputDigest) && stored.get(1).equals(outputDigest())) {
+            JkLog.info("Tests are up to date: not run again, as their classes, classpath and options are unchanged " +
+                    "since their last successful run.");
+            return;
+        }
+
+        // Deleted first, so a failure or an interruption leaves no fingerprint
+        CompilationFingerprint.delete(fingerprintFile);
+        JkTestResult result = executeWithTestProcessor();
         postActions.run();
+        if (result.getFailures().isEmpty()) {
+            CompilationFingerprint.write(fingerprintFile, inputDigest, outputDigest());
+        }
+    }
+
+    // In the output folder: deleted by a clean, the tests run again, as their classes are compiled again
+    private Path fingerprintFile() {
+        return project.getOutputDir().resolve("test-fingerprint.txt");
+    }
+
+    // What the tests run on: classes and dependencies, selection, and the JVM running them
+    private String inputDigest() {
+        JkJavaProcess forkingProcess = processor.getForkingProcess();
+        return CompilationFingerprint.of()
+                .addClasspath("classpath", getTestClasspath())
+                .addText("include-patterns", selection.getIncludePatterns())
+                .addText("exclude-patterns", selection.getExcludePatterns())
+                .addText("include-tags", selection.getIncludeTags())
+                .addText("exclude-tags", selection.getExcludeTags())
+                .addText("unique-ids", selection.getUniqueIds())
+                .addText("fork", forkingProcess == null ? "none" : String.join(" ", forkingProcess.getParams()))
+                .addText("fork-count", processor.getForkCount())
+                .addText("fork-every", processor.getForkEvery())
+                .addText("retry-count", processor.getRetryCount())
+                .addText("running-jdk", System.getProperty("java.home"))
+                .get();
+    }
+
+    // The report, if any: deleted, the tests run again
+    private String outputDigest() {
+        return CompilationFingerprint.of()
+                .addTreeAttributes("report", getReportDir())
+                .get();
     }
 
     /**
@@ -202,12 +275,13 @@ public class JkProjectTesting {
         return result;
     }
 
-    private void executeWithTestProcessor() {
+    private JkTestResult executeWithTestProcessor() {
         setDefaultWorkingDir();
         JkTestResult result = processor.run(selection);
         if (breakOnFailures) {
             result.assertSuccess();
         }
+        return result;
     }
 
     // As Maven and Gradle, forked tests run in the base folder of the project, unless a working folder is set: the
