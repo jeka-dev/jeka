@@ -578,9 +578,13 @@ public final class JkTestProcessor {
     // The test classpath, plus jeka-core to start JkTestProcessor.main. Not the rest of the classpath running JeKa
     // (jeka-src classes, @JkDep and plugin jars): tests would see build libraries missing from their dependencies.
     private List<Path> forkClasspath() {
+        // Absolute: the fork may run in another working folder, as the base folder of the project
         return JkPathSequence.of(computeClasspath(testClasspath.get(), true))
                 .and(jekaCoreEntry())
                 .withoutDuplicates()
+                .toList().stream()
+                .map(path -> path.toAbsolutePath().normalize())
+                .distinct()
                 .toList();
     }
 
@@ -710,8 +714,13 @@ public final class JkTestProcessor {
                        List<String> callbackClasspath) {
             Args args = new Args();
             args.callbackClasspath = new ArrayList<>(callbackClasspath);
+            // Absolute: the fork may run in another working folder, as the base folder of the project
+            JkTestSelection absoluteSelection = testSelection.withTestClassRoots(
+                    testSelection.getTestClassRoots().toList().stream()
+                            .map(path -> path.toAbsolutePath().normalize())
+                            .toList());
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-            JkUtilsIO.serialize(new Launch(engineBehavior, testSelection), bytes);
+            JkUtilsIO.serialize(new Launch(engineBehavior, absoluteSelection), bytes);
             args.serializedLaunch = bytes.toByteArray();
             return args;
         }
@@ -797,7 +806,9 @@ public final class JkTestProcessor {
          * If {@code null}, no such report is generated.
          */
         public JkEngineBehavior setLegacyReportDir(Path legacyReportDir) {
-            this.legacyReportDir = legacyReportDir == null ? null : legacyReportDir.toString();
+            // Absolute: the tests may run in a forked JVM with another working folder
+            this.legacyReportDir = legacyReportDir == null ? null
+                    : legacyReportDir.toAbsolutePath().normalize().toString();
             return this;
         }
 
