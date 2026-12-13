@@ -1,3 +1,7 @@
+---
+description: "The eclipse KBean: generates the Eclipse .classpath and .project files from the build."
+---
+
 # Eclipse KBean
 
 <!-- header-autogen-doc -->

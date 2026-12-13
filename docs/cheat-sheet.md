@@ -1,55 +1,55 @@
+---
+description: "The commands, files and properties of JeKa you use every day, on one page, with links to the details."
+---
+
 # Cheat Sheet
 
-## Useful Commands
+The commands, files and properties you use every day. Each line links to the details.
 
-| Command                 | Description                                                    |
-|-------------------------|----------------------------------------------------------------|
-| `--doc`                 | Displays available methods, options, and KBeans.               |
-| `intellij: sync -f`     | Generates `.iml` file for IntelliJ IDEA.                       |
-| `intellij: initProject` | Initializes IntelliJ IDEA Project.                             |
-| `eclipse: sync`         | Same purpose as above to generate metadata files for Eclipse.  |
-| `project: scaffold`     | Generates files to create a basic JeKa project from scratch.   |
-| `project: build`        | Full build (as `mvn verify`): clean, test, pack, quality checks, end-to-end tests. |
-| `project: pack`         | Build JARs and other optional artifacts from a project, without running tests. |
-| `base: scaffold`        | Creates files for a base workspace without a project.          |
+## Commands
 
-## Standard Properties
+| Command | Does | See |
+|---|---|---|
+| `jeka --doc` | Lists the KBeans, methods and fields available here | [Command Line](reference/command-line.md) |
+| `jeka <kbean>: --doc` | Documents one KBean | [Command Line](reference/command-line.md) |
+| `jeka --inspect` | Shows versions, properties and classpath in use | [Command Line](reference/command-line.md) |
+| `jeka --doc-plugins` | Lists the official plugins | [Plugins](reference/plugins.md) |
+| `jeka project: scaffold` | Creates a project | [Build a Java Project](tutorials/build-projects.md) |
+| `jeka base: scaffold` | Creates a script or base-mode code | [Write and Run Java Scripts](tutorials/basics.md) |
+| `jeka project: build` | Full build, as `mvn verify` | [Build a Java Project](tutorials/build-projects.md#build-it) |
+| `jeka project: test` | Compiles and runs the tests | [Tests](how-to/tests.md) |
+| `jeka project: pack` | Creates the JARs, without tests | [Package and Publish](how-to/publish.md) |
+| `jeka project: depTree` | Shows the dependency tree | [Dependencies](how-to/dependencies.md#show-the-dependency-tree) |
+| `jeka -p <args>` | Runs the built program | [Command Line](reference/command-line.md#options) |
+| `jeka -c ...` | Deletes `jeka-output` first | [Command Line](reference/command-line.md#options) |
+| `jeka -r <git-url> -p` | Runs an application from Git | [Run Applications from Git](tutorials/source-runnable-apps.md) |
+| `jeka intellij: sync` | Syncs IntelliJ IDEA | [IDE Setup](how-to/ide.md) |
+| `jeka eclipse: sync` | Syncs Eclipse | [IDE Setup](how-to/ide.md) |
+| `jeka maven: publishLocal` | Publishes to the JeKa local repository | [Package and Publish](how-to/publish.md#publish-locally) |
+| `jeka docker: build` | Builds a Docker image | [Docker and Native Images](how-to/docker-native.md) |
+| `jeka native: compile` | Builds a native executable | [Docker and Native Images](how-to/docker-native.md) |
 
-| Property Name         | Default Value                         | Description                                                                                                                                                                            |
-|-----------------------|---------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| jeka.version          |                                       | The JeKa version to use. It will be fetched from the repository specified first in the `jeka.repos.download` property. Use `jeka.version=.` to force the use of the locally installed version. |
-| jeka.distrib.location |                                       | The exact location (directory) to get the JeKa distribution. If set, `jeka.version` will be ignored.                                                      |
-| jeka.distrib.repo     |                                       | The repository to download the JeKa distribution from. If set, it prevails over `jeka.repos.download` for this download only. |
-| jeka.distrib.sha256   |                                       | The SHA-256 checksum that the downloaded JeKa distribution (`jeka-core-<version>-distrib.zip`) must have. If set, a distribution with another checksum is refused. Change it along with `jeka.version`. |
-| jeka.java.version     |                                       | The version of the JDK used to run JeKa and compile code located in `jeka-src`. Should be 21 or higher.                                                                                                        |
-| jeka.java.distrib     | `temurin`                             | The distribution of JDK to fetch when `jeka.java.version` is mentioned.                                                                                        |
-| jeka.repos.download   | `mavenCentral`                        | Comma-separated string of repositories to fetch Maven dependencies. More details [here](reference/properties.md#repositories).                                                         |
-| jeka.repos.publish    |                                       | Comma-separated string of repositories to publish Maven artifacts. More details [here](reference/properties.md#repositories).                                                          |
-| jeka.repos.publish.unique-snapshot | `false`                  | Publish snapshots with timestamped file names, as Maven does, instead of overwriting the same files. |
-| jeka.repos.publish.checksums |                                | Checksum files to upload next to each published file: comma-separated among `md5`, `sha1`, `sha256`, `sha512`. |
-| jeka.program.build    | See [here](tutorials/source-runnable-apps.md#jeka-projects) | Command line to execute to build the application when execution files are absent.                                                                                                          |
-| jeka.kbean.default    |                                       | Name or class name of the KBean to use as default (when none is specified).                                                                                                            |
-| jeka.test.skip        |                                       | Skip tests when building projects or codebases.                                                                                                                                        |
-| jeka.platform.os      | *linux*, *windows* or *mac*           | Provides the OS of the running machine.                                                                                                                                                |
-| jeka.platform.arch    | *x86 64-bit*, *AArch64 64-bit*        | Provides the architecture of the running machine.                                                                                                                                      |
-| maven.classifier.os   | *linux*, *windows* or *osx*           | Provides the OS of the running machine, using maven nomenclature.                                                                                                                      |
-| maven.classifier.arch | *aarch_64*, *x86_64* or *x86*         | Provides the architecture of the running machine, using maven nomenclature.                                                                                                            |
+## Files
 
+| File | Holds | See |
+|---|---|---|
+| `jeka.properties` | JeKa and JDK versions, KBean settings, plugins | [Properties](reference/properties.md) |
+| `jeka.project.deps` | Dependencies of a project | [jeka.project.deps](reference/api-project.md#jekaprojectdeps) |
+| `jeka-src/` | Build code and scripts, compiled by JeKa | [Core Concepts](concepts/index.md#jeka-src) |
+| `jeka-output/` | What the build produces | [Core Concepts](concepts/index.md#runbase) |
+| `~/.jeka/global.properties` | Settings of your machine: repositories, credentials, JDKs | [Properties and Their Resolution](concepts/properties.md) |
+| `~/.jeka/cache/` | Downloaded JDKs, JeKa versions, dependencies | [Core Concepts](concepts/index.md#runbase) |
 
-## JDK Selection Rules
-1. If `JEKA_JDK_HOME` is set, use this JDK.
-2. If `jeka.java.version` is specified:
-    - Use JDK from `jeka.jdk.[version]` if available.
-    - Otherwise, fetch JDK from local cache or download it.
-3. If no version is specified:
-    - Use JDK from `JAVA_HOME` if set.
-    - Otherwise, fetch JDK 21 from local cache or download it.
+## Properties
 
-## How JeKa Reads Properties
-JeKa reads properties in this order:
-
-- Command-line arguments (as `-Dmy.prop=xxx`).
-- Environment variables (`my.prop` or `MY_PROP`). The bash launcher only recognizes the exact `my.prop` name for the properties it reads itself (`jeka.version`, `jeka.java.version`, `jeka.java.distrib`, `jeka.jdk.X`, ...).
-- The `jeka.properties` file in the base directory.
-- The `jeka.properties` files in parent directories, up to the first directory without one.
-- The `global.properties` file in `[JEKA_USER_HOME]`.
+| Property | Sets | See |
+|---|---|---|
+| `jeka.version=0.11.79` | The JeKa version | [Properties](reference/properties.md#standard-properties) |
+| `jeka.java.version=25` | The JDK | [JDK Selection](concepts/properties.md#jdk-selection) |
+| `jeka.kbean.default=project` | The default KBean | [Default KBean](reference/kbeans.md#default-kbean) |
+| `jeka.classpath=dev.jeka:jacoco-plugin` | Plugins | [Plugins](reference/plugins.md) |
+| `@project=on` | Activates a KBean | [KBean Properties](concepts/properties.md#properties-that-configure-kbeans) |
+| `@project.pack.jarType=FAT` | A KBean field | [KBean Properties](concepts/properties.md#properties-that-configure-kbeans) |
+| `jeka.repos.download=...` | Repositories | [Repositories](reference/properties.md#repositories) |
+| `jeka.test.skip=true` | Skips the tests | [Tests](how-to/tests.md#skip-the-tests) |
+| `_jeka.child-bases=*` | Child bases of a multi-module build | [Multi-Module Builds](how-to/multi-module.md) |

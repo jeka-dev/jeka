@@ -1,7 +1,15 @@
-# CLI Installation
+---
+description: "Install the jeka command on Windows, macOS or Linux, with a script, SDKMAN!, Maven or by hand, or run it with Docker."
+---
+
+# Installation
+
+Install the `jeka` command once; each project then pins the JeKa version it runs with. In IntelliJ IDEA, the
+[JeKa plugin](https://plugins.jetbrains.com/plugin/24505-jeka) works without it.
 
 You don't need to install a JDK: JeKa downloads the version required by each project (about 200 MB, once). 
 If a project does not specify any, JeKa uses the JDK set in `JAVA_HOME`, or downloads JDK 21.
+See [JDK Selection](concepts/properties.md#jdk-selection).
 
 ## Windows
 
@@ -14,10 +22,10 @@ iex "& { $(iwr -useb https://jeka.dev/install.ps1) } install check"
 ```shell
 sdk install jeka
 ```
-To [install applications](tutorials/source-runnable-apps.md#desktop-installation) with JeKa, also add *~/.jeka/apps* to your `PATH`. 
+To [install applications](tutorials/source-runnable-apps.md#install-an-application) with JeKa, also add *~/.jeka/apps* to your `PATH`. 
 Otherwise, they are installed in the directory of the current JeKa version.
 
-## MacOS and Linux
+## macOS and Linux
 
 ```shell
 curl -sL https://jeka.dev/install.sh | $(echo $0) -s - install check
@@ -40,7 +48,7 @@ To install applications with JeKa, also add *~/.jeka/apps* to your `PATH`.
     ```
 
 
-## Manual installation
+## Manual Installation
 
 The manual installation is straightforward and may help when script installation fails.
 
@@ -48,10 +56,37 @@ The manual installation is straightforward and may help when script installation
   and download file named *jeka-core-xxx-distrib.zip*.
 - Unzip the content of the zip file and copy the content of the `bin` directory to `[USER HOME]/.jeka/bin`. 
 - Add `[USER HOME]/.jeka/bin` and `[USER HOME]/.jeka/apps` to your `PATH` environment variable.
-- On macOS and Linux, make the scripts executable: `chmod +x ~/.jeka/bin/jeka ~/.jeka/bin/jeka-update`.
+- On macOS and Linux, make the scripts executable, and writable by you only: `chmod 755 ~/.jeka/bin/jeka ~/.jeka/bin/jeka-update`.
 - On Windows, edit the user `PATH` in *System Properties > Environment Variables*, then open a new terminal.
 
-## Post Install
+### With Maven
+
+If Maven is installed, it can download the distribution instead of the first step above. The distribution is the
+artifact `dev.jeka:jeka-core:<version>:zip:distrib`: pick the version in the coordinate, here `0.11.79`, among those
+listed on [Maven Central](https://central.sonatype.com/artifact/dev.jeka/jeka-core/versions).
+
+```bash
+mvn dependency:copy "-Dartifact=dev.jeka:jeka-core:0.11.79:zip:distrib" "-DoutputDirectory=."
+```
+
+This downloads *jeka-core-0.11.79-distrib.zip* in the current directory, from the repositories of Maven's
+*settings.xml*: a corporate mirror of Maven Central works too. Keep the quotes: PowerShell needs them.
+
+Unzip it in `[USER HOME]/.jeka`, which puts the scripts and the JeKa jar in `[USER HOME]/.jeka/bin`:
+
+```bash
+unzip -o jeka-core-0.11.79-distrib.zip -d ~/.jeka
+```
+
+In PowerShell:
+
+```powershell
+Expand-Archive jeka-core-0.11.79-distrib.zip -DestinationPath $HOME\.jeka -Force
+```
+
+Then follow the remaining steps: `PATH`, and `chmod` on macOS and Linux.
+
+## Check and Upgrade
 
 Installation via scripts may include a sanity check that triggers a JDK download (because of the `check` argument passed to the install script).
 
@@ -74,7 +109,7 @@ Next: [Quick Start](quick-start.md).
 Delete *~/.jeka*, which contains JeKa, its cache, installed applications and *global.properties*, then remove it from your `PATH` 
 (in your shell profile, or in the Windows environment variables). With SDKMAN!, also execute `sdk uninstall jeka <version>`.
 
-## Docker Image - Zero Install
+## Run with Docker, without Installing
 
 JeKa can be executed using the Docker image [jekadev/jeka](https://hub.docker.com/r/jekadev/jeka).
 

@@ -66,7 +66,7 @@ public final class IntellijKBean extends KBean {
      */
     public static final String IML_SKIP_MODULE_XML_PROP = "jeka.intellij.iml.skip.moduleXml";
 
-    @JkDoc("If true, dependency paths will be expressed relatively to $JEKA_REPO$ and $JEKA_HOME$ path variable instead of absolute paths.")
+    @JkDoc("If true, paths in the JeKa cache are written relative to the $JEKA_CACHE_DIR$ IntelliJ path variable, instead of absolute paths.")
     private boolean useVarPath = true;
 
     @JkDoc("If true, the iml generation fails when a dependency can not be resolved. If false, it will be ignored " +

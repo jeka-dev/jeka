@@ -1,44 +1,32 @@
-# Source-Runnable Applications
+---
+description: "Run an application straight from its Git repository, pick a version, trust a source, and install it as a command on your machine."
+---
 
-With JeKa, distributing software doesn't require creating and publishing binaries. JeKa acts as a source-based application manager, letting you run programs directly from their remote Git repository or install them on a user's machine by building them at installation time.
+# Run Applications from Git
 
-## Running Applications from Remote Repositories
+JeKa runs Java applications from their source: it clones the Git repository, builds the application with the JeKa and
+JDK versions the repository pins, and runs it. No binary to publish or download. In this tutorial, you run an
+application this way, then install one as a command of your terminal. It takes about 10 minutes.
 
-### Basic Usage
+You need the `jeka` command and Git: see [Installation](../installation.md).
 
-To run an application directly from its Git repository, use the following command:
+## Run an Application
 
-```bash
-jeka --remote GIT_URL --program PROGRAM_ARGUMENTS
-```
-or
-```bash
-jeka -r GIT_URL -p PROGRAM_ARGUMENTS
-```
+Run the `demo-cowsay` application, passing it a message:
 
-**Example:**
 ```bash
 jeka -r https://github.com/jeka-dev/demo-cowsay -p "Hello JeKa!"
 ```
-You can pass `-Dxxxxx=yyyy` as a program argument to set system properties.
 
-The first run clones and builds the application, with the JeKa and Java versions set in the *jeka.properties* of the repository. 
-They are downloaded if needed, and may differ from those installed on your machine.
+- `-r` (`--remote`) gives the Git repository.
+- `-p` (`--program`) runs the application, and passes it the arguments that follow. A `-Dkey=value` argument there
+  sets a system property of the application.
 
-### Browsing the Catalog
+The first run clones the repository into `~/.jeka/cache/git`, and builds the application with the JeKa and JDK versions
+set in its `jeka.properties`, downloading them if needed. The next runs reuse the clone and the build, and start at
+once: add `-u` (`jeka -ru ...`) to fetch the latest commits.
 
-You can see a list of available application catalogs by executing:
-```bash
-jeka app: catalog
-```
-
-To see applications within a specific catalog:
-```bash
-jeka app: catalog name=demo
-```
-This will list the application names, descriptions, and commands to run or install them.
-
-### Running Specific Versions
+## Run a Specific Version
 
 You can run a specific version of an application by appending a tag name to the URL:
 
@@ -46,7 +34,7 @@ You can run a specific version of an application by appending a tag name to the 
 jeka -r https://github.com/jeka-dev/demo-cowsay#0.0.6 -p "Hello JeKa!"
 ```
 
-### Trust and Security
+## Trust a Repository
 
 Only run applications from sources you trust, as they execute code on your machine. 
 Repositories from `github.com/jeka-dev/` are trusted by default.
@@ -70,17 +58,7 @@ There are several ways to trust a URL:
     Prefer entries naming a single repository (`github.com/djeang/kill8`). 
     To trust all the repositories of an account, use `github.com/my-org/`.
 
-## Performance and Shortcuts
-
-### Native Executables
-
-To improve startup performance, you can compile a remote application to a native executable. Once compiled, all subsequent runs will use the native version.
-
-```bash
-jeka -r https://github.com/jeka-dev/demo-cowsay#0.0.9 native: compile
-```
-
-### Command Shorthands
+## Shorten the Command
 
 Typing and remembering full repository URLs can be tedious. You can simplify this by using shortcuts in your `~/.jeka/global.properties` file:
 
@@ -92,7 +70,20 @@ Now you can invoke the application using the `::` prefix:
 jeka ::cowsay "Hello World!"
 ```
 
-## Desktop Installation
+## Find Applications in Catalogs
+
+You can see a list of available application catalogs by executing:
+```bash
+jeka app: catalog
+```
+
+To see applications within a specific catalog:
+```bash
+jeka app: catalog name=demo
+```
+This will list the application names, descriptions, and commands to run or install them.
+
+## Install an Application
 
 JeKa lets you install applications for direct execution from your terminal, making them available in your system `PATH`.
 
@@ -104,13 +95,13 @@ jeka app: install repo=https://github.com/djeang/kill8
 ```
 JeKa may ask for:
 
-- Confirmation, if the URL is not [trusted](#trust-and-security).
+- Confirmation, if the URL is not [trusted](#trust-a-repository).
 - The version, if the repository has tags: press *Enter* for the proposed tag, type another tag, or `@` for the last commit.
 - The name of the application, unless set with `name=...` or if installed from a catalog.
 
 These questions need a terminal: without it, the command fails. The `#tag` suffix is for `jeka -r` only, not for `repo=`.
 
-Or use a shorthand for applications listed in a [catalog](#browsing-the-catalog):
+Or use a shorthand for applications listed in a [catalog](#find-applications-in-catalogs):
 ```bash
 jeka app: install repo=kill8@djeang
 ```
@@ -152,226 +143,38 @@ This will create a .dmg (macOS) or .exe (Windows) installer that you can use to 
 
 For more details on application management, see the [App KBean Reference](../reference/kbeans-app.md).
 
-## Creating Source-Runnable Applications
+### Manage Installed Applications
 
-### JeKa Projects
-
-Applications built with JeKa are "source-runnable" by default. 
-
-When running or installing a remote application, JeKa clones the repository and builds it:
-
-1. It tries to execute the command specified in the `jeka.program.build` property from the project's `jeka.properties`.
-2. If this property is missing, it runs `jeka project: pack pack.jarType=FAT pack.detectMainClass=true -Djeka.test.skip=true` (for Java projects with a `src` directory).
-3. Otherwise, it runs `jeka base: pack -Djeka.test.skip=true`.
-
-For native execution (or when `runtime=NATIVE`), JeKa:
-
-1. Tries to execute the command specified in `jeka.program.build.native`.
-2. If missing, it uses `jeka.program.build` followed by `native: compile`.
-3. If both are missing, it runs `native: compile`.
-
-JeKa then looks in the `jeka-output` directory to run the resulting JAR or native binary.
-
-
-### Maven Projects
-
-Maven projects can be installed from source using the `maven:` KBean. 
-Add a `jeka.properties` file to your Maven project root to configure the build delegation:
-
-```properties
-jeka.java.version=21
-
-# Delegate build to Maven wrapper
-jeka.program.build=maven: wrapPackage
-
-# Optional: use this for native builds. Set the GraalVM version used to build the native executable.
-jeka.program.build.native=maven: wrapPackage args="-Pnative" -Djeka.java.distrib=graalvm -Djeka.java.version=25
-```
-
-For multi-module projects, specify which module contains the application:
-```properties
-jeka.program.build=maven: wrapPackage appModule=app
-```
-
-`wrapPackage` runs `mvn clean package -Dmaven.test.skip=true`, empties `jeka-output/`, and copies the files of `target/`
-(or `<appModule>/target/`) there, where JeKa runs the JAR.
-
-For desktop applications (installed using `runtime=BUNDLE`), specify the *Maven* command and the location of the distribution:
-```properties
-jeka.program.build.bundle=maven: wrapPackage args="-Pjpackage"
-jeka.program.bundle.dist=target/dist
-```
-
-**Requirements:**
-
-1. **Maven wrapper** (recommended): Include `mvnw` / `mvnw.cmd` in your repository, to make the build fully portable. Otherwise, `mvn` must be in the `PATH`.
-2. **Fat JAR plugin**: Configure `maven-shade-plugin` to create an executable JAR, with a main class. Otherwise, running the application fails with `no main manifest attribute`.
-    ```xml
-    <plugin>
-      <groupId>org.apache.maven.plugins</groupId>
-      <artifactId>maven-shade-plugin</artifactId>
-      <version>3.6.0</version>
-      <executions>
-        <execution>
-          <phase>package</phase>
-          <goals><goal>shade</goal></goals>
-          <configuration>
-            <transformers>
-              <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                <mainClass>com.example.app.App</mainClass>
-              </transformer>
-            </transformers>
-          </configuration>
-        </execution>
-      </executions>
-    </plugin>
-    ```
-3. **Native support (optional)**: Add `native-maven-plugin` in a Maven profile.
-
-See a complete example at [demo-maven-multimodule](https://github.com/jeka-dev/demo-maven-multimodule).
-
-### Gradle Projects
-
-Gradle projects can be made source-runnable using the `gradle:` KBean from the [Gradle plugin](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.gradle).
-It works as the `maven:` KBean above: same commands (`wrap`, `wrapPackage`) and properties (`args`, `appModule`).
-
-Add a `jeka.properties` file to your Gradle project root:
-
-```properties
-jeka.java.version=21
-
-jeka.classpath=dev.jeka:gradle-plugin
-jeka.program.build=gradle: wrapPackage
-```
-
-`wrapPackage` runs `gradle clean build -x test`, empties `jeka-output/`, and copies the files of `build/libs/` there, where JeKa runs the JAR.
-
-For multi-module projects, specify which sub-module contains the application:
-```properties
-jeka.program.build=gradle: wrapPackage appModule=app
-```
-
-!!! note
-    `wrapPackage` comes with JeKa 0.11.72. With JeKa 0.11.71 or older, use `gradle: wrapBuild`,
-    which does the same and no longer exists in recent versions.
-
-For native execution (requires GraalVM), add `jeka.program.build.native`:
-```properties
-jeka.program.build.native=gradle: wrapNative appModule=app -Djeka.java.distrib=graalvm -Djeka.java.version=21
-```
-
-**Requirements:**
-
-1. **Gradle wrapper**: Include `gradlew` / `gradlew.bat` in your repository (to make the build fully portable).
-2. **Fat JAR**: Configure the `jar` task to produce an executable fat JAR with `Main-Class` in the manifest:
-
-```groovy
-jar {
-    manifest {
-        attributes 'Main-Class': 'com.example.app.App'
-    }
-    from {
-        configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
-    }
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-}
-```
-
-Make the build produce a single runnable JAR in `build/libs/`: JeKa runs the first one it finds, skipping the
-`-plain.jar` of a Spring Boot build, and `-sources.jar` or `-javadoc.jar`. With JeKa 0.11.71 or older, which doesn't skip
-`-plain.jar`, disable it with `jar { enabled = false }`.
-
-3. **Native support (optional)**: Add the GraalVM Native Build Tools plugin in the application module:
-
-```groovy
-plugins {
-    id 'org.graalvm.buildtools.native' version '0.10.3'
-}
-```
-
-See a complete example at [plugins/plugins.gradle/sample](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.gradle/sample).
-
-### Custom Build Commands
-
-For other build tools or custom requirements, you can create a custom KBean to handle the build process:
-
-```properties
-jeka.program.build=custom: build
-jeka.program.build.native=custom: buildNative
-```
-
-```java
-import dev.jeka.core.api.file.JkPathTree;
-import dev.jeka.core.api.system.JkLocator;
-import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.tool.JkConstants;
-import dev.jeka.core.tool.JkDoc;
-import dev.jeka.core.tool.KBean;
-
-import java.io.File;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-
-class Custom extends KBean {
-
-    @JkDoc("Build application and copy result to jeka-output")
-    public void build() {
-        gradle("clean assemble");
-        copyToJekaOutput();
-    }
-
-    @JkDoc("Build native application")
-    public void buildNative() {
-        gradle("clean nativeCompile");
-        copyToJekaOutput();
-    }
-
-    private void gradle(String gradleArguments) {
-        JkLog.info("Executing gradlew " + gradleArguments);
-        String distrib = getRunbase().getProperties().get("jeka.java.distrib", "graalvm");
-        String javaVersion = getRunbase().getProperties().get("jeka.java.version", "21");
-        String distribFolder = distrib + "-" + javaVersion;
-        Path graalvmHome = JkLocator.getCacheDir().resolve("jdks").resolve(distribFolder);
-        String newPath = graalvmHome.resolve("bin") + File.pathSeparator + System.getenv("PATH");
-        JkProcess.ofWinOrUx("gradlew.bat", "./gradlew")
-                .addParamsAsCmdLine(gradleArguments)
-                .setWorkingDir(getBaseDir())
-                .setEnv("JAVA_HOME", graalvmHome.toString())
-                .setEnv("GRAALVM_HOME", graalvmHome.toString())
-                .setEnv("PATH", newPath)
-                .setInheritIO(true)
-                .exec();
-    }
-
-    private void copyToJekaOutput() {
-        JkPathTree.of(getBaseDir().resolve("build/libs"))
-                .andMatching("*.jar")
-                .copyTo(getBaseDir().resolve(JkConstants.OUTPUT_PATH),
-                        StandardCopyOption.REPLACE_EXISTING);
-        Path nativeDir = getBaseDir().resolve("build/native/nativeCompile");
-        if (Files.exists(nativeDir)) {
-            JkPathTree.of(nativeDir).copyTo(getBaseDir().resolve(JkConstants.OUTPUT_PATH),
-                        StandardCopyOption.REPLACE_EXISTING);
-        }
-    }
-}
-```
-
-## Docker Integration
-
-JeKa can create Docker images directly from remote application sources.
-
-**Create a JVM image:**
+To list all applications installed on your system via JeKa:
 ```bash
-jeka -r https://github.com/jeka-dev/demo-cowsay docker: build
+jeka app: list
 ```
 
-**Create a native image:**
+To update an application to its latest version (highest semantic tag or latest commit):
 ```bash
-jeka -r https://github.com/jeka-dev/demo-cowsay docker: buildNative
+jeka app: update name=kill8
 ```
+
+To remove an application from your system:
+```bash
+jeka app: uninstall name=kill8
+```
+
+### Run Faster with a Native Executable
+
+To improve startup performance, you can compile a remote application to a native executable. Once compiled, all subsequent runs will use the native version.
+
+```bash
+jeka -r https://github.com/jeka-dev/demo-cowsay#0.0.9 native: compile
+```
+
+### Install a Desktop Application
+
+If the application is a GUI, you can install it as a standalone desktop application.
+```bash
+jeka app: install repo=kill8@djeang runtime=BUNDLE
+```
+This will create a .dmg (macOS) or .exe (Windows) installer that you can use to install the application on your desktop.
 
 ## Examples
 
@@ -381,14 +184,10 @@ jeka -r https://github.com/jeka-dev/demo-cowsay docker: buildNative
 - [JavaFX Desktop app bundled as standalone (Maven)](https://github.com/djeang/devtools-maven)
 - [Same JavaFX app but using Jeka](https://github.com/djeang/devtools) - *Simpler configuration than Maven*
 
-## See Also
+## Next Steps
 
-- [App KBean Reference](../reference/kbeans-app.md) - Detailed documentation on application installation and management.
-- [Native KBean Reference](../reference/kbeans-native.md) - Learn more about native compilation features.
-- [Docker KBean Reference](../reference/kbeans-docker.md) - Learn more about Docker integration.
-
-
-
-
-
-
+- [Make an Application Source-Runnable](../how-to/source-runnable.md): what your repository needs, built with JeKa,
+  Maven or Gradle.
+- [Docker and Native Images](../how-to/docker-native.md#build-an-image-from-a-remote-repository): build an image from a
+  remote repository.
+- [App KBean reference](../reference/kbeans-app.md): every command and field of `app`.

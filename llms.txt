@@ -23,81 +23,133 @@ Key facts for working with JeKa:
 - **Maven coordinates:** `dev.jeka:jeka-core`; plugins are `dev.jeka:<name>-plugin`.
 
 The documentation site is https://jeka-dev.github.io/jeka/, and the source is https://github.com/jeka-dev/jeka. Links
-below point to the Markdown sources of the site's pages, on the `master` branch.
+below point to the Markdown sources of the site's pages, on the `master` branch. The whole documentation of the last
+release, KBean reference included, is in one file: https://jeka-dev.github.io/jeka/llms-full.txt.
 
-## Getting Started
+## Home
 
-- [Welcome](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/index.md): what JeKa is, its main features, and where to start, including the IntelliJ plugin.
-- [Installation](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/installation.md): installing the `jeka` CLI on Linux, macOS and Windows; JDKs are downloaded per project.
-- [Quick Start](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/quick-start.md): first scripts, projects and commands, in minutes.
-- [For Maven/Gradle Users](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/comparison.md): mapping Maven and Gradle concepts and commands to JeKa.
+- [Home](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/index.md): What JeKa is, what it looks like, and which page to read first depending on what you want to do.
+
+## Get Started
+
+- [Installation](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/installation.md): Install the jeka command on Windows, macOS or Linux, with a script, SDKMAN!, Maven or by hand, or run it with Docker.
+- [Quick Start](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/quick-start.md): A 10-minute tour: run a Java script, use a library, build and test a Java project, and run an application from Git.
+- [Coming from Maven or Gradle](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/comparison.md): Maven and Gradle concepts, files and commands, and their JeKa equivalents.
 
 ## Tutorials
 
-- [Basics](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/tutorials/basics.md): running Java code as scripts, and the core concepts of JeKa.
-- [Build Projects](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/tutorials/build-projects.md): building a Java application or library with the `project` KBean, as with Maven or Gradle.
-- [Build Codebase](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/tutorials/build-base.md): base mode, a codebase in `jeka-src/` between single-file scripts and full projects.
-- [Source-Runnable Applications](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/tutorials/source-runnable-apps.md): running and installing applications directly from their remote Git repository.
-- [Migrate a Maven Project](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/tutorials/migrate-from-maven.md): converting a single-module Maven project to JeKa, step by step.
+- [Write and Run Java Scripts](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/tutorials/basics.md): Learn JeKa by writing Java scripts: run methods, set fields, choose the JDK, use a library, and make several KBeans work together.
+- [Build a Java Project](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/tutorials/build-projects.md): Learn to build a Java project with the project KBean: scaffold it, build, run, add dependencies and tests, and set its identity.
+- [Build in Base Mode](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/tutorials/build-base.md): Learn base mode: an application with all its code in jeka-src, tested, packaged as a JAR and run, without a src/main/java layout.
+- [Build a Spring Boot Application](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/tutorials/spring-boot.md): Create a Spring Boot web application with the Spring Boot plugin, build and test it, run it, and package it as a Docker image.
+- [Run Applications from Git](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/tutorials/source-runnable-apps.md): Run an application straight from its Git repository, pick a version, trust a source, and install it as a command on your machine.
 
-## Reference: KBeans
+## How-to Guides
 
-- [KBeans](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans.md): the central concept of the execution engine, how KBeans are declared, configured, invoked and combined.
-- [project](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-project.md): the Java build KBean, wrapping a `JkProject` to compile, test, pack and publish.
-- [base](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-base.md): building and running a codebase kept in `jeka-src/`, with `_dev` for build and test code.
-- [native](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-native.md): compiling native executables with GraalVM.
-- [bundle](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-bundle.md): self-contained applications and installers with `jpackage` and `jlink`.
-- [docker](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-docker.md): layered, secure Docker images for JVM and native applications, with a generated Dockerfile.
-- [git](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-git.md): versioning from Git, commit messages since the last tag, guarded tag pushing.
-- [maven](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-maven.md): publishing to Maven repositories, and migrating from Maven projects.
-- [intellij](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-intellij.md): generating IntelliJ `.iml` files and syncing `.idea/compiler.xml`.
-- [eclipse](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-eclipse.md): generating Eclipse `.classpath` and `.project` files.
-- [app](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-app.md): installing, listing, updating and uninstalling applications built from source, and application catalogs.
-- [setup](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-setup.md): an admin KBean, runnable from any directory, to edit global properties, add command shorthands and update the shell scripts.
+- [Overview](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/index.md): Index of the how-to guides, one per task, for readers who know the basics of JeKa.
+- [Dependencies and Repositories](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/dependencies.md): Import BOMs, exclude transitive dependencies, use local JARs, declare optional dependencies and annotation processors, and use other repositories.
+- [Project Layout](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/layout.md): Change the source layout of a project: a flat src/test layout, or extra source and resource folders.
+- [Tests](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/tests.md): Run some test classes only, skip tests, run them in parallel in several JVMs or with JUnit Jupiter, and retry flaky tests.
+- [Package and Publish](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/publish.md): Choose the JAR type, produce extra artifacts, and publish to the local repository, a company repository or Maven Central.
+- [Versioning with Git](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/versioning.md): Set the version of a project, infer it from Git tags and branches, and release by pushing a tag.
+- [Code Quality and Coverage](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/quality.md): Measure test coverage with JaCoCo, run a SonarQube analysis in the build, and fail the build when the quality gate is not met.
+- [Docker and Native Images](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/docker-native.md): Build a Docker image of an application, compile it to a GraalVM native executable, and build a small native image.
+- [Multi-Module Builds](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/multi-module.md): Build several modules together: lay them out, share settings and dependency versions, run commands on all or one module, and share build code.
+- [Customize a Build in Java](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/customize-build.md): Customize a build with Java code in jeka-src: configure the project, add commands and settings, call other KBeans, change the compiler.
+- [Write a KBean or a Plugin](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/write-kbean.md): Write a KBean, document it, run and debug it from the IDE, and package KBeans as a plugin others add to their classpath.
+- [Make an Application Source-Runnable](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/source-runnable.md): Make an application built with JeKa, Maven, Gradle or another tool runnable and installable from its Git repository.
+- [Migrate a Maven Project](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/migrate-from-maven.md): Convert a single-module or multi-module Maven project to JeKa, step by step, and compare the result with the Maven build.
+- [Use JeKa with Maven or Gradle](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/maven-gradle.md): Run Maven or Gradle builds from JeKa, and add JeKa build code next to a Maven or Gradle build.
+- [Corporate Network and CI](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/network-ci.md): Run JeKa behind a proxy, with a company repository instead of Maven Central, with local JDKs, and with a cache in CI.
+- [IDE Setup](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/ide.md): Synchronize IntelliJ IDEA or Eclipse with a JeKa build, put jeka-src in its own module, and run KBeans from the IDE.
+- [Troubleshooting](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/troubleshooting.md): Common errors when building with JeKa, with their cause and fix.
 
-## Reference: Configuration
+## Concepts
 
-- [Properties](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/properties.md): standard `jeka.*` properties, command shorthands, repositories and credentials, and KBean field injection.
-- [Multi-Module Projects](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/multi-modules.md): building several modules together with `_jeka.child-bases`, and sharing configuration.
-- [Cheat Sheet](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/cheat-sheet.md): useful commands, standard properties, JDK selection rules and how properties are read, at a glance.
+- [Core Concepts](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/concepts/index.md): The few concepts behind JeKa: runbases, KBeans and their methods and fields, the command line, jeka-src, project and base modes, plugins.
+- [Properties and Their Resolution](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/concepts/properties.md): Where JeKa reads properties, which one wins, how jeka.properties files inherit from parent directories, and how JeKa selects the JDK.
+- [KBean Lifecycle](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/concepts/kbean-lifecycle.md): Which KBeans JeKa initializes, the steps of their initialization, which value of a field wins, and when pre-init and post-init methods run.
+- [Dependency Resolution](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/concepts/dependency-resolution.md): How the JeKa dependency engine resolves and downloads dependencies, and where it differs from Maven.
+- [Under the Hood](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/under-the-hood.md): How JeKa is made: the launcher scripts that select and download JeKa and the JDK, and the packages of the JeKa jar.
 
-## Reference: Build Library (Java API)
+## Reference
 
-- [Intro](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/api-intro.md): the `Jk*` classes behind JeKa's engine and KBeans, usable in your own build code.
-- [Files](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/api-files.md): a fluent extension of `java.nio.file`, with path trees, matchers and zip handling, and checksums of file trees to skip work (code generation, ...) when its inputs are unchanged.
-- [Project](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/api-project.md): `JkProject`, the high-level API for building Java/JVM projects.
-- [Dependency Management](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/api-dependency-management.md): dependencies, resolution, the Ivy and native engines, and publication to Maven and Ivy repositories.
-- [Docker](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/api-docker.md): defining and building Docker images from Java, through the Docker CLI.
-- [Native](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/api-native.md): `JkNativeCompilation`, native executables from classes or jars.
-- [Git](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/api-git.md): working with Git from Java.
-- [Javadoc](https://jeka-dev.github.io/jeka/javadoc/): the full API reference.
+- [Command Line](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/command-line.md): Syntax of the jeka command line, its options, and how to address KBeans, methods and fields.
+- [Properties](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/properties.md): Every standard property of JeKa, the command shorthands, the repository properties, and the properties that set KBean fields.
+- [KBeans](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans.md): Rules for KBean classes, methods and fields, their names, the default KBean, the annotations and the methods KBeans inherit, and the bundled KBeans.
+
+## Reference: Bundled KBeans: Build
+
+- [project](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-project.md): The project KBean: builds a project with the Maven and Gradle layout; its methods, fields, layout, packaging and programmatic customization.
+- [base](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-base.md): The base KBean: builds an application or a library whose code is all in jeka-src; its methods and fields.
+- [native](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-native.md): The native KBean: compiles a project or base-mode code to a native executable with GraalVM; its settings.
+- [bundle](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-bundle.md): The bundle KBean: creates self-contained applications and installers with jpackage and jlink.
+
+## Reference: Bundled KBeans: DevOps
+
+- [docker](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-docker.md): The docker KBean: builds JVM and native Docker images with a generated Dockerfile; its settings.
+- [git](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-git.md): The git KBean: shows the commits since the last tag and pushes release tags.
+- [maven](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-maven.md): The maven KBean: publishes to Maven repositories, runs Maven builds, and migrates Maven dependencies.
+
+## Reference: Bundled KBeans: IDE Support
+
+- [intellij](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-intellij.md): The intellij KBean: generates the IntelliJ IDEA module and project files from the build.
+- [eclipse](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-eclipse.md): The eclipse KBean: generates the Eclipse .classpath and .project files from the build.
+
+## Reference: Bundled KBeans: Admin & Management
+
+- [app](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-app.md): The app KBean: installs, lists, updates and uninstalls applications built from source, and manages trusted URLs and catalogs.
+- [setup](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-setup.md): The setup KBean: edits global properties, adds command shorthands and updates the JeKa scripts, from any directory.
+
+## Reference
+
+- [Plugins](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/plugins.md): The official JeKa plugins, their KBean names and Maven coordinates, and how to add a plugin to the classpath.
+
+## Reference: Build Library
+
+- [Intro](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/api-intro.md): The Build Library: the Jk* classes behind JeKa, usable in build code and in other programs.
+- [Files](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/api-files.md): File API of the Build Library: path trees, matchers, zip files, and checksums to skip work when inputs are unchanged.
+- [Native](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/api-native.md): Native API of the Build Library: JkNativeCompilation, native executables from classes or jars.
+- [Docker](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/api-docker.md): Docker API of the Build Library: define and build Docker images from Java.
+- [Git](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/api-git.md): Git API of the Build Library: run Git commands and compute versions from Git in Java.
+- [Dependency Management](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/api-dependency-management.md): Dependency API of the Build Library: dependency sets, transitivity, resolution and publication in Java.
+- [Project](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/api-project.md): Project API of the Build Library: JkProject, its compilation, tests, packaging, and the jeka.project.deps format.
+
+## Reference
+
+- [Javadoc](https://jeka-dev.github.io/jeka/javadoc/)
+
+## More
+
+- [Cheat Sheet](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/cheat-sheet.md): The commands, files and properties of JeKa you use every day, on one page, with links to the details.
+- [Examples](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/examples.md): Example repositories built with JeKa: zero-configuration builds, Git runs, pipelines, multi-module, Maven-wrapped, native and Docker.
+- [External Resources](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/external-resources.md): Articles and videos about JeKa.
+- [Upgrade Guide](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/migration-guide.md): Changes needed to upgrade JeKa: removed deprecated elements, and the move from 0.10 to 0.11.
 
 ## Plugins
 
 Plugins add KBeans; add them with `jeka.classpath=dev.jeka:<name>-plugin`. `jeka --doc-plugins` lists them.
 
-- [springboot](https://raw.githubusercontent.com/jeka-dev/jeka/master/plugins/plugins.springboot/README.md): build Spring Boot applications (bootable jars, scaffolding).
-- [jacoco](https://raw.githubusercontent.com/jeka-dev/jeka/master/plugins/plugins.jacoco/README.md): test code coverage with JaCoCo (HTML/XML reports).
-- [sonarqube](https://raw.githubusercontent.com/jeka-dev/jeka/master/plugins/plugins.sonarqube/README.md): static analysis and quality gate with SonarQube.
-- [kotlin](https://raw.githubusercontent.com/jeka-dev/jeka/master/plugins/plugins.kotlin/README.md): compile Kotlin sources in a project.
-- [nodejs](https://raw.githubusercontent.com/jeka-dev/jeka/master/plugins/plugins.nodejs/README.md): build and test a Node.js application inside a project.
-- [protobuf](https://raw.githubusercontent.com/jeka-dev/jeka/master/plugins/plugins.protobuf/README.md): compile Protocol Buffers (`.proto`) files.
-- [centralportal](https://raw.githubusercontent.com/jeka-dev/jeka/master/plugins/plugins.centralportal/README.md): publish to Maven Central via the Central Portal.
-- [nexus](https://raw.githubusercontent.com/jeka-dev/jeka/master/plugins/plugins.nexus/README.md): close and release staging repositories on Nexus after publishing.
-- [gradle](https://raw.githubusercontent.com/jeka-dev/jeka/master/plugins/plugins.gradle/README.md): run Gradle builds from JeKa.
-- [jib](https://raw.githubusercontent.com/jeka-dev/jeka/master/plugins/plugins.jib/README.md): build container images without a Docker daemon, with Jib (registry, Docker or tar file).
-- [openapi](https://github.com/jeka-dev/openapi-plugin): generate code from OpenAPI definitions (external plugin).
-- [javafx](https://github.com/jeka-dev/javafx-plugin): build and run JavaFX applications (external plugin).
-
+- [jacoco](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.jacoco): `dev.jeka:jacoco-plugin`. Test code coverage with JaCoCo (HTML/XML reports).
+- [sonarqube](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.sonarqube): `dev.jeka:sonarqube-plugin`. Static analysis and quality gate with SonarQube.
+- [springboot](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.springboot): `dev.jeka:springboot-plugin`. Build Spring Boot applications (bootable jars, scaffolding).
+- [kotlin](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.kotlin): `dev.jeka:kotlin-plugin`. Compile Kotlin sources in a project.
+- [nodeJs](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.nodejs): `dev.jeka:nodejs-plugin`. Build and test a Node.js application inside a project.
+- [protobuf](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.protobuf): `dev.jeka:protobuf-plugin`. Compile Protocol Buffers (.proto) files.
+- [nexus](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.nexus): `dev.jeka:nexus-plugin`. Close and release staging repositories on Nexus (OSSRH) after publishing.
+- [centralportal](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.centralportal): `dev.jeka:centralportal-plugin`. Publish to Maven Central via Central Portal.
+- [gradle](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.gradle): `dev.jeka:gradle-plugin`. Run Gradle builds from JeKa.
+- [jib](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.jib): `dev.jeka:jib-plugin`. Build container images without a Docker daemon, with Jib (registry, Docker or tar file).
+- [osgi](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.osgi): `dev.jeka:osgi-plugin`. Make the jar an OSGi bundle: bundle headers computed with bnd.
+- [openapi](https://github.com/jeka-dev/openapi-plugin): `dev.jeka:openapi-plugin`. Generate code from OpenAPI definitions. External plugin, versioned on its own.
+- [javafx](https://github.com/jeka-dev/javafx-plugin): `dev.jeka:javafx-plugin`. Build and run JavaFX applications. External plugin, versioned on its own.
+- [findbugs](https://github.com/jeka-dev/findbugs-plugin): `dev.jeka:findbugs-plugin`. Run SpotBugs static analysis on compiled bytecode. External plugin, versioned on its own.
+- [checkstyle](https://github.com/jeka-dev/checkstyle-plugin): `dev.jeka:checkstyle-plugin`. Check Java code style with Checkstyle (XML/HTML reports, violation threshold). External plugin, versioned on its own.
+- [pitest](https://github.com/jeka-dev/pitest-plugin): `dev.jeka:pitest-plugin`. Mutation testing with PIT (pitest), with mutation score and coverage thresholds. External plugin, versioned on its own.
 ## Help
 
-- [FAQ](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/faq.md): restricted networks (no Maven Central, no JDK download, proxies), using Maven or Gradle with JeKa, caching in CI, and common errors.
 - [Release Notes](https://raw.githubusercontent.com/jeka-dev/jeka/master/release-notes.md): changes, upgrade notes and fixes of each release.
 
 ## Optional
 
-- [Examples](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/examples.md): example repositories, from zero-configuration builds to Spring Boot, native images, multi-module and Maven-wrapped builds.
 - [Samples](https://github.com/jeka-dev/jeka/tree/master/samples): the sample projects used to test JeKa.
-- [Under the Hood](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/under-the-hood.md): how the jar and launcher scripts work together.
-- [Migrating from JeKa 0.10](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/migration-guide.md): changes needed to move from 0.10 to 0.11.
-- [External Resources](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/external-resources.md): articles about JeKa, such as the dev.to series.

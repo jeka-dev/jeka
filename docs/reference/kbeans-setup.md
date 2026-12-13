@@ -1,9 +1,13 @@
+---
+description: "The setup KBean: edits global properties, adds command shorthands and updates the JeKa scripts, from any directory."
+---
+
 # Setup KBean
 
 <!-- header-autogen-doc -->
 
 [`SetupKBean`](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/builtins/setup/SetupKBean.java) 
-is an [admin KBean](kbeans.md#location): it can be run from any directory, whether it contains a JeKa project or not.
+is an [admin KBean](../concepts/index.md#admin-kbeans): it can be run from any directory, whether it contains a JeKa project or not.
 
 ## Edit Global Properties
 

@@ -1,3 +1,7 @@
+---
+description: "Articles and videos about JeKa."
+---
+
 # External Resources
 
 You can find some resources below to learn more about JeKa:

@@ -1,3 +1,7 @@
+---
+description: "The bundle KBean: creates self-contained applications and installers with jpackage and jlink."
+---
+
 # Bundle KBean
 
 <!-- header-autogen-doc -->

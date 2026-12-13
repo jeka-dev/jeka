@@ -1,3 +1,7 @@
+---
+description: "The project KBean: builds a project with the Maven and Gradle layout; its methods, fields, layout, packaging and programmatic customization."
+---
+
 # Project KBean - The Java Build Engine
 
 <!-- header-autogen-doc -->
@@ -25,7 +29,7 @@ jeka project: build
 
 It runs `clean`, `test` (which compiles first), `pack`, `checkQuality` and `e2eTest`, and stops at the first failure.
 `checkQuality` and `e2eTest` only log a line when nothing is registered in them: plugins such as SonarQube register 
-quality checkers (see [Quality & Coverage](../tutorials/build-projects.md#quality-coverage-plugins)).
+quality checkers (see [Quality & Coverage](../how-to/quality.md)).
 For a faster loop, run single steps, e.g. `jeka project: test` or `jeka project: pack` (no tests).
 
 `ProjectKBean` exposes several methods to automate your build process from the command line:
@@ -54,14 +58,14 @@ These properties can be set via command line (e.g., `project: javaVersion=21`) o
 | `test.skip` | If `true`, tests are not executed.         | `false` |
 | `test.fork` | If `true`, tests run in a forked process, on a JDK of the target version (on the JDK running JeKa for a target below 21). | `true` |
 | `test.includePatterns` | Space-separated regular expressions selecting the test classes to run. | All classes |
-| `test.forkCount` | Number of forked JVMs running tests in parallel: an integer, a number per CPU core (`0.5C`), or `auto` (see [Run Tests in Parallel](../tutorials/build-projects.md#run-tests-in-parallel)). | `1` |
+| `test.forkCount` | Number of forked JVMs running tests in parallel: an integer, a number per CPU core (`0.5C`), or `auto` (see [Run Tests in Parallel](../how-to/tests.md#run-tests-in-several-jvms)). | `1` |
 | `test.forkEvery` | Number of test classes a forked JVM runs before being replaced by a new one, when `test.forkCount` is more than 1. `0` means no limit. | `0` |
 | `test.retryCount` | Number of times a failed test is run again. A test passing on a retry counts as passed and is reported as flaky; one failing on every retry fails the build. `0` means no retry. | `0` |
 | `pack.jarType` | Type of JAR to produce (`REGULAR`, `FAT`, `SHADE`). | `REGULAR` (scaffolded projects set `FAT`) |
 | `pack.skipJarIfUpToDate` | If `true`, the main JAR is not created again when nothing changed since the previous one. | `true` |
 | `version` | Hardcode the project version.              | Not set. Inferred from Git if `gitVersioning.enable=true` |
 | `moduleId` | Maven coordinates (`group:name`).          | `null` |
-| `layout.extraSources` | Extra source folders, comma-separated (see [Extra Source Folders](../tutorials/build-projects.md#extra-source-folders)). Also `extraResources`, `extraTestSources` and `extraTestResources`. | Not set |
+| `layout.extraSources` | Extra source folders, comma-separated (see [Extra Source Folders](../how-to/layout.md#add-source-folders)). Also `extraResources`, `extraTestSources` and `extraTestResources`. | Not set |
 | `compilation.fork` | If `true`, javac always runs in a separate process. If `false`, it runs in the JeKa process when the target Java version is the one running JeKa, and the compiler options allow it: JVM options (`-J...`) and compiler plugins (`-Xplugin:...`, as ErrorProne) need a separate process, started automatically. A JVM start per module slows down multi-module builds. | `false` |
 | `compilation.skipIfUpToDate` | If `true`, Java compilation is skipped when nothing changed since the previous one. | `true` |
 | `compilation.modulePathIfModular` | If `true`, dependencies go on the module path when the sources hold a `module-info.java` (see [Modular Sources](#modular-sources)). | `true` |
@@ -84,8 +88,8 @@ check. Other pack actions
 run on each `pack`: to skip their work when their inputs are unchanged, see [Skip work when inputs are unchanged](api-files.md#skip-work-when-inputs-are-unchanged).
 Use `--clean` or `pack.skipJarIfUpToDate=false` to force the JAR creation.
 
-See [Run Tests](../tutorials/build-projects.md#run-tests) to run a single test class, and
-[Run Tests in Parallel](../tutorials/build-projects.md#run-tests-in-parallel) to speed up large test suites.
+See [Run Tests](../tutorials/build-projects.md#add-tests) to run a single test class, and
+[Run Tests in Parallel](../how-to/tests.md#run-tests-in-several-jvms) to speed up large test suites.
 
 ### Modular Sources
 
@@ -150,7 +154,7 @@ org.projectlombok:lombok:1.18.38
 
 Dependencies in `[processor]` are passed to the compiler via `-processorpath`, keeping them off the compile and runtime classpaths.
 The annotations used in your code must therefore also be declared in `[compile]` or `[compile-only]`.
-Generated sources are written to: `jeka-output/generated-sources/annotation-processors`.
+Generated sources are written to: `jeka-output/generated-sources/java/annotation-processors`.
 
 ## Extending with Plugins
 
@@ -163,7 +167,7 @@ Generated sources are written to: `jeka-output/generated-sources/annotation-proc
 
 Others build Kotlin sources (`kotlin`), a Node.js front end (`nodeJs`) or Spring Boot applications (`springboot`),
 or make the JAR an OSGi bundle (`osgi`).
-See [Official Plugins](kbeans.md#official-plugins) for the full list, or run `jeka --doc-plugins`.
+See [Official Plugins](plugins.md#official-plugins) for the full list, or run `jeka --doc-plugins`.
 
 ## Summary
 

@@ -1,3 +1,7 @@
+---
+description: "The Build Library: the Jk* classes behind JeKa, usable in build code and in other programs."
+---
+
 # Build Library
 
 JeKa comes with a set of classes designed to help you programmatically accomplish build tasks.  

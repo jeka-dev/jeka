@@ -46,7 +46,12 @@ jeka project: test test.includePatterns='.*MyTestClassName'
 pip install --require-hashes --only-binary :all: -r .github/workflows/requirements.txt
 zensical serve           # serves at http://localhost:8000
 zensical build --strict  # builds into site/ (git-ignored), fails on broken links
+python .github/llms/generate.py   # regenerates llms.txt; CI fails when it is stale
 ```
+
+`llms.txt` is generated from the `mkdocs.yml` nav, the `description` front matter of each page, and
+`official-plugins.properties`: never edit it by hand, edit `.github/llms/template.txt` for the rest. The release
+deploys `llms-full.txt`, every page of the enriched docs in one file, with the site.
 
 ## Known Bugs
 
@@ -73,7 +78,9 @@ put the update in your report instead. End your report with one line: `KNOWN_BUG
   `perf-auditor` (read-only audit of startup time, memory leaks and heavy code, with measurements; findings go to the
   git-ignored `PERF_AUDIT.md`).
 - `.claude/RULES.md`: rules common to all agents (workspace, isolated JeKa home, autonomy, merging, end of report).
-- `.claude/skills/`: `/doc-cycle` (naive → doc-writer → naive) and `/sample-cycle`
+- `.claude/DOC_STYLE.md`: conventions of the documentation pages (kinds of pages, page opening, examples, vocabulary).
+- `.claude/skills/`: `/doc-cycle` (naive → doc-writer → naive), `/doc-overhaul` (doc-architect → user approval →
+  doc-writer → naive → doc-writer, on one docs section) and `/sample-cycle`
   (sample-maintainer → `KNOWN_BUGS.md` → known-bug-fixer) chain the agents. `/sonar-cycle` triages the SonarCloud
   issues (project `dev.jeka.jeka-core`), records the real bugs in `KNOWN_BUGS.md`, has security-auditor check the
   vulnerabilities and known-bug-fixer fix the bugs. `/release-prep` runs the checks before a

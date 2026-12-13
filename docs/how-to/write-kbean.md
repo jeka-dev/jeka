@@ -1,0 +1,198 @@
+---
+description: "Write a KBean, document it, run and debug it from the IDE, and package KBeans as a plugin others add to their classpath."
+---
+
+# Write a KBean or a Plugin
+
+A KBean is a Java class extending `KBean` (see [Core Concepts](../concepts/index.md#kbeans)); a plugin is a jar of
+KBeans that builds add to their classpath. The rules for methods, fields and names are in the
+[KBeans reference](../reference/kbeans.md).
+
+## Write a KBean
+
+Put the class in `jeka-src`. Public void methods without arguments are commands, public fields are settings, and
+`@JkDoc` documents both:
+
+```java title="jeka-src/Greeting.java"
+import dev.jeka.core.tool.JkDoc;
+import dev.jeka.core.tool.KBean;
+
+@JkDoc("Displays greeting messages")
+public class Greeting extends KBean {
+
+    public String name = "Bob";
+
+    @JkDoc("If true, the message is shown in upper case.")
+    public boolean uppercase;
+
+    @JkDoc("Prints a hello message.")
+    public void hello() {
+        System.out.println(formatMessage("Hello " + name + "!"));
+    }
+    
+    public void bye() {
+        System.out.println(formatMessage("Goodbye " + name + "!"));
+    }
+
+    private String formatMessage(String message) {
+        return uppercase ? message.toUpperCase() : message;
+    }
+}
+```
+
+```bash
+jeka greeting: hello name=Alice uppercase=true
+```
+
+```text
+HELLO ALICE!
+```
+
+A boolean field given without value is set to `true`: `uppercase` alone is the same as `uppercase=true`.
+
+## Document It
+
+`jeka greeting: --doc` shows the `@JkDoc` texts:
+
+```text
+KBean greeting: Greeting
+
+Displays greeting messages.
+
+Fields
+      name=<String>   No description.
+                        Default: Bob
+      uppercase       If true, the message is shown in upper case.
+                        Default: false
+Methods
+  bye    No Description.
+  hello  Prints a hello message.
+```
+
+`jeka greeting: --doc-md` prints the same as Markdown, to paste into a README. `@JkDocUrl` on the class adds a link to
+online documentation in the output of `--doc`.
+
+## Run or Debug a KBean from the IDE
+
+_KBean_ methods can also be launched or debugged in an IDE by invoking the `dev.jeka.core.tool.Main` method and passing the corresponding command-line arguments.
+
+**Example:**  
+Invoking the `dev.jeka.core.tool.Main` method with arguments `project:` and `compile` will instantiate the `ProjectKBean` class and invoke its `compile` method.
+
+!!! warning
+    Ensure that the _main_ method is launched with the **module directory** set as the **working directory**.  
+    In IntelliJ, the default working directory is the _project directory_, which may cause issues.
+
+    To update IntelliJ defaults:  
+    - Navigate to **Run | Edit Configurations... | Application | Working Directory**  
+    - Set the value to `$MODULE_DIR$`.
+
+With the [JeKa plugin for IntelliJ](https://plugins.jetbrains.com/plugin/24505-jeka), run or debug KBean methods from
+the editor gutter instead.
+
+## Create a Plugin
+
+A plugin is a library: build it in base mode or project mode. Generate one with:
+
+```bash
+jeka base: scaffold scaffold.kind=PLUGIN       # or 'project: scaffold scaffold.kind=PLUGIN'
+```
+
+```text
+.
+├── jeka-src
+│   ├── org/example/MyPlugin.java    <- The KBean of the plugin
+│   ├── META-INF/jeka-kbeans         <- Declares the KBeans of the plugin
+│   └── _dev
+│       ├── Custom.java              <- Module id, version, compatible JeKa versions
+│       └── samples/Sample1.java
+└── jeka.properties
+```
+
+The scaffolded `_dev/Custom.java` sets the module id and the version, in Java: there, `@base.moduleId` in
+`jeka.properties` would be overridden. The version, `<JeKa version>-0`, is not a SNAPSHOT: publishing it a second
+time fails.
+
+With `project: scaffold scaffold.kind=PLUGIN`, the KBean is `src/main/java/your/basepackage/XxxxxKBean.java`,
+`META-INF/jeka-kbeans` is in `src/main/resources`, and `jeka-src/Custom.java` sets the module id and a SNAPSHOT
+version with `project.setModuleId("your.org:plugin-name").setVersion("0.0.1-SNAPSHOT")`. It also creates
+`jeka.project.deps` and `breaking_versions.txt`. In the steps below, edit `jeka-src/Custom.java`, and publish with
+`jeka project: pack maven: publishLocal`.
+
+To try the plugin from another project, before publishing it to a remote repository:
+
+1. In `jeka-src/_dev/Custom.java`, set your module id and a SNAPSHOT version:
+   ```java
+   baseKBean.setModuleId("org.example:my-plugin");
+   baseKBean.setVersion("1.0.0-SNAPSHOT");
+   ```
+2. Publish it in the JeKa local repository:
+   ```bash
+   jeka base: pack maven: publishLocal
+   ```
+3. In the other project, add it to the classpath. The JeKa local repository is searched by default:
+   ```properties title="jeka.properties"
+   jeka.classpath=org.example:my-plugin:1.0.0-SNAPSHOT
+   ```
+   Then `jeka myPlugin: --doc` lists the methods of `org.example.MyPlugin`.
+
+The plugin is compiled for the `jeka.java.version` of the plugin project: a project running JeKa on an older JDK fails
+with `UnsupportedClassVersionError`, on every command. Fix it by setting, in that project, a `jeka.java.version` at
+least as high as the plugin's, or by building the plugin with a lower `jeka.java.version`.
+
+To publish it for others, see [Package and Publish](publish.md). Users then add it with
+`jeka.classpath=<group>:<name>:<version>`.
+
+## Declare the KBeans of a Plugin
+
+A jar provides KBeans to JeKa only if it lists them in a `META-INF/jeka-kbeans` file. The format is the one of
+`META-INF/services` files: UTF-8 text, one fully qualified class name per line; `#` starts a comment and blank lines
+are ignored.
+
+```text
+# KBeans provided by this plugin
+com.example.jeka.FooKBean
+com.example.jeka.BarKBean
+```
+
+Put this file in the resources of the plugin: `src/main/resources/META-INF/jeka-kbeans` for a project with a Maven
+layout, `jeka-src/META-INF/jeka-kbeans` for a plugin built with the `base` KBean. Plugins created with
+`base: scaffold scaffold.kind=PLUGIN` or `project: scaffold scaffold.kind=PLUGIN` have it already.
+
+- A KBean of a jar without this file is not found, even if the jar is on the JeKa classpath.
+- A plugin can't replace a KBean of JeKa core: if a jar declares a KBean having the name of a core KBean (as
+  `project`, `base` or `git`), JeKa fails and names the class and the jar.
+- `FAT` and `SHADE` jars keep only the `META-INF/jeka-kbeans` of the packed project: the files of its dependencies
+  are dropped, so that a plugin doesn't expose the KBeans of its dependencies.
+
+!!! note
+    Plugins built for JeKa versions that scanned the classpath have no `META-INF/jeka-kbeans` file: add it, and raise
+    the lowest JeKa version the plugin is compatible with (`Jeka-Lowest-Compatible-Version`) to the first JeKa version
+    reading it.
+
+    The breaking versions file of a plugin (`Jeka-Breaking-Change-Url`) can't warn the users of such a release: JeKa
+    checks the compatibility of a plugin when it creates one of its KBeans, and it never finds the KBeans of a jar
+    without `META-INF/jeka-kbeans`. These users get `Unmatched argument at index 0: '<method>'` when they run a
+    method, `No KBean named '<kbean>' found in classpath` with `jeka <kbean>: --doc`, or a `WARN` for an
+    `@<kbean>=on` property.
+
+## Declare the JeKa Versions a Plugin Works With
+
+A plugin declares the lowest JeKa version it works with, and the URL of a file listing the JeKa versions that broke
+it, in its manifest. The scaffolded `_dev/Custom.java` does it:
+
+```java title="jeka-src/_dev/Custom.java"
+baseKBean.manifestCustomizers.append(
+        JkJekaVersionRanges.manifestCustomizer(JkInfo.getJekaVersion(),
+                "https://raw.githubusercontent.com/my-org/my-plugin/master/breaking_versions.txt"));
+```
+
+The breaking versions file has a line `<plugin version> : <JeKa version>` per break, meaning that this plugin version
+and the older ones don't work with this JeKa version and the newer ones:
+
+```text title="breaking_versions.txt"
+1.2.1 : 0.11.60
+```
+
+When a KBean of the plugin is created, JeKa reads the file (cached one day), and logs a warning if the running JeKa
+version breaks the plugin. Nothing is checked for SNAPSHOT versions.

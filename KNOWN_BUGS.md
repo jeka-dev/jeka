@@ -5,7 +5,8 @@ Bugs found but not fixed yet. Listed on 2026-11-24, after PR #261; updated on 20
 for the javadoc, not checked a second time); updated on 2026-12-06, with the bug found by the SonarCloud cycle; updated on 2026-12-07, with the bugs found by
 the sample-maintainer run on 0.11.77; updated on 2026-12-08, with the bug found by the samples bump and the bug found by
 the benchmark campaign on 0.11.77; updated on 2026-12-11, with the bugs found by the port of ReactiveX/RxJava on 0.11.79,
-with the bug found while adding parallel test forks, and with the bug found while building the Android plugin.
+with the bug found while adding parallel test forks, and with the bug found while building the Android plugin; updated
+on 2026-12-12, with the bugs found by the doc-cycle on the rewritten docs (#554).
 
 - Read this before diagnosing a failure or documenting a feature: the problem may already be known.
 - Don't fix an entry as a side effect of another task. Report it instead.
@@ -17,6 +18,34 @@ with the bug found while adding parallel test forks, and with the bug found whil
 ## Versioning (Git)
 
 ## Engine and command line
+
+- **A `+`-prefixed property is ignored when no parent directory has a `jeka.properties`.** `+@probe.value=plus` leaves
+  the field at its declared value, without warning; `jeka --inspect` lists the key as `+my.x`, and `${my.x}` is
+  undefined. With a parent `jeka.properties`, `+` appends as documented. Cause: the `+` prefix is only handled while
+  merging with the parent properties (`PropertiesHandler#resolvePlus`). Workaround: drop the `+` in a standalone
+  runbase. Evidence: *reproduced* on master-SNAPSHOT (2026-12-12), first seen by the naive agent.
+- **A property defined only with `-D` can't be referenced by `${}` in `jeka.properties`.** `my.ref=${my.donly}/y` with
+  `jeka show -Dmy.donly=D` fails with `Property 'my.ref' references '${my.donly}' which is not defined`. The same value
+  from the environment (`MY_DONLY=E`), `global.properties`, or a `-D` overriding a key of a file, works. Where:
+  interpolation of the `jeka.properties` files (`PropertiesHandler#interpolate`). Workaround: pass it as an environment
+  variable. Evidence: *reproduced* on master-SNAPSHOT (2026-12-12), first seen by the naive agent.
+- **The upper-case environment form doesn't map `_` back to `-`.** With `MY_DASH_KEY=E`, the property `my-dash.key`
+  is `null`, and `${my-dash.key}` undefined; the exact name `my-dash.key` in the environment works.
+  `JkProperties` builds `MY_DASH_KEY` from `my-dash.key`, but maps environment names back with `_` to `.` only.
+  Workaround: use the exact name, or avoid `-` in property names read from the environment. Evidence: *reproduced* on
+  master-SNAPSHOT (2026-12-12).
+- **`-Djeka.repos.download` is ignored when resolving the dependencies of `jeka-src`.** `jeka go -cw
+  -Djeka.repos.download=https://example.invalid/maven` resolves an `@JkDep` from Maven Central. The same value as an
+  environment variable, or in `jeka.properties`, is used; project-mode resolution honors the `-D` value, and
+  `getRunbase().getProperties()` returns it. Cause: unknown, probably the `jeka-src` classpath is resolved
+  (`Engine.resolveClassPaths`) with the repositories read before the `-D` values apply. Workaround: set it in the
+  environment or in a file. Evidence: *reproduced* on master-SNAPSHOT (2026-12-12), first seen by the naive agent.
+- **`@<kbean>=off` doesn't stop a KBean named on the command line, in a standalone runbase.** With `@project=off` (or
+  `@probe=off`), `jeka project: info` (or `jeka probe: show`) still initializes the KBean and runs the method, without
+  warning; `@x=off` only removes its `@JkPreInit`/`@JkPostInit` hooks. In a multi-module build, `_@project=off` does
+  keep the parent out of `jeka project: ...`. `JkRunbase#kbeansToExclude` is applied to the actions (line 416), so the
+  intent seems to be the documented one. Evidence: *reproduced* on master-SNAPSHOT (2026-12-12), first seen by the
+  naive agent. To decide: fix the code, or document `off` as multi-module only.
 
 ## KBeans
 
@@ -30,11 +59,26 @@ with the bug found while adding parallel test forks, and with the bug found whil
   with Maven and Gradle in the build benchmark (#495), and with JeKa (`native: compile` of a scaffolded Spring Boot
   4.2.0 app with springdoc 3.2.1, macOS arm64, repository 1.1.18).
 
+## Dependency resolution
+
+- **A malformed `<jdk>` profile activation in a parent POM fails the whole resolution.**
+  `org.apache.commons:commons-lang3:3.13.0` fails with `Invalid POM: Invalid version range [9`: its parent
+  `commons-parent-58.pom` has `<jdk>[9</jdk>` in a profile activation, and the POM reader throws instead of ignoring
+  that profile, as Maven does. Where: profile-activation parsing of the native engine, under
+  `JkDependencyResolver.doResolve`. Workaround: use commons-lang3 3.14.0 or later (parent 64). Evidence: *reproduced*
+  on master-SNAPSHOT (2026-12-12), first seen by the naive agent.
+
 ## Public API
 
 ## Plugins
 
 ## Tests and CI
+
+- **A test report of an earlier run stays in `jeka-output/test-report`.** After a single-JVM run, then a run with
+  `test.forkCount=4`, the old `TEST-junit-jupiter.xml` sits next to the new per-class `TEST-app.*.xml` files: tools
+  reading every XML file of the folder count those tests twice. Cause: the report folder seems not cleared before the
+  tests run. Workaround: `--clean`. Evidence: *naive agent* (0.11.79 run, then master-SNAPSHOT with forks), not
+  re-checked with a single version.
 
 - **The packages of core have cyclic dependencies.** 38 packages depend on each other, directly or not. Four causes:
   `api.utils` uses `api.file`, `api.http`, `api.java` and `api.system` (e.g. `JkUtilsZip` uses `JkProcess` and `JkLog`);

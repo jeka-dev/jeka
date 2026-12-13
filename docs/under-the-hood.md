@@ -1,22 +1,41 @@
+---
+description: "How JeKa is made: the launcher scripts that select and download JeKa and the JDK, and the packages of the JeKa jar."
+---
+
 # Under the Hood
 
-JeKa consists of a single zero-dependency JAR file, along with two shell scripts (one PowerShell script for Windows and one Bash script for Linux/macOS).
+JeKa is a single zero-dependency jar, started by a launcher script. This page describes both, for readers who
+debug a run, embed JeKa, or contribute to it. For the concepts a user needs, see [Core Concepts](concepts/index.md).
 
-## Inside the JeKa JAR
+## Launcher Scripts
 
-The JeKa JAR is structured as follows:
+A JeKa distribution holds the `jeka` script (bash, for macOS and Linux), `jeka.ps1` (PowerShell, for Windows, called
+by `jeka.bat`), and the jar `dev.jeka.jeka-core.jar`. The same scripts are put at the root of a project by the
+scaffolds, so that the project builds on a machine without JeKa installed.
 
-- `dev.jeka.core.tool` package:
+On each run, the script:
 
-    Contains classes for running Java externally, including the `dev.jeka.core.tool.Main` class and the component model.
+1. Reads the properties it needs (`jeka.version`, `jeka.java.version`, `jeka.java.distrib`, `jeka.jdk.X`...) from the
+   command line, the environment, the `jeka.properties` files and `global.properties`.
+2. Selects the JDK, as [JDK Selection](concepts/properties.md#jdk-selection) explains, and downloads it into
+   `~/.jeka/cache/jdks` if needed.
+3. Selects the JeKa distribution: the one of `jeka.version`, downloaded into `~/.jeka/cache/distributions` if needed,
+   or the installed one when no version is set.
+4. With `-r <git-url>`, clones the repository into `~/.jeka/cache/git`, after checking that you trust its URL.
+5. With `-p`, runs the program already built in `jeka-output` (native executable or JAR), without starting JeKa. If
+   there is none, it builds it first.
+6. Otherwise, starts `dev.jeka.core.tool.Main` on the selected JDK, with the JARs of a `jeka-boot` folder, if any, on
+   the classpath. The `JEKA_OPTS` environment variable passes options to this JVM, such as `-Xmx1g`.
 
-- `dev.jeka.core.tool.builtins` package: 
+## Inside the JeKa Jar
 
-     Contains *KBeans* bundled with JeKa, such as `ProjectKBean`, `DockerKBean` or `NativeKBean`.
+The jar has three groups of packages:
 
-- `dev.jeka.core.api` package:
-
-  Includes libraries for building projects. These classes can be easily used outside JeKa and embedded in your product.    
+- `dev.jeka.core.tool`: the engine. It parses the command line (`Main`), reads properties, compiles `jeka-src`, and
+  creates, initializes and runs KBeans.
+- `dev.jeka.core.tool.builtins`: the KBeans bundled with JeKa, such as `ProjectKBean`, `DockerKBean` or `NativeKBean`.
+- `dev.jeka.core.api`: the [Build Library](reference/api-intro.md), the `Jk*` classes for building projects. They
+  can be used outside JeKa, embedded in another product.
 
 ```mermaid
 graph TD
@@ -35,8 +54,6 @@ graph TD
             utils[dev.jeka.core.api.utils]
             misc[...]
         end
-        
-        
     end
 
     engine --> java

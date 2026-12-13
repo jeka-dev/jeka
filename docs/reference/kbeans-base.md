@@ -1,3 +1,7 @@
+---
+description: "The base KBean: builds an application or a library whose code is all in jeka-src; its methods and fields."
+---
+
 # Base KBean
 
 <!-- header-autogen-doc -->

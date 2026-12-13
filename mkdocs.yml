@@ -49,16 +49,44 @@ markdown_extensions:
           format: !!python/name:pymdownx.superfences.fence_code_format
 
 nav:
-    - Installation: installation.md
-    - Quick Start: quick-start.md
-    - For Maven/Gradle Users: comparison.md
+    - Home: index.md
+    - Get Started:
+        - Installation: installation.md
+        - Quick Start: quick-start.md
+        - Coming from Maven or Gradle: comparison.md
     - Tutorials:
-        - Basics: tutorials/basics.md
-        - Build Projects: tutorials/build-projects.md
-        - Build Codebase: tutorials/build-base.md
-        - Source-Runnable Applications: tutorials/source-runnable-apps.md
-        - Migrate a Maven Project: tutorials/migrate-from-maven.md
+        - Write and Run Java Scripts: tutorials/basics.md
+        - Build a Java Project: tutorials/build-projects.md
+        - Build in Base Mode: tutorials/build-base.md
+        - Build a Spring Boot Application: tutorials/spring-boot.md
+        - Run Applications from Git: tutorials/source-runnable-apps.md
+    - How-to Guides:
+        - Overview: how-to/index.md
+        - Dependencies and Repositories: how-to/dependencies.md
+        - Project Layout: how-to/layout.md
+        - Tests: how-to/tests.md
+        - Package and Publish: how-to/publish.md
+        - Versioning with Git: how-to/versioning.md
+        - Code Quality and Coverage: how-to/quality.md
+        - Docker and Native Images: how-to/docker-native.md
+        - Multi-Module Builds: how-to/multi-module.md
+        - Customize a Build in Java: how-to/customize-build.md
+        - Write a KBean or a Plugin: how-to/write-kbean.md
+        - Make an Application Source-Runnable: how-to/source-runnable.md
+        - Migrate a Maven Project: how-to/migrate-from-maven.md
+        - Use JeKa with Maven or Gradle: how-to/maven-gradle.md
+        - Corporate Network and CI: how-to/network-ci.md
+        - IDE Setup: how-to/ide.md
+        - Troubleshooting: how-to/troubleshooting.md
+    - Concepts:
+        - Core Concepts: concepts/index.md
+        - Properties and Their Resolution: concepts/properties.md
+        - KBean Lifecycle: concepts/kbean-lifecycle.md
+        - Dependency Resolution: concepts/dependency-resolution.md
+        - Under the Hood: under-the-hood.md
     - Reference:
+        - Command Line: reference/command-line.md
+        - Properties: reference/properties.md
         - KBeans: reference/kbeans.md
         - Bundled KBeans:
             - Build:
@@ -76,8 +104,7 @@ nav:
             - Admin & Management:
                 - app: reference/kbeans-app.md
                 - setup: reference/kbeans-setup.md
-        - Properties: reference/properties.md
-        - Multi-Module: reference/multi-modules.md
+        - Plugins: reference/plugins.md
         - Build Library:
             - Intro : reference/api-intro.md
             - Files : reference/api-files.md
@@ -86,13 +113,12 @@ nav:
             - Git: reference/api-git.md
             - Dependency Management: reference/api-dependency-management.md
             - Project: reference/api-project.md
-    - Cheat Sheet: cheat-sheet.md
-    - FAQ: faq.md
-    - Examples: examples.md
-    - External Resources: external-resources.md
-    - Javadoc: https://jeka-dev.github.io/jeka/javadoc/
-    - Migration Guide: migration-guide.md
-    - Under The Hood: under-the-hood.md
+        - Javadoc: https://jeka-dev.github.io/jeka/javadoc/
+    - More:
+        - Cheat Sheet: cheat-sheet.md
+        - Examples: examples.md
+        - External Resources: external-resources.md
+        - Upgrade Guide: migration-guide.md
 
 repo_url: https://github.com/jeka-dev/jeka
 edit_uri: edit/master/docs/
@@ -106,6 +132,12 @@ validation:
 
 plugins:
   - search
+  # Old URLs of moved pages
+  - redirects:
+      redirect_maps:
+        faq.md: how-to/index.md
+        reference/multi-modules.md: how-to/multi-module.md
+        tutorials/migrate-from-maven.md: how-to/migrate-from-maven.md
 
 extra_css:
   - stylesheets/extra.css

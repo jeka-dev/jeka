@@ -15,16 +15,21 @@ First read `.claude/RULES.md` (rules common to all agents: workspace, isolated J
 
 - `mkdocs.yml` — site config and **nav**. Every new page must be added to `nav` (except `docs/adrs/**`, which is intentionally out of nav).
 - `docs/` — sources, built with Zensical (Material for MkDocs successor, classic variant):
-  - `installation.md`, `quick-start.md`, `comparison.md` (for Maven/Gradle users)
-  - `tutorials/` — task-oriented, step-by-step
-  - `reference/kbeans-*.md` — one page per bundled KBean
-  - `reference/api-*.md` — the "Build Library" (public `Jk*` API)
-  - `reference/properties.md`, `reference/multi-modules.md`
-  - `cheat-sheet.md`, `faq.md`, `examples.md`, `migration-guide.md`, `under-the-hood.md`
+  The nav follows Diátaxis (issue #554): one kind of content per page.
+  - `index.md`, `installation.md`, `quick-start.md`, `comparison.md` (for Maven/Gradle users) — Get started
+  - `tutorials/` — learning by doing, step by step, from zero; they link to how-to guides for variants
+  - `how-to/` — one task per section, for readers who know the basics (`how-to/index.md` lists them)
+  - `concepts/` — explanation: how and why it works, no recipes (plus `under-the-hood.md`)
+  - `reference/command-line.md`, `reference/properties.md`, `reference/kbeans.md`, `reference/plugins.md`
+  - `reference/kbeans-*.md` — one page per bundled KBean. **Keep these paths**: `@JkDoc` links and `--doc` output point to them
+  - `reference/api-*.md` — the "Build Library" (public `Jk*` API). Keep these paths too
+  - `cheat-sheet.md`, `examples.md`, `external-resources.md`, `migration-guide.md` (upgrading JeKa versions)
+  - Moving a page: add its old path to `redirects` in `mkdocs.yml`
   - `adrs/` — architecture decision records (not user docs; don't rewrite them)
 - `plugins/plugins.*/README.md` — plugin docs (springboot, jacoco, sonarqube, kotlin, nodejs, protobuf, nexus, centralportal, gradle).
-  **Plugin documentation lives in these READMEs by design, not on the MkDocs site.** Don't create site pages for plugins
-  or move plugin content into `docs/`; improve the README itself. Linking from the site to a plugin README on GitHub is fine.
+  **Plugin documentation lives in these READMEs by design, not on the MkDocs site.** Don't create reference pages for
+  plugins or move plugin content into `docs/`; improve the README itself. Tutorials and how-to guides may use a plugin
+  (e.g. `tutorials/spring-boot.md`), linking to its README for the reference. Linking from the site to a plugin README on GitHub is fine.
 - `jeka-src/MkDocsEnricher.java` — generates KBean reference content from code.
 
 ## Generated content — do not hand-write it
@@ -44,6 +49,8 @@ on the KBean class (fields → properties, public void methods → commands).
 - To preview the real output: `jeka build: enrichMkDocs` from the repo root, then look under `jeka-output/mkdocs/docs/`.
 
 ## Writing rules
+
+Follow `.claude/DOC_STYLE.md`: kinds of pages, page opening, examples, vocabulary. The rules below add to it.
 
 - Lead with what the reader wants to do, then show it. Prefer a working example over a paragraph.
 - Every example must be runnable as written: real KBean names, real property names (`@project.xxx=...`),
@@ -66,7 +73,9 @@ on the KBean class (fields → properties, public void methods → commands).
 4. **Verify**:
    - `zensical build --strict` in your clone (needs `pip install --require-hashes --only-binary :all: -r .github/workflows/requirements.txt`, in a venv of
      `<scratch>`) — must pass with no warnings.
-   - Check that relative links resolve and that every page you added is in nav.
+   - Check that relative links resolve and that every page you added is in nav, with a `description` front matter.
+   - `python .github/llms/generate.py` (in the same venv) when you added, moved or renamed a page, or changed a
+     `description`: `llms.txt` is generated, and CI fails when it is stale.
    - When practical, run the examples you wrote in `<scratch>`, with a JeKa build as `.claude/RULES.md` says.
 5. **Report**: list the pages changed, what was wrong or missing, and anything you could not verify. Code issues you
    noticed but did not change go in the "To hand over" part.

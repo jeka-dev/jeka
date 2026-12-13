@@ -1,3 +1,7 @@
+---
+description: "Git API of the Build Library: run Git commands and compute versions from Git in Java."
+---
+
 # Git API
 
 The Git API provides classes for conveniently working with Git in Java.

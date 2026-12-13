@@ -1,6 +1,10 @@
+---
+description: "Changes needed to upgrade JeKa: removed deprecated elements, and the move from 0.10 to 0.11."
+---
+
 # Migration Guide
 
-This page helps you upgrade JeKa. To migrate from Maven, see [Migrate a Maven Project](tutorials/migrate-from-maven.md).
+This page helps you upgrade JeKa. To migrate from Maven, see [Migrate a Maven Project](how-to/migrate-from-maven.md).
 
 ## Removed Deprecated Elements (after JeKa 0.11.74)
 
@@ -84,7 +88,6 @@ Also, the entire wrapper is contained inside shell scripts, so the `jeka/wrapper
 - `jekaw` -> `jeka`
 - `jeka/project-dependencies.txt` -> `jeka.project.deps`
 - `jeka/project-libs` directory -> `libs`
-
 
 ### Major API Changes
 

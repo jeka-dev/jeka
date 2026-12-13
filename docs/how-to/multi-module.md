@@ -1,11 +1,14 @@
-# Working with Multi-Module Projects in JeKa
-
- Multi-module support in JeKa allows developers to manage and build complex projects with multiple modules in a clean 
- and effective manner.
-
+---
+description: "Build several modules together: lay them out, share settings and dependency versions, run commands on all or one module, and share build code."
 ---
 
-## Structure of a Multi-Module Project
+# Multi-Module Builds
+
+A multi-module build is a parent directory that declares child bases, each one a runbase with its own
+`jeka.properties`. Commands run on the parent run on every child. The inheritance of properties is explained in
+[Properties and Their Resolution](../concepts/properties.md#inheritance-between-directories).
+
+## Lay Out the Modules
 
 A multi-module project in JeKa consists of:
 
@@ -73,9 +76,9 @@ parent-project
     Each intermediate directory must contain a *jeka.properties* file, even empty, as *plugins/jeka.properties* here. 
     Otherwise, inheritance stops there: *plugin-1* would get no property from the root, and would be published without the right version.
 
-### Example of *jeka.properties* for parent project
+## Configure the Parent
 
-```properties
+```properties title="jeka.properties"
 # Define Java version for all modules
 jeka.java.version=21
 
@@ -95,15 +98,13 @@ _@project=off
 # Parent module Maven-specific settings: publish a BOM listing the child modules
 _@maven.pub.moduleId=dev.jeka:bom
 _@maven.pub.parentBom=true
-
 ```
-Child modules inherit from the properties defined in their parent directory's *jeka.properties* files recursively.
 
-To make a property non-transmitted to the children, we need to prefix it with `_`.
+Child modules inherit the properties of the parent `jeka.properties`, except those prefixed with `_`.
 
-### Typical *jeka.properties* for child module
+## Configure a Child
 
-```properties
+```properties title="core/jeka.properties"
 # The child module defines a JVM project with specific settings
 @project=on
 @project.pack.mainClass=dev.jeka.core.tool.Main
@@ -113,12 +114,9 @@ To make a property non-transmitted to the children, we need to prefix it with `_
 @project.moduleId=dev.jeka:jeka-core
 ```
 
-The child modules inherit properties from the parent, except for properties prefixed with `_`
+A property prefixed with `+` is appended to the inherited value: here, the compiler gets `-parameters -Xlint:none`.
 
-When a property declaration is prefixed with `+`, the specified value is appended to the parent value instead of overriding it.
-In this example, `-parameters -Xlint:none` will be passed to the compiler options.
-
-## Running JeKa commands 
+## Run a Command on All Modules
 
 When executing a JeKa command on a parent project, the specified actions are delegated to all child modules, then to the parent one.
 
@@ -137,7 +135,7 @@ Then the `maven: publish` action is invoked on all child modules and the parent 
 If a child module is not concerned by a specific KBean, it should be explicitly disabled (e.g. `@maven=off`).
 This could be the case if *plugin-common* should not be published as a Maven artifact.
 
-### Running child module
+## Run a Command on One Module
 
 If you need to run some Jeka command for a child module, you have 2 options:
 
@@ -157,7 +155,7 @@ If you need to run some Jeka command for a child module, you have 2 options:
    ```
    This approach works well, but code in `jeka-src` declared in parent module won't be taken into account.
 
-## Managing jeka.project.deps
+## Share Dependency Versions
 
 In a multi-module project, we often need to define centrally the versions of the libraries we want to use across all
 the modules.
@@ -190,14 +188,7 @@ org.junit.jupiter:junit-jupiter
 org.junit.platform:junit-platform-launcher
 ```
 
-## Programmatic Approach
-
-By combining multi-module and programmatic approach, you can:
-
-- Use `jeka-src` code from one module in another module that depends on it.
-- Import a run base (or any `KBean`) from one module into another.
-
-### Using `jeka-src` Code from Another Module
+## Share Build Code between Modules
 
 You may need to share build code between multiple modules.  
 This is easy to do using the `@JkDep` annotation, which lets you import code from another module.
@@ -235,106 +226,94 @@ class Plugin1Custom extends KBean {
 ```
 The specified path is relative to the module declaring the annotation.
 
-### Import KBeans from other modules
+## Call the KBeans of Other Modules
 
-You may use some KBeans from other modules. For example you want to run kbean action for a given list of child modules.
+In multi-module projects, use `@JkInject` with the relative path of a module to access its KBeans.
 
-```java title="plugins/plugin-1/jeka-src/Custom.java"
-import dev.jeka.core.api.project.JkProject;
-import dev.jeka.core.api.project.JkProjectPackaging;
+```java
+import dev.jeka.core.tool.JkDoc;
 import dev.jeka.core.tool.JkInject;
-import dev.jeka.core.tool.JkPostInit;
-import dev.jeka.core.tool.KBean;
-import dev.jeka.core.tool.builtins.project.ProjectKBean;
-
-import java.nio.file.Path;
-
-class Custom extends KBean {
-
-    @JkInject("../../core")
-    private ProjectKBean coreProjectKBean;
-
-    @JkInject("../plugin-common")
-    private ProjectKBean pluginCommonProjectKBean;
-
-    public void doXxxx() {
-        coreProjectKBean.pack();
-        pluginCommonProjectKBean.pack();
-        Path coreClasses = coreProjectKBean.project.compilation.layout.resolveClassDir();
-    }
-
-    @JkPostInit
-    private void postInit(ProjectKBean projectKBean) {
-        JkProject project = projectKBean.project;
-        project.flatFacade
-                .setMainArtifactJarType(JkProjectPackaging.JarType.FAT)
-                .dependencies.compile
-                .add(coreProjectKBean.project.toDependency());
-    }
-    
-}
-```
-
-### Import runbases from other modules
-
-In similar way, we can import runbases from other modules.
-
-```java title="jeka-src/Custom.java"
-import dev.jeka.core.api.project.JkProject;
-import dev.jeka.core.tool.JkInject;
-import dev.jeka.core.tool.JkRunbase;
-import dev.jeka.core.tool.KBean;
-import dev.jeka.core.tool.builtins.project.ProjectKBean;
-
-class Custom extends KBean {
-
-    @JkInject("core")
-    private JkRunbase coreRunbase;
-
-    public void delegate() {
-        JkProject coreProject = coreRunbase.load(ProjectKBean.class).project;
-        coreProject.test.run();
-        coreProject.pack.run();
-    }
-    
-}
-```
-
-### Discover child modules
-
-From a parent module we can programmatically access the child modules.
-
-```java title="jeka-src/MasterBuild.java"
-import dev.jeka.core.api.project.JkProject;
-import dev.jeka.core.api.testing.JkTestSelection;
 import dev.jeka.core.tool.KBean;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 import dev.jeka.core.tool.builtins.tooling.maven.MavenKBean;
 
-import java.util.Optional;
+import java.util.List;
 
-class MasterBuild extends KBean {
+@JkDoc("A simple example to illustrate KBean concept.")
+public class MasterBuild extends KBean {
 
-    public boolean runIT = true;
+    @JkInject("./foo")
+    ProjectKBean fooProject;
 
-    public void doAll() {
-        this.getRunbase().getChildRunbases().stream()
-                .map(runbase -> runbase.find(ProjectKBean.class))
-                .filter(Optional::isPresent)
-                .map(Optional::get)
-                .forEach(this::make);
-        this.getRunbase().getChildRunbases().stream()
-                .map(runbase -> runbase.load(MavenKBean.class))
-                .forEach(MavenKBean::publish);
+    @JkInject("./bar")
+    ProjectKBean barProject;
+
+    @JkDoc("For all sub-modules: clean, compile, create jar files, and publish them.")
+    public void buildAll() {
+        List.of(fooProject, barProject).forEach(projectKBean -> {
+            projectKBean.clean();
+            projectKBean.pack();
+            MavenKBean mavenKBean = projectKBean.load(MavenKBean.class);
+            mavenKBean.publishLocal();
+        });
     }
+}
+```
+In this example, JeKa initializes KBeans from the sub-modules *./foo* and *./bar*, then injects them into the `MasterBuild` KBean.
 
-    private void make(ProjectKBean projectKBean) {
-        JkProject project = projectKBean.project;
-        project.test.selection.addExcludePatternsIf(!runIT, JkTestSelection.IT_PATTERN);
-        project.test.run();
-        project.pack.run();
+!!! tip
+    Ensure that the imported _KBean_ uses `KBean#getBaseDir` for handling file paths. This practice ensures safe execution from any working directory.
+
+We can create or load a KBean on the fly using the `KBean#load` method.
+This means we only need to declare one KBean per sub-module.
+
+Another option is to inject `JkRunbase` and make all calls through it:
+
+```java
+import dev.jeka.core.tool.JkDoc;
+import dev.jeka.core.tool.JkInject;
+import dev.jeka.core.tool.JkRunbase;
+import dev.jeka.core.tool.KBean;
+import dev.jeka.core.tool.builtins.project.ProjectKBean;
+import dev.jeka.core.tool.builtins.tooling.maven.MavenKBean;
+
+import java.util.List;
+
+@JkDoc("A simple example to illustrate KBean concept.")
+public class MasterBuild extends KBean {
+
+    @JkInject("./foo")
+    JkRunbase foo;
+
+    @JkInject("./bar")
+    JkRunbase bar;
+
+    @JkDoc("For all sub-modules: clean, compile, create jar files, and publish them.")
+    public void buildAll() {
+        List.of(foo, bar).forEach(runbase -> {
+            ProjectKBean projectKBean = runbase.load(ProjectKBean.class);
+            projectKBean.clean();
+            projectKBean.pack();
+            MavenKBean mavenKBean = runbase.load(MavenKBean.class);
+            mavenKBean.publishLocal();
+        });
     }
 }
 ```
 
+When the parent declares its modules with `_jeka.child-bases`, use `JkRunbase#loadChildren` to get the KBeans of all child modules:
 
+```java
+import dev.jeka.core.tool.JkDoc;
+import dev.jeka.core.tool.builtins.project.ProjectKBean;
+import dev.jeka.core.tool.builtins.tooling.maven.MavenKBean;
+
+@JkDoc("For all child modules: compile, create jar files, and publish them.")
+public void buildAll() {
+    getRunbase().loadChildren(ProjectKBean.class).forEach(ProjectKBean::pack);
+    getRunbase().loadChildren(MavenKBean.class).forEach(MavenKBean::publish);
+}
+```
+`JkRunbase#findChildren` does the same, limited to the child modules where the KBean is already initialized.
+
+After changing injected modules, run `jeka intellij: sync` or `jeka eclipse: sync` to refresh IDE metadata.
