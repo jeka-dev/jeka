@@ -11,7 +11,7 @@ A plugin is a jar of KBeans. Each plugin is documented in its own README, linked
 KBeans can be added to the classpath like any third-party dependency.  
 This can be done by setting the `jeka.classpath` property in the `jeka.properties` file as follows:
 ```properties
-jeka.classpath=dev.jeka:springboot-plugin   dev.jeka:openapi-plugin:0.11.8-1
+jeka.classpath=dev.jeka:springboot-plugin   dev.jeka:openapi-plugin:0.11.80-0
 ```
 
 KBeans can also be included directly in the source code using the `@JkDep` annotation:
@@ -20,14 +20,14 @@ import dev.jeka.core.tool.JkDep;
 import dev.jeka.core.tool.KBean;
 
 @JkDep("dev.jeka:springboot-plugin")
-@JkDep("dev.jeka:openapi-plugin:0.11.8-1")
+@JkDep("dev.jeka:openapi-plugin:0.11.80-0")
 class Custom extends KBean {
 }
 ```
 
 Additionally, KBeans can be dynamically added from the command line like this:
 ```bash
-jeka --classpath=dev.jeka:openapi-plugin:0.11.8-1 openapi: --doc
+jeka --classpath=dev.jeka:openapi-plugin:0.11.80-0 openapi: --doc
 ```
 
 JeKa doesn't scan the jars of its classpath: each jar declares the KBeans it provides (see
