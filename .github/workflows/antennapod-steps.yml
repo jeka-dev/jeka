@@ -28,7 +28,8 @@ jobs:
     - name: AntennaPod port, warm-up build (downloads the SDK parts and dependencies)
       run: |
         git clone -q --depth 1 https://github.com/jeka-dev/port-AntennaPod "$RUNNER_TEMP/ap"
-        cd "$RUNNER_TEMP/ap" && jeka project: pack --stacktrace > "$RUNNER_TEMP/warmup.log" 2>&1 || { tail -150 "$RUNNER_TEMP/warmup.log"; exit 1; }
+        # Sequential: in parallel, several modules download the same SDK package at once on a cold cache and fail
+        cd "$RUNNER_TEMP/ap" && jeka project: pack -Djeka.parallel=false --stacktrace > "$RUNNER_TEMP/warmup.log" 2>&1 || { tail -150 "$RUNNER_TEMP/warmup.log"; exit 1; }
     - name: Measure
       run: |
         cd "$RUNNER_TEMP/ap"
@@ -61,4 +62,5 @@ jobs:
     - name: Logs
       if: always()
       run: |
+        shopt -s nullglob
         for f in "$RUNNER_TEMP"/seq-duration.log "$RUNNER_TEMP"/seq-verbose.log "$RUNNER_TEMP"/seq-nochange.log "$RUNNER_TEMP"/seq-edit.log; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
