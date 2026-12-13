@@ -33,12 +33,16 @@ Use `@base.gitVersioning.enable=true` in base mode. The version then depends on 
 For tags such as `v1.2.3`, set the prefix to remove: `@project.gitVersioning.tagPrefix=v`. The JAR manifest also gets
 `Git-commit` (prefixed with `dirty-` when the workspace has changes) and `Git-branch`.
 
+To check the inferred version, run `jeka maven: info`, which shows it as `Published Version`. `jeka project: info`
+shows it as `UNSPECIFIED (defaulted to <inferred version>)`: no version is set by hand, and Git gives it.
+
 The directory must be in a Git repository with at least one commit; otherwise commands fail with:
 
 ```text
 ERROR: Git versioning needs a Git repository with at least one commit in <dir>. Commit, or disable Git versioning.
 ```
- In a multi-module build, set `@maven.pub.gitVersioning.enable=true` in the parent `jeka.properties`: see
+
+In a multi-module build, set `@maven.pub.gitVersioning.enable=true` in the parent `jeka.properties`: see
 [Multi-Module Builds](multi-module.md).
 
 ## Release by Pushing a Tag

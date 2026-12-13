@@ -15,12 +15,15 @@ With Docker running:
 jeka docker: build
 ```
 
-JeKa builds the JAR if needed, generates a Dockerfile in `jeka-output`, builds the image into the local Docker daemon,
-and prints the command to run it:
+JeKa generates a Dockerfile in `jeka-output`, builds the image into the local Docker daemon, and prints the command to
+run it:
 
 ```text
 Run docker image with: docker run --rm -p 8080:8080 myweb:latest
 ```
+
+The image holds the compiled classes and the dependency jars, in separate layers, not the JAR file. `docker: build`
+compiles only when there are no compiled classes yet: after changing the code, run `jeka project: compile docker: build`.
 
 ## Name the Image
 

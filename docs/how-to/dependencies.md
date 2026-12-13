@@ -35,11 +35,13 @@ In `jeka.project.deps`, a line starting with `!` excludes a module from the depe
 excludes it from all the dependencies of the section:
 
 ```ini title="jeka.project.deps"
-[test]
-org.fluentlenium:fluentlenium-junit:3.2.0
-    !org.apache.httpcomponents:httpclient
+[compile]
+org.apache.commons:commons-text:1.10.0
+    !org.apache.commons:commons-lang3
 !!commons-logging:commons-logging
 ```
+
+Here `commons-lang3`, which `commons-text` brings, is left out. Check the result with `jeka project: depTree`.
 
 `!` exclusions are written to the published POM, as `<exclusions>`; `!!` exclusions only apply to this build.
 
@@ -66,7 +68,9 @@ org.projectlombok:lombok:1.18.38
 org.projectlombok:lombok:1.18.38
 ```
 
-Generated sources go to `jeka-output/generated-sources/java/annotation-processors`. See
+Processors that generate sources, as MapStruct, write them to
+`jeka-output/generated-sources/java/annotation-processors`. Lombok writes nothing there: it changes the compiled classes
+instead. See
 [Annotation Processors](../reference/kbeans-project.md#annotation-processors).
 
 ## Use Local JARs

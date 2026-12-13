@@ -124,7 +124,15 @@ class Build extends KBean {
 ```
 
 Both KBeans are created and initialized with `Build`. `jeka build: packPublish` then runs them in sequence. The
-publication needs a module id and a version: `@project.moduleId` and `@project.version`.
+publication needs a module id and a version:
+
+```properties title="jeka.properties"
+@project.moduleId=org.acme:my-lib
+@project.version=1.0.0-SNAPSHOT
+```
+
+A version without `-SNAPSHOT` can be published only once: the next publication fails with
+`The main artifact already exist`.
 
 To get a KBean only when a command needs it, call `load(Class)`. It initializes the KBean if it is not yet:
 

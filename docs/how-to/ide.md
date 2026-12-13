@@ -14,7 +14,7 @@ sync again after changing dependencies. The settings are in the [IntelliJ KBean]
 jeka intellij: sync
 ```
 
-It writes the `.iml` file of the module. If IntelliJ doesn't show the directory as a module yet, run
+It writes the `.iml` file of the module, and adds it to `.idea/modules.xml` (created if missing). If IntelliJ doesn't show the directory as a module yet, run
 `jeka intellij: initProject`, which also creates the `.idea` project files.
 
 The `.iml` refers to the jars of JeKa's cache through the `JEKA_CACHE_DIR` IntelliJ path variable, as in

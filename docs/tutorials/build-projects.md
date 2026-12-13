@@ -30,7 +30,8 @@ jeka project: scaffold
 ├── jeka, jeka.ps1           <- Launcher scripts, to build without JeKa installed
 ├── AGENTS.md                <- Build commands and conventions, for coding agents and humans
 ├── README.md                <- Points to AGENTS.md
-└── .gitignore
+├── .gitignore
+└── .jeka-work/              <- JeKa working files, git-ignored
 ```
 
 Resources go in `src/main/resources` and `src/test/resources`. The build writes in `jeka-output`.
@@ -225,7 +226,7 @@ Hello Ana!
 ```
 
 Or run the built program directly with `-p`, which passes the arguments that follow it. The launcher runs the JAR of
-`jeka-output` without starting JeKa, and builds it first if it is missing:
+`jeka-output` without starting JeKa, and builds it first, without running the tests, if it is missing:
 
 ```bash
 jeka -p Bob
@@ -288,7 +289,7 @@ Main Class Name               : app.Main
 `Java Version` shows `UNSPECIFIED (inherit from JeKa: 25)` if you skipped `@project.javaVersion=21` above.
 
 `jeka project: pack` now creates `jeka-output/org.example.myapp.jar`. The old `myapp.jar` remains until the next
-`jeka project: build`, which starts with `clean`. To take the version from Git tags, see
+`jeka project: build`, which starts with `clean`; `runJar` and `-p` use the new name. To take the version from Git tags, see
 [Versioning with Git](../how-to/versioning.md).
 
 ## Next Steps

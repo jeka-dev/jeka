@@ -19,6 +19,9 @@ A method or field given without KBean name goes to the default KBean, which does
 comes when a field is placed after another KBean: in `jeka project: pack maven: publish javaVersion=21`,
 `javaVersion` is looked for in `maven`. See [Default KBean](../concepts/index.md#default-kbean).
 
+A field newer than the JeKa version your project pins gives this error too: see
+[A Property or Field Is Ignored](#a-property-or-field-is-ignored).
+
 ## No KBean named 'myPlugin' found in classpath
 
 ```text
@@ -37,7 +40,9 @@ may win: see [Which Value Wins](../concepts/kbean-lifecycle.md#which-value-wins)
 
 A field described in these docs, but reported as not matching any field, may be newer than the JeKa your project runs:
 `jeka.version` in `jeka.properties` pins it, whichever `jeka` you call. Raise `jeka.version`, or try the installed
-JeKa with `jeka -Djeka.version=. <your command>`.
+JeKa with `jeka -Djeka.version=. <your command>`. If that JeKa is not a released version (`jeka --version` prints a
+`-SNAPSHOT`), pin the `dev.jeka:` plugins of `jeka.classpath` to a released version, as
+`dev.jeka:jacoco-plugin:0.11.79`: without a version, they take the one of JeKa, which Maven Central doesn't have.
 
 ## Git Versioning Needs a Git Repository with at Least One Commit
 

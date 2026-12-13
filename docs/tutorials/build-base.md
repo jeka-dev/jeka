@@ -204,7 +204,8 @@ jeka -p Ana Bob
 jeka intellij: sync
 ```
 
-It writes `.idea/mytool.iml`: open the directory in IntelliJ. Run it again after changing a `@JkDep`. The
+It writes `.idea/mytool.iml`, and `.idea/modules.xml` if missing: open the directory in IntelliJ. The scaffolded
+`.gitignore` doesn't ignore `.idea`: add it if you don't commit IDE files. Run it again after changing a `@JkDep`. The
 [JeKa plugin for IntelliJ](https://plugins.jetbrains.com/plugin/24505-jeka) does it for you. See
 [IDE Setup](../how-to/ide.md).
 
