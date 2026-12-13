@@ -19,16 +19,6 @@ Bugs found but not fixed yet. Last updated on 2026-12-13; `git log -- KNOWN_BUGS
   with Maven and Gradle in the build benchmark (#495), and with JeKa (`native: compile` of a scaffolded Spring Boot
   4.2.0 app with springdoc 3.2.1, macOS arm64, repository 1.1.18).
 
-## Tests
-
-- **The nested classes of a JUnit 4 class run with `@RunWith(Enclosed.class)` run twice**, once on their own and
-  once through the outer class: more tests counted, and run, than with Gradle or Maven. Where: `JunitPlatformDoer`
-  discovers the tests with `selectClasspathRoots`, so the vintage engine reports the nested classes both as
-  containers of their own and under the enclosing one. Workaround: none, beyond the time of the duplicates; the
-  results are right. Evidence: *reproduced* with JeKa 0.11.80 in jeka-dev/port-AntennaPod, `net/download/service`:
-  `DbReaderTest` (`Enclosed`) runs `DbReaderTest$SingleTests` (20 tests) and `DbReaderTest$PlaybackHistoryTest` (9)
-  twice; 114 tests found against 84 for Gradle's `testDebugUnitTest`.
-
 ## Not bugs, but to plan
 
 - To plan: with a single test JVM, the XML report is per test engine (`TEST-junit-jupiter.xml`), not per test class
