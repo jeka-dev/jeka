@@ -1,5 +1,5 @@
 # Temporary measurement on a throwaway branch, never merged: where the time of the AntennaPod JeKa build goes.
-name: AntennaPod build profile
+name: AntennaPod build experiments
 
 on:
   push:
@@ -10,6 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
+    - uses: actions/checkout@0717577d45739eb3c851188b29f50ed6c0b2194e # v2.8.0
     - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
       with:
         java-version: 21
@@ -22,6 +23,8 @@ jobs:
     - name: Android plugin from main, published locally
       run: |
         git clone -q --depth 1 https://github.com/jeka-dev/android-plugin "$RUNNER_TEMP/android-plugin"
+        # Experiment switches, off unless AP_SKIP_VERIFY or AP_FAST_ZIP is set
+        bash .github/bench/patch-android-plugin.sh "$RUNNER_TEMP/android-plugin/jeka-src/dev/jeka/plugins/android"
         cd "$RUNNER_TEMP/android-plugin" && jeka -Djeka.version=. base: pack maven: publishLocal --stacktrace
         # Android SDK license, accepted for this measurement at the request of the project owner
         echo "@android.acceptLicense=true" >> ~/.jeka/global.properties
@@ -30,53 +33,30 @@ jobs:
         git clone -q --depth 1 https://github.com/jeka-dev/port-AntennaPod "$RUNNER_TEMP/ap"
         # Sequential: in parallel, several modules download the same SDK package at once on a cold cache and fail
         cd "$RUNNER_TEMP/ap" && jeka project: pack -Djeka.parallel=false --stacktrace > "$RUNNER_TEMP/warmup.log" 2>&1 || { tail -150 "$RUNNER_TEMP/warmup.log"; exit 1; }
-    - name: Wall-clock profile of the main thread, build from scratch, modules one after the other
+    - name: Experiments, builds from scratch
       run: |
         cd "$RUNNER_TEMP/ap"
         S="$GITHUB_STEP_SUMMARY"
-        curl -sSL https://github.com/async-profiler/async-profiler/releases/download/v3.0/async-profiler-3.0-linux-x64.tar.gz | tar xz -C "$RUNNER_TEMP"
-        AP=$(ls -d "$RUNNER_TEMP"/async-profiler-3.0-linux-x64)/lib/libasyncProfiler.so
-        ms() { echo $(( ($(date +%s%N) - $1) / 1000000 )); }
-        t=$(date +%s%N); jeka project: pack --clean -Djeka.parallel=false --duration > "$RUNNER_TEMP/seq-duration.log" 2>&1; echo "seq --clean, no profiler: $(ms $t) ms" | tee -a "$S"
-        export JEKA_OPTS="-agentpath:$AP=start,event=wall,interval=5ms,threads,file=$RUNNER_TEMP/wall.collapsed,collapsed"
-        t=$(date +%s%N); jeka project: pack --clean -Djeka.parallel=false > "$RUNNER_TEMP/seq-wall.log" 2>&1; W=$(ms $t); echo "seq --clean, wall-clock profiler: $W ms" | tee -a "$S"
-        unset JEKA_OPTS
-        python3 - "$RUNNER_TEMP/wall.collapsed" "$W" <<'PY' | tee -a "$S"
-        import sys, collections, re
-        wall_ms = int(sys.argv[2])
-        main = []
-        roots = collections.Counter()
-        for line in open(sys.argv[1], errors="replace"):
-            stack, _, n = line.rstrip("\n").rpartition(" ")
-            frames = stack.split(";")
-            roots[frames[0]] += int(n)
-            if any("tool/Main.main" in f or "tool.Main.main" in f for f in frames):
-                main.append(([f for f in frames if not f.startswith("[")], int(n)))
-        total = sum(n for _, n in main) or 1
-        print("Top root frames:", roots.most_common(5))
-        def secs(c): return f"{wall_ms * c / total / 1000:5.1f} s ({100*c/total:4.1f} %)"
-        incl = collections.Counter(); leaf = collections.Counter()
-        for frames, n in main:
-            seen = set()
-            for f in frames:
-                f = re.sub(r"_\[[a-z]\]$", "", f)
-                if f not in seen and (f.startswith("dev/jeka") or f.startswith("dev.jeka")):
-                    seen.add(f); incl[f] += n
-            # what the main thread is doing at the leaf, grouped
-            last = re.sub(r"_\[[a-z]\]$", "", frames[-1]) if frames else "?"
-            jeka = [f for f in frames if "jeka" in f]
-            leaf[(jeka[-1] if jeka else "(outside JeKa)") + "  ->  " + last] += n
-        print(f"\nMain thread: {total} samples over {wall_ms} ms\n")
-        print("Inclusive time of JeKa and plugin methods:\n```")
-        for f, c in incl.most_common(60):
-            print(f"{secs(c)}  {f}")
-        print("```\nDeepest JeKa or plugin frame -> leaf frame:\n```")
-        for k, c in leaf.most_common(40):
-            print(f"{secs(c)}  {k}")
-        print("```")
-        PY
+        echo "CPUs: $(nproc)" | tee -a "$S"
+        run() { # name, env, extra args
+          local t=$(date +%s%N)
+          env $2 jeka project: pack --clean $3 --duration > "$RUNNER_TEMP/$1.log" 2>&1 || { echo "$1 FAILED" | tee -a "$S"; tail -60 "$RUNNER_TEMP/$1.log"; return 1; }
+          echo "| $1 | $(( ($(date +%s%N) - t) / 1000000 )) ms |" | tee -a "$S"
+          ls -l app/jeka-output/*.apk | awk '{print "    apk size: " $5}' 
+        }
+        echo "| Build | Time |" | tee -a "$S"; echo "| --- | --- |" | tee -a "$S"
+        for i in 1 2; do
+          run "seq-baseline-$i" "X=1" "-Djeka.parallel=false"
+          run "seq-skipverify-$i" "AP_SKIP_VERIFY=1" "-Djeka.parallel=false"
+          run "seq-fastzip-$i" "AP_FAST_ZIP=1" "-Djeka.parallel=false"
+          run "seq-both-$i" "AP_SKIP_VERIFY=1 AP_FAST_ZIP=1" "-Djeka.parallel=false"
+        done
+        for i in 1 2; do
+          run "par-baseline-$i" "X=1" ""
+          run "par-both-$i" "AP_SKIP_VERIFY=1 AP_FAST_ZIP=1" ""
+        done
     - name: Logs
       if: always()
       run: |
         shopt -s nullglob
-        for f in "$RUNNER_TEMP"/seq-duration.log; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
+        for f in "$RUNNER_TEMP"/seq-baseline-1.log "$RUNNER_TEMP"/seq-both-1.log; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
