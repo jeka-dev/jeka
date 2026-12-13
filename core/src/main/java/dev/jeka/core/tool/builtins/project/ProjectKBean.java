@@ -311,6 +311,11 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         @JkDoc("Argument passed to the JVM if tests are executed in a forked process (example -Xms2G -Xmx2G).")
         public String jvmOptions;
 
+        @JkDoc("If true, tests are not run again when their classes, classpath, selection and JVM options are " +
+                "unchanged since their last successful run, and their report is still there. Set to false for " +
+                "tests reading files outside their classpath.")
+        public boolean skipIfUpToDate = true;
+
         @JkDoc("The style to use to show test execution progress.")
         // Should be default to null, has other kbean can check if
         // the value has explicitly been set.
@@ -528,6 +533,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         configurePack();
         configureTestProcessor(javaDistrib);
         project.test.setSkipped(test.skip);
+        project.test.setSkipIfUpToDate(test.skipIfUpToDate);
 
         // -- The style should not be forced by default as it is determined by the presence of a console, and the log level
         if (test.progress != null) {

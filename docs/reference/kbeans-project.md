@@ -60,6 +60,7 @@ These properties can be set via command line (e.g., `project: javaVersion=21`) o
 | `test.includePatterns` | Space-separated regular expressions selecting the test classes to run. | All classes |
 | `test.forkCount` | Number of forked JVMs running tests in parallel: an integer, a number per CPU core (`0.5C`), or `auto` (see [Run Tests in Parallel](../how-to/tests.md#run-tests-in-several-jvms)). | `1` |
 | `test.forkEvery` | Number of test classes a forked JVM runs before being replaced by a new one, when `test.forkCount` is more than 1. `0` means no limit. | `0` |
+| `test.skipIfUpToDate` | If `true`, the tests are not run again when their classes, classpath, selection and JVM options are unchanged since their last successful run. Set it to `false` for tests reading files outside their classpath. | `true` |
 | `test.retryCount` | Number of times a failed test is run again. A test passing on a retry counts as passed and is reported as flaky; one failing on every retry fails the build. `0` means no retry. | `0` |
 | `pack.jarType` | Type of JAR to produce (`REGULAR`, `FAT`, `SHADE`). | `REGULAR` (scaffolded projects set `FAT`) |
 | `pack.skipJarIfUpToDate` | If `true`, the main JAR is not created again when nothing changed since the previous one. | `true` |
@@ -78,6 +79,11 @@ These properties can be set via command line (e.g., `project: javaVersion=21`) o
 compiled classes are unchanged since the previous run. When one of them changed, all sources are compiled again.
 The check is not applied when a plugin or the build adds its own compilation actions (e.g. Kotlin).
 Use `--clean` or `compilation.skipIfUpToDate=false` to force a full compilation.
+
+In the same way, `test` does not run the tests again when they passed last time and their classes and classpath
+(class folders by content, jars by size and date), selection, and test JVM are unchanged: a change that leaves the
+classes the same, as of a comment, doesn't run them again either. A failed run, `--clean`, or
+`test.skipIfUpToDate=false` runs them.
 
 In the same way, `pack` does not create the main JAR again when its type, classes, resources, manifest (except
 `Build-Time`) and, for `FAT` and `SHADE` JARs, runtime dependencies are unchanged, and the JAR was not modified since.
