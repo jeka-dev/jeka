@@ -1,0 +1,64 @@
+# Temporary measurement on a throwaway branch, never merged: where the time of the AntennaPod JeKa build goes.
+name: AntennaPod build steps
+
+on:
+  push:
+    branches: [parallel-555-bench]
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+    - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+      with:
+        java-version: 21
+        distribution: temurin
+    - name: JeKa from master
+      run: |
+        git clone -q --depth 1 https://github.com/jeka-dev/jeka "$RUNNER_TEMP/jeka"
+        cd "$RUNNER_TEMP/jeka" && bash bootstrap.sh project: pack --stacktrace > "$RUNNER_TEMP/bootstrap.log" 2>&1 || { tail -80 "$RUNNER_TEMP/bootstrap.log"; exit 1; }
+        echo "$RUNNER_TEMP/jeka/core/jeka-output/distrib/bin" >> "$GITHUB_PATH"
+    - name: Android plugin from main, published locally
+      run: |
+        git clone -q --depth 1 https://github.com/jeka-dev/android-plugin "$RUNNER_TEMP/android-plugin"
+        cd "$RUNNER_TEMP/android-plugin" && jeka -Djeka.version=. base: pack maven: publishLocal --stacktrace
+        # Android SDK license, accepted for this measurement at the request of the project owner
+        echo "@android.acceptLicense=true" >> ~/.jeka/global.properties
+    - name: AntennaPod port, warm-up build (downloads the SDK parts and dependencies)
+      run: |
+        git clone -q --depth 1 https://github.com/jeka-dev/port-AntennaPod "$RUNNER_TEMP/ap"
+        cd "$RUNNER_TEMP/ap" && jeka project: pack --stacktrace > "$RUNNER_TEMP/warmup.log" 2>&1 || { tail -150 "$RUNNER_TEMP/warmup.log"; exit 1; }
+    - name: Measure
+      run: |
+        cd "$RUNNER_TEMP/ap"
+        S="$GITHUB_STEP_SUMMARY"
+        echo "CPUs: $(nproc), RAM: $(free -g | awk '/Mem:/{print $2}') GB" | tee -a "$S"
+        ms() { echo $(( ($(date +%s%N) - $1) / 1000000 )); }
+        # 1. Task durations, modules one after the other so that the log is in order
+        t=$(date +%s%N); jeka project: pack --clean -Djeka.parallel=false --duration > "$RUNNER_TEMP/seq-duration.log" 2>&1; echo "seq --clean --duration: $(ms $t) ms (rc $?)" | tee -a "$S"
+        # 2. Same, verbose: every external command is logged
+        t=$(date +%s%N); jeka project: pack --clean -Djeka.parallel=false --verbose > "$RUNNER_TEMP/seq-verbose.log" 2>&1; echo "seq --clean --verbose: $(ms $t) ms" | tee -a "$S"
+        # 3. Parallel from scratch, with the processes sampled
+        : > "$RUNNER_TEMP/ps.txt"
+        t=$(date +%s%N)
+        jeka project: pack --clean > "$RUNNER_TEMP/par.log" 2>&1 &
+        b=$!
+        while kill -0 $b 2>/dev/null; do echo "--" >> "$RUNNER_TEMP/ps.txt"; ps -eo pid=,rss=,comm=,args= | awk '$3=="java" || $3 ~ /aapt2/ {print $1, $2, $3, $0}' >> "$RUNNER_TEMP/ps.txt"; sleep 0.2; done
+        wait $b; echo "par --clean: $(ms $t) ms (rc $?)" | tee -a "$S"
+        # 4. Nothing changed, then one Java file of ui/common edited, with durations
+        t=$(date +%s%N); jeka project: pack -Djeka.parallel=false --duration > "$RUNNER_TEMP/seq-nochange.log" 2>&1; echo "seq no change: $(ms $t) ms" | tee -a "$S"
+        f=$(find ui/common/src/main/java -name '*.java' | head -1); echo "// touched" >> "$f"
+        t=$(date +%s%N); jeka project: pack -Djeka.parallel=false --duration > "$RUNNER_TEMP/seq-edit.log" 2>&1; echo "seq after editing $f: $(ms $t) ms" | tee -a "$S"
+        {
+          echo; echo "External commands logged by the verbose build (first word of the command):"; echo '```'
+          grep -oE '(/[^ ]*/)?(aapt2|java|javac|keytool|jarsigner|zipalign)( |$)' "$RUNNER_TEMP/seq-verbose.log" | sed 's#.*/##' | sort | uniq -c | sort -rn
+          echo '```'
+          echo "Processes sampled in the parallel build (distinct pids by command):"; echo '```'
+          grep -v '^--$' "$RUNNER_TEMP/ps.txt" | awk '!seen[$1]++ {n[$3]++} END {for (k in n) print n[k], k}'
+          echo '```'
+        } | tee -a "$S"
+    - name: Logs
+      if: always()
+      run: |
+        for f in "$RUNNER_TEMP"/seq-duration.log "$RUNNER_TEMP"/seq-verbose.log "$RUNNER_TEMP"/seq-nochange.log "$RUNNER_TEMP"/seq-edit.log; do echo "::group::$f"; cat "$f"; echo "::endgroup::"; done
