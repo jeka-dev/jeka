@@ -78,8 +78,7 @@ A file missing from the cache fails the resolution at once, saying so. File-syst
 
 ## Repositories
 
-Only Maven repositories are supported. Declaring an Ivy repository (`ivy:` prefix) fails, saying that Ivy
-repositories are no longer supported. Groups and modules of a repository cannot be listed: only the versions of a
+Only Maven repositories are supported. Groups and modules of a repository cannot be listed: only the versions of a
 module can.
 
 ## Publication
@@ -90,7 +89,3 @@ in the module's `maven-metadata.xml`.
 Uploads use the repository's credentials and headers. They are retried up to 3 attempts on a timeout, a lost 
 connection or an HTTP 5xx response, and about a minute when throttled with an HTTP 429, as downloads are.
 
-!!! note
-    The Ivy engine, Ivy repositories and Ivy publication have been removed. The `jeka.dep.engine` property is
-    ignored. If it is set to another value than `native`, JeKa logs a warning when it resolves dependencies: not on
-    a run that finds its classpath already resolved.
