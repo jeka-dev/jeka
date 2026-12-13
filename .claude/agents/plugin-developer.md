@@ -158,7 +158,7 @@ When to release, and which version to propose:
 
 | Case | Release? | Next version |
 |---|---|---|
-| A new JeKa release `<X>`, and the released plugin still works with it | **No** | none: update the repo to `<X>` (step 4 of "Update"); its next release is `<X>-0` |
+| A new JeKa release `<X>`, and the released plugin still works with it | **No**, unless the user asks | none: update the repo to `<X>` (step 4 of "Update"); its next release is `<X>-0`. The user may still ask for it, so that the README shows a release built with `<X>`: then propose `<X>-0` |
 | A new JeKa release `<X>` breaks the released plugin | Yes | `<X>-0`, built with `<X>` |
 | The plugin changes (fix, feature) | Yes | `<jeka.version>-<n+1>` if a release was already built with that `jeka.version`, otherwise `<jeka.version>-0` |
 | The plugin needs an API or a fix of a newer JeKa `<X>` | Yes | `<X>-0`, after moving `jeka.version` to `<X>` |
