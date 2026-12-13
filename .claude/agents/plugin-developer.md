@@ -125,10 +125,12 @@ plugin of `official-plugins.properties`:
    - the scripts, with `jeka setup: updateLocalScripts`;
    - deprecated JeKa APIs it uses, which become compile warnings, and removed ones, which break the build;
    - its test dependencies, to their latest stable versions;
-   - the "Tested with JeKa `<version>`" line of the README, added if missing.
-   - the lowest compatible JeKa version in `Custom.java`, and the README's "requires JeKa" line, to the new release as
-     well: the next release will be built with it (see "Versioning").
-   The README's `jeka.classpath` lines keep the latest released version, unless a release is proposed.
+   - the "Tested with JeKa `<version>`" line of the README, added if missing;
+   - the lowest compatible JeKa version in `Custom.java`, to the new release as well: the next release will be built
+     with it (see "Versioning").
+   The README's `jeka.classpath` lines, and its "requires JeKa" line, keep describing the latest released version,
+   unless a release is proposed: a reader takes the version shown in `jeka.classpath` with the JeKa the README says it
+   requires.
 5. **Build, test and run the samples** on the new JeKa. Fix what broke; a JeKa bug goes in the report as a **Bug** item
    (and is not hidden by a workaround in the plugin).
 6. Deliver it (see "Deliver"). **Don't tag**: in the report, say whether a release is needed and why, and if so give the
@@ -146,7 +148,9 @@ External plugin versions are **`<lowestJekaVersion>-<n>`**, e.g. `0.11.59-0`. Je
   JeKa relies on it (it compiles against its API and is packed by it), so it declares it as its lowest compatible
   version, even if older JeKa versions might still work. At release time, these are always equal: `jeka.version`, the
   lowest compatible version in `Custom.java` (`setCompatibilityRange`), the README's "requires JeKa" line, and the tag
-  prefix. When you change one, change the others.
+  prefix. Between releases, `jeka.version` and `Custom.java` may move ahead to a newer JeKa, while the README's
+  "requires JeKa" line stays with the released version: it changes with the `jeka.classpath` lines, in the PR
+  proposing the release.
 - **`<n>`** counts the releases with that `<lowestJekaVersion>`, from `0`. Moving to a newer `jeka.version` starts a
   new prefix: e.g. after `0.11.38-1`, a release built with JeKa 0.11.75 is `0.11.75-0`, not `0.11.38-2`.
 
@@ -163,6 +167,8 @@ When to release, and which version to propose:
 - A change that breaks users of the plugin (renamed property or method, changed default, removed feature) can't show in
   the version: describe it in the README, under a "Changes" or "Upgrade" section, and in the PR.
 - The README's `jeka.classpath` lines show the latest released version, or, in a PR proposing a release, the version to tag.
+  The "requires JeKa `<version>`" line goes with them: the `<lowestJekaVersion>` of that version (e.g. `0.11.77` for
+  `0.11.77-0`).
 - The "Tested with JeKa `<version>`" line of the README gives the last JeKa release the plugin was checked with. It changes
   on `master` without a release.
 - Old versions using another form (e.g. `0.10.38.2`) stay as they are.
