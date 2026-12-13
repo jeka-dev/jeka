@@ -12,6 +12,9 @@ repository.
 - **No setup.** Each project pins its JeKa and JDK versions; JeKa downloads them on first run.
 - **Plain Java when needed.** Build logic is Java code in `jeka-src`, with full IDE support.
 - **Gradual.** Start with a script, grow into a project with tests, Docker images and native executables.
+- **Shared conventions and pipelines.** Package your build conventions and pipeline steps as KBeans in a jar, publish
+  it, and reuse it in any project with two lines in `jeka.properties`.
+  [See an example](https://github.com/jeka-dev/demo-build-conventions).
 
 ## What It Looks Like
 

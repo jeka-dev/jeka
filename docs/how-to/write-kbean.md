@@ -1,5 +1,5 @@
 ---
-description: "Write a KBean, document it, run and debug it from the IDE, and package KBeans as a plugin others add to their classpath."
+description: "Write a KBean, document it, run and debug it from the IDE, package KBeans as a plugin others add to their classpath, and share build conventions across projects."
 ---
 
 # Write a KBean or a Plugin
@@ -151,6 +151,50 @@ the plugin's, as above, or build the plugin with a lower `jeka.java.version`.
 
 To publish it for others, see [Package and Publish](publish.md). Users then add it with
 `jeka.classpath=<group>:<name>:<version>`.
+
+## Share Build Conventions
+
+A plugin can hold the build conventions of your organization, and the steps of its pipeline, so that each project
+gets them without copying build code. Write a KBean that configures the other KBeans, with `@JkPreInit` and
+`@JkPostInit` methods (see [KBean Lifecycle](../concepts/kbean-lifecycle.md)), and brings the plugins it needs with
+`@JkDep`:
+
+```java title="jeka-src/org/acme/Convention.java"
+@JkDep("dev.jeka:springboot-plugin")
+@JkDep("dev.jeka:jacoco-plugin")
+public class Convention extends KBean {
+
+    @JkPreInit
+    private static void preInit(ProjectKBean projectKBean) {
+        projectKBean.gitVersioning.enable = true;
+    }
+
+    @JkPostInit
+    private void postInit(ProjectKBean projectKBean) {
+        projectKBean.project.e2eTest.add("smoke-test", this::smokeTest);
+    }
+
+    private void smokeTest() {
+        // ...
+    }
+}
+```
+
+Publish it as any plugin ([Create a Plugin](#create-a-plugin)). A project then adopts the conventions with two lines:
+
+```properties title="jeka.properties"
+jeka.classpath=org.acme:build-conventions:1.0.0
+@convention=on
+```
+
+`@convention=on` initializes the KBean on every run, so that its methods configure the build before any command runs.
+A convention compiled with a JeKa version brings the plugins of that version: publish one release of it per JeKa
+version your projects use.
+
+Examples: [demo-build-conventions](https://github.com/jeka-dev/demo-build-conventions) defines a convention for
+Spring Boot applications with a ReactJS front-end, SonarQube analysis and end-to-end tests, and
+[demo-build-conventions-consumer](https://github.com/jeka-dev/demo-build-conventions-consumer) is a project that uses
+it.
 
 ## Declare the KBeans of a Plugin
 
