@@ -651,7 +651,7 @@ public final class JkLog implements Serializable {
 
         private static Verbosity verbosity;
 
-        private static AtomicInteger currentNestedTaskLevel;
+        private static Integer currentNestedTaskLevel;
 
         /**
          * Saves the current state.
@@ -659,7 +659,8 @@ public final class JkLog implements Serializable {
         public static void save() {
             decorator = JkLog.decorator;
             verbosity = JkLog.verbosity;
-            currentNestedTaskLevel = JkLog.currentNestedTaskLevel;
+            // The value: the counter itself goes on changing with the tasks started and ended
+            currentNestedTaskLevel = JkLog.currentNestedTaskLevel.get();
         }
 
         /**
@@ -671,7 +672,7 @@ public final class JkLog implements Serializable {
             }
             JkLog.decorator = decorator;
             JkLog.verbosity = verbosity;
-            JkLog.currentNestedTaskLevel = currentNestedTaskLevel;
+            JkLog.currentNestedTaskLevel = new AtomicInteger(currentNestedTaskLevel);
         }
     }
 
