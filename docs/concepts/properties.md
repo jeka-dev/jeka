@@ -146,5 +146,8 @@ The JDK running JeKa, and compiling `jeka-src`, is selected as follows:
     - JeKa uses the JDK of `JAVA_HOME` if set;
     - otherwise, it takes JDK 21 from the cache, downloading it first if needed.
 
+To use the JDKs already installed on your machine instead of downloading them, declare them in `global.properties`
+with `jeka setup: importJdks`: see [Import Installed JDKs](../reference/kbeans-setup.md#import-installed-jdks).
+
 JeKa needs Java 21 or higher. A project can compile for an older version: see
 [Java Version](../tutorials/build-projects.md#java-version).
