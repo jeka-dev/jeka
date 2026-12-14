@@ -119,6 +119,7 @@ final class GraphBuilder {
         boolean pomPackaging;
         String packaging;      // the packaging declared in the POM, null if the POM is not read
         boolean gradleMetadata;  // the POM says the module is published with a Gradle module metadata file
+        boolean platformRedirected;  // a Kotlin Multiplatform root module, replaced by the module of a platform
         String rootQualifier;  // qualifier of the direct dependency this node comes from, possibly null
         List<PomDependency.Exclusion> exclusions = List.of();
         final List<Node> children = new ArrayList<>();
@@ -320,9 +321,11 @@ final class GraphBuilder {
         }
     }
 
-    // For a Kotlin Multiplatform root module, the dependencies of the POM with the module of the preferred Kotlin
-    // platform, given by the Gradle module metadata, instead of those of other platforms: the POM of
-    // androidx.compose.runtime:runtime-annotation depends on runtime-annotation-jvm, for Maven users.
+    // For a Kotlin Multiplatform root module, the module of the preferred Kotlin platform, given by the Gradle module
+    // metadata, as its only dependency: as in Gradle, the variant of the root module points to it, and neither the
+    // artifact of the root module (see downloadArtifact) nor the dependencies of its POM, listed for the other
+    // platforms, are used. The POM of androidx.compose.runtime:runtime-annotation depends on runtime-annotation-jvm,
+    // for Maven users; the one of androidx.room:room-runtime on atomicfu, that its Android module doesn't need.
     private List<PomDependency> dependenciesOf(Node node, EffectivePom pom) {
         if (!pom.gradleMetadata()) {
             return pom.dependencies();
@@ -332,36 +335,26 @@ final class GraphBuilder {
                 || isSameArtifact(platformModules.selected(), node)) {
             return pom.dependencies();
         }
+        node.platformRedirected = true;
         ArtifactRef selected = platformModules.selected();
         String selectedKey = selected.groupId() + ":" + selected.artifactId();
-        PomDependency selectedDep = new PomDependency(selected.groupId(), selected.artifactId(), selected.version(),
-                null, null, COMPILE, null, List.of());
-        List<PomDependency> result = new ArrayList<>();
-        boolean hasSelected = false;
         for (PomDependency dep : pom.dependencies()) {
-            String key = dep.groupId() + ":" + dep.artifactId();
-            if (key.equals(selectedKey)) {
-                if (!hasSelected) {
-                    result.add(dep);
-                }
-                hasSelected = true;
-            } else if (platformModules.all().contains(key)) {
-                // Replaced in place by the module of the preferred platform
-                JkLog.verbose("%s: dependency on %s replaced by %s, of the preferred Kotlin platform", node, key,
-                        selectedKey);
-                if (!hasSelected) {
-                    result.add(selectedDep);
-                }
-                hasSelected = true;
-            } else {
-                result.add(dep);
+            if (!(dep.groupId() + ":" + dep.artifactId()).equals(selectedKey)) {
+                JkLog.verbose("%s: dependency on %s:%s left out, as only the module of the preferred Kotlin "
+                        + "platform, %s, is used", node, dep.groupId(), dep.artifactId(), selectedKey);
             }
         }
-        if (!hasSelected) {
-            JkLog.verbose("%s points to %s:%s in its Gradle module metadata", node, selectedKey, selected.version());
-            result.add(selectedDep);
-        }
-        return result;
+        // The POM declaration of the selected module, if any, keeps its scope and exclusions
+        return pom.dependencies().stream()
+                .filter(dep -> (dep.groupId() + ":" + dep.artifactId()).equals(selectedKey))
+                .findFirst()
+                .map(List::of)
+                .orElseGet(() -> {
+                    JkLog.verbose("%s points to %s:%s in its Gradle module metadata", node, selectedKey,
+                            selected.version());
+                    return List.of(new PomDependency(selected.groupId(), selected.artifactId(), selected.version(),
+                            null, null, COMPILE, null, List.of()));
+                });
     }
 
     private GradleModuleMetadata.Content gradleMetadata(Node node) {
@@ -727,6 +720,12 @@ final class GraphBuilder {
     }
 
     private void downloadArtifact(Node node) {
+        // Its code, if any, is in the module of the platform, its dependency: the main artifact of the root module
+        // holds the metadata of the platforms, or nothing as androidx.graphics:graphics-shapes (an empty aar)
+        if (node.platformRedirected && node.classifier == null) {
+            JkLog.verbose("%s: artifact left out, replaced by the module of the preferred Kotlin platform.", node);
+            return;
+        }
         // As Gradle does for an Android project: the aar of a library publishing both a jar and an aar
         String packagingExtension = packagingExtension(node);
         boolean packagingPreferred = packagingExtension != null

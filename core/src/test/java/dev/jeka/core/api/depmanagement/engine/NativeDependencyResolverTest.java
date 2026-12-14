@@ -459,13 +459,14 @@ class NativeDependencyResolverTest {
         Files.writeString(versionDir("kmp-lib-android", "1.0").resolve("kmp-lib-android-1.0.aar"), "fake");
         module("a", "1.0", dep("kmp-lib", "1.0"));
 
-        assertEquals(List.of("a-1.0.jar", "kmp-lib-1.0.jar", "kmp-lib-jvm-1.0.jar"), fileNames(resolve(deps("a:1.0"))));
+        // As Gradle: the module of the platform replaces the root module, whose artifact holds the metadata only
+        assertEquals(List.of("a-1.0.jar", "kmp-lib-jvm-1.0.jar"), fileNames(resolve(deps("a:1.0"))));
 
         JkResolveResult android = resolver().resolve(null, JkQualifiedDependencySet.of(deps("a:1.0")),
                 JkResolutionParameters.of().setKotlinPlatforms(JkResolutionParameters.KOTLIN_PLATFORM_ANDROID,
                         JkResolutionParameters.KOTLIN_PLATFORM_JVM));
         assertFalse(android.getErrorReport().hasErrors(), android.getErrorReport().toString());
-        assertEquals(List.of("a-1.0.jar", "kmp-lib-1.0.jar", "kmp-lib-android-1.0.aar"), fileNames(android));
+        assertEquals(List.of("a-1.0.jar", "kmp-lib-android-1.0.aar"), fileNames(android));
     }
 
     @Test
@@ -490,7 +491,9 @@ class NativeDependencyResolverTest {
 
     @Test
     void resolve_kotlinMultiplatformRootDependingOnJvmModule_usesThePreferredPlatformOnly() throws IOException {
-        // As androidx.compose.runtime:runtime-annotation: the POM depends on the JVM module, for Maven users
+        // As androidx.compose.runtime:runtime-annotation: the POM depends on the JVM module, for Maven users. As
+        // androidx.room:room-runtime, it also depends on modules that only other platforms need (x): left out, as
+        // in Gradle
         pom("ann", "1.0", "<!-- " + PomLoader.GRADLE_METADATA_MARKER + " --><dependencies>"
                 + dep("ann-jvm", "1.0") + dep("x", "1.0") + "</dependencies>");
         jar("ann", "1.0");
@@ -505,13 +508,14 @@ class NativeDependencyResolverTest {
                 ]}
                 """.formatted(g, g));
         module("ann-jvm", "1.0");
-        module("ann-android", "1.0");
+        module("ann-android", "1.0", dep("y", "1.0"));
         module("x", "1.0");
+        module("y", "1.0");
 
-        assertEquals(List.of("ann-1.0.jar", "ann-jvm-1.0.jar", "x-1.0.jar"), fileNames(resolve(deps("ann:1.0"))));
+        assertEquals(List.of("ann-jvm-1.0.jar"), fileNames(resolve(deps("ann:1.0"))));
         JkResolveResult android = resolver().resolve(null, JkQualifiedDependencySet.of(deps("ann:1.0")),
                 JkResolutionParameters.of().setKotlinPlatforms(JkResolutionParameters.KOTLIN_PLATFORM_ANDROID));
-        assertEquals(List.of("ann-1.0.jar", "ann-android-1.0.jar", "x-1.0.jar"), fileNames(android));
+        assertEquals(List.of("ann-android-1.0.jar", "y-1.0.jar"), fileNames(android));
     }
 
     @Test

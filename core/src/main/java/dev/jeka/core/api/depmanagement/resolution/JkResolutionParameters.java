@@ -122,8 +122,9 @@ public final class JkResolutionParameters  {
      * <p>
      * The root module of a Kotlin Multiplatform library may hold no code, and point to the module of each
      * platform only in its Gradle module metadata, as <code>androidx.annotation:annotation</code> points to
-     * <code>annotation-jvm</code>: the module of the first available platform is then resolved as a dependency of
-     * the root one.
+     * <code>annotation-jvm</code>: the module of the first available platform then replaces the root one, as in
+     * Gradle. Neither the artifact of the root module nor the dependencies of its POM, listed for the other
+     * platforms, are resolved.
      */
     public JkResolutionParameters setKotlinPlatforms(String... platforms) {
         JkUtilsAssert.argument(platforms.length > 0, "At least one Kotlin platform must be given.");
