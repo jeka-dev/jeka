@@ -52,6 +52,9 @@ public abstract class JkScaffold {
 
     private static final String JEKA_OUTPUT_IGNORE = "/jeka-output";
 
+    // Local, uncommitted values: jeka.local.properties
+    private static final String LOCAL_PROPERTIES_IGNORE = "*.local.properties";
+
     private static final List<String> MAVEN_GRADLE_FILES = List.of("pom.xml", "build.gradle", "build.gradle.kts",
             "settings.gradle", "settings.gradle.kts");
 
@@ -495,7 +498,7 @@ public abstract class JkScaffold {
         String content = file.readAsString();
         List<String> lines = file.readAsLines();
         StringBuilder missing = new StringBuilder();
-        for (String ignore : List.of(JEKA_OUTPUT_IGNORE, JEKA_WORK_IGNORE)) {
+        for (String ignore : List.of(JEKA_OUTPUT_IGNORE, JEKA_WORK_IGNORE, LOCAL_PROPERTIES_IGNORE)) {
             if (lines.stream().noneMatch(line -> ignore.equals(line.trim()))) {
                 missing.append(ignore).append("\n");
             }

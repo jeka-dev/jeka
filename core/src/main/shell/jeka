@@ -32,6 +32,7 @@
 # Rules for reading a property (said "my.prop") :
 # - if a command line argument contains "-Dmy.prop=xxx", returns 'xxx'
 # - if an OS environment variable 'my.prop' exists, returns this value
+# - if property is defined in the jeka.local.properties of the build root (topmost dir of the jeka.properties chain)
 # - if property is defined in $BASE_DIR/jeka.properties, returns this value
 # - look recursively in $BASE_DIR/../jeka.properties. Stop at first folder ancestor not having a jeka.properties file
 # - look in JEKA_USER_HOME/global.properties
@@ -887,6 +888,7 @@ get_prop_value_from_base_dir() {
 # Arguments:
 #   $1 : the base directory from where looking for jeka.properties file
 #   $2 : the property name
+#   $3 : 'nolocal' to skip jeka.local.properties (already looked at)
 #######################################
 compute_PROP_VALUE() {
   local base_dir=$1
@@ -915,11 +917,24 @@ compute_PROP_VALUE() {
     return 0
   fi
 
+  # Then in the jeka.local.properties of the build root
+  if [ "$3" != "nolocal" ]; then
+    local root_dir="$base_dir"
+    while [ -f "$root_dir/../jeka.properties" ]; do
+      root_dir="$root_dir/.."
+    done
+    compute_FILE_PROP_VALUE "$root_dir/jeka.local.properties" "$prop_name"
+    if [ -n "$FILE_PROP_VALUE" ]; then
+      PROP_VALUE="$FILE_PROP_VALUE"
+      return 0
+    fi
+  fi
+
   compute_FILE_PROP_VALUE "$base_dir/jeka.properties" "$prop_name"
   if [ -z "$FILE_PROP_VALUE" ]; then
     local parent_dir="$base_dir/.."
     if [ -f "$parent_dir/jeka.properties" ]; then
-      compute_PROP_VALUE "$parent_dir" "$prop_name"
+      compute_PROP_VALUE "$parent_dir" "$prop_name" "nolocal"
       return 0
     fi
     compute_FILE_PROP_VALUE "$GLOBAL_PROP_FILE" "$prop_name"

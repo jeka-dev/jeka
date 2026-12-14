@@ -90,6 +90,9 @@ jeka.repos.publish.password=${MY_REPO_PASSWORD}
 ```shell
 jeka project: pack maven: publish
 ```
+Don't write the password in *jeka.properties*: reference an environment variable, as above, or set it in the
+[*jeka.local.properties*](../concepts/properties.md#local-values-jekalocalproperties) of the build, kept out of Git.
+
 Without `jeka.repos.publish`, `publish` publishes to the JeKa local repository. 
 See [Repositories](../reference/properties.md#repositories) for HTTP headers, aliases, multiple repositories, checksums, and
 snapshots with timestamped file names (`jeka.repos.publish.unique-snapshot=true`).

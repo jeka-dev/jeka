@@ -63,6 +63,12 @@ public final class JkConstants {
      */
     public static final String PROPERTIES_FILE = "jeka.properties";
 
+    /**
+     * Name of the file holding the local, uncommitted values of a build. It is read only at the root of the build,
+     * next to the topmost <code>jeka.properties</code> file.
+     */
+    public static final String LOCAL_PROPERTIES_FILE = "jeka.local.properties";
+
     // ------------ Jeka standard properties --------------------------
 
     /**

@@ -74,6 +74,59 @@ class PropertiesHandlerTest {
         assertTrue(e.getMessage().contains("'foo' references '${undefined.zzz}'"));
     }
 
+    @Test
+    void localProperties_overrideJekaPropertiesAndAreReferenced() throws IOException {
+        write(baseDir, "a=committed\nb=committed\nref=${a}\nfromLocal=${secret.only}\n");
+        writeLocal(baseDir, "a=local\nsecret.only=s3\nown=${a}-${user.name}\n_rootOnly=r\njeka.repos.publish.password=p4ss\n");
+        JkProperties props = PropertiesHandler.constructRunbaseProperties(baseDir);
+        assertEquals("local", props.get("a"));
+        assertEquals("committed", props.get("b"));
+        assertEquals("local", props.get("ref"));
+        assertEquals("s3", props.get("fromLocal"));
+        assertEquals("local-" + System.getProperty("user.name"), props.get("own"));
+        assertEquals("r", props.get("rootOnly"));
+        String listing = props.toColumnText(30, 90, false).toString();
+        assertFalse(listing.contains("p4ss"), listing);
+    }
+
+    @Test
+    void localProperties_overriddenBySystemProperties() throws IOException {
+        String key = "jk.test.local.sys";
+        writeLocal(baseDir, key + "=local\n");
+        System.setProperty(key, "sys");
+        try {
+            assertEquals("sys", PropertiesHandler.constructRunbaseProperties(baseDir).get(key));
+        } finally {
+            System.clearProperty(key);
+        }
+        assertEquals("local", PropertiesHandler.constructRunbaseProperties(baseDir).get(key));
+    }
+
+    @Test
+    void localProperties_ofRootApplyToChildBases_othersIgnored() throws IOException {
+        Path child = Files.createDirectories(baseDir.resolve("mods/a"));
+        Files.createDirectories(baseDir.resolve("mods"));
+        write(baseDir.resolve("mods"), "");
+        write(child, "a=child\nref=${a}\n");
+        writeLocal(baseDir, "a=root-local\n_rootOnly=r\n");
+        writeLocal(child, "a=child-local\n");
+        assertEquals(baseDir.toAbsolutePath().normalize(), PropertiesHandler.buildRoot(child));
+        JkProperties props = PropertiesHandler.constructRunbaseProperties(child);
+        assertEquals("root-local", props.get("a"));
+        assertEquals("root-local", props.get("ref"));
+        assertNull(props.get("rootOnly"));
+    }
+
+    @Test
+    void localProperties_absent_unchanged() throws IOException {
+        write(baseDir, "a=committed\n");
+        assertEquals("committed", PropertiesHandler.constructRunbaseProperties(baseDir).get("a"));
+    }
+
+    private static void writeLocal(Path dir, String content) throws IOException {
+        Files.write(dir.resolve(JkConstants.LOCAL_PROPERTIES_FILE), content.getBytes());
+    }
+
     private static void write(Path dir, String content) throws IOException {
         Files.write(dir.resolve(JkConstants.PROPERTIES_FILE), content.getBytes());
     }

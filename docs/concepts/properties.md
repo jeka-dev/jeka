@@ -15,9 +15,11 @@ For each property, JeKa takes the first value found, in this order:
 1. **The command line**, as `-Dmy.prop=value`.
 2. **The environment**, as `my.prop` or `MY_PROP`: upper case, with `_` for `.` and `-` (`MY_DASH_KEY` gives
    `my-dash.key`).
-3. **`jeka.properties`** in the base directory.
-4. **`jeka.properties` in the parent directories**, nearest first (see [Inheritance](#inheritance-between-directories)).
-5. **`global.properties`** in `~/.jeka` (or in `JEKA_USER_HOME`), for the settings of your machine.
+3. **`jeka.local.properties`** at the root of the build, for your local, uncommitted values (see
+   [Local Values](#local-values-jekalocalproperties)).
+4. **`jeka.properties`** in the base directory.
+5. **`jeka.properties` in the parent directories**, nearest first (see [Inheritance](#inheritance-between-directories)).
+6. **`global.properties`** in `~/.jeka` (or in `JEKA_USER_HOME`), for the settings of your machine.
 
 So a value in `jeka.properties` is the project's default, and the command line or the environment overrides it for one
 run:
@@ -26,8 +28,9 @@ run:
 jeka project: pack -Djeka.java.version=25
 ```
 
-Keep in `jeka.properties` what the project needs to build (versions, KBean settings), and in `global.properties`
-what depends on the machine or the user: repositories, credentials, local JDK paths.
+Keep in `jeka.properties` what the project needs to build (versions, KBean settings), in `global.properties`
+what depends on the machine or the user for all projects (repositories, local JDK paths), and in
+`jeka.local.properties` what is yours for this project only (credentials, local paths).
 
 `jeka --inspect` lists the properties defined in the files, with the file they come from. When an environment
 variable overrides one of them, it shows that value, with the source `Environment Variables`. `-D` values are not
@@ -37,6 +40,32 @@ shown: the table may show a value that a `-D` overrides for this run. In a KBean
     The launcher script reads a few properties before JeKa starts (`jeka.version`, `jeka.java.version`,
     `jeka.java.distrib`, `jeka.jdk.X`...). In the environment, it only recognizes their exact name (`jeka.version`),
     not the upper case form.
+
+## Local Values: jeka.local.properties
+
+`jeka.local.properties` holds the values of one build that are yours only and must not be committed: a repository
+password, a local path, a KBean setting you change for your own runs.
+
+```properties title="jeka.local.properties"
+jeka.repos.publish.password=${MY_REPO_PASSWORD}
+@project.test.skip=true
+```
+
+- **One file per build**, next to the root `jeka.properties`: the root is the topmost directory of the chain of
+  `jeka.properties` files (see [Inheritance](#inheritance-between-directories)). Its values apply to every module of the
+  build, whether JeKa runs from the root, from a module directory or with `-cb=`. A standalone project reads the one of
+  its own directory. A `jeka.local.properties` placed elsewhere is ignored (`--verbose` logs a warning).
+- **It wins over every `jeka.properties`** of the build, and loses to the command line and the environment.
+- **Same format as `jeka.properties`**: `${...}` references, `@kbean.field=value`, and the `_` prefix (the value then
+  applies to the root base only). Its own references can use the command line, the environment, its other values and
+  `global.properties`; a `jeka.properties` can reference its values.
+- **Keep it out of Git**: the `.gitignore` written by `base: scaffold` and `project: scaffold` contains
+  `*.local.properties`.
+- The launcher script reads it too, for the properties it needs before JeKa starts (`jeka.version`,
+  `jeka.java.version`...).
+
+`jeka --inspect` shows the file as the source of its values, and masks those of secret keys (`password`, `token`,
+`secret`...), as for the other files.
 
 ## Inheritance Between Directories
 
@@ -76,8 +105,8 @@ my.repo=https://repo.example.com
 jeka.repos.download=${my.repo}/maven
 ```
 
-The referenced property is searched in the `-D` options, the environment, the `jeka.properties` files and
-`global.properties`. A reference to an undefined property makes every run fail,
+The referenced property is searched in the `-D` options, the environment, `jeka.local.properties`, the
+`jeka.properties` files and `global.properties`. A reference to an undefined property makes every run fail,
 except the admin commands (`jeka app: list`...), even when nothing reads the property that holds it.
 
 A reference is resolved from the file that contains it and its parents, plus the environment and `-D` overrides. A

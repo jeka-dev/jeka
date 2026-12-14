@@ -107,7 +107,7 @@ class ScaffoldExistingFilesTest {
         JkPathFile.of(gitIgnore).write("/mine");
         projectScaffold(baseDir).run();
         projectScaffold(baseDir).run();
-        assertEquals("/mine\n/jeka-output\n/.jeka-work\n", read(gitIgnore));
+        assertEquals("/mine\n/jeka-output\n/.jeka-work\n*.local.properties\n", read(gitIgnore));
     }
 
     @Test

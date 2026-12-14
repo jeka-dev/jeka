@@ -23,6 +23,9 @@ The `maven` KBean publishes the artifacts of the `project` or `base` KBean: `pub
 `publishLocalM2` (as `mvn install`). [Package and Publish](../how-to/publish.md) shows how to set the module id and
 version, publish locally, to a repository or to Maven Central, publish a BOM, and customize the published POM.
 
+Keep the credentials of the publish repository out of the committed *jeka.properties*: set them in an environment
+variable, or in the [*jeka.local.properties*](../concepts/properties.md#local-values-jekalocalproperties) of the build.
+
 ## Run Maven
 
 Run any Maven command in the current directory, using the Maven wrapper (`mvnw`) if present, and the JDK running JeKa:
