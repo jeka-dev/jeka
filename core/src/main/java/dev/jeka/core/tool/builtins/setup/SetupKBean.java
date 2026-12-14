@@ -21,6 +21,7 @@ import dev.jeka.core.api.scaffold.JkScaffold;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
+import dev.jeka.core.api.system.JkPrompt;
 import dev.jeka.core.api.utils.JkUtilsString;
 import dev.jeka.core.api.utils.JkUtilsSystem;
 import dev.jeka.core.tool.JkDoc;
@@ -29,6 +30,12 @@ import dev.jeka.core.tool.KBean;
 
 import java.awt.*;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
 
 @JkDoc("""
         Provides convenient methods to perform global configuration tasks as editing global.properties file
@@ -41,6 +48,17 @@ public class SetupKBean extends KBean {
 
     @JkDoc("Argument for the 'addShorthand' method, formatted as '[shorthand-name]=[shorthand content]'.")
     public String content;
+
+    @JkDoc("For 'importJdks': an extra folder to explore, one level deep. When absent, JeKa asks for one in an " +
+            "interactive terminal.")
+    public String dir;
+
+    @JkDoc("For the import methods: the items to import without asking, as 'all', 'none', or numbers of the " +
+            "list such as '1,2b'.")
+    public String select;
+
+    @JkDoc("For the import methods: imports everything without asking, as 'select=all'.")
+    public boolean all;
 
     @JkDoc("Opens a file explorer window in the JeKa user home directory.")
     public void openHomeDir() throws IOException {
@@ -75,6 +93,34 @@ public class SetupKBean extends KBean {
             String propName = "jeka.cmd." + name;
             GLOBAL_PROP_FILE.insertProp(propName, value);
         }
+    }
+
+    @JkDoc("Finds the JDKs installed on the machine (usual locations, SDKMAN, asdf, mise, jabba, ~/.jdks, " +
+            "JAVA_HOME, IntelliJ's JDK table) and declares the chosen ones in global.properties, as " +
+            "'jeka.jdk.<version>=<path>'.\n" +
+            "Without interactive terminal, it lists them and writes nothing unless 'select' or 'all' is given.")
+    public void importJdks() {
+        Function<String, String> prompt = JkUtilsSystem.CONSOLE == null ? null : JkPrompt::ask;
+        List<Path> extraDirs = new ArrayList<>();
+        String extraDir = dir;
+        if (JkUtilsString.isBlank(extraDir) && prompt != null && selection() == null) {
+            extraDir = prompt.apply("Add a folder to explore? (empty to skip): ");
+        }
+        if (!JkUtilsString.isBlank(extraDir)) {
+            Path path = Paths.get(extraDir.trim());
+            if (!Files.isDirectory(path)) {
+                JkLog.warn("Folder %s not found: ignored.", path);
+            } else {
+                extraDirs.add(path);
+            }
+        }
+        JdkFinder finder = new JdkFinder(JdkFinder.currentOs(), Paths.get(System.getProperty("user.home")),
+                System.getenv(), JkLocator.getCacheDir().resolve("jdks"), Paths.get("/"));
+        JdkImport.run(finder, GLOBAL_PROP_FILE.path, extraDirs, selection(), prompt);
+    }
+
+    private String selection() {
+        return all ? "all" : JkUtilsString.isBlank(select) ? null : select;
     }
 
     @JkDoc("Creates or updates jeka.ps1 and jeka bash scripts in the current directory.\n" +
