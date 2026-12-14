@@ -35,6 +35,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Function;
 
 @JkDoc("""
@@ -59,6 +60,10 @@ public class SetupKBean extends KBean {
 
     @JkDoc("For the import methods: imports everything without asking, as 'select=all'.")
     public boolean all;
+
+    @JkDoc("For 'importMavenSettings': the settings.xml file to read. Default: ~/.m2/settings.xml, and the " +
+            "global settings of the Maven installation when found.")
+    public String file;
 
     @JkDoc("Opens a file explorer window in the JeKa user home directory.")
     public void openHomeDir() throws IOException {
@@ -117,6 +122,60 @@ public class SetupKBean extends KBean {
         JdkFinder finder = new JdkFinder(JdkFinder.currentOs(), Paths.get(System.getProperty("user.home")),
                 System.getenv(), JkLocator.getCacheDir().resolve("jdks"), Paths.get("/"));
         JdkImport.run(finder, GLOBAL_PROP_FILE.path, extraDirs, selection(), prompt);
+    }
+
+    @JkDoc("Imports the repositories and mirrors of Maven's settings.xml into global.properties, as named " +
+            "repositories ('jeka.repos.<name>'), and sets 'jeka.repos.download'.\n" +
+            "Credentials are never written: they are replaced by references to environment variables, " +
+            "whose definitions JeKa prints (and copies to the clipboard on request).\n" +
+            "Without interactive terminal, it lists them and writes nothing unless 'select' or 'all' is given.")
+    public void importMavenSettings() throws Exception {
+        List<Path> files = new ArrayList<>();
+        if (!JkUtilsString.isBlank(file)) {
+            files.add(Paths.get(file.trim()));
+        } else {
+            files.add(Paths.get(System.getProperty("user.home"), ".m2", "settings.xml"));
+            mavenHome().map(home -> home.resolve("conf/settings.xml")).ifPresent(files::add);
+        }
+        List<Path> existing = files.stream().filter(Files::isRegularFile).toList();
+        if (existing.isEmpty()) {
+            JkLog.info("No Maven settings found at %s.", files.get(0));
+            return;
+        }
+        Function<String, String> prompt = JkUtilsSystem.CONSOLE == null ? null : JkPrompt::ask;
+        MavenSettingsImport.run(MavenSettings.read(existing), existing, GLOBAL_PROP_FILE.path, selection(), prompt,
+                Clipboard::copy, JkUtilsSystem.IS_WINDOWS);
+    }
+
+    // From MAVEN_HOME, M2_HOME, or the 'mvn' found in PATH
+    private static Optional<Path> mavenHome() {
+        for (String envVar : List.of("MAVEN_HOME", "M2_HOME")) {
+            String value = System.getenv(envVar);
+            if (!JkUtilsString.isBlank(value)) {
+                return Optional.of(Paths.get(value));
+            }
+        }
+        String path = System.getenv("PATH");
+        if (path == null) {
+            return Optional.empty();
+        }
+        for (String dir : path.split(java.io.File.pathSeparator)) {
+            if (dir.isBlank()) {
+                continue;
+            }
+            Path mvn = Paths.get(dir).resolve(JkUtilsSystem.IS_WINDOWS ? "mvn.cmd" : "mvn");
+            if (Files.isRegularFile(mvn)) {
+                try {
+                    Path home = mvn.toRealPath().getParent().getParent();
+                    if (Files.isDirectory(home.resolve("conf"))) {
+                        return Optional.of(home);
+                    }
+                } catch (IOException e) {
+                    // not this one
+                }
+            }
+        }
+        return Optional.empty();
     }
 
     private String selection() {

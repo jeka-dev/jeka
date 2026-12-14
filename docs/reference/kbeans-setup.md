@@ -1,5 +1,5 @@
 ---
-description: "The setup KBean: edits global properties, imports the installed JDKs, adds command shorthands and updates the JeKa scripts, from any directory."
+description: "The setup KBean: edits global properties, imports the installed JDKs and Maven settings, adds command shorthands and updates the JeKa scripts, from any directory."
 ---
 
 # Setup KBean
@@ -63,6 +63,81 @@ jeka setup: importJdks select=all          # or all=true
 jeka setup: importJdks select=1,2b dir=/opt/jdks
 ```
 A configured version is never replaced without an interactive terminal.
+
+## Import Maven Settings
+
+Declare the repositories of Maven's *settings.xml* in *global.properties*, as
+[named repositories](properties.md#repositories) (`jeka.repos.<name>`), and set `jeka.repos.download`:
+```shell
+jeka setup: importMavenSettings
+```
+JeKa reads *~/.m2/settings.xml* and the global settings of the Maven installation (`MAVEN_HOME`, `M2_HOME`, or the
+`mvn` of the `PATH`), the user settings winning, as with Maven. Pass `file=/path/to/settings.xml` to read another file.
+
+It lists:
+
+- the mirrors, the one mirroring everything (`mirrorOf=*`) first;
+- the repositories and plugin repositories of the active profiles (`activeProfiles`, and `activeByDefault`);
+- the credentials of each, from the `server` with the same id: username, password and the HTTP headers of
+  `configuration/httpHeaders`. A `passphrase` is not imported: JeKa repositories have no private key setting.
+
+```text
+Repositories found in /Users/me/.m2/settings.xml:
+  1  [ ] company-nexus  mirror of *         https://nexus.mycompany.com/repository/maven-public  credentials: server 'company-nexus'
+  2  [ ] snapshots      profile 'dev'       https://nexus.mycompany.com/repository/snapshots     credentials: same as 1
+  3  [x] central        already configured  https://repo1.maven.org/maven2
+
+Import all of them? [Y]es / [n]o / [c]hoose:
+```
+
+- **Enter** (or `y`) imports every repository not configured yet, `n` changes nothing, `c` asks for a selection:
+  `all`, `none`, or numbers such as `1,2`.
+- A mirror of `*` replaces every repository in Maven: when it is imported, it is the only download repository, and
+  the other repositories are not imported. Mirrors of other patterns (`external:*`, lists) are listed with their
+  pattern: you choose.
+- `jeka.repos.download` lists the imported repositories, and those already configured, in the order of the list.
+- Replacing a configured repository, or an existing `jeka.repos.download`, shows the old and the new value and asks
+  `Replace? (y/N)`.
+
+Only `jeka.repos.*` lines are added or replaced: the rest of *global.properties* is kept. The Maven ids become the
+repository names, with `-` for the characters a name can't hold (`.`...).
+
+### Credentials
+
+Passwords are never written to *global.properties*, nor printed. Each credential becomes a reference to an environment
+variable:
+
+```properties title="global.properties"
+jeka.repos.company-nexus=https://nexus.mycompany.com/repository/maven-public
+jeka.repos.company-nexus.username=${NEXUS_MYCOMPANY_USERNAME}
+jeka.repos.company-nexus.password=${NEXUS_MYCOMPANY_PASSWORD}
+jeka.repos.download=company-nexus
+```
+
+- The variables are named after the host of the repository (`NEXUS_MYCOMPANY`), or after the server id when the
+  value is shared by repositories of several hosts. They end with `_USERNAME`, `_PASSWORD`, or `_TOKEN` for headers:
+  JeKa masks the values of the last two in `--inspect` and in the property listings.
+- A value shared by several servers gets one variable, so that the secret is defined in one place.
+- A value written `${env.X}` in *settings.xml* is kept as `${X}`, without a new variable.
+- A password encrypted with Maven's master password (`{...}`) is not decrypted: JeKa writes the reference and
+  tells you to set the value by hand.
+
+At the end, JeKa prints the `export` lines (`setx` on Windows) defining the variables, without their values. Put
+them in your shell profile, a password manager, or the
+[`jeka.local.properties`](../concepts/properties.md#local-values-jekalocalproperties) of a build.
+It then asks `Copy the variable definitions, with their values, to the clipboard? (y/N)`: on `y`, the lines with the
+real values are copied to the clipboard, ready to paste, and are never printed nor written to a file. Clipboard
+managers often keep a history: clear it once pasted. Without a clipboard (`pbcopy`, `wl-copy`, `xclip`, `xsel`,
+`clip` or a display), JeKa says so.
+
+### Without a Terminal
+
+Without an interactive terminal (CI, redirection), JeKa lists the repositories and writes nothing, unless the
+selection is given as an option. Configured repositories are then never replaced:
+```shell
+jeka setup: importMavenSettings all=true          # or select=all
+jeka setup: importMavenSettings select=1,2 file=ci-settings.xml
+```
 
 ## Add a Command Shorthand
 

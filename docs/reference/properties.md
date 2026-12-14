@@ -138,6 +138,10 @@ jeka.repos.publish=myRepo2
 When the publish repo is an alias, its options are read from the alias: `jeka.repos.myRepo2.unique-snapshot`,
 `jeka.repos.myRepo2.checksums`.
 
+To declare the repositories, mirrors and credentials of your Maven *settings.xml* as named repositories in
+*global.properties*, run `jeka setup: importMavenSettings`: credentials become references to environment variables.
+See [Import Maven Settings](kbeans-setup.md#import-maven-settings).
+
 Aliases are predefined for _Maven Central_ and JeKa GitHub Repos:
 ```properties
 jeka.repos.download=https://my.company/repo1, mavenCentral, jekaGithub
