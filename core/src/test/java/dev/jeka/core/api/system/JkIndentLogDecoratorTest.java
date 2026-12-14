@@ -45,6 +45,8 @@ class JkIndentLogDecoratorTest {
         JkLog.JkState.save();
         try {
             JkLog.setDecorator(JkLog.Style.FLAT);
+            // At level 0 whatever the tests run before left: the margin depends on the nesting level
+            JkLog.setThreadContext(JkLog.getDecorator(), 0);
             JkLog.startTask("task");
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             JkIndentLogDecorator.MarginStream marginStream =
@@ -55,6 +57,7 @@ class JkIndentLogDecoratorTest {
             JkLog.endTask();
             return bytes.toString(StandardCharsets.UTF_8).substring(1);
         } finally {
+            JkLog.clearThreadContext();
             JkLog.JkState.restore();
         }
     }
