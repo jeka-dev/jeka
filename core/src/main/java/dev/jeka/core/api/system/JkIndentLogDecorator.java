@@ -18,6 +18,7 @@ package dev.jeka.core.api.system;
 
 import dev.jeka.core.api.utils.JkUtilsIO;
 import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.api.utils.JkUtilsSystem;
 import dev.jeka.core.api.utils.JkUtilsTime;
 
 import java.nio.charset.StandardCharsets;
@@ -26,6 +27,7 @@ import java.io.ObjectInputStream;
 import java.io.OutputStream;
 import java.io.PrintStream;
 import java.nio.charset.Charset;
+import java.util.function.IntSupplier;
 
 /**
  * Log decorator that indents the logs nested in a task, and prefixes tasks, warnings and errors with a colored
@@ -49,6 +51,11 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
 
     static final byte[] MARGIN_UNIT = ("      ").getBytes(UTF8);
 
+    // Wrapping leaves at least this number of columns for the text, otherwise lines are not wrapped
+    private static final int MIN_TEXT_WIDTH = 20;
+
+    private static volatile int terminalWidth = -1;
+
     private transient MarginStream marginOut;
 
     private transient MarginStream marginErr;
@@ -59,8 +66,8 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
 
     @Override
     protected void init(PrintStream targetOut, PrintStream targetErr) {
-        marginOut = new MarginStream(targetOut);
-        marginErr = new MarginStream(targetErr);
+        marginOut = new MarginStream(targetOut, JkIndentLogDecorator::wrapWidth);
+        marginErr = new MarginStream(targetErr, JkIndentLogDecorator::wrapWidth);
         out = new PrintStream(marginOut);
         err = new PrintStream(marginErr);
     }
@@ -72,8 +79,8 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
     }
 
     private void readObject(ObjectInputStream objectInputStream) {
-        marginOut = new MarginStream(System.out);
-        marginErr = new MarginStream(System.err);
+        marginOut = new MarginStream(System.out, JkIndentLogDecorator::wrapWidth);
+        marginErr = new MarginStream(System.err, JkIndentLogDecorator::wrapWidth);
     }
 
     /**
@@ -117,6 +124,21 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
         }
     }
 
+    /*
+     * The width at which the lines are wrapped, so that the continuation lines get the margin too, instead of
+     * being wrapped at column 0 by the terminal. 0 when the output is not a terminal: lines are not wrapped.
+     * Computed at the first need only, as it may run 'stty'.
+     */
+    private static int wrapWidth() {
+        int result = terminalWidth;
+        if (result < 0) {
+            boolean knownWidth = !JkUtilsSystem.IS_WINDOWS || System.getenv("COLUMNS") != null;  // No stty on Windows
+            result = JkUtilsSystem.CONSOLE == null || !knownWidth ? 0 : JkUtilsSystem.getTerminalWidth();
+            terminalWidth = result;
+        }
+        return result;
+    }
+
     private static void printEndTask(PrintStream stream, String message, long durationMs) {
         if (!JkUtilsString.isBlank(message)) {
             JkUtilsIO.write(stream, MARGIN_UNIT);
@@ -138,35 +160,107 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
         return err;
     }
 
-    private static class MarginStream extends OutputStream {
+    // Non-private for testing
+    static class MarginStream extends OutputStream {
+
+        private static final int ESC = 27;
 
         private final PrintStream delegate;
 
+        // Supplies the number of columns to wrap lines at, 0 for no wrapping
+        private final IntSupplier wrapWidth;
+
         private volatile boolean mustPrintMargin;
+
+        // The column of the cursor, ANSI escape sequences excluded
+        private int column;
+
+        // 0: plain text, 1: after ESC, 2: inside an ANSI escape sequence
+        private int escapeState;
 
         private void notifyStart() {
             flush();
         }
 
-        public MarginStream(PrintStream delegate) {
+        MarginStream(PrintStream delegate, IntSupplier wrapWidth) {
             super();
             this.delegate = delegate;
+            this.wrapWidth = wrapWidth;
         }
 
         @Override
-        public void write(int aByte) throws IOException {
+        public synchronized void write(int aByte) throws IOException {
             if (mustPrintMargin) {
                 printMargin();
+                mustPrintMargin = false;
+            }
+            if (aByte == LINE_SEPARATOR) {
+                delegate.write(aByte);
+                column = 0;
+                escapeState = 0;
+                mustPrintMargin = true;
+                return;
+            }
+            if (isPrintable(aByte)) {
+                wrapIfNeeded();
+                column++;
             }
             delegate.write(aByte);
-            mustPrintMargin = (aByte == LINE_SEPARATOR);
         }
 
         void printMargin() throws IOException {
-            Integer level = JkLog.getCurrentNestedLevel();
+            int level = JkLog.getCurrentNestedLevel();
             for (int j = 0; j < level; j++) {
                 delegate.write(MARGIN_UNIT);
             }
+            column += level * MARGIN_UNIT.length;
+        }
+
+        // Tells if the byte takes a column, and updates the cursor position for the control characters
+        private boolean isPrintable(int aByte) {
+            int b = aByte & 0xFF;
+            if (escapeState == 1) {
+                escapeState = b == '[' ? 2 : 0;
+                return false;
+            }
+            if (escapeState == 2) {
+                if (b >= 0x40 && b <= 0x7E) {
+                    escapeState = 0;
+                }
+                return false;
+            }
+            if (b == ESC) {
+                escapeState = 1;
+                return false;
+            }
+            if (b == '\r') {
+                column = 0;
+                return false;
+            }
+            if (b == '\b') {
+                column = Math.max(0, column - 1);
+                return false;
+            }
+            if (b == '\t') {
+                column = (column / 8 + 1) * 8;
+                return false;
+            }
+            // Control characters and UTF-8 continuation bytes don't take a column
+            return b >= 0x20 && b != 0x7F && (b & 0xC0) != 0x80;
+        }
+
+        private void wrapIfNeeded() throws IOException {
+            if (column == 0) {
+                return;
+            }
+            int width = wrapWidth.getAsInt();
+            int marginLength = JkLog.getCurrentNestedLevel() * MARGIN_UNIT.length;
+            if (width <= 0 || marginLength == 0 || width - marginLength < MIN_TEXT_WIDTH || column < width) {
+                return;
+            }
+            delegate.write(LINE_SEPARATOR);
+            column = 0;
+            printMargin();
         }
 
         @Override
