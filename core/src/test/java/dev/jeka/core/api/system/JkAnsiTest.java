@@ -39,4 +39,21 @@ class JkAnsiTest {
                 .a("Task: ").reset().cursorUp(1).eraseLine().toString());
     }
 
+
+    @Test
+    void progressBar_enabled_plainBarOfLengthPlusTwoCells() {
+        String bar = JkAnsi.progressBar(1, 2, 8);
+
+        assertEquals(ESC + "34m" + "\u2588".repeat(5) + ESC + "90m" + "\u2591".repeat(5) + ESC + "0m", bar);
+        assertEquals(10, JkAnsi.visibleLength(bar));
+        assertEquals(10, JkAnsi.visibleLength(JkAnsi.progressBar(5, 2, 8)));
+    }
+
+    @Test
+    void progressBar_disabled_brackets() {
+        JkAnsi.setEnabled(false);
+        assertEquals("[====    ]", JkAnsi.progressBar(1, 2, 8));
+        assertEquals("[        ]", JkAnsi.progressBar(0, 0, 8));
+    }
+
 }

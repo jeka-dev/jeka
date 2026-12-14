@@ -60,6 +60,31 @@ public final class JkAnsi {
     }
 
     /**
+     * Returns a progress bar of <code>length</code> + 2 columns, filled in proportion of <code>done</code> /
+     * <code>total</code>: a plain bar of the color of the task labels if ANSI is enabled, as <code>[===   ]</code>
+     * otherwise.
+     */
+    public static String progressBar(long done, long total, int length) {
+        if (!enabled) {
+            int count = (int) Math.min(length, length * Math.max(done, 0) / Math.max(total, 1));
+            return "[" + "=".repeat(count) + " ".repeat(length - count) + "]";
+        }
+        int cells = length + 2;  // the bar takes the columns of the brackets too
+        int filled = (int) Math.min(cells, cells * Math.max(done, 0) / Math.max(total, 1));
+        return of().fg(Color.BLUE).a("\u2588".repeat(filled))
+                .fgBright(Color.BLACK).a("\u2591".repeat(cells - filled))
+                .reset().toString();
+    }
+
+    /**
+     * Returns the number of columns the specified text takes on a terminal: its length, ANSI escape sequences
+     * excluded.
+     */
+    public static int visibleLength(String text) {
+        return text.replaceAll("\u001B\\[[0-9;?]*[A-Za-z]", "").length();
+    }
+
+    /**
      * Returns the specified text written in the specified foreground color.
      */
     public static String colorize(Color color, String string) {

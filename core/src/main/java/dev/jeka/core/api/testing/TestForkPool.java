@@ -700,7 +700,7 @@ final class TestForkPool {
             if (style == JkTestProcessor.JkProgressStyle.BAR) {
                 deleteBar();
                 String line = barLine(label);
-                barCharCount = line.length();
+                barCharCount = JkAnsi.visibleLength(line);
                 out.print(line);
                 out.flush();
                 return;
@@ -759,7 +759,7 @@ final class TestForkPool {
             }
             int maxLength = Math.max(20, width - JkLog.getCurrentNestedLevel() * MARGIN_UNIT_LENGTH - 1);
             for (String line : lines) {
-                out.print(line.length() > maxLength ? line.substring(0, maxLength - 1) + "~" : line);
+                out.print(cut(line, maxLength));
                 out.print('\n');
             }
             drawnLines = lines.size();
@@ -776,11 +776,38 @@ final class TestForkPool {
         }
 
         private String headLine() {
-            int count = Math.min(BAR_LENGTH, BAR_LENGTH * done / Math.max(total, 1));
-            String bar = "[" + JkUtilsString.repeat("=", count) + JkUtilsString.repeat(" ", BAR_LENGTH - count) + "]";
+            String bar = JkAnsi.progressBar(done, total, BAR_LENGTH);
             String failures = failed == 0 ? "" : ", " + JkAnsi.colorize(JkAnsi.Color.RED, failed + " failed");
             return String.format("Testing %s %s/%s classes, %s%s", bar, done, total,
                     seconds(System.currentTimeMillis() - startTime), failures);
+        }
+
+        // Cuts the line to 'maxLength' columns, ending with '~', without breaking its ANSI escape sequences.
+        // Non-private for testing.
+        static String cut(String line, int maxLength) {
+            if (JkAnsi.visibleLength(line) <= maxLength) {
+                return line;
+            }
+            StringBuilder result = new StringBuilder();
+            int columns = 0;
+            int i = 0;
+            while (i < line.length() && columns < maxLength - 1) {
+                char c = line.charAt(i);
+                if (c == '\u001B' && i + 1 < line.length() && line.charAt(i + 1) == '[') {
+                    int end = i + 2;
+                    while (end < line.length() && !Character.isLetter(line.charAt(end))) {
+                        end++;
+                    }
+                    result.append(line, i, Math.min(end + 1, line.length()));
+                    i = end + 1;
+                } else {
+                    result.append(c);
+                    columns++;
+                    i++;
+                }
+            }
+            boolean hasAnsi = line.indexOf('\u001B') >= 0;
+            return result.append(hasAnsi ? ESC + "0m~" : "~").toString();
         }
 
         private void deleteBar() {
@@ -794,8 +821,7 @@ final class TestForkPool {
 
         private String barLine(String label) {
             int digits = Integer.toString(total).length();
-            int count = Math.min(50, 50 * done / Math.max(total, 1));
-            String bar = "[" + JkUtilsString.repeat("=", count) + JkUtilsString.repeat(" ", 50 - count) + "]";
+            String bar = JkAnsi.progressBar(done, total, 50);
             return String.format("Executed test %s/%s %s %s",
                     JkUtilsString.padStart(Integer.toString(done), digits, '0'),
                     JkUtilsString.padStart(Integer.toString(total), digits, '0'),

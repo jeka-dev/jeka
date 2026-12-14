@@ -16,6 +16,8 @@
 
 package dev.jeka.core.api.testing.embedded.junitplatform;
 
+import dev.jeka.core.api.system.JkAnsi;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -23,8 +25,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ProgressBarLineTest {
 
+    @AfterEach
+    void restore() {
+        JkAnsi.setEnabled(true);
+    }
+
     @Test
     void line_narrowTerminal_barShrinksAndTestNameStaysVisible() {
+        JkAnsi.setEnabled(false);
         String line = ProgressListeners.ProgressBarExecutionListener.line(210, 421, "FastDateParserTest", 70);
 
         assertTrue(line.length() <= 69 - 12, line);
@@ -33,15 +41,33 @@ class ProgressBarLineTest {
     }
 
     @Test
-    void line_veryNarrowTerminal_isCut() {
+    void line_veryNarrowTerminal_testNameIsCut() {
+        JkAnsi.setEnabled(false);
+        String line = ProgressListeners.ProgressBarExecutionListener.line(1, 421, "FastDateParserTest", 50);
+
+        assertEquals(50 - 1 - 12, line.length(), line);
+        assertTrue(line.startsWith("Executing test 001/421 [  "), line);
+        assertTrue(line.endsWith("] F"), line);
+    }
+
+    @Test
+    void line_tooNarrowForTheBar_showsCounterOnly() {
         String line = ProgressListeners.ProgressBarExecutionListener.line(1, 421, "FastDateParserTest", 40);
 
-        assertEquals(40 - 1 - 12, line.length(), line);
-        assertTrue(line.startsWith("Executing test 001/421 ["), line);
+        assertEquals("Executing test 001/421 ", line);
+    }
+
+    @Test
+    void line_ansi_plainBarOfVisibleLengthUnderTerminalWidth() {
+        String line = ProgressListeners.ProgressBarExecutionListener.line(210, 421, "FastDateParserTest", 70);
+
+        assertTrue(JkAnsi.visibleLength(line) <= 69 - 12, line);
+        assertTrue(line.contains("\u2588") && line.endsWith(" FastDateParserTest"), line);
     }
 
     @Test
     void line_wideTerminal_fullBar() {
+        JkAnsi.setEnabled(false);
         String line = ProgressListeners.ProgressBarExecutionListener.line(2, 2, "MyTest", 200);
 
         assertEquals("Executing test 2/2 [" + "=".repeat(50) + "] MyTest", line);

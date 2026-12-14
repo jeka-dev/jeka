@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.testing.embedded.junitplatform;
 
+import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.testing.JkTestProcessor;
 import dev.jeka.core.api.utils.JkUtilsIO;
 import dev.jeka.core.api.utils.JkUtilsString;
@@ -332,7 +333,7 @@ class ProgressListeners {
                 silencer.silent(false);
                 String line = line(index, testContainerCount,
                         JkUtilsString.substringAfterLast(friendlyName(testIdentifier), "."), terminalWidth);
-                charCount = line.length();
+                charCount = JkAnsi.visibleLength(line);
                 System.out.print(line);
                 System.out.flush();
                 silencer.silent(true);
@@ -368,17 +369,15 @@ class ProgressListeners {
                     JkUtilsString.padStart(Integer.toString(index), digitLength, '0'),
                     JkUtilsString.padStart(Long.toString(containerCount), digitLength, '0'));
             int maxLength = Math.max(terminalWidth - 1 - LOG_INDENT_MARGIN, 0);
-            int barLength = maxLength - counter.length() - testName.length() - 3;  // 2 brackets and a space
+            int barLength = maxLength - counter.length() - testName.length() - 3;  // 2 bar ends and a space
             barLength = Math.max(MIN_BAR_LENGTH, Math.min(BAR_LENGTH, barLength));
-            String line = counter + bar(index, containerCount, barLength) + " " + testName;
-            return line.length() > maxLength ? line.substring(0, maxLength) : line;
-        }
-
-        private static String bar(int index, long containerCount, int barLength) {
-            int count = (int) ((barLength * (long) index) / Math.max(containerCount, 1));
-            count = Math.min(barLength, count);
-            int spaceCount = barLength - count;
-            return "[" + JkUtilsString.repeat("=", count) + JkUtilsString.repeat(" ", spaceCount) + "]";
+            String bar = JkAnsi.progressBar(index, containerCount, barLength);
+            int nameLength = maxLength - counter.length() - (barLength + 2) - 1;
+            if (nameLength >= 0) {
+                return counter + bar + " " + testName.substring(0, Math.min(nameLength, testName.length()));
+            }
+            // Too narrow for the whole bar: shows only the counter
+            return counter.length() > maxLength ? counter.substring(0, maxLength) : counter;
         }
 
         private static boolean mustShow(TestIdentifier testIdentifier) {

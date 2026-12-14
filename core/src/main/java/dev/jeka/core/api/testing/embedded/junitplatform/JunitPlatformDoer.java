@@ -220,9 +220,17 @@ class JunitPlatformDoer implements JkInternalJunitDoer {
         return requestBuilder;
     }
 
+    /**
+     * Anonymous classes (<code>Outer$1</code>) and the classes nested in them. A test framework cannot run them, but an
+     * anonymous subclass of a test class inherits its test methods: without this filter, JUnit Jupiter reports it at
+     * discovery ("must not be anonymous. It will not be executed").
+     */
+    static final String ANONYMOUS_CLASS_PATTERN = ".*\\$[0-9]+(\\$.*)?";
+
     private static Filter[] getFilters(JkTestSelection testSelection) {
         List<Filter> result = new LinkedList<>();
         result.add(new EnclosedNestedClassFilter());
+        result.add(ClassNameFilter.excludeClassNamePatterns(ANONYMOUS_CLASS_PATTERN));
         if (!testSelection.getIncludePatterns().isEmpty()) {
             result.add(ClassNameFilter.includeClassNamePatterns(toArray(testSelection.getIncludePatterns())));
         }

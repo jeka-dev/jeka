@@ -79,13 +79,13 @@ class TestForkPoolRendererTest {
         assertTrue(midRun.contains(MARGIN + "Found 3 test containers, run in 2 forked JVMs."), midRun.toString());
         assertTrue(midRun.contains(MARGIN + "A JVM warning"), midRun.toString());
         assertEquals(1, midRun.stream().filter(line -> line.contains("A JVM warning")).count(), midRun.toString());
-        assertTrue(midRun.stream().anyMatch(line -> line.startsWith(MARGIN + "Testing [") && line.contains("1/3")
+        assertTrue(midRun.stream().anyMatch(line -> line.startsWith(MARGIN + "Testing \u2588") && line.contains("1/3")
                 && line.contains("1 failed")), midRun.toString());
         assertTrue(midRun.contains(MARGIN + "  #1 CTest (0s)"), midRun.toString());
         assertTrue(midRun.contains(MARGIN + "  #2 BTest (0s)"), midRun.toString());
 
         List<String> end = screen(raw);
-        assertFalse(end.stream().anyMatch(line -> line.contains("Testing [") || line.contains("#1")), end.toString());
+        assertFalse(end.stream().anyMatch(line -> line.contains("Testing ") || line.contains("#1")), end.toString());
         assertTrue(end.contains(MARGIN + "After the tests"), end.toString());
     }
 
@@ -145,7 +145,17 @@ class TestForkPoolRendererTest {
         assertEquals(3, pool.getDurations().size(), output);
         List<String> end = screen(output);
         assertTrue(end.stream().anyMatch(line -> line.contains("[gc]")), end.toString());
-        assertFalse(end.stream().anyMatch(line -> line.contains("Testing [")), end.toString());
+        assertFalse(end.stream().anyMatch(line -> line.contains("Testing ")), end.toString());
+    }
+
+    // Lines wider than the terminal are cut without breaking their colors
+    @Test
+    void cut_keepsAnsiSequencesWhole() {
+        String line = "ab\u001B[34mcdef\u001B[0mgh";
+
+        assertEquals(line, TestForkPool.Renderer.cut(line, 8));
+        assertEquals("ab\u001B[34mcd\u001B[0m~", TestForkPool.Renderer.cut(line, 5));
+        assertEquals("abc~", TestForkPool.Renderer.cut("abcdefgh", 4));
     }
 
     // Replays the output as a terminal does: line feeds, carriage returns, cursor up, clear to the end of screen
