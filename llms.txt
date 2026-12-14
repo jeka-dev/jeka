@@ -99,7 +99,7 @@ release, KBean reference included, is in one file: https://jeka-dev.github.io/je
 ## Reference: Bundled KBeans: Admin & Management
 
 - [app](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-app.md): The app KBean: installs, lists, updates and uninstalls applications built from source, and manages trusted URLs and catalogs.
-- [setup](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-setup.md): The setup KBean: edits global properties, imports the installed JDKs, adds command shorthands and updates the JeKa scripts, from any directory.
+- [setup](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-setup.md): The setup KBean: edits global properties, imports the installed JDKs and Maven settings, adds command shorthands and updates the JeKa scripts, from any directory.
 
 ## Reference
 
