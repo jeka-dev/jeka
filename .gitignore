@@ -6,6 +6,8 @@
 **/.idea/output/
 /.idea/shelf/
 /.env
+# Local, uncommitted JeKa values
+*.local.properties
 .DS_Store
 **/.DS_Store
 /jeka-bin/

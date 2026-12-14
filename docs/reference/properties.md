@@ -7,6 +7,16 @@ description: "Every standard property of JeKa, the command shorthands, the repos
 Every property JeKa reads. Where properties are read from, and which value wins, is explained in
 [Properties and Their Resolution](../concepts/properties.md).
 
+## Property Files
+
+| File | Location | Precedence |
+|---|---|---|
+| `jeka.local.properties` | Root of the build, next to the topmost `jeka.properties`. Not committed. | Wins over every `jeka.properties`; loses to `-D` options and environment variables. |
+| `jeka.properties` | Each base directory, inherited by sub-directories. | The nearest file wins. |
+| `global.properties` | `~/.jeka`, or `JEKA_USER_HOME`. | Lowest. |
+
+See [Local Values](../concepts/properties.md#local-values-jekalocalproperties) for `jeka.local.properties`.
+
 ## Standard Properties
 
 | Property | Default | Description |
@@ -85,6 +95,9 @@ jeka.repos.download=https://my.company/repo
 jeka.repos.download.username=myUsername
 jeka.repos.download.password=myPassword
 ```
+Don't commit credentials: put them in an environment variable, referenced as `${MY_REPO_PASSWORD}`, in
+`global.properties`, or in the
+[`jeka.local.properties`](../concepts/properties.md#local-values-jekalocalproperties) of the build.
 
 Specifying HTTP headers to include in each request towards the repo
 ```properties

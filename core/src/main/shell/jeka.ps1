@@ -317,6 +317,12 @@ class Props {
   }
 
   [string] GetValue([string]$propName) {
+    return $this.GetValue($propName, $true)
+  }
+
+  # 'withLocal': whether to look in the jeka.local.properties of the build root (the topmost dir of the
+  # jeka.properties chain), after the command line and the environment, before the jeka.properties files.
+  [string] GetValue([string]$propName, [bool]$withLocal) {
     $cmdArgsValue = $this.cmdLineArgs.GetSystemProperty($propName)
     if ($cmdArgsValue -ne '') {
       return $cmdArgsValue
@@ -331,6 +337,17 @@ class Props {
       return $envValue
     }
 
+    if ($withLocal) {
+      $rootDir = $this.baseDir
+      while (Test-Path ($rootDir + '\..\jeka.properties')) {
+        $rootDir = $rootDir + '\..'
+      }
+      $localValue = [Props]::GetValueFromFile($rootDir + '\jeka.local.properties', $propName)
+      if (-not [string]::IsNullOrEmpty($localValue)) {
+        return $localValue
+      }
+    }
+
     $jekaPropertyFilePath = $this.baseDir + '\jeka.properties'
     $value = [Props]::GetValueFromFile($jekaPropertyFilePath, $propName)
     if ('' -eq $value) {
@@ -338,7 +355,7 @@ class Props {
       $parentJekaPropsFile = $parentDir + '\jeka.properties'
       if (Test-Path $parentJekaPropsFile) {
         $parentDirProps = [Props]::new($this.cmdLineArgs, $parentDir, $this.globalPropFile)
-        $value = $parentDirProps.GetValue($propName)
+        $value = $parentDirProps.GetValue($propName, $false)
       } else {
         $value = [Props]::GetValueFromFile($this.globalPropFile, $propName)
       }

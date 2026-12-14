@@ -50,6 +50,7 @@ class JkProjectScaffoldTest {
         String gitIgnoreContent = JkPathFile.of(baseDir.resolve(".gitignore")).readAsString();
         assertTrue(gitIgnoreContent.contains("/.jeka-work"));
         assertTrue(gitIgnoreContent.contains("/jeka-output"));
+        assertTrue(gitIgnoreContent.contains("*.local.properties"));
 
         // check README title
         String readmeTitle = JkPathFile.of(baseDir.resolve("README.md")).readAsLines().get(0);

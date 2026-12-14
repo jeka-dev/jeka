@@ -17,6 +17,7 @@
 package dev.jeka.core.tool;
 
 import dev.jeka.core.api.system.JkLocator;
+import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsString;
@@ -32,7 +33,8 @@ import java.util.Properties;
 
 /**
  * Builds the properties of a base directory from system properties, environment variables,
- * <code>jeka.properties</code> files and the global properties file.
+ * the <code>jeka.local.properties</code> file of the build root, <code>jeka.properties</code> files and the global
+ * properties file.
  */
 class PropertiesHandler {
 
@@ -56,17 +58,53 @@ class PropertiesHandler {
 
     /**
      * Reads the properties from <code>baseDir/jeka.properties</code> and from the <code>jeka.properties</code> files
-     * of its ancestor directories, as long as each parent directory has one.
+     * of its ancestor directories, as long as each parent directory has one, then from the
+     * <code>jeka.local.properties</code> file of the root of the build, which takes precedence over them.
      * The result does not include system, environment and global properties, but values can reference them
      * using '${xxx}'.
      * <p>
      * Each file is resolved against its own parent chain, so that a child can't alter references declared in a parent.
      */
     static JkProperties readJekaPropertiesRecursively(Path baseDir) {
-        return readJekaPropertiesRecursively(baseDir.toAbsolutePath().normalize(), true);
+        Path dir = baseDir.toAbsolutePath().normalize();
+        JkProperties localProps = readLocalProperties(dir);
+        return localProps.withFallback(readJekaPropertiesRecursively(dir, true, localProps));
     }
 
-    private static JkProperties readJekaPropertiesRecursively(Path baseDir, boolean origin) {
+    /**
+     * Returns the root of the build containing the specified directory: the topmost directory of the chain of
+     * <code>jeka.properties</code> files, or the directory itself when its parent has none.
+     */
+    static Path buildRoot(Path baseDir) {
+        Path result = baseDir.toAbsolutePath().normalize();
+        Path parent = result.getParent();
+        while (parent != null && Files.exists(parent.resolve(JkConstants.PROPERTIES_FILE))) {
+            result = parent;
+            parent = result.getParent();
+        }
+        return result;
+    }
+
+    // The jeka.local.properties file of the build root. Its values can reference system properties, environment
+    // variables, its own properties and global properties.
+    private static JkProperties readLocalProperties(Path baseDir) {
+        Path root = buildRoot(baseDir);
+        if (!root.equals(baseDir) && JkLog.isVerbose()
+                && Files.exists(baseDir.resolve(JkConstants.LOCAL_PROPERTIES_FILE))) {
+            JkLog.warn("%s ignored: only the one of the build root (%s) is read.",
+                    baseDir.resolve(JkConstants.LOCAL_PROPERTIES_FILE), root);
+        }
+        Path file = root.resolve(JkConstants.LOCAL_PROPERTIES_FILE);
+        if (!Files.exists(file)) {
+            return JkProperties.EMPTY;
+        }
+        Map<String, String> rawProps = readRawProps(file);
+        rawProps = root.equals(baseDir) ? mergeUnderscore(rawProps) : withoutUnderscoreProps(rawProps);
+        rawProps = resolvePlus(rawProps, JkProperties.EMPTY);
+        return interpolate(file, rawProps, JkProperties.EMPTY, JkProperties.EMPTY);
+    }
+
+    private static JkProperties readJekaPropertiesRecursively(Path baseDir, boolean origin, JkProperties localProps) {
         Path file = baseDir.resolve(JkConstants.PROPERTIES_FILE);
         Map<String, String> rawProps = Files.exists(file) ? readRawProps(file) : new HashMap<>();
         rawProps = origin ? mergeUnderscore(rawProps) : withoutUnderscoreProps(rawProps);
@@ -75,18 +113,22 @@ class PropertiesHandler {
         JkProperties parentProps = JkProperties.EMPTY;
         Path parentDir = baseDir.getParent();
         if (parentDir != null && Files.exists(parentDir.resolve(JkConstants.PROPERTIES_FILE))) {
-            parentProps = readJekaPropertiesRecursively(parentDir, false);
+            parentProps = readJekaPropertiesRecursively(parentDir, false, localProps);
         }
         rawProps = resolvePlus(rawProps, parentProps);  // with no parent, '+my.prop' is read as 'my.prop'
-        return interpolate(file, rawProps, parentProps).withFallback(parentProps);
+        return interpolate(file, rawProps, localProps, parentProps).withFallback(parentProps);
     }
 
-    private static JkProperties interpolate(Path file, Map<String, String> rawProps, JkProperties parentProps) {
+    // References are resolved from system properties, environment variables, 'overrides' (the local properties),
+    // the file's own properties, its parents', then global properties.
+    private static JkProperties interpolate(Path file, Map<String, String> rawProps, JkProperties overrides,
+                                            JkProperties parentProps) {
         if (rawProps.isEmpty()) {
             return JkProperties.EMPTY;
         }
         String source = JkProperties.ofFile(file).getSource();
         JkProperties context = JkProperties.ofSysPropsThenEnv()
+                .withFallback(overrides)
                 .withFallback(JkProperties.ofMap(source, rawProps))
                 .withFallback(parentProps)
                 .withFallback(globalProperties());
