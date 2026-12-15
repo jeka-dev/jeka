@@ -28,6 +28,17 @@ class MainTest {
                 "Property 'a' references '${b}' which is not defined.")));
     }
 
+    // jeka.local.properties doesn't see jeka.properties: "in a property file" would send the user the wrong way
+    @Test
+    void undefinedReferenceHint_localFile_namesTheFilesItSees() {
+        String local = Main.undefinedReferenceHint("Property 'x' references '${y}' which is not defined "
+                + "(from /work/app/jeka.local.properties).");
+        assertTrue(local.contains("in jeka.local.properties or in global.properties"), local);
+        String other = Main.undefinedReferenceHint("Property 'x' references '${y}' which is not defined "
+                + "(from /work/app/jeka.properties).");
+        assertTrue(other.contains("or in a property file"), other);
+    }
+
     @Test
     void errorMessage_noMessage_showsExceptionAndCause() {
         Throwable t = new ExceptionInInitializerError(new IllegalStateException("Enum init failed"));

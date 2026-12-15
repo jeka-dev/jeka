@@ -537,8 +537,7 @@ public class Main {
         if (isUndefinedReference(t)) {
 
             // A configuration error: --inspect would fail the same way, and it's not a bug
-            System.err.println("Define it, as an environment variable, a -D option or in a property file, "
-                    + "or remove the reference.");
+            System.err.println(undefinedReferenceHint(errorMessage(t)));
         } else {
             String suggestTxt = CommandLine.Help.Ansi.AUTO.string("You can investigate using @|yellow --verbose|@, " +
                     "@|yellow --debug|@, @|yellow --stacktrace|@, @|yellow --doc|@ , @|yellow --inspect|@ " +
@@ -551,6 +550,16 @@ public class Main {
         if (shouldPrintExceptionDetails()) {
             printException(t);
         }
+    }
+
+    // Non-private for testing. jeka.local.properties doesn't see the values of the jeka.properties files.
+    static String undefinedReferenceHint(String errorMessage) {
+        if (errorMessage != null && errorMessage.contains(JkConstants.LOCAL_PROPERTIES_FILE + ")")) {
+            return "Define it, as an environment variable, a -D option, in jeka.local.properties or in "
+                    + "global.properties (the values of jeka.properties are not visible from jeka.local.properties), "
+                    + "or remove the reference.";
+        }
+        return "Define it, as an environment variable, a -D option or in a property file, or remove the reference.";
     }
 
     // Non-private for testing. True for a '${...}' reference to an undefined property, as JkProperties reports it.
