@@ -137,6 +137,31 @@ class RepoClientTest {
 
     // Building the HTTP client takes time and starts a thread delaying the exit of the JVM: not for a cache hit.
     // In its own JVM, as the client is static.
+    // A file repository holding a snapshot published with unique (timestamped) file names
+    @Test
+    void fetch_uniqueSnapshotInFileRepo_foundThroughItsMetadata() throws Exception {
+        Path repoDir = Files.createTempDirectory("jeka-file-repo");
+        try {
+            ArtifactRef snapshot = new ArtifactRef(group, "app", "1.0-SNAPSHOT", null, "jar");
+            Path versionDir = repoDir.resolve(snapshot.versionDirPath());
+            Files.createDirectories(versionDir);
+            Files.writeString(versionDir.resolve("maven-metadata.xml"), """
+                    <metadata><versioning>
+                      <snapshot><timestamp>20261215.190826</timestamp><buildNumber>1</buildNumber></snapshot>
+                      <snapshotVersions>
+                        <snapshotVersion><extension>jar</extension><value>1.0-20261215.190826-1</value></snapshotVersion>
+                      </snapshotVersions>
+                    </versioning></metadata>
+                    """);
+            Path jar = Files.write(versionDir.resolve("app-1.0-20261215.190826-1.jar"), CONTENT);
+            RepoClient client = new RepoClient(JkRepo.of(repoDir).toSet(), cacheDir);
+
+            assertEquals(jar, client.fetch(snapshot).file());
+        } finally {
+            JkPathTree.of(repoDir).deleteRoot();
+        }
+    }
+
     @Test
     void fetch_cachedFile_createsNoHttpClient() throws Exception {
         Path cached = cacheDir.resolve(ref.path());

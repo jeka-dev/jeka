@@ -197,6 +197,13 @@ final class RepoClient {
                 return new Fetch(file, failures);
             }
             failures.add("  " + file + NOT_FOUND);
+            Path uniqueSnapshotFile = uniqueSnapshotFile(fileRepoDir(repo), ref);
+            if (uniqueSnapshotFile != null) {
+                if (Files.isRegularFile(uniqueSnapshotFile)) {
+                    return new Fetch(uniqueSnapshotFile, failures);
+                }
+                failures.add("  " + uniqueSnapshotFile + NOT_FOUND);
+            }
         }
         Path cachedFile = cacheDir.resolve(ref.path());
 
@@ -906,6 +913,20 @@ final class RepoClient {
                 throw e;
             }
         }
+    }
+
+    // A snapshot published with unique (timestamped) file names: its file is named by the metadata of its version
+    private static Path uniqueSnapshotFile(Path repoDir, ArtifactRef ref) {
+        if (!ref.isSnapshot()) {
+            return null;
+        }
+        Path versionDir = repoDir.resolve(ref.versionDirPath());
+        Path metadataFile = versionDir.resolve("maven-metadata.xml");
+        if (!Files.isRegularFile(metadataFile)) {
+            return null;
+        }
+        String timestamped = timestampedVersion(metadataFile, ref);
+        return timestamped == null ? null : versionDir.resolve(ref.fileName(timestamped));
     }
 
     private static String timestampedVersion(Path metadataFile, ArtifactRef ref) {
