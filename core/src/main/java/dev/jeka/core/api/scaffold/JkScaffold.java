@@ -31,6 +31,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.*;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.*;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.stream.Collectors;
@@ -71,7 +72,10 @@ public abstract class JkScaffold {
      */
     protected final Path baseDir;
 
-    private final JkRepoSet downloadRepos;
+    // Resolved on first use: reading the repositories may fail or warn, which only scaffolding must do
+    private final Supplier<JkRepoSet> downloadReposSupplier;
+
+    private JkRepoSet downloadRepos;
 
     /**
      * The files to generate, in addition to the standard ones.
@@ -99,9 +103,17 @@ public abstract class JkScaffold {
      * repositories.
      */
     protected JkScaffold(Path baseDir, JkRepoSet downloadRepos) {
+        this(baseDir, () -> downloadRepos);
+    }
+
+    /**
+     * Creates a scaffold generating files in the specified folder, and looking up versions in the repositories
+     * given by the specified supplier. It is called only when the scaffold needs them.
+     */
+    protected JkScaffold(Path baseDir, Supplier<JkRepoSet> downloadRepos) {
         super();
         this.baseDir= baseDir;
-        this.downloadRepos = downloadRepos;
+        this.downloadReposSupplier = downloadRepos;
     }
 
     /**
@@ -109,7 +121,14 @@ public abstract class JkScaffold {
      * repositories configured in the global properties.
      */
     protected JkScaffold(Path baseDir) {
-        this(baseDir, JkRepoProperties.ofGlobalProperties().getDownloadRepos());
+        this(baseDir, () -> JkRepoProperties.ofGlobalProperties().getDownloadRepos());
+    }
+
+    private JkRepoSet downloadRepos() {
+        if (downloadRepos == null) {
+            downloadRepos = downloadReposSupplier.get();
+        }
+        return downloadRepos;
     }
 
     /**
@@ -185,7 +204,7 @@ public abstract class JkScaffold {
      */
     public String findLatestStableVersion(String moduleCoordinate, String defaultVersion) {
         try {
-            List<String> versions = downloadRepos.findVersionsOf(moduleCoordinate);
+            List<String> versions = downloadRepos().findVersionsOf(moduleCoordinate);
             return versions.stream()
                     .filter(version -> !version.contains("-"))
                     .findFirst().orElse(defaultVersion);
@@ -301,11 +320,11 @@ public abstract class JkScaffold {
      * the version of the running JeKa.
      */
     public final String lastJekaVersion() {
-        List<String> versions = downloadRepos.findVersionsOf(JkInfo.JEKA_MODULE_ID).stream()
+        List<String> versions = downloadRepos().findVersionsOf(JkInfo.JEKA_MODULE_ID).stream()
                     .filter(version -> !JkVersion.of(version).isSnapshot())
                     .collect(Collectors.toList());
         if (versions.isEmpty()) {
-            JkLog.warn("Didn't find any version of " + JkInfo.JEKA_MODULE_ID + " in " + downloadRepos);
+            JkLog.warn("Didn't find any version of " + JkInfo.JEKA_MODULE_ID + " in " + downloadRepos());
             JkLog.warn("Will use current one : " + JkInfo.getJekaVersion());
             return JkInfo.getJekaVersion();
         }
@@ -435,7 +454,7 @@ public abstract class JkScaffold {
             String partialContent = sb.toString();
             fileContent = jekaPropCustomizer.apply(partialContent);
         }
-        String interpolated = interpolateLastVersionOf(fileContent, 0, this.downloadRepos);
+        String interpolated = interpolateLastVersionOf(fileContent, 0, downloadRepos());
 
         Path jekaPropsFile = baseDir.resolve(JkConstants.PROPERTIES_FILE);
         if (!writeIfAbsent(jekaPropsFile, interpolated)) {
@@ -468,7 +487,7 @@ public abstract class JkScaffold {
     private void appendRequestedProps(JkPathFile file, String existingContent, Set<String> existingKeys) {
         List<String> added = new LinkedList<>();
         for (String propValue : requestedJekaProps) {
-            String content = interpolateLastVersionOf(propValue.replace("\\n", "\n"), 0, this.downloadRepos);
+            String content = interpolateLastVersionOf(propValue.replace("\\n", "\n"), 0, downloadRepos());
             for (String line : content.split("\n")) {
                 if (parseProps(line).stringPropertyNames().stream().anyMatch(existingKeys::add)) {
                     added.add(line);
@@ -569,7 +588,7 @@ public abstract class JkScaffold {
     }
 
     private String getLastJekaVersionSafely() {
-        JkVersion version = getLastJekaVersionSafely(this.downloadRepos);
+        JkVersion version = getLastJekaVersionSafely(downloadRepos());
         return version != null ? version.toString() : null;
     }
 

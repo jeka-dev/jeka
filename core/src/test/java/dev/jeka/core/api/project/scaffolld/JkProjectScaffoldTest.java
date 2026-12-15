@@ -12,11 +12,33 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JkProjectScaffoldTest {
+
+    // A scaffold is created for every command that loads the project: it must not read the repositories then,
+    // nor from the global properties only (an alias defined in jeka.local.properties would be 'not defined')
+    @Test
+    void of_repositoriesNotReadAtCreation() {
+        Path baseDir = JkUtilsPath.createTempDirectory("jk-test-");
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        String key = "jeka.repos.download";
+        String previous = System.getProperty(key);
+        try {
+            System.setProperty(key, "jkAliasDefinedNowhere");
+            assertDoesNotThrow(() -> JkProjectScaffold.of(project));
+        } finally {
+            if (previous == null) {
+                System.clearProperty(key);
+            } else {
+                System.setProperty(key, previous);
+            }
+        }
+    }
+
 
     @Test
     void scaffold_libsFolders_runtimeDirIsTheOneRead() throws Exception {

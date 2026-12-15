@@ -16,6 +16,8 @@
 
 package dev.jeka.core.tool.builtins.base;
 
+import dev.jeka.core.api.depmanagement.JkRepoProperties;
+import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.function.JkConsumers;
 import dev.jeka.core.api.java.JkJarPacker;
 import dev.jeka.core.api.scaffold.JkScaffold;
@@ -29,6 +31,7 @@ import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -83,6 +86,13 @@ public final class JkBaseScaffold extends JkScaffold {
         scaffoldOptions.applyTo(this);
     }
 
+    private JkBaseScaffold(Path baseDir, BaseKBean.BaseScaffoldOptions scaffoldOptions,
+                           Supplier<JkRepoSet> downloadRepos) {
+        super(baseDir, downloadRepos);
+        this.baseScaffoldOption = scaffoldOptions;
+        scaffoldOptions.applyTo(this);
+    }
+
     /**
      * Adds a customizer to this instance. Customizers run at the start of {@link #run()}, before files are written.
      */
@@ -102,7 +112,9 @@ public final class JkBaseScaffold extends JkScaffold {
      * Creates an instance initialized with the base directory and scaffold options of the given {@link BaseKBean}.
      */
     public static JkBaseScaffold of(BaseKBean baseKBean) {
-        return of(baseKBean.getBaseDir(), baseKBean.scaffold);
+        // The repositories of the base come from its properties, jeka.local.properties included
+        return new JkBaseScaffold(baseKBean.getBaseDir(), baseKBean.scaffold,
+                () -> JkRepoProperties.of(baseKBean.getRunbase().getProperties()).getDownloadRepos());
     }
 
     /**

@@ -106,8 +106,9 @@ public final class JkProjectScaffold extends JkScaffold {
     // Computed before the source folders are created
     private boolean hasExistingCode;
 
+    // The repositories of the project come from the properties of its base, jeka.local.properties included
     private JkProjectScaffold(JkProject project) {
-        super(project.getBaseDir());
+        super(project.getBaseDir(), () -> project.dependencyResolver.getRepos());
         this.project = project;
     }
 
