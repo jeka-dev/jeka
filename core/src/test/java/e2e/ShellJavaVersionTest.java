@@ -75,6 +75,28 @@ class ShellJavaVersionTest {
         Assertions.assertTrue(recent.getStdoutAsString().contains("jdk 21"), recent.getStdoutAsString());
     }
 
+    // A jeka.java.version older than 21 stops with a clear error, before JeKa runs on a JDK it can't run on
+    @Test
+    void javaVersion_olderThan21_clearError() throws IOException {
+        Path oldVersionDir = Files.createDirectories(dir.resolve("old-version"));
+        Files.writeString(oldVersionDir.resolve("jeka.properties"), """
+                jeka.java.version=17
+                jeka.jdk.17=%s
+                """.formatted(fakeJdk("17")));
+        JkProcResult result = JkProcess.of(executor.getJekaShellPath().toString(), "--version")
+                .setWorkingDir(oldVersionDir)
+                .setEnv("JEKA_JDK_HOME", "")
+                .setFailOnError(false)
+                .setCollectStdout(true)
+                .setCollectStderr(true)
+                .exec();
+        Assertions.assertNotEquals(0, result.getExitCode());
+        String stderr = result.getStderrAsString();
+        Assertions.assertTrue(stderr.contains("jeka.java.version is set to 17, but JeKa needs Java 21 or higher"), stderr);
+        Assertions.assertTrue(stderr.contains("@project.javaVersion=17"), stderr);
+        Assertions.assertFalse(result.getStdoutAsString().contains("jdk 17"), "JeKa must not be run");
+    }
+
     private JkProcResult runWithJavaHome(Path workingDir, Path javaHome) {
         return JkProcess.of(executor.getJekaShellPath().toString(), "--version")
                 .setWorkingDir(workingDir)

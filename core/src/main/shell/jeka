@@ -1584,7 +1584,7 @@ compute_JEKA_DIST_DIR() {
           jeka_repo=$MAVEN_CENTRAL
         fi
         compute_DISTRIB_REPO "$base_dir" "$jeka_repo"
-        jeka_repo="$DISTRIB_REPO"
+        jeka_repo="${DISTRIB_REPO%/}"  # 'https://host/' would give 'https://host//dev/...'
         local url=$jeka_repo/dev/jeka/jeka-core/$jeka_version/jeka-core-$jeka_version-distrib.zip
         local auth_header="$DISTRIB_AUTH_HEADER"
 
@@ -2141,22 +2141,28 @@ if [[ "$CLEAN_JEKA_OUTPUT" == "true" ]] && [ -d "$BASE_DIR/jeka-output" ]; then
     rm -rf "$BASE_DIR/jeka-output"
 fi
 
-execute_program_if_requested
-
-compute_JAVA_CMD
-
-## Check java version
-if [[ -n "$REQUESTED_JAVA_VERSION" ]]; then
+## Check java version, before a JDK is downloaded: JeKa needs Java 21+, say it instead of a JVM crash
+## (JEKA_JDK_HOME, when set, is what runs JeKa)
+if [[ -z "$REQUESTED_JAVA_VERSION" ]]; then
+  compute_PROP_VALUE "$BASE_DIR" "$JEKA_VERSION_PROP_NAME"
+  REQUESTED_JAVA_VERSION="${PROP_VALUE// /}"
+fi
+if [[ -n "$REQUESTED_JAVA_VERSION" && -z "$JEKA_JDK_HOME" ]]; then
   JAVA_VERSION_MAJOR=$(echo "$REQUESTED_JAVA_VERSION" | cut -d'.' -f1)
 
   # Proceed only if the major version is numeric
   if [[ "$JAVA_VERSION_MAJOR" =~ ^[0-9]+$ ]]; then
     if [[ "$JAVA_VERSION_MAJOR" -lt 21 ]]; then
-      echo "Warning: jeka.java.version is set to $REQUESTED_JAVA_VERSION but 21 or greater is required since JeKa 0.11.56."
+      msg "Error: jeka.java.version is set to $REQUESTED_JAVA_VERSION, but JeKa needs Java 21 or higher."
+      msg "  Set jeka.java.version=21 (or higher). To compile a project for Java $JAVA_VERSION_MAJOR, set @project.javaVersion=$JAVA_VERSION_MAJOR."
+      exit 1
     fi
   fi
 fi
 
+execute_program_if_requested
+
+compute_JAVA_CMD
 
 ## When debugging we don't want to execute Jeka
 if [ -z "$DRY_RUN" ]; then

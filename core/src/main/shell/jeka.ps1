@@ -701,6 +701,7 @@ class JekaDistrib {
         }
       }
     }
+    $distRepo = $distRepo.TrimEnd('/')  # 'https://host/' would give 'https://host//dev/...'
     $url = "$distRepo/dev/jeka/jeka-core/$jekaVersion/jeka-core-$jekaVersion-distrib.zip"
     $zipExtractor = [ZipExtractor]::new($url, $distDir)
 
@@ -1150,6 +1151,16 @@ function Main {
 
   # Compute Java command
   $jdks = [Jdks]::new($props, $cacheDir)
+
+  # JeKa needs Java 21+: say it before a JDK is downloaded, instead of a JVM crash
+  $theJavaVersion = ($jdks.getDeclaredJavaVersion())
+  if (-not [string]::IsNullOrEmpty($theJavaVersion)) {
+      $ver = 0
+      if ([int]::TryParse($theJavaVersion.Split('.')[0].Split('-')[0], [ref]$ver) -and $ver -lt 21) {
+          Exit-Error ("jeka.java.version is set to $theJavaVersion, but JeKa needs Java 21 or higher. " +
+                  "Set jeka.java.version=21 (or higher). To compile a project for Java $ver, set @project.javaVersion=$ver.")
+      }
+  }
   $javaCmd = $jdks.GetJavaCmd()
 
   # -p option present : try to execute program directly, bypassing jeka engine
@@ -1197,17 +1208,6 @@ function Main {
 
   # Execute Jeke engine
   } else {
-
-      ## Check java version > 21
-      $theJavaVersion = ($jdks.getDeclaredJavaVersion())
-      if (-not [string]::IsNullOrEmpty($theJavaVersion)) {
-          try {
-              $ver = [int]($theJavaVersion.Split('.')[0].Split('-')[0])
-              if ($ver -lt 21) {
-                  Write-Warning "jeka.java.version is set to $theJavaVersion but 21 or greater is required since JeKa 0.11.56."
-              }
-          } catch { }
-      }
 
     ExecJekaEngine -javaCmd $javaCmd -baseDir $baseDir -cacheDir $cacheDir -props $props -cmdLineArgs $cmdLineArgs.args
     exit $LASTEXITCODE
