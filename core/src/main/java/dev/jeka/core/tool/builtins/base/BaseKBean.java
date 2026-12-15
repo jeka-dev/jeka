@@ -154,8 +154,12 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
             return;
         }
 
-        //
-        boolean hasDev = JkUtilsPath.listDirectChildren(getBaseDir().resolve(JkConstants.JEKA_SRC_DIR)).stream()
+        Path jekaSrc = getBaseDir().resolve(JkConstants.JEKA_SRC_DIR);
+        if (!Files.isDirectory(jekaSrc)) {
+            JkLog.info("No '%s' folder found. No test to run.", JkConstants.JEKA_SRC_DIR);
+            return;
+        }
+        boolean hasDev = JkUtilsPath.listDirectChildren(jekaSrc).stream()
                 .filter(Files::isDirectory)
                 .anyMatch(path -> path.getFileName().toString().startsWith("_"));
         if (!hasDev) {
