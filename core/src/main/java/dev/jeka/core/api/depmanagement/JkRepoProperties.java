@@ -16,10 +16,12 @@
 
 package dev.jeka.core.api.depmanagement;
 
+import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.utils.JkUtilsString;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 
@@ -231,16 +233,42 @@ public class JkRepoProperties {
     }
 
     private JkRepo.JkRepoCredentials getCredentials(String prefix) {
-        String userName = properties.get(prefix + ".username");
-        String password = properties.get(prefix + ".password");
+        String userName = getSecret(prefix + ".username");
+        String password = getSecret(prefix + ".password");
         String realm = properties.get(prefix + ".realm");
         return JkRepo.JkRepoCredentials.of(userName, password, realm);
     }
 
     private Map<String, String> getHttpHeaders(String prefix) {
         String headersPropName = prefix + ".headers.";
-        return properties.getAllStartingWith(headersPropName, false);
+        Map<String, String> result = new HashMap<>();
+        for (String key : properties.find(headersPropName)) {
+            String value = getSecret(key);
+            if (value != null) {
+                result.put(JkUtilsString.substringAfterFirst(key, headersPropName), value);
+            }
+        }
+        return result;
     }
+
+    /*
+     * Credentials often reference environment variables, as those written by 'setup: importMavenSettings'. One that
+     * is not defined must not prevent JeKa from running, as most commands download nothing from this repository:
+     * the credential is ignored, with a warning.
+     */
+    private String getSecret(String propName) {
+        try {
+            return properties.get(propName);
+        } catch (IllegalArgumentException e) {
+            if (WARNED_UNRESOLVED_SECRETS.add(e.getMessage())) {
+                JkLog.warn("%s This credential is ignored until it is defined.", e.getMessage());
+            }
+            return null;
+        }
+    }
+
+    // Warns once per JVM for each credential, as repositories are created several times per run
+    private static final Set<String> WARNED_UNRESOLVED_SECRETS = ConcurrentHashMap.newKeySet();
 
     private static boolean isUrl(String nameOrUrl) {
         return JkUtilsString.startsWithAny(nameOrUrl, "http:", "https:", "file:");

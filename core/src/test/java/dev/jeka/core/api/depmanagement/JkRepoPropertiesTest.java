@@ -160,6 +160,25 @@ class JkRepoPropertiesTest {
         assertEquals(ghRepo.getCredentials().getRealm(), repo.getCredentials().getRealm());
     }
 
+    // An undefined reference in a credential doesn't prevent creating the repositories: it is ignored
+    @Test
+    void getDownloadRepos_undefinedCredentialReference_credentialIgnored() {
+        Map<String, String> props = new HashMap<>();
+        props.put("jeka.repos.nexus", URL);
+        props.put("jeka.repos.nexus.username", "${UNDEFINED_JK_TEST_USERNAME}");
+        props.put("jeka.repos.nexus.password", "secret");
+        props.put("jeka.repos.nexus.headers.Private-Token", "${UNDEFINED_JK_TEST_TOKEN}");
+        props.put("jeka.repos.nexus.headers.X-Other", "other");
+        props.put("jeka.repos.download", "nexus");
+
+        JkRepo repo = assertDoesNotThrow(() -> of(props).getDownloadRepos().getRepos().get(0));
+        assertEquals(URL, repo.getUrl().toString());
+        assertNull(repo.getCredentials().getUserName());
+        assertEquals("secret", repo.getCredentials().getPassword());
+        assertFalse(repo.getHttpHeaders().containsKey("Private-Token"));
+        assertEquals("other", repo.getHttpHeaders().get("X-Other"));
+    }
+
     private static JkRepoProperties of(Map<String, String> map) {
         return JkRepoProperties.of(JkProperties.ofMap("test", map));
     }

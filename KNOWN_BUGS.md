@@ -21,15 +21,6 @@ Bugs found but not fixed yet. Last updated on 2026-12-15; `git log -- KNOWN_BUGS
 
 ## Engine and launcher
 
-- **An undefined `${X}` in the credentials of a repository of `jeka.repos.download` makes every `jeka` command that
-  runs a KBean fail, admin KBeans included**
-  (`Property 'jeka.repos.company-nexus.username' references '${NEXUS_MYCOMPANY_USERNAME}' which is not defined.`),
-  even when nothing is downloaded. Undefined references of repositories not listed in `jeka.repos.download` don't
-  fail these commands. `setup: importMavenSettings` writes such references for every credential, so JeKa is unusable
-  until the printed variables of the download repositories are defined. Admin KBeans (`setup:`, `app:`) don't read
-  `jeka.local.properties`, so defining them there doesn't help those commands. Where: interpolation of the
-  properties at startup; `MavenSettingsImport`. Workaround: define the variables in the environment before the next
-  command, or remove the lines. Evidence: *naive agent* (doc-cycle of 2026-12-15, `setup: --doc` after the import).
 - **The launchers don't resolve a repository name in `jeka.repos.download`** when they download JeKa: they use the
   first entry as a URL (`curl: (6) Could not resolve host: company-nexus`), ignoring `jeka.repos.<name>` and its
   credentials. `setup: importMavenSettings` always writes names. Where: `core/src/main/shell/jeka`

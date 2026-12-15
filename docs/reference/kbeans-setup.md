@@ -159,14 +159,13 @@ real values are copied to the clipboard, ready to paste, and are never printed n
 managers often keep a history: clear it once pasted. Without a clipboard (`pbcopy`, `wl-copy`, `xclip`, `xsel`,
 `clip` or a display), JeKa says so.
 
-!!! warning "Define the variables before your next `jeka` command"
-    Until every variable is defined, each `jeka` command that runs a KBean fails (`jeka --version` still works), from
-    any directory and even when it doesn't use the repository:
+!!! note "Until the variables are defined"
+    A credential whose variable is not defined is ignored, with a warning, by each command that reads the repository:
     ```text
-    ERROR: Property 'jeka.repos.company-nexus.username' references '${NEXUS_MYCOMPANY_USERNAME}' which is not defined.
+    WARN: Property 'jeka.repos.company-nexus.username' references '${NEXUS_MYCOMPANY_USERNAME}' which is not defined. This credential is ignored until it is defined.
     ```
-    This includes `setup:` itself: admin KBeans don't read `jeka.local.properties`, so define the variables in the
-    environment (shell profile), or remove the lines from *global.properties*.
+    Downloads from that repository then fail if it needs the credentials. Admin KBeans (`setup:`, `app:`) don't read
+    `jeka.local.properties`: for them, define the variables in the environment (shell profile).
 
 ### Without a Terminal
 
