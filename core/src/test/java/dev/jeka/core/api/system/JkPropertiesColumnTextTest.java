@@ -40,4 +40,20 @@ class JkPropertiesColumnTextTest {
         assertTrue(text.contains(System.getenv(envName)), text);
     }
 
+    // An environment variable overriding a key written with '-' is named as its source
+    @Test
+    void envOverridingDashKey_sourceIsEnvironment() {
+        String envName = System.getenv().keySet().stream().filter(name -> name.matches("[A-Z]+_[A-Z_]+"))
+                .findFirst().orElse(null);
+        org.junit.jupiter.api.Assumptions.assumeTrue(envName != null, "No environment variable with '_'");
+        String dashKey = envName.toLowerCase().replace('_', '-');
+        JkProperties props = JkProperties.ofSysPropsThenEnv()
+                .withFallback(JkProperties.ofMap("jeka.properties", Map.of(dashKey, "from-file")));
+
+        String text = props.toColumnText(80, 500, false).toString();
+        String line = text.lines().filter(candidate -> candidate.contains(dashKey)).findFirst().orElse(text);
+        assertTrue(line.contains("Environment Variables"), line);
+        assertFalse(line.contains("from-file"), line);
+    }
+
 }

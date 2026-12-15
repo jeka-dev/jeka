@@ -480,6 +480,10 @@ public final class JkProperties {
     }
 
     private JkProperties getSourceDefining(String key) {
+        // As getRawValue: 'MY_DASH_KEY' defines 'my-dash.key' and 'my.dash-key' too
+        if (isEnvironment() && System.getenv(propNameToEnvVarName(key)) != null) {
+            return this;
+        }
         if (this.props.containsKey(key)) {
             return this;
         }
