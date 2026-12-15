@@ -21,6 +21,7 @@ import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkAnsi;
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.utils.JkUtilsAssert;
 import dev.jeka.core.api.utils.JkUtilsPath;
@@ -28,9 +29,12 @@ import dev.jeka.core.api.utils.JkUtilsString;
 import dev.jeka.core.tool.JkConstants;
 
 import java.lang.ref.SoftReference;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.*;
 import java.util.function.UnaryOperator;
 
@@ -402,7 +406,7 @@ public final class JkDependencyResolver  {
             return resolve(purpose, qualifiedDependencies, params).getFiles().toList();
         }
 
-        Path cacheFile = this.fileSystemCacheDir.resolve(qualifiedDependencies.md5() + ".txt");
+        Path cacheFile = this.fileSystemCacheDir.resolve(fileSystemCacheKey(qualifiedDependencies) + ".txt");
         if (Files.exists(cacheFile)) {
             if (JkLog.isDebug()) {
                 JkLog.debug("Resolving Dependencies:%n%s", qualifiedDependencies.toStringMultiline("  "));
@@ -502,6 +506,19 @@ public final class JkDependencyResolver  {
             return "No repo resolver";
         }
         return repos.toString();
+    }
+
+    // The resolved files depend on the repositories and on the download cache too: a change of either resolves again
+    private String fileSystemCacheKey(JkQualifiedDependencySet qualifiedDependencies) {
+        StringBuilder context = new StringBuilder(qualifiedDependencies.md5());
+        effectiveRepos().getRepos().forEach(repo -> context.append('|').append(repo.getUrl()));
+        context.append('|').append(JkLocator.getJekaRepositoryCache().toAbsolutePath().normalize());
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(digest.digest(context.toString().getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private JkRepoSet effectiveRepos() {

@@ -149,6 +149,28 @@ class JkDependencyResolverCacheTest {
         assertEquals(2, calls.get());
     }
 
+    // The cached classpath was keyed on the dependencies only: after a change of repositories, it was still used
+    @Test
+    void resolveFiles_fileSystemCacheOtherRepos_resolvesAgain() throws IOException {
+        Path cacheDir = Files.createTempDirectory("jk-fs-cache");
+        Path otherRepo = Files.createTempDirectory("jk-cache-other-repo");
+        JkDependencySet deps = JkDependencySet.of().and(group + ":lib:1.0");
+        try {
+            resolver().setUseFileSystemCache(true).setFileSystemCacheDir(cacheDir)
+                    .resolveFiles(null, deps, JkResolutionParameters.of());
+            JkDependencyResolver.of(JkRepo.of(otherRepo).toSet().and(JkRepo.of(repoDir)))
+                    .setUseFileSystemCache(true).setFileSystemCacheDir(cacheDir)
+                    .resolveFiles(null, deps, JkResolutionParameters.of());
+
+            try (var files = Files.list(cacheDir)) {
+                assertEquals(2, files.count());
+            }
+        } finally {
+            JkPathTree.of(cacheDir).deleteRoot();
+            JkPathTree.of(otherRepo).deleteRoot();
+        }
+    }
+
     private JkDependencyResolver resolver() {
         return JkDependencyResolver.of(JkRepo.of(repoDir).toSet());
     }
