@@ -9,6 +9,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PropFileInsertTest {
@@ -33,6 +34,20 @@ class PropFileInsertTest {
         System.setIn(new ByteArrayInputStream("Y\n".getBytes()));
         new PropFile(file).insertProp("a.b", "new");
         assertTrue(Files.readString(file).contains("a.b=new"));
+    }
+
+    // Updating replaces the line: no duplicate declaration is left
+    @Test
+    void insertProp_update_replacesTheLine(@TempDir Path tempDir) throws Exception {
+        Path file = tempDir.resolve("global.properties");
+        Files.writeString(file, "jeka.cmd.build=project: pack\njeka.cmd.other=x\n");
+
+        System.setIn(new ByteArrayInputStream("y\n".getBytes()));
+        new PropFile(file).insertProp("jeka.cmd.build", "base: test");
+        System.setIn(new ByteArrayInputStream("y\n".getBytes()));
+        new PropFile(file).insertProp("jeka.cmd.build", "project: test");
+
+        assertEquals("jeka.cmd.build=project: test\njeka.cmd.other=x\n", Files.readString(file));
     }
 
 }

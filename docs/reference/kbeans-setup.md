@@ -187,13 +187,9 @@ jeka setup: addShorthand content="build=project: pack sonarqube: run"
 This adds `jeka.cmd.build=project: pack sonarqube: run` to *global.properties*. You can now run `jeka ::build` in any project.
 See [Command shorthands](properties.md#command-shorthands).
 
-When the shorthand already exists, JeKa shows its current value and asks `Do you want to update ? [y/N]`. Without an
-interactive terminal, the shorthand is kept.
-
-!!! warning "Updating a shorthand leaves the old line"
-    On `y`, JeKa adds a new `jeka.cmd.<name>` line but doesn't remove the old one. The shorthand works, because the
-    last line wins, but the old lines pile up: remove them by hand (`jeka setup: editGlobalProps`). This is a
-    [known bug](https://github.com/jeka-dev/jeka/blob/master/KNOWN_BUGS.md).
+When the shorthand already exists, JeKa shows its current value and asks `Do you want to update ? [y/N]`. On `y`, the
+line is replaced, and the duplicate lines left by older JeKa versions are removed. Without an interactive terminal, the
+shorthand is kept.
 
 ## Update Shell Scripts
 

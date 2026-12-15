@@ -96,8 +96,9 @@ class PropFile {
             }
         }
         String line = propKey + "=" + propValue;
-        // find prefix
-        if (propKey.contains(".")) {
+        if (update) {
+            replaceProp(propKey, propValue);
+        } else if (propKey.contains(".")) {
             String prefix = JkUtilsString.substringBeforeLast(propKey, ".");
             insertBeforeFirst(prefix, line);
         } else {
@@ -132,7 +133,7 @@ class PropFile {
                     if (!trimmedLine.endsWith("\\")) {
                         isMultiline = false;
                         propertyUpdated |= addProperty(lines, multilineKey, multilineProperty.toString(), key,
-                                newValue);
+                                newValue, propertyUpdated);
                         multilineProperty.setLength(0); // Clear buffer
                     }
                     continue;
@@ -145,8 +146,11 @@ class PropFile {
                 }
 
                 // Handle single-line properties
+                // Only the first declaration gets the new value: the others are removed.
                 if (trimmedLine.startsWith(key + "=")) {
-                    lines.add(key + "=" + newValue);
+                    if (!propertyUpdated) {
+                        lines.add(key + "=" + newValue);
+                    }
                     propertyUpdated = true;
                 } else {
                     lines.add(line);
@@ -165,11 +169,14 @@ class PropFile {
         return String.join("\n", lines) + "\n";
     }
 
-    // Adds the property, replaced by the new value if it has the specified key. Returns true if it was replaced.
+    // Adds the property, replaced by the new value if it has the specified key, or dropped if that key was already
+    // replaced. Returns true if it has the key.
     private static boolean addProperty(List<String> lines, String propertyKey, String property, String key,
-                                       String newValue) {
+                                       String newValue, boolean alreadyReplaced) {
         if (propertyKey.equals(key)) {
-            lines.add(key + "=" + newValue);
+            if (!alreadyReplaced) {
+                lines.add(key + "=" + newValue);
+            }
             return true;
         }
         lines.add(property);

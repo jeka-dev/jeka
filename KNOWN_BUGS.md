@@ -19,12 +19,6 @@ Bugs found but not fixed yet. Last updated on 2026-12-15; `git log -- KNOWN_BUGS
   with Maven and Gradle in the build benchmark (#495), and with JeKa (`native: compile` of a scaffolded Spring Boot
   4.2.0 app with springdoc 3.2.1, macOS arm64, repository 1.1.18).
 
-- **`setup: addShorthand` adds a second `jeka.cmd.<name>` line instead of replacing the existing one** when you answer
-  `y` to `Do you want to update ? [y/N]`, and prints `Property jeka.cmd.<name>=... updated.` The last line wins, so
-  the shorthand works, but stale duplicates pile up in `global.properties`. Where: `PropFile.insertProp` (setup
-  package): on update it still calls `insertBeforeFirst`, which inserts a line and removes none. Workaround: remove
-  the old lines by hand. Evidence: *reproduced* by the naive agent (3 `jeka.cmd.build=` lines after 2 updates), cause
-  *from source*.
 - **`jeka base: test` in a folder without `jeka-src` fails** with `java.nio.file.NoSuchFileException: <dir>/jeka-src`,
   with 0.11.81 and master-SNAPSHOT. Where: not investigated (the `base` KBean test step). Workaround: create
   `jeka-src`, or don't run `base: test` there. Evidence: *naive agent* (doc-cycle of 2026-12-15, through a
