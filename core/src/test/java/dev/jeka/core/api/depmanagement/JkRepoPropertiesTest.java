@@ -173,8 +173,9 @@ class JkRepoPropertiesTest {
 
         JkRepo repo = assertDoesNotThrow(() -> of(props).getDownloadRepos().getRepos().get(0));
         assertEquals(URL, repo.getUrl().toString());
-        assertNull(repo.getCredentials().getUserName());
-        assertEquals("secret", repo.getCredentials().getPassword());
+        // The password is not sent without its username
+        assertTrue(repo.getCredentials().isEmpty());
+        assertFalse(repo.getHttpHeaders().containsKey("Authorization"));
         assertFalse(repo.getHttpHeaders().containsKey("Private-Token"));
         assertEquals("other", repo.getHttpHeaders().get("X-Other"));
     }

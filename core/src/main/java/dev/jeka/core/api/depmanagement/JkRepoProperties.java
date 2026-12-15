@@ -232,9 +232,18 @@ public class JkRepoProperties {
         }
     }
 
+    // The username and password go together: when one is undefined, the other is not sent alone
     private JkRepo.JkRepoCredentials getCredentials(String prefix) {
-        String userName = getSecret(prefix + ".username");
-        String password = getSecret(prefix + ".password");
+        String userName;
+        String password;
+        try {
+            userName = properties.get(prefix + ".username");
+            password = properties.get(prefix + ".password");
+        } catch (IllegalArgumentException e) {
+            warnOnce(e.getMessage() + " The username and password of this repository are ignored until it is "
+                    + "defined.");
+            return JkRepo.JkRepoCredentials.of(null, null);
+        }
         String realm = properties.get(prefix + ".realm");
         return JkRepo.JkRepoCredentials.of(userName, password, realm);
     }
@@ -260,10 +269,14 @@ public class JkRepoProperties {
         try {
             return properties.get(propName);
         } catch (IllegalArgumentException e) {
-            if (WARNED_UNRESOLVED_SECRETS.add(e.getMessage())) {
-                JkLog.warn("%s This credential is ignored until it is defined.", e.getMessage());
-            }
+            warnOnce(e.getMessage() + " This credential is ignored until it is defined.");
             return null;
+        }
+    }
+
+    private static void warnOnce(String message) {
+        if (WARNED_UNRESOLVED_SECRETS.add(message)) {
+            JkLog.warn(message);
         }
     }
 
