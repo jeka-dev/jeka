@@ -27,4 +27,17 @@ class JkPropertiesColumnTextTest {
         assertFalse(text.contains("x".repeat(60)), text);          // truncated
     }
 
+    // A '${X}' reference resolved by the environment is listed with its value
+    @Test
+    void envReference_isListed() {
+        String envName = System.getenv().keySet().stream().filter(name -> name.matches("[A-Z_]+"))
+                .findFirst().orElseThrow();
+        JkProperties props = JkProperties.ofMap("local.properties", Map.of("my.plain", "${" + envName + "}"))
+                .withFallback(JkProperties.ENVIRONMENT_VARIABLES);
+
+        String text = props.toColumnText(30, 500, false).toString();
+        assertTrue(text.contains("my.plain"), text);
+        assertTrue(text.contains(System.getenv(envName)), text);
+    }
+
 }

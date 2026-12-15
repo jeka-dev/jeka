@@ -166,9 +166,7 @@ managers often keep a history: clear it once pasted. Without a clipboard (`pbcop
     ERROR: Property 'jeka.repos.company-nexus.username' references '${NEXUS_MYCOMPANY_USERNAME}' which is not defined.
     ```
     This includes `setup:` itself: admin KBeans don't read `jeka.local.properties`, so define the variables in the
-    environment (shell profile), or remove the lines from *global.properties*. When a value is in the environment
-    only, `jeka --inspect` fails on it with the same error, while the other commands work: this is a
-    [known bug](https://github.com/jeka-dev/jeka/blob/master/KNOWN_BUGS.md).
+    environment (shell profile), or remove the lines from *global.properties*.
 
 ### Without a Terminal
 

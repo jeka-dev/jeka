@@ -442,7 +442,8 @@ public final class JkProperties {
                 .addColumn(1, valueMaxLength)
                 .addColumn(5, 60);
         for (String key : keys) {
-            if (systemLess.get(key) == null) {
+            // Not get(): it would interpolate without the environment and fail on '${X}' references to it
+            if (!systemLess.containsKey(key)) {
                 continue;
             }
             String value = get(key);
