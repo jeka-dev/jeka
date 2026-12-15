@@ -11,8 +11,22 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MainTest {
+
+    // Undefined references get a specific hint, instead of suggesting --inspect, which fails the same way
+    @Test
+    void isUndefinedReference() {
+        assertTrue(Main.isUndefinedReference(new IllegalArgumentException(
+                "Property 'my.prop' references '${MY_VAR}' which is not defined (from jeka.properties).")));
+        assertTrue(Main.isUndefinedReference(new RuntimeException("wrapped", new IllegalArgumentException(
+                "Property 'a.b' references '${c}' which is not defined."))));
+        assertFalse(Main.isUndefinedReference(new IllegalArgumentException("Bad value")));
+        assertFalse(Main.isUndefinedReference(new IllegalStateException(
+                "Property 'a' references '${b}' which is not defined.")));
+    }
 
     @Test
     void errorMessage_noMessage_showsExceptionAndCause() {

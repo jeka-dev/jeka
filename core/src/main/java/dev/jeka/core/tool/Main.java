@@ -534,16 +534,35 @@ public class Main {
         JkLog.restoreToInitialState();
         String txt = CommandLine.Help.Ansi.AUTO.string("@|red ERROR: |@" + errorMessage(t));
         System.err.println(txt);
-        String suggestTxt = CommandLine.Help.Ansi.AUTO.string("You can investigate using @|yellow --verbose|@, " +
-                "@|yellow --debug|@, @|yellow --stacktrace|@, @|yellow --doc|@ , @|yellow --inspect|@ " +
-                "or @|yellow -ls=DEBUG|@ options.");
-        System.err.println(suggestTxt);
-        System.err.println("If this originates from a bug, please report the issue at: " +
-                "https://github.com/jeka-dev/jeka/issues");
+        if (isUndefinedReference(t)) {
+
+            // A configuration error: --inspect would fail the same way, and it's not a bug
+            System.err.println("Define it, as an environment variable, a -D option or in a property file, "
+                    + "or remove the reference.");
+        } else {
+            String suggestTxt = CommandLine.Help.Ansi.AUTO.string("You can investigate using @|yellow --verbose|@, " +
+                    "@|yellow --debug|@, @|yellow --stacktrace|@, @|yellow --doc|@ , @|yellow --inspect|@ " +
+                    "or @|yellow -ls=DEBUG|@ options.");
+            System.err.println(suggestTxt);
+            System.err.println("If this originates from a bug, please report the issue at: " +
+                    "https://github.com/jeka-dev/jeka/issues");
+        }
 
         if (shouldPrintExceptionDetails()) {
             printException(t);
         }
+    }
+
+    // Non-private for testing. True for a '${...}' reference to an undefined property, as JkProperties reports it.
+    static boolean isUndefinedReference(Throwable t) {
+        for (Throwable current = t; current != null; current = current.getCause()) {
+            String message = current.getMessage();
+            if (current instanceof IllegalArgumentException && message != null
+                    && message.matches("(?s)Property '.*' references '\\$\\{.*\\}' which is not defined.*")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // Non-private for testing
