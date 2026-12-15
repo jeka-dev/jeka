@@ -158,8 +158,8 @@ managers often keep a history: clear it once pasted. Without a clipboard (`pbcop
     ```text
     WARN: Property 'jeka.repos.company-nexus.username' references '${NEXUS_MYCOMPANY_USERNAME}' which is not defined. This credential is ignored until it is defined.
     ```
-    Downloads from that repository then fail if it needs the credentials. Admin KBeans (`setup:`, `app:`) don't read
-    `jeka.local.properties`: for them, define the variables in the environment (shell profile).
+    Downloads from that repository then fail if it needs the credentials. Admin KBeans (`setup:`, `app:`)
+    don't read `jeka.local.properties`: for them, define the variables in the environment (shell profile).
 
 ### Without a Terminal
 

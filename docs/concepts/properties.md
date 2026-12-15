@@ -106,8 +106,11 @@ jeka.repos.download=${my.repo}/maven
 ```
 
 The referenced property is searched in the `-D` options, the environment, `jeka.local.properties`, the
-`jeka.properties` files and `global.properties`. A reference to an undefined property makes every run fail,
-except the admin commands (`jeka app: list`...), even when nothing reads the property that holds it.
+`jeka.properties` files and `global.properties`. In `jeka.properties` and `jeka.local.properties`, a reference to
+an undefined property makes every run fail, except the admin commands (`jeka app: list`...), even when nothing reads
+the property that holds it. In `global.properties`, it fails only the commands that read that property, and a
+repository credential (`jeka.repos.<name>.username`, `.password`, `.headers.<name>`) holding one is ignored, with a
+warning. JeKa 0.11.81 and older fail every command run in a project on it.
 
 A reference is resolved from the file that contains it and its parents, plus the environment and `-D` overrides. A
 child `jeka.properties` that redefines the referenced key doesn't change it. With `my.ref=${my.prop}-ref` in a parent

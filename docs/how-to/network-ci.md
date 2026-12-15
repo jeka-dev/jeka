@@ -6,7 +6,8 @@ description: "Run JeKa behind a proxy, with a company repository instead of Mave
 
 JeKa downloads JDKs, JeKa distributions and Maven artifacts on demand, and caches them in `~/.jeka/cache`. These
 recipes adapt it to restricted networks and CI runners. Settings that apply to all projects of a machine go in
-`~/.jeka/global.properties`: see [Properties and Their Resolution](../concepts/properties.md).
+`~/.jeka/global.properties` (in `$JEKA_USER_HOME` when this variable is set): see
+[Properties and Their Resolution](../concepts/properties.md).
 
 ## Use a Company Repository instead of Maven Central
 
@@ -20,6 +21,26 @@ jeka.repos.download.password=${MY_REPO_PASSWORD}
 `Authorization` header instead: `jeka.repos.download.headers.Authorization=Basic hKXhhtggjREfg4P=`. See
 [Repositories](../reference/properties.md#repositories) for several repositories and aliases.
 
+!!! note "While the variable is not defined"
+    JeKa ignores the credential, with a warning, and downloads from the repository without it:
+    ```text
+    WARN: Property 'jeka.repos.download.password' references '${MY_REPO_PASSWORD}' which is not defined. This credential is ignored until it is defined.
+    ```
+    A repository that needs it then refuses the downloads. JeKa 0.11.81 and older fail every command run in a
+    project instead, even when it downloads nothing: define the variable, or remove the line.
+
+Artifacts already in the cache (`~/.jeka/cache/maven-repo`) are not downloaded again, whichever repository they came
+from: only missing ones are taken from the new repository. To check that it serves everything the build needs, build
+once with an empty cache and `--clean-work` (`-cw`):
+
+```bash
+JEKA_CACHE_DIR=/tmp/empty-jeka-cache jeka -cw project: build
+```
+
+`-cw` makes a project built before resolve its dependencies again, as JeKa 0.11.81 and older reuse the classpath
+resolved with the previous repositories. The empty cache holds no JDK either: put `jeka.jdk.*` lines in
+`global.properties` (see [Use Local JDKs](#use-local-jdks-instead-of-downloading-them)) to avoid downloading one.
+
 ## Get JeKa from a Company Location
 
 The launcher downloads the JeKa version of `jeka.version` from the first repository of `jeka.repos.download`. To take
@@ -27,18 +48,51 @@ it from another repository, or from a folder:
 
 ```properties title="jeka.properties"
 jeka.distrib.repo=https://my.company/repo
-# or a folder holding an unpacked distribution, which ignores jeka.version
-jeka.distrib.location=/opt/jeka/0.11.79
+# or a folder holding an unpacked distribution (its bin/ folder and LICENSE), which ignores jeka.version
+jeka.distrib.location=/opt/jeka/0.11.81
 ```
-
-To refuse a distribution that was tampered with, set its checksum: `jeka.distrib.sha256=<sha256 of the zip>`.
 
 The first repository of `jeka.repos.download` can be a URL or a name, such as those written by
 [`setup: importMavenSettings`](../reference/kbeans-setup.md#import-maven-settings): the launcher then uses the URL and
-the credentials of `jeka.repos.<name>`. With `jeka.distrib.repo`, it uses the credentials of `jeka.repos.download`.
-The launcher sends only credentials given as `username` and `password`, or as an `Authorization` header: a
-repository needing another header, such as GitLab's `Private-Token`, needs `jeka.distrib.location` or a public
-`jeka.distrib.repo`. `${X}` references in these values are replaced, as JeKa does.
+the credentials of `jeka.repos.<name>`. The launcher sends only credentials given as `username` and `password`, or as
+an `Authorization` header: a repository needing another header, such as GitLab's `Private-Token`, needs
+`jeka.distrib.location` or a public `jeka.distrib.repo`. `${X}` references in these values are replaced, as JeKa does.
+
+### Credentials for `jeka.distrib.repo`
+
+With `jeka.distrib.repo`, the launcher sends the credentials of `jeka.repos.download`. When only the JeKa
+distribution comes from the company repository, and dependencies still come from Maven Central:
+
+```properties title="~/.jeka/global.properties"
+jeka.repos.download.username=myName
+jeka.repos.download.password=${MY_REPO_PASSWORD}
+```
+```properties title="jeka.properties"
+jeka.distrib.repo=https://my.company/repo
+```
+
+With `jeka.repos.download` left unset, JeKa downloads dependencies from Maven Central without these credentials. The
+launcher, though, sends them to the repository it downloads the distribution from: keep `jeka.distrib.repo` set, or
+remove these lines, or they go to Maven Central with the next JeKa version to download.
+
+### Check the Distribution Checksum
+
+To refuse a distribution that was tampered with, set the SHA-256 checksum of its zip:
+
+```properties title="jeka.properties"
+jeka.distrib.sha256=<sha256 of jeka-core-0.11.81-distrib.zip>
+```
+
+Maven Central publishes only the SHA-1 of the zip. Compute the SHA-256 from a copy you trust:
+
+```bash
+shasum -a 256 jeka-core-0.11.81-distrib.zip       # Windows: certutil -hashfile jeka-core-0.11.81-distrib.zip SHA256
+```
+
+A wrong value stops the launcher with `Checksum mismatch for <url>`, followed by the expected and actual checksums.
+
+The checksum is checked when the launcher downloads the zip. A distribution already in
+`~/.jeka/cache/distributions/<version>` is not checked again: delete that folder to check it.
 
 ## Use Local JDKs instead of Downloading Them
 
@@ -49,44 +103,90 @@ jeka.jdk.21=/opt/jdk-21
 jeka.jdk.25=/opt/jdk-25
 ```
 
-A project pinning `jeka.java.version=21` then runs on `/opt/jdk-21`. The `JEKA_JDK_HOME` environment variable forces
-one JDK for everything. See [JDK Selection](../concepts/properties.md#jdk-selection).
+A project pinning `jeka.java.version=21` then runs on `/opt/jdk-21`. `jeka setup: importJdks` writes these lines for
+the JDKs installed on your machine: see [Import Installed JDKs](../reference/kbeans-setup.md#import-installed-jdks).
+
+The `JEKA_JDK_HOME` environment variable forces one JDK for everything, even over `jeka.java.version`, and without a
+warning: a project pinning Java 25, run with `JEKA_JDK_HOME` pointing to a JDK 21, is compiled with and for Java 21.
+See [JDK Selection](../concepts/properties.md#jdk-selection).
 
 ## Use a Proxy
 
-JeKa uses the standard proxy settings of Java. Pass them on the command line:
+Two programs download, and each reads its own proxy settings. Behind a proxy, set both.
+
+- The `jeka` launcher (curl or wget) downloads the JeKa distribution and the JDKs. It reads the `https_proxy`,
+  `http_proxy` and `no_proxy` environment variables. For a proxy that needs a password, put it in the URL:
+  `https_proxy=http://user:password@proxy.my.company:8080`.
+- The JVM running JeKa downloads the dependencies. It reads only the standard proxy properties of Java:
 
 ```bash
+export https_proxy=http://proxy.my.company:8080
 jeka project: build -Dhttps.proxyHost=proxy.my.company -Dhttps.proxyPort=8080
 ```
 
-Or once for all, in the `JAVA_TOOL_OPTIONS` environment variable:
-`-Dhttps.proxyHost=proxy.my.company -Dhttps.proxyPort=8080`. The `jeka` script also uses the `https_proxy` and
-`http_proxy` environment variables when it downloads a JDK.
+To set the Java properties once for all, add them to every run in `global.properties`:
+
+```properties title="~/.jeka/global.properties"
+jeka.cmd._append=-Dhttps.proxyHost=proxy.my.company -Dhttps.proxyPort=8080 -Dhttp.nonProxyHosts=*.my.company
+```
+
+`http.nonProxyHosts` lists the hosts reached without the proxy, such as an internal repository (`|` separates them).
+Plain `https.proxyHost=...` lines in `global.properties` are not used. The `JAVA_TOOL_OPTIONS` environment variable
+works too. JeKa passes these properties on to the JVMs it starts, such as the test JVM. JeKa sends no credentials to the proxy when
+it downloads dependencies: a proxy that requires authentication must let them through.
 
 ## Cache Downloads in GitHub Actions
 
 A CI runner starts with an empty `~/.jeka/cache`. Save and restore it with the
-[cache action](https://github.com/actions/cache), so that JDKs and dependencies are downloaded once:
+[cache action](https://github.com/actions/cache), so that JDKs, JeKa and dependencies are downloaded once:
 
-```yaml
-    - name: Restore JeKa cache
-      uses: actions/cache/restore@v4
+```yaml title=".github/workflows/build.yml"
+name: Build
+on: [push, pull_request]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Cache JeKa downloads
+      uses: actions/cache@v4
       with:
         path: ~/.jeka/cache
-        key: ${{ runner.os }}
+        key: jeka-${{ runner.os }}-${{ hashFiles('**/jeka.properties', '**/jeka.project.deps', '**/jeka-src/**/*.java') }}
+        restore-keys: jeka-${{ runner.os }}-
 
     - name: Build
       run: ./jeka project: build
-
-    - name: Save JeKa cache
-      uses: actions/cache/save@v4
-      with:
-        path: ~/.jeka/cache
-        key: ${{ runner.os }}
 ```
 
-The `JEKA_CACHE_DIR` environment variable moves the cache elsewhere, for example to a volume of the runner.
+A cache entry is never overwritten, so the key changes with the files that declare the JeKa version, the JDK and the
+dependencies: the cache is saved again when they change. Without an entry for the current key, `restore-keys`
+restores the latest one.
+
+No `actions/setup-java` step is needed: `./jeka` downloads the JDK of `jeka.java.version`, which `project: scaffold`
+writes in `jeka.properties`. Without this property, the launcher uses the JDK of `JAVA_HOME`: on GitHub runners, the
+preinstalled one, which may be older than the Java 21 that JeKa needs.
+
+The `JEKA_CACHE_DIR` environment variable moves the cache elsewhere, for example to a volume of the runner. The `path`
+of the cache step must then be that folder:
+
+```yaml
+  build:
+    runs-on: ubuntu-latest
+    env:
+      JEKA_CACHE_DIR: /mnt/jeka-cache
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Cache JeKa downloads
+      uses: actions/cache@v4
+      with:
+        path: /mnt/jeka-cache
+        key: jeka-${{ runner.os }}-${{ hashFiles('**/jeka.properties', '**/jeka.project.deps', '**/jeka-src/**/*.java') }}
+        restore-keys: jeka-${{ runner.os }}-
+```
 
 ## Build without Network
 
