@@ -172,9 +172,11 @@ The JDK running JeKa, and compiling `jeka-src`, is selected as follows:
     - otherwise, it takes it from `~/.jeka/cache/jdks`, downloading it first if needed. `jeka.java.distrib` chooses the
       distribution, `temurin` by default.
 3. If no version is set:
-    - JeKa uses the JDK of `JAVA_HOME` if set. It must be a JDK 21 or higher: with an older one, JeKa fails with
-      `java.lang.UnsupportedClassVersionError: dev/jeka/core/tool/Main has been compiled by a more recent version`.
-      Set `jeka.java.version=21` (or higher) in `jeka.properties`, or `JEKA_JDK_HOME`, to leave `JAVA_HOME` aside;
+    - JeKa uses the JDK of `JAVA_HOME` if set (not on Windows, where `jeka.ps1` doesn't read it). It must be a JDK 21
+      or higher: with an older one, JeKa stops with
+      `Error: JAVA_HOME points to Java 17 (...), but JeKa needs Java 21 or higher.` (JeKa 0.11.81 and older crash
+      with `UnsupportedClassVersionError` instead). Set `jeka.java.version=21` (or higher) in `jeka.properties`, or
+      `JEKA_JDK_HOME`, to leave `JAVA_HOME` aside;
     - otherwise, it uses JDK 21: the one of `jeka.jdk.21` if set, else the one of the cache, downloading it first if
       needed.
 

@@ -55,6 +55,37 @@ class ShellJavaVersionTest {
         Assertions.assertEquals("jdk 25, JAVA_VERSION=21", run("21"));
     }
 
+    // With no jeka.java.version, the JAVA_HOME of the user is used: one older than 21 gives a clear error
+    @Test
+    void javaHome_olderThan21_clearError() throws IOException {
+        Path noVersionDir = Files.createDirectories(dir.resolve("no-version"));
+        Files.writeString(noVersionDir.resolve("jeka.properties"), "");
+        Path jdk17 = fakeJdk("17");
+        Files.writeString(jdk17.resolve("release"), "JAVA_VERSION=\"17.0.10\"\n");
+        Path jdk21 = fakeJdk("21");
+        Files.writeString(jdk21.resolve("release"), "JAVA_VERSION=\"21.0.5\"\n");
+
+        JkProcResult old = runWithJavaHome(noVersionDir, jdk17);
+        Assertions.assertNotEquals(0, old.getExitCode());
+        Assertions.assertTrue(old.getStderrAsString().contains("JAVA_HOME points to Java 17"),
+                old.getStderrAsString());
+
+        JkProcResult recent = runWithJavaHome(noVersionDir, jdk21);
+        Assertions.assertEquals(0, recent.getExitCode(), recent.getStderrAsString());
+        Assertions.assertTrue(recent.getStdoutAsString().contains("jdk 21"), recent.getStdoutAsString());
+    }
+
+    private JkProcResult runWithJavaHome(Path workingDir, Path javaHome) {
+        return JkProcess.of(executor.getJekaShellPath().toString(), "--version")
+                .setWorkingDir(workingDir)
+                .setEnv("JAVA_HOME", javaHome.toString())
+                .setEnv("JEKA_JDK_HOME", "")
+                .setFailOnError(false)
+                .setCollectStdout(true)
+                .setCollectStderr(true)
+                .exec();
+    }
+
     private String run(String javaVersionEnvVar) {
         // Not with executor.prepareJeka, which passes -Djeka.java.version: the version must come from jeka.properties
         JkProcResult result = JkProcess.of(executor.getJekaShellPath().toString(), "--version")

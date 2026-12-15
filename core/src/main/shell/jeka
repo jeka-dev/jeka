@@ -1060,6 +1060,31 @@ compute_DISTRIB_REPO() {
 }
 
 #######################################
+# Reads the major Java version of a JDK from its 'release' file, without starting a process ('1.8' gives 8).
+# Globals:
+#   JDK_MAJOR_VERSION (write): empty if unknown
+# Arguments:
+#   $1 : the JDK home
+#######################################
+compute_JDK_MAJOR_VERSION() {
+  JDK_MAJOR_VERSION=""
+  local release_file="$1/release"
+  [ -f "$release_file" ] || return 0
+  local line
+  while IFS= read -r line || [ -n "$line" ]; do
+    if [[ "$line" == JAVA_VERSION=* ]]; then
+      local version="${line#JAVA_VERSION=}"
+      version="${version//\"/}"
+      version="${version#1.}"
+      version="${version%%[!0-9]*}"
+      JDK_MAJOR_VERSION="$version"
+      return 0
+    fi
+  done < "$release_file"
+  return 0
+}
+
+#######################################
 # Returns the JAVA version to use according properties
 # Globals:
 #   CMD_LINE_ARGS (read)
@@ -1842,8 +1867,18 @@ compute_JAVA_CMD() {
   if [ ! -x "$JAVA_CMD" ] ; then
     msg "Error: JAVA_HOME is not defined correctly (valued to $JAVA_HOME )."
     msg "  We cannot execute $JAVA_CMD" >&2
-    msg "  You can specify which JDK to use by setting JEKA_JDK environment variable."
+    msg "  You can specify which JDK to use by setting JEKA_JDK_HOME environment variable."
     exit 1
+  fi
+
+  # The JAVA_HOME of the user may be older than the Java version JeKa needs: say it, instead of a JVM crash
+  if [[ -z "$JEKA_JDK_HOME" && -z "$REQUESTED_JAVA_VERSION" && -n "$JAVA_HOME" ]]; then
+    compute_JDK_MAJOR_VERSION "$JAVA_HOME"
+    if [[ -n "$JDK_MAJOR_VERSION" && "$JDK_MAJOR_VERSION" -lt 21 ]]; then
+      msg "Error: JAVA_HOME points to Java $JDK_MAJOR_VERSION ($JAVA_HOME), but JeKa needs Java 21 or higher."
+      msg "  Set jeka.java.version=21 (or higher) in jeka.properties, or JEKA_JDK_HOME to a JDK 21+."
+      exit 1
+    fi
   fi
 
 }
