@@ -171,6 +171,32 @@ class JkDependencyResolverCacheTest {
         }
     }
 
+    // 'jeka.dep.updatePolicy=always' resolves again instead of reusing the cached classpath, as 'mvn -U'
+    @Test
+    void resolveFiles_fileSystemCacheWithUpdatePolicyAlways_resolvesAgain() throws IOException {
+        JkDependencyResolver resolver = resolver().setUseFileSystemCache(true)
+                .setFileSystemCacheDir(Files.createTempDirectory("jk-fs-cache"));
+        AtomicInteger calls = new AtomicInteger();
+        JkResolutionParameters params = JkResolutionParameters.of().setCustomizedFilesCacheable(true);
+        params.addResolveResultCustomizer(result -> {
+            calls.incrementAndGet();
+            return result;
+        });
+        JkDependencySet deps = JkDependencySet.of().and(group + ":lib:1.0");
+
+        resolver.resolveFiles(null, deps, params);
+        resolver.resolveFiles(null, deps, params);
+        assertEquals(1, calls.get());
+
+        System.setProperty(JkInternalDependencyResolver.UPDATE_POLICY_PROPERTY, "always");
+        try {
+            resolver.resolveFiles(null, deps, params);
+        } finally {
+            System.clearProperty(JkInternalDependencyResolver.UPDATE_POLICY_PROPERTY);
+        }
+        assertEquals(2, calls.get());
+    }
+
     private JkDependencyResolver resolver() {
         return JkDependencyResolver.of(JkRepo.of(repoDir).toSet());
     }

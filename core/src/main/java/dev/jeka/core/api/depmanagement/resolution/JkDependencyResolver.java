@@ -23,6 +23,7 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
+import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.utils.JkUtilsAssert;
 import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsString;
@@ -407,7 +408,9 @@ public final class JkDependencyResolver  {
         }
 
         Path cacheFile = this.fileSystemCacheDir.resolve(fileSystemCacheKey(qualifiedDependencies) + ".txt");
-        if (Files.exists(cacheFile)) {
+        if (isUpdatePolicyAlways()) {
+            JkLog.debug("Update policy 'always': cached resolved-classpath %s not used.", cacheFile);
+        } else if (Files.exists(cacheFile)) {
             if (JkLog.isDebug()) {
                 JkLog.debug("Resolving Dependencies:%n%s", qualifiedDependencies.toStringMultiline("  "));
                 JkLog.debug("Found cached resolve-classpath file %s", cacheFile);
@@ -506,6 +509,12 @@ public final class JkDependencyResolver  {
             return "No repo resolver";
         }
         return repos.toString();
+    }
+
+    // With 'jeka.dep.updatePolicy=always' (as 'mvn -U'), snapshots and dynamic versions must be checked again
+    private static boolean isUpdatePolicyAlways() {
+        String policy = JkProperties.ofStandardProperties().get(JkInternalDependencyResolver.UPDATE_POLICY_PROPERTY);
+        return policy != null && policy.trim().equalsIgnoreCase("always");
     }
 
     // The resolved files depend on the repositories and on the download cache too: a change of either resolves again
