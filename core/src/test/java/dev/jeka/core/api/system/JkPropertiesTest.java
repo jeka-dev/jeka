@@ -93,6 +93,9 @@ class JkPropertiesTest {
         assertTrue(JkProperties.SENSITIVE_KEY_PATTERN.test("JEKA_CENTRAL_PORTAL_SIGN_KEY"));
         assertTrue(JkProperties.SENSITIVE_KEY_PATTERN.test("@centralportal.signingKey"));
         assertTrue(JkProperties.SENSITIVE_KEY_PATTERN.test("private_key"));
+        assertTrue(JkProperties.SENSITIVE_KEY_PATTERN.test("jeka.repos.publish.headers.Authorization"));
+        assertTrue(JkProperties.SENSITIVE_KEY_PATTERN.test("jeka.repos.gitlab.headers.Private-Token"));
+        assertTrue(JkProperties.SENSITIVE_KEY_PATTERN.test("jeka.repos.company.headers.X-Api-Key"));
         assertFalse(JkProperties.SENSITIVE_KEY_PATTERN.test("jeka.gpg.public-key"));
         assertFalse(JkProperties.SENSITIVE_KEY_PATTERN.test("@project.moduleId"));
         assertFalse(JkProperties.SENSITIVE_KEY_PATTERN.test("sonar.projectKey"));

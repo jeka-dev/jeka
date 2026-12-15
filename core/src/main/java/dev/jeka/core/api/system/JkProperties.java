@@ -53,10 +53,15 @@ public final class JkProperties {
     /**
      * Tells if a property name is sensitive, so that its value must not be displayed.
      * A name is sensitive if it ends with "password", "secret", "token", "pwd",
-     * "passphrase", "secret-key", "private-key", "signing-key" or "sign-key".
+     * "passphrase", "secret-key", "private-key", "signing-key", "sign-key" or "authorization".
      * The comparison ignores case and the '-', '_' and '.' separators.
+     * The HTTP headers of repositories (<code>jeka.repos.[name].headers.[header]</code>) are sensitive too, as
+     * they usually carry credentials.
      */
     public static final Predicate<String> SENSITIVE_KEY_PATTERN = key -> {
+        if (key.toLowerCase().matches("jeka\\.repos\\..+\\.headers\\..+")) {
+            return true;
+        }
         String normalized = key.toLowerCase().replace("-", "").replace("_", "").replace(".", "");
         return normalized.endsWith("password")
                 || normalized.endsWith("secret")
@@ -66,7 +71,8 @@ public final class JkProperties {
                 || normalized.endsWith("secretkey")
                 || normalized.endsWith("privatekey")
                 || normalized.endsWith("signingkey")
-                || normalized.endsWith("signkey");
+                || normalized.endsWith("signkey")
+                || normalized.endsWith("authorization");
     };
 
     /**
