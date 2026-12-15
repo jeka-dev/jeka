@@ -19,25 +19,6 @@ Bugs found but not fixed yet. Last updated on 2026-12-15; `git log -- KNOWN_BUGS
   with Maven and Gradle in the build benchmark (#495), and with JeKa (`native: compile` of a scaffolded Spring Boot
   4.2.0 app with springdoc 3.2.1, macOS arm64, repository 1.1.18).
 
-## Engine and launcher
-
-- **The launchers don't resolve a repository name in `jeka.repos.download`** when they download JeKa: they use the
-  first entry as a URL (`curl: (6) Could not resolve host: company-nexus`), ignoring `jeka.repos.<name>` and its
-  credentials. `setup: importMavenSettings` always writes names. Where: `core/src/main/shell/jeka`
-  (`distrib_repo=$(get_prop_value_from_base_dir ... "jeka.repos.download")`), likely `jeka.ps1` too. Workaround: set
-  `jeka.distrib.repo=<url>` (with `jeka.repos.download.username` / `.password` or headers as needed). The launchers
-  read these credentials as written: a `${X}` reference is not expanded (`compute_FILE_PROP_VALUE` returns the raw
-  text), so they must be literal values or come from environment variables named after the properties. Evidence:
-  *reproduced* by the naive agent (`jeka.repos.mc=https://repo1.maven.org/maven2`, `jeka.repos.download=mc`), bash
-  *from source*; the `${X}` part *from source* (doc-writer agent).
-
-- **`jeka.distrib.repo` in `global.properties` seemed ignored when placed after `jeka.repos.download`**: with
-  `jeka.repos.download=<name>` and `jeka.distrib.repo=<url>` appended at the end of `global.properties`, `./jeka`
-  still failed with `curl: (6) Could not resolve host: <name>`; the line at the top of the file, or in the project's
-  `jeka.properties`, worked. Not confirmed: the failing and working runs downloaded different JeKa versions (0.11.80
-  and 0.11.79). Where: `core/src/main/shell/jeka`, download of the distribution. Workaround: set
-  `jeka.distrib.repo` in the project's `jeka.properties`. Evidence: *naive agent* (doc-cycle of 2026-12-15).
-
 ## Not bugs, but to plan
 
 - To plan: with a single test JVM, the XML report is per test engine (`TEST-junit-jupiter.xml`), not per test class

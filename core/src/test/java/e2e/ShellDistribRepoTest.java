@@ -65,6 +65,31 @@ class ShellDistribRepoTest {
     }
 
     @Test
+    void distribRepo_spacesAroundSeparator_readAsJekaDoes() throws Exception {
+
+        // The PowerShell script does not print the download URL
+        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Path baseDir = Files.createTempDirectory("jk-shell-distrib-repo-spaces");
+
+        // Nothing listens on port 9: the download fails, after the URL is printed
+        Files.writeString(baseDir.resolve("jeka.properties"),
+                "jeka.version = 0.0.1-distrib-repo-test\n  jeka.distrib.repo = http://127.0.0.1:9/my-repo\n");
+
+        JkProcResult result = executor.prepareJeka(false, baseDir, "--version")
+                .setEnv("jeka.distrib.location", "")
+                .setFailOnError(false)
+                .setCollectStderr(true)
+                .setCollectStdout(true)
+                .exec();
+
+        String output = result.getStdoutAsString() + result.getStderrAsString();
+        Assertions.assertNotEquals(0, result.getExitCode());
+        Assertions.assertTrue(output.contains("http://127.0.0.1:9/my-repo/dev/jeka/jeka-core/0.0.1-distrib-repo-test/"),
+                output);
+        JkPathTree.of(baseDir).deleteRoot();
+    }
+
+    @Test
     void distribDownload_throttled_isRetried() throws Exception {
 
         // Not run with jeka.ps1: download_throttledWithPowerShell_isRetried covers its retries
@@ -220,6 +245,68 @@ class ShellDistribRepoTest {
 
             JkProcResult result = executor.prepareJeka(false, baseDir, "--version")
                     .setEnv("jeka.distrib.location", "")
+                    .setFailOnError(false)
+                    .setCollectStderr(true)
+                    .setCollectStdout(true)
+                    .exec();
+
+            String output = result.getStdoutAsString() + result.getStderrAsString();
+            Assertions.assertEquals(List.of(expectedHeader), receivedHeaders, output);
+            Assertions.assertEquals(0, result.getExitCode(), output);
+        } finally {
+            server.stop(0);
+            JkPathTree.of(distribCacheDir).deleteRootIfExist();
+            JkPathTree.of(baseDir).deleteRoot();
+        }
+    }
+
+    @Test
+    void distribDownload_namedRepoWithReferencedCredentials_resolved() throws Exception {
+
+        // Not implemented the same way in jeka.ps1, which is not run here
+        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Path baseDir = Files.createTempDirectory("jk-shell-distrib-named-repo");
+        String version = "0.0.1-named-repo-test-" + System.nanoTime();
+        Path distribCacheDir = JkLocator.getCacheDir().resolve("distributions").resolve(version);
+
+        // A distribution holding the JeKa jar under test
+        Path coreJar = executor.getJekaShellPath().resolveSibling("dev.jeka.jeka-core.jar");
+        ByteArrayOutputStream zip = new ByteArrayOutputStream();
+        try (ZipOutputStream zipOut = new ZipOutputStream(zip)) {
+            zipOut.putNextEntry(new ZipEntry("bin/dev.jeka.jeka-core.jar"));
+            zipOut.write(Files.readAllBytes(coreJar));
+            zipOut.closeEntry();
+        }
+        byte[] zipBytes = zip.toByteArray();
+
+        // Credentials given by environment variables, as 'setup: importMavenSettings' writes them
+        String expectedHeader = "Basic " + Base64.getEncoder().encodeToString(
+                "user:pass".getBytes(StandardCharsets.UTF_8));
+        List<String> receivedHeaders = new ArrayList<>();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/my-repo/", exchange -> {
+            String header = exchange.getRequestHeaders().getFirst("Authorization");
+            receivedHeaders.add(header);
+            if (!expectedHeader.equals(header)) {
+                exchange.sendResponseHeaders(401, -1);
+            } else {
+                exchange.sendResponseHeaders(200, zipBytes.length);
+                exchange.getResponseBody().write(zipBytes);
+            }
+            exchange.close();
+        });
+        server.start();
+        try {
+            Files.writeString(baseDir.resolve("jeka.properties"), "jeka.version=" + version + "\n"
+                    + "jeka.repos.company=http://127.0.0.1:" + server.getAddress().getPort() + "/my-repo\n"
+                    + "jeka.repos.company.username=${JK_TEST_COMPANY_USERNAME}\n"
+                    + "jeka.repos.company.password=${JK_TEST_COMPANY_PASSWORD}\n"
+                    + "jeka.repos.download=company, mavenCentral\n");
+
+            JkProcResult result = executor.prepareJeka(false, baseDir, "--version")
+                    .setEnv("jeka.distrib.location", "")
+                    .setEnv("JK_TEST_COMPANY_USERNAME", "user")
+                    .setEnv("JK_TEST_COMPANY_PASSWORD", "pass")
                     .setFailOnError(false)
                     .setCollectStderr(true)
                     .setCollectStdout(true)

@@ -363,6 +363,41 @@ class Props {
     return $value
   }
 
+  # Same as GetValue, with the '${NAME}' references replaced as Interpolate does.
+  [string] GetInterpolatedValue([string]$propName) {
+    return $this.Interpolate($propName, $this.GetValue($propName))
+  }
+
+  # Replaces the '${NAME}' references of a value by the value of the property or environment variable NAME, as
+  # JeKa does. An undefined reference is replaced by nothing, with a warning. Several passes, as a referenced value
+  # may hold references too; the limit stops cycles.
+  [string] Interpolate([string]$propName, [string]$value) {
+    for ($pass = 0; $pass -lt 10 -and $value -match '\$\{[^}]*\}'; $pass++) {
+      $result = New-Object System.Text.StringBuilder
+      $rest = $value
+      while ($true) {
+        $start = $rest.IndexOf('${')
+        if ($start -lt 0) {
+          break
+        }
+        $end = $rest.IndexOf('}', $start + 2)
+        if ($end -lt 0) {
+          break
+        }
+        [void]$result.Append($rest.Substring(0, $start))
+        $token = $rest.Substring($start + 2, $end - $start - 2)
+        $tokenValue = $this.GetValue($token)
+        if ([string]::IsNullOrEmpty($tokenValue)) {
+          Write-ErrorLine "Property '$propName' references '`${$token}' which is not defined: ignored."
+        }
+        [void]$result.Append($tokenValue)
+        $rest = $rest.Substring($end + 1)
+      }
+      $value = $result.ToString() + $rest
+    }
+    return $value
+  }
+
   [string] GetValueOrDefault([string]$propName, [string]$defaultValue) {
     $value = $this.GetValue($propName)
     if ($value -eq '') {
@@ -430,11 +465,11 @@ class Props {
       return $null
     }
     $data = [System.IO.File]::ReadAllLines($filePath)
+    # As java.util.Properties: 'key=value', 'key = value', 'key: value' or 'key value', possibly indented
+    $pattern = '^\s*' + [regex]::Escape($propertyName) + '(\s*[=:]\s*|\s+)(.*)$'
     foreach ($line in $data) {
-      if ($line -match "^$propertyName=") {
-        $keyLength = $propertyName.Length + 1
-        $value = $line.Substring($keyLength)
-        return $value
+      if ($line -match $pattern) {
+        return $Matches[2]
       }
     }
     return $null
@@ -645,13 +680,26 @@ class JekaDistrib {
       return "$distDir\bin"
     }
 
-    $distRepo = $this.props.GetValueOrDefault("jeka.repos.download", "https://repo.maven.apache.org/maven2")
-    $distRepo = $distRepo.Split(',')[0].Trim()
-
-    # A repository specific to the JeKa distribution prevails
-    $specificDistRepo = $this.props.GetValue("jeka.distrib.repo")
+    # 'jeka.distrib.repo' prevails, with the credentials of 'jeka.repos.download'. Otherwise, it is the first
+    # repository of 'jeka.repos.download': a URL, with the credentials of 'jeka.repos.download', or a name, with the
+    # URL and the credentials of 'jeka.repos.<name>', as JeKa reads them.
+    $distRepo = "https://repo.maven.apache.org/maven2"
+    $credPrefix = "jeka.repos.download"
+    $specificDistRepo = $this.props.GetInterpolatedValue("jeka.distrib.repo")
     if (![String]::IsNullOrWhiteSpace($specificDistRepo)) {
       $distRepo = $specificDistRepo.Trim()
+    } else {
+      $firstRepo = $this.props.GetInterpolatedValue("jeka.repos.download").Split(',')[0].Trim()
+      if ($firstRepo -match '^(http|https|file):') {
+        $distRepo = $firstRepo
+      } elseif ($firstRepo -ne '' -and $firstRepo -ne 'mavenCentral' -and $firstRepo -ne 'jekaGithub') {
+        $credPrefix = "jeka.repos.$firstRepo"
+        $distRepo = $this.props.GetInterpolatedValue($credPrefix).Trim()
+        if ([String]::IsNullOrWhiteSpace($distRepo)) {
+          Exit-Error ("Property jeka.repos.download refers to repository '$firstRepo', which is not defined. " +
+                  "Define it with $credPrefix=<url>, or set jeka.distrib.repo=<url>.")
+        }
+      }
     }
     $url = "$distRepo/dev/jeka/jeka-core/$jekaVersion/jeka-core-$jekaVersion-distrib.zip"
     $zipExtractor = [ZipExtractor]::new($url, $distDir)
@@ -668,13 +716,13 @@ class JekaDistrib {
     }
 
     # Manage authorization
-    $repoAuthHeader = $this.props.GetValue("jeka.repos.download.headers.Authorization")
+    $repoAuthHeader = $this.props.GetInterpolatedValue("$credPrefix.headers.Authorization")
     if (![String]::IsNullOrWhiteSpace($repoAuthHeader)) {
       $zipExtractor.authorisationHeader = $repoAuthHeader
     }
     else {
-      $repoUsername = $this.props.GetValue("jeka.repos.download.username")
-      $repoPwd = $this.props.GetValue("jeka.repos.download.password")
+      $repoUsername = $this.props.GetInterpolatedValue("$credPrefix.username")
+      $repoPwd = $this.props.GetInterpolatedValue("$credPrefix.password")
       if (![string]::IsNullOrWhiteSpace($repoUsername) -or ![string]::IsNullOrWhiteSpace($repoPwd)) {
         $credentials = $repoUsername + ":" + $repoPwd
         $bytes = [System.Text.Encoding]::UTF8.GetBytes($credentials)

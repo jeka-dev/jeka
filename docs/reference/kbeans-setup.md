@@ -115,15 +115,9 @@ row (see `Replace? (y/N)` below).
 Only `jeka.repos.*` lines are added or replaced: the rest of *global.properties* is kept. The Maven ids become the
 repository names, with `-` for the characters a name can't hold (`.`...).
 
-!!! warning "The `jeka` launcher can't download JeKa from a repository name"
-    The `jeka` script uses the first entry of `jeka.repos.download` as a URL when it downloads the JeKa version of a
-    project (`curl: (6) Could not resolve host: company-nexus`), and doesn't use the credentials of the named
-    repository. After the import, set the URL for it in *global.properties*:
-    ```properties
-    jeka.distrib.repo=https://nexus.mycompany.com/repository/maven-public
-    ```
-    This is a [known bug](https://github.com/jeka-dev/jeka/blob/master/KNOWN_BUGS.md). See
-    [Get JeKa from a Company Location](../how-to/network-ci.md#get-jeka-from-a-company-location).
+The `jeka` launcher downloads the JeKa version of a project from the first repository of `jeka.repos.download` too,
+with its URL and credentials. See
+[Get JeKa from a Company Location](../how-to/network-ci.md#get-jeka-from-a-company-location).
 
 ### Credentials
 

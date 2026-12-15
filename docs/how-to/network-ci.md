@@ -33,11 +33,12 @@ jeka.distrib.location=/opt/jeka/0.11.79
 
 To refuse a distribution that was tampered with, set its checksum: `jeka.distrib.sha256=<sha256 of the zip>`.
 
-!!! warning "Set `jeka.distrib.repo` when `jeka.repos.download` holds a name"
-    The launcher takes the first entry of `jeka.repos.download` literally, as a URL: a repository name, such as
-    those written by [`setup: importMavenSettings`](../reference/kbeans-setup.md#import-maven-settings), fails with
-    `curl: (6) Could not resolve host: <name>`. Set `jeka.distrib.repo` to the URL of that repository. This is a
-    [known bug](https://github.com/jeka-dev/jeka/blob/master/KNOWN_BUGS.md).
+The first repository of `jeka.repos.download` can be a URL or a name, such as those written by
+[`setup: importMavenSettings`](../reference/kbeans-setup.md#import-maven-settings): the launcher then uses the URL and
+the credentials of `jeka.repos.<name>`. With `jeka.distrib.repo`, it uses the credentials of `jeka.repos.download`.
+The launcher sends only credentials given as `username` and `password`, or as an `Authorization` header: a
+repository needing another header, such as GitLab's `Private-Token`, needs `jeka.distrib.location` or a public
+`jeka.distrib.repo`. `${X}` references in these values are replaced, as JeKa does.
 
 ## Use Local JDKs instead of Downloading Them
 

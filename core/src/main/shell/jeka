@@ -803,21 +803,35 @@ get_prop_value_from_file() {
 #######################################
 compute_FILE_PROP_VALUE() {
     local file=$1
-    local prefix="$2="
+    local key=$2
     FILE_PROP_VALUE=""
     if [ ! -f "$file" ]; then
         return 0
     fi
     local line
+    local rest
     local found=""
     while IFS= read -r line || [ -n "$line" ]; do
-        if [[ "$line" == "$prefix"* ]]; then
-            if [ -n "$found" ]; then
-                FILE_PROP_VALUE+=$'\n'
-            fi
-            FILE_PROP_VALUE+="${line#"$prefix"}"
-            found="true"
+        # Cheap test first: most lines don't hold the key
+        [[ "$line" == *"$key"* ]] || continue
+
+        # As java.util.Properties: 'key=value', 'key = value', 'key: value' or 'key value', possibly indented
+        line="${line#"${line%%[![:space:]]*}"}"
+        [[ "$line" == "$key"* ]] || continue
+        rest="${line#"$key"}"
+        if [[ "$rest" != [[:space:]=:]* ]]; then
+            continue  # another key starting with this one
         fi
+        rest="${rest#"${rest%%[![:space:]]*}"}"
+        if [[ "$rest" == [=:]* ]]; then
+            rest="${rest:1}"
+            rest="${rest#"${rest%%[![:space:]]*}"}"
+        fi
+        if [ -n "$found" ]; then
+            FILE_PROP_VALUE+=$'\n'
+        fi
+        FILE_PROP_VALUE+="$rest"
+        found="true"
     done < "$file"
     return 0
 }
@@ -941,6 +955,108 @@ compute_PROP_VALUE() {
   fi
   PROP_VALUE="$FILE_PROP_VALUE"
   return 0
+}
+
+#######################################
+# Replaces the '${NAME}' references of a value by the value of the property or environment variable NAME, as JeKa
+# does. An undefined reference is replaced by nothing, with a warning.
+# Globals:
+#   INTERPOLATED_VALUE (write)
+#   PROP_VALUE (write)
+# Arguments:
+#   $1 : the base directory from where looking for jeka.properties file
+#   $2 : the name of the property holding the value, for the warning
+#   $3 : the value
+#######################################
+compute_INTERPOLATED_VALUE() {
+  local base_dir=$1
+  local prop_name=$2
+  local value=$3
+  local result
+  local token
+  local pass=0
+  local ref_start='${'
+  local ref_end='}'
+  # Several passes, as a referenced value may hold references too; the limit stops cycles
+  while [[ "$value" == *"$ref_start"*"$ref_end"* && $pass -lt 10 ]]; do
+    result=""
+    while [[ "$value" == *"$ref_start"*"$ref_end"* ]]; do
+      result+="${value%%"$ref_start"*}"
+      value="${value#*"$ref_start"}"
+      token="${value%%"$ref_end"*}"
+      value="${value#*"$ref_end"}"
+      compute_PROP_VALUE "$base_dir" "$token"
+      if [ -z "$PROP_VALUE" ]; then
+        msg "Property '$prop_name' references '\${$token}' which is not defined: ignored."
+      fi
+      result+="$PROP_VALUE"
+    done
+    value="$result$value"
+    pass=$((pass + 1))
+  done
+  INTERPOLATED_VALUE="$value"
+}
+
+#######################################
+# Computes the repository to download the JeKa distribution from, and the Authorization header to send to it.
+# 'jeka.distrib.repo' prevails, with the credentials of 'jeka.repos.download'. Otherwise, it is the first repository
+# of 'jeka.repos.download': a URL, with the credentials of 'jeka.repos.download', or a name, with the URL and the
+# credentials of 'jeka.repos.<name>', as JeKa reads them.
+# Globals:
+#   DISTRIB_REPO (write)
+#   DISTRIB_AUTH_HEADER (write)
+# Arguments:
+#   $1 : the base directory from where looking for jeka.properties file
+#   $2 : the repository to use when none is configured
+#######################################
+compute_DISTRIB_REPO() {
+  local base_dir=$1
+  DISTRIB_REPO=$2
+  DISTRIB_AUTH_HEADER=""
+  local cred_prefix="jeka.repos.download"
+
+  compute_PROP_VALUE "$base_dir" "jeka.distrib.repo"
+  compute_INTERPOLATED_VALUE "$base_dir" "jeka.distrib.repo" "$PROP_VALUE"
+  local specific_repo
+  specific_repo=$(echo "$INTERPOLATED_VALUE" | xargs)
+  if [ -n "$specific_repo" ]; then
+    DISTRIB_REPO="$specific_repo"
+  else
+    compute_PROP_VALUE "$base_dir" "jeka.repos.download"
+    compute_INTERPOLATED_VALUE "$base_dir" "jeka.repos.download" "$PROP_VALUE"
+    local first_repo
+    first_repo=$(echo "$INTERPOLATED_VALUE" | cut -d',' -f1 | xargs)
+    if [[ "$first_repo" == http:* || "$first_repo" == https:* || "$first_repo" == file:* ]]; then
+      DISTRIB_REPO="$first_repo"
+    elif [ "$first_repo" == "mavenCentral" ]; then
+      DISTRIB_REPO="$MAVEN_CENTRAL"
+    elif [[ -n "$first_repo" && "$first_repo" != "jekaGithub" ]]; then
+      cred_prefix="jeka.repos.$first_repo"
+      compute_PROP_VALUE "$base_dir" "$cred_prefix"
+      compute_INTERPOLATED_VALUE "$base_dir" "$cred_prefix" "$PROP_VALUE"
+      DISTRIB_REPO=$(echo "$INTERPOLATED_VALUE" | xargs)
+      if [ -z "$DISTRIB_REPO" ]; then
+        msg "Property jeka.repos.download refers to repository '$first_repo', which is not defined."
+        msg "Define it with $cred_prefix=<url>, or set jeka.distrib.repo=<url>."
+        exit 1
+      fi
+    fi
+  fi
+
+  compute_PROP_VALUE "$base_dir" "$cred_prefix.headers.Authorization"
+  compute_INTERPOLATED_VALUE "$base_dir" "$cred_prefix.headers.Authorization" "$PROP_VALUE"
+  DISTRIB_AUTH_HEADER="$INTERPOLATED_VALUE"
+  if [ -z "$DISTRIB_AUTH_HEADER" ]; then
+    compute_PROP_VALUE "$base_dir" "$cred_prefix.username"
+    compute_INTERPOLATED_VALUE "$base_dir" "$cred_prefix.username" "$PROP_VALUE"
+    local repo_username="$INTERPOLATED_VALUE"
+    compute_PROP_VALUE "$base_dir" "$cred_prefix.password"
+    compute_INTERPOLATED_VALUE "$base_dir" "$cred_prefix.password" "$PROP_VALUE"
+    local repo_password="$INTERPOLATED_VALUE"
+    if [[ -n "$repo_username" && -n "$repo_password" ]]; then
+      DISTRIB_AUTH_HEADER="Basic $(echo -n "$repo_username:$repo_password" | base64 | tr -d '\n')"
+    fi
+  fi
 }
 
 #######################################
@@ -1442,27 +1558,10 @@ compute_JEKA_DIST_DIR() {
         else
           jeka_repo=$MAVEN_CENTRAL
         fi
-        local distrib_repo
-        distrib_repo=$(get_prop_value_from_base_dir "$base_dir" "jeka.repos.download")
-        [ -n "$distrib_repo" ] && distrib_repo=$(echo "$distrib_repo" | cut -d',' -f1 | xargs)
-        [ -n "$distrib_repo" ] && jeka_repo=$distrib_repo
-
-        # A repository specific to the JeKa distribution prevails
-        local specific_distrib_repo
-        specific_distrib_repo=$(get_prop_value_from_base_dir "$base_dir" "jeka.distrib.repo")
-        [ -n "$specific_distrib_repo" ] && jeka_repo=$(echo "$specific_distrib_repo" | xargs)
-
+        compute_DISTRIB_REPO "$base_dir" "$jeka_repo"
+        jeka_repo="$DISTRIB_REPO"
         local url=$jeka_repo/dev/jeka/jeka-core/$jeka_version/jeka-core-$jeka_version-distrib.zip
-        local auth_header=""
-        auth_header=$(get_prop_value_from_base_dir "$base_dir" "jeka.repos.download.headers.Authorization")
-        if [ -z "$auth_header" ]; then
-          repo_username=$(get_prop_value_from_base_dir "$base_dir" "jeka.repos.download.username")
-          repo_password=$(get_prop_value_from_base_dir "$base_dir" "jeka.repos.download.password")
-          if [[ -n "$repo_username" && -n "$repo_password" ]]; then
-            encoded_credentials=$(echo -n "$repo_username:$repo_password" | base64 | tr -d '\n')
-            auth_header="Basic $encoded_credentials"
-          fi
-        fi
+        local auth_header="$DISTRIB_AUTH_HEADER"
 
         # When set, the distribution is used only if it has this checksum
         local distrib_sha256
