@@ -21,15 +21,15 @@ See [Local Values](../concepts/properties.md#local-values-jekalocalproperties) f
 
 | Property | Default | Description |
 |---|---|---|
-| `jeka.version` | The installed JeKa | JeKa version running the directory, downloaded if needed. `.` runs the `jeka` installed on your PATH instead: use it with that command, usually as `jeka -Djeka.version=. <methods>`. The `./jeka` script of a project has no installed JeKa to fall back on, and fails with `Cannot find Jeka jar file`. |
-| `jeka.distrib.repo` | First of `jeka.repos.download` | Repository to download the JeKa distribution from. |
-| `jeka.distrib.location` | | Folder of a JeKa distribution to use. `jeka.version` is then ignored. |
-| `jeka.distrib.sha256` | | SHA-256 checksum that the downloaded distribution zip (`jeka-core-<version>-distrib.zip`) must have, or it is refused. Checked on download only. Change it along with `jeka.version`. |
-| `jeka.java.version` | `JAVA_HOME`, else 21 | JDK version running JeKa and compiling `jeka-src`; projects target it too, unless `@project.javaVersion` is set. 21 or higher. See [JDK Selection](../concepts/properties.md#jdk-selection). |
+| `jeka.version` | The installed JeKa | JeKa version running the directory, downloaded if needed. `.` runs the `jeka` installed on your PATH instead: use it with that command, usually as `jeka -Djeka.version=. <methods>`. The `./jeka` script of a project has no installed JeKa to fall back on, and fails with `Cannot find Jeka jar file`: with `./jeka`, use `jeka.distrib.location` instead. |
+| `jeka.distrib.repo` | First of `jeka.repos.download` | Repository to download the JeKa distribution from. The launcher downloads it with the credentials of `jeka.repos.download`: `.username` and `.password`, or `.headers.Authorization`. When `jeka.distrib.repo` is not set and the first download repository is an alias, such as `myRepo1`, it uses those of `jeka.repos.myRepo1`. It sends no other header. |
+| `jeka.distrib.location` | | Folder of a JeKa distribution to use: the folder that contains `bin/`, or `bin/` itself. `jeka.version` is then ignored. |
+| `jeka.distrib.sha256` | | SHA-256 checksum that the downloaded distribution zip (`jeka-core-<version>-distrib.zip`) must have, or it is refused. Checked on download only. Change it along with `jeka.version`. Compute it with `shasum -a 256 jeka-core-<version>-distrib.zip` (`sha256sum` on Linux) on a copy you trust. On a mismatch, the error message shows the actual checksum. |
+| `jeka.java.version` | `JAVA_HOME`, else 21 | JDK version running JeKa and compiling `jeka-src`. Projects target the JDK running JeKa, unless `@project.javaVersion` is set: usually this version, but the version of `JEKA_JDK_HOME` when it is set. 21 or higher: with a lower value, the `jeka` script stops with an error (the scripts of 0.11.81 and older print a warning, then JeKa fails with `UnsupportedClassVersionError`). To compile for an older Java, keep 21 or higher and set `@project.javaVersion`. See [JDK Selection](../concepts/properties.md#jdk-selection). |
 | `jeka.java.distrib` | `temurin` | JDK distribution to download. Checked against the checksum that [foojay](https://foojay.io) publishes for `temurin`, `zulu` and `liberica`; others, such as `corretto` and `graalvm`, are downloaded without this check. |
-| `jeka.jdk.<version>` | | Location of a JDK, used instead of downloading it, and to compile projects targeting another version than the one running JeKa. `JkProject.of()` in code reads it from the command line, the environment and `global.properties` only. It takes precedence over `jeka.java.distrib`: a project setting `jeka.java.distrib=graalvm` gets this JDK, without `native-image`, when it points to another distribution. |
+| `jeka.jdk.<version>` | | Location of a JDK, used instead of downloading it, and to compile and test projects targeting another version than the one running JeKa. Tests of a project targeting a version below 21 run on the JDK running JeKa, as their launcher needs Java 21: see [JDK Selection](../concepts/properties.md#jdk-selection). `JkProject.of()` in code reads it from the command line, the environment and `global.properties` only. It takes precedence over `jeka.java.distrib`: a project setting `jeka.java.distrib=graalvm` gets this JDK, without `native-image`, when it points to another distribution. |
 | `jeka.kotlin.version` | | Kotlin version compiling `jeka-src` and Kotlin sources. |
-| `jeka.classpath` | | Space-separated coordinates or paths (relative to the base directory) added to the classpath of `jeka-src`: plugins, libraries. |
+| `jeka.classpath` | | Space-separated coordinates or paths added to the classpath of `jeka-src`: plugins, libraries. Relative paths resolve against the base directory that runs, also when the value is inherited from a parent `jeka.properties`: in a parent file, prefer coordinates or absolute paths. Paths are not checked: a path to a missing file gives no warning, even with `--verbose`. |
 | `jeka.kbean.default` | | Name or class name of the [default KBean](kbeans.md#default-kbean). |
 | `jeka.child-bases` | | Comma-separated child bases of a multi-module build, `*` for all. Usually `_jeka.child-bases`. See [Multi-Module Builds](../how-to/multi-module.md). |
 | `jeka.parallel` | `false` | `true`, or a number of threads: runs the child bases of a multi-module build in parallel, as `--parallel`. A number sets the threads, otherwise one per processor. See [Run the Modules in Parallel](../how-to/multi-module.md#run-the-modules-in-parallel). |
@@ -48,6 +48,11 @@ See [Local Values](../concepts/properties.md#local-values-jekalocalproperties) f
 
 Each property can also be given as an environment variable, such as `JEKA_TEST_SKIP=true`, or as a `-D` option: see
 [Where Properties Come From](../concepts/properties.md#where-properties-come-from).
+
+Exception: `jeka.version`, `jeka.distrib.location`, `jeka.java.version`, `jeka.java.distrib` and `jeka.jdk.<version>`
+are read by the launcher script, which only accepts their exact name in the environment (`jeka.java.version=21`), not
+the upper case form (`JEKA_JAVA_VERSION`). With the upper case form, `jeka --inspect` lists the value, but JeKa runs
+with the JDK selected without it, and projects compile for that JDK.
 
 JeKa also provides these properties, to use in other values (`${jeka.platform.os}`):
 
@@ -70,6 +75,8 @@ JeKa also provides these properties, to use in other values (`${jeka.platform.os
    Example: `jeka.cmd._append=-cp=dev.jeka:springboot-plugin` will add springboot plugin to Jeka classpath for each execution.
    This property can be split when the argument line becomes too long. In fact, every property starting with `jeka.cmd._append` will 
    be taken in account to assemble the extra command line arguments. For example, we can define `jeka.cmd._append.0=`, `jeka.cmd._append.1=`, and so on.
+   The `-D` options added this way are applied, but the properties table of `jeka --inspect` doesn't show them: it
+   shows the value of the file.
 
 Shorthands let many projects build with properties only, without build code.
 
@@ -106,7 +113,8 @@ Using multiple repos
 ```properties
 jeka.repos.download=https://my.company/repo1, file:///home/me/local-repo
 ```
-A file repository needs an absolute URL, with three slashes: `file:///path/to/repo`. Relative paths are not supported.
+A file repository needs an absolute URL, with three slashes: `file:///path/to/repo`. Relative paths are not supported:
+with a relative `file:` URL, such as `file:../repo`, JeKa fails with `URI is not hierarchical`.
 
 Using a single repo with credentials
 ```properties
@@ -121,13 +129,17 @@ defined: in `jeka.local.properties` (or `jeka.properties`), every command fails;
 username and the password of the repository are both ignored, with a warning. See
 [Interpolation](../concepts/properties.md#interpolation).
 
+A reference in `global.properties` can be defined in `jeka.local.properties`, as `jeka setup: importMavenSettings`
+suggests.
+
 Specifying HTTP headers to include in each request towards the repo
 ```properties
 jeka.repos.download.headers.my-header-name=myHeaderValue
 jeka.repos.download.headers.another-header-name=anotherHeaderValue
 ```
 
-Same for the publish repo
+Same for the publish repo. The coordinates of what you publish come from the KBean, as `@project.moduleId=org.acme:mylib`
+and `@project.version=1.0.0`: see [Set What Is Published](../how-to/publish.md#set-what-is-published).
 ```properties
 jeka.repos.publish=https://my.company/myrepo
 jeka.repos.publish.username=myUsername
@@ -179,7 +191,7 @@ in field `yyyyy` of KBean `xxx`. If no such KBean or field exists, JeKa displays
 
 Examples:
 ```properties
-@springboot.exposedPorts=8081
+@project.version=1.0.0
 @project.test.skip=true
 ```
 
