@@ -461,11 +461,21 @@ public final class JkProperties {
                 value = JkUtilsString.ellipse(value, valueMaxLength-3);
             }
             if (canTruncate && key.length() > keyMaxLength) {
-                key = JkUtilsString.ellipse(key, keyMaxLength-3);
+                key = ellipseMiddle(key, keyMaxLength-3);
             }
             columnsText.add(key, value, definingSource);
         }
         return columnsText;
+    }
+
+    // Keeps the end of a long key, which tells it apart (e.g. jeka.repos.publish.headers.Authorization)
+    static String ellipseMiddle(String key, int max) {
+        if (key.length() <= max || max < 7) {
+            return key;
+        }
+        int head = (max - 3) / 3;
+        int tail = max - 3 - head;
+        return key.substring(0, head) + "..." + key.substring(key.length() - tail);
     }
 
     private static String displayedSource(String source) {

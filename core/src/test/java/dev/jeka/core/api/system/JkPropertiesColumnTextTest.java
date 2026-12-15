@@ -6,6 +6,7 @@ import java.nio.file.Paths;
 import java.util.Map;
 import java.util.TreeMap;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -54,6 +55,17 @@ class JkPropertiesColumnTextTest {
         String line = text.lines().filter(candidate -> candidate.contains(dashKey)).findFirst().orElse(text);
         assertTrue(line.contains("Environment Variables"), line);
         assertFalse(line.contains("from-file"), line);
+    }
+
+    // A long key is cut in the middle, so that its end, which tells it apart, stays visible
+    @Test
+    void ellipseMiddle_longKey_keepsItsEnd() {
+        String key = "jeka.repos.publish.headers.Authorization";
+        String result = JkProperties.ellipseMiddle(key, 27);
+        assertEquals(27, result.length());
+        assertTrue(result.startsWith("jeka.rep..."), result);
+        assertTrue(result.endsWith("Authorization"), result);
+        assertEquals("short.key", JkProperties.ellipseMiddle("short.key", 27));
     }
 
 }
