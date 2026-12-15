@@ -11,7 +11,7 @@ Every property JeKa reads. Where properties are read from, and which value wins,
 
 | File | Location | Precedence |
 |---|---|---|
-| `jeka.local.properties` | Root of the build, next to the topmost `jeka.properties`. Not committed. | Wins over every `jeka.properties`; loses to `-D` options and environment variables. |
+| `jeka.local.properties` | Root of the build, next to the topmost `jeka.properties`. Not committed. Read by the versions after 0.11.81 only. | Wins over every `jeka.properties`; loses to `-D` options and environment variables. |
 | `jeka.properties` | Each base directory, inherited by sub-directories. | The nearest file wins. |
 | `global.properties` | `~/.jeka`, or `JEKA_USER_HOME`. | Lowest. |
 
@@ -21,7 +21,7 @@ See [Local Values](../concepts/properties.md#local-values-jekalocalproperties) f
 
 | Property | Default | Description |
 |---|---|---|
-| `jeka.version` | The installed JeKa | JeKa version running the directory, downloaded if needed. `.` forces the installed one. |
+| `jeka.version` | The installed JeKa | JeKa version running the directory, downloaded if needed. `.` runs the `jeka` installed on your PATH instead: use it with that command, usually as `jeka -Djeka.version=. <methods>`. The `./jeka` script of a project has no installed JeKa to fall back on, and fails with `Cannot find Jeka jar file`. |
 | `jeka.distrib.repo` | First of `jeka.repos.download` | Repository to download the JeKa distribution from. |
 | `jeka.distrib.location` | | Folder of a JeKa distribution to use. `jeka.version` is then ignored. |
 | `jeka.distrib.sha256` | | SHA-256 checksum that the downloaded distribution zip (`jeka-core-<version>-distrib.zip`) must have, or it is refused. Checked on download only. Change it along with `jeka.version`. |
@@ -33,25 +33,28 @@ See [Local Values](../concepts/properties.md#local-values-jekalocalproperties) f
 | `jeka.kbean.default` | | Name or class name of the [default KBean](kbeans.md#default-kbean). |
 | `jeka.child-bases` | | Comma-separated child bases of a multi-module build, `*` for all. Usually `_jeka.child-bases`. See [Multi-Module Builds](../how-to/multi-module.md). |
 | `jeka.parallel` | `false` | `true`, or a number of threads: runs the child bases of a multi-module build in parallel, as `--parallel`. A number sets the threads, otherwise one per processor. See [Run the Modules in Parallel](../how-to/multi-module.md#run-the-modules-in-parallel). |
-| `jeka.test.skip` | `false` | Skips the tests. |
-| `jeka.dep.offline` | `false` | Resolves dependencies from the cache only. |
-| `jeka.dep.updatePolicy` | `daily` | How often snapshots and dynamic versions are checked: `always`, `daily`, `never` or `interval:<minutes>`. `always` is `mvn -U`. |
+| `jeka.test.skip` | `false` | Skips the tests: the log shows `Tests Skipped`. |
+| `jeka.dep.offline` | `false` | Resolves dependencies from the cache only. Doesn't apply to `file://` repositories, which are still read. |
+| `jeka.dep.updatePolicy` | `daily` | How often snapshots and dynamic versions are checked: `always`, `daily`, `never` or `interval:<minutes>`. `always` is `mvn -U`: it also resolves again the classpath JeKa keeps in `.jeka-work`, as in `jeka project: pack -Djeka.dep.updatePolicy=always`. Doesn't apply to `file://` repositories, which are always read in place. |
 | `jeka.repos.download` | `mavenCentral` | Repositories to download dependencies from. See [Repositories](#repositories). |
-| `jeka.repos.publish` | | Repository to publish to. See [Repositories](#repositories). |
+| `jeka.repos.publish` | The JeKa local repository | Repository to publish to. See [Repositories](#repositories). |
 | `jeka.program.build` | See [source-runnable](../how-to/source-runnable.md#make-a-jeka-project-runnable) | Command building the application when it is run or installed from source. |
 | `jeka.program.build.native` | | The same, for a native executable. |
 | `jeka.program.build.bundle` | | The same, for a desktop bundle. |
 | `jeka.program.bundle.dist` | | Location of the bundle built by `jeka.program.build.bundle`. |
 | `jeka.app.url.trusted` | | Space-separated Git URL prefixes to trust. Read from `global.properties` only (or the `JEKA_APP_URL_TRUSTED` environment variable, by the launcher). See [Trust a Repository](../tutorials/source-runnable-apps.md#trust-a-repository). |
-| `jeka.gpg.secret-key`, `jeka.gpg.passphrase` | | Armored GPG secret key and its passphrase, to sign published artifacts. Also read from `JEKA_GPG_SECRET_KEY` and `JEKA_GPG_PASSPHRASE`. |
+| `jeka.gpg.secret-key`, `jeka.gpg.passphrase` | | Armored GPG secret key and its passphrase, read by `maven: publish` with `@maven.pub.predefinedRepo=OSSRH`, like other properties: from `-D` options, the environment (`JEKA_GPG_SECRET_KEY`, `JEKA_GPG_PASSPHRASE`) or the property files. Keep them out of Git, in `jeka.local.properties` or `global.properties`. In build code, `JkGpgSigner.ofProperties(getRunbase().getProperties())` reads them the same way; `JkGpgSigner.ofStandardProperties()` reads `-D` options and the environment only. JeKa 0.11.81 and older read them from `-D` options and the environment only. `maven: publish` doesn't sign otherwise; to publish to Maven Central, see the [centralportal plugin](https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.centralportal/README.md), which has its own signing fields. |
 | `jeka.cmd.<name>` | | A [command shorthand](#command-shorthands). |
+
+Each property can also be given as an environment variable, such as `JEKA_TEST_SKIP=true`, or as a `-D` option: see
+[Where Properties Come From](../concepts/properties.md#where-properties-come-from).
 
 JeKa also provides these properties, to use in other values (`${jeka.platform.os}`):
 
 | Property | Values |
 |---|---|
 | `jeka.platform.os` | `linux`, `windows` or `mac` |
-| `jeka.platform.arch` | The architecture of the machine, such as `x86 64-bit` or `AArch64 64-bit` |
+| `jeka.platform.arch` | `64-bit`, `32-bit` or `Unknown`. It doesn't tell x86 from ARM: use `maven.classifier.arch` for that |
 | `maven.classifier.os` | `linux`, `windows` or `osx`, as Maven classifiers name them |
 | `maven.classifier.arch` | `aarch_64`, `x86_64` or `x86` |
 
@@ -59,7 +62,9 @@ JeKa also provides these properties, to use in other values (`${jeka.platform.os
 
 * `jeka.cmd.xxx=` defines an alias that can be substituted for its value in the command line using the `::` symbol.
     Example: `jeka.cmd.myBuild=project: pack sonarqube: run` allows you to simply execute `jeka ::myBuild`.
-    Single or double quotes group words into one argument, and are removed: `jeka.cmd.hi=-p "Hello World"` passes `Hello World` to the program.
+    Single or double quotes group words into one argument, and are removed: `jeka.cmd.hi=-p "Hello World"` passes `Hello World` to the program
+    (`-p` runs the built program with the arguments that follow). `-p` runs the JAR already built, and doesn't
+    rebuild it after a change of the sources: run `jeka project: pack` first.
 
 *  `jeka.cmd._append=` will append the argument to every Jeka execution command.
    Example: `jeka.cmd._append=-cp=dev.jeka:springboot-plugin` will add springboot plugin to Jeka classpath for each execution.
@@ -73,11 +78,24 @@ Shorthands let many projects build with properties only, without build code.
 The repositories used to download and publish artifacts can be defined using _properties_.
 The download repositories are set using the `jeka.repos.download` property, while the publish repository is defined using `jeka.repos.publish`.
 
-Use the [JkRepoProperties class](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/api/depmanagement/JkRepoProperties.java)
-to get the repositories defined by _properties_.
+In build code, the [JkRepoProperties class](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/api/depmanagement/JkRepoProperties.java)
+gives the repositories defined by _properties_, as in a KBean method:
+
+```java
+import dev.jeka.core.api.depmanagement.*;
+
+JkRepoProperties repoProperties = JkRepoProperties.of(getRunbase().getProperties());
+JkRepoSet downloadRepos = repoProperties.getDownloadRepos();
+JkRepoSet publishRepos = repoProperties.getPublishRepository();
+```
+
+See [Dependency Management](api-dependency-management.md) for the `JkRepo` and `JkRepoSet` classes.
 
 !!! Note
     By default, when no repository is configured, artifacts are downloaded from the _Maven Central_ repo.
+    The JeKa local repository, `maven-publish-dir` in `~/.jeka` (or `JEKA_USER_HOME`), where `maven: publishLocal`
+    writes, is always searched too, after the configured ones. It is also where `maven: publish` writes when
+    `jeka.repos.publish` is not set.
 
 Using a single repo
 ```properties
@@ -86,8 +104,9 @@ jeka.repos.download=https://my.company/repo
 
 Using multiple repos
 ```properties
-jeka.repos.download=https://my.company/repo1, file://path/to/a/local/repo 
+jeka.repos.download=https://my.company/repo1, file:///home/me/local-repo
 ```
+A file repository needs an absolute URL, with three slashes: `file:///path/to/repo`. Relative paths are not supported.
 
 Using a single repo with credentials
 ```properties
@@ -95,9 +114,12 @@ jeka.repos.download=https://my.company/repo
 jeka.repos.download.username=myUsername
 jeka.repos.download.password=myPassword
 ```
-Don't commit credentials: put them in an environment variable, referenced as `${MY_REPO_PASSWORD}`, in
-`global.properties`, or in the
-[`jeka.local.properties`](../concepts/properties.md#local-values-jekalocalproperties) of the build.
+Don't commit credentials: put them in `global.properties`, or in the
+[`jeka.local.properties`](../concepts/properties.md#local-values-jekalocalproperties) of the build, either as is or
+as a reference to an environment variable, as `${MY_REPO_PASSWORD}`. The two files differ when the variable is not
+defined: in `jeka.local.properties` (or `jeka.properties`), every command fails; in `global.properties`, the
+username and the password of the repository are both ignored, with a warning. See
+[Interpolation](../concepts/properties.md#interpolation).
 
 Specifying HTTP headers to include in each request towards the repo
 ```properties
@@ -112,6 +134,7 @@ jeka.repos.publish.username=myUsername
 jeka.repos.publish.password=myPassword
 jeka.repos.publish.headers.Authorization=Bearer XHrU8hHKJHJ454==67g
 ```
+`jeka --inspect` masks the values of passwords and of repository headers.
 
 Publishing options, for any publish repo (default: off)
 ```properties
@@ -167,7 +190,7 @@ jeka project: test test.skip=true
 ```
 
 !!! note
-    In multi-module projects, these two forms differ: with `-D@project.test.skip=true`, the value is injected in every module.
-    With `test.skip=true`, the value is injected only in the root module.
+    In a multi-module build, both forms apply to every child base the command runs on. To act on one module only,
+    use `-cb=<module>`: see [Run a Command on One Module](../how-to/multi-module.md#run-a-command-on-one-module).
 
 For map-like fields, set with `@<kbean>.<field>.<key>=`, see [Multi-Value Fields](kbeans.md#multi-value-fields).

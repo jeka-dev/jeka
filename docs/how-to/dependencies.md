@@ -141,5 +141,10 @@ Central.
 jeka project: pack -Djeka.dep.offline=true
 ```
 
-Dependencies then come from the cache only. To force a check of snapshots, as `mvn -U`:
-`-Djeka.dep.updatePolicy=always`. See [Dependency Resolution](../concepts/dependency-resolution.md#offline-mode).
+Dependencies then come from the cache only. To force a check of snapshots and dynamic versions instead, as `mvn -U`:
+
+```bash
+jeka project: pack -Djeka.dep.updatePolicy=always
+```
+
+See [Dependency Resolution](../concepts/dependency-resolution.md#offline-mode).

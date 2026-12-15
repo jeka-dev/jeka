@@ -22,9 +22,9 @@ jeka.repos.download.password=${MY_REPO_PASSWORD}
 [Repositories](../reference/properties.md#repositories) for several repositories and aliases.
 
 !!! note "While the variable is not defined"
-    JeKa ignores the credential, with a warning, and downloads from the repository without it:
+    JeKa ignores the username and the password, with a warning, and downloads from the repository without them:
     ```text
-    WARN: Property 'jeka.repos.download.password' references '${MY_REPO_PASSWORD}' which is not defined. This credential is ignored until it is defined.
+    WARN: Property 'jeka.repos.download.password' references '${MY_REPO_PASSWORD}' which is not defined. The username and password of this repository are ignored until it is defined.
     ```
     A repository that needs it then refuses the downloads. JeKa 0.11.81 and older fail every command run in a
     project instead, even when it downloads nothing: define the variable, or remove the line.

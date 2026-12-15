@@ -154,9 +154,10 @@ managers often keep a history: clear it once pasted. Without a clipboard (`pbcop
 `clip` or a display), JeKa says so.
 
 !!! note "Until the variables are defined"
-    A credential whose variable is not defined is ignored, with a warning, by each command that reads the repository:
+    When the variable of a username or password is not defined, each command that reads the repository ignores both,
+    with a warning:
     ```text
-    WARN: Property 'jeka.repos.company-nexus.username' references '${NEXUS_MYCOMPANY_USERNAME}' which is not defined. This credential is ignored until it is defined.
+    WARN: Property 'jeka.repos.company-nexus.username' references '${NEXUS_MYCOMPANY_USERNAME}' which is not defined. The username and password of this repository are ignored until it is defined.
     ```
     Downloads from that repository then fail if it needs the credentials. Admin KBeans (`setup:`, `app:`)
     don't read `jeka.local.properties`: for them, define the variables in the environment (shell profile).

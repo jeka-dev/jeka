@@ -88,7 +88,9 @@ a partially downloaded file.
 Snapshots, and the version lists used for dynamic versions, are checked against 
 remote repositories once a day, at the first build of the day, as Maven does. Set `jeka.dep.updatePolicy` to 
 `always`, `daily`, `never` or `interval:N` (N in minutes) to change it, or pass `-Djeka.dep.updatePolicy=always` 
-to force a check, as `mvn -U`. A checked snapshot is downloaded again only if a newer one is published. 
+to force a check, as `mvn -U`. With `always`, JeKa also resolves again the classpaths it keeps in *.jeka-work*, so
+`jeka project: pack -Djeka.dep.updatePolicy=always` packs the latest snapshot. A checked snapshot is downloaded again
+only if a newer one is published. 
 Check times are kept in a *.jeka-resolver-status.properties* file of each cache directory concerned.
 Snapshots of file-system repositories are always read as they are.
 
@@ -97,7 +99,10 @@ Snapshots of file-system repositories are always read as they are.
 With `jeka.dep.offline=true`, set in *jeka.properties* or on the command line 
 (`-Djeka.dep.offline=true`), remote repositories are never contacted. Files come from the cache: snapshots are not 
 refreshed, and dynamic versions (`1.+`, ranges, `latest.release`) choose among the versions known when last online. 
-A file missing from the cache fails the resolution at once, saying so. File-system repositories are still read.
+A file missing from the cache fails the resolution at once, with the paths tried, the one of the cache ending in
+`not in cache, and offline mode is on (jeka.dep.offline=true)`. File-system repositories are still read: when only
+file-system repositories are configured, offline mode changes nothing, and a missing file fails with `not found`
+for each of them.
 
 ## Repositories
 

@@ -13,10 +13,11 @@ explains where JeKa reads them and which value wins. The standard properties are
 For each property, JeKa takes the first value found, in this order:
 
 1. **The command line**, as `-Dmy.prop=value`.
-2. **The environment**, as `my.prop` or `MY_PROP`: upper case, with `_` for `.` and `-` (`MY_DASH_KEY` gives
-   `my-dash.key`).
+2. **The environment**, as `my.prop` or `MY_PROP`: upper case, with `_` for `.` and `-`. As both become `_`,
+   `MY_DASH_KEY` matches `my.dash.key`, `my-dash.key` and `my.dash-key`. Letter case doesn't add a `_`:
+   `jeka.dep.updatePolicy` is `JEKA_DEP_UPDATEPOLICY`, not `JEKA_DEP_UPDATE_POLICY`.
 3. **`jeka.local.properties`** at the root of the build, for your local, uncommitted values (see
-   [Local Values](#local-values-jekalocalproperties)).
+   [Local Values](#local-values-jekalocalproperties)). JeKa 0.11.81 and older ignore this file.
 4. **`jeka.properties`** in the base directory.
 5. **`jeka.properties` in the parent directories**, nearest first (see [Inheritance](#inheritance-between-directories)).
 6. **`global.properties`** in `~/.jeka` (or in `JEKA_USER_HOME`), for the settings of your machine.
@@ -33,8 +34,10 @@ what depends on the machine or the user for all projects (repositories, local JD
 `jeka.local.properties` what is yours for this project only (credentials, local paths).
 
 `jeka --inspect` lists the properties defined in the files, with the file they come from. When an environment
-variable overrides one of them, it shows that value, with the source `Environment Variables`. `-D` values are not
-shown: the table may show a value that a `-D` overrides for this run. In a KBean, read a property with `getRunbase().getProperties().get("my.prop")`.
+variable or a `-D` option overrides one of them, the table shows that value, with the source `Environment Variables`
+or `System Properties`. Keys defined only with `-D`, in no file, are not listed. `-cb` doesn't apply to `--inspect`:
+to see the properties of a module, run `jeka --inspect` from its directory. In a KBean, read a property with
+`getRunbase().getProperties().get("my.prop")`.
 
 !!! note
     The launcher script reads a few properties before JeKa starts (`jeka.version`, `jeka.java.version`,
@@ -46,10 +49,20 @@ shown: the table may show a value that a `-D` overrides for this run. In a KBean
 `jeka.local.properties` holds the values of one build that are yours only and must not be committed: a repository
 password, a local path, a KBean setting you change for your own runs.
 
+!!! note
+    JeKa reads `jeka.local.properties` in the versions after 0.11.81. JeKa 0.11.81 and older ignore it without a
+    warning. Check the `jeka.version` of your `jeka.properties`, which `project: scaffold` sets to the latest release:
+    a `jeka` on your PATH runs that version too. If it is 0.11.81 or older, put these values in `-D` options or
+    environment variables instead, or set `jeka.version` to a newer version when one is released.
+
 ```properties title="jeka.local.properties"
-jeka.repos.publish.password=${MY_REPO_PASSWORD}
+jeka.repos.publish.password=my-secret
 @project.test.skip=true
 ```
+
+A value can also reference an environment variable, as `jeka.repos.publish.password=${MY_REPO_PASSWORD}`. In this
+file, the variable must then be defined, or every JeKa run fails, `jeka --inspect` included: see
+[Interpolation](#interpolation).
 
 - **One file per build**, next to the root `jeka.properties`: the root is the topmost directory of the chain of
   `jeka.properties` files (see [Inheritance](#inheritance-between-directories)). Its values apply to every module of the
@@ -65,7 +78,7 @@ jeka.repos.publish.password=${MY_REPO_PASSWORD}
   `jeka.java.version`...).
 
 `jeka --inspect` shows the file as the source of its values, and masks those of secret keys (`password`, `token`,
-`secret`...), as for the other files.
+`secret`...) and of repository headers (`jeka.repos.<name>.headers.*`), as for the other files.
 
 ## Inheritance Between Directories
 
@@ -108,9 +121,22 @@ jeka.repos.download=${my.repo}/maven
 The referenced property is searched in the `-D` options, the environment, `jeka.local.properties`, the
 `jeka.properties` files and `global.properties`. In `jeka.properties` and `jeka.local.properties`, a reference to
 an undefined property makes every run fail, except the admin commands (`jeka app: list`...), even when nothing reads
-the property that holds it. In `global.properties`, it fails only the commands that read that property, and a
-repository credential (`jeka.repos.<name>.username`, `.password`, `.headers.<name>`) holding one is ignored, with a
-warning. JeKa 0.11.81 and older fail every command run in a project on it.
+the property that holds it. `jeka --inspect` reads every property, so it fails too: its error message names the
+property.
+
+In `global.properties`, an undefined reference fails only the commands that read that property. Repository
+credentials are an exception: they are ignored, with a warning, and the repository is used without them.
+
+- In `jeka.repos.<name>.username` or `.password`, it ignores both the username and the password of that repository,
+  so that a password is never sent without its username:
+  ```text
+  WARN: Property 'jeka.repos.download.username' references '${MY_REPO_USER}' which is not defined. The username and password of this repository are ignored until it is defined.
+  ```
+- In `jeka.repos.<name>.headers.<name>`, it ignores that header only, and the warning ends with
+  `This credential is ignored until it is defined.`
+
+JeKa 0.11.81 and older fail the commands run in a project on an undefined reference in `global.properties`,
+credentials included, even when nothing reads that property.
 
 A reference is resolved from the file that contains it and its parents, plus the environment and `-D` overrides. A
 child `jeka.properties` that redefines the referenced key doesn't change it. With `my.ref=${my.prop}-ref` in a parent
@@ -146,8 +172,11 @@ The JDK running JeKa, and compiling `jeka-src`, is selected as follows:
     - otherwise, it takes it from `~/.jeka/cache/jdks`, downloading it first if needed. `jeka.java.distrib` chooses the
       distribution, `temurin` by default.
 3. If no version is set:
-    - JeKa uses the JDK of `JAVA_HOME` if set;
-    - otherwise, it takes JDK 21 from the cache, downloading it first if needed.
+    - JeKa uses the JDK of `JAVA_HOME` if set. It must be a JDK 21 or higher: with an older one, JeKa fails with
+      `java.lang.UnsupportedClassVersionError: dev/jeka/core/tool/Main has been compiled by a more recent version`.
+      Set `jeka.java.version=21` (or higher) in `jeka.properties`, or `JEKA_JDK_HOME`, to leave `JAVA_HOME` aside;
+    - otherwise, it uses JDK 21: the one of `jeka.jdk.21` if set, else the one of the cache, downloading it first if
+      needed.
 
 To use the JDKs already installed on your machine instead of downloading them, declare them in `global.properties`
 with `jeka setup: importJdks`: see [Import Installed JDKs](../reference/kbeans-setup.md#import-installed-jdks).

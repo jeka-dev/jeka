@@ -179,6 +179,14 @@ If you need to run some Jeka command for a child module, you have 2 options:
    the command fails; add `--force` to only get a warning.
    The command applies to the KBeans of the child, as when run from its directory, including KBeans
    defined only in its `jeka-src`.
+   Give the KBeans of a child's `jeka-src` names the parent's `jeka-src` doesn't use: both share a classloader, so
+   the child's class can't be loaded. `-cb=<child>` then fails, and a command run from the parent warns and runs
+   the parent's KBean only:
+   ```text
+   KBean class Show is defined in the jeka-src of both '.' and 'module-a': they share a classloader, so the one of 'module-a' can't be loaded, and is not run there. Rename it.
+   ```
+   Running the command from the child directory (option 2) is not affected. JeKa 0.11.81 and older skip the child's
+   KBean without a message.
 
 2. Execute actions from child module directory:
    ```shell
