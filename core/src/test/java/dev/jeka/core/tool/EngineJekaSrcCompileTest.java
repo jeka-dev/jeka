@@ -76,6 +76,21 @@ class EngineJekaSrcCompileTest {
                 "Deleted resource is still in " + classDir);
     }
 
+    // A classpath file deleted by hand makes jeka-src recompile and writes it again, instead of failing every run
+    @Test
+    void compile_missingClasspathFile_recreated() throws IOException {
+        Path dir = baseDir.toRealPath();
+        write(dir.resolve("jeka.properties"), "");
+        write(dir.resolve("jeka-src/_dev/test/SomeTest.java"), "package _dev.test; class SomeTest {}");
+        newEngine(dir).resolveClassPaths();
+        Path classpathFile = dir.resolve(JkConstants.JEKA_WORK_PATH).resolve("jeka-src-classpath.txt");
+        assertTrue(Files.exists(classpathFile));
+
+        Files.delete(classpathFile);
+        assertDoesNotThrow(() -> newEngine(dir).resolveClassPaths());
+        assertTrue(Files.exists(classpathFile), "Not written again: " + classpathFile);
+    }
+
     // A new engine for each run: Engine.of returns the same one for a base dir, within a JVM
     private static Engine newEngine(Path dir) {
         try {

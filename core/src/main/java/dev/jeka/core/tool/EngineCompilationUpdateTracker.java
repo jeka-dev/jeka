@@ -24,6 +24,7 @@ import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
@@ -91,8 +92,10 @@ class EngineCompilationUpdateTracker {
         pathSequence.writeTo(jekaSrcClasspathFile());
     }
 
+    // null when the file is missing (e.g. deleted by hand), so that jeka-src is recompiled and the file written again
     private JkPathSequence readJekaSrcClasspath() {
-        return JkPathSequence.readFrom(jekaSrcClasspathFile());
+        Path file = jekaSrcClasspathFile();
+        return Files.exists(file) ? JkPathSequence.readFrom(file) : null;
     }
 
     private boolean isWorkOutdated() {
