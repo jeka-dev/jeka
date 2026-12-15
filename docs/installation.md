@@ -86,6 +86,18 @@ Expand-Archive jeka-core-0.11.79-distrib.zip -DestinationPath $HOME\.jeka -Force
 
 Then follow the remaining steps: `PATH`, and `chmod` on macOS and Linux.
 
+## Reuse Your JDKs and Maven Repositories
+
+Optional. To use the JDKs already installed on your machine instead of downloading them:
+```shell
+jeka setup: importJdks
+```
+To use the repositories of your Maven *settings.xml*, such as a company Nexus:
+```shell
+jeka setup: importMavenSettings
+```
+Both ask before writing to *global.properties*. See [Setup KBean](reference/kbeans-setup.md).
+
 ## Check and Upgrade
 
 Installation via scripts may include a sanity check that triggers a JDK download (because of the `check` argument passed to the install script).

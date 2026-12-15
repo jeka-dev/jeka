@@ -38,10 +38,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 
-@JkDoc("""
-        Provides convenient methods to perform global configuration tasks as editing global.properties file
-        or updating embedded jeka boot scripts.
-        """)
+@JkDoc("Global configuration of JeKa: edits global.properties, imports the installed JDKs and the Maven " +
+        "settings, adds command shorthands, and updates the jeka scripts of a project.")
 @JkDocUrl("https://jeka-dev.github.io/jeka/reference/kbeans-setup/")
 public class SetupKBean extends KBean {
 
@@ -62,7 +60,7 @@ public class SetupKBean extends KBean {
     public boolean all;
 
     @JkDoc("For 'importMavenSettings': the settings.xml file to read. Default: ~/.m2/settings.xml, and the " +
-            "global settings of the Maven installation when found.")
+            "global settings of the Maven installation when found. When set, only this file is read.")
     public String file;
 
     @JkDoc("Opens a file explorer window in the JeKa user home directory.")
@@ -183,7 +181,8 @@ public class SetupKBean extends KBean {
     }
 
     @JkDoc("Creates or updates jeka.ps1 and jeka bash scripts in the current directory.\n" +
-            "Uses the running JeKa version to set the script version.")
+            "The scripts need 'jeka.version' in jeka.properties to download and run JeKa: this method doesn't " +
+            "write it.")
     public void updateLocalScripts() {
         JkScaffold.createShellScripts(getBaseDir());
     }

@@ -33,6 +33,12 @@ jeka.distrib.location=/opt/jeka/0.11.79
 
 To refuse a distribution that was tampered with, set its checksum: `jeka.distrib.sha256=<sha256 of the zip>`.
 
+!!! warning "Set `jeka.distrib.repo` when `jeka.repos.download` holds a name"
+    The launcher takes the first entry of `jeka.repos.download` literally, as a URL: a repository name, such as
+    those written by [`setup: importMavenSettings`](../reference/kbeans-setup.md#import-maven-settings), fails with
+    `curl: (6) Could not resolve host: <name>`. Set `jeka.distrib.repo` to the URL of that repository. This is a
+    [known bug](https://github.com/jeka-dev/jeka/blob/master/KNOWN_BUGS.md).
+
 ## Use Local JDKs instead of Downloading Them
 
 Tell JeKa where each JDK version is:
