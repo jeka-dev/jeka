@@ -54,6 +54,34 @@ class ChildBaseOptionTest {
         JkPathTree.of(baseDir).deleteRoot();
     }
 
+    // A KBean class named as one of the parent's can't be loaded in the child: said, instead of running nothing
+    @Test
+    void childBase_kbeanClassNamedAsParentOne_reported() throws Exception {
+        Path baseDir = Files.createTempDirectory("jk-child-base-clash");
+        Files.writeString(baseDir.resolve("jeka.properties"), "_jeka.child-bases=mods/a\n");
+        Files.createDirectories(baseDir.resolve("mods/a/jeka-src"));
+        Files.writeString(baseDir.resolve("mods/a/jeka.properties"), "");
+        Files.createDirectories(baseDir.resolve("jeka-src"));
+        String kbean = "public class Show extends dev.jeka.core.tool.KBean {\n"
+                + "  public void show() { System.out.println(\"show from \" + getBaseDir().getFileName()); }\n"
+                + "}\n";
+        Files.writeString(baseDir.resolve("jeka-src/Show.java"), kbean);
+        Files.writeString(baseDir.resolve("mods/a/jeka-src/Show.java"), kbean);
+
+        JkProcResult selected = run(baseDir, "-cb=mods/a show: show");
+        String selectedOutput = selected.getStdoutAsString() + selected.getStderrAsString();
+        Assertions.assertNotEquals(0, selected.getExitCode(), selectedOutput);
+        Assertions.assertTrue(selectedOutput.contains("KBean class Show is defined in the jeka-src of both"),
+                selectedOutput);
+
+        JkProcResult fromRoot = run(baseDir, "show: show");
+        String fromRootOutput = fromRoot.getStdoutAsString() + fromRoot.getStderrAsString();
+        Assertions.assertEquals(0, fromRoot.getExitCode(), fromRootOutput);
+        Assertions.assertTrue(fromRootOutput.contains("KBean class Show is defined in the jeka-src of both"),
+                fromRootOutput);
+        JkPathTree.of(baseDir).deleteRoot();
+    }
+
     private JkProcResult run(Path baseDir, String cmdLine) {
         return executor.prepareJeka(false, baseDir, cmdLine)
                 .setFailOnError(false)

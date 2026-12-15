@@ -614,7 +614,9 @@ public final class JkRunbase {
             // -- We remove from child actions, parent local KBeans
             KBeanAction.Container childActions = runActions
                     .withoutAnyOfKBeanClasses(kbeanResolution.localKBeanClassNames);
-            runChildBases(filteredChildRunbases(childBaseFilter), childActions);
+            List<JkRunbase> childRunbases = filteredChildRunbases(childBaseFilter);
+            checkNoKBeanClassClash(childRunbases, runActions, childBaseFilter);
+            runChildBases(childRunbases, childActions);
 
             // Guard on -cb= option
             if (childBaseFilter != null && !childBaseFilter.equals(".")) {
@@ -648,6 +650,36 @@ public final class JkRunbase {
         }
         if (master && runbaseGraph().declaresChildren()) {
             JkLog.endTask();
+        }
+    }
+
+    /*
+     * A KBean class of a child's jeka-src named as one of this parent's can't be loaded: both share a classloader, so
+     * the child would run the parent's class. Its actions are not run in the child: a child selected with '-cb='
+     * fails, the others are warned.
+     */
+    private void checkNoKBeanClassClash(List<JkRunbase> childRunbases, KBeanAction.Container actions,
+                                        String childBaseFilter) {
+        boolean childSelected = childBaseFilter != null && !childBaseFilter.equals(".");
+        for (JkRunbase child : childRunbases) {
+            if (child.kbeanResolution == null) {
+                continue;
+            }
+            List<String> clashes = child.kbeanResolution.localKBeanClassNames.stream()
+                    .filter(kbeanResolution.localKBeanClassNames::contains)
+                    .filter(className -> !actions.withOnlyKBeanClasses(List.of(className)).findInvokes().isEmpty())
+                    .toList();
+            if (clashes.isEmpty()) {
+                continue;
+            }
+            String parentName = toRelPathName().isEmpty() ? "." : toRelPathName();
+            String message = String.format("KBean class %s is defined in the jeka-src of both '%s' and '%s': they "
+                    + "share a classloader, so the one of '%s' can't be loaded, and is not run there. Rename it.",
+                    String.join(", ", clashes), parentName, child.toRelPathName(), child.toRelPathName());
+            if (childSelected) {
+                throw new JkException(message);
+            }
+            JkLog.warn(message);
         }
     }
 
