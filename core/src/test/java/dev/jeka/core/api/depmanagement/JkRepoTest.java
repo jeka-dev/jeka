@@ -37,6 +37,17 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class JkRepoTest {
 
+    // Every header is sent, so every header is listed, with its value masked
+    @Test
+    void toString_listsAllHeadersMasked() {
+        String text = JkRepo.of("https://repo.example.com")
+                .setHttpHeaders("Authorization", "Bearer secret-token", "X-Team", "team-secret").toString();
+        assertTrue(text.contains("header Authorization: ***"), text);
+        assertTrue(text.contains("header X-Team: ***"), text);
+        assertFalse(text.contains("secret"), text);
+    }
+
+
     private static final String METADATA = "<metadata><versioning><versions><version>1.0</version>"
             + "<version>2.0</version></versions></versioning></metadata>";
 

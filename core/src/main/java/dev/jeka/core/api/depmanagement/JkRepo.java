@@ -442,10 +442,8 @@ public final class JkRepo {
     public String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append("url:").append(url);
-        if (httpHeaders.containsKey(AUTHORIZATION)) {
-            sb.append(" - header Authorization: ***");
-        }
-        //sb.append("credentials: ").append(credentials).append(", ");
+        // Every header is sent: list them all, with their values masked as they may hold secrets
+        new TreeMap<>(httpHeaders).keySet().forEach(name -> sb.append(" - header ").append(name).append(": ***"));
         if (this.publishConfig != null) {
             sb.append(" - publish config: ").append(this.publishConfig);
         }
