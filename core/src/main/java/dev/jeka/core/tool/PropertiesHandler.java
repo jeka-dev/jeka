@@ -30,6 +30,8 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Builds the properties of a base directory from system properties, environment variables,
@@ -37,6 +39,9 @@ import java.util.Properties;
  * properties file.
  */
 class PropertiesHandler {
+
+    // The properties are read several times per run: the warning on an ignored local file is logged once
+    private static final Set<Path> WARNED_IGNORED_LOCAL_FILES = ConcurrentHashMap.newKeySet();
 
     private PropertiesHandler() {
         // Not meant to be instantiated
@@ -90,7 +95,8 @@ class PropertiesHandler {
     private static JkProperties readLocalProperties(Path baseDir) {
         Path root = buildRoot(baseDir);
         if (!root.equals(baseDir) && JkLog.isVerbose()
-                && Files.exists(baseDir.resolve(JkConstants.LOCAL_PROPERTIES_FILE))) {
+                && Files.exists(baseDir.resolve(JkConstants.LOCAL_PROPERTIES_FILE))
+                && WARNED_IGNORED_LOCAL_FILES.add(baseDir)) {
             JkLog.warn("%s ignored: only the one of the build root (%s) is read.",
                     baseDir.resolve(JkConstants.LOCAL_PROPERTIES_FILE), root);
         }

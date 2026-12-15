@@ -140,8 +140,8 @@ public final class JkGpgSigner implements JkSigner {
         String asciikey = JkUtilsObject.firstNonNull(properties.get(SECRET_KEY_PROP), unset);
         String secretKeyPassword = JkUtilsObject.firstNonNull(properties.get(PASSPHRASE_PROP), unset);
         if (unset.equals(asciikey)) {
-            JkLog.verbose("No signing key where found in JEKA_GPG_SECRET_KEY or jeka.gpg.secret-key properties");
-            JkLog.verbose("No passphrase signing key where found in JEKA_GPG_PASSPHRASE or jeka.gpg.passphrase properties");
+            JkLog.verbose("No signing key was found in JEKA_GPG_SECRET_KEY or jeka.gpg.secret-key properties");
+            JkLog.verbose("No passphrase was found in JEKA_GPG_PASSPHRASE or jeka.gpg.passphrase properties");
         }
         return JkGpgSigner.ofAsciiKey(asciikey, secretKeyPassword);
     }
