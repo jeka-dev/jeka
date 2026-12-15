@@ -39,6 +39,8 @@ public final class JkGpgSigner implements JkSigner {
 
     private static final String PASSPHRASE_PROP = "jeka.gpg.passphrase";
 
+    private static final String SECRET_KEY_PROP = "jeka.gpg.secret-key";
+
     private static final Path USER_HOME = Paths.get(System.getProperty("user.home"));
 
     private static final JkInternalGpgDoer INTERNAL_GPG_DOER =
@@ -119,13 +121,24 @@ public final class JkGpgSigner implements JkSigner {
      * The passphrase is read from the <code>jeka.gpg.passphrase</code> system property or the
      * <code>JEKA_GPG_PASSPHRASE</code> environment variable.<br/>
      * If no key is found, the signer is created anyway, and fails when signing.
+     *
+     * @see #ofProperties(JkProperties) to read them from property files too.
      */
     public static JkGpgSigner ofStandardProperties() {
+        return ofProperties(JkProperties.ofSysPropsThenEnv());
+    }
+
+    /**
+     * Creates a {@link JkGpgSigner} using an armored key given by the <code>jeka.gpg.secret-key</code> and
+     * <code>jeka.gpg.passphrase</code> properties. With the properties of a runbase, they can be given by
+     * system properties, environment variables (<code>JEKA_GPG_SECRET_KEY</code>, <code>JEKA_GPG_PASSPHRASE</code>),
+     * or the property files.<br/>
+     * If no key is found, the signer is created anyway, and fails when signing.
+     */
+    public static JkGpgSigner ofProperties(JkProperties properties) {
         String unset = "-- unset --";
-        String asciikey = JkUtilsObject.firstNonNull(System.getProperty("jeka.gpg.secret-key"),
-                System.getenv("JEKA_GPG_SECRET_KEY"), System.getenv("jeka.gpg.secret-key"), unset);
-        String secretKeyPassword = JkUtilsObject.firstNonNull(System.getProperty(PASSPHRASE_PROP),
-                System.getenv("JEKA_GPG_PASSPHRASE"), System.getenv(PASSPHRASE_PROP), unset);
+        String asciikey = JkUtilsObject.firstNonNull(properties.get(SECRET_KEY_PROP), unset);
+        String secretKeyPassword = JkUtilsObject.firstNonNull(properties.get(PASSPHRASE_PROP), unset);
         if (unset.equals(asciikey)) {
             JkLog.verbose("No signing key where found in JEKA_GPG_SECRET_KEY or jeka.gpg.secret-key properties");
             JkLog.verbose("No passphrase signing key where found in JEKA_GPG_PASSPHRASE or jeka.gpg.passphrase properties");

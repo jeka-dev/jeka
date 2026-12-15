@@ -1,5 +1,6 @@
 package dev.jeka.core.api.crypto.gpg;
 
+import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.utils.JkUtilsIO;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -7,6 +8,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 import java.nio.file.Paths;
 
 // Files are signed in a temp dir: signing a resource in place writes its signature into the test class dir.
@@ -41,6 +43,16 @@ class JkGpgTest {
         String passphrase = "toto";
         final JkGpgSigner pgp = JkGpgSigner.ofAsciiKey(asciiKey, passphrase);
         Path signature = pgp.sign(sampleFileCopy());
+        Assertions.assertTrue(Files.size(signature) > 0);
+    }
+
+    // The key and passphrase may come from property files, not only from system properties and the environment
+    @Test
+    void testSignWithKeyFromProperties() throws Exception {
+        String asciiKey = JkUtilsIO.readAsString(this.getClass().getResourceAsStream("jeka-unit-test-key.asc"));
+        JkProperties properties = JkProperties.ofMap("jeka.local.properties",
+                Map.of("jeka.gpg.secret-key", asciiKey, "jeka.gpg.passphrase", "toto"));
+        Path signature = JkGpgSigner.ofProperties(properties).sign(sampleFileCopy());
         Assertions.assertTrue(Files.size(signature) > 0);
     }
 

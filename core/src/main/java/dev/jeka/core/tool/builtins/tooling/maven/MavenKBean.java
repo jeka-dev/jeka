@@ -205,7 +205,7 @@ public final class MavenKBean extends KBean {
      */
     public JkRepoSet createStandardOssrhRepos() {
         JkRepoProperties repoProperties = JkRepoProperties.of(this.getRunbase().getProperties());
-        JkGpgSigner signer = JkGpgSigner.ofStandardProperties();
+        JkGpgSigner signer = JkGpgSigner.ofProperties(this.getRunbase().getProperties());
         return JkRepoSet.ofOssrhSnapshotAndRelease(repoProperties.getPublishUsername(),
                     repoProperties.getPublishPassword(), signer);
     }
