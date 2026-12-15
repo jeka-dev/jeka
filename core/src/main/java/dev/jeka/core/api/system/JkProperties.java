@@ -31,6 +31,8 @@ import java.nio.file.Paths;
 import java.util.*;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -452,11 +454,17 @@ public final class JkProperties {
             if (!systemLess.containsKey(key)) {
                 continue;
             }
-            String value = get(key);
-            if (SENSITIVE_KEY_PATTERN.test(key)) {
-                value = "***";
+            String value;
+            try {
+                value = get(key);
+                if (SENSITIVE_KEY_PATTERN.test(key)) {
+                    value = "***";
+                }
+            } catch (IllegalArgumentException e) {
+                // A lazy value ('global.properties') may reference an undefined property: show it, keep listing
+                value = unresolvedDisplay(e.getMessage());
             }
-            String definingSource = displayedSource(getSourceDefining(key).source);
+            String definingSource = displayedSource(sourceToDisplay(key, systemLess).source);
             if (canTruncate && value != null && value.length() > valueMaxLength) {
                 value = JkUtilsString.ellipse(value, valueMaxLength-3);
             }
@@ -467,6 +475,17 @@ public final class JkProperties {
         }
         return columnsText;
     }
+
+    // Names the undefined reference (not a secret: a variable name), or tells the reference cycle
+    static String unresolvedDisplay(String message) {
+        Matcher matcher = UNDEFINED_REFERENCE.matcher(message == null ? "" : message);
+        if (matcher.find()) {
+            return "(undefined: " + matcher.group(1) + ")";
+        }
+        return "(unresolved)";
+    }
+
+    private static final Pattern UNDEFINED_REFERENCE = Pattern.compile("references '(\\$\\{[^}]*})' which is not defined");
 
     // Keeps the end of a long key, which tells it apart (e.g. jeka.repos.publish.headers.Authorization)
     static String ellipseMiddle(String key, int max) {
@@ -487,6 +506,24 @@ public final class JkProperties {
             return JkUtilsPath.relativizeIfPossible(Paths.get(".").toAbsolutePath(), sourcePath).toString();
         }
         return source;
+    }
+
+    // JeKa copies some values of the files and the environment into the system properties at startup (e.g.
+    // jeka.dep.updatePolicy): a system property holding the same value as the other sources comes from them
+    private JkProperties sourceToDisplay(String key, JkProperties systemLess) {
+        JkProperties defining = getSourceDefining(key);
+        if (!defining.isSystem()) {
+            return defining;
+        }
+        JkProperties lower = systemLess.getSourceDefining(key);
+        if (lower == null) {
+            return defining;
+        }
+        try {
+            return Objects.equals(defining.getRawValue(key), systemLess.get(key)) ? lower : defining;
+        } catch (IllegalArgumentException e) {
+            return defining;
+        }
     }
 
     private JkProperties getSourceDefining(String key) {

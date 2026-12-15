@@ -41,6 +41,43 @@ class JkPropertiesColumnTextTest {
         assertTrue(text.contains(System.getenv(envName)), text);
     }
 
+    // An undefined reference of a lazy value is shown, and the table goes on with the next keys
+    @Test
+    void undefinedReference_isShownAndListingContinues() {
+        Map<String, String> global = new TreeMap<>(Map.of(
+                "a.repo.username", "${JK_UNDEFINED_VAR_FOR_TEST}",
+                "b.after", "listed"));
+        JkProperties props = JkProperties.ofMap("/home/me/.jeka/global.properties", global);
+
+        String text = props.toColumnText(30, 80, false).toString();
+        assertTrue(text.contains("(undefined: ${JK_UNDEFINED_VAR_FOR_TEST})"), text);
+        assertTrue(text.contains("b.after") && text.contains("listed"), text);
+    }
+
+    // A value JeKa copied from a file into the system properties is shown with the file as source; a different
+    // -D value is shown as a system property
+    @Test
+    void systemPropertyCopiedFromFile_sourceIsFile() {
+        String key = "jk.test.copied.prop";
+        try {
+            System.setProperty(key, "interval:5");
+            JkProperties copied = JkProperties.ofSysPropsThenEnv()
+                    .withFallback(JkProperties.ofMap("jeka.properties", Map.of(key, "interval:5")));
+            String line = copied.toColumnText(80, 500, false).toString().lines()
+                    .filter(candidate -> candidate.contains(key)).findFirst().orElse("");
+            assertTrue(line.contains("jeka.properties"), line);
+
+            System.setProperty(key, "never");
+            JkProperties overridden = JkProperties.ofSysPropsThenEnv()
+                    .withFallback(JkProperties.ofMap("jeka.properties", Map.of(key, "interval:5")));
+            line = overridden.toColumnText(80, 500, false).toString().lines()
+                    .filter(candidate -> candidate.contains(key)).findFirst().orElse("");
+            assertTrue(line.contains("never") && line.contains("System Properties"), line);
+        } finally {
+            System.clearProperty(key);
+        }
+    }
+
     // An environment variable overriding a key written with '-' is named as its source
     @Test
     void envOverridingDashKey_sourceIsEnvironment() {
