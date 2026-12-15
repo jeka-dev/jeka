@@ -28,6 +28,7 @@ import dev.jeka.core.api.project.*;
 import dev.jeka.core.api.project.scaffold.JkProjectScaffold;
 import dev.jeka.core.api.scaffold.JkScaffold;
 import dev.jeka.core.api.system.JkLog;
+import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.testing.JkTestProcessor;
 import dev.jeka.core.api.tooling.git.JkVersionFromGit;
 import dev.jeka.core.api.utils.JkUtilsString;
@@ -39,7 +40,9 @@ import org.w3c.dom.Document;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 
 @JkDoc("""
@@ -60,7 +63,8 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
 
     // The underlying project managed by this KBean
     @JkDoc(hide = true)
-    public final JkProject project = JkProject.of(this::getExternalProject, this.getRunbase().getProperties().getAll());
+    public final JkProject project = JkProject.of(this::getExternalProject,
+            resolvableProperties(this.getRunbase().getProperties()));
 
     @JkDoc("Version of the project. Can be used by a CI/CD tool to inject version.")
     public String version;
@@ -642,6 +646,26 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
                 .map(String::trim)
                 .filter(dir -> !dir.isEmpty())
                 .toList();
+    }
+
+    /*
+     * The properties used to interpolate the '${...}' of jeka.project.deps. Those referencing an undefined value, as
+     * credentials written by 'setup: importMavenSettings' before their variable is defined, are left out: a project
+     * that doesn't use them must not fail. A dependency that uses one fails on its own undefined reference.
+     */
+    private static Map<String, String> resolvableProperties(JkProperties properties) {
+        Map<String, String> result = new HashMap<>();
+        for (String key : properties.find("")) {
+            try {
+                String value = properties.get(key);
+                if (value != null) {
+                    result.put(key, value);
+                }
+            } catch (IllegalArgumentException e) {
+                JkLog.debug("Property %s not available to jeka.project.deps: %s", key, e.getMessage());
+            }
+        }
+        return result;
     }
 
 }
