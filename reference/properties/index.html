@@ -1428,6 +1428,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#property-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Property Files
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#standard-properties" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2603,6 +2614,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#property-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Property Files
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#standard-properties" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2677,6 +2699,34 @@
 <h1 id="properties">Properties<a class="headerlink" href="#properties" title="Permanent link">&para;</a></h1>
 <p>Every property JeKa reads. Where properties are read from, and which value wins, is explained in
 <a href="../../concepts/properties/">Properties and Their Resolution</a>.</p>
+<h2 id="property-files">Property Files<a class="headerlink" href="#property-files" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Location</th>
+<th>Precedence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>jeka.local.properties</code></td>
+<td>Root of the build, next to the topmost <code>jeka.properties</code>. Not committed. Read by the versions after 0.11.81 only.</td>
+<td>Wins over every <code>jeka.properties</code>; loses to <code>-D</code> options and environment variables.</td>
+</tr>
+<tr>
+<td><code>jeka.properties</code></td>
+<td>Each base directory, inherited by sub-directories.</td>
+<td>The nearest file wins.</td>
+</tr>
+<tr>
+<td><code>global.properties</code></td>
+<td><code>~/.jeka</code>, or <code>JEKA_USER_HOME</code>.</td>
+<td>Lowest.</td>
+</tr>
+</tbody>
+</table>
+<p>See <a href="../../concepts/properties/#local-values-jekalocalproperties">Local Values</a> for <code>jeka.local.properties</code>.</p>
 <h2 id="standard-properties">Standard Properties<a class="headerlink" href="#standard-properties" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2690,27 +2740,27 @@
 <tr>
 <td><code>jeka.version</code></td>
 <td>The installed JeKa</td>
-<td>JeKa version running the directory, downloaded if needed. <code>.</code> forces the installed one.</td>
+<td>JeKa version running the directory, downloaded if needed. <code>.</code> runs the <code>jeka</code> installed on your PATH instead: use it with that command, usually as <code>jeka -Djeka.version=. &lt;methods&gt;</code>. The <code>./jeka</code> script of a project has no installed JeKa to fall back on, and fails with <code>Cannot find Jeka jar file</code>: with <code>./jeka</code>, use <code>jeka.distrib.location</code> instead.</td>
 </tr>
 <tr>
 <td><code>jeka.distrib.repo</code></td>
 <td>First of <code>jeka.repos.download</code></td>
-<td>Repository to download the JeKa distribution from.</td>
+<td>Repository to download the JeKa distribution from. The launcher downloads it with the credentials of <code>jeka.repos.download</code>: <code>.username</code> and <code>.password</code>, or <code>.headers.Authorization</code>. When <code>jeka.distrib.repo</code> is not set and the first download repository is an alias, such as <code>myRepo1</code>, it uses those of <code>jeka.repos.myRepo1</code>. It sends no other header.</td>
 </tr>
 <tr>
 <td><code>jeka.distrib.location</code></td>
 <td></td>
-<td>Folder of a JeKa distribution to use. <code>jeka.version</code> is then ignored.</td>
+<td>Folder of a JeKa distribution to use: the folder that contains <code>bin/</code>, or <code>bin/</code> itself. <code>jeka.version</code> is then ignored.</td>
 </tr>
 <tr>
 <td><code>jeka.distrib.sha256</code></td>
 <td></td>
-<td>SHA-256 checksum that the downloaded distribution zip (<code>jeka-core-&lt;version&gt;-distrib.zip</code>) must have, or it is refused. Checked on download only. Change it along with <code>jeka.version</code>.</td>
+<td>SHA-256 checksum that the downloaded distribution zip (<code>jeka-core-&lt;version&gt;-distrib.zip</code>) must have, or it is refused. Checked on download only. Change it along with <code>jeka.version</code>. Compute it with <code>shasum -a 256 jeka-core-&lt;version&gt;-distrib.zip</code> (<code>sha256sum</code> on Linux) on a copy you trust. On a mismatch, the error message shows the actual checksum.</td>
 </tr>
 <tr>
 <td><code>jeka.java.version</code></td>
 <td><code>JAVA_HOME</code>, else 21</td>
-<td>JDK version running JeKa and compiling <code>jeka-src</code>; projects target it too, unless <code>@project.javaVersion</code> is set. 21 or higher. See <a href="../../concepts/properties/#jdk-selection">JDK Selection</a>.</td>
+<td>JDK version running JeKa and compiling <code>jeka-src</code>. Projects target the JDK running JeKa, unless <code>@project.javaVersion</code> is set: usually this version, but the version of <code>JEKA_JDK_HOME</code> when it is set. 21 or higher: with a lower value, the <code>jeka</code> script stops with an error (the scripts of 0.11.81 and older print a warning, then JeKa fails with <code>UnsupportedClassVersionError</code>). To compile for an older Java, keep 21 or higher and set <code>@project.javaVersion</code>. See <a href="../../concepts/properties/#jdk-selection">JDK Selection</a>.</td>
 </tr>
 <tr>
 <td><code>jeka.java.distrib</code></td>
@@ -2720,7 +2770,7 @@
 <tr>
 <td><code>jeka.jdk.&lt;version&gt;</code></td>
 <td></td>
-<td>Location of a JDK, used instead of downloading it, and to compile projects targeting another version than the one running JeKa. <code>JkProject.of()</code> in code reads it from the command line, the environment and <code>global.properties</code> only. It takes precedence over <code>jeka.java.distrib</code>: a project setting <code>jeka.java.distrib=graalvm</code> gets this JDK, without <code>native-image</code>, when it points to another distribution.</td>
+<td>Location of a JDK, used instead of downloading it, and to compile and test projects targeting another version than the one running JeKa. Tests of a project targeting a version below 21 run on the JDK running JeKa, as their launcher needs Java 21: see <a href="../../concepts/properties/#jdk-selection">JDK Selection</a>. <code>JkProject.of()</code> in code reads it from the command line, the environment and <code>global.properties</code> only. It takes precedence over <code>jeka.java.distrib</code>: a project setting <code>jeka.java.distrib=graalvm</code> gets this JDK, without <code>native-image</code>, when it points to another distribution.</td>
 </tr>
 <tr>
 <td><code>jeka.kotlin.version</code></td>
@@ -2730,7 +2780,7 @@
 <tr>
 <td><code>jeka.classpath</code></td>
 <td></td>
-<td>Space-separated coordinates or paths (relative to the base directory) added to the classpath of <code>jeka-src</code>: plugins, libraries.</td>
+<td>Space-separated coordinates or paths added to the classpath of <code>jeka-src</code>: plugins, libraries. Relative paths resolve against the base directory that runs, also when the value is inherited from a parent <code>jeka.properties</code>: in a parent file, prefer coordinates or absolute paths. Paths are not checked: a path to a missing file gives no warning, even with <code>--verbose</code>.</td>
 </tr>
 <tr>
 <td><code>jeka.kbean.default</code></td>
@@ -2750,17 +2800,17 @@
 <tr>
 <td><code>jeka.test.skip</code></td>
 <td><code>false</code></td>
-<td>Skips the tests.</td>
+<td>Skips the tests: the log shows <code>Tests Skipped</code>.</td>
 </tr>
 <tr>
 <td><code>jeka.dep.offline</code></td>
 <td><code>false</code></td>
-<td>Resolves dependencies from the cache only.</td>
+<td>Resolves dependencies from the cache only. Doesn't apply to <code>file://</code> repositories, which are still read.</td>
 </tr>
 <tr>
 <td><code>jeka.dep.updatePolicy</code></td>
 <td><code>daily</code></td>
-<td>How often snapshots and dynamic versions are checked: <code>always</code>, <code>daily</code>, <code>never</code> or <code>interval:&lt;minutes&gt;</code>. <code>always</code> is <code>mvn -U</code>.</td>
+<td>How often snapshots and dynamic versions are checked: <code>always</code>, <code>daily</code>, <code>never</code> or <code>interval:&lt;minutes&gt;</code>. <code>always</code> is <code>mvn -U</code>: it also resolves again the classpath JeKa keeps in <code>.jeka-work</code>, as in <code>jeka project: pack -Djeka.dep.updatePolicy=always</code>. Doesn't apply to <code>file://</code> repositories, which are always read in place.</td>
 </tr>
 <tr>
 <td><code>jeka.repos.download</code></td>
@@ -2769,7 +2819,7 @@
 </tr>
 <tr>
 <td><code>jeka.repos.publish</code></td>
-<td></td>
+<td>The JeKa local repository</td>
 <td>Repository to publish to. See <a href="#repositories">Repositories</a>.</td>
 </tr>
 <tr>
@@ -2800,7 +2850,7 @@
 <tr>
 <td><code>jeka.gpg.secret-key</code>, <code>jeka.gpg.passphrase</code></td>
 <td></td>
-<td>Armored GPG secret key and its passphrase, to sign published artifacts. Also read from <code>JEKA_GPG_SECRET_KEY</code> and <code>JEKA_GPG_PASSPHRASE</code>.</td>
+<td>Armored GPG secret key and its passphrase, read by <code>maven: publish</code> with <code>@maven.pub.predefinedRepo=OSSRH</code>, like other properties: from <code>-D</code> options, the environment (<code>JEKA_GPG_SECRET_KEY</code>, <code>JEKA_GPG_PASSPHRASE</code>) or the property files. Keep them out of Git, in <code>jeka.local.properties</code> or <code>global.properties</code>. In build code, <code>JkGpgSigner.ofProperties(getRunbase().getProperties())</code> reads them the same way; <code>JkGpgSigner.ofStandardProperties()</code> reads <code>-D</code> options and the environment only. JeKa 0.11.81 and older read them from <code>-D</code> options and the environment only. <code>maven: publish</code> doesn't sign otherwise; to publish to Maven Central, see the <a href="https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.centralportal/README.md">centralportal plugin</a>, which has its own signing fields.</td>
 </tr>
 <tr>
 <td><code>jeka.cmd.&lt;name&gt;</code></td>
@@ -2809,6 +2859,12 @@
 </tr>
 </tbody>
 </table>
+<p>Each property can also be given as an environment variable, such as <code>JEKA_TEST_SKIP=true</code>, or as a <code>-D</code> option: see
+<a href="../../concepts/properties/#where-properties-come-from">Where Properties Come From</a>.</p>
+<p>Exception: <code>jeka.version</code>, <code>jeka.distrib.location</code>, <code>jeka.java.version</code>, <code>jeka.java.distrib</code> and <code>jeka.jdk.&lt;version&gt;</code>
+are read by the launcher script, which only accepts their exact name in the environment (<code>jeka.java.version=21</code>), not
+the upper case form (<code>JEKA_JAVA_VERSION</code>). With the upper case form, <code>jeka --inspect</code> lists the value, but JeKa runs
+with the JDK selected without it, and projects compile for that JDK.</p>
 <p>JeKa also provides these properties, to use in other values (<code>${jeka.platform.os}</code>):</p>
 <table>
 <thead>
@@ -2824,7 +2880,7 @@
 </tr>
 <tr>
 <td><code>jeka.platform.arch</code></td>
-<td>The architecture of the machine, such as <code>x86 64-bit</code> or <code>AArch64 64-bit</code></td>
+<td><code>64-bit</code>, <code>32-bit</code> or <code>Unknown</code>. It doesn't tell x86 from ARM: use <code>maven.classifier.arch</code> for that</td>
 </tr>
 <tr>
 <td><code>maven.classifier.os</code></td>
@@ -2841,87 +2897,116 @@
 <li>
 <p><code>jeka.cmd.xxx=</code> defines an alias that can be substituted for its value in the command line using the <code>::</code> symbol.
     Example: <code>jeka.cmd.myBuild=project: pack sonarqube: run</code> allows you to simply execute <code>jeka ::myBuild</code>.
-    Single or double quotes group words into one argument, and are removed: <code>jeka.cmd.hi=-p "Hello World"</code> passes <code>Hello World</code> to the program.</p>
+    Single or double quotes group words into one argument, and are removed: <code>jeka.cmd.hi=-p "Hello World"</code> passes <code>Hello World</code> to the program
+    (<code>-p</code> runs the built program with the arguments that follow). <code>-p</code> runs the JAR already built, and doesn't
+    rebuild it after a change of the sources: run <code>jeka project: pack</code> first.</p>
 </li>
 <li>
 <p><code>jeka.cmd._append=</code> will append the argument to every Jeka execution command.
    Example: <code>jeka.cmd._append=-cp=dev.jeka:springboot-plugin</code> will add springboot plugin to Jeka classpath for each execution.
    This property can be split when the argument line becomes too long. In fact, every property starting with <code>jeka.cmd._append</code> will 
-   be taken in account to assemble the extra command line arguments. For example, we can define <code>jeka.cmd._append.0=</code>, <code>jeka.cmd._append.1=</code>, and so on.</p>
+   be taken in account to assemble the extra command line arguments. For example, we can define <code>jeka.cmd._append.0=</code>, <code>jeka.cmd._append.1=</code>, and so on.
+   The <code>-D</code> options added this way are applied, but the properties table of <code>jeka --inspect</code> doesn't show them: it
+   shows the value of the file.</p>
 </li>
 </ul>
 <p>Shorthands let many projects build with properties only, without build code.</p>
 <h2 id="repositories">Repositories<a class="headerlink" href="#repositories" title="Permanent link">&para;</a></h2>
 <p>The repositories used to download and publish artifacts can be defined using <em>properties</em>.
 The download repositories are set using the <code>jeka.repos.download</code> property, while the publish repository is defined using <code>jeka.repos.publish</code>.</p>
-<p>Use the <a href="https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/api/depmanagement/JkRepoProperties.java">JkRepoProperties class</a>
-to get the repositories defined by <em>properties</em>.</p>
+<p>In build code, the <a href="https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/api/depmanagement/JkRepoProperties.java">JkRepoProperties class</a>
+gives the repositories defined by <em>properties</em>, as in a KBean method:</p>
+<div class="language-java highlight"><pre><span></span><code><span id="__span-0-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.depmanagement.*</span><span class="p">;</span>
+</span><span id="__span-0-2">
+</span><span id="__span-0-3"><span class="n">JkRepoProperties</span><span class="w"> </span><span class="n">repoProperties</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JkRepoProperties</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">getRunbase</span><span class="p">().</span><span class="na">getProperties</span><span class="p">());</span>
+</span><span id="__span-0-4"><span class="n">JkRepoSet</span><span class="w"> </span><span class="n">downloadRepos</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">repoProperties</span><span class="p">.</span><span class="na">getDownloadRepos</span><span class="p">();</span>
+</span><span id="__span-0-5"><span class="n">JkRepoSet</span><span class="w"> </span><span class="n">publishRepos</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">repoProperties</span><span class="p">.</span><span class="na">getPublishRepository</span><span class="p">();</span>
+</span></code></pre></div>
+<p>See <a href="../api-dependency-management/">Dependency Management</a> for the <code>JkRepo</code> and <code>JkRepoSet</code> classes.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>By default, when no repository is configured, artifacts are downloaded from the <em>Maven Central</em> repo.</p>
+<p>By default, when no repository is configured, artifacts are downloaded from the <em>Maven Central</em> repo.
+The JeKa local repository, <code>maven-publish-dir</code> in <code>~/.jeka</code> (or <code>JEKA_USER_HOME</code>), where <code>maven: publishLocal</code>
+writes, is always searched too, after the configured ones. It is also where <code>maven: publish</code> writes when
+<code>jeka.repos.publish</code> is not set.</p>
 </div>
 <p>Using a single repo
-<div class="language-properties highlight"><pre><span></span><code><span id="__span-0-1"><span class="na">jeka.repos.download</span><span class="o">=</span><span class="s">https://my.company/repo</span>
+<div class="language-properties highlight"><pre><span></span><code><span id="__span-1-1"><span class="na">jeka.repos.download</span><span class="o">=</span><span class="s">https://my.company/repo</span>
 </span></code></pre></div></p>
 <p>Using multiple repos
-<div class="language-properties highlight"><pre><span></span><code><span id="__span-1-1"><span class="na">jeka.repos.download</span><span class="o">=</span><span class="s">https://my.company/repo1, file://path/to/a/local/repo </span>
-</span></code></pre></div></p>
+<div class="language-properties highlight"><pre><span></span><code><span id="__span-2-1"><span class="na">jeka.repos.download</span><span class="o">=</span><span class="s">https://my.company/repo1, file:///home/me/local-repo</span>
+</span></code></pre></div>
+A file repository needs an absolute URL, with three slashes: <code>file:///path/to/repo</code>. Relative paths are not supported:
+with a relative <code>file:</code> URL, such as <code>file:../repo</code>, JeKa fails with <code>URI is not hierarchical</code>.</p>
 <p>Using a single repo with credentials
-<div class="language-properties highlight"><pre><span></span><code><span id="__span-2-1"><span class="na">jeka.repos.download</span><span class="o">=</span><span class="s">https://my.company/repo</span>
-</span><span id="__span-2-2"><span class="na">jeka.repos.download.username</span><span class="o">=</span><span class="s">myUsername</span>
-</span><span id="__span-2-3"><span class="na">jeka.repos.download.password</span><span class="o">=</span><span class="s">myPassword</span>
-</span></code></pre></div></p>
+<div class="language-properties highlight"><pre><span></span><code><span id="__span-3-1"><span class="na">jeka.repos.download</span><span class="o">=</span><span class="s">https://my.company/repo</span>
+</span><span id="__span-3-2"><span class="na">jeka.repos.download.username</span><span class="o">=</span><span class="s">myUsername</span>
+</span><span id="__span-3-3"><span class="na">jeka.repos.download.password</span><span class="o">=</span><span class="s">myPassword</span>
+</span></code></pre></div>
+Don't commit credentials: put them in <code>global.properties</code>, or in the
+<a href="../../concepts/properties/#local-values-jekalocalproperties"><code>jeka.local.properties</code></a> of the build, either as is or
+as a reference to an environment variable, as <code>${MY_REPO_PASSWORD}</code>. The two files differ when the variable is not
+defined: in <code>jeka.local.properties</code> (or <code>jeka.properties</code>), every command fails; in <code>global.properties</code>, the
+username and the password of the repository are both ignored, with a warning. See
+<a href="../../concepts/properties/#interpolation">Interpolation</a>.</p>
+<p>A reference in <code>global.properties</code> can be defined in <code>jeka.local.properties</code>, as <code>jeka setup: importMavenSettings</code>
+suggests.</p>
 <p>Specifying HTTP headers to include in each request towards the repo
-<div class="language-properties highlight"><pre><span></span><code><span id="__span-3-1"><span class="na">jeka.repos.download.headers.my-header-name</span><span class="o">=</span><span class="s">myHeaderValue</span>
-</span><span id="__span-3-2"><span class="na">jeka.repos.download.headers.another-header-name</span><span class="o">=</span><span class="s">anotherHeaderValue</span>
+<div class="language-properties highlight"><pre><span></span><code><span id="__span-4-1"><span class="na">jeka.repos.download.headers.my-header-name</span><span class="o">=</span><span class="s">myHeaderValue</span>
+</span><span id="__span-4-2"><span class="na">jeka.repos.download.headers.another-header-name</span><span class="o">=</span><span class="s">anotherHeaderValue</span>
 </span></code></pre></div></p>
-<p>Same for the publish repo
-<div class="language-properties highlight"><pre><span></span><code><span id="__span-4-1"><span class="na">jeka.repos.publish</span><span class="o">=</span><span class="s">https://my.company/myrepo</span>
-</span><span id="__span-4-2"><span class="na">jeka.repos.publish.username</span><span class="o">=</span><span class="s">myUsername</span>
-</span><span id="__span-4-3"><span class="na">jeka.repos.publish.password</span><span class="o">=</span><span class="s">myPassword</span>
-</span><span id="__span-4-4"><span class="na">jeka.repos.publish.headers.Authorization</span><span class="o">=</span><span class="s">Bearer XHrU8hHKJHJ454==67g</span>
-</span></code></pre></div></p>
+<p>Same for the publish repo. The coordinates of what you publish come from the KBean, as <code>@project.moduleId=org.acme:mylib</code>
+and <code>@project.version=1.0.0</code>: see <a href="../../how-to/publish/#set-what-is-published">Set What Is Published</a>.
+<div class="language-properties highlight"><pre><span></span><code><span id="__span-5-1"><span class="na">jeka.repos.publish</span><span class="o">=</span><span class="s">https://my.company/myrepo</span>
+</span><span id="__span-5-2"><span class="na">jeka.repos.publish.username</span><span class="o">=</span><span class="s">myUsername</span>
+</span><span id="__span-5-3"><span class="na">jeka.repos.publish.password</span><span class="o">=</span><span class="s">myPassword</span>
+</span><span id="__span-5-4"><span class="na">jeka.repos.publish.headers.Authorization</span><span class="o">=</span><span class="s">Bearer XHrU8hHKJHJ454==67g</span>
+</span></code></pre></div>
+<code>jeka --inspect</code> masks the values of passwords and of repository headers.</p>
 <p>Publishing options, for any publish repo (default: off)
-<div class="language-properties highlight"><pre><span></span><code><span id="__span-5-1"><span class="c1"># Publish snapshots with timestamped file names, as Maven does, instead of overwriting the same files</span>
-</span><span id="__span-5-2"><span class="na">jeka.repos.publish.unique-snapshot</span><span class="o">=</span><span class="s">true</span>
-</span><span id="__span-5-3"><span class="c1"># Upload a checksum file next to each published file: any of md5, sha1, sha256, sha512</span>
-</span><span id="__span-5-4"><span class="na">jeka.repos.publish.checksums</span><span class="o">=</span><span class="s">md5, sha1</span>
+<div class="language-properties highlight"><pre><span></span><code><span id="__span-6-1"><span class="c1"># Publish snapshots with timestamped file names, as Maven does, instead of overwriting the same files</span>
+</span><span id="__span-6-2"><span class="na">jeka.repos.publish.unique-snapshot</span><span class="o">=</span><span class="s">true</span>
+</span><span id="__span-6-3"><span class="c1"># Upload a checksum file next to each published file: any of md5, sha1, sha256, sha512</span>
+</span><span id="__span-6-4"><span class="na">jeka.repos.publish.checksums</span><span class="o">=</span><span class="s">md5, sha1</span>
 </span></code></pre></div>
 Use <code>unique-snapshot</code> when the repository refuses to overwrite files (HTTP 409 on the second snapshot publication).</p>
 <p>For convenience, we can define multiple repositories and reference them using aliases:
-<div class="language-properties highlight"><pre><span></span><code><span id="__span-6-1"><span class="na">jeka.repos.myRepo1</span><span class="o">=</span><span class="s">https://my.company/repo</span>
-</span><span id="__span-6-2"><span class="na">jeka.repos.myRepo1.username</span><span class="o">=</span><span class="s">myUsername</span>
-</span><span id="__span-6-3"><span class="na">jeka.repos.myRepo1.password</span><span class="o">=</span><span class="s">myPassword</span>
-</span><span id="__span-6-4">
-</span><span id="__span-6-5"><span class="na">jeka.repos.myRepo2</span><span class="o">=</span><span class="s">https://my.company/repo2</span>
-</span><span id="__span-6-6"><span class="na">jeka.repos.myRepo2.username</span><span class="o">=</span><span class="s">myUsername2</span>
-</span><span id="__span-6-7"><span class="na">jeka.repos.myRepo2.password</span><span class="o">=</span><span class="s">myPassword2</span>
-</span><span id="__span-6-8">
-</span><span id="__span-6-9"><span class="na">jeka.repos.download</span><span class="o">=</span><span class="s">myRepo1, myRepo2</span>
-</span><span id="__span-6-10"><span class="na">jeka.repos.publish</span><span class="o">=</span><span class="s">myRepo2</span>
+<div class="language-properties highlight"><pre><span></span><code><span id="__span-7-1"><span class="na">jeka.repos.myRepo1</span><span class="o">=</span><span class="s">https://my.company/repo</span>
+</span><span id="__span-7-2"><span class="na">jeka.repos.myRepo1.username</span><span class="o">=</span><span class="s">myUsername</span>
+</span><span id="__span-7-3"><span class="na">jeka.repos.myRepo1.password</span><span class="o">=</span><span class="s">myPassword</span>
+</span><span id="__span-7-4">
+</span><span id="__span-7-5"><span class="na">jeka.repos.myRepo2</span><span class="o">=</span><span class="s">https://my.company/repo2</span>
+</span><span id="__span-7-6"><span class="na">jeka.repos.myRepo2.username</span><span class="o">=</span><span class="s">myUsername2</span>
+</span><span id="__span-7-7"><span class="na">jeka.repos.myRepo2.password</span><span class="o">=</span><span class="s">myPassword2</span>
+</span><span id="__span-7-8">
+</span><span id="__span-7-9"><span class="na">jeka.repos.download</span><span class="o">=</span><span class="s">myRepo1, myRepo2</span>
+</span><span id="__span-7-10"><span class="na">jeka.repos.publish</span><span class="o">=</span><span class="s">myRepo2</span>
 </span></code></pre></div>
 When the publish repo is an alias, its options are read from the alias: <code>jeka.repos.myRepo2.unique-snapshot</code>,
 <code>jeka.repos.myRepo2.checksums</code>.</p>
+<p>To declare the repositories, mirrors and credentials of your Maven <em>settings.xml</em> as named repositories in
+<em>global.properties</em>, run <code>jeka setup: importMavenSettings</code>: credentials become references to environment variables.
+See <a href="../kbeans-setup/#import-maven-settings">Import Maven Settings</a>.</p>
 <p>Aliases are predefined for <em>Maven Central</em> and JeKa GitHub Repos:
-<div class="language-properties highlight"><pre><span></span><code><span id="__span-7-1"><span class="na">jeka.repos.download</span><span class="o">=</span><span class="s">https://my.company/repo1, mavenCentral, jekaGithub</span>
-</span><span id="__span-7-2"><span class="na">jeka.repos.jekaGithub.username</span><span class="o">=</span><span class="s">myGithubAccountName</span>
-</span><span id="__span-7-3"><span class="na">jeka.repos.jekaGithub.password</span><span class="o">=</span><span class="s">myGithubPersonalAccessToken</span>
+<div class="language-properties highlight"><pre><span></span><code><span id="__span-8-1"><span class="na">jeka.repos.download</span><span class="o">=</span><span class="s">https://my.company/repo1, mavenCentral, jekaGithub</span>
+</span><span id="__span-8-2"><span class="na">jeka.repos.jekaGithub.username</span><span class="o">=</span><span class="s">myGithubAccountName</span>
+</span><span id="__span-8-3"><span class="na">jeka.repos.jekaGithub.password</span><span class="o">=</span><span class="s">myGithubPersonalAccessToken</span>
 </span></code></pre></div></p>
 <h2 id="kbean-field-value-injection">KBean Field Value Injection<a class="headerlink" href="#kbean-field-value-injection" title="Permanent link">&para;</a></h2>
 <p>If a property is named as <code>@xxx.yyyyy</code> then Jeka will inject its value 
 in field <code>yyyyy</code> of KBean <code>xxx</code>. If no such KBean or field exists, JeKa displays a warning, or fails when running with the <code>--strict</code> option.</p>
 <p>Examples:
-<div class="language-properties highlight"><pre><span></span><code><span id="__span-8-1"><span class="na">@springboot.exposedPorts</span><span class="o">=</span><span class="s">8081</span>
-</span><span id="__span-8-2"><span class="na">@project.test.skip</span><span class="o">=</span><span class="s">true</span>
+<div class="language-properties highlight"><pre><span></span><code><span id="__span-9-1"><span class="na">@project.version</span><span class="o">=</span><span class="s">1.0.0</span>
+</span><span id="__span-9-2"><span class="na">@project.test.skip</span><span class="o">=</span><span class="s">true</span>
 </span></code></pre></div></p>
 <p>The same field can be set from the command line, either as a system property or scoped to the KBean:
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-9-1">jeka<span class="w"> </span>project:<span class="w"> </span><span class="nb">test</span><span class="w"> </span>-D@project.test.skip<span class="o">=</span><span class="nb">true</span>
-</span><span id="__span-9-2">jeka<span class="w"> </span>project:<span class="w"> </span><span class="nb">test</span><span class="w"> </span>test.skip<span class="o">=</span><span class="nb">true</span>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-10-1">jeka<span class="w"> </span>project:<span class="w"> </span><span class="nb">test</span><span class="w"> </span>-D@project.test.skip<span class="o">=</span><span class="nb">true</span>
+</span><span id="__span-10-2">jeka<span class="w"> </span>project:<span class="w"> </span><span class="nb">test</span><span class="w"> </span>test.skip<span class="o">=</span><span class="nb">true</span>
 </span></code></pre></div></p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>In multi-module projects, these two forms differ: with <code>-D@project.test.skip=true</code>, the value is injected in every module.
-With <code>test.skip=true</code>, the value is injected only in the root module.</p>
+<p>In a multi-module build, both forms apply to every child base the command runs on. To act on one module only,
+use <code>-cb=&lt;module&gt;</code>: see <a href="../../how-to/multi-module/#run-a-command-on-one-module">Run a Command on One Module</a>.</p>
 </div>
 <p>For map-like fields, set with <code>@&lt;kbean&gt;.&lt;field&gt;.&lt;key&gt;=</code>, see <a href="../kbeans/#multi-value-fields">Multi-Value Fields</a>.</p>
 

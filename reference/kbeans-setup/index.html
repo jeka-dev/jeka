@@ -8,7 +8,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="The setup KBean: edits global properties, adds command shorthands and updates the JeKa scripts, from any directory.">
+        <meta name="description" content="The setup KBean: edits global properties, imports the installed JDKs and Maven settings, adds command shorthands and updates the JeKa scripts, from any directory.">
       
       
       
@@ -2024,6 +2024,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#import-installed-jdks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Import Installed JDKs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#import-maven-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Import Maven Settings
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Import Maven Settings">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#credentials" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Credentials
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#without-a-terminal" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Without a Terminal
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#add-a-command-shorthand" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2618,6 +2668,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#import-installed-jdks" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Import Installed JDKs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#import-maven-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Import Maven Settings
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Import Maven Settings">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#credentials" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Credentials
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#without-a-terminal" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Without a Terminal
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#add-a-command-shorthand" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2679,8 +2779,7 @@
 
 
 <h1 id="setup-kbean">Setup KBean<a class="headerlink" href="#setup-kbean" title="Permanent link">&para;</a></h1>
-<p>Provides convenient methods to perform global configuration tasks as editing global.properties file</p>
-<p>or updating embedded jeka boot scripts.</p>
+<p>Global configuration of JeKa: edits global.properties, imports the installed JDKs and the Maven settings, adds command shorthands, and updates the jeka scripts of a project.</p>
 <p><a href="https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/builtins/setup/SetupKBean.java"><code>SetupKBean</code></a> 
 is an <a href="../../concepts/#admin-kbeans">admin KBean</a>: it can be run from any directory, whether it contains a JeKa project or not.</p>
 <h2 id="edit-global-properties">Edit Global Properties<a class="headerlink" href="#edit-global-properties" title="Permanent link">&para;</a></h2>
@@ -2690,15 +2789,155 @@ is an <a href="../../concepts/#admin-kbeans">admin KBean</a>: it can be run from
 <p>Open the JeKa user home directory (<code>~/.jeka</code> by default), which contains this file:
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1">jeka<span class="w"> </span>setup:<span class="w"> </span>openHomeDir
 </span></code></pre></div></p>
+<h2 id="import-installed-jdks">Import Installed JDKs<a class="headerlink" href="#import-installed-jdks" title="Permanent link">&para;</a></h2>
+<p>Declare the JDKs already installed on your machine in <em>global.properties</em>, as <code>jeka.jdk.&lt;version&gt;=&lt;path&gt;</code>, so that
+JeKa uses them instead of downloading its own:
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-2-1">jeka<span class="w"> </span>setup:<span class="w"> </span>importJdks
+</span></code></pre></div>
+JeKa first asks for an extra folder to explore, one level deep (pass <code>dir=/opt/jdks</code> to skip the question), then
+looks in:</p>
+<ul>
+<li>the usual install folders: <code>/Library/Java/JavaVirtualMachines</code> and <code>~/Library/Java/JavaVirtualMachines</code> on macOS,
+  <code>/usr/lib/jvm</code>, <code>/usr/java</code> and <code>/opt</code> on Linux, the vendor folders of <code>C:\Program Files</code> on Windows;</li>
+<li>the folders of SDKMAN, asdf, mise and jabba, and <code>~/.jdks</code> (the JDKs downloaded by IntelliJ);</li>
+<li><code>JAVA_HOME</code>;</li>
+<li>the JDK table of IntelliJ IDEA, Ultimate and Community (its most recent version), which also lists the JDKs added by hand.</li>
+</ul>
+<p>Only folders with <code>bin/java</code> and <code>bin/javac</code> are taken: a JRE is skipped. The JDKs that JeKa downloaded itself, in
+the <code>cache/jdks</code> folder of the current JeKa user home (<code>JEKA_USER_HOME</code>, <code>~/.jeka</code> by default), are not listed. A
+<code>dir=</code> folder that does not exist is skipped, with the warning <code>Folder ... not found: ignored.</code>
+The list has one line per major version:
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1">JDKs found:
+</span><span id="__span-3-2">  1  [ ] 17   Temurin 17.0.13              /Library/Java/JavaVirtualMachines/temurin-17.jdk/Contents/Home
+</span><span id="__span-3-3">  2  [x] 21   already configured: /opt/jdk-21
+</span><span id="__span-3-4">              Corretto 21.0.5              /Users/me/.jdks/corretto-21
+</span><span id="__span-3-5">  3  [ ] 25   a) Temurin 25.0.1 (default)  /Users/me/.sdkman/candidates/java/25.0.1-tem
+</span><span id="__span-3-6">              b) Zulu 25.0.0               /Users/me/.jdks/azul-25
+</span><span id="__span-3-7">
+</span><span id="__span-3-8">Import which JDKs? (all, none, or numbers such as 1,2b):
+</span></code></pre></div></p>
+<ul>
+<li><code>all</code> imports each version that is not configured yet; <code>none</code> changes nothing.</li>
+<li><code>2</code> takes the default JDK of version 2: the configured one if it was found, otherwise the most recent. <code>2b</code> takes
+  a given JDK. Only one JDK per version can be chosen.</li>
+<li>The JDKs listed under <code>already configured</code> are replacement candidates. In the example, the configured
+  <code>/opt/jdk-21</code> is not among the JDKs found, so <code>2</code> takes Corretto 21 and asks to replace <code>/opt/jdk-21</code>.</li>
+<li>Choosing another JDK for a configured version shows the old and the new path and asks <code>Replace? (y/N)</code>.</li>
+</ul>
+<p>Only the <code>jeka.jdk.&lt;version&gt;</code> lines are added or replaced: the rest of <em>global.properties</em> is kept.</p>
+<p>Without an interactive terminal (CI, redirection), JeKa lists the JDKs and writes nothing, unless the selection is
+given as an option:
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-4-1">jeka<span class="w"> </span>setup:<span class="w"> </span>importJdks<span class="w"> </span><span class="k">select</span><span class="o">=</span>all<span class="w">          </span><span class="c1"># or all=true</span>
+</span><span id="__span-4-2">jeka<span class="w"> </span>setup:<span class="w"> </span>importJdks<span class="w"> </span><span class="k">select</span><span class="o">=</span><span class="m">1</span>,2b<span class="w"> </span><span class="nv">dir</span><span class="o">=</span>/opt/jdks
+</span></code></pre></div>
+A configured version is never replaced without an interactive terminal.</p>
+<h2 id="import-maven-settings">Import Maven Settings<a class="headerlink" href="#import-maven-settings" title="Permanent link">&para;</a></h2>
+<p>Declare the repositories of Maven's <em>settings.xml</em> in <em>global.properties</em>, as
+<a href="../properties/#repositories">named repositories</a> (<code>jeka.repos.&lt;name&gt;</code>), and set <code>jeka.repos.download</code>:
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-5-1">jeka<span class="w"> </span>setup:<span class="w"> </span>importMavenSettings
+</span></code></pre></div>
+JeKa reads <em>~/.m2/settings.xml</em> and the global settings of the Maven installation (<code>MAVEN_HOME</code>, <code>M2_HOME</code>, or the
+<code>mvn</code> of the <code>PATH</code>), the user settings winning, as with Maven. Pass <code>file=/path/to/settings.xml</code> to read another
+file: only that file is read, without the global settings of the Maven installation.</p>
+<p>It lists:</p>
+<ul>
+<li>the mirrors, the one mirroring everything (<code>mirrorOf=*</code>) first;</li>
+<li>the repositories and plugin repositories of the active profiles (<code>activeProfiles</code>, and <code>activeByDefault</code>);</li>
+<li>the credentials of each, from the <code>server</code> with the same id: username, password and the HTTP headers of
+  <code>configuration/httpHeaders</code>. A <code>passphrase</code> is not imported: JeKa repositories have no private key setting.</li>
+</ul>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1">Repositories found in /Users/me/.m2/settings.xml:
+</span><span id="__span-6-2">  1  [ ] company-nexus  mirror of *         https://nexus.mycompany.com/repository/maven-public  credentials: server 'company-nexus'
+</span><span id="__span-6-3">  2  [ ] snapshots      profile 'dev'       https://nexus.mycompany.com/repository/snapshots     credentials: same as 1
+</span><span id="__span-6-4">  3  [x] partner        already configured  https://repo.partner.com/maven2
+</span><span id="__span-6-5">
+</span><span id="__span-6-6">Import all of them? [Y]es / [n]o / [c]hoose:
+</span></code></pre></div>
+<p><code>[x]</code> marks a repository whose name is already set in <em>global.properties</em> (<code>jeka.repos.partner=...</code> here). For
+these rows, <code>already configured</code> replaces the source (<code>mirror of *</code>, <code>profile 'dev'</code>), and the URL shown is the one of
+<em>settings.xml</em>, even when it differs from the configured one: the two values are compared only when you select the
+row (see <code>Replace? (y/N)</code> below).</p>
+<ul>
+<li><strong>Enter</strong> (or <code>y</code>) imports every repository not configured yet, <code>n</code> changes nothing, <code>c</code> asks for a selection:
+  <code>all</code>, <code>none</code>, or numbers such as <code>1,2</code>.</li>
+<li>A mirror of <code>*</code> replaces every repository in Maven: when it is imported, it is the only download repository, and
+  the other repositories are not imported. Mirrors of other patterns (<code>external:*</code>, lists) are listed with their
+  pattern: you choose.</li>
+<li>JeKa has no mirror rules: a mirror of another pattern becomes one more download repository, at its place in the
+  list (mirrors come first). Its <code>mirrorOf</code> pattern is not applied.</li>
+<li><code>jeka.repos.download</code> lists the imported repositories, and those already configured, in the order of the list.</li>
+<li>Replacing a configured repository, or an existing <code>jeka.repos.download</code>, shows the old and the new value and asks
+  <code>Replace? (y/N)</code>.</li>
+</ul>
+<p>Only <code>jeka.repos.*</code> lines are added or replaced: the rest of <em>global.properties</em> is kept. The Maven ids become the
+repository names, with <code>-</code> for the characters a name can't hold (<code>.</code>...).</p>
+<p>The <code>jeka</code> launcher downloads the JeKa version of a project from the first repository of <code>jeka.repos.download</code> too,
+with its URL and credentials. See
+<a href="../../how-to/network-ci/#get-jeka-from-a-company-location">Get JeKa from a Company Location</a>.</p>
+<h3 id="credentials">Credentials<a class="headerlink" href="#credentials" title="Permanent link">&para;</a></h3>
+<p>Passwords are never written to <em>global.properties</em>, nor printed. Each credential becomes a reference to an environment
+variable:</p>
+<div class="language-properties highlight"><span class="filename">global.properties</span><pre><span></span><code><span id="__span-7-1"><span class="na">jeka.repos.company-nexus</span><span class="o">=</span><span class="s">https://nexus.mycompany.com/repository/maven-public</span>
+</span><span id="__span-7-2"><span class="na">jeka.repos.company-nexus.username</span><span class="o">=</span><span class="s">${NEXUS_MYCOMPANY_USERNAME}</span>
+</span><span id="__span-7-3"><span class="na">jeka.repos.company-nexus.password</span><span class="o">=</span><span class="s">${NEXUS_MYCOMPANY_PASSWORD}</span>
+</span><span id="__span-7-4"><span class="na">jeka.repos.gitlab</span><span class="o">=</span><span class="s">https://gitlab.com/api/v4/projects/1234/packages/maven</span>
+</span><span id="__span-7-5"><span class="na">jeka.repos.gitlab.headers.Private-Token</span><span class="o">=</span><span class="s">${GITLAB_PRIVATE_TOKEN}</span>
+</span><span id="__span-7-6"><span class="na">jeka.repos.download</span><span class="o">=</span><span class="s">company-nexus</span>
+</span></code></pre></div>
+<ul>
+<li>The variables are named after the host of the repository (<code>NEXUS_MYCOMPANY</code>), or after the server id when the
+  value is shared by repositories of several hosts. They end with <code>_USERNAME</code> or <code>_PASSWORD</code>. For an HTTP header,
+  the host is followed by the header name, then <code>_TOKEN</code> unless the name already ends with <code>TOKEN</code>, <code>SECRET</code> or
+  <code>PASSWORD</code>: <code>Private-Token</code> on <code>gitlab.com</code> gives <code>GITLAB_PRIVATE_TOKEN</code>. JeKa masks the values of passwords and
+  headers in the property listings, such as <code>--inspect</code>.</li>
+<li>A value shared by several servers gets one variable, so that the secret is defined in one place.</li>
+<li>A value written <code>${env.X}</code> in <em>settings.xml</em> is kept as <code>${X}</code>, without a new variable: JeKa doesn't print it in
+  the list below, but <code>X</code> must be defined as well.</li>
+<li>A password encrypted with Maven's master password (<code>{...}</code>) is not decrypted: JeKa writes the reference and
+  tells you to set the value by hand.</li>
+</ul>
+<p>At the end, JeKa prints the <code>export</code> lines (<code>setx</code> on Windows) defining the variables, without their values. Put
+them in your shell profile or a password manager. The
+<a href="../../concepts/properties/#local-values-jekalocalproperties"><code>jeka.local.properties</code></a> of a build works too, for the
+commands run in that build: write the lines there without <code>export</code> and quotes (<code>NEXUS_MYCOMPANY_PASSWORD=...</code>).
+It then asks <code>Copy the variable definitions, with their values, to the clipboard? (y/N)</code>: on <code>y</code>, the lines with the
+real values are copied to the clipboard, ready to paste, and are never printed nor written to a file. Clipboard
+managers often keep a history: clear it once pasted. Without a clipboard (<code>pbcopy</code>, <code>wl-copy</code>, <code>xclip</code>, <code>xsel</code>,
+<code>clip</code> or a display), JeKa says so.</p>
+<div class="admonition note">
+<p class="admonition-title">Until the variables are defined</p>
+<p>When the variable of a username or password is not defined, each command that reads the repository ignores both,
+with a warning:
+<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1">WARN: Property 'jeka.repos.company-nexus.username' references '${NEXUS_MYCOMPANY_USERNAME}' which is not defined. The username and password of this repository are ignored until it is defined.
+</span></code></pre></div>
+Downloads from that repository then fail if it needs the credentials. Admin KBeans (<code>setup:</code>, <code>app:</code>)
+don't read <code>jeka.local.properties</code>: for them, define the variables in the environment (shell profile).</p>
+</div>
+<h3 id="without-a-terminal">Without a Terminal<a class="headerlink" href="#without-a-terminal" title="Permanent link">&para;</a></h3>
+<p>Without an interactive terminal (CI, redirection), JeKa lists the repositories and writes nothing, unless the
+selection is given as an option. Configured repositories are then never replaced:
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-9-1">jeka<span class="w"> </span>setup:<span class="w"> </span>importMavenSettings<span class="w"> </span><span class="nv">all</span><span class="o">=</span><span class="nb">true</span><span class="w">          </span><span class="c1"># or select=all</span>
+</span><span id="__span-9-2">jeka<span class="w"> </span>setup:<span class="w"> </span>importMavenSettings<span class="w"> </span><span class="k">select</span><span class="o">=</span><span class="m">1</span>,2<span class="w"> </span><span class="nv">file</span><span class="o">=</span>ci-settings.xml
+</span></code></pre></div></p>
 <h2 id="add-a-command-shorthand">Add a Command Shorthand<a class="headerlink" href="#add-a-command-shorthand" title="Permanent link">&para;</a></h2>
-<p><div class="language-shell highlight"><pre><span></span><code><span id="__span-2-1">jeka<span class="w"> </span>setup:<span class="w"> </span>addShorthand<span class="w"> </span><span class="nv">content</span><span class="o">=</span><span class="s2">"build=project: pack sonarqube: run"</span>
+<p><div class="language-shell highlight"><pre><span></span><code><span id="__span-10-1">jeka<span class="w"> </span>setup:<span class="w"> </span>addShorthand<span class="w"> </span><span class="nv">content</span><span class="o">=</span><span class="s2">"build=project: pack sonarqube: run"</span>
 </span></code></pre></div>
 This adds <code>jeka.cmd.build=project: pack sonarqube: run</code> to <em>global.properties</em>. You can now run <code>jeka ::build</code> in any project.
 See <a href="../properties/#command-shorthands">Command shorthands</a>.</p>
+<p>When the shorthand already exists, JeKa shows its current value and asks <code>Do you want to update ? [y/N]</code>. On <code>y</code>, the
+line is replaced, and the duplicate lines left by older JeKa versions are removed. Without an interactive terminal, the
+shorthand is kept.</p>
 <h2 id="update-shell-scripts">Update Shell Scripts<a class="headerlink" href="#update-shell-scripts" title="Permanent link">&para;</a></h2>
 <p>Add or update the <code>jeka</code> and <code>jeka.ps1</code> scripts in the current directory, so the project can be built without installing JeKa:
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-3-1">jeka<span class="w"> </span>setup:<span class="w"> </span>updateLocalScripts
-</span></code></pre></div></p>
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-11-1">jeka<span class="w"> </span>setup:<span class="w"> </span>updateLocalScripts
+</span></code></pre></div>
+This only copies the two scripts, without printing anything. To download and run JeKa, the scripts also need the
+version in the project's <em>jeka.properties</em> (<code>base: scaffold</code> and <code>project: scaffold</code> write it):
+<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-12-1"><span class="na">jeka.version</span><span class="o">=</span><span class="s">0.11.81</span>
+</span></code></pre></div>
+Use the version the project must be built with: the one printed by <code>jeka --version</code>, or the latest release, listed
+on <a href="https://central.sonatype.com/artifact/dev.jeka/jeka-core/versions">Maven Central</a>. Without it, <code>./jeka</code> fails
+with <code>Cannot find Jeka jar file</code>.</p>
 <h2 id="summary">Summary<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>
 <p><strong>This KBean exposes the following fields:</strong></p>
 <table>
@@ -2712,6 +2951,22 @@ See <a href="../properties/#command-shorthands">Command shorthands</a>.</p>
 <tr>
 <td>content [String]</td>
 <td>Argument for the 'addShorthand' method, formatted as '[shorthand-name]=[shorthand content]'.</td>
+</tr>
+<tr>
+<td>dir [String]</td>
+<td>For 'importJdks': an extra folder to explore, one level deep. When absent, JeKa asks for one in an interactive terminal.</td>
+</tr>
+<tr>
+<td>select [String]</td>
+<td>For the import methods: the items to import without asking, as 'all', 'none', or numbers of the list such as '1,2b'.</td>
+</tr>
+<tr>
+<td>all [boolean]</td>
+<td>For the import methods: imports everything without asking, as 'select=all'.</td>
+</tr>
+<tr>
+<td>file [String]</td>
+<td>For 'importMavenSettings': the settings.xml file to read. Default: ~/.m2/settings.xml, and the global settings of the Maven installation when found. When set, only this file is read.</td>
 </tr>
 </tbody>
 </table>
@@ -2733,12 +2988,20 @@ See <a href="../properties/#command-shorthands">Command shorthands</a>.</p>
 <td>Edits the global.properties file.</td>
 </tr>
 <tr>
+<td>importJdks</td>
+<td>Finds the JDKs installed on the machine (usual locations, SDKMAN, asdf, mise, jabba, ~/.jdks, JAVA_HOME, IntelliJ's JDK table) and declares the chosen ones in global.properties, as 'jeka.jdk.<version>=<path>'.<br/>Without interactive terminal, it lists them and writes nothing unless 'select' or 'all' is given.</td>
+</tr>
+<tr>
+<td>importMavenSettings</td>
+<td>Imports the repositories and mirrors of Maven's settings.xml into global.properties, as named repositories ('jeka.repos.<name>'), and sets 'jeka.repos.download'.<br/>Credentials are never written: they are replaced by references to environment variables, whose definitions JeKa prints (and copies to the clipboard on request).<br/>Without interactive terminal, it lists them and writes nothing unless 'select' or 'all' is given.</td>
+</tr>
+<tr>
 <td>openHomeDir</td>
 <td>Opens a file explorer window in the JeKa user home directory.</td>
 </tr>
 <tr>
 <td>updateLocalScripts</td>
-<td>Creates or updates jeka.ps1 and jeka bash scripts in the current directory.<br/>Uses the running JeKa version to set the script version.</td>
+<td>Creates or updates jeka.ps1 and jeka bash scripts in the current directory.<br/>The scripts need 'jeka.version' in jeka.properties to download and run JeKa: this method doesn't write it.</td>
 </tr>
 </tbody>
 </table>

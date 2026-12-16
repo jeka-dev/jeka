@@ -2930,12 +2930,19 @@ as those of a shared pool, is printed outside its block.</p>
    The value is a path relative to the parent, with <code>/</code> or <code>\</code> on any OS. If it is not a declared child base,
    the command fails; add <code>--force</code> to only get a warning.
    The command applies to the KBeans of the child, as when run from its directory, including KBeans
-   defined only in its <code>jeka-src</code>.</p>
+   defined only in its <code>jeka-src</code>.
+   Give the KBeans of a child's <code>jeka-src</code> names the parent's <code>jeka-src</code> doesn't use: both share a classloader, so
+   the child's class can't be loaded. <code>-cb=&lt;child&gt;</code> then fails, and a command run from the parent warns and runs
+   the parent's KBean only:
+   <div class="language-text highlight"><pre><span></span><code><span id="__span-8-1">KBean class Show is defined in the jeka-src of both '.' and 'module-a': they share a classloader, so the one of 'module-a' can't be loaded, and is not run there. Rename it.
+</span></code></pre></div>
+   Running the command from the child directory (option 2) is not affected. JeKa 0.11.81 and older skip the child's
+   KBean without a message.</p>
 </li>
 <li>
 <p>Execute actions from child module directory:
-   <div class="language-shell highlight"><pre><span></span><code><span id="__span-8-1"><span class="nb">cd</span><span class="w"> </span>plugins/plugin-1
-</span><span id="__span-8-2">jeka<span class="w"> </span>project:<span class="w"> </span><span class="nb">test</span><span class="w"> </span>pack
+   <div class="language-shell highlight"><pre><span></span><code><span id="__span-9-1"><span class="nb">cd</span><span class="w"> </span>plugins/plugin-1
+</span><span id="__span-9-2">jeka<span class="w"> </span>project:<span class="w"> </span><span class="nb">test</span><span class="w"> </span>pack
 </span></code></pre></div>
    This approach works well, but code in <code>jeka-src</code> declared in parent module won't be taken into account.</p>
 </li>
@@ -2944,26 +2951,26 @@ as those of a shared pool, is printed outside its block.</p>
 <p>In a multi-module project, we often need to define centrally the versions of the libraries we want to use across all
 the modules.</p>
 <p>Example:
-<div class="language-ini highlight"><span class="filename">plugins/jeka.project.deps</span><pre><span></span><code><span id="__span-9-1"><span class="k">[version]</span>
-</span><span id="__span-9-2"><span class="na">com.google.guava</span><span class="o">:</span><span class="s">guava:33.4.7-jre</span>
-</span><span id="__span-9-3"><span class="na">org.projectlombok</span><span class="o">:</span><span class="s">lombok:1.18.38</span>
-</span><span id="__span-9-4"><span class="na">org.junit</span><span class="o">:</span><span class="s">junit-bom:5.12.2@pom</span><span class="w">  </span><span class="c1"># Use versions defined in this BOM</span>
+<div class="language-ini highlight"><span class="filename">plugins/jeka.project.deps</span><pre><span></span><code><span id="__span-10-1"><span class="k">[version]</span>
+</span><span id="__span-10-2"><span class="na">com.google.guava</span><span class="o">:</span><span class="s">guava:33.4.7-jre</span>
+</span><span id="__span-10-3"><span class="na">org.projectlombok</span><span class="o">:</span><span class="s">lombok:1.18.38</span>
+</span><span id="__span-10-4"><span class="na">org.junit</span><span class="o">:</span><span class="s">junit-bom:5.12.2@pom</span><span class="w">  </span><span class="c1"># Use versions defined in this BOM</span>
 </span></code></pre></div></p>
 <p>Child module <code>jeka.project.deps</code> files inherit the <code>version</code> section from the parent directory's <code>jeka.project.deps</code>, if present.</p>
 <p>Module interdependency can be defined using the module's relative path.</p>
-<div class="language-ini highlight"><span class="filename">plugins/plugin-1/jeka.project.deps</span><pre><span></span><code><span id="__span-10-1"><span class="k">[compile]</span>
-</span><span id="__span-10-2"><span class="na">../plugin-common </span>
-</span><span id="__span-10-3"><span class="na">com.google.guava</span><span class="o">:</span><span class="s">guava</span>
-</span><span id="__span-10-4">
-</span><span id="__span-10-5"><span class="k">[compile-only]</span>
-</span><span id="__span-10-6"><span class="na">org.projectlombok</span><span class="o">:</span><span class="s">lombok</span>
-</span><span id="__span-10-7">
-</span><span id="__span-10-8"><span class="k">[processor]</span>
-</span><span id="__span-10-9"><span class="na">org.projectlombok</span><span class="o">:</span><span class="s">lombok</span>
-</span><span id="__span-10-10">
-</span><span id="__span-10-11"><span class="k">[test]</span>
-</span><span id="__span-10-12"><span class="na">org.junit.jupiter</span><span class="o">:</span><span class="s">junit-jupiter</span>
-</span><span id="__span-10-13"><span class="na">org.junit.platform</span><span class="o">:</span><span class="s">junit-platform-launcher</span>
+<div class="language-ini highlight"><span class="filename">plugins/plugin-1/jeka.project.deps</span><pre><span></span><code><span id="__span-11-1"><span class="k">[compile]</span>
+</span><span id="__span-11-2"><span class="na">../plugin-common </span>
+</span><span id="__span-11-3"><span class="na">com.google.guava</span><span class="o">:</span><span class="s">guava</span>
+</span><span id="__span-11-4">
+</span><span id="__span-11-5"><span class="k">[compile-only]</span>
+</span><span id="__span-11-6"><span class="na">org.projectlombok</span><span class="o">:</span><span class="s">lombok</span>
+</span><span id="__span-11-7">
+</span><span id="__span-11-8"><span class="k">[processor]</span>
+</span><span id="__span-11-9"><span class="na">org.projectlombok</span><span class="o">:</span><span class="s">lombok</span>
+</span><span id="__span-11-10">
+</span><span id="__span-11-11"><span class="k">[test]</span>
+</span><span id="__span-11-12"><span class="na">org.junit.jupiter</span><span class="o">:</span><span class="s">junit-jupiter</span>
+</span><span id="__span-11-13"><span class="na">org.junit.platform</span><span class="o">:</span><span class="s">junit-platform-launcher</span>
 </span></code></pre></div>
 <h2 id="share-build-code-between-modules">Share Build Code between Modules<a class="headerlink" href="#share-build-code-between-modules" title="Permanent link">&para;</a></h2>
 <p>You may need to share build code between multiple modules.<br />
@@ -2971,58 +2978,58 @@ This is easy to do using the <code>@JkDep</code> annotation, which lets you impo
 <p><strong>Example:</strong></p>
 <p>Let’s say there’s a central set of dependencies in the <code>jeka-src</code> folder of the <code>plugin-common</code> module.<br />
 These dependencies can be defined as constants in a class, like a <code>PluginCommon</code> class, so they can be reused in other modules.</p>
-<div class="language-java highlight"><span class="filename">plugins/plugin-common/jeka-src/PluginCommon.java</span><pre><span></span><code><span id="__span-11-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.depmanagement.JkDependencySet</span><span class="p">;</span>
-</span><span id="__span-11-2">
-</span><span id="__span-11-3"><span class="kd">class</span> <span class="nc">PluginCommon</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-11-4">
-</span><span id="__span-11-5"><span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">JkDependencySet</span><span class="w"> </span><span class="n">LOG_LIBS</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JkDependencySet</span><span class="p">.</span><span class="na">of</span><span class="p">()</span>
-</span><span id="__span-11-6"><span class="w">            </span><span class="p">.</span><span class="na">and</span><span class="p">(</span><span class="s">"ch.qos.logback:logback-classic:1.5.18"</span><span class="p">)</span>
-</span><span id="__span-11-7"><span class="w">            </span><span class="p">.</span><span class="na">and</span><span class="p">(</span><span class="s">"org.slf4j:slf4j-api:2.0.17"</span><span class="p">);</span>
-</span><span id="__span-11-8">
-</span><span id="__span-11-9"><span class="p">}</span>
+<div class="language-java highlight"><span class="filename">plugins/plugin-common/jeka-src/PluginCommon.java</span><pre><span></span><code><span id="__span-12-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.depmanagement.JkDependencySet</span><span class="p">;</span>
+</span><span id="__span-12-2">
+</span><span id="__span-12-3"><span class="kd">class</span> <span class="nc">PluginCommon</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-12-4">
+</span><span id="__span-12-5"><span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">JkDependencySet</span><span class="w"> </span><span class="n">LOG_LIBS</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JkDependencySet</span><span class="p">.</span><span class="na">of</span><span class="p">()</span>
+</span><span id="__span-12-6"><span class="w">            </span><span class="p">.</span><span class="na">and</span><span class="p">(</span><span class="s">"ch.qos.logback:logback-classic:1.5.18"</span><span class="p">)</span>
+</span><span id="__span-12-7"><span class="w">            </span><span class="p">.</span><span class="na">and</span><span class="p">(</span><span class="s">"org.slf4j:slf4j-api:2.0.17"</span><span class="p">);</span>
+</span><span id="__span-12-8">
+</span><span id="__span-12-9"><span class="p">}</span>
 </span></code></pre></div>
 <p>We can reuse the code in <code>jeka-src</code> of plugin-1 module, for instance, as below:</p>
-<p><div class="language-java highlight"><span class="filename">plugins/plugin-1/jeka-src/Plugin1Custom.java</span><pre><span></span><code><span id="__span-12-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.depmanagement.JkDependencySet</span><span class="p">;</span>
-</span><span id="__span-12-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDep</span><span class="p">;</span>
-</span><span id="__span-12-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
-</span><span id="__span-12-4">
-</span><span id="__span-12-5"><span class="nd">@JkDep</span><span class="p">(</span><span class="s">"../plugin-common"</span><span class="p">)</span>
-</span><span id="__span-12-6"><span class="kd">class</span> <span class="nc">Plugin1Custom</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-12-7">
-</span><span id="__span-12-8"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">JkDependencySet</span><span class="w"> </span><span class="n">logLibs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PluginCommon</span><span class="p">.</span><span class="na">LOG_LIBS</span><span class="p">;</span>
-</span><span id="__span-12-9">
-</span><span id="__span-12-10"><span class="p">}</span>
+<p><div class="language-java highlight"><span class="filename">plugins/plugin-1/jeka-src/Plugin1Custom.java</span><pre><span></span><code><span id="__span-13-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.depmanagement.JkDependencySet</span><span class="p">;</span>
+</span><span id="__span-13-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDep</span><span class="p">;</span>
+</span><span id="__span-13-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
+</span><span id="__span-13-4">
+</span><span id="__span-13-5"><span class="nd">@JkDep</span><span class="p">(</span><span class="s">"../plugin-common"</span><span class="p">)</span>
+</span><span id="__span-13-6"><span class="kd">class</span> <span class="nc">Plugin1Custom</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-13-7">
+</span><span id="__span-13-8"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">JkDependencySet</span><span class="w"> </span><span class="n">logLibs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">PluginCommon</span><span class="p">.</span><span class="na">LOG_LIBS</span><span class="p">;</span>
+</span><span id="__span-13-9">
+</span><span id="__span-13-10"><span class="p">}</span>
 </span></code></pre></div>
 The specified path is relative to the module declaring the annotation.</p>
 <h2 id="call-the-kbeans-of-other-modules">Call the KBeans of Other Modules<a class="headerlink" href="#call-the-kbeans-of-other-modules" title="Permanent link">&para;</a></h2>
 <p>In multi-module projects, use <code>@JkInject</code> with the relative path of a module to access its KBeans.</p>
-<p><div class="language-java highlight"><pre><span></span><code><span id="__span-13-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDoc</span><span class="p">;</span>
-</span><span id="__span-13-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkInject</span><span class="p">;</span>
-</span><span id="__span-13-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
-</span><span id="__span-13-4"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.project.ProjectKBean</span><span class="p">;</span>
-</span><span id="__span-13-5"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.tooling.maven.MavenKBean</span><span class="p">;</span>
-</span><span id="__span-13-6">
-</span><span id="__span-13-7"><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.List</span><span class="p">;</span>
-</span><span id="__span-13-8">
-</span><span id="__span-13-9"><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">"A simple example to illustrate KBean concept."</span><span class="p">)</span>
-</span><span id="__span-13-10"><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">MasterBuild</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-13-11">
-</span><span id="__span-13-12"><span class="w">    </span><span class="nd">@JkInject</span><span class="p">(</span><span class="s">"./foo"</span><span class="p">)</span>
-</span><span id="__span-13-13"><span class="w">    </span><span class="n">ProjectKBean</span><span class="w"> </span><span class="n">fooProject</span><span class="p">;</span>
-</span><span id="__span-13-14">
-</span><span id="__span-13-15"><span class="w">    </span><span class="nd">@JkInject</span><span class="p">(</span><span class="s">"./bar"</span><span class="p">)</span>
-</span><span id="__span-13-16"><span class="w">    </span><span class="n">ProjectKBean</span><span class="w"> </span><span class="n">barProject</span><span class="p">;</span>
-</span><span id="__span-13-17">
-</span><span id="__span-13-18"><span class="w">    </span><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">"For all sub-modules: clean, compile, create jar files, and publish them."</span><span class="p">)</span>
-</span><span id="__span-13-19"><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">buildAll</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-13-20"><span class="w">        </span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">fooProject</span><span class="p">,</span><span class="w"> </span><span class="n">barProject</span><span class="p">).</span><span class="na">forEach</span><span class="p">(</span><span class="n">projectKBean</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-13-21"><span class="w">            </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">clean</span><span class="p">();</span>
-</span><span id="__span-13-22"><span class="w">            </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">pack</span><span class="p">();</span>
-</span><span id="__span-13-23"><span class="w">            </span><span class="n">MavenKBean</span><span class="w"> </span><span class="n">mavenKBean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">load</span><span class="p">(</span><span class="n">MavenKBean</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
-</span><span id="__span-13-24"><span class="w">            </span><span class="n">mavenKBean</span><span class="p">.</span><span class="na">publishLocal</span><span class="p">();</span>
-</span><span id="__span-13-25"><span class="w">        </span><span class="p">});</span>
-</span><span id="__span-13-26"><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-13-27"><span class="p">}</span>
+<p><div class="language-java highlight"><pre><span></span><code><span id="__span-14-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDoc</span><span class="p">;</span>
+</span><span id="__span-14-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkInject</span><span class="p">;</span>
+</span><span id="__span-14-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
+</span><span id="__span-14-4"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.project.ProjectKBean</span><span class="p">;</span>
+</span><span id="__span-14-5"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.tooling.maven.MavenKBean</span><span class="p">;</span>
+</span><span id="__span-14-6">
+</span><span id="__span-14-7"><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.List</span><span class="p">;</span>
+</span><span id="__span-14-8">
+</span><span id="__span-14-9"><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">"A simple example to illustrate KBean concept."</span><span class="p">)</span>
+</span><span id="__span-14-10"><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">MasterBuild</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-14-11">
+</span><span id="__span-14-12"><span class="w">    </span><span class="nd">@JkInject</span><span class="p">(</span><span class="s">"./foo"</span><span class="p">)</span>
+</span><span id="__span-14-13"><span class="w">    </span><span class="n">ProjectKBean</span><span class="w"> </span><span class="n">fooProject</span><span class="p">;</span>
+</span><span id="__span-14-14">
+</span><span id="__span-14-15"><span class="w">    </span><span class="nd">@JkInject</span><span class="p">(</span><span class="s">"./bar"</span><span class="p">)</span>
+</span><span id="__span-14-16"><span class="w">    </span><span class="n">ProjectKBean</span><span class="w"> </span><span class="n">barProject</span><span class="p">;</span>
+</span><span id="__span-14-17">
+</span><span id="__span-14-18"><span class="w">    </span><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">"For all sub-modules: clean, compile, create jar files, and publish them."</span><span class="p">)</span>
+</span><span id="__span-14-19"><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">buildAll</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-14-20"><span class="w">        </span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">fooProject</span><span class="p">,</span><span class="w"> </span><span class="n">barProject</span><span class="p">).</span><span class="na">forEach</span><span class="p">(</span><span class="n">projectKBean</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-14-21"><span class="w">            </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">clean</span><span class="p">();</span>
+</span><span id="__span-14-22"><span class="w">            </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">pack</span><span class="p">();</span>
+</span><span id="__span-14-23"><span class="w">            </span><span class="n">MavenKBean</span><span class="w"> </span><span class="n">mavenKBean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">load</span><span class="p">(</span><span class="n">MavenKBean</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
+</span><span id="__span-14-24"><span class="w">            </span><span class="n">mavenKBean</span><span class="p">.</span><span class="na">publishLocal</span><span class="p">();</span>
+</span><span id="__span-14-25"><span class="w">        </span><span class="p">});</span>
+</span><span id="__span-14-26"><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-14-27"><span class="p">}</span>
 </span></code></pre></div>
 In this example, JeKa initializes KBeans from the sub-modules <em>./foo</em> and <em>./bar</em>, then injects them into the <code>MasterBuild</code> KBean.</p>
 <div class="admonition tip">
@@ -3032,46 +3039,46 @@ In this example, JeKa initializes KBeans from the sub-modules <em>./foo</em> and
 <p>We can create or load a KBean on the fly using the <code>KBean#load</code> method.
 This means we only need to declare one KBean per sub-module.</p>
 <p>Another option is to inject <code>JkRunbase</code> and make all calls through it:</p>
-<div class="language-java highlight"><pre><span></span><code><span id="__span-14-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDoc</span><span class="p">;</span>
-</span><span id="__span-14-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkInject</span><span class="p">;</span>
-</span><span id="__span-14-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkRunbase</span><span class="p">;</span>
-</span><span id="__span-14-4"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
-</span><span id="__span-14-5"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.project.ProjectKBean</span><span class="p">;</span>
-</span><span id="__span-14-6"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.tooling.maven.MavenKBean</span><span class="p">;</span>
-</span><span id="__span-14-7">
-</span><span id="__span-14-8"><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.List</span><span class="p">;</span>
-</span><span id="__span-14-9">
-</span><span id="__span-14-10"><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">"A simple example to illustrate KBean concept."</span><span class="p">)</span>
-</span><span id="__span-14-11"><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">MasterBuild</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-14-12">
-</span><span id="__span-14-13"><span class="w">    </span><span class="nd">@JkInject</span><span class="p">(</span><span class="s">"./foo"</span><span class="p">)</span>
-</span><span id="__span-14-14"><span class="w">    </span><span class="n">JkRunbase</span><span class="w"> </span><span class="n">foo</span><span class="p">;</span>
-</span><span id="__span-14-15">
-</span><span id="__span-14-16"><span class="w">    </span><span class="nd">@JkInject</span><span class="p">(</span><span class="s">"./bar"</span><span class="p">)</span>
-</span><span id="__span-14-17"><span class="w">    </span><span class="n">JkRunbase</span><span class="w"> </span><span class="n">bar</span><span class="p">;</span>
-</span><span id="__span-14-18">
-</span><span id="__span-14-19"><span class="w">    </span><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">"For all sub-modules: clean, compile, create jar files, and publish them."</span><span class="p">)</span>
-</span><span id="__span-14-20"><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">buildAll</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-14-21"><span class="w">        </span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">foo</span><span class="p">,</span><span class="w"> </span><span class="n">bar</span><span class="p">).</span><span class="na">forEach</span><span class="p">(</span><span class="n">runbase</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-14-22"><span class="w">            </span><span class="n">ProjectKBean</span><span class="w"> </span><span class="n">projectKBean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">runbase</span><span class="p">.</span><span class="na">load</span><span class="p">(</span><span class="n">ProjectKBean</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
-</span><span id="__span-14-23"><span class="w">            </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">clean</span><span class="p">();</span>
-</span><span id="__span-14-24"><span class="w">            </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">pack</span><span class="p">();</span>
-</span><span id="__span-14-25"><span class="w">            </span><span class="n">MavenKBean</span><span class="w"> </span><span class="n">mavenKBean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">runbase</span><span class="p">.</span><span class="na">load</span><span class="p">(</span><span class="n">MavenKBean</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
-</span><span id="__span-14-26"><span class="w">            </span><span class="n">mavenKBean</span><span class="p">.</span><span class="na">publishLocal</span><span class="p">();</span>
-</span><span id="__span-14-27"><span class="w">        </span><span class="p">});</span>
-</span><span id="__span-14-28"><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-14-29"><span class="p">}</span>
+<div class="language-java highlight"><pre><span></span><code><span id="__span-15-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDoc</span><span class="p">;</span>
+</span><span id="__span-15-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkInject</span><span class="p">;</span>
+</span><span id="__span-15-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkRunbase</span><span class="p">;</span>
+</span><span id="__span-15-4"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
+</span><span id="__span-15-5"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.project.ProjectKBean</span><span class="p">;</span>
+</span><span id="__span-15-6"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.tooling.maven.MavenKBean</span><span class="p">;</span>
+</span><span id="__span-15-7">
+</span><span id="__span-15-8"><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.List</span><span class="p">;</span>
+</span><span id="__span-15-9">
+</span><span id="__span-15-10"><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">"A simple example to illustrate KBean concept."</span><span class="p">)</span>
+</span><span id="__span-15-11"><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">MasterBuild</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-15-12">
+</span><span id="__span-15-13"><span class="w">    </span><span class="nd">@JkInject</span><span class="p">(</span><span class="s">"./foo"</span><span class="p">)</span>
+</span><span id="__span-15-14"><span class="w">    </span><span class="n">JkRunbase</span><span class="w"> </span><span class="n">foo</span><span class="p">;</span>
+</span><span id="__span-15-15">
+</span><span id="__span-15-16"><span class="w">    </span><span class="nd">@JkInject</span><span class="p">(</span><span class="s">"./bar"</span><span class="p">)</span>
+</span><span id="__span-15-17"><span class="w">    </span><span class="n">JkRunbase</span><span class="w"> </span><span class="n">bar</span><span class="p">;</span>
+</span><span id="__span-15-18">
+</span><span id="__span-15-19"><span class="w">    </span><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">"For all sub-modules: clean, compile, create jar files, and publish them."</span><span class="p">)</span>
+</span><span id="__span-15-20"><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">buildAll</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-15-21"><span class="w">        </span><span class="n">List</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">foo</span><span class="p">,</span><span class="w"> </span><span class="n">bar</span><span class="p">).</span><span class="na">forEach</span><span class="p">(</span><span class="n">runbase</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-15-22"><span class="w">            </span><span class="n">ProjectKBean</span><span class="w"> </span><span class="n">projectKBean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">runbase</span><span class="p">.</span><span class="na">load</span><span class="p">(</span><span class="n">ProjectKBean</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
+</span><span id="__span-15-23"><span class="w">            </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">clean</span><span class="p">();</span>
+</span><span id="__span-15-24"><span class="w">            </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">pack</span><span class="p">();</span>
+</span><span id="__span-15-25"><span class="w">            </span><span class="n">MavenKBean</span><span class="w"> </span><span class="n">mavenKBean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">runbase</span><span class="p">.</span><span class="na">load</span><span class="p">(</span><span class="n">MavenKBean</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
+</span><span id="__span-15-26"><span class="w">            </span><span class="n">mavenKBean</span><span class="p">.</span><span class="na">publishLocal</span><span class="p">();</span>
+</span><span id="__span-15-27"><span class="w">        </span><span class="p">});</span>
+</span><span id="__span-15-28"><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-15-29"><span class="p">}</span>
 </span></code></pre></div>
 <p>When the parent declares its modules with <code>_jeka.child-bases</code>, use <code>JkRunbase#loadChildren</code> to get the KBeans of all child modules:</p>
-<p><div class="language-java highlight"><pre><span></span><code><span id="__span-15-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDoc</span><span class="p">;</span>
-</span><span id="__span-15-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.project.ProjectKBean</span><span class="p">;</span>
-</span><span id="__span-15-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.tooling.maven.MavenKBean</span><span class="p">;</span>
-</span><span id="__span-15-4">
-</span><span id="__span-15-5"><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">"For all child modules: compile, create jar files, and publish them."</span><span class="p">)</span>
-</span><span id="__span-15-6"><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">buildAll</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-15-7"><span class="w">    </span><span class="n">getRunbase</span><span class="p">().</span><span class="na">loadChildren</span><span class="p">(</span><span class="n">ProjectKBean</span><span class="p">.</span><span class="na">class</span><span class="p">).</span><span class="na">forEach</span><span class="p">(</span><span class="n">ProjectKBean</span><span class="p">::</span><span class="n">pack</span><span class="p">);</span>
-</span><span id="__span-15-8"><span class="w">    </span><span class="n">getRunbase</span><span class="p">().</span><span class="na">loadChildren</span><span class="p">(</span><span class="n">MavenKBean</span><span class="p">.</span><span class="na">class</span><span class="p">).</span><span class="na">forEach</span><span class="p">(</span><span class="n">MavenKBean</span><span class="p">::</span><span class="n">publish</span><span class="p">);</span>
-</span><span id="__span-15-9"><span class="p">}</span>
+<p><div class="language-java highlight"><pre><span></span><code><span id="__span-16-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDoc</span><span class="p">;</span>
+</span><span id="__span-16-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.project.ProjectKBean</span><span class="p">;</span>
+</span><span id="__span-16-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.tooling.maven.MavenKBean</span><span class="p">;</span>
+</span><span id="__span-16-4">
+</span><span id="__span-16-5"><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">"For all child modules: compile, create jar files, and publish them."</span><span class="p">)</span>
+</span><span id="__span-16-6"><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">buildAll</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-16-7"><span class="w">    </span><span class="n">getRunbase</span><span class="p">().</span><span class="na">loadChildren</span><span class="p">(</span><span class="n">ProjectKBean</span><span class="p">.</span><span class="na">class</span><span class="p">).</span><span class="na">forEach</span><span class="p">(</span><span class="n">ProjectKBean</span><span class="p">::</span><span class="n">pack</span><span class="p">);</span>
+</span><span id="__span-16-8"><span class="w">    </span><span class="n">getRunbase</span><span class="p">().</span><span class="na">loadChildren</span><span class="p">(</span><span class="n">MavenKBean</span><span class="p">.</span><span class="na">class</span><span class="p">).</span><span class="na">forEach</span><span class="p">(</span><span class="n">MavenKBean</span><span class="p">::</span><span class="n">publish</span><span class="p">);</span>
+</span><span id="__span-16-9"><span class="p">}</span>
 </span></code></pre></div>
 <code>JkRunbase#findChildren</code> does the same, limited to the child modules where the KBean is already initialized.</p>
 <p>After changing injected modules, run <code>jeka intellij: sync</code> or <code>jeka eclipse: sync</code> to refresh IDE metadata.</p>

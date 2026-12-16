@@ -1096,6 +1096,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Get JeKa from a Company Location">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#credentials-for-jekadistribrepo" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Credentials for <code>jeka.distrib.repo</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#check-the-distribution-checksum" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Check the Distribution Checksum
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2644,6 +2672,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Get JeKa from a Company Location">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#credentials-for-jekadistribrepo" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Credentials for <code>jeka.distrib.repo</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#check-the-distribution-checksum" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Check the Distribution Checksum
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2721,7 +2777,8 @@
 <h1 id="corporate-network-and-ci">Corporate Network and CI<a class="headerlink" href="#corporate-network-and-ci" title="Permanent link">&para;</a></h1>
 <p>JeKa downloads JDKs, JeKa distributions and Maven artifacts on demand, and caches them in <code>~/.jeka/cache</code>. These
 recipes adapt it to restricted networks and CI runners. Settings that apply to all projects of a machine go in
-<code>~/.jeka/global.properties</code>: see <a href="../../concepts/properties/">Properties and Their Resolution</a>.</p>
+<code>~/.jeka/global.properties</code> (in <code>$JEKA_USER_HOME</code> when this variable is set): see
+<a href="../../concepts/properties/">Properties and Their Resolution</a>.</p>
 <h2 id="use-a-company-repository-instead-of-maven-central">Use a Company Repository instead of Maven Central<a class="headerlink" href="#use-a-company-repository-instead-of-maven-central" title="Permanent link">&para;</a></h2>
 <div class="language-properties highlight"><span class="filename">~/.jeka/global.properties</span><pre><span></span><code><span id="__span-0-1"><span class="na">jeka.repos.download</span><span class="o">=</span><span class="s">https://my.company/repo</span>
 </span><span id="__span-0-2"><span class="na">jeka.repos.download.username</span><span class="o">=</span><span class="s">myName</span>
@@ -2730,50 +2787,130 @@ recipes adapt it to restricted networks and CI runners. Settings that apply to a
 <p><code>${MY_REPO_PASSWORD}</code> reads the environment variable, so the password is not written in the file. Or send an
 <code>Authorization</code> header instead: <code>jeka.repos.download.headers.Authorization=Basic hKXhhtggjREfg4P=</code>. See
 <a href="../../reference/properties/#repositories">Repositories</a> for several repositories and aliases.</p>
+<div class="admonition note">
+<p class="admonition-title">While the variable is not defined</p>
+<p>JeKa ignores the username and the password, with a warning, and downloads from the repository without them:
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1">WARN: Property 'jeka.repos.download.password' references '${MY_REPO_PASSWORD}' which is not defined. The username and password of this repository are ignored until it is defined.
+</span></code></pre></div>
+A repository that needs it then refuses the downloads. JeKa 0.11.81 and older fail every command run in a
+project instead, even when it downloads nothing: define the variable, or remove the line.</p>
+</div>
+<p>Artifacts already in the cache (<code>~/.jeka/cache/maven-repo</code>) are not downloaded again, whichever repository they came
+from: only missing ones are taken from the new repository. To check that it serves everything the build needs, build
+once with an empty cache and <code>--clean-work</code> (<code>-cw</code>):</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><span class="nv">JEKA_CACHE_DIR</span><span class="o">=</span>/tmp/empty-jeka-cache<span class="w"> </span>jeka<span class="w"> </span>-cw<span class="w"> </span>project:<span class="w"> </span>build
+</span></code></pre></div>
+<p><code>-cw</code> makes a project built before resolve its dependencies again, as JeKa 0.11.81 and older reuse the classpath
+resolved with the previous repositories. The empty cache holds no JDK either: put <code>jeka.jdk.*</code> lines in
+<code>global.properties</code> (see <a href="#use-local-jdks-instead-of-downloading-them">Use Local JDKs</a>) to avoid downloading one.</p>
 <h2 id="get-jeka-from-a-company-location">Get JeKa from a Company Location<a class="headerlink" href="#get-jeka-from-a-company-location" title="Permanent link">&para;</a></h2>
 <p>The launcher downloads the JeKa version of <code>jeka.version</code> from the first repository of <code>jeka.repos.download</code>. To take
 it from another repository, or from a folder:</p>
-<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-1-1"><span class="na">jeka.distrib.repo</span><span class="o">=</span><span class="s">https://my.company/repo</span>
-</span><span id="__span-1-2"><span class="c1"># or a folder holding an unpacked distribution, which ignores jeka.version</span>
-</span><span id="__span-1-3"><span class="na">jeka.distrib.location</span><span class="o">=</span><span class="s">/opt/jeka/0.11.79</span>
+<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-3-1"><span class="na">jeka.distrib.repo</span><span class="o">=</span><span class="s">https://my.company/repo</span>
+</span><span id="__span-3-2"><span class="c1"># or a folder holding an unpacked distribution (its bin/ folder and LICENSE), which ignores jeka.version</span>
+</span><span id="__span-3-3"><span class="na">jeka.distrib.location</span><span class="o">=</span><span class="s">/opt/jeka/0.11.81</span>
 </span></code></pre></div>
-<p>To refuse a distribution that was tampered with, set its checksum: <code>jeka.distrib.sha256=&lt;sha256 of the zip&gt;</code>.</p>
+<p>The first repository of <code>jeka.repos.download</code> can be a URL or a name, such as those written by
+<a href="../../reference/kbeans-setup/#import-maven-settings"><code>setup: importMavenSettings</code></a>: the launcher then uses the URL and
+the credentials of <code>jeka.repos.&lt;name&gt;</code>. The launcher sends only credentials given as <code>username</code> and <code>password</code>, or as
+an <code>Authorization</code> header: a repository needing another header, such as GitLab's <code>Private-Token</code>, needs
+<code>jeka.distrib.location</code> or a public <code>jeka.distrib.repo</code>. <code>${X}</code> references in these values are replaced, as JeKa does.</p>
+<h3 id="credentials-for-jekadistribrepo">Credentials for <code>jeka.distrib.repo</code><a class="headerlink" href="#credentials-for-jekadistribrepo" title="Permanent link">&para;</a></h3>
+<p>With <code>jeka.distrib.repo</code>, the launcher sends the credentials of <code>jeka.repos.download</code>. When only the JeKa
+distribution comes from the company repository, and dependencies still come from Maven Central:</p>
+<p><div class="language-properties highlight"><span class="filename">~/.jeka/global.properties</span><pre><span></span><code><span id="__span-4-1"><span class="na">jeka.repos.download.username</span><span class="o">=</span><span class="s">myName</span>
+</span><span id="__span-4-2"><span class="na">jeka.repos.download.password</span><span class="o">=</span><span class="s">${MY_REPO_PASSWORD}</span>
+</span></code></pre></div>
+<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-5-1"><span class="na">jeka.distrib.repo</span><span class="o">=</span><span class="s">https://my.company/repo</span>
+</span></code></pre></div></p>
+<p>With <code>jeka.repos.download</code> left unset, JeKa downloads dependencies from Maven Central without these credentials. The
+launcher, though, sends them to the repository it downloads the distribution from: keep <code>jeka.distrib.repo</code> set, or
+remove these lines, or they go to Maven Central with the next JeKa version to download.</p>
+<h3 id="check-the-distribution-checksum">Check the Distribution Checksum<a class="headerlink" href="#check-the-distribution-checksum" title="Permanent link">&para;</a></h3>
+<p>To refuse a distribution that was tampered with, set the SHA-256 checksum of its zip:</p>
+<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-6-1"><span class="na">jeka.distrib.sha256</span><span class="o">=</span><span class="s">&lt;sha256 of jeka-core-0.11.81-distrib.zip&gt;</span>
+</span></code></pre></div>
+<p>Maven Central publishes only the SHA-1 of the zip. Compute the SHA-256 from a copy you trust:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1">shasum<span class="w"> </span>-a<span class="w"> </span><span class="m">256</span><span class="w"> </span>jeka-core-0.11.81-distrib.zip<span class="w">       </span><span class="c1"># Windows: certutil -hashfile jeka-core-0.11.81-distrib.zip SHA256</span>
+</span></code></pre></div>
+<p>A wrong value stops the launcher with <code>Checksum mismatch for &lt;url&gt;</code>, followed by the expected and actual checksums.</p>
+<p>The checksum is checked when the launcher downloads the zip. A distribution already in
+<code>~/.jeka/cache/distributions/&lt;version&gt;</code> is not checked again: delete that folder to check it.</p>
 <h2 id="use-local-jdks-instead-of-downloading-them">Use Local JDKs instead of Downloading Them<a class="headerlink" href="#use-local-jdks-instead-of-downloading-them" title="Permanent link">&para;</a></h2>
 <p>Tell JeKa where each JDK version is:</p>
-<div class="language-properties highlight"><span class="filename">~/.jeka/global.properties</span><pre><span></span><code><span id="__span-2-1"><span class="na">jeka.jdk.21</span><span class="o">=</span><span class="s">/opt/jdk-21</span>
-</span><span id="__span-2-2"><span class="na">jeka.jdk.25</span><span class="o">=</span><span class="s">/opt/jdk-25</span>
+<div class="language-properties highlight"><span class="filename">~/.jeka/global.properties</span><pre><span></span><code><span id="__span-8-1"><span class="na">jeka.jdk.21</span><span class="o">=</span><span class="s">/opt/jdk-21</span>
+</span><span id="__span-8-2"><span class="na">jeka.jdk.25</span><span class="o">=</span><span class="s">/opt/jdk-25</span>
 </span></code></pre></div>
-<p>A project pinning <code>jeka.java.version=21</code> then runs on <code>/opt/jdk-21</code>. The <code>JEKA_JDK_HOME</code> environment variable forces
-one JDK for everything. See <a href="../../concepts/properties/#jdk-selection">JDK Selection</a>.</p>
+<p>A project pinning <code>jeka.java.version=21</code> then runs on <code>/opt/jdk-21</code>. <code>jeka setup: importJdks</code> writes these lines for
+the JDKs installed on your machine: see <a href="../../reference/kbeans-setup/#import-installed-jdks">Import Installed JDKs</a>.</p>
+<p>The <code>JEKA_JDK_HOME</code> environment variable forces one JDK for everything, even over <code>jeka.java.version</code>, and without a
+warning: a project pinning Java 25, run with <code>JEKA_JDK_HOME</code> pointing to a JDK 21, is compiled with and for Java 21.
+See <a href="../../concepts/properties/#jdk-selection">JDK Selection</a>.</p>
 <h2 id="use-a-proxy">Use a Proxy<a class="headerlink" href="#use-a-proxy" title="Permanent link">&para;</a></h2>
-<p>JeKa uses the standard proxy settings of Java. Pass them on the command line:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1">jeka<span class="w"> </span>project:<span class="w"> </span>build<span class="w"> </span>-Dhttps.proxyHost<span class="o">=</span>proxy.my.company<span class="w"> </span>-Dhttps.proxyPort<span class="o">=</span><span class="m">8080</span>
+<p>Two programs download, and each reads its own proxy settings. Behind a proxy, set both.</p>
+<ul>
+<li>The <code>jeka</code> launcher (curl or wget) downloads the JeKa distribution and the JDKs. It reads the <code>https_proxy</code>,
+  <code>http_proxy</code> and <code>no_proxy</code> environment variables. For a proxy that needs a password, put it in the URL:
+  <code>https_proxy=http://user:password@proxy.my.company:8080</code>.</li>
+<li>The JVM running JeKa downloads the dependencies. It reads only the standard proxy properties of Java:</li>
+</ul>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><span class="nb">export</span><span class="w"> </span><span class="nv">https_proxy</span><span class="o">=</span>http://proxy.my.company:8080
+</span><span id="__span-9-2">jeka<span class="w"> </span>project:<span class="w"> </span>build<span class="w"> </span>-Dhttps.proxyHost<span class="o">=</span>proxy.my.company<span class="w"> </span>-Dhttps.proxyPort<span class="o">=</span><span class="m">8080</span>
 </span></code></pre></div>
-<p>Or once for all, in the <code>JAVA_TOOL_OPTIONS</code> environment variable:
-<code>-Dhttps.proxyHost=proxy.my.company -Dhttps.proxyPort=8080</code>. The <code>jeka</code> script also uses the <code>https_proxy</code> and
-<code>http_proxy</code> environment variables when it downloads a JDK.</p>
+<p>To set the Java properties once for all, add them to every run in <code>global.properties</code>:</p>
+<div class="language-properties highlight"><span class="filename">~/.jeka/global.properties</span><pre><span></span><code><span id="__span-10-1"><span class="na">jeka.cmd._append</span><span class="o">=</span><span class="s">-Dhttps.proxyHost=proxy.my.company -Dhttps.proxyPort=8080 -Dhttp.nonProxyHosts=*.my.company</span>
+</span></code></pre></div>
+<p><code>http.nonProxyHosts</code> lists the hosts reached without the proxy, such as an internal repository (<code>|</code> separates them).
+Plain <code>https.proxyHost=...</code> lines in <code>global.properties</code> are not used. The <code>JAVA_TOOL_OPTIONS</code> environment variable
+works too. JeKa passes these properties on to the JVMs it starts, such as the test JVM. JeKa sends no credentials to the proxy when
+it downloads dependencies: a proxy that requires authentication must let them through.</p>
 <h2 id="cache-downloads-in-github-actions">Cache Downloads in GitHub Actions<a class="headerlink" href="#cache-downloads-in-github-actions" title="Permanent link">&para;</a></h2>
 <p>A CI runner starts with an empty <code>~/.jeka/cache</code>. Save and restore it with the
-<a href="https://github.com/actions/cache">cache action</a>, so that JDKs and dependencies are downloaded once:</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-4-1"><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Restore JeKa cache</span>
-</span><span id="__span-4-2"><span class="w">      </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/cache/restore@v4</span>
-</span><span id="__span-4-3"><span class="w">      </span><span class="nt">with</span><span class="p">:</span>
-</span><span id="__span-4-4"><span class="w">        </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~/.jeka/cache</span>
-</span><span id="__span-4-5"><span class="w">        </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ runner.os }}</span>
-</span><span id="__span-4-6">
-</span><span id="__span-4-7"><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Build</span>
-</span><span id="__span-4-8"><span class="w">      </span><span class="nt">run: ./jeka project</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">build</span>
-</span><span id="__span-4-9">
-</span><span id="__span-4-10"><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Save JeKa cache</span>
-</span><span id="__span-4-11"><span class="w">      </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/cache/save@v4</span>
-</span><span id="__span-4-12"><span class="w">      </span><span class="nt">with</span><span class="p">:</span>
-</span><span id="__span-4-13"><span class="w">        </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~/.jeka/cache</span>
-</span><span id="__span-4-14"><span class="w">        </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ runner.os }}</span>
+<a href="https://github.com/actions/cache">cache action</a>, so that JDKs, JeKa and dependencies are downloaded once:</p>
+<div class="language-yaml highlight"><span class="filename">.github/workflows/build.yml</span><pre><span></span><code><span id="__span-11-1"><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Build</span>
+</span><span id="__span-11-2"><span class="nt">on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">push</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">pull_request</span><span class="p p-Indicator">]</span>
+</span><span id="__span-11-3">
+</span><span id="__span-11-4"><span class="nt">jobs</span><span class="p">:</span>
+</span><span id="__span-11-5"><span class="w">  </span><span class="nt">build</span><span class="p">:</span>
+</span><span id="__span-11-6"><span class="w">    </span><span class="nt">runs-on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ubuntu-latest</span>
+</span><span id="__span-11-7"><span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
+</span><span id="__span-11-8"><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v4</span>
+</span><span id="__span-11-9">
+</span><span id="__span-11-10"><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Cache JeKa downloads</span>
+</span><span id="__span-11-11"><span class="w">      </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/cache@v4</span>
+</span><span id="__span-11-12"><span class="w">      </span><span class="nt">with</span><span class="p">:</span>
+</span><span id="__span-11-13"><span class="w">        </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">~/.jeka/cache</span>
+</span><span id="__span-11-14"><span class="w">        </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">jeka-${{ runner.os }}-${{ hashFiles('**/jeka.properties', '**/jeka.project.deps', '**/jeka-src/**/*.java') }}</span>
+</span><span id="__span-11-15"><span class="w">        </span><span class="nt">restore-keys</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">jeka-${{ runner.os }}-</span>
+</span><span id="__span-11-16">
+</span><span id="__span-11-17"><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Build</span>
+</span><span id="__span-11-18"><span class="w">      </span><span class="nt">run: ./jeka project</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">build</span>
 </span></code></pre></div>
-<p>The <code>JEKA_CACHE_DIR</code> environment variable moves the cache elsewhere, for example to a volume of the runner.</p>
+<p>A cache entry is never overwritten, so the key changes with the files that declare the JeKa version, the JDK and the
+dependencies: the cache is saved again when they change. Without an entry for the current key, <code>restore-keys</code>
+restores the latest one.</p>
+<p>No <code>actions/setup-java</code> step is needed: <code>./jeka</code> downloads the JDK of <code>jeka.java.version</code>, which <code>project: scaffold</code>
+writes in <code>jeka.properties</code>. Without this property, the launcher uses the JDK of <code>JAVA_HOME</code>: on GitHub runners, the
+preinstalled one, which may be older than the Java 21 that JeKa needs.</p>
+<p>The <code>JEKA_CACHE_DIR</code> environment variable moves the cache elsewhere, for example to a volume of the runner. The <code>path</code>
+of the cache step must then be that folder:</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-12-1"><span class="w">  </span><span class="nt">build</span><span class="p">:</span>
+</span><span id="__span-12-2"><span class="w">    </span><span class="nt">runs-on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ubuntu-latest</span>
+</span><span id="__span-12-3"><span class="w">    </span><span class="nt">env</span><span class="p">:</span>
+</span><span id="__span-12-4"><span class="w">      </span><span class="nt">JEKA_CACHE_DIR</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/mnt/jeka-cache</span>
+</span><span id="__span-12-5"><span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
+</span><span id="__span-12-6"><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v4</span>
+</span><span id="__span-12-7">
+</span><span id="__span-12-8"><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Cache JeKa downloads</span>
+</span><span id="__span-12-9"><span class="w">      </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/cache@v4</span>
+</span><span id="__span-12-10"><span class="w">      </span><span class="nt">with</span><span class="p">:</span>
+</span><span id="__span-12-11"><span class="w">        </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/mnt/jeka-cache</span>
+</span><span id="__span-12-12"><span class="w">        </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">jeka-${{ runner.os }}-${{ hashFiles('**/jeka.properties', '**/jeka.project.deps', '**/jeka-src/**/*.java') }}</span>
+</span><span id="__span-12-13"><span class="w">        </span><span class="nt">restore-keys</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">jeka-${{ runner.os }}-</span>
+</span></code></pre></div>
 <h2 id="build-without-network">Build without Network<a class="headerlink" href="#build-without-network" title="Permanent link">&para;</a></h2>
 <p>Once the cache holds what the build needs:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1">jeka<span class="w"> </span>project:<span class="w"> </span>build<span class="w"> </span>-Djeka.dep.offline<span class="o">=</span><span class="nb">true</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-13-1">jeka<span class="w"> </span>project:<span class="w"> </span>build<span class="w"> </span>-Djeka.dep.offline<span class="o">=</span><span class="nb">true</span>
 </span></code></pre></div>
 <p>See <a href="../../concepts/dependency-resolution/#offline-mode">Offline Mode</a>.</p>
 

@@ -2876,14 +2876,19 @@ a partially downloaded file.</p>
 <p>Snapshots, and the version lists used for dynamic versions, are checked against 
 remote repositories once a day, at the first build of the day, as Maven does. Set <code>jeka.dep.updatePolicy</code> to 
 <code>always</code>, <code>daily</code>, <code>never</code> or <code>interval:N</code> (N in minutes) to change it, or pass <code>-Djeka.dep.updatePolicy=always</code> 
-to force a check, as <code>mvn -U</code>. A checked snapshot is downloaded again only if a newer one is published. 
+to force a check, as <code>mvn -U</code>. With <code>always</code>, JeKa also resolves again the classpaths it keeps in <em>.jeka-work</em>, so
+<code>jeka project: pack -Djeka.dep.updatePolicy=always</code> packs the latest snapshot. A checked snapshot is downloaded again
+only if a newer one is published. 
 Check times are kept in a <em>.jeka-resolver-status.properties</em> file of each cache directory concerned.
 Snapshots of file-system repositories are always read as they are.</p>
 <h2 id="offline-mode">Offline Mode<a class="headerlink" href="#offline-mode" title="Permanent link">&para;</a></h2>
 <p>With <code>jeka.dep.offline=true</code>, set in <em>jeka.properties</em> or on the command line 
 (<code>-Djeka.dep.offline=true</code>), remote repositories are never contacted. Files come from the cache: snapshots are not 
 refreshed, and dynamic versions (<code>1.+</code>, ranges, <code>latest.release</code>) choose among the versions known when last online. 
-A file missing from the cache fails the resolution at once, saying so. File-system repositories are still read.</p>
+A file missing from the cache fails the resolution at once, with the paths tried, the one of the cache ending in
+<code>not in cache, and offline mode is on (jeka.dep.offline=true)</code>. File-system repositories are still read: when only
+file-system repositories are configured, offline mode changes nothing, and a missing file fails with <code>not found</code>
+for each of them.</p>
 <h2 id="repositories">Repositories<a class="headerlink" href="#repositories" title="Permanent link">&para;</a></h2>
 <p>Only Maven repositories are supported. Groups and modules of a repository cannot be listed: only the versions of a
 module can.</p>

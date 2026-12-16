@@ -436,6 +436,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reuse-your-jdks-and-maven-repositories" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Reuse Your JDKs and Maven Repositories
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#check-and-upgrade" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2714,6 +2725,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reuse-your-jdks-and-maven-repositories" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Reuse Your JDKs and Maven Repositories
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#check-and-upgrade" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2828,15 +2850,23 @@ listed on <a href="https://central.sonatype.com/artifact/dev.jeka/jeka-core/vers
 <div class="language-powershell highlight"><pre><span></span><code><span id="__span-7-1"><span class="nb">Expand-Archive</span> <span class="n">jeka-core</span><span class="p">-</span><span class="n">0</span><span class="p">.</span><span class="n">11</span><span class="p">.</span><span class="n">79-distrib</span><span class="p">.</span><span class="n">zip</span> <span class="n">-DestinationPath</span> <span class="nv">$HOME</span><span class="p">\.</span><span class="n">jeka</span> <span class="n">-Force</span>
 </span></code></pre></div>
 <p>Then follow the remaining steps: <code>PATH</code>, and <code>chmod</code> on macOS and Linux.</p>
+<h2 id="reuse-your-jdks-and-maven-repositories">Reuse Your JDKs and Maven Repositories<a class="headerlink" href="#reuse-your-jdks-and-maven-repositories" title="Permanent link">&para;</a></h2>
+<p>Optional. To use the JDKs already installed on your machine instead of downloading them:
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-8-1">jeka<span class="w"> </span>setup:<span class="w"> </span>importJdks
+</span></code></pre></div>
+To use the repositories of your Maven <em>settings.xml</em>, such as a company Nexus:
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-9-1">jeka<span class="w"> </span>setup:<span class="w"> </span>importMavenSettings
+</span></code></pre></div>
+Both ask before writing to <em>global.properties</em>. See <a href="../reference/kbeans-setup/">Setup KBean</a>.</p>
 <h2 id="check-and-upgrade">Check and Upgrade<a class="headerlink" href="#check-and-upgrade" title="Permanent link">&para;</a></h2>
 <p>Installation via scripts may include a sanity check that triggers a JDK download (because of the <code>check</code> argument passed to the install script).</p>
 <p>Once installed, you will rarely need to upgrade, as JeKa will execute the JeKa version specified in
 the application to run.
 However, you'll be able to upgrade your base install by executing:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1">jeka-update
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1">jeka-update
 </span></code></pre></div></p>
 <p>Open a new terminal session and execute the following command to access JeKa help:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1">jeka<span class="w"> </span>--help
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1">jeka<span class="w"> </span>--help
 </span></code></pre></div></p>
 <p>Next: <a href="../quick-start/">Quick Start</a>.</p>
 <h2 id="uninstall">Uninstall<a class="headerlink" href="#uninstall" title="Permanent link">&para;</a></h2>

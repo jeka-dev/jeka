@@ -2861,7 +2861,9 @@ the <code>localRepository</code> element of <em>~/.m2/settings.xml</em>, otherwi
 </span></code></pre></div>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-6-1">jeka<span class="w"> </span>project:<span class="w"> </span>pack<span class="w"> </span>maven:<span class="w"> </span>publish
 </span></code></pre></div>
-Without <code>jeka.repos.publish</code>, <code>publish</code> publishes to the JeKa local repository. 
+Don't write the password in <em>jeka.properties</em>: reference an environment variable, as above, or set it in the
+<a href="../../concepts/properties/#local-values-jekalocalproperties"><em>jeka.local.properties</em></a> of the build, kept out of Git.</p>
+<p>Without <code>jeka.repos.publish</code>, <code>publish</code> publishes to the JeKa local repository. 
 See <a href="../../reference/properties/#repositories">Repositories</a> for HTTP headers, aliases, multiple repositories, checksums, and
 snapshots with timestamped file names (<code>jeka.repos.publish.unique-snapshot=true</code>).</p>
 <h2 id="publish-to-maven-central">Publish to Maven Central<a class="headerlink" href="#publish-to-maven-central" title="Permanent link">&para;</a></h2>

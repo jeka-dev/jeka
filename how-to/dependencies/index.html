@@ -2872,8 +2872,10 @@ Central.</p>
 <h2 id="resolve-without-network">Resolve Without Network<a class="headerlink" href="#resolve-without-network" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1">jeka<span class="w"> </span>project:<span class="w"> </span>pack<span class="w"> </span>-Djeka.dep.offline<span class="o">=</span><span class="nb">true</span>
 </span></code></pre></div>
-<p>Dependencies then come from the cache only. To force a check of snapshots, as <code>mvn -U</code>:
-<code>-Djeka.dep.updatePolicy=always</code>. See <a href="../../concepts/dependency-resolution/#offline-mode">Dependency Resolution</a>.</p>
+<p>Dependencies then come from the cache only. To force a check of snapshots and dynamic versions instead, as <code>mvn -U</code>:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1">jeka<span class="w"> </span>project:<span class="w"> </span>pack<span class="w"> </span>-Djeka.dep.updatePolicy<span class="o">=</span>always
+</span></code></pre></div>
+<p>See <a href="../../concepts/dependency-resolution/#offline-mode">Dependency Resolution</a>.</p>
 
 
 

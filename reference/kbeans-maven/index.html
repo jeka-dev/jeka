@@ -2696,6 +2696,8 @@ It also provides convenient means to migrate from Maven projects.</p>
 <p>The <code>maven</code> KBean publishes the artifacts of the <code>project</code> or <code>base</code> KBean: <code>publish</code>, <code>publishLocal</code> and
 <code>publishLocalM2</code> (as <code>mvn install</code>). <a href="../../how-to/publish/">Package and Publish</a> shows how to set the module id and
 version, publish locally, to a repository or to Maven Central, publish a BOM, and customize the published POM.</p>
+<p>Keep the credentials of the publish repository out of the committed <em>jeka.properties</em>: set them in an environment
+variable, or in the <a href="../../concepts/properties/#local-values-jekalocalproperties"><em>jeka.local.properties</em></a> of the build.</p>
 <h2 id="run-maven">Run Maven<a class="headerlink" href="#run-maven" title="Permanent link">&para;</a></h2>
 <p>Run any Maven command in the current directory, using the Maven wrapper (<code>mvnw</code>) if present, and the JDK running JeKa:
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-0-1">jeka<span class="w"> </span>maven:<span class="w"> </span>wrap<span class="w"> </span><span class="nv">args</span><span class="o">=</span><span class="s2">"clean verify -Pmy-profile"</span>

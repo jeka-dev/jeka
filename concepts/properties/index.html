@@ -1250,6 +1250,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#local-values-jekalocalproperties" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Local Values: jeka.local.properties
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#inheritance-between-directories" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2625,6 +2636,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#local-values-jekalocalproperties" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Local Values: jeka.local.properties
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#inheritance-between-directories" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2704,8 +2726,11 @@ explains where JeKa reads them and which value wins. The standard properties are
 <p>For each property, JeKa takes the first value found, in this order:</p>
 <ol>
 <li><strong>The command line</strong>, as <code>-Dmy.prop=value</code>.</li>
-<li><strong>The environment</strong>, as <code>my.prop</code> or <code>MY_PROP</code>: upper case, with <code>_</code> for <code>.</code> and <code>-</code> (<code>MY_DASH_KEY</code> gives
-   <code>my-dash.key</code>).</li>
+<li><strong>The environment</strong>, as <code>my.prop</code> or <code>MY_PROP</code>: upper case, with <code>_</code> for <code>.</code> and <code>-</code>. As both become <code>_</code>,
+   <code>MY_DASH_KEY</code> matches <code>my.dash.key</code>, <code>my-dash.key</code> and <code>my.dash-key</code>. Letter case doesn't add a <code>_</code>:
+   <code>jeka.dep.updatePolicy</code> is <code>JEKA_DEP_UPDATEPOLICY</code>, not <code>JEKA_DEP_UPDATE_POLICY</code>.</li>
+<li><strong><code>jeka.local.properties</code></strong> at the root of the build, for your local, uncommitted values (see
+   <a href="#local-values-jekalocalproperties">Local Values</a>). JeKa 0.11.81 and older ignore this file.</li>
 <li><strong><code>jeka.properties</code></strong> in the base directory.</li>
 <li><strong><code>jeka.properties</code> in the parent directories</strong>, nearest first (see <a href="#inheritance-between-directories">Inheritance</a>).</li>
 <li><strong><code>global.properties</code></strong> in <code>~/.jeka</code> (or in <code>JEKA_USER_HOME</code>), for the settings of your machine.</li>
@@ -2714,25 +2739,67 @@ explains where JeKa reads them and which value wins. The standard properties are
 run:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1">jeka<span class="w"> </span>project:<span class="w"> </span>pack<span class="w"> </span>-Djeka.java.version<span class="o">=</span><span class="m">25</span>
 </span></code></pre></div>
-<p>Keep in <code>jeka.properties</code> what the project needs to build (versions, KBean settings), and in <code>global.properties</code>
-what depends on the machine or the user: repositories, credentials, local JDK paths.</p>
+<p>Keep in <code>jeka.properties</code> what the project needs to build (versions, KBean settings), in <code>global.properties</code>
+what depends on the machine or the user for all projects (repositories, local JDK paths), and in
+<code>jeka.local.properties</code> what is yours for this project only (credentials, local paths).</p>
 <p><code>jeka --inspect</code> lists the properties defined in the files, with the file they come from. When an environment
-variable overrides one of them, it shows that value, with the source <code>Environment Variables</code>. <code>-D</code> values are not
-shown: the table may show a value that a <code>-D</code> overrides for this run. In a KBean, read a property with <code>getRunbase().getProperties().get("my.prop")</code>.</p>
+variable or a <code>-D</code> option overrides one of them, the table shows that value, with the source <code>Environment Variables</code>
+or <code>System Properties</code>. Keys defined only with <code>-D</code>, in no file, are not listed. <code>-cb</code> doesn't apply to <code>--inspect</code>:
+to see the properties of a module, run <code>jeka --inspect</code> from its directory. In a KBean, read a property with
+<code>getRunbase().getProperties().get("my.prop")</code>.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>The launcher script reads a few properties before JeKa starts (<code>jeka.version</code>, <code>jeka.java.version</code>,
 <code>jeka.java.distrib</code>, <code>jeka.jdk.X</code>...). In the environment, it only recognizes their exact name (<code>jeka.version</code>),
 not the upper case form.</p>
 </div>
+<h2 id="local-values-jekalocalproperties">Local Values: jeka.local.properties<a class="headerlink" href="#local-values-jekalocalproperties" title="Permanent link">&para;</a></h2>
+<p><code>jeka.local.properties</code> holds the values of one build that are yours only and must not be committed: a repository
+password, a local path, a KBean setting you change for your own runs.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>JeKa reads <code>jeka.local.properties</code> in the versions after 0.11.81. JeKa 0.11.81 and older ignore it without a
+warning. Check the <code>jeka.version</code> of your <code>jeka.properties</code>, which <code>project: scaffold</code> sets to the latest release:
+a <code>jeka</code> on your PATH runs that version too. If it is 0.11.81 or older, put these values in <code>-D</code> options or
+environment variables instead, or set <code>jeka.version</code> to a newer version when one is released. To run the <code>jeka</code>
+of your PATH whatever the project pins, add <code>-Djeka.version=.</code> (see
+<a href="../../reference/properties/#standard-properties"><code>jeka.version</code></a>), or remove the <code>jeka.version</code> line.</p>
+</div>
+<div class="language-properties highlight"><span class="filename">jeka.local.properties</span><pre><span></span><code><span id="__span-1-1"><span class="na">jeka.repos.publish.password</span><span class="o">=</span><span class="s">my-secret</span>
+</span><span id="__span-1-2"><span class="na">@project.test.skip</span><span class="o">=</span><span class="s">true</span>
+</span></code></pre></div>
+<p>A value can also reference an environment variable, as <code>jeka.repos.publish.password=${MY_REPO_PASSWORD}</code>. In this
+file, the variable must then be defined, or every JeKa run fails, <code>jeka --inspect</code> included: see
+<a href="#interpolation">Interpolation</a>.</p>
+<ul>
+<li><strong>One file per build</strong>, next to the root <code>jeka.properties</code>: the root is the topmost directory of the chain of
+  <code>jeka.properties</code> files (see <a href="#inheritance-between-directories">Inheritance</a>). Its values apply to every module of the
+  build, whether JeKa runs from the root, from a module directory, or with
+  <a href="../../how-to/multi-module/#run-a-command-on-one-module"><code>-cb=</code></a> from the root (for <code>-cb=</code>, the parent must list
+  the module in <code>_jeka.child-bases</code>). A standalone project reads the one of its own directory. A <code>jeka.local.properties</code> placed elsewhere is ignored (<code>--verbose</code> logs a warning).</li>
+<li><strong>It wins over every <code>jeka.properties</code></strong> of the build, and loses to the command line and the environment.</li>
+<li><strong><code>@kbean.field</code> values apply to every base</strong> of the build. A base without that KBean logs
+  <code>WARN: Property '@custom.greeting' does not match to any KBean.</code>, and fails with <code>--strict</code>. Put such a value here
+  only when every base has the KBean; otherwise, set it in the <code>jeka.properties</code> of the module.</li>
+<li><strong>Same format as <code>jeka.properties</code></strong>: <code>${...}</code> references, <code>@kbean.field=value</code>, and the <code>_</code> prefix (the value then
+  applies to the root base only). Its own references can use the command line, the environment, its other values and
+  <code>global.properties</code>, but not the values of the <code>jeka.properties</code> files: <code>${jeka.java.version}</code> fails there even
+  when <code>jeka.properties</code> sets it. A <code>jeka.properties</code> can reference its values.</li>
+<li><strong>Keep it out of Git</strong>: the <code>.gitignore</code> written by <code>base: scaffold</code> and <code>project: scaffold</code> contains
+  <code>*.local.properties</code>.</li>
+<li>The launcher script reads it too, for the properties it needs before JeKa starts (<code>jeka.version</code>,
+  <code>jeka.java.version</code>...).</li>
+</ul>
+<p><code>jeka --inspect</code> shows the file as the source of its values, and masks those of secret keys (<code>password</code>, <code>token</code>,
+<code>secret</code>...) and of repository headers (<code>jeka.repos.&lt;name&gt;.headers.*</code>), as for the other files.</p>
 <h2 id="inheritance-between-directories">Inheritance Between Directories<a class="headerlink" href="#inheritance-between-directories" title="Permanent link">&para;</a></h2>
 <p>A runbase inherits the properties of the <code>jeka.properties</code> of its parent directory, which inherits from its own
 parent, up to the first directory without a <code>jeka.properties</code> file. This holds for a runbase with only <code>jeka-src</code>, and
 no <code>jeka.properties</code> of its own.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1">parent
-</span><span id="__span-1-2">├── jeka.properties        &lt;- jeka.java.version=21
-</span><span id="__span-1-3">└── module-a
-</span><span id="__span-1-4">    └── jeka.properties    &lt;- inherits jeka.java.version=21
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1">parent
+</span><span id="__span-2-2">├── jeka.properties        &lt;- jeka.java.version=21
+</span><span id="__span-2-3">└── module-a
+</span><span id="__span-2-4">    └── jeka.properties    &lt;- inherits jeka.java.version=21
 </span></code></pre></div>
 <p>A directory without <code>jeka.properties</code> stops the inheritance: in a deep hierarchy, put a <code>jeka.properties</code> file, even
 empty, in each intermediate directory.</p>
@@ -2763,16 +2830,52 @@ empty, in each intermediate directory.</p>
 <p>See <a href="../../how-to/multi-module/">Multi-Module Builds</a> for complete examples.</p>
 <h2 id="interpolation">Interpolation<a class="headerlink" href="#interpolation" title="Permanent link">&para;</a></h2>
 <p>A value can reference another property with <code>${...}</code>:</p>
-<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-2-1"><span class="na">my.repo</span><span class="o">=</span><span class="s">https://repo.example.com</span>
-</span><span id="__span-2-2"><span class="na">jeka.repos.download</span><span class="o">=</span><span class="s">${my.repo}/maven</span>
+<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-3-1"><span class="na">my.repo</span><span class="o">=</span><span class="s">https://repo.example.com</span>
+</span><span id="__span-3-2"><span class="na">jeka.repos.download</span><span class="o">=</span><span class="s">${my.repo}/maven</span>
 </span></code></pre></div>
-<p>The referenced property is searched in the <code>-D</code> options, the environment, the <code>jeka.properties</code> files and
-<code>global.properties</code>. A reference to an undefined property makes every run fail,
-except the admin commands (<code>jeka app: list</code>...), even when nothing reads the property that holds it.</p>
-<p>A reference is resolved from the file that contains it and its parents, plus the environment and <code>-D</code> overrides. A
-child <code>jeka.properties</code> that redefines the referenced key doesn't change it. With <code>my.ref=${my.prop}-ref</code> in a parent
-file, a child setting <code>my.prop=mid</code> still sees the parent's value of <code>my.prop</code> in <code>my.ref</code>: redefine <code>my.ref</code> in the
-child too.</p>
+<p>Where JeKa looks for the referenced property depends on the file that holds the reference:</p>
+<table>
+<thead>
+<tr>
+<th>Reference in</th>
+<th>Resolved from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>jeka.properties</code></td>
+<td><code>-D</code> options, the environment, <code>jeka.local.properties</code>, this file, the <code>jeka.properties</code> of its parent directories, <code>global.properties</code>.</td>
+</tr>
+<tr>
+<td><code>jeka.local.properties</code></td>
+<td><code>-D</code> options, the environment, this file, <code>global.properties</code>.</td>
+</tr>
+<tr>
+<td><code>global.properties</code></td>
+<td>Every source of the runbase, in the order of <a href="#where-properties-come-from">Where Properties Come From</a>: <code>-D</code> options, the environment, <code>jeka.local.properties</code>, the <code>jeka.properties</code> files (the nearest wins), <code>global.properties</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>A <code>jeka.properties</code> doesn't see the values of its child directories: a child <code>jeka.properties</code> that redefines the
+referenced key doesn't change it. With <code>my.ref=${my.prop}-ref</code> in a parent file, a child setting <code>my.prop=mid</code> still
+sees the parent's value of <code>my.prop</code> in <code>my.ref</code>: redefine <code>my.ref</code> in the child too.</p>
+<p>In <code>jeka.properties</code> and <code>jeka.local.properties</code>, a reference to an undefined property makes every run fail, except
+the admin commands (<code>jeka app: list</code>...), even when nothing reads the property that holds it. <code>jeka --inspect</code> reads
+every property, so it fails too: its error message names the property.</p>
+<p>In <code>global.properties</code>, an undefined reference fails only the commands that read that property. Repository
+credentials are an exception: they are ignored, with a warning, and the repository is used without them.</p>
+<ul>
+<li>In <code>jeka.repos.&lt;name&gt;.username</code> or <code>.password</code>, it ignores both the username and the password of that repository,
+  so that a password is never sent without its username:
+  <div class="language-text highlight"><pre><span></span><code><span id="__span-4-1">WARN: Property 'jeka.repos.download.username' references '${MY_REPO_USER}' which is not defined. The username and password of this repository are ignored until it is defined.
+</span></code></pre></div></li>
+<li>In <code>jeka.repos.&lt;name&gt;.headers.&lt;name&gt;</code>, it ignores that header only, and the warning ends with
+  <code>This credential is ignored until it is defined.</code></li>
+</ul>
+<p>JeKa 0.11.81 and older fail the commands run in a project on an undefined reference in <code>global.properties</code>,
+credentials included, even when nothing reads that property.</p>
+<p><code>jeka --inspect</code> lists such a property with <code>(undefined: ${MY_REPO_USER})</code> in place of its value, and goes on with
+the others.</p>
 <h2 id="properties-that-configure-kbeans">Properties That Configure KBeans<a class="headerlink" href="#properties-that-configure-kbeans" title="Permanent link">&para;</a></h2>
 <p>A property starting with <code>@</code> targets a KBean:</p>
 <table>
@@ -2802,11 +2905,13 @@ child too.</p>
 </tbody>
 </table>
 <p>A field set on the command line wins over the property, as it is injected after:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1">jeka<span class="w"> </span>project:<span class="w"> </span>pack<span class="w"> </span>pack.jarType<span class="o">=</span>REGULAR
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1">jeka<span class="w"> </span>project:<span class="w"> </span>pack<span class="w"> </span>pack.jarType<span class="o">=</span>REGULAR
 </span></code></pre></div>
 <p>When a property names a KBean or a field that doesn't exist, JeKa logs a warning, or fails with <code>--strict</code>.</p>
 <h2 id="jdk-selection">JDK Selection<a class="headerlink" href="#jdk-selection" title="Permanent link">&para;</a></h2>
-<p>The JDK running JeKa, and compiling <code>jeka-src</code>, is selected as follows:</p>
+<p>The JDK running JeKa, and compiling <code>jeka-src</code>, is selected as follows. Projects target the version of the JDK that
+runs JeKa, unless <code>@project.javaVersion</code> is set: when <code>JEKA_JDK_HOME</code> is set, that is the version of this JDK, even
+if <code>jeka.java.version</code> differs.</p>
 <ol>
 <li>If the <code>JEKA_JDK_HOME</code> environment variable is set, JeKa uses this JDK.</li>
 <li>If <code>jeka.java.version</code> is set (for example <code>21</code> or <code>25</code>):<ul>
@@ -2816,13 +2921,36 @@ child too.</p>
 </ul>
 </li>
 <li>If no version is set:<ul>
-<li>JeKa uses the JDK of <code>JAVA_HOME</code> if set;</li>
-<li>otherwise, it takes JDK 21 from the cache, downloading it first if needed.</li>
+<li>JeKa uses the JDK of <code>JAVA_HOME</code> if set (not on Windows, where <code>jeka.ps1</code> doesn't read it). It must be a JDK 21
+  or higher: with an older one, JeKa stops with
+  <code>Error: JAVA_HOME points to Java 17 (...), but JeKa needs Java 21 or higher.</code> This check is made by the <code>jeka</code>
+  script, before the pinned JeKa version starts: the <code>jeka</code> scripts of JeKa 0.11.81 and older, installed or
+  written in a project, crash with <code>UnsupportedClassVersionError</code> instead. Set <code>jeka.java.version=21</code> (or higher) in <code>jeka.properties</code>, or
+  <code>JEKA_JDK_HOME</code>, to leave <code>JAVA_HOME</code> aside;</li>
+<li>otherwise, it uses JDK 21: the one of <code>jeka.jdk.21</code> if set, else the one of the cache, downloading it first if
+  needed.</li>
 </ul>
 </li>
 </ol>
-<p>JeKa needs Java 21 or higher. A project can compile for an older version: see
-<a href="../../tutorials/build-projects/#java-version">Java Version</a>.</p>
+<p>To use the JDKs already installed on your machine instead of downloading them, declare them in <code>global.properties</code>
+with <code>jeka setup: importJdks</code>: see <a href="../../reference/kbeans-setup/#import-installed-jdks">Import Installed JDKs</a>.</p>
+<p><code>jeka.java.version</code> must be 21 or higher, as JeKa needs Java 21. With a lower value, the <code>jeka</code> script stops before
+downloading any JDK:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1">Error: jeka.java.version is set to 17, but JeKa needs Java 21 or higher.
+</span><span id="__span-6-2">  Set jeka.java.version=21 (or higher). To compile a project for Java 17, set @project.javaVersion=17.
+</span></code></pre></div>
+<p>The <code>jeka</code> scripts of JeKa 0.11.81 and older only print a warning, then JeKa fails with
+<code>UnsupportedClassVersionError</code>. To build for an older Java, as with <code>maven.compiler.release=17</code>, keep
+<code>jeka.java.version</code> at 21 or higher and set the target of the project:</p>
+<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-7-1"><span class="na">jeka.java.version</span><span class="o">=</span><span class="s">21</span>
+</span><span id="__span-7-2"><span class="na">@project.javaVersion</span><span class="o">=</span><span class="s">17</span>
+</span></code></pre></div>
+<p>The project is then compiled with a JDK 17: the one of <code>jeka.jdk.17</code> if set, else one of the cache, downloaded first
+if needed. Tests, which run in a separate JVM by default, run on a JDK of the target version when it is 21 or higher.
+Below 21, they run on the JDK running JeKa, because their launcher needs Java 21, and the log says so:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1">Tests run on Java 21, the JDK running JeKa: its test launcher needs Java 21 or higher, and the target is Java 17.
+</span></code></pre></div>
+<p>See <a href="../../tutorials/build-projects/#java-version">Java Version</a>.</p>
 
 
 
