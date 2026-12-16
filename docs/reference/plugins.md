@@ -69,9 +69,6 @@ Plugins maintained in their own repository need a version, as `dev.jeka:openapi-
 | [`findbugs`](https://github.com/jeka-dev/findbugs-plugin) | `dev.jeka:findbugs-plugin` | Run SpotBugs static analysis on compiled bytecode. |
 | [`checkstyle`](https://github.com/jeka-dev/checkstyle-plugin) | `dev.jeka:checkstyle-plugin` | Check Java code style with Checkstyle (XML/HTML reports, violation threshold). |
 | [`pitest`](https://github.com/jeka-dev/pitest-plugin) | `dev.jeka:pitest-plugin` | Mutation testing with PIT (pitest), with mutation score and coverage thresholds. |
+| [`android`](https://github.com/jeka-dev/android-plugin) | `dev.jeka:android-plugin` | Experimental, not released yet: build Android libraries (AAR) and apps (APK, AAB) without Android Studio. |
 
 `jeka --doc-plugins` prints the same list, and marks the plugins already on the classpath.
-
-The [`android`](https://github.com/jeka-dev/android-plugin) plugin (`dev.jeka:android-plugin`) is experimental: it
-builds Android libraries (AAR) and applications (APK, AAB), such as Android Studio projects, without Android Studio
-and without installing the Android SDK. It is not released yet, so `jeka --doc-plugins` does not list it.
