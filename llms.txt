@@ -144,7 +144,7 @@ Plugins add KBeans; add them with `jeka.classpath=dev.jeka:<name>-plugin`. `jeka
 - [osgi](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.osgi): `dev.jeka:osgi-plugin`. Make the jar an OSGi bundle: bundle headers computed with bnd.
 - [openapi](https://github.com/jeka-dev/openapi-plugin): `dev.jeka:openapi-plugin`. Generate code from OpenAPI definitions. External plugin, versioned on its own.
 - [javafx](https://github.com/jeka-dev/javafx-plugin): `dev.jeka:javafx-plugin`. Build and run JavaFX applications. External plugin, versioned on its own.
-- [findbugs](https://github.com/jeka-dev/findbugs-plugin): `dev.jeka:findbugs-plugin`. Run SpotBugs static analysis on compiled bytecode. External plugin, versioned on its own.
+- [spotbugs](https://github.com/jeka-dev/spotbugs-plugin): `dev.jeka:spotbugs-plugin`. Run SpotBugs static analysis on compiled bytecode. External plugin, versioned on its own.
 - [checkstyle](https://github.com/jeka-dev/checkstyle-plugin): `dev.jeka:checkstyle-plugin`. Check Java code style with Checkstyle (XML/HTML reports, violation threshold). External plugin, versioned on its own.
 - [pitest](https://github.com/jeka-dev/pitest-plugin): `dev.jeka:pitest-plugin`. Mutation testing with PIT (pitest), with mutation score and coverage thresholds. External plugin, versioned on its own.
 - [android](https://github.com/jeka-dev/android-plugin): `dev.jeka:android-plugin`. Experimental, not released yet: build Android libraries (AAR) and apps (APK, AAB) without Android Studio. External plugin, versioned on its own.

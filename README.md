@@ -239,7 +239,7 @@ These are part of this repository and released with JeKa, so their version is ma
 These are maintained in their own repository:
 - [OpenAPI Plugin](https://github.com/jeka-dev/openapi-plugin)
 - [JavaFX Plugin](https://github.com/jeka-dev/javafx-plugin)
-- [FindBugs Plugin](https://github.com/jeka-dev/findbugs-plugin) (SpotBugs)
+- [SpotBugs Plugin](https://github.com/jeka-dev/spotbugs-plugin)
 - [Checkstyle Plugin](https://github.com/jeka-dev/checkstyle-plugin)
 - [PIT Plugin](https://github.com/jeka-dev/pitest-plugin) (mutation testing)
 - [Android Plugin](https://github.com/jeka-dev/android-plugin) (experimental: builds Android Studio projects, not yet released)
