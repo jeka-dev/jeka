@@ -1,3 +1,12 @@
+# Unreleased
+
+## Upgrade notes
+
+- **The external plugin `findbugs` is renamed `spotbugs`**, as it runs SpotBugs: use `dev.jeka:spotbugs-plugin` and
+  `@spotbugs` instead of `dev.jeka:findbugs-plugin` and `@findbugs`. `jeka --doc-plugins` lists it under its new name.
+  The releases of `findbugs-plugin` stay on Maven Central, and its repository moves to
+  [jeka-dev/spotbugs-plugin](https://github.com/jeka-dev/spotbugs-plugin).
+
 # 0.11.80
 
 Faster builds: child bases run in parallel with `--parallel`, tests in several forked JVMs with `test.forkCount`,
