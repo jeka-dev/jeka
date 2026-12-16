@@ -242,6 +242,7 @@ These are maintained in their own repository:
 - [FindBugs Plugin](https://github.com/jeka-dev/findbugs-plugin) (SpotBugs)
 - [Checkstyle Plugin](https://github.com/jeka-dev/checkstyle-plugin)
 - [PIT Plugin](https://github.com/jeka-dev/pitest-plugin) (mutation testing)
+- [Android Plugin](https://github.com/jeka-dev/android-plugin) (experimental: builds Android Studio projects, not yet released)
 
 `jeka --doc-plugins` lists them, with their KBean name, Maven coordinate and description. See
 [Plugins](https://jeka-dev.github.io/jeka/reference/plugins/).
