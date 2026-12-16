@@ -71,3 +71,7 @@ Plugins maintained in their own repository need a version, as `dev.jeka:openapi-
 | [`pitest`](https://github.com/jeka-dev/pitest-plugin) | `dev.jeka:pitest-plugin` | Mutation testing with PIT (pitest), with mutation score and coverage thresholds. |
 
 `jeka --doc-plugins` prints the same list, and marks the plugins already on the classpath.
+
+The [`android`](https://github.com/jeka-dev/android-plugin) plugin (`dev.jeka:android-plugin`) is experimental: it
+builds Android libraries (AAR) and applications (APK, AAB), such as Android Studio projects, without Android Studio
+and without installing the Android SDK. It is not released yet, so `jeka --doc-plugins` does not list it.
