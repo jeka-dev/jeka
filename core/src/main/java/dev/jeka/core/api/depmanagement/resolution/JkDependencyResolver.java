@@ -21,6 +21,7 @@ import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkAnsi;
+import dev.jeka.core.api.system.JkInfo;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
@@ -407,7 +408,7 @@ public final class JkDependencyResolver  {
             return resolve(purpose, qualifiedDependencies, params).getFiles().toList();
         }
 
-        Path cacheFile = this.fileSystemCacheDir.resolve(fileSystemCacheKey(qualifiedDependencies) + ".txt");
+        Path cacheFile = this.fileSystemCacheDir.resolve(fileSystemCacheKey(qualifiedDependencies, params) + ".txt");
         if (isUpdatePolicyAlways()) {
             JkLog.debug("Update policy 'always': cached resolved-classpath %s not used.", cacheFile);
         } else if (Files.exists(cacheFile)) {
@@ -517,17 +518,34 @@ public final class JkDependencyResolver  {
         return policy != null && policy.trim().equalsIgnoreCase("always");
     }
 
-    // The resolved files depend on the repositories and on the download cache too: a change of either resolves again
-    private String fileSystemCacheKey(JkQualifiedDependencySet qualifiedDependencies) {
+    // The resolved files depend on the repositories, the download cache, the parameters changing the resolution, and
+    // the JeKa version too (a fix of the resolution must reach existing projects): a change of any resolves again
+    private String fileSystemCacheKey(JkQualifiedDependencySet qualifiedDependencies, JkResolutionParameters params) {
         StringBuilder context = new StringBuilder(qualifiedDependencies.md5());
         effectiveRepos().getRepos().forEach(repo -> context.append('|').append(repo.getUrl()));
         context.append('|').append(JkLocator.getJekaRepositoryCache().toAbsolutePath().normalize());
+        context.append('|').append(params.getConflictResolver())
+                .append('|').append(params.getKotlinPlatforms())
+                .append('|').append(params.getPreferredPackagings())
+                .append('|').append(params.isFailOnDependencyResolutionError());
+        context.append('|').append(jekaBuildId());
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             return HexFormat.of().formatHex(digest.digest(context.toString().getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    // A snapshot version, as 'master-SNAPSHOT' for local builds, changes from one build to another: its jar date too
+    private static String jekaBuildId() {
+        String version = JkInfo.getJekaVersion();
+        if (version == null || version.endsWith("SNAPSHOT")) {
+            Path jekaJar = JkLocator.getJekaJarPath();
+            long date = Files.exists(jekaJar) ? JkUtilsPath.getLastModifiedTime(jekaJar).orElse(0L) : 0L;
+            return version + "|" + jekaJar + "|" + date;
+        }
+        return version;
     }
 
     private JkRepoSet effectiveRepos() {

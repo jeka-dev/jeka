@@ -20,6 +20,7 @@ import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkFileSystemDependency;
 import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.file.JkPathTree;
+import dev.jeka.core.api.system.JkInfo;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,6 +31,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.UnaryOperator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
@@ -195,6 +197,55 @@ class JkDependencyResolverCacheTest {
             System.clearProperty(JkInternalDependencyResolver.UPDATE_POLICY_PROPERTY);
         }
         assertEquals(2, calls.get());
+    }
+
+    // The cached classpath was keyed on the dependencies, repositories and download cache only: a change of the
+    // parameters, or of JeKa, reused the classpath resolved before, so a fix of the resolution didn't reach a project
+    @Test
+    void resolveFiles_fileSystemCacheOtherParams_resolvesAgain() throws IOException {
+        List<UnaryOperator<JkResolutionParameters>> changes = List.of(
+                params -> params.setConflictResolver(JkResolutionParameters.JkConflictResolver.STRICT),
+                params -> params.setKotlinPlatforms(JkResolutionParameters.KOTLIN_PLATFORM_ANDROID,
+                        JkResolutionParameters.KOTLIN_PLATFORM_JVM),
+                params -> params.setPreferredPackagings("aar"),
+                params -> params.setFailOnDependencyResolutionError(false));
+        for (UnaryOperator<JkResolutionParameters> change : changes) {
+            assertEquals(2, cacheFileCount(JkResolutionParameters.of(), change.apply(JkResolutionParameters.of()),
+                    () -> {}));
+        }
+        // The same parameters hit the cache
+        assertEquals(1, cacheFileCount(JkResolutionParameters.of(), JkResolutionParameters.of(), () -> {}));
+    }
+
+    @Test
+    void resolveFiles_fileSystemCacheOtherJekaVersion_resolvesAgain() throws IOException {
+        String initialVersion = JkInfo.getVersion();
+        try {
+            JkInfo.setVersion("0.11.82");
+            assertEquals(2, cacheFileCount(JkResolutionParameters.of(), JkResolutionParameters.of(),
+                    () -> JkInfo.setVersion("0.11.83")));
+        } finally {
+            JkInfo.setVersion(initialVersion);
+        }
+    }
+
+    // Resolves the same dependencies twice in the same cache directory, and returns the count of cache files
+    private long cacheFileCount(JkResolutionParameters firstParams, JkResolutionParameters secondParams,
+                                Runnable between) throws IOException {
+        Path cacheDir = Files.createTempDirectory("jk-fs-cache");
+        JkDependencySet deps = JkDependencySet.of().and(group + ":lib:1.0");
+        try {
+            resolver().setUseFileSystemCache(true).setFileSystemCacheDir(cacheDir)
+                    .resolveFiles(null, deps, firstParams);
+            between.run();
+            resolver().setUseFileSystemCache(true).setFileSystemCacheDir(cacheDir)
+                    .resolveFiles(null, deps, secondParams);
+            try (var files = Files.list(cacheDir)) {
+                return files.count();
+            }
+        } finally {
+            JkPathTree.of(cacheDir).deleteRoot();
+        }
     }
 
     private JkDependencyResolver resolver() {

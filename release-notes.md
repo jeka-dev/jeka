@@ -18,6 +18,9 @@
   `androidx.annotation:annotation:1.1.0`, is raised to the version of its platform module (`annotation-jvm:1.9.1`), as
   in Gradle, instead of staying on the classpath beside it. It made d8 fail with `Type ... is defined multiple times`
   for Android apps using Room 2.8 ([#584](https://github.com/jeka-dev/jeka/pull/584)).
+- The classpath a project keeps in `.jeka-work` is resolved again when JeKa or the resolution parameters (conflict
+  resolver, Kotlin platforms, preferred packagings) change, so a fix of dependency resolution, as #584, reaches projects
+  built with an earlier JeKa: they no longer need `--clean-work` after an upgrade (PRLINK).
 
 # 0.11.80
 
