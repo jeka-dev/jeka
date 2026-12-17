@@ -17,7 +17,6 @@
 package dev.jeka.core.api.tooling.maven;
 
 import dev.jeka.core.api.depmanagement.*;
-import dev.jeka.core.api.utils.JkUtilsString;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -91,7 +90,7 @@ class PomMigration {
     }
 
     String toJavaCode(int indentCount) {
-        String indent = JkUtilsString.repeat(" ", indentCount);
+        String indent = " ".repeat(indentCount);
         StringBuilder sb = new StringBuilder("Compile:\n");
         if (!boms.isEmpty() || !versions.isEmpty()) {
             sb.append(indent).append(".addVersionProvider(JkVersionProvider.of()");
@@ -119,7 +118,7 @@ class PomMigration {
 
     private String javaCode(int indentCount, String ...scopes) {
         return JkDependencySet.toJavaCode(indentCount, dependencies(dep -> !dep.isBom(), scopes), true)
-                + pomTypeComments(JkUtilsString.repeat(" ", indentCount) + "// ", scopes);
+                + pomTypeComments(" ".repeat(indentCount) + "// ", scopes);
     }
 
     // JeKa considers dependencies of type 'pom' as BOMs, while Maven adds their transitive dependencies.
@@ -245,8 +244,8 @@ class PomMigration {
 
         // As Maven, ignore the file if it is not the one of the parent.
         JkPom parent = JkPom.of(result);
-        String parentGroupId = JkUtilsString.nullToEmpty(parent.getGroupId() == null ?
-                parent.getParentGroupId() : parent.getGroupId());
+        String parentGroupId = Objects.requireNonNullElse(parent.getGroupId() == null ?
+                parent.getParentGroupId() : parent.getGroupId(), "");
         boolean matches = Objects.equals(parent.getArtifactId(), pom.getParentArtifactId())
                 && Objects.equals(parentGroupId, pom.getParentGroupId());
         return matches ? result : null;

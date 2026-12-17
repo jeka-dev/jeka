@@ -23,7 +23,6 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.file.JkPathTreeSet;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsIterable;
 import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsZip;
 
@@ -35,6 +34,7 @@ import java.nio.file.PathMatcher;
 import java.nio.file.StandardCopyOption;
 import java.util.jar.JarFile;
 import java.util.jar.Manifest;
+import java.util.HashSet;
 
 /**
  * Creates jar files: regular jars from class trees, fat jars merging the content of dependencies,
@@ -281,7 +281,7 @@ public final class JkJarPacker {
         Path tempJar = outputJar.resolveSibling(outputJar.getFileName() + ".tmp");
         try {
             jarShader.shade(originalJar,
-                            JkUtilsIterable.setOf(JkUtilsPath.disambiguate(extraJars)),
+                            new HashSet<>(JkUtilsPath.disambiguate(extraJars)),
                             tempJar);
             JkUtilsPath.move(tempJar, outputJar, StandardCopyOption.REPLACE_EXISTING);
         } finally {

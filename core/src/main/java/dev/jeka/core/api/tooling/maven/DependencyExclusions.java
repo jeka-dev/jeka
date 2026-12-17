@@ -18,7 +18,6 @@ package dev.jeka.core.api.tooling.maven;
 
 import dev.jeka.core.api.depmanagement.JkDependencyExclusion;
 import dev.jeka.core.api.depmanagement.JkModuleId;
-import dev.jeka.core.api.utils.JkUtilsIterable;
 
 import java.util.*;
 
@@ -91,7 +90,7 @@ class DependencyExclusions {
         if (excludes == null) {
             excludes = new LinkedList<>();
         }
-        excludes.addAll(JkUtilsIterable.listOf(depExcludes));
+        depExcludes.forEach(excludes::add);
         Map map = new HashMap(this.exclusions);
         map.put(jkModuleId, excludes);
         return new DependencyExclusions(map);

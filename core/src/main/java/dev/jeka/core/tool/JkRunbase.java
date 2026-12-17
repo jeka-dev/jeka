@@ -1073,7 +1073,7 @@ public final class JkRunbase {
                 .filter(key -> !key.contains("."))
                 .filter(key -> {
                     String propName = PROP_KBEAN_PREFIX + key;
-                    String value = JkUtilsString.nullToEmpty(properties.get(propName)).trim();
+                    String value = Objects.requireNonNullElse(properties.get(propName), "").trim();
                     return !PROP_KBEAN_OFF.equals(value);
                 })
                 .map(key -> kbeanResolution.findKbeanClassName(key))
@@ -1099,7 +1099,7 @@ public final class JkRunbase {
                 .filter(key -> !key.contains("."))
                 .filter(key -> {
                     String propName = PROP_KBEAN_PREFIX + key;
-                    String value = JkUtilsString.nullToEmpty(properties.get(propName)).trim();
+                    String value = Objects.requireNonNullElse(properties.get(propName), "").trim();
                     return PROP_KBEAN_OFF.equals(value);
                 })
                 .map(key -> kbeanResolution.findKbeanClassName(key))

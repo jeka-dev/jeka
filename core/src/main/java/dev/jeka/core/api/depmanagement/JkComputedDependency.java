@@ -103,7 +103,7 @@ public class JkComputedDependency implements JkFileDependency {
      * generating it.
      */
     public static JkComputedDependency of(Path file, final JkJavaProcess process) {
-        return of(JkUtilsIterable.setOf(file), process);
+        return of(Set.of(file), process);
     }
 
 

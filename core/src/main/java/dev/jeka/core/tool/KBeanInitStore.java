@@ -29,6 +29,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Properties;
+import java.util.Objects;
 
 /**
  * The default KBean and the KBeans initialized by the last run, stored in <code>.jeka-work/kbeans-init.txt</code>
@@ -68,7 +69,7 @@ class KBeanInitStore {
 
     void store(Path baseDir) {
         Properties properties = new Properties();
-        properties.put("default", JkUtilsString.nullToEmpty(defaultKBeanClassName));
+        properties.put("default", Objects.requireNonNullElse(defaultKBeanClassName, ""));
         properties.put("involved", String.join(",", involvedKBeanClassNames));
         Path storeFile = storeFile(baseDir);
         if (!Files.exists(storeFile)) {    // the store file may not exist when scaffolding projects

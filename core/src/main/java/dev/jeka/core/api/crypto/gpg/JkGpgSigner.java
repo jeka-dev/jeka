@@ -20,7 +20,6 @@ import dev.jeka.core.api.crypto.JkSigner;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsObject;
 import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsSystem;
 
@@ -29,6 +28,7 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Objects;
 
 /**
  * Provides methods for signing data with GnuPG.
@@ -109,8 +109,8 @@ public final class JkGpgSigner implements JkSigner {
         if (sec == null) {
             sec = JkGpgSigner.getDefaultGpgSecretRingPath();
         }
-        String secretKeyPassword = JkUtilsObject.firstNonNull(System.getProperty(PASSPHRASE_PROP),
-                System.getenv("JEKA_GPG_PASSPHRASE"), "");
+        String secretKeyPassword = Objects.requireNonNullElse(System.getProperty(PASSPHRASE_PROP),
+                Objects.requireNonNullElse(System.getenv("JEKA_GPG_PASSPHRASE"), ""));
         return JkGpgSigner.ofSecretRing(sec, secretKeyPassword, "");
     }
 
@@ -137,8 +137,8 @@ public final class JkGpgSigner implements JkSigner {
      */
     public static JkGpgSigner ofProperties(JkProperties properties) {
         String unset = "-- unset --";
-        String asciikey = JkUtilsObject.firstNonNull(properties.get(SECRET_KEY_PROP), unset);
-        String secretKeyPassword = JkUtilsObject.firstNonNull(properties.get(PASSPHRASE_PROP), unset);
+        String asciikey = Objects.requireNonNullElse(properties.get(SECRET_KEY_PROP), unset);
+        String secretKeyPassword = Objects.requireNonNullElse(properties.get(PASSPHRASE_PROP), unset);
         if (unset.equals(asciikey)) {
             JkLog.verbose("No signing key was found in JEKA_GPG_SECRET_KEY or jeka.gpg.secret-key properties");
             JkLog.verbose("No passphrase was found in JEKA_GPG_PASSPHRASE or jeka.gpg.passphrase properties");

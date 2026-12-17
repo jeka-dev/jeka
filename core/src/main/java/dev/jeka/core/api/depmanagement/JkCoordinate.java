@@ -341,7 +341,7 @@ public final class JkCoordinate {
          * Returns the list of classifiers. An empty string stands for the default classifier.
          */
         public List<String> getClassifiers() {
-            return Arrays.asList(JkUtilsString.nullToEmpty(classifier).split(",")).stream()
+            return Arrays.asList(Objects.requireNonNullElse(classifier, "").split(",")).stream()
                     .map(String::trim)
                     .collect(Collectors.toList());
         }
@@ -357,7 +357,7 @@ public final class JkCoordinate {
          * Returns a copy of this specification with the specified classifier added.
          */
         public JkArtifactSpecification withAdditionalClassifier(String classifier) {
-            String newClassifier = JkUtilsString.nullToEmpty(this.classifier) + "," + classifier.trim();
+            String newClassifier = Objects.requireNonNullElse(this.classifier, "") + "," + classifier.trim();
             return JkArtifactSpecification.of(newClassifier, type);
         }
 

@@ -360,7 +360,7 @@ public final class JkExternalToolApi {
                 .filter(key -> !key.contains("."))
                 .filter(key -> {
                     String propName = JkRunbase.PROP_KBEAN_PREFIX + key;
-                    String value = JkUtilsString.nullToEmpty(properties.get(propName)).trim();
+                    String value = Objects.requireNonNullElse(properties.get(propName), "").trim();
                     return !JkRunbase.PROP_KBEAN_OFF.equals(value);
                 })
                 .collect(Collectors.toList());

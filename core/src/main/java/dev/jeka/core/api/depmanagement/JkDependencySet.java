@@ -19,7 +19,6 @@ package dev.jeka.core.api.depmanagement;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.utils.JkUtilsIterable;
 import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -859,7 +858,7 @@ public class JkDependencySet {
      * @param indentCount The number of spaces prefixing each line.
      */
     public static String toJavaCode(int indentCount, List<JkDependency> dependencies, boolean and) {
-        final String indent = JkUtilsString.repeat(" ", indentCount);
+        final String indent = " ".repeat(indentCount);
         final StringBuilder builder = new StringBuilder();
         for (final JkDependency dependency : dependencies) {
             if (dependency instanceof JkCoordinateDependency) {
@@ -954,8 +953,8 @@ public class JkDependencySet {
         if (JkCoordinate.JkArtifactSpecification.MAIN.equals(spec)) {
             return version.isEmpty() ? moduleId : moduleId + ":" + version;
         }
-        String classifier = JkUtilsString.nullToEmpty(spec.getClassifier());
-        String type = JkUtilsString.nullToEmpty(spec.getType());
+        String classifier = Objects.requireNonNullElse(spec.getClassifier(), "");
+        String type = Objects.requireNonNullElse(spec.getType(), "");
         if (type.isEmpty() && !version.isEmpty()) {
             return moduleId + ":" + classifier + ":" + version;
         }

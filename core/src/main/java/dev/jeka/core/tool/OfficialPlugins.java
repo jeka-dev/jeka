@@ -108,7 +108,7 @@ final class OfficialPlugins {
             boolean onClasspath = kbeanClassNames.stream()
                     .anyMatch(className -> KBean.nameMatches(className, plugin.kbeanName()));
             sb.append("  @|yellow ").append(name).append("|@")
-                    .append(JkUtilsString.repeat(" ", Math.max(1, PADDING.length() - name.length())))
+                    .append(" ".repeat(Math.max(1, PADDING.length() - name.length())))
                     .append(plugin.coordinate())
                     .append(onClasspath ? "  (on classpath)" : "")
                     .append("\n");

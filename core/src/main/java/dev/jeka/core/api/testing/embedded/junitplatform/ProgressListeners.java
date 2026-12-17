@@ -422,9 +422,9 @@ class ProgressListeners {
     }
 
     private static void deleteLastChars(int charCount) {
-        System.out.print(JkUtilsString.repeat("\b", charCount));
-        System.out.print(JkUtilsString.repeat(" ", charCount));
-        System.out.print(JkUtilsString.repeat("\b", charCount));
+        System.out.print("\b".repeat(charCount));
+        System.out.print(" ".repeat(charCount));
+        System.out.print("\b".repeat(charCount));
     }
 
     private static String statusSymbol(TestExecutionResult.Status status) {

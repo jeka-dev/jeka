@@ -35,6 +35,7 @@ import dev.jeka.core.tool.builtins.tooling.nativ.NativeKBean;
 import java.nio.file.Path;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
+import java.util.Objects;
 
 @JkDoc("""
         Builds Docker images from a project or a base.
@@ -88,7 +89,7 @@ public final class DockerKBean extends KBean {
     protected void init() {
         jvmAgents.getValues().forEach(jvmAgentOptions -> {
             jvmImageCustomizer.append(dockerJvmBuild -> {
-                String optionLine = JkUtilsString.nullToEmpty(jvmAgentOptions.optionLine);
+                String optionLine = Objects.requireNonNullElse(jvmAgentOptions.optionLine, "");
                 dockerJvmBuild.addAgent(jvmAgentOptions.coordinate, optionLine);
             });
         });
