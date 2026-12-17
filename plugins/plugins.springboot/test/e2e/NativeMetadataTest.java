@@ -69,8 +69,11 @@ class NativeMetadataTest {
                 "springboot: project: scaffold -Djeka.springboot.plugin.dependency=%s -cp=%s", pluginJar, pluginJar));
         JkPathFile deps = JkPathFile.of(appDir.resolve("jeka.project.deps"));
         String content = deps.readAsString();
-        assertTrue(content.contains("spring-boot-dependencies:4.2.0@pom"), content);
-        deps.write(content.replace("[compile]\n", "[compile]\n" + SPRINGDOC + ":3.2.1\n"));
+
+        // The scaffold takes the latest Spring Boot of Maven Central: pin the version these tests are written for
+        String pinned = content.replaceFirst("spring-boot-dependencies:[^@\\s]+@pom", "spring-boot-dependencies:4.2.0@pom");
+        assertTrue(content.contains("spring-boot-dependencies:"), content);
+        deps.write(pinned.replace("[compile]\n", "[compile]\n" + SPRINGDOC + ":3.2.1\n"));
     }
 
     @AfterAll
