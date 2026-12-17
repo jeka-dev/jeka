@@ -2,6 +2,7 @@ package dev.jeka.core.integrationtest.resolution;
 
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
+import dev.jeka.core.api.depmanagement.resolution.JkResolutionParameters;
 import dev.jeka.core.api.depmanagement.resolution.JkResolveResult;
 import dev.jeka.core.api.depmanagement.resolution.JkResolvedDependencyNode;
 import dev.jeka.core.api.file.JkPathSequence;
@@ -161,6 +162,28 @@ public class DependencySetResolutionIT {
         JkResolvedDependencyNode.JkModuleNodeInfo springCoreDirectModuleNodeInfo = tree.getChildren().get(1).getModuleInfo();
         assertEquals(directCoreVersion, springCoreDirectModuleNodeInfo.getDeclaredVersion().getValue());
         assertEquals(directCoreVersion, springCoreDirectModuleNodeInfo.getResolvedVersion().getValue());
+    }
+
+    @Test
+    void resolve_kotlinMultiplatformModule_evictsAnOlderVersionPublishedBeforeKotlinMultiplatform() {
+        // room-runtime-android depends on annotation-jvm:1.9.1, core-runtime:2.2.0 on annotation:1.1.0: the root
+        // module of annotation-jvm, annotation:1.9.1, evicts annotation:1.1.0, as in Gradle (d8 failed on the
+        // duplicate classes otherwise)
+        JkDependencyResolver resolver = JkDependencyResolver.of()
+                .addRepos(JkRepo.of("https://dl.google.com/android/maven2"), JkRepo.ofMavenCentral());
+        resolver.getDefaultParams()
+                .setKotlinPlatforms(JkResolutionParameters.KOTLIN_PLATFORM_ANDROID,
+                        JkResolutionParameters.KOTLIN_PLATFORM_JVM)
+                .setPreferredPackagings("aar");
+        JkResolveResult result = resolver.resolve(JkDependencySet.of().and("androidx.room:room-runtime:2.8.5"));
+        JkResolvedDependencyNode tree = result.getDependencyTree();
+        assertFalse(result.getErrorReport().hasErrors(), result.getErrorReport().toString());
+        List<String> fileNames = result.getFiles().toList().stream()
+                .map(path -> path.getFileName().toString()).toList();
+        assertTrue(fileNames.contains("annotation-jvm-1.9.1.jar"), tree.toStringTree());
+        assertTrue(fileNames.stream().noneMatch(name -> name.startsWith("annotation-1.")), tree.toStringTree());
+        assertEquals("1.9.1", tree.getResolvedVersions()
+                .getVersionOf(JkModuleId.of("androidx.annotation:annotation")).getValue(), tree.toStringTree());
     }
 
     @Test
