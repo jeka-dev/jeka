@@ -57,6 +57,9 @@ public class AppKBean extends KBean {
     @JkDoc("Specifies the name of the app to install, update or uninstall.")
     public String name;
 
+    @JkDoc("For 'catalog' with 'name': the app of the catalog whose details are shown (repository, run and install commands).")
+    public String app;
+
     @JkDoc("Git tag to install, or '@' for the last commit of the default branch. When set, no version is asked.")
     public String tag;
 
@@ -390,7 +393,8 @@ public class AppKBean extends KBean {
 
 
 
-    @JkDoc("Lists application catalogs.")
+    @JkDoc("Lists application catalogs, the apps of a catalog with 'name=<catalog>', or the details of one app " +
+            "with 'name=<catalog> app=<app>'.")
     public void catalog() {
         if (JkUtilsString.isBlank(name)) {
             Catalogs.print();
@@ -400,6 +404,12 @@ public class AppKBean extends KBean {
             Catalog catalog = Catalogs.getCatalog(name);
             if (catalog == null) {
                 JkLog.error("Catalog not found: " + JkAnsi.magenta(name));
+                return;
+            }
+            if (!JkUtilsString.isBlank(app)) {
+                if (!catalog.printApp(name, app)) {
+                    JkLog.error("No app %s in catalog %s.", JkAnsi.magenta(app), JkAnsi.magenta(name));
+                }
                 return;
             }
             JkLog.info("Apps referenced in catalog %s:", JkAnsi.magenta(name));
