@@ -18,7 +18,7 @@ package _dev.test;
 
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.tooling.git.JkGit;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.tool.JkDoc;
 
 import java.io.IOException;
@@ -76,7 +76,7 @@ class Github  {
         Path releaseNoteFile = Paths.get("../release-note.md");
         StringBuilder sb = new StringBuilder();
         boolean startFound = false;
-        for (String line : JkUtilsPath.readAllLines(releaseNoteFile)) {
+        for (String line : PathUtils.readAllLines(releaseNoteFile)) {
             String versionHeader = versionHeader(line);
             if (startFound && versionHeader != null) {   // This means that is the header of the previous version. Stop here.
                 return sb.toString();

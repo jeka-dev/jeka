@@ -1,10 +1,10 @@
-package dev.jeka.core.api.utils;
+package dev.jeka.core.internal.utils;
 
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-class JkUtilsObjectTest {
+class ObjectUtilsTest {
 
     private static class Foo {
 
@@ -30,7 +30,7 @@ class JkUtilsObjectTest {
         overriderBar.aFoo = new Foo();
         overriderBar.aFoo.aField = 3;
 
-        JkUtilsObject.copyNonNullPublicFieldsInto(originalBar, overriderBar);
+        ObjectUtils.copyNonNullPublicFieldsInto(originalBar, overriderBar);
         assertEquals(overriderBar.aString, originalBar.aString);
         assertEquals(overriderBar.aFoo.aField, originalBar.aFoo.aField);
 
@@ -44,7 +44,7 @@ class JkUtilsObjectTest {
         overriderBar.aFoo = new Foo();
         overriderBar.aFoo.aField = 3;
 
-        JkUtilsObject.copyNonNullPublicFieldsInto(originalBar, overriderBar);
+        ObjectUtils.copyNonNullPublicFieldsInto(originalBar, overriderBar);
         assertEquals(overriderBar.aString, originalBar.aString);
         assertEquals(overriderBar.aFoo.aField, originalBar.aFoo.aField);
 
@@ -59,7 +59,7 @@ class JkUtilsObjectTest {
         overriderBar.aFoo = new Foo();
         overriderBar.aFoo.aField = null;
 
-        JkUtilsObject.copyNonNullPublicFieldsInto(originalBar, overriderBar);
+        ObjectUtils.copyNonNullPublicFieldsInto(originalBar, overriderBar);
         assertEquals("coco", originalBar.aString);
         assertEquals(1, (int) originalBar.aFoo.aField);
     }

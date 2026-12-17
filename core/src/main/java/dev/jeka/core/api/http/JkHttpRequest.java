@@ -17,7 +17,7 @@
 package dev.jeka.core.api.http;
 
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 
 import java.io.*;
 import java.net.HttpURLConnection;
@@ -358,8 +358,8 @@ public class JkHttpRequest {
                 throw new IllegalStateException("No file to download at " + connection.getURL()
                         + " : Server replied with statud code: " + statusCode);
             }
-            JkUtilsPath.createDirectories(downloadFilePath.getParent());
-            JkUtilsPath.copy(inputStream, downloadFilePath, StandardCopyOption.REPLACE_EXISTING);
+            PathUtils.createDirectories(downloadFilePath.getParent());
+            PathUtils.copy(inputStream, downloadFilePath, StandardCopyOption.REPLACE_EXISTING);
         };
         return consumeResponseStream(consumer);
     }

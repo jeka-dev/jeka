@@ -34,9 +34,9 @@ import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.testing.JkTestProcessor;
 import dev.jeka.core.api.testing.JkTestResult;
 import dev.jeka.core.api.tooling.git.JkVersionFromGit;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsXml;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.XmlUtils;
 import dev.jeka.core.tool.*;
 import dev.jeka.core.tool.builtins.scaffold.JkScaffoldOptions;
 import dev.jeka.core.tool.builtins.tooling.git.JkGitVersioning;
@@ -120,7 +120,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     protected void init() {
         baseScaffold = JkBaseScaffold.of(this);
         packActions.append(CREATE_JAR_ACTION, this::buildJar);
-        if (!JkUtilsString.isBlank(moduleId)) {
+        if (!StringUtils.isBlank(moduleId)) {
             setModuleId(this.moduleId);
         }
         if (gitVersioning.enable) {
@@ -133,15 +133,15 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     // requiring that the Java process is launched using Spring-Boot application class
     @JkDoc("Launches application")
     public void runMain() {
-        Path tempDirClass = JkUtilsPath.createTempDirectory("jk-");
+        Path tempDirClass = PathUtils.createTempDirectory("jk-");
         getAppClasses().copyTo(tempDirClass);
         JkJavaProcess.ofJava(getMainClass())
                 .setClasspath(JkPathSequence.of(tempDirClass).and(getAppClasspath()))
                 .setInheritIO(true)
                 //.setInheritSystemProperties(true)
                 .setDestroyAtJvmShutdown(true)
-                .addJavaOptions(JkUtilsString.parseCommandline(jvmOptions))
-                .addParams(JkUtilsString.parseCommandline(programArgs))
+                .addJavaOptions(StringUtils.parseCommandline(jvmOptions))
+                .addParams(StringUtils.parseCommandline(programArgs))
                 .exec();
         JkPathTree.of(tempDirClass).deleteRoot();
     }
@@ -159,7 +159,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
             JkLog.info("No '%s' folder found. No test to run.", JkConstants.JEKA_SRC_DIR);
             return;
         }
-        boolean hasDev = JkUtilsPath.listDirectChildren(jekaSrc).stream()
+        boolean hasDev = PathUtils.listDirectChildren(jekaSrc).stream()
                 .filter(Files::isDirectory)
                 .anyMatch(path -> path.getFileName().toString().startsWith("_"));
         if (!hasDev) {
@@ -232,7 +232,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
             Purposes are 'exported' (dependencies of the application) and 'full' (classpath of jeka-src,
             including private dependencies declared in packages starting with '_').""")
     public void depTreeAsXml() {
-        Document document = JkUtilsXml.createDocument();
+        Document document = XmlUtils.createDocument();
         Element root = document.createElement("dependencies");
         document.appendChild(root);
         root.appendChild(xmlDeps(document, "exported", getRunbase().getExportedDependencies()));
@@ -409,8 +409,8 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
      * Creates a javadoc jar of the application sources at the specified target path.
      */
     public void createJavadocJar(Path target) {
-        JkUtilsPath.deleteIfExists(target);
-        Path tempFolder = JkUtilsPath.createTempDirectory("jk-self-sources");
+        PathUtils.deleteIfExists(target);
+        Path tempFolder = PathUtils.createTempDirectory("jk-self-sources");
         JkJavadocProcessor.of()
                 .setFailOnError(true)  // A Javadoc jar must not be built from a failed run
                 .make(javadocClasspath(), getAppSources().toSet(), tempFolder);
@@ -422,7 +422,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
      * Creates a source jar of the application sources at the specified target path.
      */
     public void createSourceJar(Path target) {
-        JkUtilsPath.deleteIfExists(target);
+        PathUtils.deleteIfExists(target);
         getAppSources().zipTo(target);
     }
 
@@ -448,8 +448,8 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
                 .setLogCommand(true)
                 .setInheritIO(true)
                 .setDestroyAtJvmShutdown(true)
-                .addJavaOptions(JkUtilsString.parseCommandline(jvmOptions))
-                .addParams(JkUtilsString.parseCommandline(programArgs));
+                .addJavaOptions(StringUtils.parseCommandline(jvmOptions))
+                .addParams(StringUtils.parseCommandline(programArgs));
     }
 
     /**
@@ -508,13 +508,13 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
 
     private void shadeJar(Path jarPath) {
         JkLog.startTask("create-shade-jar");
-        Path mainJar = JkUtilsPath.createTempFile("jk_original-shade-", ".jar");
-        JkUtilsPath.deleteIfExists(mainJar);
+        Path mainJar = PathUtils.createTempFile("jk_original-shade-", ".jar");
+        PathUtils.deleteIfExists(mainJar);
         regularJar(mainJar);
         Iterable<Path> classpath = getAppClasspath();
         JkRepoSet repos = getRunbase().getDependencyResolver().getRepos();
         JkJarPacker.makeShadeJar(repos, mainJar, classpath, jarPath);
-        JkUtilsPath.deleteIfExists(mainJar);
+        PathUtils.deleteIfExists(mainJar);
         JkLog.info("Shade jar created at: " + jarPath);
         JkLog.endTask();
     }
@@ -545,7 +545,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
 
             @Override
             public Path getClassDir() {
-                Path tempDirClass = JkUtilsPath.createTempDirectory("jk-");
+                Path tempDirClass = PathUtils.createTempDirectory("jk-");
                 JkPathTree appClasses = BaseKBean.this.getAppClasses();
                 if (appClasses.exists()) {  // no class dir when the base has no jeka-src
                     appClasses.copyTo(tempDirClass);

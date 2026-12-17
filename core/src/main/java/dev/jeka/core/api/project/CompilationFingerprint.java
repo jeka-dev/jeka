@@ -18,7 +18,7 @@ package dev.jeka.core.api.project;
 
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.file.JkPathTreeSet;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -141,7 +141,7 @@ final class CompilationFingerprint {
     }
 
     static void write(Path file, String inputDigest, String outputDigest) {
-        JkUtilsPath.createDirectories(file.getParent());
+        PathUtils.createDirectories(file.getParent());
         try {
             Files.write(file, Arrays.asList(inputDigest, outputDigest), StandardCharsets.UTF_8);
         } catch (IOException e) {
@@ -150,7 +150,7 @@ final class CompilationFingerprint {
     }
 
     static void delete(Path file) {
-        JkUtilsPath.deleteIfExists(file);
+        PathUtils.deleteIfExists(file);
     }
 
     private static List<Path> sortedRelativeFiles(JkPathTree tree) {

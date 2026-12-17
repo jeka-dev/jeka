@@ -28,7 +28,7 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.project.JkIdeSupport;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.JkConstants;
 
 import java.nio.file.Files;
@@ -418,8 +418,8 @@ public final class JkIntelliJImlGenerator {
 
     private static Path lookForSources(Path binary) {
         final String name = binary.getFileName().toString();
-        final String nameWithoutExt = JkUtilsString.substringBeforeLast(name, ".");
-        final String ext = JkUtilsString.substringAfterLast(name, ".");
+        final String nameWithoutExt = StringUtils.substringBeforeLast(name, ".");
+        final String ext = StringUtils.substringAfterLast(name, ".");
         final String sourceName = nameWithoutExt + "-sources." + ext;
         final List<Path> folders = List.of(
                 binary.resolve("..").normalize(),
@@ -431,8 +431,8 @@ public final class JkIntelliJImlGenerator {
 
     private static Path lookForJavadoc(Path binary) {
         final String name = binary.getFileName().toString();
-        final String nameWithoutExt = JkUtilsString.substringBeforeLast(name, ".");
-        final String ext = JkUtilsString.substringAfterLast(name, ".");
+        final String nameWithoutExt = StringUtils.substringBeforeLast(name, ".");
+        final String ext = StringUtils.substringAfterLast(name, ".");
         final String sourceName = nameWithoutExt + "-javadoc." + ext;
         final List<Path> folders = List.of(
                 binary.resolve("..").normalize(),

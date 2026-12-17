@@ -28,10 +28,10 @@ import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.tooling.intellij.*;
-import dev.jeka.core.api.utils.JkUtilsJdk;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsXml;
+import dev.jeka.core.api.java.JkJdkCache;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.XmlUtils;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
@@ -262,10 +262,10 @@ public final class JkExternalToolApi {
      * <code>.idea</code> folder, so that the IDE plugin can add them to its SDK table.
      */
     public static List<SdkInfo> readJdkInfoFromIml(Path baseDir) {
-        List<Path> imlFiles = JkUtilsPath.listDirectChildren(baseDir).stream()
+        List<Path> imlFiles = PathUtils.listDirectChildren(baseDir).stream()
                 .filter(path -> path.toString().endsWith(".iml"))
                 .collect(Collectors.toCollection(LinkedList::new));
-        JkUtilsPath.listDirectChildren(baseDir.resolve(".idea")).stream()
+        PathUtils.listDirectChildren(baseDir.resolve(".idea")).stream()
                 .filter(path -> path.toString().endsWith(".iml"))
                 .forEach(imlFiles::add);
         return imlFiles.stream()
@@ -284,7 +284,7 @@ public final class JkExternalToolApi {
      * Downloads the specified JDK into the JeKa cache, if it is not already there.
      */
     public static void installJdk(String version, String distrib) {
-        JkUtilsJdk.getJdk(distrib, version);
+        JkJdkCache.getJdk(distrib, version);
     }
 
     private static Path getJavaHome(Path baseDir, JkIntellijJdk intellijJdk) {
@@ -293,7 +293,7 @@ public final class JkExternalToolApi {
             String propName = "jeka.jdk." + intellijJdk.getJdkVersion();
             return Paths.get(properties.getTrimmedNonBlank(propName));
         }
-        String distAndVersion = JkUtilsString.substringAfterFirst(intellijJdk.getJdkName(), "jeka-");
+        String distAndVersion = StringUtils.substringAfterFirst(intellijJdk.getJdkName(), "jeka-");
         return JkLocator.getCacheDir().resolve("jdks").resolve(distAndVersion);
     }
 
@@ -330,10 +330,10 @@ public final class JkExternalToolApi {
         ParsedSourceInfo parsedSourceInfo = SourceParser.of(baseDir).parse();
         JkProperties properties = PropertiesHandler.constructRunbaseProperties(baseDir);
         JkDependencyResolver resolver = JkDependencyResolver.of(JkRepoProperties.of(properties).getDownloadRepos());
-        Document document = JkUtilsXml.createDocument();
+        Document document = XmlUtils.createDocument();
         Element root = document.createElement("dependencies");
         document.appendChild(root);
-        JkVersionProvider jekaVersionProvider = JkUtilsString.isBlank(jekaVersion)
+        JkVersionProvider jekaVersionProvider = StringUtils.isBlank(jekaVersion)
                 ? JkVersionProvider.of()
                 : JkVersionProvider.of("dev.jeka:*", jekaVersion.trim());
         root.appendChild(dependenciesElement(document, resolver, "exported",
@@ -465,7 +465,7 @@ public final class JkExternalToolApi {
         static JdkInfo of(Path moduleDir) {
             JkProperties props = JkExternalToolApi.getProperties(moduleDir);
             String version = props.getTrimmedNonBlank(JkConstants.JEKA_JAVA_VERSION_PROP);
-            if (JkUtilsString.isBlank(version)) {
+            if (StringUtils.isBlank(version)) {
                 version = JkJavaVersion.LAST_LTS.toString();
             }
             String specificJdkPathProp = "jeka.jdk." + version.trim();
@@ -526,7 +526,7 @@ public final class JkExternalToolApi {
             if (!Files.exists(store)) {
                 return Collections.emptyList();
             }
-            return JkUtilsPath.readAllLines(store);
+            return PathUtils.readAllLines(store);
         }
 
         private Path resolvedClasspathCache(Scope scope) {

@@ -1106,7 +1106,7 @@ get_java_version_from_props() {
 }
 
 #######################################
-# Splits a line in words, as the JeKa engine does (JkUtilsString.parseCommandline): spaces separate words,
+# Splits a line in words, as the JeKa engine does (StringUtils.parseCommandline): spaces separate words,
 # unless they are in single or double quotes, which are removed. Nothing else is interpreted.
 # Globals:
 #   SPLIT_WORDS (write)

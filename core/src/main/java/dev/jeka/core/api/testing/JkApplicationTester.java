@@ -1,8 +1,8 @@
 package dev.jeka.core.api.testing;
 
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsNet;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.NetUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 import dev.jeka.core.tool.JkException;
 
 /**
@@ -106,7 +106,7 @@ public abstract class JkApplicationTester implements Runnable {
      * Returns a free port of the dynamic port range (49152-65535).
      */
     protected final int findFreePort() {
-        return JkUtilsNet.findFreePort(49152, 65535);
+        return NetUtils.findFreePort(49152, 65535);
     }
 
     private void doStart() {
@@ -136,7 +136,7 @@ public abstract class JkApplicationTester implements Runnable {
             }
             Thread.yield();
             JkLog.verbose("Not yet ready.");
-            JkUtilsSystem.sleep(reAttemptDelay);
+            SystemUtils.sleep(reAttemptDelay);
         }
 
         // The application did not start on time

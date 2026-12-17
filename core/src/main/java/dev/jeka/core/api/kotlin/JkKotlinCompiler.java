@@ -24,10 +24,10 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.java.JkJavaCompilerToolChain;
 import dev.jeka.core.api.java.JkJavaProcess;
 import dev.jeka.core.api.system.*;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.io.File;
 import java.nio.file.Path;
@@ -118,7 +118,7 @@ public final class JkKotlinCompiler {
      */
     public static JkKotlinCompiler ofCommand(String command) {
         String effectiveCommand = command;
-        if (JkUtilsSystem.IS_WINDOWS && !command.toLowerCase().endsWith(".bat")) {
+        if (SystemUtils.IS_WINDOWS && !command.toLowerCase().endsWith(".bat")) {
             effectiveCommand = command + ".bat";
         }
         return new JkKotlinCompiler(effectiveCommand, null);
@@ -132,7 +132,7 @@ public final class JkKotlinCompiler {
      */
     public static JkKotlinCompiler ofKotlinHomeCommand(String command) {
         String kotlinHome = System.getenv(KOTLIN_HOME);
-        JkUtilsAssert.state(kotlinHome != null, KOTLIN_HOME
+        AssertUtils.state(kotlinHome != null, KOTLIN_HOME
                 + " environment variable is not defined. "
                 + "Please define this environment variable in order to compile Kotlin sources.");
         String commandPath = kotlinHome + File.separator + "bin" + File.separator + command;
@@ -179,7 +179,7 @@ public final class JkKotlinCompiler {
             JkRepoSet repos,
             @JkDepSuggest(versionOnly = true, hint = KOTLIN_COMPILER_COORDINATES) String version) {
 
-        JkUtilsAssert.argument(version != null, "Kotlin version cannot be null. You mist provide one.");
+        AssertUtils.argument(version != null, "Kotlin version cannot be null. You mist provide one.");
         return ofTarget(repos, Target.JAVA, version);
     }
 
@@ -233,7 +233,7 @@ public final class JkKotlinCompiler {
     public Path getStdLib() {
         if (isProvidedCompiler()) {
             String value = System.getenv(KOTLIN_HOME);
-            JkUtilsAssert.state(value != null, KOTLIN_HOME + " environment variable is not defined.");
+            AssertUtils.state(value != null, KOTLIN_HOME + " environment variable is not defined.");
             return Paths.get(value).resolve("lib/kotlin-stdlib.jar");
         }
         JkCoordinate coordinate = JkCoordinate.of(JkKotlinModules.STDLIB).withVersion(this.getVersion());
@@ -248,7 +248,7 @@ public final class JkKotlinCompiler {
         final Path jarDir;
         if (isProvidedCompiler()) {
             String value = System.getenv(KOTLIN_HOME);
-            JkUtilsAssert.state(value != null, KOTLIN_HOME + " environment variable is not defined.");
+            AssertUtils.state(value != null, KOTLIN_HOME + " environment variable is not defined.");
             jarDir = Paths.get(value).resolve("lib");
             return JkPathSequence.of()
                     .and(jarDir.resolve("kotlin-stdlib.jar"))
@@ -343,7 +343,7 @@ public final class JkKotlinCompiler {
      */
     public JkKotlinCompiler addPlugin(@JkDepSuggest(hint = "org.jetbrains.kotlin:") String coordinate) {
         Plugin plugin = new Plugin();
-        if (JkUtilsString.isBlank(coordinate)) {
+        if (StringUtils.isBlank(coordinate)) {
             plugin.pluginCoordinate = null;
         } else {
             JkCoordinate effectiveCoordinate = JkCoordinate.of(coordinate);
@@ -385,12 +385,12 @@ public final class JkKotlinCompiler {
         if (outputDir == null) {
             throw new IllegalStateException("Output dir option (-d) has not been specified on the compiler. Specified options : " + effectiveOptions);
         }
-        JkUtilsPath.createDirectories(outputDir);
+        PathUtils.createDirectories(outputDir);
 
         JkLog.verboseStartTask("compile-kotlin-sources");
         JkLog.verbose("Compiling Kotlin sources " + compileSpec.getSources());
         if (JkLog.isVerbose()) {
-            JkLog.verbose("Options: " + JkUtilsString.formatOptions(effectiveOptions));
+            JkLog.verbose("Options: " + StringUtils.formatOptions(effectiveOptions));
 
         }
         final Result result = run(compileSpec);
@@ -463,7 +463,7 @@ public final class JkKotlinCompiler {
             loggedOptions.add(plugin.toOption());
         }
         if (command != null) {
-            JkLog.verbose("Use kotlinc compiler : %s with options %s", command, JkUtilsString.formatOptions(loggedOptions));
+            JkLog.verbose("Use kotlinc compiler : %s with options %s", command, StringUtils.formatOptions(loggedOptions));
             kotlincProcess = JkProcess.of(command)
                     .addParams(this.jvmOptions.stream()
                             .map(JkKotlinCompiler::toJavaOption)
@@ -471,7 +471,7 @@ public final class JkKotlinCompiler {
         } else {
             JkPathSequence kotlincClasspath = jarsVersionAndTarget.jars;
             JkLog.verbose("Use Java-Kotlin compiler using jars: %n%s", kotlincClasspath.toPathMultiLine("  "));
-            JkLog.verbose("Use Kotlin compiler with options %s", JkUtilsString.formatOptions(loggedOptions));
+            JkLog.verbose("Use Kotlin compiler with options %s", StringUtils.formatOptions(loggedOptions));
             kotlincProcess = JkJavaProcess.ofJava( "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler")
                     .setClasspath(kotlincClasspath)
                     .addJavaOptions(this.jvmOptions)
@@ -505,7 +505,7 @@ public final class JkKotlinCompiler {
     }
 
     private static String toWindowsArg(String arg) {
-        if (!JkUtilsSystem.IS_WINDOWS) {
+        if (!SystemUtils.IS_WINDOWS) {
             return arg;
         }
         if (arg.startsWith("\"") && arg.endsWith("\"")) {
@@ -526,9 +526,9 @@ public final class JkKotlinCompiler {
         final Target target;
 
         public JarsVersionAndTarget(JkPathSequence jars, String version, Target target) {
-            JkUtilsAssert.argument(jars != null, "jars cannot be null");
-            JkUtilsAssert.argument(version != null, "version cannot be null");
-            JkUtilsAssert.argument(target != null, "target cannot be null");
+            AssertUtils.argument(jars != null, "jars cannot be null");
+            AssertUtils.argument(version != null, "version cannot be null");
+            AssertUtils.argument(target != null, "target cannot be null");
             this.jars = jars;
             this.version = version;
             this.target = target;

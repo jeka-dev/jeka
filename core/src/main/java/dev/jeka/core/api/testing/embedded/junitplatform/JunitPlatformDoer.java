@@ -22,9 +22,9 @@ import dev.jeka.core.api.testing.JkInternalJunitDoer;
 import dev.jeka.core.api.testing.JkTestProcessor;
 import dev.jeka.core.api.testing.JkTestResult;
 import dev.jeka.core.api.testing.JkTestSelection;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.api.file.JkPathTree;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import org.junit.platform.engine.DiscoverySelector;
 import org.junit.platform.engine.Filter;
 import org.junit.platform.engine.FilterResult;
@@ -110,7 +110,7 @@ class JunitPlatformDoer implements JkInternalJunitDoer {
         dispatcher.registerUnits(new ArrayList<>(units.keySet()), labels);
 
         Path reportDir = engineBehavior.getLegacyReportDir();
-        Path unitReportDir = reportDir == null ? null : JkUtilsPath.createTempDirectory("jeka-test-report-");
+        Path unitReportDir = reportDir == null ? null : PathUtils.createTempDirectory("jeka-test-report-");
         JkTestResult result = JkTestResult.of();
         try {
             for (String id = dispatcher.next(); id != null; id = dispatcher.next()) {
@@ -178,12 +178,12 @@ class JunitPlatformDoer implements JkInternalJunitDoer {
     private static void moveUnitReport(TestIdentifier unit, Path unitReportDir, Path reportDir) {
         String engine = UniqueId.parse(unit.getUniqueId()).getSegments().get(0).getValue();
         String fileName = "TEST-" + unitLabel(unit).replaceAll("[^A-Za-z0-9._$-]", "_") + ".xml";
-        for (Path file : JkUtilsPath.listDirectChildren(unitReportDir)) {
+        for (Path file : PathUtils.listDirectChildren(unitReportDir)) {
             if (file.getFileName().toString().equals("TEST-" + engine + ".xml")) {
-                JkUtilsPath.createDirectories(reportDir);
-                JkUtilsPath.move(file, reportDir.resolve(fileName), StandardCopyOption.REPLACE_EXISTING);
+                PathUtils.createDirectories(reportDir);
+                PathUtils.move(file, reportDir.resolve(fileName), StandardCopyOption.REPLACE_EXISTING);
             } else {
-                JkUtilsPath.deleteIfExists(file);
+                PathUtils.deleteIfExists(file);
             }
         }
     }
@@ -305,7 +305,7 @@ class JunitPlatformDoer implements JkInternalJunitDoer {
         }
         if (testSource instanceof MethodSource) {
             String classname = ((MethodSource) testSource).getClassName();
-            return JkUtilsString.removePackagePrefix(classname) + "." + testIdentifier.getLegacyReportingName();
+            return StringUtils.removePackagePrefix(classname) + "." + testIdentifier.getLegacyReportingName();
         }
         return testIdentifier.getLegacyReportingName();
     }

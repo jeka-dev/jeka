@@ -21,7 +21,7 @@ import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.function.JkUnaryOperator;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.platform.launcher.core.LauncherDiscoveryRequestBuilder;
 
@@ -50,7 +50,7 @@ class ForkedTestClasspathTest {
         Path archUnitJar = JkClassLoader.ofCurrent().getClasspath()
                 .findEntryContainingClass("com.tngtech.archunit.ArchConfiguration");
         assertNotNull(archUnitJar, "ArchUnit should be on the classpath of the core tests");
-        Path fixtureRoot = JkUtilsPath.createTempDirectory("jeka-fork-classpath-test-");
+        Path fixtureRoot = PathUtils.createTempDirectory("jeka-fork-classpath-test-");
         try {
             Path fixture = fixtureRoot.resolve(FIXTURE);
             Files.createDirectories(fixture.getParent());
@@ -84,7 +84,7 @@ class ForkedTestClasspathTest {
             // Run only if the discovery configurer ran in the fork
             assertEquals(1, result.getTestCount().getSucceeded(), result.getFailures() + "\n" + log);
         } finally {
-            JkUtilsPath.deleteIfExistsSafely(fixtureRoot);
+            PathUtils.deleteIfExistsSafely(fixtureRoot);
         }
     }
 

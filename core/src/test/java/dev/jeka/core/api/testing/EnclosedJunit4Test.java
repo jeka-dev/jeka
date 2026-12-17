@@ -19,7 +19,7 @@ package dev.jeka.core.api.testing;
 import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
 import dev.jeka.core.api.file.JkPathSequence;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -66,7 +66,7 @@ class EnclosedJunit4Test {
 
     @BeforeAll
     static void compileFixture() throws Exception {
-        workDir = JkUtilsPath.createTempDirectory("jeka-test-enclosed-");
+        workDir = PathUtils.createTempDirectory("jeka-test-enclosed-");
         libs = JkDependencyResolver.of(JkRepo.ofMavenCentral())
                 .resolveFiles("org.junit.vintage:junit-vintage-engine:5.9.3");
         Path source = workDir.resolve("src/fixture/EnclosedFixtureTest.java");
@@ -82,7 +82,7 @@ class EnclosedJunit4Test {
 
     @AfterAll
     static void cleanup() {
-        JkUtilsPath.deleteIfExistsSafely(workDir);
+        PathUtils.deleteIfExistsSafely(workDir);
     }
 
     @Test

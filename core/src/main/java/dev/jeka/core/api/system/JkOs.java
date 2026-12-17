@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.system;
 
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 /**
  * Tells which operating system JeKa runs on, e.g. to pick a command or a file name per platform.
@@ -31,21 +31,21 @@ public final class JkOs {
      * Returns <code>true</code> if the current operating system is Windows.
      */
     public static boolean isWindows() {
-        return JkUtilsSystem.IS_WINDOWS;
+        return SystemUtils.IS_WINDOWS;
     }
 
     /**
      * Returns <code>true</code> if the current operating system is macOS.
      */
     public static boolean isMacOs() {
-        return JkUtilsSystem.IS_MACOS;
+        return SystemUtils.IS_MACOS;
     }
 
     /**
      * Returns <code>true</code> if the current operating system is Linux.
      */
     public static boolean isLinux() {
-        return JkUtilsSystem.IS_LINUX;
+        return SystemUtils.IS_LINUX;
     }
 
 }

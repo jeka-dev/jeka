@@ -25,10 +25,10 @@ import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.system.*;
 import dev.jeka.core.api.text.Jk2ColumnsText;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsSystem;
-import dev.jeka.core.api.utils.JkUtilsTime;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
+import dev.jeka.core.internal.utils.TimeUtils;
 import dev.jeka.core.tool.CommandLine.Model.CommandSpec;
 
 import java.nio.file.Files;
@@ -105,7 +105,7 @@ public class Main {
         long startTime = System.currentTimeMillis();
 
         // Create the global.properties file if not present
-        JkUtilsPath.createFileSafely(JkLocator.getGlobalPropertiesFile());
+        PathUtils.createFileSafely(JkLocator.getGlobalPropertiesFile());
 
         setPlatformProperties();
 
@@ -124,7 +124,7 @@ public class Main {
         JkLog.setDecorator(JkLog.Style.INDENT);
 
         // Install Jansi emulator for Windows. JkAnsiConsole does nothing on other platforms.
-        if (JkUtilsSystem.IS_WINDOWS) {
+        if (SystemUtils.IS_WINDOWS) {
             JkAnsiConsole.of().systemInstall();
         }
 
@@ -229,17 +229,17 @@ public class Main {
     }
 
     private static void setPlatformProperties() {
-        if (JkUtilsSystem.IS_WINDOWS) {
+        if (SystemUtils.IS_WINDOWS) {
             System.setProperty(JkConstants.JEKA_PLATFORM_OS, "windows");
             System.setProperty(MAVEN_CLASSIFIER_OS_PROP, "windows");
-        } else if (JkUtilsSystem.IS_MACOS) {
+        } else if (SystemUtils.IS_MACOS) {
             System.setProperty(JkConstants.JEKA_PLATFORM_OS, "mac");
             System.setProperty(MAVEN_CLASSIFIER_OS_PROP, "osx");
-        } else if (JkUtilsSystem.IS_LINUX) {
+        } else if (SystemUtils.IS_LINUX) {
             System.setProperty(JkConstants.JEKA_PLATFORM_OS, "linux");
             System.setProperty(MAVEN_CLASSIFIER_OS_PROP, "linux");
         }
-        JkUtilsSystem.Processor processor = JkUtilsSystem.getProcessor();
+        SystemUtils.Processor processor = SystemUtils.getProcessor();
         if (processor != null) {
             System.setProperty(JkConstants.JEKA_PLATFORM_ARCH, processor.getArch().getLabel());
             System.setProperty("maven.classifier.arch", processor.toMavenArch());
@@ -293,7 +293,7 @@ public class Main {
             return 0;
         }
         String docKbeanName = cmdArgs.kbeanDoc("--doc");
-        if (docKbeanName != null && JkUtilsString.isBlank(docKbeanName)) {
+        if (docKbeanName != null && StringUtils.isBlank(docKbeanName)) {
             PicocliHelp.printCmdHelp(
                     engine.resolveClassPaths().runClasspath,
                     kBeanResolution,
@@ -311,7 +311,7 @@ public class Main {
             return performDocKBean(engine, docKbeanName) ? 0 : 1;
         }
         String docMdKbeanName = cmdArgs.kbeanDoc("--doc-md");
-        if (!JkUtilsString.isBlank(docMdKbeanName)) {
+        if (!StringUtils.isBlank(docMdKbeanName)) {
             return performDocMdKBean(engine, docMdKbeanName) ? 0 : 1;
         }
         return null;
@@ -344,7 +344,7 @@ public class Main {
         txt.add("Working Directory", System.getProperty("user.dir"));
         txt.add("Base Directory", baseDir);
         txt.add("Command Line",  String.join(" ", Arrays.asList(cmdLine)));
-        txt.add("Console Detected", JkUtilsSystem.CONSOLE != null);
+        txt.add("Console Detected", SystemUtils.CONSOLE != null);
         txt.add("Java Home",  System.getProperty("java.home"));
         txt.add("Java Version", System.getProperty("java.version") + ", " + System.getProperty("java.vendor"));
         txt.add("Jeka Version",  JkInfo.getJekaVersion());
@@ -422,7 +422,7 @@ public class Main {
         if (!Files.exists(bootDir())) {
             return false;
         }
-        return JkUtilsPath.isSameFile(bootDir(), jarFolder);
+        return PathUtils.isSameFile(bootDir(), jarFolder);
     }
 
     private static Path bootDir() {
@@ -468,7 +468,7 @@ public class Main {
     }
 
     private static void displayDuration(long startTs) {
-        System.out.println("\nTotal Duration \u23F1 " + JkUtilsTime.formatMillis(System.currentTimeMillis() - startTs));
+        System.out.println("\nTotal Duration \u23F1 " + TimeUtils.formatMillis(System.currentTimeMillis() - startTs));
     }
 
     /*
@@ -607,7 +607,7 @@ public class Main {
         Set<String> propNames = props.getAllStartingWith("@", false).keySet();
         for (String propName : propNames) {
             String beanName = propName.contains(".") ?
-                    JkUtilsString.substringBeforeFirst(propName, ".") : propName;
+                    StringUtils.substringBeforeFirst(propName, ".") : propName;
             String kbeanClassName = allKbeanClassNames.stream()
                     .filter(kbeanClazz -> KBean.nameMatches(kbeanClazz, beanName))
                     .findFirst().orElse(null);
@@ -615,7 +615,7 @@ public class Main {
                 warnOrFailInStrictMode("Property '@" + propName + "' does not match to any KBean. " +
                         "Execute `jeka --doc' to see available KBeans.");
             } else if (propName.contains(".")) {
-                String fieldName = JkUtilsString.substringAfterFirst(propName, ".");
+                String fieldName = StringUtils.substringAfterFirst(propName, ".");
                 Class<? extends KBean> kbeanClass = JkClassLoader.ofCurrent().load(kbeanClassName);
                 if (!JkBeanDescription.of(kbeanClass, true).isContainingField(fieldName)) {
                     warnOrFailInStrictMode("Property '@" + propName + "' does not match any field in "
@@ -653,7 +653,7 @@ public class Main {
     }
 
     static boolean performDocMdKBean(Engine engine, String kbeanName) {
-        if (JkUtilsString.isBlank(kbeanName)) {
+        if (StringUtils.isBlank(kbeanName)) {
             System.err.println("You must specify a KBean name as in 'jeka project: --doc-md'.");
             return false;
         }

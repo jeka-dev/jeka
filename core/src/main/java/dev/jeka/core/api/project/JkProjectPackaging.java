@@ -33,9 +33,9 @@ import dev.jeka.core.api.java.JkJavadocProcessor;
 import dev.jeka.core.api.java.JkManifest;
 import dev.jeka.core.api.java.JkUrlClassLoader;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.JkConstants;
 import dev.jeka.core.tool.JkDoc;
 
@@ -260,7 +260,7 @@ public class JkProjectPackaging {
      * {@link #setJarMaker(Consumer)}. Default is <i>jar</i>.
      */
     public JkProjectPackaging setMainArtifactExt(String mainArtifactExt) {
-        JkUtilsAssert.argument(mainArtifactExt != null && !mainArtifactExt.isBlank(),
+        AssertUtils.argument(mainArtifactExt != null && !mainArtifactExt.isBlank(),
                 "Main artifact extension cannot be blank.");
         this.mainArtifactExt = mainArtifactExt.trim();
         return this;
@@ -294,7 +294,7 @@ public class JkProjectPackaging {
             return;
         }
         Path javadocDir = getJavadocDir();
-        JkUtilsPath.deleteIfExists(target);  // zipTo() appends to an existing archive
+        PathUtils.deleteIfExists(target);  // zipTo() appends to an existing archive
         JkPathTree.of(javadocDir).zipTo(target);
     }
 
@@ -319,7 +319,7 @@ public class JkProjectPackaging {
             JkLog.warn("No sources found : skip sources jar.");
             return;
         }
-        JkUtilsPath.deleteIfExists(target);  // zipTo() appends to an existing archive
+        PathUtils.deleteIfExists(target);  // zipTo() appends to an existing archive
         compilation.layout.resolveSources().and(compilation
                 .layout.resolveGeneratedSourceDir()).zipTo(target);
     }
@@ -371,13 +371,13 @@ public class JkProjectPackaging {
      * collide with other versions of the same libraries in the classpath.
      */
     public void createShadeJar(Path target) {
-        Path mainJar = JkUtilsPath.createTempFile("jk_original-shade-", ".jar");
-        JkUtilsPath.deleteIfExists(mainJar);
+        Path mainJar = PathUtils.createTempFile("jk_original-shade-", ".jar");
+        PathUtils.deleteIfExists(mainJar);
         createBinJarQuiet(mainJar);
         Iterable<Path> classpath = resolveRuntimeDependenciesAsFiles();
         JkRepoSet repos = project.dependencyResolver.getRepos();
         JkJarPacker.makeShadeJar(repos, mainJar, classpath, target);
-        JkUtilsPath.deleteIfExists(mainJar);
+        PathUtils.deleteIfExists(mainJar);
         JkLog.info("Shade jar created at: " + friendlyPath(target));
     }
 
@@ -522,7 +522,7 @@ public class JkProjectPackaging {
      * found by the main class finder. It may be <code>null</code>, typically for libraries.
      */
     public String getMainClass() {
-        if (JkUtilsString.isBlank(mainClass) && detectMainClass) {
+        if (StringUtils.isBlank(mainClass) && detectMainClass) {
             return mainClassFinder.get();
         }
         return this.mainClass;
@@ -533,7 +533,7 @@ public class JkProjectPackaging {
      * whether detection is enabled or not.
      */
     public String getOrFindMainClass() {
-        if (!JkUtilsString.isBlank(mainClass)) {
+        if (!StringUtils.isBlank(mainClass)) {
             return mainClass;
         }
         return this.mainClassFinder.get();

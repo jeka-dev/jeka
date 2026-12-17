@@ -20,7 +20,7 @@ import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.tool.builtins.base.BaseKBean;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 import dev.jeka.core.tool.builtins.tooling.docker.DockerKBean;
@@ -52,7 +52,7 @@ class EngineWrapper {
     }
 
     EngineWrapper run(JkProperties props, String... args) {
-        Path baseDir = JkUtilsPath.createTempDirectory("jk-test-engine-base-");
+        Path baseDir = PathUtils.createTempDirectory("jk-test-engine-base-");
 
         CmdLineArgs cmdArgs = new CmdLineArgs(args);
         PicocliMainCommand mainCommand = new PicocliMainCommand();

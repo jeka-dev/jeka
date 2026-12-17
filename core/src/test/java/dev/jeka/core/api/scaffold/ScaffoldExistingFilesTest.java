@@ -3,7 +3,7 @@ package dev.jeka.core.api.scaffold;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.project.scaffold.JkProjectScaffold;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.tool.JkConstants;
 import dev.jeka.core.tool.builtins.base.BaseKBean;
 import dev.jeka.core.tool.builtins.base.JkBaseScaffold;
@@ -155,7 +155,7 @@ class ScaffoldExistingFilesTest {
     }
 
     private static List<Path> files(Path dir) {
-        try (Stream<Path> stream = JkUtilsPath.walk(dir)) {
+        try (Stream<Path> stream = PathUtils.walk(dir)) {
             return stream.filter(Files::isRegularFile).toList();
         }
     }

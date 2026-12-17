@@ -51,8 +51,11 @@ graph TD
             system[dev.jeka.core.api.system]
             dep[dev.jeka.core.api.depmanagement]
             file[dev.jeka.core.api.file]
-            utils[dev.jeka.core.api.utils]
             misc[...]
+        end
+
+        subgraph internal
+            utils[dev.jeka.core.internal.utils]
         end
     end
 

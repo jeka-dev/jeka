@@ -16,10 +16,10 @@
 
 package dev.jeka.core.api.system;
 
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsIO;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsTime;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.IOUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.TimeUtils;
 
 import java.io.PrintStream;
 import java.io.Serializable;
@@ -85,7 +85,7 @@ public final class JkLog implements Serializable {
 
     private static final NoOpDecorator NO_OP_DECORATOR = new NoOpDecorator();
 
-    private static final PrintStream NO_OP_STREAM = JkUtilsIO.nopPrintStream();
+    private static final PrintStream NO_OP_STREAM = IOUtils.nopPrintStream();
 
     static final PrintStream INITIAL_OUT = System.out;
 
@@ -212,7 +212,7 @@ public final class JkLog implements Serializable {
      * Sets the verbosity level. Initial value is {@link Verbosity#INFO}.
      */
     public static void setVerbosity(Verbosity verbosityArg) {
-        JkUtilsAssert.argument(verbosityArg != null, "Verbosity can not be set to null.");
+        AssertUtils.argument(verbosityArg != null, "Verbosity can not be set to null.");
         verbosity = verbosityArg;
     }
 
@@ -290,7 +290,7 @@ public final class JkLog implements Serializable {
      */
     public static void debug(int maxLength, String message, Object ...params) {
         if (getVerbosity() == Verbosity.DEBUG) {
-            consume(JkLogEvent.ofRegular(Type.DEBUG, JkUtilsString.wrapStringCharacterWise(
+            consume(JkLogEvent.ofRegular(Type.DEBUG, StringUtils.wrapStringCharacterWise(
                     String.format(message, params), maxLength)));
         }
     }
@@ -381,7 +381,7 @@ public final class JkLog implements Serializable {
                         "used an 'endTask' without matching #startTaskMethod.");
 
             }
-            long durationMillis = JkUtilsTime.durationInMillis(startTime);
+            long durationMillis = TimeUtils.durationInMillis(startTime);
             String actualMessage = message.contains("%d") ? String.format(message, durationMillis) : message;
             consume(JkLogEvent.ofEndTask(Type.END_TASK, actualMessage, durationMillis));
         }
@@ -453,7 +453,7 @@ public final class JkLog implements Serializable {
 
         // This is necessary for avoiding class cast exception when run in other classloader (unit tests)
         if (event.getClass().getClassLoader() != current.getClass().getClassLoader()) {  // survive to classloader change
-            final Object evt = JkUtilsIO.cloneBySerialization(event, current.getClass().getClassLoader());
+            final Object evt = IOUtils.cloneBySerialization(event, current.getClass().getClassLoader());
             try {
                 Method handle = handleMethod(current.getClass(), evt.getClass());
                 handle.setAccessible(true);

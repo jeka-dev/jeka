@@ -25,7 +25,7 @@ import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkLogBuffer;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.*;
+import dev.jeka.core.internal.utils.*;
 import dev.jeka.core.api.file.JkPathTree;
 import org.junit.platform.launcher.core.LauncherConfig;
 
@@ -210,7 +210,7 @@ public final class JkTestProcessor {
      * higher, tests run on a JDK of this version, downloaded if needed; otherwise on the JDK running JeKa.
      */
     public JkTestProcessor setToolChain(JkJavaCompilerToolChain.JkJdks jdks, JkJavaVersion javaVersion, String javaDistrib) {
-        JkUtilsAssert.argument(jdks != null, "jdks argument cannot be null");
+        AssertUtils.argument(jdks != null, "jdks argument cannot be null");
         this.jvmHints = new JvmHints(jdks, javaVersion, javaDistrib);
         return this;
     }
@@ -288,7 +288,7 @@ public final class JkTestProcessor {
      * one fork (see {@link #setForkCount(String)}).
      */
     public JkTestProcessor setForkEvery(int forkEvery) {
-        JkUtilsAssert.argument(forkEvery >= 0, "forkEvery must be positive or zero, was %s", forkEvery);
+        AssertUtils.argument(forkEvery >= 0, "forkEvery must be positive or zero, was %s", forkEvery);
         this.forkEvery = forkEvery;
         return this;
     }
@@ -306,7 +306,7 @@ public final class JkTestProcessor {
      * tests are retried, not failed containers (e.g. a failing <code>@BeforeAll</code>). Default is 0: no retry.
      */
     public JkTestProcessor setRetryCount(int retryCount) {
-        JkUtilsAssert.argument(retryCount >= 0, "retryCount must be positive or zero, was %s", retryCount);
+        AssertUtils.argument(retryCount >= 0, "retryCount must be positive or zero, was %s", retryCount);
         this.retryCount = retryCount;
         return this;
     }
@@ -513,7 +513,7 @@ public final class JkTestProcessor {
             String exceptionClass = failure.isAssertionFailure() ? "" : failure.getThrowableClassname() + ":";
 
             String methodFqn = failure.getTestId().getDisplayName().replace("()", "");
-            String shortenMethodName = JkUtilsString.removePackagePrefix(methodFqn);
+            String shortenMethodName = StringUtils.removePackagePrefix(methodFqn);
             JkLog.info("    %s: %s %s",
                     shortenMethodName,
                     exceptionClass,
@@ -595,20 +595,20 @@ public final class JkTestProcessor {
 
     private JkTestResult launchInForkedProcess(JkJavaProcess process, JkTestSelection testSelection,
                                               List<String> callbackClasspath) {
-        Path serializedResultPath = JkUtilsPath.createTempFile("testResult-", ".ser");
+        Path serializedResultPath = PathUtils.createTempFile("testResult-", ".ser");
         Args args = Args.of(this.engineBehavior, testSelection, callbackClasspath);
         args.resultFile = serializedResultPath.toAbsolutePath().toString();
-        Path serializedArgPath = JkUtilsPath.createTempFile("testArgs-", ".ser");
-        JkUtilsIO.serialize(args, serializedArgPath);
+        Path serializedArgPath = PathUtils.createTempFile("testArgs-", ".ser");
+        IOUtils.serialize(args, serializedArgPath);
         String arg = serializedArgPath.toAbsolutePath().toString();
         process.setLogCommand(JkLog.isVerbose())
                 .addJavaOptions("-D" + TestForkPool.FORK_NUMBER_PROP + "=1")
                 .addParams(arg)
                 .exec();
 
-        JkUtilsPath.deleteFile(serializedArgPath);
-        JkTestResult result = JkUtilsIO.deserialize(serializedResultPath);
-        JkUtilsPath.deleteFile(serializedResultPath);
+        PathUtils.deleteFile(serializedArgPath);
+        JkTestResult result = IOUtils.deserialize(serializedResultPath);
+        PathUtils.deleteFile(serializedResultPath);
         return result;
     }
 
@@ -707,11 +707,11 @@ public final class JkTestProcessor {
      */
     public static void main(String[] args) {
         Path argFile = Paths.get(args[0]);
-        Args data = JkUtilsIO.deserialize(argFile);
+        Args data = IOUtils.deserialize(argFile);
         if (data.dispatch == null) {
             JkTestResult result = data.launch((behavior, selection) ->
                     JkInternalJunitDoer.instance(Collections.emptyList()).launch(behavior, selection));
-            JkUtilsIO.serialize(result, Paths.get(data.resultFile));
+            IOUtils.serialize(result, Paths.get(data.resultFile));
         } else {
             runDispatched(data);
         }
@@ -757,7 +757,7 @@ public final class JkTestProcessor {
                             .map(path -> path.toAbsolutePath().normalize())
                             .toList());
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-            JkUtilsIO.serialize(new Launch(engineBehavior, absoluteSelection), bytes);
+            IOUtils.serialize(new Launch(engineBehavior, absoluteSelection), bytes);
             args.serializedLaunch = bytes.toByteArray();
             return args;
         }
@@ -774,11 +774,11 @@ public final class JkTestProcessor {
         // Reads the engine behavior and the test selection, and runs the launch with them
         <T> T launch(BiFunction<JkEngineBehavior, JkTestSelection, T> launch) {
             URL[] urls = callbackClasspath.stream()
-                    .map(entry -> JkUtilsPath.toUrl(Paths.get(entry)))
+                    .map(entry -> PathUtils.toUrl(Paths.get(entry)))
                     .toArray(URL[]::new);
             try (URLClassLoader callbackClassLoader = new URLClassLoader(urls,
                     JkTestProcessor.class.getClassLoader())) {
-                Launch content = JkUtilsIO.deserialize(new ByteArrayInputStream(serializedLaunch),
+                Launch content = IOUtils.deserialize(new ByteArrayInputStream(serializedLaunch),
                         callbackClassLoader);
                 return launch.apply(content.engineBehavior, content.testSelection);
             } catch (IOException e) {
@@ -901,7 +901,7 @@ public final class JkTestProcessor {
                 return result;
             }
             if (!javaVersion.equals(JkJavaVersion.ofCurrent())) {
-                return JkUtilsJdk.getJdk(Optional.ofNullable(javaDistrib).orElse("temurin"), javaVersion.toString());
+                return JkJdkCache.getJdk(Optional.ofNullable(javaDistrib).orElse("temurin"), javaVersion.toString());
             }
             return null;
         }
@@ -921,7 +921,7 @@ public final class JkTestProcessor {
         platformVersionCache = classpath.toList().stream()
                 .filter(path -> path.getFileName().toString().startsWith(PLATFORM_COMMONS_JAR_NAME_PREFIX))
                 .map(path -> path.getFileName().toString().substring(PLATFORM_COMMONS_JAR_NAME_PREFIX.length()))
-                .map(name -> JkUtilsString.substringBeforeLast(name, "."))
+                .map(name -> StringUtils.substringBeforeLast(name, "."))
                 .findFirst().orElseGet(() -> {
                     JkLog.warn("Cannot identify junit-platform-common version from the classpath -> use default version :"
                             + DEFAULT_PLATFORM_VERSION);

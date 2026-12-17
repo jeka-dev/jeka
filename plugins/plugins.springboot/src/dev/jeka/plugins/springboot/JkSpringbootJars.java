@@ -26,9 +26,9 @@ import dev.jeka.core.api.java.JkInternalClassFile;
 import dev.jeka.core.api.java.JkManifest;
 import dev.jeka.core.api.java.JkUrlClassLoader;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -54,7 +54,7 @@ public class JkSpringbootJars {
      */
     public static void createBootJar(JkPathTree classTree, List<Path> libsToInclude, JkRepoSet downloadRepo,
                                      Path targetJar, JkManifest originalManifest) {
-        JkUtilsAssert.argument(classTree.exists(), "class dir not found " + classTree.getRoot());
+        AssertUtils.argument(classTree.exists(), "class dir not found " + classTree.getRoot());
         String mainClassName = findMainClassName(classTree.getRoot());
 
         SpringbootPacker.of(libsToInclude, downloadRepo, mainClassName, originalManifest)
@@ -84,7 +84,7 @@ public class JkSpringbootJars {
         // Kotlin adds a special [mainClass]Kt class to host main method
         for (String name : mainClasses) {
             if (name.endsWith("Kt")) {
-                String originalName = JkUtilsString.substringBeforeLast(name, "Kt");
+                String originalName = StringUtils.substringBeforeLast(name, "Kt");
                 if (classWithSpringbootAppAnnotation.contains(originalName)) {
                     return name;
                 }
@@ -96,7 +96,7 @@ public class JkSpringbootJars {
     // Spring Boot's launcher invokes 'main(String[])' statically: an instance one (Java 25) fails at startup
     private static String checkStaticMain(Path classDir, String className) {
         Path classFile = classDir.resolve(className.replace('.', '/') + ".class");
-        JkInternalClassFile classInfo = JkInternalClassFile.read(JkUtilsPath.readAllBytes(classFile));
+        JkInternalClassFile classInfo = JkInternalClassFile.read(PathUtils.readAllBytes(classFile));
         boolean staticMain = classInfo != null && classInfo.getMethods().stream()
                 .anyMatch(method -> "main".equals(method.getName())
                         && "([Ljava/lang/String;)V".equals(method.getDescriptor())

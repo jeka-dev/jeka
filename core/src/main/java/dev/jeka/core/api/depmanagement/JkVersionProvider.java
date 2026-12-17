@@ -17,8 +17,8 @@
 package dev.jeka.core.api.depmanagement;
 
 import dev.jeka.core.api.tooling.maven.JkPom;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -104,7 +104,7 @@ public final class JkVersionProvider {
         String moduleIdAsString = moduleId.toString();
         return this.map.entrySet().stream()
                 .filter(entry -> entry.getKey().getName().endsWith("*"))
-                .filter(entry -> moduleIdAsString.startsWith(JkUtilsString
+                .filter(entry -> moduleIdAsString.startsWith(StringUtils
                         .substringBeforeFirst(entry.getKey().toString(), "*")))
                 .map(Map.Entry::getValue)
                 .findFirst()
@@ -211,7 +211,7 @@ public final class JkVersionProvider {
     public JkVersionProvider andBom(String dependencyDescription) {
         String[] items = dependencyDescription.split(":");
         if (items.length == 3 && items[2].endsWith("@pom")) {
-            items[2] = JkUtilsString.substringBeforeLast(items[2], "@pom");
+            items[2] = StringUtils.substringBeforeLast(items[2], "@pom");
         }
         final JkCoordinate coordinate;
         if (items.length == 5) {
@@ -244,10 +244,10 @@ public final class JkVersionProvider {
      * @see JkVersionProvider#and(JkModuleId, JkVersion)
      */
     public JkVersionProvider and(String versionedModule) {
-        JkUtilsAssert.argument(versionedModule.split(":").length == 3,
+        AssertUtils.argument(versionedModule.split(":").length == 3,
                 "versioned module should be expressed as 'group:name:version' was '%s'", versionedModule);
-        String moduleId = JkUtilsString.substringBeforeLast(versionedModule, ":");
-        String version = JkUtilsString.substringAfterLast(versionedModule, ":");
+        String moduleId = StringUtils.substringBeforeLast(versionedModule, ":");
+        String version = StringUtils.substringAfterLast(versionedModule, ":");
         return and(moduleId, version);
     }
 

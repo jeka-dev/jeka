@@ -3,7 +3,7 @@ package dev.jeka.core.api.java;
 
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.project.JkProject;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.SystemUtils;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -43,7 +43,7 @@ class JkJavaCompilerToolChainTest {
 
     @Test
     void compile_forkedOnJdk8_noModuleExportOptions() throws IOException {
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         assertFalse(forkedJavacArgs("8").contains("--add-exports"));
         assertTrue(forkedJavacArgs("17").contains("--add-exports"));  // still there for JDKs knowing modules
     }

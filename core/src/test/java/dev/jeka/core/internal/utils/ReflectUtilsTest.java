@@ -1,10 +1,10 @@
-package dev.jeka.core.api.utils;
+package dev.jeka.core.internal.utils;
 
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-class JkUtilsReflectTest {
+class ReflectUtilsTest {
 
     @SuppressWarnings("unused")
     public static int twice(short value) {
@@ -13,7 +13,7 @@ class JkUtilsReflectTest {
 
     @Test
     void invokeStaticMethod_shortParameter_isFound() {
-        int result = JkUtilsReflect.invokeStaticMethod(JkUtilsReflectTest.class, "twice", (short) 3);
+        int result = ReflectUtils.invokeStaticMethod(ReflectUtilsTest.class, "twice", (short) 3);
         assertEquals(6, result);
     }
 }

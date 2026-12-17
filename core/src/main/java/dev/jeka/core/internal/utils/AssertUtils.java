@@ -14,14 +14,14 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.utils;
+package dev.jeka.core.internal.utils;
 
 /**
  * Utility class for dealing with assertions.
  */
-public final class JkUtilsAssert {
+public final class AssertUtils {
 
-    private JkUtilsAssert() {
+    private AssertUtils() {
         // Not meant to be instantiated
     }
 

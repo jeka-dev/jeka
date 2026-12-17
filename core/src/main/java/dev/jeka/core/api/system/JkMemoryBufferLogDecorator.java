@@ -16,8 +16,8 @@
 
 package dev.jeka.core.api.system;
 
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsIO;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.IOUtils;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -79,7 +79,7 @@ public class JkMemoryBufferLogDecorator extends JkLog.JkLogDecorator {
      */
     public static void activateOnJkLog() {
         JkLog.JkLogDecorator delegate = JkLog.getDecorator();
-        JkUtilsAssert.state(delegate != instance, "This decorator is currently used by JkLog." +
+        AssertUtils.state(delegate != instance, "This decorator is currently used by JkLog." +
                 " Inactivate it prior rebind again." );
         instance = new JkMemoryBufferLogDecorator(delegate);
         JkLog.setDecorator(instance);
@@ -92,7 +92,7 @@ public class JkMemoryBufferLogDecorator extends JkLog.JkLogDecorator {
      * @throws IllegalStateException if this decorator is not active.
      */
     public static void inactivateOnJkLog() {
-        JkUtilsAssert.state(instance != null, "This decorator is not currently activated.");
+        AssertUtils.state(instance != null, "This decorator is not currently activated.");
         JkLog.JkLogDecorator delegate = instance.delegate;
         delegate.init(instance.originalOut, instance.originalErr);
         instance = null;
@@ -112,9 +112,9 @@ public class JkMemoryBufferLogDecorator extends JkLog.JkLogDecorator {
      * @throws IllegalStateException if this decorator is not active.
      */
     public static void flush() {
-        JkUtilsAssert.state(isActive(),"This decorator must be activated in order to flush");
+        AssertUtils.state(isActive(),"This decorator must be activated in order to flush");
         byte[] bytes = instance.byteArrayBufferStream.toByteArray();
-        JkUtilsIO.write(instance.delegate.getTargetOut(), bytes);
+        IOUtils.write(instance.delegate.getTargetOut(), bytes);
     }
 
     private static ByteArrayOutputStream byteArrayBufferStream() {

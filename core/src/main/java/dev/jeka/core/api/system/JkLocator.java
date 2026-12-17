@@ -16,8 +16,8 @@
 
 package dev.jeka.core.api.system;
 
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.JkConstants;
 
 import java.net.URI;
@@ -64,8 +64,8 @@ public final class JkLocator {
             try {
                 URI uri = JkLocator.class.getResource('/' + JkLocator.class.getName()
                         .replace('.', '/') + ".class").toURI();
-                String uriString = JkUtilsString.substringAfterFirst(uri.toString(), "jar:");
-                uriString = JkUtilsString.substringBeforeFirst(uriString, "!");
+                String uriString = StringUtils.substringAfterFirst(uri.toString(), "jar:");
+                uriString = StringUtils.substringBeforeFirst(uriString, "!");
                 result = Paths.get(URI.create(uriString));
             } catch (URISyntaxException ex) {
                 throw new IllegalStateException("Cannot find location of jeka jar", ex);
@@ -89,7 +89,7 @@ public final class JkLocator {
     public static Path getJekaUserHomeDir() {
         final Path result;
         final String env = System.getenv(JK_USER_HOME_ENV_NAME);
-        if (!JkUtilsString.isBlank(env)) {
+        if (!StringUtils.isBlank(env)) {
             result = Paths.get(env);
         } else {
             result = Paths.get(System.getProperty("user.home")).resolve(".jeka");
@@ -119,7 +119,7 @@ public final class JkLocator {
     public static Path getCacheDir() {
         final Path result;
         final String env = System.getenv(JK_CACHE_DIR_ENV_NAME);
-        if (!JkUtilsString.isBlank(env)) {
+        if (!StringUtils.isBlank(env)) {
             result = Paths.get(env);
         } else {
             result = getJekaUserHomeDir().resolve("cache");
@@ -154,10 +154,10 @@ public final class JkLocator {
 
     private static Path ensureCreated(Path path) {
         if (!Files.exists(path)) {
-            JkUtilsPath.createDirectories(path);
+            PathUtils.createDirectories(path);
         } else if (Files.isRegularFile(path)) {
-            JkUtilsPath.deleteFile(path);
-            JkUtilsPath.createDirectories(path);
+            PathUtils.deleteFile(path);
+            PathUtils.createDirectories(path);
         }
         return path;
     }

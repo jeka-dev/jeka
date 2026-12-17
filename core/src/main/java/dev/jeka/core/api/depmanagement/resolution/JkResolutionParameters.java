@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.depmanagement.resolution;
 
-import dev.jeka.core.api.utils.JkUtilsAssert;
+import dev.jeka.core.internal.utils.AssertUtils;
 
 import java.util.Collections;
 import java.util.LinkedList;
@@ -101,7 +101,7 @@ public final class JkResolutionParameters  {
      * Sets the {@link JkConflictResolver} to use.
      */
     public JkResolutionParameters  setConflictResolver(JkConflictResolver conflictResolver) {
-        JkUtilsAssert.argument(conflictResolver != null, "conflictResolver can not be null.");
+        AssertUtils.argument(conflictResolver != null, "conflictResolver can not be null.");
         this.conflictResolver = conflictResolver;
         return this;
     }
@@ -127,7 +127,7 @@ public final class JkResolutionParameters  {
      * platforms, are resolved.
      */
     public JkResolutionParameters setKotlinPlatforms(String... platforms) {
-        JkUtilsAssert.argument(platforms.length > 0, "At least one Kotlin platform must be given.");
+        AssertUtils.argument(platforms.length > 0, "At least one Kotlin platform must be given.");
         this.kotlinPlatforms = List.of(platforms);
         return this;
     }

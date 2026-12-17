@@ -27,8 +27,8 @@ import dev.jeka.core.api.java.JkJavaProcess;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.testing.JkTestProcessor;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -154,7 +154,7 @@ public final class JkJacoco {
      * @throws IllegalStateException if the exec file has not been set.
      */
     public void applyTo(JkTestProcessor testProcessor) {
-        JkUtilsAssert.state(execFile != null, "The exec file has not been specified.");
+        AssertUtils.state(execFile != null, "The exec file has not been specified.");
         testProcessor.preActions.append(JACOCO_AGENT_ACTION, () -> {
             String agentOptions = agentOptions();
             JkJavaProcess process = Objects.requireNonNullElse(testProcessor.getForkingProcess(),
@@ -334,7 +334,7 @@ public final class JkJacoco {
 
 
     private JkPathTree pathTree() {
-        JkUtilsAssert.state(classDir != null, "Class dir has not been specified.");
+        AssertUtils.state(classDir != null, "Class dir has not been specified.");
         JkPathTree result = JkPathTree.of(classDir);
         if (classDirFilter != null) {
             result = result.withMatcher(classDirFilter);
@@ -347,7 +347,7 @@ public final class JkJacoco {
         boolean hasDestFile = agentOptions.stream()
                 .anyMatch(option -> option.startsWith("destfile="));
         if (!hasDestFile) {
-            if (!JkUtilsString.isBlank(result)) {
+            if (!StringUtils.isBlank(result)) {
                 result = result + ",";
             }
             // Absolute: the tests may run in another working folder, as the base folder of the project

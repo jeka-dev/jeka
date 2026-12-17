@@ -27,7 +27,7 @@ import dev.jeka.core.api.java.JkJavaCompileSpec;
 import dev.jeka.core.api.java.JkJavaCompilerToolChain;
 import dev.jeka.core.api.java.JkJavaVersion;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.tool.JkConstants;
 
 import java.nio.file.Files;
@@ -404,7 +404,7 @@ public class JkProjectCompilation {
     }
 
     private void compileJava() {
-        JkUtilsPath.createDirectories(getGeneratedSourcesForAnnoProcessors());
+        PathUtils.createDirectories(getGeneratedSourcesForAnnoProcessors());
         JkJavaVersion javaVersion = project.getJvmTargetVersion() == null ? JkJavaVersion.ofCurrent()
                 : project.getJvmTargetVersion();
         JkJavaCompileSpec compileSpec = runCompileSpec != null ? runCompileSpec : compileSpec();

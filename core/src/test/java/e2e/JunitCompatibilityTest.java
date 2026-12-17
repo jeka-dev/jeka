@@ -21,7 +21,7 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.scaffold.JkScaffold;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcResult;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicTest;
@@ -72,7 +72,7 @@ class JunitCompatibilityTest {
     // Each fork runs the test classes it takes from a queue, in its own test plan: this uses more of the
     // JUnit Platform API than a single fork. The failed test is retried, selected by its unique id.
     private void runProjectTestsInParallelForks(String junitVersion) {
-        Path baseDir = JkUtilsPath.createTempDirectory("jeka-junit-compat-test-");
+        Path baseDir = PathUtils.createTempDirectory("jeka-junit-compat-test-");
         try {
             createProject(baseDir, junitVersion);
             JkPathFile.of(baseDir.resolve("src/test/java/sample/OtherTest.java")).createIfNotExist().write(
@@ -122,12 +122,12 @@ class JunitCompatibilityTest {
             // Durations are recorded for the next runs
             Assertions.assertTrue(Files.exists(baseDir.resolve(".jeka-work/test-durations.properties")));
         } finally {
-            JkUtilsPath.deleteIfExistsSafely(baseDir);
+            PathUtils.deleteIfExistsSafely(baseDir);
         }
     }
 
     private void runProjectTests(String junitVersion, boolean fork) {
-        Path baseDir = JkUtilsPath.createTempDirectory("jeka-junit-compat-test-");
+        Path baseDir = PathUtils.createTempDirectory("jeka-junit-compat-test-");
         try {
             createProject(baseDir, junitVersion);
             JkProcResult procResult = executor
@@ -154,7 +154,7 @@ class JunitCompatibilityTest {
             Assertions.assertTrue(report.contains("name=\"innerTest()\""),
                     "The nested test should run. Report:\n" + report);
         } finally {
-            JkUtilsPath.deleteIfExistsSafely(baseDir);
+            PathUtils.deleteIfExistsSafely(baseDir);
         }
     }
 

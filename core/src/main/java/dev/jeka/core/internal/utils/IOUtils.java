@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.utils;
+package dev.jeka.core.internal.utils;
 
 import java.io.*;
 import java.net.MalformedURLException;
@@ -34,9 +34,9 @@ import java.util.zip.ZipFile;
  *
  * @author Jerome Angibaud
  */
-public final class JkUtilsIO {
+public final class IOUtils {
 
-    private JkUtilsIO() {
+    private IOUtils() {
     }
 
     /**
@@ -268,7 +268,7 @@ public final class JkUtilsIO {
      * @param report The stream to report on, or <code>null</code> for no report.
      */
     public static Path copyUrlContentToCacheFile(URL url, PrintStream report, Path cacheDir) {
-        final String name = JkUtilsString.substringAfterLast(url.getPath(), "/");
+        final String name = StringUtils.substringAfterLast(url.getPath(), "/");
         final Path result = cacheDir.resolve(name);
         if (Files.exists(result)) {
             if (report != null) {
@@ -277,7 +277,7 @@ public final class JkUtilsIO {
             }
             return result;
         }
-        JkUtilsPath.createFileSafely(result);
+        PathUtils.createFileSafely(result);
         if (report != null) {
             report.println("Url " + url.toExternalForm() + " transformed to file by creating file "
                     + result);
@@ -291,7 +291,7 @@ public final class JkUtilsIO {
      */
     public static void copyUrlToFile(URL url, Path file) {
         if (!Files.exists(file)) {
-            JkUtilsPath.createFile(file);
+            PathUtils.createFile(file);
         }
         try (OutputStream fileOutputStream = Files.newOutputStream(file);
                 final InputStream inputStream = url.openStream()){
@@ -305,7 +305,7 @@ public final class JkUtilsIO {
      * Same as {@link #copyUrlToFile(URL, Path)}, with the URL given as a string.
      */
     public static void copyUrlToFile(String url, Path file) {
-        copyUrlToFile(JkUtilsIO.toUrl(url), file);
+        copyUrlToFile(IOUtils.toUrl(url), file);
     }
 
     /**
@@ -388,7 +388,7 @@ public final class JkUtilsIO {
      * Classes are loaded with the class loader of this class.
      */
     public static <T> T deserialize(InputStream inputStream) {
-        return deserialize(inputStream, JkUtilsIO.class.getClassLoader());
+        return deserialize(inputStream, IOUtils.class.getClassLoader());
     }
 
     /**
@@ -437,13 +437,13 @@ public final class JkUtilsIO {
     }
 
     /**
-     * Creates and starts a {@link JkStreamGobbler} copying the specified input stream to the specified output
+     * Creates and starts a {@link StreamGobbler} copying the specified input stream to the specified output
      * streams.
      *
      * @param process The process producing the input stream: the gobbler stops shortly after it dies.
      */
-    public static JkStreamGobbler newStreamGobbler(Process process, InputStream is, OutputStream ... outputStreams) {
-        return new JkStreamGobbler(process, is, outputStreams);
+    public static StreamGobbler newStreamGobbler(Process process, InputStream is, OutputStream ... outputStreams) {
+        return new StreamGobbler(process, is, outputStreams);
     }
 
     /**
@@ -451,13 +451,13 @@ public final class JkUtilsIO {
      * instance is created. It stops when the input stream ends, at most 5 seconds after the process producing it
      * dies, or when {@link #stop()} is called.
      */
-    public static final class JkStreamGobbler {
+    public static final class StreamGobbler {
 
         private final InnerRunnable innerRunnable;
 
         private final Thread thread;
 
-        private JkStreamGobbler(Process process, InputStream is, OutputStream... outputStreams) {
+        private StreamGobbler(Process process, InputStream is, OutputStream... outputStreams) {
             this.innerRunnable = new InnerRunnable(process, is, outputStreams);
             thread = new Thread(innerRunnable);
             thread.start();

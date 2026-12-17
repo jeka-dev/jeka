@@ -19,8 +19,8 @@ package dev.jeka.core.api.java;
 import dev.jeka.core.api.file.JkAbstractPathTree;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.file.JkPathTreeSet;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.io.File;
 import java.nio.file.Path;
@@ -173,15 +173,15 @@ public final class JkJavaCompileSpec {
      */
     public JkJavaVersion minJavaVersion() {
         String releaseArg = getReleaseVersion();
-        if (!JkUtilsString.isBlank(releaseArg)) {
+        if (!StringUtils.isBlank(releaseArg)) {
             return JkJavaVersion.of(releaseArg);
         }
         String targetArg = getTargetVersion();
-        if (!JkUtilsString.isBlank(targetArg)) {
+        if (!StringUtils.isBlank(targetArg)) {
             return JkJavaVersion.of(targetArg);
         }
         String sourceArg = getSourceVersion();
-        if (!JkUtilsString.isBlank(sourceArg)) {
+        if (!StringUtils.isBlank(sourceArg)) {
             return JkJavaVersion.of(sourceArg);
         }
         return null;
@@ -256,7 +256,7 @@ public final class JkJavaCompileSpec {
     public List<Path> getSourceDirs() {
         return sources.toList().stream()
                 .map(JkAbstractPathTree::getRoot)
-                .map(JkUtilsPath::relativizeFromWorkingDir)
+                .map(PathUtils::relativizeFromWorkingDir)
                 .collect(Collectors.toList());
     }
 

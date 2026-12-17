@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.marshalling.xml;
 
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
@@ -194,8 +194,8 @@ public final class JkDomElement {
      */
     public JkDomElement child(String name, Predicate<JkDomElement> predicate) {
         if (name.contains("/")) {
-            String first = JkUtilsString.substringBeforeFirst(name, "/");
-            String then = JkUtilsString.substringAfterFirst(name, "/");
+            String first = StringUtils.substringBeforeFirst(name, "/");
+            String then = StringUtils.substringAfterFirst(name, "/");
             JkDomElement firstChildEl = child(first, predicate);
             if (firstChildEl == null) {
                 throw new IllegalArgumentException("Cannot find node " + first);

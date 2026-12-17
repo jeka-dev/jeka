@@ -20,7 +20,7 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.project.JkProjectSourceGenerator;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -63,7 +63,7 @@ class CmdLineSourceGenerator implements JkProjectSourceGenerator {
         JkLog.info("Generating OpenApi " + name);
         JkOpenApiGeneratorCli cmd = JkOpenApiGeneratorCli.of(project.dependencyResolver.getRepos(), cliVersion);
         String effectiveCmdLine = command;
-        List<String> args = JkUtilsString.parseCommandlineAsList(command);
+        List<String> args = StringUtils.parseCommandlineAsList(command);
         boolean outputInGeneratedSourceDir = !args.contains(JkOpenapiGenerateBuilder.OUTPUT_PATH);
         if (outputInGeneratedSourceDir) {
             effectiveCmdLine = effectiveCmdLine  + " " + JkOpenapiGenerateBuilder.OUTPUT_PATH + " " + generatedSourceDir;
@@ -99,7 +99,7 @@ class CmdLineSourceGenerator implements JkProjectSourceGenerator {
 
     // True if a '--global-property' of the command line sets 'modelTests' or 'apiTests' to another value than 'false'.
     static boolean requestsTests(String command) {
-        List<String> args = JkUtilsString.parseCommandlineAsList(command);
+        List<String> args = StringUtils.parseCommandlineAsList(command);
         for (int i = 0; i < args.size(); i++) {
             String arg = args.get(i);
             String value = null;

@@ -1,15 +1,15 @@
-package dev.jeka.core.api.utils;
+package dev.jeka.core.internal.utils;
 
 import org.junit.jupiter.api.Test;
 
-class JkUtilsThrowableTest {
+class ThrowableUtilsTest {
 
     @Test
     public void printStackTrace() {
         Exception e = nestedException();
         e.printStackTrace();
         System.out.println("---------------");
-        JkUtilsThrowable.printStackTrace(System.err, e, 2);
+        ThrowableUtils.printStackTrace(System.err, e, 2);
     }
 
     private Exception stackedException(int stackCount, Exception cause) {

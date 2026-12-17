@@ -38,9 +38,9 @@ import dev.jeka.core.api.system.JkInfo;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.tooling.docker.JkDockerJvmBuild;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 import org.apache.http.HttpRequest;
 
 import java.io.IOException;
@@ -147,7 +147,7 @@ public final class JkJib {
             buildable.compileIfNeeded();
         }
         String buildableMainClass = buildable.getMainClass();
-        JkUtilsAssert.state(buildableMainClass != null,
+        AssertUtils.state(buildableMainClass != null,
                 "No main class has been defined or found on this project. " +
                         "Please, set the @project.pack.mainClass property.");
         return this
@@ -162,7 +162,7 @@ public final class JkJib {
      * path). <code>scratch</code> means an empty base image, without Java.
      */
     public JkJib setBaseImage(String baseImage) {
-        JkUtilsAssert.argument(!JkUtilsString.isBlank(baseImage), "Base image can't be blank.");
+        AssertUtils.argument(!StringUtils.isBlank(baseImage), "Base image can't be blank.");
         this.baseImage = baseImage.trim();
         return this;
     }
@@ -329,7 +329,7 @@ public final class JkJib {
         } catch (InvalidImageReferenceException e) {
             throw invalidImageName(imageName, e);
         }
-        JkUtilsPath.createDirectories(tarFile.toAbsolutePath().getParent());
+        PathUtils.createDirectories(tarFile.toAbsolutePath().getParent());
         return containerize(Containerizer.to(target), imageName, List.of(), "tar file " + tarFile);
     }
 
@@ -357,8 +357,8 @@ public final class JkJib {
 
     // non-private for testing
     JibContainerBuilder containerBuilder() {
-        JkUtilsAssert.state(classDir != null, "No class dir has been set.");
-        JkUtilsAssert.state(!JkUtilsString.isBlank(mainClass), "No main class has been set.");
+        AssertUtils.state(classDir != null, "No class dir has been set.");
+        AssertUtils.state(!StringUtils.isBlank(mainClass), "No main class has been set.");
         try {
             JavaContainerBuilder javaBuilder = javaContainerBuilder();
             // The classpath of the image follows the order of these calls: resources and classes come before the
@@ -388,7 +388,7 @@ public final class JkJib {
                 platforms.forEach(platform -> platformSet.add(toPlatform(platform)));
                 builder.setPlatforms(platformSet);
             }
-            if (!JkUtilsString.isBlank(user)) {
+            if (!StringUtils.isBlank(user)) {
                 builder.setUser(user);
             }
             return builder;
@@ -422,8 +422,8 @@ public final class JkJib {
     private RegistryImage registryImage(String imageName, boolean target) {
         ImageReference reference = imageReference(imageName);
         RegistryImage registryImage = RegistryImage.named(reference);
-        if (target && !JkUtilsString.isBlank(registryUsername)) {
-            JkUtilsAssert.state(registryPassword != null,
+        if (target && !StringUtils.isBlank(registryUsername)) {
+            AssertUtils.state(registryPassword != null,
                     "A registry username is set, but no password.");
             registryImage.addCredential(registryUsername, registryPassword);
         }

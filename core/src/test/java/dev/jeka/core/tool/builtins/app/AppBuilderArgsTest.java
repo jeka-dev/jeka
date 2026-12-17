@@ -1,6 +1,6 @@
 package dev.jeka.core.tool.builtins.app;
 
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.SystemUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -34,7 +34,7 @@ class AppBuilderArgsTest {
     void defaultBuildArgs_bundle_packsBundle(@TempDir Path base) {
         List<String> args = AppBuilder.defaultBuildArgs(base, RuntimeMode.BUNDLE);
         assertEquals(List.of("base:", "pack", "bundle:", "pack"), args.subList(0, 4));
-        assertEquals(JkUtilsSystem.IS_WINDOWS, args.contains("jpackage.options.windows.--type=app-image"));
+        assertEquals(SystemUtils.IS_WINDOWS, args.contains("jpackage.options.windows.--type=app-image"));
         assertTrue(args.size() <= 5);
     }
 

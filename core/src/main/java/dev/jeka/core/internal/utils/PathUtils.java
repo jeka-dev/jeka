@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.utils;
+package dev.jeka.core.internal.utils;
 
 import dev.jeka.core.api.system.JkLog;
 
@@ -39,9 +39,9 @@ import java.util.stream.Stream;
  * Most of them wrap the methods of {@link Files}, throwing {@link UncheckedIOException} instead of checked
  * exceptions.
  */
-public final class JkUtilsPath {
+public final class PathUtils {
 
-    private JkUtilsPath() {
+    private PathUtils() {
         // Do nothing
     }
 
@@ -51,7 +51,7 @@ public final class JkUtilsPath {
      */
     public static String friendlyName(Path path) {
         if (path.isAbsolute()) {
-            Path relPath = JkUtilsPath.relativizeFromWorkingDir(path);
+            Path relPath = PathUtils.relativizeFromWorkingDir(path);
             return friendlyName(relPath);
         }
         if (path.getFileName().toString().equals("") || path.getFileName().toString().equals(".")) {
@@ -108,25 +108,25 @@ public final class JkUtilsPath {
      * Opens the specified zip file as a file system, creating the file if it does not exist, and returns its root.
      * Close the returned object to close the file system.
      */
-    public static JkZipRoot zipRoot(Path zipFile) {
+    public static ZipRoot zipRoot(Path zipFile) {
         final URI uri = URI.create("jar:" + zipFile.toUri());
-        final Map<String, String> env = JkUtilsIterable.mapOf("create", "true");
+        final Map<String, String> env = IterableUtils.mapOf("create", "true");
         FileSystem fileSystem;
         try {
             fileSystem = existingOrNewFileSystem(uri, env);
         } catch (final IOException e) {
             throw new UncheckedIOException(e);
         } catch(Throwable e) {
-            throw JkUtilsThrowable.unchecked(e, "Error while opening zip archive " + zipFile);
+            throw ThrowableUtils.unchecked(e, "Error while opening zip archive " + zipFile);
         }
-        return new JkZipRoot(zipFile, fileSystem.getPath("/"));
+        return new ZipRoot(zipFile, fileSystem.getPath("/"));
     }
 
     private static FileSystem existingOrNewFileSystem(URI uri, Map<String, String> env) throws IOException {
         try {
             return FileSystems.getFileSystem(uri);
         } catch (FileSystemNotFoundException e) {
-            return FileSystems.newFileSystem(uri, env);  //NOSONAR : this resource will be closed along JkZipRoot
+            return FileSystems.newFileSystem(uri, env);  //NOSONAR : this resource will be closed along ZipRoot
         }
     }
 
@@ -150,7 +150,7 @@ public final class JkUtilsPath {
         try (InputStream fileInputStream = Files.newInputStream(propertyFile)){
             props.load(fileInputStream);
         } catch (final Exception e) {
-            throw JkUtilsThrowable.unchecked(e);
+            throw ThrowableUtils.unchecked(e);
         }
         return props;
     }
@@ -181,13 +181,13 @@ public final class JkUtilsPath {
      * A zip file and its content, opened as a file system. The content is seen as a regular
      * <code>Path</code> standing for the content root.
      */
-    public static class JkZipRoot implements Supplier<Path>, Closeable {
+    public static class ZipRoot implements Supplier<Path>, Closeable {
 
         private final Path contentRoot;
 
         private final Path zipFile;
 
-        private JkZipRoot(Path zipFile, Path contentRoot) {
+        private ZipRoot(Path zipFile, Path contentRoot) {
             this.zipFile = zipFile;
             this.contentRoot = contentRoot;
         }
@@ -209,13 +209,13 @@ public final class JkUtilsPath {
         /**
          * Returns a copy of this object whose content root is the specified path of the zip file system.
          */
-        public JkZipRoot withRootInsideZip(Path zipEntry) {
-            return new JkZipRoot(zipFile, zipEntry);
+        public ZipRoot withRootInsideZip(Path zipEntry) {
+            return new ZipRoot(zipFile, zipEntry);
         }
 
         @Override
         public void close() {
-            JkUtilsIO.closeQuietly(contentRoot.getFileSystem());
+            IOUtils.closeQuietly(contentRoot.getFileSystem());
         }
 
         @Override
@@ -287,8 +287,8 @@ public final class JkUtilsPath {
      * @throws IllegalArgumentException if one of the files does not exist.
      */
     public static boolean isSameFile(Path path1, Path path2) {
-        JkUtilsAssert.argument(Files.exists(path1), "path1 does not exist");
-        JkUtilsAssert.argument(Files.exists(path2), "path2 does not exist");
+        AssertUtils.argument(Files.exists(path1), "path1 does not exist");
+        AssertUtils.argument(Files.exists(path2), "path2 does not exist");
         try {
             return Files.isSameFile(path1, path2);
         } catch (final IOException e) {
@@ -454,10 +454,10 @@ public final class JkUtilsPath {
      */
     public static Path getResourceAsPath(Class<?> clazz, String resourceName) {
         URL url = clazz.getResource(resourceName);
-        JkUtilsAssert.argument(url != null, "Resource not found: " + resourceName);
+        AssertUtils.argument(url != null, "Resource not found: " + resourceName);
         try {
             String urlPath = url.toURI().getPath();
-            if (JkUtilsSystem.IS_WINDOWS && urlPath.startsWith("/")) {
+            if (SystemUtils.IS_WINDOWS && urlPath.startsWith("/")) {
                 urlPath = urlPath.substring(1);
             }
             return Paths.get(urlPath);
@@ -734,7 +734,7 @@ public final class JkUtilsPath {
      * @throws IllegalArgumentException if the file does not exist.
      */
     public static Optional<Long> getLastModifiedTime(Path path, LinkOption ...options) {
-        JkUtilsAssert.argument(Files.exists(path), "File " + path + " not found.");
+        AssertUtils.argument(Files.exists(path), "File " + path + " not found.");
         try {
             return Optional.of(Files.getLastModifiedTime(path, options).toMillis());
         } catch (IOException e) {

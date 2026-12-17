@@ -56,17 +56,14 @@ class PackageCyclicDependencyTest {
     // KNOWN_BUGS.md. Remove the entries of the dependencies you break. Don't add any: change the code instead.
     private static final Set<String> KNOWN_CYCLIC_DEPENDENCIES = Set.of(
 
-            // 'api.utils' should not depend on other packages
-            "api.utils.JkUtilsJdk -> api.file",
-            "api.utils.JkUtilsJdk -> api.http",
-            "api.utils.JkUtilsJdk -> api.system",
-            "api.utils.JkUtilsNet -> api.system",
-            "api.utils.JkUtilsPath -> api.system",
-            "api.utils.JkUtilsReflect -> api.java",
-            "api.utils.JkUtilsSystem -> api.file",
-            "api.utils.JkUtilsSystem -> api.java",
-            "api.utils.JkUtilsZip -> api.file",
-            "api.utils.JkUtilsZip -> api.system",
+            // 'internal.utils' should not depend on other packages
+            "internal.utils.NetUtils -> api.system",
+            "internal.utils.PathUtils -> api.system",
+            "internal.utils.ReflectUtils -> api.java",
+            "internal.utils.SystemUtils -> api.file",
+            "internal.utils.SystemUtils -> api.java",
+            "internal.utils.ZipUtils -> api.file",
+            "internal.utils.ZipUtils -> api.system",
 
             // Between other 'api' packages
             "api.depmanagement.JkComputedDependency -> api.java",
@@ -106,7 +103,7 @@ class PackageCyclicDependencyTest {
         classes = new ClassFileImporter().importPath(mainClasses);
 
         // This test once analyzed the wrong classes, and passed without checking anything
-        assertFalse(classes.that(inPackage(ROOT + "api.utils")).isEmpty(), "No JeKa class found in " + mainClasses);
+        assertFalse(classes.that(inPackage(ROOT + "internal.utils")).isEmpty(), "No JeKa class found in " + mainClasses);
     }
 
     @Test

@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.utils;
+package dev.jeka.core.internal.utils;
 
 import java.io.PrintStream;
 import java.util.function.Consumer;
@@ -22,9 +22,9 @@ import java.util.function.Consumer;
 /**
  * Utility class to deal with {@link Throwable}s.
  */
-public final class JkUtilsThrowable {
+public final class ThrowableUtils {
 
-    private JkUtilsThrowable() {
+    private ThrowableUtils() {
         // prevent instantiation
     }
 

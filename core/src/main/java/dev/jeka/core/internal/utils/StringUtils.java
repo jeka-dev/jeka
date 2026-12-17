@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.utils;
+package dev.jeka.core.internal.utils;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -28,9 +28,9 @@ import java.util.stream.Stream;
  *
  * @author Jerome Angibaud
  */
-public final class JkUtilsString {
+public final class StringUtils {
 
-    private JkUtilsString() {
+    private StringUtils() {
         // Not meant to be instantiated
     }
 
@@ -318,12 +318,12 @@ public final class JkUtilsString {
      * @throws IllegalArgumentException if the replacer returns <code>null</code> for a token.
      */
     public static String interpolate(String string, Function<String, String> replacer) {
-        List<String> variableTokens = JkUtilsString.extractVariableToken(string);
+        List<String> variableTokens = StringUtils.extractVariableToken(string);
         String result = string;
         for (String token : variableTokens) {
             String value = replacer.apply(token);
             if (token != null) {
-                JkUtilsAssert.argument(value != null, "No replacement defined for token %s", token);
+                AssertUtils.argument(value != null, "No replacement defined for token %s", token);
                 result = result.replace("${" + token + "}", value);
             }
         }
@@ -522,7 +522,7 @@ public final class JkUtilsString {
         StringBuilder sb = new StringBuilder();
         options.stream()
                 .flatMap(item -> Stream.of(item.split(File.pathSeparator)))
-                .filter(item -> !JkUtilsString.isBlank(item))
+                .filter(item -> !StringUtils.isBlank(item))
                 .forEach(item -> sb.append(margin + item + "\n"));
         if (sb.length() > 0) {
             sb.deleteCharAt(sb.length() -1);
@@ -601,11 +601,11 @@ public final class JkUtilsString {
      * items. A <code>null</code> or blank string gives an empty list.
      */
     public static List<String> splitWhiteSpaces(String string) {
-        String sanitized = JkUtilsString.nullToEmpty(string).trim();
+        String sanitized = StringUtils.nullToEmpty(string).trim();
         if (sanitized.isEmpty()) {
             return Collections.emptyList();
         }
-        return Arrays.stream(JkUtilsString.nullToEmpty(string).trim().split(" "))
+        return Arrays.stream(StringUtils.nullToEmpty(string).trim().split(" "))
                 .map(String::trim)
                 .collect(Collectors.toList());
     }

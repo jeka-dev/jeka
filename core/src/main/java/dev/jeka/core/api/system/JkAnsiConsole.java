@@ -19,8 +19,8 @@ package dev.jeka.core.api.system;
 import dev.jeka.core.api.depmanagement.JkCoordinateFileProxy;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.java.JkInternalChildFirstClassLoader;
-import dev.jeka.core.api.utils.JkUtilsReflect;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.ReflectUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 /**
  * Sets up the system console so that it interprets the ANSI escape sequences written by {@link JkAnsi}.<p>
@@ -34,7 +34,7 @@ public interface JkAnsiConsole {
      * Returns the console setup for the current platform: a Jansi-based one on Windows, a no-op one elsewhere.
      */
     static JkAnsiConsole of() {
-        if (!JkUtilsSystem.IS_WINDOWS) {
+        if (!SystemUtils.IS_WINDOWS) {
             return Cache.NO_OP;
         }
         return Cache.get(JkProperties.ofStandardProperties());
@@ -86,7 +86,7 @@ public interface JkAnsiConsole {
             JkInternalChildFirstClassLoader childFirstClassLoader = JkInternalChildFirstClassLoader.of(jansiJar.get(),
                     parentClassloader);
             Class<?> clazz = JkClassLoader.of(childFirstClassLoader).load(implClass);
-            CACHED_INSTANCE = JkUtilsReflect.invokeStaticMethod(clazz, "of");
+            CACHED_INSTANCE = ReflectUtils.invokeStaticMethod(clazz, "of");
 
             return CACHED_INSTANCE;
         }

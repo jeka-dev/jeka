@@ -16,7 +16,7 @@
 
 package dev.jeka.plugins.springboot.embedded;
 
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.plugins.springboot.SpringbootJarWriter;
 import org.apache.commons.compress.archivers.jar.JarArchiveEntry;
 import org.apache.commons.compress.archivers.jar.JarArchiveOutputStream;
@@ -68,7 +68,7 @@ public class CompressSpringbootJarWriter implements  AutoCloseable, SpringbootJa
      */
     public CompressSpringbootJarWriter(Path targetPath)  {
         if (targetPath.getParent() != null) {
-            JkUtilsPath.createDirectories(targetPath.getParent());
+            PathUtils.createDirectories(targetPath.getParent());
         }
         OutputStream fileOutputStream = null;
         try {

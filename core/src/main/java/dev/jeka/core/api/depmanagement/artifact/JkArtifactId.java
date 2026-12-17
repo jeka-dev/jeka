@@ -16,8 +16,8 @@
 
 package dev.jeka.core.api.depmanagement.artifact;
 
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.util.Objects;
 
@@ -56,9 +56,9 @@ public final class JkArtifactId {
      * The extension cannot be <code>null</code>; a blank extension means that the file has no extension.
      */
     public static JkArtifactId of(String classifier, String extension) {
-        JkUtilsAssert.argument(classifier != null, "Artifact classifier cannot be null");
-        JkUtilsAssert.argument(extension != null, "Artifact extension cannot be null (but blank is ok).");
-        JkUtilsAssert.argument(MAIN_ARTIFACT_CLASSIFIER.equals(classifier) || !JkUtilsString.isBlank(classifier),
+        AssertUtils.argument(classifier != null, "Artifact classifier cannot be null");
+        AssertUtils.argument(extension != null, "Artifact extension cannot be null (but blank is ok).");
+        AssertUtils.argument(MAIN_ARTIFACT_CLASSIFIER.equals(classifier) || !StringUtils.isBlank(classifier),
                 "Artifact classifier cannot be a blank string.");
         return new JkArtifactId(classifier, extension);
     }
@@ -98,7 +98,7 @@ public final class JkArtifactId {
      */
     public String toFileName(String namePart) {
         String classifierSuffix = isMainArtifact() ? "" : "-" + getClassifier();
-        String ext = JkUtilsString.isBlank(extension) ? "" : "." + getExtension();
+        String ext = StringUtils.isBlank(extension) ? "" : "." + getExtension();
         return namePart + classifierSuffix + ext;
     }
 

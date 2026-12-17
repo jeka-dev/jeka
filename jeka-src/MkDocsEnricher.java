@@ -1,7 +1,7 @@
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.JkBeanDescription;
 import dev.jeka.core.tool.KBean;
 
@@ -50,8 +50,8 @@ class MkDocsEnricher {
 
     private void enrich(Class<? extends KBean> clazz) {
         String simpleClassName = clazz.getSimpleName();
-        String beanName = JkUtilsString.substringBeforeLast(simpleClassName, "KBean");
-        beanName = JkUtilsString.uncapitalize(beanName);
+        String beanName = StringUtils.substringBeforeLast(simpleClassName, "KBean");
+        beanName = StringUtils.uncapitalize(beanName);
         Path docFileName = docDir.resolve("reference/kbeans-" + beanName + ".md");
 
         JkPathFile docPathFile = JkPathFile.of(docFileName);

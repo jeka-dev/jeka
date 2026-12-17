@@ -1,4 +1,4 @@
-package dev.jeka.core.api.utils;
+package dev.jeka.core.internal.utils;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
-class JkUtilsIOGobblerTest {
+class IOUtilsGobblerTest {
 
     @TempDir
     Path dir;
@@ -25,7 +25,7 @@ class JkUtilsIOGobblerTest {
         Process process = new ProcessBuilder(java(), "--version").start();
         assertEquals(0, process.waitFor());
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        JkUtilsIO.newStreamGobbler(process, process.getInputStream(), out).join();
+        IOUtils.newStreamGobbler(process, process.getInputStream(), out).join();
         assertFalse(out.toString().trim().isEmpty());
     }
 
@@ -48,7 +48,7 @@ class JkUtilsIOGobblerTest {
         Process process = new ProcessBuilder(java(), source.toString(), file.toString()).start();
         ByteArrayOutputStream out1 = new ByteArrayOutputStream();
         ByteArrayOutputStream out2 = new ByteArrayOutputStream();
-        JkUtilsIO.newStreamGobbler(process, process.getInputStream(), out1, out2).join();
+        IOUtils.newStreamGobbler(process, process.getInputStream(), out1, out2).join();
 
         assertArrayEquals(content, out1.toByteArray());
         assertArrayEquals(content, out2.toByteArray());

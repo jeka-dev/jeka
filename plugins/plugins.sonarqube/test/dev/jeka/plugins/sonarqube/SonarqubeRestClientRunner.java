@@ -18,7 +18,7 @@ package dev.jeka.plugins.sonarqube;
 
 import dev.jeka.core.api.http.JkHttpRequest;
 import dev.jeka.core.api.http.JkHttpResponse;
-import dev.jeka.core.api.utils.JkUtilsNet;
+import dev.jeka.core.internal.utils.NetUtils;
 
 import java.util.HashMap;
 import java.util.Map;

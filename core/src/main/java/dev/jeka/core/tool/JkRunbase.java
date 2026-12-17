@@ -28,7 +28,7 @@ import dev.jeka.core.api.system.JkLogBuffer;
 import dev.jeka.core.api.system.JkProgressLine;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.text.Jk2ColumnsText;
-import dev.jeka.core.api.utils.*;
+import dev.jeka.core.internal.utils.*;
 import dev.jeka.core.tool.builtins.base.BaseKBean;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 
@@ -204,7 +204,7 @@ public final class JkRunbase {
                     + beans.keySet().stream().map(KBean::name).collect(Collectors.joining(", ")));
             JkLog.warn("Run with --debug option to see stacktrace at the moment of initialization.");
             if (JkLog.isDebug()) {
-                JkUtilsThrowable.printStackTrace(JkLog.getOutPrintStream(),
+                ThrowableUtils.printStackTrace(JkLog.getOutPrintStream(),
                         Thread.currentThread().getStackTrace(), 100);
             }
         }
@@ -255,7 +255,7 @@ public final class JkRunbase {
      * @throws IllegalStateException if invoked on another runbase than the parent one.
      */
     public List<JkRunbase> getChildRunbases() {
-        JkUtilsAssert.state(MASTER.getBaseDir().equals(this.getBaseDir()),
+        AssertUtils.state(MASTER.getBaseDir().equals(this.getBaseDir()),
                 LOAD_CHILDREN_ON_PARENT_ONLY);
         List<JkRunbase> result = runbaseGraph().getChildren();
         JkLog.debug("Child runbases of %s are: %s", this.baseDir, result.stream().map(JkRunbase::getBaseDir).collect(Collectors.toList()));
@@ -271,7 +271,7 @@ public final class JkRunbase {
      * @throws IllegalStateException if invoked on another runbase than the parent one.
      */
     public JkRunbase getChildRunbase(String name) {
-        JkUtilsAssert.state(MASTER.getBaseDir().equals(this.getBaseDir()),
+        AssertUtils.state(MASTER.getBaseDir().equals(this.getBaseDir()),
                 LOAD_CHILDREN_ON_PARENT_ONLY);
         return runbaseGraph().getRunbase(name);
     }
@@ -285,7 +285,7 @@ public final class JkRunbase {
      * @throws IllegalStateException if invoked on another runbase than the parent one.
      */
     public <T extends KBean> List<T> loadChildren(Class<T> beanClass) {
-        JkUtilsAssert.state(MASTER.getBaseDir().equals(this.getBaseDir()),
+        AssertUtils.state(MASTER.getBaseDir().equals(this.getBaseDir()),
                 LOAD_CHILDREN_ON_PARENT_ONLY);
         return getChildRunbases().stream().map(runBase -> runBase.load(beanClass)).collect(Collectors.toList());
     }
@@ -299,7 +299,7 @@ public final class JkRunbase {
      * @throws IllegalStateException if invoked on another runbase than the parent one.
      */
     public <T extends KBean> List<T> findChildren(Class<T> beanClass) {
-        JkUtilsAssert.state(MASTER.getBaseDir().equals(this.getBaseDir()),
+        AssertUtils.state(MASTER.getBaseDir().equals(this.getBaseDir()),
                 "findChildren() can only be called on the parent runbase.");
         return getChildRunbases().stream()
                 .map(runBase -> runBase.find(beanClass))
@@ -541,7 +541,7 @@ public final class JkRunbase {
     }
 
     void assertValid() {
-        JkUtilsAssert.state(dependencyResolver != null, "Dependency resolver can't be null.");
+        AssertUtils.state(dependencyResolver != null, "Dependency resolver can't be null.");
     }
 
     void run(KBeanAction.Container actionContainer, boolean master) {
@@ -646,7 +646,7 @@ public final class JkRunbase {
 
         for (KBeanAction kBeanAction : runActions.findInvokes()) {
             KBean bean = load(kBeanAction.beanClass);
-            JkUtilsReflect.invoke(bean, kBeanAction.method());
+            ReflectUtils.invoke(bean, kBeanAction.method());
         }
         if (master && runbaseGraph().declaresChildren()) {
             JkLog.endTask();
@@ -835,7 +835,7 @@ public final class JkRunbase {
     // Creates the runbase graph on first use, so that a KBean of the parent can reach the child bases from its init()
     private RunbaseGraph runbaseGraph() {
         if (runbaseGraph == null && graphOwner) {
-            JkUtilsAssert.state(!creatingGraph,
+            AssertUtils.state(!creatingGraph,
                     "The child bases of %s are requested while they are being created.", baseDir);
             creatingGraph = true;
             try {
@@ -849,11 +849,11 @@ public final class JkRunbase {
 
     JkRunbase getInjectedRunbase(String relPath) {
         Path targetBaseDir = baseDir.toAbsolutePath().resolve(relPath).normalize();
-        JkUtilsAssert.state(this == MASTER || MASTER.isInitialized()
+        AssertUtils.state(this == MASTER || MASTER.isInitialized()
                         || !targetBaseDir.equals(MASTER.getBaseDir().toAbsolutePath().normalize()),
                 "@JkInject(\"%s\") in '%s' targets the parent runbase, which is not initialized yet: " +
                         "a KBean of the parent injects this base, which injects the parent back.", relPath, baseDir);
-        JkUtilsAssert.state(Files.isDirectory(targetBaseDir),
+        AssertUtils.state(Files.isDirectory(targetBaseDir),
                 "@JkInject(\"%s\") in '%s' mentions a directory that does not exist.", relPath, baseDir);
         JkRunbase result = RunbaseGraph.getOrCreateRunbase(targetBaseDir);
         runbasesInjectedByAnnotation.add(result);
@@ -900,7 +900,7 @@ public final class JkRunbase {
      * Returns the base directory of this runbase, relative to the master base directory when possible.
      */
     public String toRelPathName() {
-        return JkUtilsPath.relativizeIfPossible(MASTER.getBaseDir().toAbsolutePath().normalize(),
+        return PathUtils.relativizeIfPossible(MASTER.getBaseDir().toAbsolutePath().normalize(),
                 baseDir.toAbsolutePath()).toString();
     }
 
@@ -925,7 +925,7 @@ public final class JkRunbase {
         JkJekaVersionRanges.checkCompatibility(beanClass);
 
         CURRENT.set(this);
-        T bean = JkUtilsReflect.newInstance(beanClass);
+        T bean = ReflectUtils.newInstance(beanClass);
         CURRENT.remove();
 
         // This way KBeans are registered in the order they have been requested for instantiation,
@@ -955,7 +955,7 @@ public final class JkRunbase {
     }
 
     private <T extends KBean> T loadInternal(Class<T> beanClass) {
-        JkUtilsAssert.argument(beanClass != null, "KBean class cannot be null.");
+        AssertUtils.argument(beanClass != null, "KBean class cannot be null.");
         T result = (T) beans.get(beanClass.getName());
         if (result == null) {
             String relBaseDir = relBaseDir().toString();
@@ -979,7 +979,7 @@ public final class JkRunbase {
     }
 
     private Path relBaseDir() {
-        Path result = JkUtilsPath.relativizeIfPossible(Paths.get("").toAbsolutePath(), baseDir);
+        Path result = PathUtils.relativizeIfPossible(Paths.get("").toAbsolutePath(), baseDir);
         if (result.getFileName() == null || result.getFileName().toString().isEmpty()) {
             result = Paths.get(".");
         }

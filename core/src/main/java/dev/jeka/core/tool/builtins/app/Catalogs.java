@@ -19,7 +19,7 @@ package dev.jeka.core.tool.builtins.app;
 import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.io.UncheckedIOException;
 import java.util.*;
@@ -45,8 +45,8 @@ class Catalogs {
 
 
     static Catalog.AppInfo findApp(String alias) {
-        String catalogName = JkUtilsString.substringAfterFirst(alias, "@");
-        String appName = JkUtilsString.substringBeforeFirst(alias, "@");
+        String catalogName = StringUtils.substringAfterFirst(alias, "@");
+        String appName = StringUtils.substringBeforeFirst(alias, "@");
         Catalog catalog = getCatalog(catalogName);
         if (catalog == null) {
             CatalogInfo catalogInfo = new CatalogInfo(catalogName, "");
@@ -95,7 +95,7 @@ class Catalogs {
     private static Map<String, CatalogInfo> read(JkProperties properties) {
         Map<String, String> map = properties.getAllStartingWith("catalog.",false);
         List<String> catalogNames = map.keySet().stream()
-                .map(key -> JkUtilsString.substringBeforeFirst(key, "."))
+                .map(key -> StringUtils.substringBeforeFirst(key, "."))
                 .distinct()
                 .toList();
         Map<String, CatalogInfo> result = new LinkedHashMap<>();

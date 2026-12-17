@@ -2,7 +2,7 @@ package dev.jeka.core.api.depmanagement;
 
 import dev.jeka.core.api.marshalling.xml.JkDomDocument;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -99,7 +99,7 @@ class JkSearchTest {
                 .setGroupOrNameCriteria("dev.jeka:jeka-core:")
                 .search();
         JkVersion max = result.stream()
-                .map(s -> JkUtilsString.substringAfterLast(s, ":"))
+                .map(s -> StringUtils.substringAfterLast(s, ":"))
                 .map(JkVersion::of)
                 .filter(JkVersion::isDigitsOnly)
                 .max(Comparator.naturalOrder()).orElse(null);

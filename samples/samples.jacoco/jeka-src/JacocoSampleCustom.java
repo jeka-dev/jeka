@@ -1,7 +1,7 @@
 import dev.jeka.core.api.depmanagement.JkPopularLibs;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsAssert;
+import dev.jeka.core.internal.utils.AssertUtils;
 import dev.jeka.core.tool.*;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 import dev.jeka.core.tool.builtins.tooling.ide.IntellijKBean;
@@ -34,7 +34,7 @@ public class JacocoSampleCustom extends KBean {
     // For local testing
     public void checkGeneratedReport() {
         Path report = getOutputDir().resolve("jacoco/jacoco.xml");
-        JkUtilsAssert.state(Files.exists(report), "Report file " + report + " not found.");
+        AssertUtils.state(Files.exists(report), "Report file " + report + " not found.");
     }
 
     public static void main(String[] args) {

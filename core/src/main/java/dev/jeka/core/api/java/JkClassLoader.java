@@ -18,8 +18,8 @@ package dev.jeka.core.api.java;
 
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsReflect;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.ReflectUtils;
 
 import java.net.URL;
 import java.net.URLClassLoader;
@@ -41,7 +41,7 @@ public class JkClassLoader {
      * Returns a {@link JkClassLoader} wrapping the specified class loader.
      */
     public static JkClassLoader of(ClassLoader classLoader) {
-        JkUtilsAssert.argument(classLoader != null, "Wrapped classloader cannot be null.");
+        AssertUtils.argument(classLoader != null, "Wrapped classloader cannot be null.");
         return new JkClassLoader(classLoader);
     }
 
@@ -114,7 +114,7 @@ public class JkClassLoader {
     @SuppressWarnings("unchecked")
     public <T> T instantiate(String className) {
         final Class<?> clazz = this.load(className);
-        return (T) JkUtilsReflect.newInstance(clazz);
+        return (T) ReflectUtils.newInstance(clazz);
     }
 
     @Override

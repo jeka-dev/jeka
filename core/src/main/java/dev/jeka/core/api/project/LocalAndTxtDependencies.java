@@ -19,9 +19,9 @@ package dev.jeka.core.api.project;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsIO;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.IOUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.net.URL;
 import java.nio.file.Files;
@@ -87,7 +87,7 @@ class LocalAndTxtDependencies {
         if (Files.notExists(path)) {
             return LocalAndTxtDependencies.of();
         }
-        return ofTextDescription(JkUtilsPath.toUrl(path), baseDir, projectResolver, properties);
+        return ofTextDescription(PathUtils.toUrl(path), baseDir, projectResolver, properties);
     }
 
     /**
@@ -100,13 +100,13 @@ class LocalAndTxtDependencies {
     public static LocalAndTxtDependencies ofTextDescription(URL url, Path baseDir,
                                                             Function<Path, JkProject> projectResolver,
                                                             Map<String, String> properties) {
-        String content = JkUtilsIO.read(url);
+        String content = IOUtils.read(url);
         if (isLegacyFormat(content)) {
-            Path path = JkUtilsPath.fromUrl(url);
+            Path path = PathUtils.fromUrl(url);
             JkLog.warn("%s has still legacy format.", path);
-            return ofTextDescription(JkUtilsIO.read(url));
+            return ofTextDescription(IOUtils.read(url));
         } else {
-            Path path = JkUtilsPath.fromUrl(url);
+            Path path = PathUtils.fromUrl(url);
             JkDependenciesTxt dependenciesTxt = JkDependenciesTxt.parse(path, baseDir, projectResolver, properties);
             return new LocalAndTxtDependencies(
                     dependenciesTxt.computeCompileDeps(),
@@ -256,7 +256,7 @@ class LocalAndTxtDependencies {
                 }
                 List<String> qualifierEntries = entries.get(currentQualifier);
                 if (qualifierEntries != null) {
-                    qualifierEntries.add(JkUtilsString.substringBeforeFirst(line + "#", "#").trim());
+                    qualifierEntries.add(StringUtils.substringBeforeFirst(line + "#", "#").trim());
                 }
             }
             JkDependencySet compile = applyAll(entries.get(COMPILE), JkDependencySet.of());
@@ -291,9 +291,9 @@ class LocalAndTxtDependencies {
         }
 
         private static String readQualifier(String line) {
-            String payload = JkUtilsString.substringAfterFirst(line, "== ").trim();
+            String payload = StringUtils.substringAfterFirst(line, "== ").trim();
             if (payload.contains("=")) {
-                payload = JkUtilsString.substringBeforeFirst(payload, "=").toLowerCase().trim();
+                payload = StringUtils.substringBeforeFirst(payload, "=").toLowerCase().trim();
             }
             if (KNOWN_QUALIFIER.contains(payload)) {
                 return payload;

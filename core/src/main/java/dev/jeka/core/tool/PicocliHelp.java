@@ -23,7 +23,7 @@ import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkInfo;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.io.PrintStream;
 import java.util.*;
@@ -93,7 +93,7 @@ class PicocliHelp {
         }
         CommandLine commandLine = kbeanHelp(beanDescription);
         commandLine.usage(printStream, colorScheme());
-        if (!JkUtilsString.isBlank(beanDescription.docUlr)) {
+        if (!StringUtils.isBlank(beanDescription.docUlr)) {
             printStream.println("\nSee: " + beanDescription.docUlr);
         }
         return true;
@@ -127,7 +127,7 @@ class PicocliHelp {
         if (defaultKBeanClassName != null) {
             synopsis.add(String.format("@|magenta Default KBean|@ @|yellow %s:|@ %s",
                     KBean.name(defaultKBeanClassName), defaultKBeanClassName));
-            if (!JkUtilsString.isBlank(beanDescription.synopsisHeader)) {
+            if (!StringUtils.isBlank(beanDescription.synopsisHeader)) {
                 synopsis.add("Description  : " + PicocliCommands.escapeVariables(beanDescription.synopsisHeader));
             }
             if (!beanDescription.beanFields.isEmpty()) {
@@ -225,7 +225,7 @@ class PicocliHelp {
         synopsis.add("");
 
         // KBean description (class level JkDoc)
-        if (!JkUtilsString.isBlank(beanDescription.synopsisHeader)) {
+        if (!StringUtils.isBlank(beanDescription.synopsisHeader)) {
             String header = PicocliCommands.escapeVariables(beanDescription.synopsisHeader).trim();
             header = header.endsWith(".") ? header : header + ".";
             synopsis.add(header);
@@ -264,7 +264,7 @@ class PicocliHelp {
         // A hook without @JkDoc only shows the KBean it acts on
         String description = info.description == null ? ""
                 : PicocliCommands.escapeVariables(info.description);
-        return "      " + JkUtilsString.padEnd(kbeanName, 26, ' ') + description;
+        return "      " + StringUtils.padEnd(kbeanName, 26, ' ') + description;
     }
 
     private static JkBeanDescription kbeanDescription(JkPathSequence classpath,

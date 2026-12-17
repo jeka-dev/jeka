@@ -3,7 +3,7 @@ package dev.jeka.core.api.depmanagement;
 import dev.jeka.core.api.depmanagement.JkCoordinate.ConflictStrategy;
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
 import dev.jeka.core.api.project.JkProject;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -46,7 +46,7 @@ class PublishedDependenciesTest {
                 .setRepos(JkRepo.of(repo).toSet())
                 .publish();
 
-        String pom = new String(JkUtilsPath.readAllBytes(repo.resolve("my/lib/1.0/lib-1.0.pom")))
+        String pom = new String(PathUtils.readAllBytes(repo.resolve("my/lib/1.0/lib-1.0.pom")))
                 .replaceAll("\\s", "");
         assertTrue(pom.contains("<artifactId>gson</artifactId><version>2.11.0</version><scope>compile</scope>"), pom);
         assertTrue(pom.contains("<artifactId>postgresql</artifactId><version>42.7.4</version><scope>runtime</scope>"),
@@ -105,7 +105,7 @@ class PublishedDependenciesTest {
     }
 
     private static JkProject projectWithDepsFile(Path dir) {
-        JkUtilsPath.write(dir.resolve(JkProject.PROJECT_DEPENDENCIES_FILE), String.join("\n",
+        PathUtils.write(dir.resolve(JkProject.PROJECT_DEPENDENCIES_FILE), String.join("\n",
                 "[version]",
                 POSTGRESQL + ":42.7.4",
                 "[compile]",

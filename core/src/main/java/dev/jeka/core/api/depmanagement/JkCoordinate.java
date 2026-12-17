@@ -17,8 +17,8 @@
 package dev.jeka.core.api.depmanagement;
 
 import dev.jeka.core.api.system.JkLocator;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -26,8 +26,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-import static dev.jeka.core.api.utils.JkUtilsString.blankToNull;
-import static dev.jeka.core.api.utils.JkUtilsString.nullToEmpty;
+import static dev.jeka.core.internal.utils.StringUtils.blankToNull;
+import static dev.jeka.core.internal.utils.StringUtils.nullToEmpty;
 
 /**
  * Identifies one or more binary artifacts of a module: a module id, a version and an artifact specification
@@ -74,9 +74,9 @@ public final class JkCoordinate {
 
     private JkCoordinate(JkModuleId moduleId, JkVersion version,
                          JkArtifactSpecification artifactSpecification) {
-        JkUtilsAssert.argument(moduleId != null, "module cannot be null.");
-        JkUtilsAssert.argument(version != null, version + " version cannot be null.");
-        JkUtilsAssert.argument(artifactSpecification != null, moduleId + " artifactSpecification cannot be null.");
+        AssertUtils.argument(moduleId != null, "module cannot be null.");
+        AssertUtils.argument(version != null, version + " version cannot be null.");
+        AssertUtils.argument(artifactSpecification != null, moduleId + " artifactSpecification cannot be null.");
         this.moduleId = moduleId;
         this.version = version;
         this.artifactSpecification = artifactSpecification;
@@ -126,11 +126,11 @@ public final class JkCoordinate {
         String formattedCoordinate = String.format(coordinate, tokens);
         boolean isAtPom = formattedCoordinate.endsWith(AT_POM);
         if (isAtPom) {
-            formattedCoordinate = JkUtilsString.substringBeforeLast(formattedCoordinate, AT_POM);
+            formattedCoordinate = StringUtils.substringBeforeLast(formattedCoordinate, AT_POM);
         }
         final String[] strings = formattedCoordinate.split( ":");
-        JkUtilsAssert.argument(isCoordinateDescription(formattedCoordinate), ERROR_MESSAGE, formattedCoordinate);
-        int separatorCount = JkUtilsString.countOccurrence(formattedCoordinate, ':');
+        AssertUtils.argument(isCoordinateDescription(formattedCoordinate), ERROR_MESSAGE, formattedCoordinate);
+        int separatorCount = StringUtils.countOccurrence(formattedCoordinate, ':');
         JkCoordinate result;
         try {
             result = ofParts(strings, separatorCount, isAtPom);
@@ -326,8 +326,8 @@ public final class JkCoordinate {
          * @param type The artifact type (e.g. <i>jar</i>, <i>pom</i>), or <code>null</code> for the default one.
          */
         public static JkArtifactSpecification of(String classifier, String type) {
-            return new JkArtifactSpecification(JkUtilsString.blankToNull(classifier),
-                    JkUtilsString.blankToNull(type));
+            return new JkArtifactSpecification(StringUtils.blankToNull(classifier),
+                    StringUtils.blankToNull(type));
         }
 
         /**
@@ -426,8 +426,8 @@ public final class JkCoordinate {
         JkCoordinate.JkArtifactSpecification artSpec = this.getArtifactSpecification().equals(JkArtifactSpecification.MAIN) ?
                 JkArtifactSpecification.of("", "jar")
                 : this.artifactSpecification;
-        String type = JkUtilsString.isBlank(artSpec.getType()) ? "jar" : artSpec.getType();
-        String classifierElement = JkUtilsString.isBlank(artSpec.getClassifier()) ? "" : "-" + artSpec.getClassifier();
+        String type = StringUtils.isBlank(artSpec.getType()) ? "jar" : artSpec.getType();
+        String classifierElement = StringUtils.isBlank(artSpec.getClassifier()) ? "" : "-" + artSpec.getClassifier();
         return moduleName + "-" + this.getVersion() + classifierElement + "." + type;
     }
 

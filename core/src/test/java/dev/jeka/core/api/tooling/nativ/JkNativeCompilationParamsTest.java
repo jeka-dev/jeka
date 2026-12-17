@@ -3,7 +3,7 @@ package dev.jeka.core.api.tooling.nativ;
 import dev.jeka.core.api.java.JkJavaProcess;
 import dev.jeka.core.api.system.JkProcResult;
 import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.SystemUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -104,7 +104,7 @@ class JkNativeCompilationParamsTest {
 
     private static JkProcess javaProcess() {
         String java = JkJavaProcess.CURRENT_JAVA_HOME.resolve("bin")
-                .resolve(JkUtilsSystem.IS_WINDOWS ? "java.exe" : "java").toString();
+                .resolve(SystemUtils.IS_WINDOWS ? "java.exe" : "java").toString();
         return JkProcess.of(java).setCollectStderr(true).setFailOnError(false);
     }
 

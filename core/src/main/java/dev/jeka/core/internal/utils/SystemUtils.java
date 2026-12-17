@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.utils;
+package dev.jeka.core.internal.utils;
 
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.java.JkClassLoader;
@@ -40,12 +40,12 @@ import java.util.stream.Stream;
  *
  * @author Jerome Angibaud
  */
-public final class JkUtilsSystem {
+public final class SystemUtils {
 
     private static final String OS_NAME_PROP = "os.name";
     private static final String GENERIC = "generic";
 
-    private JkUtilsSystem() {
+    private SystemUtils() {
     }
 
     /**
@@ -91,7 +91,7 @@ public final class JkUtilsSystem {
      * given by <code>stty</code> on the controlling terminal, otherwise 120.
      */
     public static int getTerminalWidth() {
-        return terminalWidth(System.getenv("COLUMNS"), JkUtilsSystem::sttySize);
+        return terminalWidth(System.getenv("COLUMNS"), SystemUtils::sttySize);
     }
 
     // Non-private for testing. 'sttySize' supplies the output of 'stty size' ('<rows> <columns>'), or null.
@@ -102,7 +102,7 @@ public final class JkUtilsSystem {
         }
         String size = sttySize.get();
         if (size != null) {
-            Integer sttyColumns = parsePositive(JkUtilsString.substringAfterLast(size.trim(), " "));
+            Integer sttyColumns = parsePositive(StringUtils.substringAfterLast(size.trim(), " "));
             if (sttyColumns != null) {
                 return sttyColumns;
             }
@@ -128,7 +128,7 @@ public final class JkUtilsSystem {
                     .redirectErrorStream(true)
                     .start();
             if (process.waitFor(2, TimeUnit.SECONDS) && process.exitValue() == 0) {
-                return JkUtilsIO.readAsString(process.getInputStream());
+                return IOUtils.readAsString(process.getInputStream());
             }
             process.destroy();
         } catch (IOException e) {
@@ -175,12 +175,12 @@ public final class JkUtilsSystem {
             try {
                 pathName = url.toURI().getPath().replace("%20", " ").trim();
             } catch (URISyntaxException e) {
-                throw JkUtilsThrowable.unchecked(e);
+                throw ThrowableUtils.unchecked(e);
             }
             String fileName = new File(pathName).getAbsolutePath();  // Paths.get() fails at interpreting /c:/local.....
             if (fileName.endsWith("*")) {
-                String parent = JkUtilsString.substringBeforeLast(fileName, "/*");
-                JkUtilsPath.listDirectChildren(Paths.get(parent)).stream()
+                String parent = StringUtils.substringBeforeLast(fileName, "/*");
+                PathUtils.listDirectChildren(Paths.get(parent)).stream()
                         .filter(item -> item.toString().toLowerCase().endsWith(".jar"))
                         .forEach(result::add);
                 continue;

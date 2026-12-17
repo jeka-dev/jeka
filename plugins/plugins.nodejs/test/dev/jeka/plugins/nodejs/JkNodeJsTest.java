@@ -1,7 +1,7 @@
 package dev.jeka.plugins.nodejs;
 
 import dev.jeka.core.api.file.JkPathTree;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.SystemUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -20,7 +20,7 @@ class JkNodeJsTest {
 
     @Test
     void exec_npmAndNpx_runInWorkingDirWithArguments() throws IOException {
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         Path installDir = Files.createTempDirectory("jk-nodejs");
         Path workingDir = Files.createDirectories(installDir.resolve("work"));
         writeFakeCommand(installDir, "npm");

@@ -19,8 +19,8 @@ package dev.jeka.core.tool.builtins.app;
 import dev.jeka.core.api.system.*;
 import dev.jeka.core.api.text.JkColumnText;
 import dev.jeka.core.api.tooling.git.JkGit;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 import dev.jeka.core.tool.JkDoc;
 import dev.jeka.core.tool.JkDocUrl;
 import dev.jeka.core.tool.JkException;
@@ -49,7 +49,7 @@ public class AppKBean extends KBean {
 
     private AppManager appManager =  AppManager.of();
 
-    private static final String COLUMN_SEPARATOR = JkUtilsSystem.IS_WINDOWS ? " | " : " │ ";
+    private static final String COLUMN_SEPARATOR = SystemUtils.IS_WINDOWS ? " | " : " │ ";
 
     @JkDoc("Git Remote repository URL of the app to install.")
     public String repo;
@@ -84,7 +84,7 @@ public class AppKBean extends KBean {
             Use `runtime=JVM|NATIVE|BUNDLE` to specify the runtime mode.""")
     public void install() {
         String gitUrl = this.repo;
-        if (JkUtilsString.isBlank(gitUrl)) {
+        if (StringUtils.isBlank(gitUrl)) {
             JkLog.info("You must specify the git url using 'repo=[Git URL]'.");
             return;
         }
@@ -92,12 +92,12 @@ public class AppKBean extends KBean {
         String remoteUrl = repoAndTagOption[0];
         tag = repoAndTagOption[1];
         String suggestedAppName = name;
-        boolean shouldAskAppName = JkUtilsString.isBlank(name);
+        boolean shouldAskAppName = StringUtils.isBlank(name);
         if (!remoteUrl.contains(":")) {
 
             // referencing catalog app
             if (remoteUrl.contains("@")) {
-                suggestedAppName = JkUtilsString.substringBeforeFirst(remoteUrl, "@");
+                suggestedAppName = StringUtils.substringBeforeFirst(remoteUrl, "@");
                 shouldAskAppName = false;
                 Catalog.AppInfo appInfo = Catalogs.findApp(remoteUrl);
                 if (appInfo == null) {
@@ -113,7 +113,7 @@ public class AppKBean extends KBean {
             JkLog.info("Installation aborted by user.");
             return;
         }
-        if (JkUtilsString.isBlank(suggestedAppName)) {
+        if (StringUtils.isBlank(suggestedAppName)) {
             suggestedAppName = appNameFromRepo(remoteUrl);
         }
 
@@ -148,7 +148,7 @@ public class AppKBean extends KBean {
     // Returns false if the repository is already installed and the user does not want another version
     boolean confirmIfAlreadyInstalled(String remoteUrl) {
         List<AppManager.AppVersion> installedAppsForRepo = appManager.getAppVersionsForRepo(remoteUrl);
-        if (installedAppsForRepo.isEmpty() || !JkUtilsString.isBlank(tag)) {
+        if (installedAppsForRepo.isEmpty() || !StringUtils.isBlank(tag)) {
             return true;
         }
         JkLog.info("This repository has been already installed for following app/versions:");
@@ -158,9 +158,9 @@ public class AppKBean extends KBean {
     }
 
     static String appNameFromRepo(String remoteUrl) {
-        String result = JkUtilsString.substringAfterLast(remoteUrl, "/").toLowerCase();
+        String result = StringUtils.substringAfterLast(remoteUrl, "/").toLowerCase();
         if (result.endsWith(".git")) {
-            result = JkUtilsString.substringBeforeLast(result, ".git");
+            result = StringUtils.substringBeforeLast(result, ".git");
         }
         return result;
     }
@@ -168,7 +168,7 @@ public class AppKBean extends KBean {
     RepoAndTag chooseRepoAndTag(String remoteUrl, TagBucket tagBucket, String branch) {
 
         // Tag set from options
-        if (!JkUtilsString.isBlank(tag)) {
+        if (!StringUtils.isBlank(tag)) {
             return repoAndTagFromOption(tag, remoteUrl, tagBucket, branch);
         }
 
@@ -214,7 +214,7 @@ public class AppKBean extends KBean {
                             JkAnsi.colorize(JkAnsi.Color.YELLOW, ENTER_KEY),
                             JkAnsi.colorize(JkAnsi.Color.MAGENTA, highest)
                     ).trim();
-            if (JkUtilsString.isBlank(response)) {
+            if (StringUtils.isBlank(response)) {
                 JkLog.info(VERSION_WILL_BE_INSTALLED, JkAnsi.colorize(JkAnsi.Color.MAGENTA, highest));
                 return highest;
             }
@@ -293,7 +293,7 @@ public class AppKBean extends KBean {
             "Use `name=[app-name]` to specify the app name.")
     public void update() {
         final String appName;
-        if (JkUtilsString.isBlank(name)) {
+        if (StringUtils.isBlank(name)) {
             list();
             appName = ask("Which app do you want to update?:").trim();
         } else {
@@ -325,7 +325,7 @@ public class AppKBean extends KBean {
             "Use `name=[app-name]` to specify the app.")
     public void uninstall() {
         final String appName;
-        if (JkUtilsString.isBlank(name)) {
+        if (StringUtils.isBlank(name)) {
             list();
             appName = ask("Which app do you want to uninstall?:").trim();
         } else {
@@ -392,7 +392,7 @@ public class AppKBean extends KBean {
 
     @JkDoc("Lists application catalogs.")
     public void catalog() {
-        if (JkUtilsString.isBlank(name)) {
+        if (StringUtils.isBlank(name)) {
             Catalogs.print();
             JkLog.info("Run: %s to list apps of a given catalog.",
                     JkAnsi.colorize(JkAnsi.Color.YELLOW, "jeka app: catalog name=<catalogName>"));
@@ -537,12 +537,12 @@ public class AppKBean extends KBean {
         if (!remoteUrl.contains("#")) {
             return new String[] {remoteUrl, tagOption};
         }
-        String fragment = JkUtilsString.substringAfterLast(remoteUrl, "#").trim();
-        remoteUrl = JkUtilsString.substringBeforeLast(remoteUrl, "#").trim();
+        String fragment = StringUtils.substringAfterLast(remoteUrl, "#").trim();
+        remoteUrl = StringUtils.substringBeforeLast(remoteUrl, "#").trim();
         if (fragment.isEmpty()) {
             return new String[] {remoteUrl, tagOption};
         }
-        if (!JkUtilsString.isBlank(tagOption) && !tagOption.trim().equals(fragment)) {
+        if (!StringUtils.isBlank(tagOption) && !tagOption.trim().equals(fragment)) {
             throw new JkException("'repo' ends with '#%s' while 'tag' is '%s': set the tag only once.",
                     fragment, tagOption.trim());
         }

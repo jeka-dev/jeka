@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.utils;
+package dev.jeka.core.internal.utils;
 
 import dev.jeka.core.api.java.JkClassLoader;
 
@@ -27,9 +27,9 @@ import java.util.*;
  *
  * @author Jerome Angibaud
  */
-public final class JkUtilsReflect {
+public final class ReflectUtils {
 
-    private JkUtilsReflect() {
+    private ReflectUtils() {
         // Not meant to be instantiated
     }
 
@@ -162,7 +162,7 @@ public final class JkUtilsReflect {
             }
             return field.get(object);
         } catch (final Exception e) {
-            throw JkUtilsThrowable.unchecked(e);
+            throw ThrowableUtils.unchecked(e);
         }
     }
 
@@ -204,9 +204,9 @@ public final class JkUtilsReflect {
             return constructor.newInstance();
         } catch (InvocationTargetException e) {
             Throwable targetException = e.getTargetException();
-            throw JkUtilsThrowable.unchecked(targetException, targetException.getMessage());
+            throw ThrowableUtils.unchecked(targetException, targetException.getMessage());
         } catch (final Exception e) {
-            throw JkUtilsThrowable.unchecked(e);
+            throw ThrowableUtils.unchecked(e);
         }
     }
 
@@ -291,13 +291,13 @@ public final class JkUtilsReflect {
             if (targetEx instanceof Error) {
                 throw (Error) targetEx;
             }
-            throw JkUtilsThrowable.unchecked((Exception) targetEx);
+            throw ThrowableUtils.unchecked((Exception) targetEx);
         } catch (final IllegalArgumentException e) {
             throw new IllegalArgumentException("Type mismatch. Expecting "
                     + Arrays.toString(method.getParameterTypes()) + " but got "
                     + Arrays.toString(params), e);
         } catch (final Exception e) {
-            throw JkUtilsThrowable.unchecked(e, "Error while invoking " + method + " with params "
+            throw ThrowableUtils.unchecked(e, "Error while invoking " + method + " with params "
                     + Arrays.toString(params));
         }
     }
@@ -364,7 +364,7 @@ public final class JkUtilsReflect {
     }
 
     private static String toString(Class<?>... classes) {
-        return "[" + JkUtilsString.join(Arrays.asList(classes), ", ") + "]";
+        return "[" + StringUtils.join(Arrays.asList(classes), ", ") + "]";
     }
 
     /**
@@ -618,7 +618,7 @@ public final class JkUtilsReflect {
         return (T) Proxy.newProxyInstance(
                 interfaze.getClassLoader(),
                 new Class[] {interfaze},
-                new JkUtilsReflect.ReflectionInvocationHandler(target)
+                new ReflectUtils.ReflectionInvocationHandler(target)
         );
     }
 

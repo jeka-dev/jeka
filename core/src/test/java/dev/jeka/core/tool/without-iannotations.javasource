@@ -5,7 +5,7 @@ import JkScope;
 import JkVersion;
 import dev.jeka.core.api.publishing.JkIvyPublication;
 import dev.jeka.core.api.publishing.JkMavenPublication;
-import JkUtilsIterable;
+import IterableUtils;
 
 /**
  * Tututututtutt

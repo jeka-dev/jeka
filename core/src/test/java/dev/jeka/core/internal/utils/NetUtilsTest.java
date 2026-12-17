@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.utils;
+package dev.jeka.core.internal.utils;
 
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +23,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class JkUtilsNetTest {
+class NetUtilsTest {
 
     // Parallel test JVMs looking for a port at the same time got the same one, the first free of the range, and
     // the second to bind it failed.
@@ -31,7 +31,7 @@ class JkUtilsNetTest {
     void findFreePort_inRange_notAlwaysTheSame() {
         Set<Integer> ports = new HashSet<>();
         for (int i = 0; i < 20; i++) {
-            int port = JkUtilsNet.findFreePort(49152, 65535);
+            int port = NetUtils.findFreePort(49152, 65535);
             assertTrue(port >= 49152 && port <= 65535, "Port out of range: " + port);
             ports.add(port);
         }

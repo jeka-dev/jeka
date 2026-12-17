@@ -20,10 +20,10 @@ import dev.jeka.core.api.java.JkJavaProcess;
 import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcResult;
-import dev.jeka.core.api.utils.JkUtilsIO;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.IOUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.io.*;
 import java.net.InetAddress;
@@ -158,11 +158,11 @@ final class TestForkPool {
         JkTestResult result = JkTestResult.of();
         while (true) {
             Session session = newSession(forkNumber);
-            Path argFile = JkUtilsPath.createTempFile("testArgs-", ".ser");
+            Path argFile = PathUtils.createTempFile("testArgs-", ".ser");
             try {
                 JkTestProcessor.Args args = argsTemplate.withDispatch(
                         new DispatchInfo(port, token, session.id, forkEvery));
-                JkUtilsIO.serialize(args, argFile);
+                IOUtils.serialize(args, argFile);
                 boolean crashed = false;
                 int exitCode = forkLauncher.launch(forkNumber, argFile);
                 session.awaitClosed();
@@ -181,7 +181,7 @@ final class TestForkPool {
                     return result;
                 }
             } finally {
-                JkUtilsPath.deleteIfExists(argFile);
+                PathUtils.deleteIfExists(argFile);
                 sessions.remove(session.id);
             }
         }
@@ -469,7 +469,7 @@ final class TestForkPool {
         merged.putAll(current);
         Properties properties = new Properties();
         merged.forEach((id, millis) -> properties.setProperty(id, Long.toString(millis)));
-        JkUtilsPath.createDirectories(file.getParent());
+        PathUtils.createDirectories(file.getParent());
         try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
             properties.store(writer, "Duration in milliseconds of test classes, to run the longest first");
         } catch (IOException e) {
@@ -638,7 +638,7 @@ final class TestForkPool {
 
         Renderer(JkTestProcessor.JkProgressStyle style, int forkCount) {
             this(style, forkCount, JkLog.getOutPrintStream(), style == JkTestProcessor.JkProgressStyle.BAR
-                    && JkLog.isAcceptAnimation() && JkUtilsSystem.CONSOLE != null && JkAnsi.isEnabled());
+                    && JkLog.isAcceptAnimation() && SystemUtils.CONSOLE != null && JkAnsi.isEnabled());
         }
 
         Renderer(JkTestProcessor.JkProgressStyle style, int forkCount, PrintStream out, boolean live) {
@@ -661,7 +661,7 @@ final class TestForkPool {
             }
             out.println("Found " + total + " test containers, run in " + forkCount + " forked JVMs.");
             if (live) {
-                width = JkUtilsSystem.getTerminalWidth();
+                width = SystemUtils.getTerminalWidth();
                 draw();
                 ticker = new Timer("jeka-test-progress", true);
                 ticker.scheduleAtFixedRate(new TimerTask() {
@@ -823,8 +823,8 @@ final class TestForkPool {
             int digits = Integer.toString(total).length();
             String bar = JkAnsi.progressBar(done, total, 50);
             return String.format("Executed test %s/%s %s %s",
-                    JkUtilsString.padStart(Integer.toString(done), digits, '0'),
-                    JkUtilsString.padStart(Integer.toString(total), digits, '0'),
+                    StringUtils.padStart(Integer.toString(done), digits, '0'),
+                    StringUtils.padStart(Integer.toString(total), digits, '0'),
                     bar,
                     simpleName(label));
         }

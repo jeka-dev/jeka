@@ -20,7 +20,7 @@ import dev.jeka.core.api.depmanagement.JkCoordinateFileProxy;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.java.JkInternalChildFirstClassLoader;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsReflect;
+import dev.jeka.core.internal.utils.ReflectUtils;
 
 /**
  * Serializes objects to JSON and parses JSON into objects.<p>
@@ -81,7 +81,7 @@ public interface JkJson {
             JkInternalChildFirstClassLoader childFirstClassLoader = JkInternalChildFirstClassLoader.of(gsonJar.get(),
                     parentClassloader);
             Class<?> clazz = JkClassLoader.of(childFirstClassLoader).load(implClass);
-            CACHED_INSTANCE = JkUtilsReflect.invokeStaticMethod(clazz, "of");
+            CACHED_INSTANCE = ReflectUtils.invokeStaticMethod(clazz, "of");
 
             return CACHED_INSTANCE;
         }

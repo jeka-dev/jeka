@@ -16,7 +16,7 @@
 
 package dev.jeka.plugins.protobuf;
 
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.SystemUtils;
 import dev.jeka.core.tool.JkException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -60,7 +60,7 @@ class JkProtocTest {
 
     @Test
     void platformClassifier_runningPlatform_isSupported() {
-        assumeFalse(JkUtilsSystem.IS_WINDOWS && "aarch64".equals(System.getProperty("os.arch")));
+        assumeFalse(SystemUtils.IS_WINDOWS && "aarch64".equals(System.getProperty("os.arch")));
         assertNotNull(JkProtoc.platformClassifier(System.getProperty("os.name"), System.getProperty("os.arch")));
     }
 
@@ -83,7 +83,7 @@ class JkProtocTest {
 
     @Test
     void compile_protocFails_throwsWithProtocOutput() throws IOException {
-        assumeFalse(JkUtilsSystem.IS_WINDOWS, "The fake protoc is a shell script");
+        assumeFalse(SystemUtils.IS_WINDOWS, "The fake protoc is a shell script");
         Path protoc = fakeProtoc("echo 'foo.proto:1:1: Expected top-level statement' >&2; exit 3");
         Path protoDir = protoDir();
 
@@ -96,7 +96,7 @@ class JkProtocTest {
 
     @Test
     void compile_protocJarOptions_translated() throws IOException {
-        assumeFalse(JkUtilsSystem.IS_WINDOWS, "The fake protoc is a shell script");
+        assumeFalse(SystemUtils.IS_WINDOWS, "The fake protoc is a shell script");
         Path argsFile = tempDir.resolve("args.txt");
         Path protoc = fakeProtoc("for arg in \"$@\"; do printf '%s|' \"$arg\"; done > '" + argsFile + "'");
         Path protoDir = protoDir();
@@ -114,7 +114,7 @@ class JkProtocTest {
 
     @Test
     void compile_noProtoFile_doesNotRunProtoc() throws IOException {
-        assumeFalse(JkUtilsSystem.IS_WINDOWS, "The fake protoc is a shell script");
+        assumeFalse(SystemUtils.IS_WINDOWS, "The fake protoc is a shell script");
         Path protoc = fakeProtoc("exit 1");
 
         JkProtoc.ofJava(tempDir.resolve("out"))

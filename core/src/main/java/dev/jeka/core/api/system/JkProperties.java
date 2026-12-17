@@ -17,10 +17,10 @@
 package dev.jeka.core.api.system;
 
 import dev.jeka.core.api.text.JkColumnText;
-import dev.jeka.core.api.utils.JkUtilsIterable;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.IterableUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.io.*;
 import java.net.MalformedURLException;
@@ -215,7 +215,7 @@ public final class JkProperties {
             if (propertyFile.isAbsolute() && propertyFile.startsWith(workingDir)) {
                 source = workingDir.relativize(propertyFile).toString();
             }
-            return ofMap(source, JkUtilsIterable.propertiesToMap(properties));
+            return ofMap(source, IterableUtils.propertiesToMap(properties));
         } catch (FileNotFoundException e) {
             throw new IllegalArgumentException(propertyFile + " not found");
         } catch (IOException e) {
@@ -278,7 +278,7 @@ public final class JkProperties {
      */
     public String getNonBlank(String propertyName) {
         String value  = get(propertyName);
-        return JkUtilsString.isBlank(value) ? null : value;
+        return StringUtils.isBlank(value) ? null : value;
     }
 
     /**
@@ -339,7 +339,7 @@ public final class JkProperties {
 
     private static JkProperties loadEnvironmentVariables() {
         // On Windows, env var names are case-insensitive: 'PATH' must find 'Path' in this map too.
-        Map<String, String> props = JkUtilsSystem.IS_WINDOWS
+        Map<String, String> props = SystemUtils.IS_WINDOWS
                 ? new TreeMap<>(String.CASE_INSENSITIVE_ORDER)
                 : new HashMap<>();
         for (String varName : System.getenv().keySet() ) {
@@ -360,7 +360,7 @@ public final class JkProperties {
     }
 
     private String interpolate(String propertyName, String string, Set<String> resolving) {
-        return JkUtilsString.interpolate(string, token -> {
+        return StringUtils.interpolate(string, token -> {
             String value = get(token, resolving);
             if (value == null) {
                 throw new IllegalArgumentException(String.format(
@@ -394,7 +394,7 @@ public final class JkProperties {
     public Map<String,String> getAllStartingWith(String prefix, boolean keepPrefix) {
         Map<String, String> result = new HashMap<>();
         for (String key : find(prefix)) {
-            String resultKey = keepPrefix ? key : JkUtilsString.substringAfterFirst(key, prefix);
+            String resultKey = keepPrefix ? key : StringUtils.substringAfterFirst(key, prefix);
             result.put(resultKey, get(key));
         }
         return result;
@@ -474,7 +474,7 @@ public final class JkProperties {
             }
             String definingSource = displayedSource(sourceToDisplay(key, systemLess).source);
             if (canTruncate && value != null && value.length() > valueMaxLength) {
-                value = JkUtilsString.ellipse(value, valueMaxLength-3);
+                value = StringUtils.ellipse(value, valueMaxLength-3);
             }
             if (canTruncate && key.length() > keyMaxLength) {
                 key = ellipseMiddle(key, keyMaxLength-3);
@@ -511,7 +511,7 @@ public final class JkProperties {
         }
         Path sourcePath = Paths.get(source);
         if (sourcePath.isAbsolute()) {
-            return JkUtilsPath.relativizeIfPossible(Paths.get(".").toAbsolutePath(), sourcePath).toString();
+            return PathUtils.relativizeIfPossible(Paths.get(".").toAbsolutePath(), sourcePath).toString();
         }
         return source;
     }

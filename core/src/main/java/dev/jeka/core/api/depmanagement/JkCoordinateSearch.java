@@ -20,9 +20,9 @@ import dev.jeka.core.api.marshalling.xml.JkDomDocument;
 import dev.jeka.core.api.marshalling.xml.JkDomElement;
 import dev.jeka.core.api.marshalling.xml.JkDomXPath;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsNet;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsXml;
+import dev.jeka.core.internal.utils.NetUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.XmlUtils;
 import org.w3c.dom.Document;
 
 import javax.xml.xpath.XPathExpression;
@@ -130,7 +130,7 @@ public class JkCoordinateSearch {
      * @throws java.io.UncheckedIOException if the request fails.
      */
     public List<String> search()  {
-        if (JkUtilsString.isBlank(this.groupOrNameCriteria)) {
+        if (StringUtils.isBlank(this.groupOrNameCriteria)) {
             return Collections.emptyList();
         }
         String baseCandidtate = this.repoBaseUrl;
@@ -180,9 +180,9 @@ public class JkCoordinateSearch {
         if (code == 404) {
             return null;
         }
-        JkUtilsNet.assertResponseOk(con, null);
+        NetUtils.assertResponseOk(con, null);
         try (BufferedReader in = new BufferedReader(new InputStreamReader(con.getInputStream()))) {
-            Document domDoc = JkUtilsXml.documentFrom(in);
+            Document domDoc = XmlUtils.documentFrom(in);
             JkDomDocument doc = JkDomDocument.of(domDoc);
             return toResult(doc);
         }
@@ -192,7 +192,7 @@ public class JkCoordinateSearch {
         if (apiUrl != null) {
             return  apiUrl;
         }
-        if (JkUtilsString.isBlank(baseCandidate)) {
+        if (StringUtils.isBlank(baseCandidate)) {
             throw new IllegalStateException("No url search or repository has been defined.");
         }
         return getApiUrlForLuceneFromRepoUrl(baseCandidate);
@@ -200,7 +200,7 @@ public class JkCoordinateSearch {
 
     private static String getParentUrl(String url) {
         String trimmedUrl = removeTrailingSlash(url);
-        String result = JkUtilsString.substringBeforeLast(trimmedUrl, "/");
+        String result = StringUtils.substringBeforeLast(trimmedUrl, "/");
         if (result.endsWith("/")) {
             return null; // url is http://
         }
@@ -220,7 +220,7 @@ public class JkCoordinateSearch {
     }
 
     private String createQuery() {
-        int separatorCount = JkUtilsString.countOccurrence(this.groupOrNameCriteria, ':');
+        int separatorCount = StringUtils.countOccurrence(this.groupOrNameCriteria, ':');
         String[] tokens = this.groupOrNameCriteria.split(":");
         if (separatorCount == 0) {
             return tokens[0];
@@ -235,7 +235,7 @@ public class JkCoordinateSearch {
     }
 
     private boolean showVersion() {
-        int separatorCount = JkUtilsString.countOccurrence(this.groupOrNameCriteria, ':');
+        int separatorCount = StringUtils.countOccurrence(this.groupOrNameCriteria, ':');
         return separatorCount >=2;
     }
 
@@ -302,8 +302,8 @@ public class JkCoordinateSearch {
 
         @Override
         public int compare(String o1, String o2) {
-            String v1 = JkUtilsString.substringAfterLast(o1, ":");
-            String v2 = JkUtilsString.substringAfterLast(o2, ":");
+            String v1 = StringUtils.substringAfterLast(o1, ":");
+            String v2 = StringUtils.substringAfterLast(o2, ":");
             return JkVersion.of(v1).compareTo(JkVersion.of(v2));
         }
     }

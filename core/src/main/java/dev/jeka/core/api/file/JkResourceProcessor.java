@@ -17,10 +17,10 @@
 package dev.jeka.core.api.file;
 
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsIterable;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.IterableUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.charset.Charset;
@@ -69,7 +69,7 @@ public final class JkResourceProcessor {
      * Adds the specified interpolators to this resource processor.
      */
     public JkResourceProcessor addInterpolators(Iterable<JkInterpolator> interpolators) {
-        JkUtilsIterable.addAllWithoutDuplicate(this.interpolators, interpolators);
+        IterableUtils.addAllWithoutDuplicate(this.interpolators, interpolators);
         return this;
     }
 
@@ -107,7 +107,7 @@ public final class JkResourceProcessor {
      * <code>key1, value1, key2, value2, ...</code>.
      */
     public JkResourceProcessor addInterpolator(String acceptPattern, String... keyValues) {
-        return addInterpolator(acceptPattern, JkUtilsIterable.mapOfAny((Object[]) keyValues));
+        return addInterpolator(acceptPattern, IterableUtils.mapOfAny((Object[]) keyValues));
     }
 
     /**
@@ -115,7 +115,7 @@ public final class JkResourceProcessor {
      * @param keyValues A sequence of keys and values, as <code>key1, value1, key2, value2, ...</code>
      */
     public JkResourceProcessor addInterpolation(String... keyValues) {
-        return addInterpolator(JkPathMatcher.ACCEPT_ALL, JkUtilsIterable.mapOfAny((Object[]) keyValues));
+        return addInterpolator(JkPathMatcher.ACCEPT_ALL, IterableUtils.mapOfAny((Object[]) keyValues));
     }
 
     /**
@@ -130,7 +130,7 @@ public final class JkResourceProcessor {
      * copied as is.
      */
     public JkResourceProcessor setInterpolationCharset(Charset interpolationCharset) {
-        JkUtilsAssert.argument(interpolationCharset != null, "interpolation charset cannot be null.");
+        AssertUtils.argument(interpolationCharset != null, "interpolation charset cannot be null.");
         this.interpolationCharset = interpolationCharset;
         return this;
     }
@@ -147,7 +147,7 @@ public final class JkResourceProcessor {
      * relative paths and replacing the tokens defined by the interpolators.
      */
     public void generate(JkPathTreeSet resourceTrees, Path outputDir) {
-        Path relativeOutputDir = JkUtilsPath.relativizeFromWorkingDir(outputDir);
+        Path relativeOutputDir = PathUtils.relativizeFromWorkingDir(outputDir);
         boolean hasResourceFiles  = resourceTrees.count(1, false) > 0;
         if (!hasResourceFiles) {
             JkLog.verbose("No resources to process");
@@ -165,13 +165,13 @@ public final class JkResourceProcessor {
                 final Map<String, String> data = JkInterpolator.of(relativePath.toString(),
                         interpolators);
                 if (Files.isDirectory(path)) {
-                    JkUtilsPath.createDirectories(out);
+                    PathUtils.createDirectories(out);
                 } else {
                     JkPathFile.of(path).copyReplacingTokens(out, data, interpolationCharset);
                     count.incrementAndGet();
                 }
             });
-            JkLog.verbose("%s processed", JkUtilsString.pluralize(count.get(), "file"));
+            JkLog.verbose("%s processed", StringUtils.pluralize(count.get(), "file"));
         }
     }
 
@@ -218,7 +218,7 @@ public final class JkResourceProcessor {
          * Returns a copy of this {@link JkInterpolator} but adding key values to interpolate.
          */
         public JkInterpolator and(String key, String value, String... others) {
-            final Map<String, String> map = JkUtilsIterable.mapOf(key, value, (Object[]) others);
+            final Map<String, String> map = IterableUtils.mapOf(key, value, (Object[]) others);
             map.putAll(keyValues);
             return new JkInterpolator(this.matcher, map);
         }

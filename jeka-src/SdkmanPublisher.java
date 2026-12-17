@@ -19,9 +19,9 @@ import dev.jeka.core.api.http.JkHttpRequest;
 import dev.jeka.core.api.marshalling.json.JkJson;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.tooling.git.JkGit;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsSystem;
-import dev.jeka.core.api.utils.JkUtilsTime;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
+import dev.jeka.core.internal.utils.TimeUtils;
 
 import java.util.List;
 
@@ -77,12 +77,12 @@ class SdkmanPublisher {
                 JkLog.info("Found!");
                 retry = false;
             } else {
-                long duration = JkUtilsTime.durationInMillis(start);
+                long duration = TimeUtils.durationInMillis(start);
                 JkLog.verbose("Wait duration %sms.", duration);
                 retry = duration < MAX_WAIT_MS;
                 if (retry) {
                     JkLog.info("Still not present on Maven Central. Wait %ss before retrying ...", DELAY_MS/1000);
-                    JkUtilsSystem.sleep(DELAY_MS);
+                    SystemUtils.sleep(DELAY_MS);
                 }
             }
         }

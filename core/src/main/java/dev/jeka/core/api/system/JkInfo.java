@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.system;
 
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.io.File;
 import java.net.URL;
@@ -47,7 +47,7 @@ public final class JkInfo {
      * JeKa manifest, unless already set with {@link #setVersion(String)}.
      */
     public static String getJekaVersion() {
-        if (JkUtilsString.isBlank(version)) {
+        if (StringUtils.isBlank(version)) {
             final Class<?> clazz = JkInfo.class;
             final String className = clazz.getSimpleName() + ".class";
             final String classPath = clazz.getResource(className).toString();

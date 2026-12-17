@@ -2,7 +2,7 @@ package dev.jeka.core.tool;
 
 import dev.jeka.core.api.depmanagement.JkCoordinateDependency;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.SystemUtils;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
@@ -64,7 +64,7 @@ class SourceParserTest {
 
     private static ParsedSourceInfo parseResource(String resourceName) {
         String pathString = SourceParserTest.class.getResource(resourceName).getFile();
-        if (JkUtilsSystem.IS_WINDOWS && pathString.startsWith("/")) {
+        if (SystemUtils.IS_WINDOWS && pathString.startsWith("/")) {
             pathString = pathString.substring(1);
         }
         Path file = Paths.get(pathString);

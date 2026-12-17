@@ -1,6 +1,6 @@
 package dev.jeka.core.api.project;
 
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -75,7 +75,7 @@ class JkProjectTestingTest {
     void run_outputCleaned_runsTheTests() throws Exception {
         writeSources();
         JkProject project = runTests();
-        JkUtilsPath.deleteQuietly(project.getOutputDir(), false);
+        PathUtils.deleteQuietly(project.getOutputDir(), false);
         runTests();
         assertEquals(2, runCount());
     }

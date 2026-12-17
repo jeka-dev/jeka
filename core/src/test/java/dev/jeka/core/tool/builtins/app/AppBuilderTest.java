@@ -1,7 +1,7 @@
 package dev.jeka.core.tool.builtins.app;
 
 import dev.jeka.core.api.file.JkPathTree;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.SystemUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -16,7 +16,7 @@ class AppBuilderTest {
 
     @Test
     void createShellFile_passesArgumentsAsIs() throws Exception {
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         Path dir = Files.createTempDirectory("jk-app-builder");
         Path workDir = Files.createDirectories(dir.resolve("work"));
         Files.createFile(workDir.resolve("file-to-not-expand"));
@@ -54,7 +54,7 @@ class AppBuilderTest {
 
     @Test
     void findNativeExecutable_skipsSharedLibraries() throws Exception {
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         Path dir = Files.createTempDirectory("jk-app-builder-native");
 
         // native-image writes the JDK libraries an application needs besides the executable, e.g. for AWT
@@ -71,7 +71,7 @@ class AppBuilderTest {
 
     @Test
     void findNativeExecutable_onlySharedLibraries_fails() throws Exception {
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         Path dir = Files.createTempDirectory("jk-app-builder-native-libs");
         for (String name : List.of("libjava.dylib", "libjava.so", "zapp.jar")) {
             Files.createFile(dir.resolve(name)).toFile().setExecutable(true);

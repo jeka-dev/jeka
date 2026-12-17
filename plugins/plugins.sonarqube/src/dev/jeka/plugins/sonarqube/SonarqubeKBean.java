@@ -19,8 +19,8 @@ package dev.jeka.plugins.sonarqube;
 import dev.jeka.core.api.depmanagement.JkDepSuggest;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.JkDoc;
 import dev.jeka.core.tool.JkDocUrl;
 import dev.jeka.core.tool.JkPostInit;
@@ -72,7 +72,7 @@ public class SonarqubeKBean extends KBean {
     @JkDoc("Runs a SonarQube analysis and sends the results to a Sonar server.")
     public void run() {
         JkProject project = load(ProjectKBean.class).project;
-        JkUtilsAssert.state(Files.exists(project.compilation.layout.resolveClassDir()),
+        AssertUtils.state(Files.exists(project.compilation.layout.resolveClassDir()),
                 "Project class directory not found. " +
                 "Please run compilation and tests prior running analysis.");
         sonarqube.configureFor(project, provideProductionLibs, provideTestLibs);
@@ -111,7 +111,7 @@ public class SonarqubeKBean extends KBean {
     }
 
     private String effectiveScannerVersion() {
-        return JkUtilsString.isBlank(scannerVersion) ? JkSonarqube.DEFAULT_SCANNER__VERSION : scannerVersion;
+        return StringUtils.isBlank(scannerVersion) ? JkSonarqube.DEFAULT_SCANNER__VERSION : scannerVersion;
     }
 
 }

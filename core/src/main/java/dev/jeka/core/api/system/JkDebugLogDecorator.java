@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.system;
 
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.io.IOException;
 import java.io.ObjectInputStream;
@@ -136,9 +136,9 @@ public final class JkDebugLogDecorator extends JkLog.JkLogDecorator {
                 element = findStackElementNext(elements, PrintStream.class, "print");
             }
             if (element != null) {
-                return JkUtilsString.padEnd(format(element), STACKTRACE_PREFIX_SIZE, ' ') + ":";
+                return StringUtils.padEnd(format(element), STACKTRACE_PREFIX_SIZE, ' ') + ":";
             }
-            return JkUtilsString.padEnd("", STACKTRACE_PREFIX_SIZE, ' ') + ":";
+            return StringUtils.padEnd("", STACKTRACE_PREFIX_SIZE, ' ') + ":";
         }
 
         private static StackTraceElement findStackElementNext(StackTraceElement[] elements, Class clazz, String method) {
@@ -167,7 +167,7 @@ public final class JkDebugLogDecorator extends JkLog.JkLogDecorator {
             if (line.length() > STACKTRACE_PREFIX_SIZE) {
                 line = line.substring(0, STACKTRACE_PREFIX_SIZE);
             }
-            return JkUtilsString.padEnd(line, STACKTRACE_PREFIX_SIZE, ' ');
+            return StringUtils.padEnd(line, STACKTRACE_PREFIX_SIZE, ' ');
         }
 
         private static String extractClassName(String fullClassName) {

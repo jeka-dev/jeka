@@ -19,7 +19,7 @@ package dev.jeka.core.api.j2e;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -107,9 +107,9 @@ public class JkJ2eWarArchiver {
      * Generates the WAR archive at the specified location, replacing any existing file.
      */
     public void generateWarFile(Path destFile) {
-        Path temp = JkUtilsPath.createTempDirectory("jeka-war");
+        Path temp = PathUtils.createTempDirectory("jeka-war");
         generateWarDir(temp);
-        JkUtilsPath.deleteIfExists(destFile);  // zipTo() appends to an existing archive
+        PathUtils.deleteIfExists(destFile);  // zipTo() appends to an existing archive
         JkPathTree.of(temp).zipTo(destFile);
         JkPathTree.of(temp).deleteRoot();
     }

@@ -16,7 +16,7 @@
 
 package dev.jeka.plugins.gradle;
 
-import dev.jeka.core.api.utils.JkUtilsAssert;
+import dev.jeka.core.internal.utils.AssertUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -30,7 +30,7 @@ public class JkGradleProject {
     public final Path baseDir;
 
     private JkGradleProject(Path baseDir) {
-        JkUtilsAssert.state(
+        AssertUtils.state(
                 Files.exists(baseDir.resolve("build.gradle")) || Files.exists(baseDir.resolve("build.gradle.kts")),
                 "No build.gradle or build.gradle.kts file found at %s. Can't process.", baseDir);
         this.baseDir = baseDir;

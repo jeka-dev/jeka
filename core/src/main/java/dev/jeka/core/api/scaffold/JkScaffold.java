@@ -22,7 +22,7 @@ import dev.jeka.core.api.java.JkJavaVersion;
 import dev.jeka.core.api.system.JkInfo;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.*;
+import dev.jeka.core.internal.utils.*;
 import dev.jeka.core.tool.JkConstants;
 
 import java.io.IOException;
@@ -135,7 +135,7 @@ public abstract class JkScaffold {
      * Appends the specified content to the generated <i>jeka.properties</i>. Does nothing if the content is blank.
      */
     public JkScaffold addJekaPropsContent(String extraContent) {
-        if (JkUtilsString.isBlank(extraContent)) {
+        if (StringUtils.isBlank(extraContent)) {
             return this;
         }
         this.jekaPropsContent += extraContent;
@@ -241,7 +241,7 @@ public abstract class JkScaffold {
         final Path jekaSrc = baseDir.resolve(JkConstants.JEKA_SRC_DIR);
         JkLog.verbose("Create %s", jekaSrc);
 
-        JkUtilsPath.createDirectories(jekaSrc);
+        PathUtils.createDirectories(jekaSrc);
         createJekaProps();  // Create 'jeka.properties' file
         createOrUpdateGitIgnore();  // Create .gitignore
         createShellScripts(baseDir, false);   // Shell scripts
@@ -288,7 +288,7 @@ public abstract class JkScaffold {
         if (keepExisting(file)) {
             return false;
         }
-        // Resources read with JkUtilsIO.read lose their final newline
+        // Resources read with IOUtils.read lose their final newline
         String endedContent = content.isEmpty() || content.endsWith("\n") ? content : content + "\n";
         JkPathFile.of(file).createIfNotExist().write(endedContent);
         return true;
@@ -380,7 +380,7 @@ public abstract class JkScaffold {
      * Returns the content of the specified class path resource, relative to the specified class.
      */
     public static String readResource(Class<?> clazz, String resourceName) {
-        return JkUtilsIO.read(clazz.getResource(resourceName));
+        return IOUtils.read(clazz.getResource(resourceName));
     }
 
     /**
@@ -399,7 +399,7 @@ public abstract class JkScaffold {
         final Path jekaBat = jekaHomeDir.resolve(JEKA_PS1);
         if (Files.exists(jekaBat) && (replaceExisting || !keepExisting(baseDir.resolve(JEKA_PS1)))) {
             JkLog.verbose("Create jeka.ps1 file");
-            JkUtilsPath.copy(jekaBat, baseDir.resolve(JEKA_PS1), StandardCopyOption.REPLACE_EXISTING);
+            PathUtils.copy(jekaBat, baseDir.resolve(JEKA_PS1), StandardCopyOption.REPLACE_EXISTING);
         }
         Path jekaShell = jekaHomeDir.resolve("jeka");
         if (Files.isDirectory(jekaShell)) {
@@ -407,7 +407,7 @@ public abstract class JkScaffold {
         } else if (Files.exists(jekaShell) && (replaceExisting || !keepExisting(baseDir.resolve("jeka")))) {
             JkLog.verbose("Create jeka shell file");
             Path baseDirJekaShell = baseDir.resolve("jeka");
-            JkUtilsPath.copy(jekaShell, baseDirJekaShell, StandardCopyOption.REPLACE_EXISTING);
+            PathUtils.copy(jekaShell, baseDirJekaShell, StandardCopyOption.REPLACE_EXISTING);
             setScriptMode(baseDirJekaShell);
         }
     }
@@ -432,22 +432,22 @@ public abstract class JkScaffold {
         } else {
             StringBuilder sb = new StringBuilder();
             String propJekaVersion = this.jekaVersion;
-            if (JkUtilsString.isBlank(propJekaVersion)) {
+            if (StringUtils.isBlank(propJekaVersion)) {
                 propJekaVersion = this.getLastJekaVersionSafely();
             }
-            if (!UNSPECIFIED_JEKA_VERSION.equals(propJekaVersion) && !JkUtilsString.isBlank(propJekaVersion)) {
+            if (!UNSPECIFIED_JEKA_VERSION.equals(propJekaVersion) && !StringUtils.isBlank(propJekaVersion)) {
                 sb.append("jeka.version=").append(propJekaVersion).append("\n");
             }
-            if (!JkUtilsString.isBlank(jekaDistribLocation)) {
+            if (!StringUtils.isBlank(jekaDistribLocation)) {
                 sb.append("jeka.distrib.location=").append(jekaDistribLocation).append("\n");
             }
 
-            if (!JkUtilsString.isBlank(this.jekaDistribRepo)) {
+            if (!StringUtils.isBlank(this.jekaDistribRepo)) {
                 sb.append("jeka.distrib.repo=").append(jekaDistribRepo).append("\n");
             }
             sb.append("jeka.java.version=").append(JkJavaVersion.LAST_LTS).append("\n");
 
-            if (!JkUtilsString.isBlank(this.jekaPropsContent)) {
+            if (!StringUtils.isBlank(this.jekaPropsContent)) {
                 String content = jekaPropsContent.replace("\\n", "\n");
                 sb.append(content).append("\n");
             }
@@ -547,8 +547,8 @@ public abstract class JkScaffold {
         public final String content;
 
         private JkFileEntry(Path relativePath, String content) {
-            JkUtilsAssert.argument(!relativePath.isAbsolute(), "%s should be relative.", relativePath);
-            JkUtilsAssert.argument(!relativePath.toString().isEmpty(), "Relative path %s should not be empty", relativePath);
+            AssertUtils.argument(!relativePath.isAbsolute(), "%s should be relative.", relativePath);
+            AssertUtils.argument(!relativePath.toString().isEmpty(), "Relative path %s should not be empty", relativePath);
             this.relativePath = relativePath;
             this.content = content;
         }

@@ -19,8 +19,8 @@ package dev.jeka.core.api.java.tools;
 
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.api.utils.JkUtilsJdk;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.api.java.JkJdkCache;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -34,7 +34,7 @@ import java.util.function.Supplier;
  */
 public final class JkJlink {
 
-    private static final String EXEC_NAME = "jlink" + (JkUtilsSystem.IS_WINDOWS ? ".exe" : "");
+    private static final String EXEC_NAME = "jlink" + (SystemUtils.IS_WINDOWS ? ".exe" : "");
 
     private static final Path EXEC_PATH = Paths.get(System.getProperty("java.home")).resolve("bin").resolve(EXEC_NAME);
 
@@ -65,7 +65,7 @@ public final class JkJlink {
      * downloaded if needed.
      */
     public static JkJlink ofJavaVersion(String javaVersion, String distribution) {
-        Path jdkPath = JkUtilsJdk.getJdk(distribution, javaVersion);
+        Path jdkPath = JkJdkCache.getJdk(distribution, javaVersion);
         return new JkJlink(jdkPath.resolve("bin").resolve(EXEC_NAME));
     }
 

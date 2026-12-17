@@ -426,7 +426,7 @@ class Props {
     return [CmdLineArgs]::new($result)
   }
 
-  # Splits a line in words, as the JeKa engine does (JkUtilsString.parseCommandline): spaces separate words,
+  # Splits a line in words, as the JeKa engine does (StringUtils.parseCommandline): spaces separate words,
   # unless they are in single or double quotes, which are removed. Nothing else is interpreted.
   static [array] ParseCommandLine([string]$cmdLine) {
     $words = New-Object System.Collections.Generic.List[string]

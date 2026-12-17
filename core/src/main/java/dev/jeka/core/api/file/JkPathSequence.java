@@ -17,7 +17,7 @@
 package dev.jeka.core.api.file;
 
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.*;
+import dev.jeka.core.internal.utils.*;
 
 import java.io.*;
 import java.net.URL;
@@ -47,7 +47,7 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
 
     private JkPathSequence(Collection<Path> entries) {
         super();
-        this.entries = Collections.unmodifiableList(JkUtilsIterable.listOf(entries));
+        this.entries = Collections.unmodifiableList(IterableUtils.listOf(entries));
     }
 
     /**
@@ -56,7 +56,7 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
      *              can be a single {@link Path}: it is then taken as a list holding only this path.
      */
     public static JkPathSequence of(Iterable<Path> paths) {
-        return new JkPathSequence(JkUtilsPath.disambiguate(paths));
+        return new JkPathSequence(PathUtils.disambiguate(paths));
     }
 
     /**
@@ -92,7 +92,7 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
      */
     public static JkPathSequence ofPathString(String pathString) {
         List<Path> paths = Arrays.stream(pathString.split(File.pathSeparator))
-                .filter(item -> !JkUtilsString.isBlank(item))
+                .filter(item -> !StringUtils.isBlank(item))
                 .map(Paths::get)
                 .collect(Collectors.toList());
         return JkPathSequence.of(paths);
@@ -119,7 +119,7 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
      * Creates a <code>JkPathSequence</code> from the specified entries.
      */
     public static JkPathSequence of(Path path1, Path path2, Path... others) {
-        return JkPathSequence.of(JkUtilsIterable.listOf2orMore(path1, path2, others));
+        return JkPathSequence.of(IterableUtils.listOf2orMore(path1, path2, others));
     }
 
     /**
@@ -195,7 +195,7 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
      * @see #andPrepend(Iterable)
      */
     public JkPathSequence andPrepend(Path path1, Path path2, Path... entries) {
-        return andPrepend(JkUtilsIterable.listOf2orMore(path1, path2, entries));
+        return andPrepend(IterableUtils.listOf2orMore(path1, path2, entries));
     }
 
     /**
@@ -205,7 +205,7 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
      *              can be a single {@link Path}: it is then taken as a list holding only this path.
      */
     public JkPathSequence andPrepend(Iterable<Path> paths) {
-        final List<Path> result = JkUtilsPath.disambiguate(paths);
+        final List<Path> result = PathUtils.disambiguate(paths);
         result.addAll(entries);
         return new JkPathSequence(result);
     }
@@ -214,7 +214,7 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
      * @see #and(Iterable)
      */
     public JkPathSequence and(Path path1, Path path2, Path... others) {
-        return and(JkUtilsIterable.listOf2orMore(path1, path2, others));
+        return and(IterableUtils.listOf2orMore(path1, path2, others));
     }
 
     /**
@@ -222,7 +222,7 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
      * one plus the specified ones.
      */
     public JkPathSequence and(Iterable<Path> otherEntries) {
-        final List<Path> result = JkUtilsPath.disambiguate(otherEntries);
+        final List<Path> result = PathUtils.disambiguate(otherEntries);
         result.addAll(0, entries);
         return new JkPathSequence(result);
     }
@@ -244,7 +244,7 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
      */
     public JkPathSequence relativizeFromWorkingDir() {
         return JkPathSequence.of(entries.stream()
-                .map(JkUtilsPath::relativizeFromWorkingDir)
+                .map(PathUtils::relativizeFromWorkingDir)
                 .collect(Collectors.toList()));
     }
 
@@ -282,7 +282,7 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
      * Returns the entries as an array of URLs.
      */
     public URL[] toUrls() {
-        List<URL> urls = entries.stream().map(JkUtilsPath::toUrl).collect(Collectors.toList());
+        List<URL> urls = entries.stream().map(PathUtils::toUrl).collect(Collectors.toList());
         return urls.toArray(new URL[0]);
     }
 
@@ -317,12 +317,12 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
                     return file;
                 }
             } else {
-                final ZipFile zipFile = JkUtilsZip.getZipFile(file.toFile());
+                final ZipFile zipFile = ZipUtils.getZipFile(file.toFile());
                 if (zipFile.getEntry(path) != null) {
-                    JkUtilsIO.closeQuietly(zipFile);
+                    IOUtils.closeQuietly(zipFile);
                     return file;
                 }
-                JkUtilsIO.closeQuietly(zipFile);
+                IOUtils.closeQuietly(zipFile);
             }
         }
         return null;
@@ -361,7 +361,7 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
     // Serialized as a SerializedForm: Path is not serializable, and setting the final field on reading would need
     // reflection, which JDK 26 warns about (JEP 500).
     private Object writeReplace() {
-        return new SerializedForm(JkUtilsPath.toFiles(entries));
+        return new SerializedForm(PathUtils.toFiles(entries));
     }
 
     private void readObject(ObjectInputStream ois) throws InvalidObjectException {
@@ -379,14 +379,14 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
         }
 
         private Object readResolve() {
-            return JkPathSequence.of(JkUtilsPath.toPaths(files));
+            return JkPathSequence.of(PathUtils.toPaths(files));
         }
     }
 
     private static List<Path> resolveWildCard(String candidatePath) {
         final List<Path> result = new LinkedList<>();
         if (candidatePath.endsWith(WILD_CARD)) {
-            final String candidateFolder = JkUtilsString.substringBeforeFirst(candidatePath, WILD_CARD);
+            final String candidateFolder = StringUtils.substringBeforeFirst(candidatePath, WILD_CARD);
             final Path parent = Paths.get(candidateFolder);
             if (!Files.exists(parent)) {
                 JkLog.verbose("File %s does not exist : classpath entry %s will be ignored.", parent, candidateFolder);

@@ -18,8 +18,8 @@ package dev.jeka.core.tool;
 
 import dev.jeka.core.api.depmanagement.JkDependency;
 import dev.jeka.core.api.file.JkPathTree;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -77,7 +77,7 @@ final class SourceParser {
     static ParsedSourceInfo parse(Path file, Path baseDir) {
         ParsedSourceInfo result = new ParsedSourceInfo();
         boolean privateFile = isInPrivateFolder(file, baseDir);
-        try (Stream<String> lines = JkUtilsPath.lines(file, StandardCharsets.UTF_8)) {
+        try (Stream<String> lines = PathUtils.lines(file, StandardCharsets.UTF_8)) {
             lines.forEach(line -> augment(result, line, baseDir, privateFile));
         }
         return result;
@@ -98,7 +98,7 @@ final class SourceParser {
 
         // Handle JBang notation
         if (rawLine.startsWith("//DEPS ")) {
-            String value = JkUtilsString.substringAfterFirst(line, "//DEPS").trim();
+            String value = StringUtils.substringAfterFirst(line, "//DEPS").trim();
             info.addDep(!privateFolder, JkDependency.of(baseDir, value));
             return;
         }
@@ -141,7 +141,7 @@ final class SourceParser {
         if (annotationName.equals(JkDep.class.getSimpleName())) {
             info.addDep(!privateFolder, JkDependency.of(baseDir, value));
         } else {  // JkCompileOption
-            info.compileOptions.addAll(Arrays.asList(JkUtilsString.parseCommandline(value)));
+            info.compileOptions.addAll(Arrays.asList(StringUtils.parseCommandline(value)));
         }
     }
 

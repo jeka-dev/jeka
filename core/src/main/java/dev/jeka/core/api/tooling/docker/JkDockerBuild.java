@@ -21,9 +21,9 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.function.JkConsumers;
 import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsObject;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.ObjectUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -401,7 +401,7 @@ public class JkDockerBuild {
      * @return The path of the created context directory.
      */
     public Path buildImageInTemp(String imageName) {
-        Path contextDir = JkUtilsPath.createTempDirectory("jeka-docker-build-context");
+        Path contextDir = PathUtils.createTempDirectory("jeka-docker-build-context");
         JkLog.verbose("Using context dir %s for building Docker image %s" , contextDir, imageName);
         buildImage(contextDir, imageName);
         return contextDir;
@@ -483,10 +483,10 @@ public class JkDockerBuild {
         String result = dockerFileCandidate;
         for (Map.Entry<String, Supplier<Object>> entry : tokenResolvers.entrySet()) {
             String token = decorateToken(entry.getKey());
-            String value = JkUtilsObject.toString(entry.getValue().get());
+            String value = ObjectUtils.toString(entry.getValue().get());
             result = result.replace(token, value);
         }
-        int tokenCount = JkUtilsString.countOccurrence(result, '{');
+        int tokenCount = StringUtils.countOccurrence(result, '{');
         if (tokenCount == 0 || !goRecursive) {
             return result;
         }
@@ -509,7 +509,7 @@ public class JkDockerBuild {
     }
 
     private String inferAddUserTemplate() {
-        if (!JkUtilsString.isBlank(addUserStatement)) {
+        if (!StringUtils.isBlank(addUserStatement)) {
             return addUserStatement;
         }
         return containUserAdd(baseImage) ? AddUserStatement.USER_ADD.statement : AddUserStatement.ADD_USER.statement;
@@ -542,11 +542,11 @@ public class JkDockerBuild {
             return;  // optional file missing: its COPY step is not rendered
         }
         Path insideContextPath = buildContextDir.resolve(relativeInsidePath);
-        JkUtilsPath.createDirectories(insideContextPath.getParent());
+        PathUtils.createDirectories(insideContextPath.getParent());
         if (Files.isDirectory(ousideContextPath)) {
             JkPathTree.of(ousideContextPath).copyTo(insideContextPath, StandardCopyOption.REPLACE_EXISTING);
         } else {
-            JkUtilsPath.copy(ousideContextPath, insideContextPath, StandardCopyOption.REPLACE_EXISTING);
+            PathUtils.copy(ousideContextPath, insideContextPath, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 

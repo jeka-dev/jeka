@@ -18,7 +18,7 @@ package dev.jeka.core.api.depmanagement.publication;
 
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.java.JkClassLoader;
-import dev.jeka.core.api.utils.JkUtilsReflect;
+import dev.jeka.core.internal.utils.ReflectUtils;
 
 import java.nio.file.Path;
 import java.util.Map;
@@ -54,7 +54,7 @@ public interface JkInternalPublisher {
         // The factory is in jeka-core: the context class loader may not see it when jeka-core is embedded
         Class<?> nativeFactoryClass = JkClassLoader.ofLoaderOf(JkInternalPublisher.class)
                 .load(NATIVE_FACTORY_CLASS_NAME);
-        return JkUtilsReflect.invokeStaticMethod(nativeFactoryClass, "of", publishRepos, artifactDir);
+        return ReflectUtils.invokeStaticMethod(nativeFactoryClass, "of", publishRepos, artifactDir);
     }
 
 }

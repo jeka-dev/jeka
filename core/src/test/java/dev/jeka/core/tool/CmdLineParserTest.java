@@ -16,7 +16,7 @@
 
 package dev.jeka.core.tool;
 
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 import org.junit.jupiter.api.Test;
 
@@ -111,7 +111,7 @@ class CmdLineParserTest {
     @Test
     void unknownKBean_withDefaultKBean_failsNamingIt() {
         KBeanResolution resolution = kBeanResolution(ProjectKBean.class.getName());
-        CmdLineArgs cmdArgs = new CmdLineArgs(JkUtilsString.parseCommandline("myPlugin: hi"));
+        CmdLineArgs cmdArgs = new CmdLineArgs(StringUtils.parseCommandline("myPlugin: hi"));
         CommandLine.ParameterException e = assertThrows(CommandLine.ParameterException.class,
                 () -> CmdLineParser.parse(cmdArgs, resolution));
         assertTrue(e.getMessage().contains("No KBean named 'myPlugin' found in classpath"), e.getMessage());
@@ -133,7 +133,7 @@ class CmdLineParserTest {
     }
 
     private KBeanAction.Container parse(String args) {
-        CmdLineArgs cmdArgs = new CmdLineArgs(JkUtilsString.parseCommandline(args));
+        CmdLineArgs cmdArgs = new CmdLineArgs(StringUtils.parseCommandline(args));
         return CmdLineParser.parse(cmdArgs, kBeanResolution());
     }
 

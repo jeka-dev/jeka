@@ -20,7 +20,7 @@ import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.publication.JkPomMetadata;
 import dev.jeka.core.api.depmanagement.publication.JkPomTemplateGenerator;
 import dev.jeka.core.api.system.JkInfo;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -126,7 +126,7 @@ final class PomWriter {
         if (!JAR.equals(type)) {
             element(pom, INDENT_6, "type", type);
         }
-        if (!JkUtilsString.isBlank(artifact.getClassifier())) {
+        if (!StringUtils.isBlank(artifact.getClassifier())) {
             element(pom, INDENT_6, "classifier", artifact.getClassifier());
         }
         element(pom, INDENT_6, "scope", scope);

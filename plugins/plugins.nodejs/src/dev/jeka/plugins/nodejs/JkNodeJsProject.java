@@ -20,7 +20,7 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.project.JkProjectPackaging;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.tool.JkException;
 
 import java.nio.file.Files;
@@ -191,12 +191,12 @@ public class JkNodeJsProject {
         List<Path> copiedFiles = new ArrayList<>();
         Consumer<Path> action = buildDir -> {
             Path target = project.compilation.layout.resolveClassDir().resolve(relPath);
-            copiedFiles.forEach(JkUtilsPath::deleteIfExists);
+            copiedFiles.forEach(PathUtils::deleteIfExists);
             copiedFiles.clear();
             JkPathTree buildTree = JkPathTree.of(buildDir);
             buildTree.getFiles().forEach(file -> copiedFiles.add(target.resolve(buildDir.relativize(file).toString())));
             buildTree.copyTo(target, StandardCopyOption.REPLACE_EXISTING);
-            JkLog.info("%s dir copied to %s", JkUtilsPath.relativizeFromWorkingDir(buildDir), target);
+            JkLog.info("%s dir copied to %s", PathUtils.relativizeFromWorkingDir(buildDir), target);
         };
         return setPackAction(action);
     }

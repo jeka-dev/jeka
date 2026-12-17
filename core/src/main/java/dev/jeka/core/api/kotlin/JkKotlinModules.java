@@ -17,8 +17,8 @@
 package dev.jeka.core.api.kotlin;
 
 import dev.jeka.core.api.depmanagement.JkVersionProvider;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 /**
  * Module coordinates (<code>group:name</code>, without version) of the Kotlin libraries and compiler plugins.
@@ -85,7 +85,7 @@ public class JkKotlinModules {
      * and compiler modules.
      */
     public static JkVersionProvider versionProvider(String kotlinVersion) {
-        JkUtilsAssert.argument(!JkUtilsString.isBlank(kotlinVersion), "kotlin version cannot be blank.");
+        AssertUtils.argument(!StringUtils.isBlank(kotlinVersion), "kotlin version cannot be blank.");
         return JkVersionProvider.of()
                 .and(STDLIB, kotlinVersion)
                 .and(STDLIB_JS, kotlinVersion)

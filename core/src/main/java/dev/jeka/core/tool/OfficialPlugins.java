@@ -16,7 +16,7 @@
 
 package dev.jeka.core.tool;
 
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -62,10 +62,10 @@ final class OfficialPlugins {
             if (line.isEmpty() || line.startsWith("#") || !line.contains("=")) {
                 continue;
             }
-            String key = JkUtilsString.substringBeforeFirst(line, "=").trim();
-            String value = JkUtilsString.substringAfterFirst(line, "=").trim();
-            String name = JkUtilsString.substringBeforeFirst(key, ".");
-            String attribute = JkUtilsString.substringAfterFirst(key, ".");
+            String key = StringUtils.substringBeforeFirst(line, "=").trim();
+            String value = StringUtils.substringAfterFirst(line, "=").trim();
+            String name = StringUtils.substringBeforeFirst(key, ".");
+            String attribute = StringUtils.substringAfterFirst(key, ".");
             attributesByName.computeIfAbsent(name, k -> new HashMap<>()).put(attribute, value);
         }
         List<Plugin> result = new ArrayList<>();

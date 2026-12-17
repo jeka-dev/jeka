@@ -31,7 +31,7 @@ import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.testing.JkTestProcessor;
 import dev.jeka.core.api.tooling.git.JkVersionFromGit;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.*;
 import dev.jeka.core.tool.builtins.scaffold.JkScaffoldOptions;
 import dev.jeka.core.tool.builtins.tooling.git.JkGitVersioning;
@@ -404,13 +404,13 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
 
         void runJar() {
             project.prepareRunJar(JkProject.RuntimeDeps.of(useRuntimeDepsForClasspath))
-                    .addParams(JkUtilsString.parseCommandline(programArgs))
+                    .addParams(StringUtils.parseCommandline(programArgs))
                     .exec();
         }
 
         void runMain() {
             project.prepareRunMain()
-                    .addParams(JkUtilsString.parseCommandline(programArgs))
+                    .addParams(StringUtils.parseCommandline(programArgs))
                     .exec();
         }
     }
@@ -499,27 +499,27 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
             project.test.processor.engineBehavior.setProgressDisplayer(
                     JkTestProcessor.JkProgressStyle.MUTE);
         }
-        if (!JkUtilsString.isBlank(version)) {
+        if (!StringUtils.isBlank(version)) {
             project.setVersion(version);
         } else if (gitVersioning.enable) {
             JkVersionFromGit.handleVersioning(project, gitVersioning.tagPrefix);
         }
-        if (!JkUtilsString.isBlank(moduleId)) {
+        if (!StringUtils.isBlank(moduleId)) {
             project.setModuleId(moduleId);
         }
-        if (!JkUtilsString.isBlank(sourceEncoding)) {
+        if (!StringUtils.isBlank(sourceEncoding)) {
             project.setSourceEncoding(sourceEncoding);
         }
         project.dependencyResolver.setFileSystemCacheDir(getBaseDir().resolve(JkConstants.JEKA_WORK_PATH)
                 .resolve("project-dep-resolution-cache"));
         project.dependencyResolver.setUseFileSystemCache(true);
-        if (!JkUtilsString.isBlank(javaVersion)) {
+        if (!StringUtils.isBlank(javaVersion)) {
             JkJavaVersion jvmVersion = JkJavaVersion.of(javaVersion);
             project.setJvmTargetVersion(jvmVersion);
         }
-        if (!JkUtilsString.isBlank(run.jvmOptions)) {
+        if (!StringUtils.isBlank(run.jvmOptions)) {
             project.runJavaOptionCustomizer.append(options ->
-                    options.addAll(JkUtilsString.parseCommandlineAsList(run.jvmOptions)));
+                    options.addAll(StringUtils.parseCommandlineAsList(run.jvmOptions)));
         }
         applyRepoConfigOn(project);
         project.flatFacade.setLayoutStyle(layout.style);
@@ -550,11 +550,11 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         project.compilation.setDebugInfo(compilation.debugInfo);
         project.test.compilation.setDebugInfo(compilation.debugInfo);
         if (compilation.compilerOptions != null) {
-            String[] options = JkUtilsString.parseCommandline(compilation.compilerOptions);
+            String[] options = StringUtils.parseCommandline(compilation.compilerOptions);
             project.compilation.addJavaCompilerOptions(options);
             project.test.compilation.addJavaCompilerOptions(options);
         }
-        List<String> includePatterns = JkUtilsString.splitWhiteSpaces(test.includePatterns);
+        List<String> includePatterns = StringUtils.splitWhiteSpaces(test.includePatterns);
         project.test.selection.addIncludePatterns(includePatterns);
 
         // Configure scaffold
@@ -566,7 +566,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         JkJavaCompilerToolChain compilerToolChain = project.compilerToolChain;
         if (!compilerToolChain.isToolOrProcessSpecified()) {
             compilerToolChain.setJdkHints(jdks(), !compilation.fork);
-            if (!JkUtilsString.isBlank(javaDistrib)) {
+            if (!StringUtils.isBlank(javaDistrib)) {
                 compilerToolChain.setJavaDistrib(javaDistrib);
             }
         }
@@ -584,11 +584,11 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
             project.pack.setMainClass(pack.mainClass);
         }
         project.pack.setDetectMainClass(pack.detectMainClass);
-        if (!JkUtilsString.isBlank(pack.shadeJarClassifier)) {
+        if (!StringUtils.isBlank(pack.shadeJarClassifier)) {
             project.flatFacade.addShadeJarArtifact(pack.shadeJarClassifier);
         }
-        if (!JkUtilsString.isBlank(pack.javadocOptions)) {
-            project.pack.javadocProcessor.addOptions(JkUtilsString.parseCommandline(pack.javadocOptions));
+        if (!StringUtils.isBlank(pack.javadocOptions)) {
+            project.pack.javadocProcessor.addOptions(StringUtils.parseCommandline(pack.javadocOptions));
         }
     }
 
@@ -601,8 +601,8 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
             return;
         }
         JkJavaProcess javaProcess = JkJavaProcess.ofJava(JkTestProcessor.class.getName());
-        if (!JkUtilsString.isBlank(this.test.jvmOptions)) {
-            javaProcess.addJavaOptions(JkUtilsString.parseCommandlineAsList(this.test.jvmOptions));
+        if (!StringUtils.isBlank(this.test.jvmOptions)) {
+            javaProcess.addJavaOptions(StringUtils.parseCommandlineAsList(this.test.jvmOptions));
         }
         // The JDK running the forked tests is chosen by the test processor, from the tool chain set above
         testProcessor.setForkingProcess(javaProcess);
@@ -639,7 +639,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
 
 
     private static List<String> splitDirs(String dirs) {
-        if (JkUtilsString.isBlank(dirs)) {
+        if (StringUtils.isBlank(dirs)) {
             return List.of();
         }
         return Arrays.stream(dirs.split(","))

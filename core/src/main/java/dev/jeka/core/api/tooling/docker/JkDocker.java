@@ -20,8 +20,8 @@ import dev.jeka.core.api.system.JkAbstractProcess;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcResult;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
@@ -96,7 +96,7 @@ public class JkDocker extends JkAbstractProcess<JkDocker> {
      * @throws IllegalStateException if the Docker daemon is not running or unresponsive.
      */
     public JkDocker assertPresent() {
-        JkUtilsAssert.state(isPresent(), "Operation halted. Docker client unresponsive. Is Docker daemon running?");
+        AssertUtils.state(isPresent(), "Operation halted. Docker client unresponsive. Is Docker daemon running?");
         return this;
     }
 
@@ -120,7 +120,7 @@ public class JkDocker extends JkAbstractProcess<JkDocker> {
      * @param imageName The image name, as "my-image" or "my-image:1.0". Without tag, "latest" is assumed.
      */
     public boolean hasLocalImage(String imageName) {
-        JkUtilsAssert.argument(!JkUtilsString.isBlank(imageName), "Image name cannot be blank.");
+        AssertUtils.argument(!StringUtils.isBlank(imageName), "Image name cannot be blank.");
         return copy().addParams("image", "inspect", "--format", "{{.Id}}", imageName)
                 .setLogCommand(JkLog.isDebug())
                 .setLogWithJekaDecorator(JkLog.isDebug())
@@ -160,7 +160,7 @@ public class JkDocker extends JkAbstractProcess<JkDocker> {
      * @return The names of the removed images.
      */
     public List<String> removeImagesStartingWith(String prefix) {
-        JkUtilsAssert.argument(!JkUtilsString.isBlank(prefix), "Image name prefix cannot be blank.");
+        AssertUtils.argument(!StringUtils.isBlank(prefix), "Image name prefix cannot be blank.");
         List<String> imageNames = getLocalImages().stream()
                 .filter(name -> name.startsWith(prefix))
                 .collect(Collectors.toList());

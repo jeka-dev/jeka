@@ -1,7 +1,7 @@
 package dev.jeka.core.api.crypto.gpg.embedded.bc;
 
 import dev.jeka.core.api.crypto.gpg.PgpRunner;
-import dev.jeka.core.api.utils.JkUtilsIO;
+import dev.jeka.core.internal.utils.IOUtils;
 import org.junit.jupiter.api.Test;
 
 
@@ -18,8 +18,8 @@ class BcGpgDoerTest {
         Path asmSignature = Files.createTempFile("jeka", ".asm");
         InputStream secring = PgpRunner.class.getResourceAsStream("secring.gpg");
         BcGpgDoer.sign(sample(), secring, "",
-                JkUtilsIO.outputStream(asmSignature.toFile(), false), "jerkar".toCharArray());
-        final boolean result = BcGpgDoer.verify(sample(), JkUtilsIO.inputStream(asmSignature.toFile()),
+                IOUtils.outputStream(asmSignature.toFile(), false), "jerkar".toCharArray());
+        final boolean result = BcGpgDoer.verify(sample(), IOUtils.inputStream(asmSignature.toFile()),
                 PgpRunner.class.getResourceAsStream("pubring.gpg"));
         System.out.println(result);
     }

@@ -17,8 +17,8 @@
 package dev.jeka.core.api.file;
 
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsIterable;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.IterableUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -51,7 +51,7 @@ public final class JkPathTreeSet {
      * Creates a {@link JkPathTreeSet} from an iterable of {@link JkPathTree}.
      */
     public static JkPathTreeSet of(Iterable<JkPathTree> dirs) {
-        return new JkPathTreeSet(JkUtilsIterable.listOf(dirs));
+        return new JkPathTreeSet(IterableUtils.listOf(dirs));
     }
 
     /**
@@ -83,7 +83,7 @@ public final class JkPathTreeSet {
      * Same as {@link #ofRoots(Path...)}, specifying the folders as strings.
      */
     public static JkPathTreeSet ofRoots(String folder, String... folders) {
-        return ofRoots(JkUtilsIterable.listOf1orMore(folder, folders).stream()
+        return ofRoots(IterableUtils.listOf1orMore(folder, folders).stream()
                 .map(Paths::get).toArray(Path[]::new));
     }
 
@@ -347,7 +347,7 @@ public final class JkPathTreeSet {
                     .flatMap(tree -> tree.getWatchKeys(watchService).stream())
                     .collect(Collectors.toCollection(LinkedList::new));
             while (run.get()) {
-                JkUtilsSystem.sleep(millis);
+                SystemUtils.sleep(millis);
                 List<JkAbstractPathTree.FileChange> fileChanges = this.pathTrees.stream()
                         .flatMap(tree -> tree.getFileChanges(watchService, watchKeys).stream())
                         .collect(Collectors.toList());

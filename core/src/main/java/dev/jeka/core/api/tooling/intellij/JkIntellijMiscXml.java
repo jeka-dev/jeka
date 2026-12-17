@@ -20,7 +20,7 @@ import dev.jeka.core.api.java.JkJavaVersion;
 import dev.jeka.core.api.marshalling.xml.JkDomDocument;
 import dev.jeka.core.api.marshalling.xml.JkDomElement;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -134,7 +134,7 @@ public class JkIntellijMiscXml {
         if (languageLevel == null) {
             return null;
         }
-        String digits = JkUtilsString.substringAfterLast("JDK_", languageLevel);
+        String digits = StringUtils.substringAfterLast("JDK_", languageLevel);
         if ("1.8".equals(digits)) {
             return JkJavaVersion.V8;
         }

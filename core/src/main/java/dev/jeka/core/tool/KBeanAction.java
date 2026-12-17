@@ -19,8 +19,8 @@ package dev.jeka.core.tool;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.text.JkColumnText;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsReflect;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.ReflectUtils;
 
 import java.lang.reflect.Method;
 import java.util.*;
@@ -105,8 +105,8 @@ class KBeanAction implements Comparable<KBeanAction> {
     }
 
     Method method() {
-        JkUtilsAssert.state(type == INVOKE, "Can get method only on INVOKE action type, was %s", this);
-        return JkUtilsReflect.getMethod(beanClass, member);
+        AssertUtils.state(type == INVOKE, "Can get method only on INVOKE action type, was %s", this);
+        return ReflectUtils.getMethod(beanClass, member);
     }
 
     /**

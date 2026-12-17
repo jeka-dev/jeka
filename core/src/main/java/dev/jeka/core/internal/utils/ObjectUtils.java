@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.utils;
+package dev.jeka.core.internal.utils;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -27,9 +27,9 @@ import java.util.stream.Collectors;
  *
  * @author Jerome Angiabud
  */
-public final class JkUtilsObject {
+public final class ObjectUtils {
 
-    private JkUtilsObject() {
+    private ObjectUtils() {
         // Not meant to be instantiated
     }
 
@@ -101,17 +101,17 @@ public final class JkUtilsObject {
     public static <T> void copyNonNullPublicFieldsInto(T source, T overrider) {
         List<Field> fields = getInstancePublicField(source.getClass());
         for (Field field : fields) {
-            Object overriderValue = JkUtilsReflect.getFieldValue(overrider, field);
+            Object overriderValue = ReflectUtils.getFieldValue(overrider, field);
             if (overriderValue != null) {
-                Object sourceFieldValue = JkUtilsReflect.getFieldValue(source, field);
+                Object sourceFieldValue = ReflectUtils.getFieldValue(source, field);
                 if (sourceFieldValue == null) {
-                    JkUtilsReflect.setFieldValue(source, field, overriderValue);
+                    ReflectUtils.setFieldValue(source, field, overriderValue);
                     continue;
                 }
                 // both field values are not null
                 boolean isTerminal = getInstancePublicField(sourceFieldValue.getClass()).isEmpty();
                 if (isTerminal) {
-                    JkUtilsReflect.setFieldValue(source, field, overriderValue);
+                    ReflectUtils.setFieldValue(source, field, overriderValue);
                 } else {
                     copyNonNullPublicFieldsInto(sourceFieldValue, overriderValue);
                 }

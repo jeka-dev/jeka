@@ -17,8 +17,8 @@
 package dev.jeka.core.api.depmanagement;
 
 import java.io.Serializable;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.util.Comparator;
 
@@ -44,8 +44,8 @@ public final class JkModuleId implements Comparator<JkModuleId>, Serializable {
      * @throws IllegalArgumentException if the group or the name is blank.
      */
     public static JkModuleId of(String group, String name) {
-        JkUtilsAssert.argument(!JkUtilsString.isBlank(group), "Group can't be empty");
-        JkUtilsAssert.argument(!JkUtilsString.isBlank(name), "Name can't be empty");
+        AssertUtils.argument(!StringUtils.isBlank(group), "Group can't be empty");
+        AssertUtils.argument(!StringUtils.isBlank(name), "Name can't be empty");
         return new JkModuleId(group, name);
     }
 
@@ -62,8 +62,8 @@ public final class JkModuleId implements Comparator<JkModuleId>, Serializable {
             return JkModuleId.of(group, name);
         }
         if (moduleId.contains(".")) {
-            final String group = JkUtilsString.substringBeforeLast(moduleId, ".").trim();
-            final String name = JkUtilsString.substringAfterLast(moduleId, ".").trim();
+            final String group = StringUtils.substringBeforeLast(moduleId, ".").trim();
+            final String name = StringUtils.substringAfterLast(moduleId, ".").trim();
             return JkModuleId.of(group, name);
         }
         return JkModuleId.of(moduleId, moduleId);

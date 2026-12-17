@@ -22,9 +22,9 @@ import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcHandler;
 import dev.jeka.core.api.system.JkProcess;
 import dev.jeka.core.api.tooling.nativ.JkNativeCompilation;
-import dev.jeka.core.api.utils.JkUtilsNet;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.NetUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -64,7 +64,7 @@ class NativeMetadataTest {
             pluginJar = Paths.get("plugins/plugins.springboot").resolve(relPath);
         }
         pluginJar = pluginJar.toAbsolutePath().normalize();
-        appDir = JkUtilsPath.createTempDirectory("jeka-native-metadata-test-");
+        appDir = PathUtils.createTempDirectory("jeka-native-metadata-test-");
         executor.runWithDistribJekaShell(appDir, String.format(
                 "springboot: project: scaffold -Djeka.springboot.plugin.dependency=%s -cp=%s", pluginJar, pluginJar));
         JkPathFile deps = JkPathFile.of(appDir.resolve("jeka.project.deps"));
@@ -106,7 +106,7 @@ class NativeMetadataTest {
 
     @Test
     void info_withoutSpringboot_usesDefaultVersion() {
-        Path dir = JkUtilsPath.createTempDirectory("jeka-native-metadata-test-plain-");
+        Path dir = PathUtils.createTempDirectory("jeka-native-metadata-test-plain-");
         try {
             executor.runWithDistribJekaShell(dir, "project: scaffold");
             String output = jeka(dir, "native: info");
@@ -129,7 +129,7 @@ class NativeMetadataTest {
         assertTrue(output.contains("Reachability metadata of " + SPRINGDOC + " is excluded"), output);
 
         Path executable = findExecutable(appDir.resolve("jeka-output"));
-        int port = JkUtilsNet.findFreePort(18000, 19000);
+        int port = NetUtils.findFreePort(18000, 19000);
         JkProcHandler handler = JkProcess.of(executable.toString(), "--server.port=" + port)
                 .setLogCommand(true)
                 .setRedirectErrorStream(true)
@@ -138,9 +138,9 @@ class NativeMetadataTest {
                 .execAsync();
         String baseUrl = "http://localhost:" + port;
         try {
-            JkUtilsNet.checkUntilOk(baseUrl + "/", 20000, 500);
-            assertTrue(JkUtilsNet.isStatusOk(baseUrl + "/v3/api-docs", true));
-            assertTrue(JkUtilsNet.isStatusOk(baseUrl + "/swagger-ui/index.html", true));
+            NetUtils.checkUntilOk(baseUrl + "/", 20000, 500);
+            assertTrue(NetUtils.isStatusOk(baseUrl + "/v3/api-docs", true));
+            assertTrue(NetUtils.isStatusOk(baseUrl + "/swagger-ui/index.html", true));
         } catch (RuntimeException | AssertionError e) {
             System.out.println("======= Output of the executable ================= ");
             System.out.println(handler.getStdoutAsString());
@@ -164,7 +164,7 @@ class NativeMetadataTest {
         try (Stream<Path> files = Files.list(dir)) {
             List<Path> candidates = files
                     .filter(Files::isRegularFile)
-                    .filter(file -> JkUtilsSystem.IS_WINDOWS ? file.toString().endsWith(".exe")
+                    .filter(file -> SystemUtils.IS_WINDOWS ? file.toString().endsWith(".exe")
                             : !file.getFileName().toString().contains(".") && Files.isExecutable(file))
                     .toList();
             assertEquals(1, candidates.size(), candidates.toString());

@@ -21,7 +21,7 @@ import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
 import dev.jeka.core.api.tooling.git.JkGit;
-import dev.jeka.core.api.utils.*;
+import dev.jeka.core.internal.utils.*;
 import dev.jeka.core.tool.JkConstants;
 import dev.jeka.core.tool.builtins.project.BundleKBean;
 
@@ -58,14 +58,14 @@ class AppManager {
 
     static AppManager of() {
         Path appDir = JkLocator.getJekaUserHomeDir().resolve("apps").normalize();
-        if (!JkUtilsSystem.getSystemPath().toList().contains(appDir)) {
+        if (!SystemUtils.getSystemPath().toList().contains(appDir)) {
             JkLog.warn("%s is not in the system PATH.", appDir);
             JkLog.warn("Apps will be installed directly in the Jeka distribution: %s.", JkLocator.getJekaHomeDir());
             JkLog.warn("This can cause issues when switching between multiple Jeka distributions (e.g., SDKMAN!).");
             JkLog.warn("Consider adding %s to your PATH environment variable.", appDir);
             appDir = JkLocator.getJekaHomeDir();
         } else {
-            JkUtilsPath.createDirectories(appDir);
+            PathUtils.createDirectories(appDir);
         }
         return new AppManager(
                 appDir,
@@ -75,12 +75,12 @@ class AppManager {
     void install(String appName, RepoAndTag repoAndTag, RuntimeMode runtimeMode) {
         Path repoDir = repoDir(appName);
         JkLog.info("Cloning to %s...", repoDir);
-        if (Files.exists(repoDir) && JkUtilsSystem.IS_WINDOWS) {
+        if (Files.exists(repoDir) && SystemUtils.IS_WINDOWS) {
             // We need to use this command on windows otherwise java file deletion fails on git indexes.
             JkProcess.of("cmd", "/c", "rmdir", "/s", "/q", repoDir.toString()).run();
         }
-        JkUtilsPath.deleteQuietly(repoDir, false);
-        JkUtilsPath.createDirectories(repoDir);
+        PathUtils.deleteQuietly(repoDir, false);
+        PathUtils.createDirectories(repoDir);
         JkGit.of(repoDir)
             .addParams("clone", "--quiet", "-c", "advice.detachedHead=false", "--depth", "1")
             .addParamsIf(repoAndTag.hasTag(), "--branch", repoAndTag.tag)
@@ -140,7 +140,7 @@ class AppManager {
         } else {
             found = true;
             JkLog.verbose("Delete repo directory %s.", repoDir);
-            JkUtilsPath.deleteQuietly(repoDir, true);
+            PathUtils.deleteQuietly(repoDir, true);
         }
         return found;
     }
@@ -211,7 +211,7 @@ class AppManager {
     }
 
     List<String> installedAppNames() {
-        return JkUtilsPath.listDirectChildren(appDir).stream()
+        return PathUtils.listDirectChildren(appDir).stream()
                 .filter(Files::isRegularFile)
                 .filter(path -> !path.getFileName().toString().startsWith("."))  // e.g. .DS_Store
                 .filter(path -> !path.toString().endsWith(".jar"))
@@ -220,7 +220,7 @@ class AppManager {
                 .filter(path -> !path.getFileName().toString().equals("LICENSE"))
                 .map(path -> path.getFileName().toString())
                 .map(fileName -> fileName.endsWith(".bat") || fileName.endsWith(".cmd") ?
-                        JkUtilsString.substringBeforeLast(fileName, ".") : fileName)
+                        StringUtils.substringBeforeLast(fileName, ".") : fileName)
                 .collect(Collectors.toList());
     }
 
@@ -252,7 +252,7 @@ class AppManager {
         for (String appName : installedAppNames()) {
             Path repoDir = repoDir(appName);
             JkGit git = JkGit.of(repoDir);
-            JkUtilsPath.createDirectories(repoDir);
+            PathUtils.createDirectories(repoDir);
             if (git.isOnGitRepo()) {
                 String remoteRepoUrl = git.getRemoteUrl();
                 if (Objects.equals(remoteRepoUrl, repoUrl)) {
@@ -312,7 +312,7 @@ class AppManager {
         }
 
         if (runtimeMode == RuntimeMode.BUNDLE) {
-            if (JkUtilsSystem.IS_MACOS || JkUtilsSystem.IS_WINDOWS) {
+            if (SystemUtils.IS_MACOS || SystemUtils.IS_WINDOWS) {
                 try {
                     JkLog.info("Opening the folder where the application is installed...");
                     Desktop.getDesktop().open(artefact.toFile());
@@ -335,8 +335,8 @@ class AppManager {
         if (runtimeMode == RuntimeMode.NATIVE) {
             installNative(appName, artefact);
         } else {
-            String fileName = JkUtilsSystem.IS_WINDOWS ? appName + ".bat" : appName;
-            JkUtilsPath.move(artefact, appDir.resolve(fileName), StandardCopyOption.REPLACE_EXISTING);
+            String fileName = SystemUtils.IS_WINDOWS ? appName + ".bat" : appName;
+            PathUtils.move(artefact, appDir.resolve(fileName), StandardCopyOption.REPLACE_EXISTING);
         }
     }
 
@@ -345,14 +345,14 @@ class AppManager {
     // executable: by a symlink on Unix, by a .cmd launcher on Windows.
     private void installNative(String appName, Path executable) {
         Path nativeAppDir = nativeAppDir(appName);
-        JkUtilsPath.createDirectories(nativeAppDir);
+        PathUtils.createDirectories(nativeAppDir);
         for (Path sharedLibrary : AppBuilder.findSharedLibraries(executable.getParent())) {
-            JkUtilsPath.move(sharedLibrary, nativeAppDir.resolve(sharedLibrary.getFileName()),
+            PathUtils.move(sharedLibrary, nativeAppDir.resolve(sharedLibrary.getFileName()),
                     StandardCopyOption.REPLACE_EXISTING);
         }
-        String executableName = JkUtilsSystem.IS_WINDOWS ? appName + ".exe" : appName;
-        JkUtilsPath.move(executable, nativeAppDir.resolve(executableName), StandardCopyOption.REPLACE_EXISTING);
-        if (JkUtilsSystem.IS_WINDOWS) {
+        String executableName = SystemUtils.IS_WINDOWS ? appName + ".exe" : appName;
+        PathUtils.move(executable, nativeAppDir.resolve(executableName), StandardCopyOption.REPLACE_EXISTING);
+        if (SystemUtils.IS_WINDOWS) {
             JkPathFile.of(appDir.resolve(appName + ".cmd")).write(windowsLauncher(appName));
         } else {
             createSymbolicLink(appDir.resolve(appName), appDir.relativize(nativeAppDir.resolve(executableName)));
@@ -380,7 +380,7 @@ class AppManager {
                 appDir.resolve(appName + ".cmd"), appDir.resolve(appName + ".exe"), nativeAppDir(appName))) {
             if (Files.exists(path, LinkOption.NOFOLLOW_LINKS)) {
                 JkLog.verbose("Delete app file %s.", path);
-                JkUtilsPath.deleteQuietly(path, false);
+                PathUtils.deleteQuietly(path, false);
                 found = true;
             }
         }
@@ -420,7 +420,7 @@ class AppManager {
 
     private Path findAppFile(String appName) {
         String fileName = appName;
-        if (JkUtilsSystem.IS_WINDOWS) {
+        if (SystemUtils.IS_WINDOWS) {
             fileName = appName + ".cmd";
             if (!Files.exists(appDir.resolve(fileName))) {
                 fileName = appName + ".exe";
@@ -453,10 +453,10 @@ class AppManager {
 
         // Single file installed by JeKa versions before the native app directories
         Path appFile = findAppFile(appName);
-        if (JkUtilsSystem.IS_WINDOWS) {
+        if (SystemUtils.IS_WINDOWS) {
             return appFile.toString().endsWith(".exe");
         }
-        long size = JkUtilsPath.size(appFile);
+        long size = PathUtils.size(appFile);
         if (size > 1024 * 10) { // if it's that large, it cannot be a shell script
             return true;
         }

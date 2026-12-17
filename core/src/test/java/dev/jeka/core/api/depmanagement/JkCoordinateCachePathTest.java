@@ -2,8 +2,8 @@ package dev.jeka.core.api.depmanagement;
 
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactId;
 import dev.jeka.core.api.marshalling.xml.JkDomDocument;
-import dev.jeka.core.api.utils.JkUtilsIO;
-import dev.jeka.core.api.utils.JkUtilsIterable;
+import dev.jeka.core.internal.utils.IOUtils;
+import dev.jeka.core.internal.utils.IterableUtils;
 import org.junit.jupiter.api.Test;
 
 import java.io.Closeable;
@@ -40,15 +40,15 @@ class JkCoordinateCachePathTest {
 
     @Test
     void utils_toUriAndCloseAndToStrings() {
-        assertEquals("https", JkUtilsIO.toUri("https://example.invalid/a").getScheme());
-        assertThrows(IllegalArgumentException.class, () -> JkUtilsIO.toUri("not a url"));
+        assertEquals("https", IOUtils.toUri("https://example.invalid/a").getScheme());
+        assertThrows(IllegalArgumentException.class, () -> IOUtils.toUri("not a url"));
 
         AtomicBoolean closed = new AtomicBoolean();
-        JkUtilsIO.closeIfClosable((Closeable) () -> closed.set(true));
-        JkUtilsIO.closeIfClosable("not closeable");
+        IOUtils.closeIfClosable((Closeable) () -> closed.set(true));
+        IOUtils.closeIfClosable("not closeable");
         assertTrue(closed.get());
 
-        assertEquals(List.of("a=1", "b=2"), JkUtilsIterable.toStrings(new TreeMap<>(Map.of("a", "1", "b", "2"))));
+        assertEquals(List.of("a=1", "b=2"), IterableUtils.toStrings(new TreeMap<>(Map.of("a", "1", "b", "2"))));
     }
 
     @Test

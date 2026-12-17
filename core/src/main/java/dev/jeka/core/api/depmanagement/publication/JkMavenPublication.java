@@ -25,8 +25,8 @@ import dev.jeka.core.api.project.JkBuildable;
 import dev.jeka.core.api.system.JkInfo;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.tooling.maven.JkMvn;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.file.Path;
 import java.util.*;
@@ -186,7 +186,7 @@ public final class JkMavenPublication {
      * Sets the supplier providing the moduleId (group + artifactName) for this publication.
      */
     public JkMavenPublication setModuleIdSupplier(Supplier<JkModuleId> moduleIdSupplier) {
-        JkUtilsAssert.argument(moduleIdSupplier != null, " moduleId supplier can't be null.");
+        AssertUtils.argument(moduleIdSupplier != null, " moduleId supplier can't be null.");
         this.moduleIdSupplier = moduleIdSupplier;
         return this;
     }
@@ -204,7 +204,7 @@ public final class JkMavenPublication {
      * Sets the supplier providing the version of the artifacts to publish.
      */
     public JkMavenPublication setVersionSupplier(Supplier<JkVersion> versionSupplier) {
-        JkUtilsAssert.argument(versionSupplier != null, " version supplier can't be null.");
+        AssertUtils.argument(versionSupplier != null, " version supplier can't be null.");
         this.versionSupplier = versionSupplier;
         return this;
     }
@@ -214,7 +214,7 @@ public final class JkMavenPublication {
      * @see #setVersionSupplier(Supplier)
      */
     public JkMavenPublication setVersion(String version) {
-        JkUtilsAssert.argument(!JkUtilsString.isBlank(version), "Version can't be blank. Was '%s'.", version);
+        AssertUtils.argument(!StringUtils.isBlank(version), "Version can't be blank. Was '%s'.", version);
         this.versionSupplier = () -> JkVersion.of(version);
         return this;
     }
@@ -430,8 +430,8 @@ public final class JkMavenPublication {
 
     private JkMavenPublication publish(JkRepoSet repos) {
 
-        JkUtilsAssert.state(moduleIdSupplier.get() != null, "moduleId cannot be null.");
-        JkUtilsAssert.state(versionSupplier.get() != null, "version cannot be null.");
+        AssertUtils.state(moduleIdSupplier.get() != null, "moduleId cannot be null.");
+        AssertUtils.state(versionSupplier.get() != null, "version cannot be null.");
 
         JkLog.info("Publishing %s:%s to Maven repos ...", moduleIdSupplier.get(), versionSupplier.get());
         JkRepoSet bomRepos = bomRepos(repos);

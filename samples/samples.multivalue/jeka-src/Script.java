@@ -1,4 +1,4 @@
-import dev.jeka.core.api.utils.JkUtilsAssert;
+import dev.jeka.core.internal.utils.AssertUtils;
 import dev.jeka.core.tool.*;
 import dev.jeka.core.tool.builtins.tooling.ide.IntellijKBean;
 
@@ -25,15 +25,15 @@ class Script extends KBean {
 
     // Used by E2E tests, do not change
     public void test() {
-        JkUtilsAssert.state(phones.getEntries().size() == 2, "phones must have 2 entries");
-        JkUtilsAssert.state(phones.getValues().equals(Arrays.asList("+3200000000", "+0965432123")), "");
+        AssertUtils.state(phones.getEntries().size() == 2, "phones must have 2 entries");
+        AssertUtils.state(phones.getValues().equals(Arrays.asList("+3200000000", "+0965432123")), "");
 
-        JkUtilsAssert.state(addresses.getValues().get(0).zip == 1050, "");
+        AssertUtils.state(addresses.getValues().get(0).zip == 1050, "");
     }
 
     // Assumes that this method is called passing "addresses.2.zip=9999" in command line
     public void testCmdLine() {
-        JkUtilsAssert.state(addresses.get("2").zip == 9999, "Expected 9999 but get %s", addresses.get("2").zip);
+        AssertUtils.state(addresses.get("2").zip == 9999, "Expected 9999 but get %s", addresses.get("2").zip);
     }
 
     @JkPostInit

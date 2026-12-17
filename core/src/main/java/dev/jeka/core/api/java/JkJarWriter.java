@@ -17,7 +17,7 @@
 package dev.jeka.core.api.java;
 
 import dev.jeka.core.api.file.JkPathTree;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -67,7 +67,7 @@ import java.util.zip.ZipEntry;
     private JkJarWriter(Path target) {
         try {
             if (target.getParent() != null) {
-                JkUtilsPath.createDirectories(target.getParent());
+                PathUtils.createDirectories(target.getParent());
             }
             this.jarOutput = jarOutput(Files.newOutputStream(target));
         } catch (IOException e) {
@@ -180,7 +180,7 @@ import java.util.zip.ZipEntry;
                 .excludeDirectories()
                 .relativizeFromRoot()
                 .forEach(file -> {
-                    try (InputStream is = JkUtilsPath.newInputStream(dir.resolve(file))) {
+                    try (InputStream is = PathUtils.newInputStream(dir.resolve(file))) {
                         this.writeEntry(entryName(file), is);
                     } catch (IOException e) {
                         throw new UncheckedIOException(e);

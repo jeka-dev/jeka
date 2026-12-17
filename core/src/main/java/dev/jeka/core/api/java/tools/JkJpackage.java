@@ -19,9 +19,9 @@ package dev.jeka.core.api.java.tools;
 
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.api.utils.JkUtilsJdk;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.api.java.JkJdkCache;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -34,7 +34,7 @@ import java.util.*;
  */
 public final class JkJpackage {
 
-    private static final String EXEC_NAME = "jpackage" + (JkUtilsSystem.IS_WINDOWS ? ".exe" : "");
+    private static final String EXEC_NAME = "jpackage" + (SystemUtils.IS_WINDOWS ? ".exe" : "");
 
     private static final Path EXEC_PATH = Paths.get(System.getProperty("java.home")).resolve("bin").resolve(EXEC_NAME);
 
@@ -65,7 +65,7 @@ public final class JkJpackage {
      * downloaded if needed.
      */
     public static JkJpackage ofJavaVersion(String javaVersion, String distribution) {
-        Path jdkPath = JkUtilsJdk.getJdk(distribution, javaVersion);
+        Path jdkPath = JkJdkCache.getJdk(distribution, javaVersion);
         return new JkJpackage(jdkPath.resolve("bin").resolve(EXEC_NAME));
     }
 
@@ -159,7 +159,7 @@ public final class JkJpackage {
             Path destAppDir = dest.resolve(appName + ".app");
             if (Files.exists(destAppDir)) {
                 JkLog.verbose("Clean %s app directory", destAppDir);
-                JkUtilsPath.deleteQuietly(destAppDir, true);
+                PathUtils.deleteQuietly(destAppDir, true);
             }
         }
     }

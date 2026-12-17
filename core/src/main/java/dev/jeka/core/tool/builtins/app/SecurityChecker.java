@@ -18,7 +18,7 @@ package dev.jeka.core.tool.builtins.app;
 
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -52,7 +52,7 @@ class SecurityChecker {
         }
         JkProperties props = JkProperties.ofFile(GLOBAL_PROP_FILE);
         String approvedUrlString = props.get(GIT_TRUSTED_URL_PREFIX_PROP);
-        if (JkUtilsString.isBlank(approvedUrlString)) {
+        if (StringUtils.isBlank(approvedUrlString)) {
             return false;
         }
         return Arrays.stream(approvedUrlString.split(URL_SEPARATOR))

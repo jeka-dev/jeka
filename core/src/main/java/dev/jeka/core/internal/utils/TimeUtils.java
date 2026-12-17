@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.utils;
+package dev.jeka.core.internal.utils;
 
 import java.text.SimpleDateFormat;
 import java.time.Duration;
@@ -26,9 +26,9 @@ import java.util.TimeZone;
  * 
  * @author Jerome Angibaud
  */
-public final class JkUtilsTime {
+public final class TimeUtils {
 
-    private JkUtilsTime() {}
+    private TimeUtils() {}
 
     /**
      * Returns the current system date.

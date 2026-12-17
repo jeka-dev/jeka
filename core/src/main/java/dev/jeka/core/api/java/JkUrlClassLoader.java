@@ -17,8 +17,8 @@
 package dev.jeka.core.api.java;
 
 import dev.jeka.core.api.file.JkPathSequence;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.net.MalformedURLException;
 import java.net.URL;
@@ -59,7 +59,7 @@ public final class JkUrlClassLoader {
      * Creates a {@link JkUrlClassLoader} on the specified paths, with the specified parent.
      */
     public static JkUrlClassLoader of(Iterable<Path> paths, ClassLoader parent) {
-        final List<Path> cleanedPath = JkUtilsPath.disambiguate(paths);
+        final List<Path> cleanedPath = PathUtils.disambiguate(paths);
         return of(new URLClassLoader(toUrl(cleanedPath), parent));
     }
 
@@ -100,7 +100,7 @@ public final class JkUrlClassLoader {
      * the parent classloaders.
      */
     public JkPathSequence getDirectClasspath() {
-        return JkPathSequence.of(JkUtilsSystem.classloaderEntries(this.delegate));
+        return JkPathSequence.of(SystemUtils.classloaderEntries(this.delegate));
     }
 
     /**
@@ -116,7 +116,7 @@ public final class JkUrlClassLoader {
     }
 
     private static URL[] toUrl(Iterable<Path> paths) {
-        List<Path> pathList = JkUtilsPath.disambiguate(paths);
+        List<Path> pathList = PathUtils.disambiguate(paths);
         final List<URL> urls = new ArrayList<>();
         for (final Path file : pathList) {
             try {

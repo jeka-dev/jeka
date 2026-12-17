@@ -2,7 +2,7 @@ package dev.jeka.core.api.java;
 
 import dev.jeka.core.api.file.JkPathMatcher;
 import dev.jeka.core.api.file.JkPathTree;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -34,8 +34,8 @@ class JkJarPackerManifestTest {
     void setUp() {
         classDir = dir.resolve("classes");
         jar = dir.resolve("out.jar");
-        JkUtilsPath.createDirectories(classDir);
-        JkUtilsPath.write(classDir.resolve("a.txt"), "a".getBytes());
+        PathUtils.createDirectories(classDir);
+        PathUtils.write(classDir.resolve("a.txt"), "a".getBytes());
     }
 
     @Test

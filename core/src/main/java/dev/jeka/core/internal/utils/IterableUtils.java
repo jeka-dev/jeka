@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.utils;
+package dev.jeka.core.internal.utils;
 
 import java.lang.reflect.Array;
 import java.nio.charset.StandardCharsets;
@@ -29,9 +29,9 @@ import java.util.Map.Entry;
  *
  * @author Jerome Angibaud
  */
-public final class JkUtilsIterable {
+public final class IterableUtils {
 
-    private JkUtilsIterable() {
+    private IterableUtils() {
         // Not meant to be instantiated
     }
 
@@ -213,7 +213,7 @@ public final class JkUtilsIterable {
         for (final Iterator<?> it = map.entrySet().iterator(); it.hasNext();) {
             final Map.Entry<Object, Object> entry = (Entry<Object, Object>) it.next();
             builder.append(entry.getKey()).append("=");
-            builder.append(JkUtilsObject.toString(entry.getValue()));
+            builder.append(ObjectUtils.toString(entry.getValue()));
             if (it.hasNext()) {
                 builder.append(", ");
             }
@@ -227,7 +227,7 @@ public final class JkUtilsIterable {
     public static List<String> toStrings(Map<?, ?> map) {
         final List<String> result = new LinkedList<>();
         for (final Map.Entry<?, ?> entry : map.entrySet()) {
-            result.add(entry.getKey() + "=" + JkUtilsObject.toString(entry.getValue()));
+            result.add(entry.getKey() + "=" + ObjectUtils.toString(entry.getValue()));
         }
         return result;
     }
@@ -267,9 +267,9 @@ public final class JkUtilsIterable {
      * replacing its content. The file is created if needed.
      */
     public static void writeStringsTo(Path path, String delimiter, List<String> strings) {
-        JkUtilsPath.createFileSafely(path);
+        PathUtils.createFileSafely(path);
         String content = String.join(delimiter, strings);
-        JkUtilsPath.write(path, content.getBytes(StandardCharsets.UTF_8),
+        PathUtils.write(path, content.getBytes(StandardCharsets.UTF_8),
                 StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING);
     }
 
@@ -278,7 +278,7 @@ public final class JkUtilsIterable {
      * a regular expression, special characters must be escaped.
      */
     public static List<String> readStringsFrom(Path path, String delimiter) {
-        String content = new String(JkUtilsPath.readAllBytes(path), StandardCharsets.UTF_8);
+        String content = new String(PathUtils.readAllBytes(path), StandardCharsets.UTF_8);
         return Arrays.asList(content.split(delimiter));
     }
 

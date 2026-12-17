@@ -18,7 +18,7 @@ package dev.jeka.core.tool.builtins.setup;
 
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.tool.builtins.setup.JdkFinder.Jdk;
 
 import java.io.IOException;
@@ -184,7 +184,7 @@ final class JdkImport {
             JkLog.info("No JDK found.");
             return List.of();
         }
-        Properties properties = Files.exists(propFile) ? JkUtilsPath.readPropertyFile(propFile) : new Properties();
+        Properties properties = Files.exists(propFile) ? PathUtils.readPropertyFile(propFile) : new Properties();
         List<Line> lines = lines(found, configured(properties));
         JkLog.info(render(lines));
         Selection selection = select(lines, select, prompt);

@@ -29,6 +29,22 @@ packages. A build or a plugin using them no longer compiles; the tables below gi
 | `JkAnsi.eraseAllLine()`, `moveCursorUp(n)`, `moveCursorLeft(n)` | `System.out.print(JkAnsi.of().eraseLine(JkAnsi.EraseKind.ALL))`, `JkAnsi.of().cursorUp(n)`, `JkAnsi.of().cursorLeft(n)` | The builder already does it. |
 | `JkUtilsSystem.IS_WINDOWS`, `IS_MACOS`, `IS_LINUX` (in plugins) | `JkOs.isWindows()`, `isMacOs()`, `isLinux()` | `JkUtils*` classes are not part of the public API. |
 
+### Utility classes (`dev.jeka.core.api.utils`)
+
+The `JkUtils*` classes move to the internal package `dev.jeka.core.internal.utils`, without the `Jk` prefix
+(`JkUtilsString` becomes `StringUtils`, `JkUtilsPath` becomes `PathUtils`...). Internal classes may change in any
+release: use the public API instead.
+
+| Removed | Replacement | Why |
+|---|---|---|
+| `JkUtilsPath.createDirectories(dir)`, `deleteIfExists(file)`, `deleteQuietly(...)`, `copy(...)` | `JkPathTree.of(dir).createIfNotExist()`, `JkPathTree.of(dir).deleteRoot()`, `JkPathFile.of(file).deleteIfExist()`, `JkPathFile.of(file).copyToDir(dir)` | `JkUtils*` classes are not part of the public API. |
+| `JkUtilsZip.unzip(zip, dir)` | `JkZipTree.of(zip).copyTo(dir)` | Same. |
+| `JkUtilsString.isBlank(s)` | `s == null \|\| s.isBlank()` | The JDK does it. |
+| `JkUtilsString.parseCommandline(line)` | `JkProcess.ofCmdLine(...)`, `addParamsAsCmdLine(...)` | `JkUtils*` classes are not part of the public API. |
+| `JkUtilsSystem.IS_WINDOWS`, `IS_MACOS`, `IS_LINUX` | `JkOs.isWindows()`, `isMacOs()`, `isLinux()` | Same. |
+| `JkUtilsJdk.getJdk(distrib, majorVersion)` | `JkJdkCache.getJdk(distrib, majorVersion)` (`dev.jeka.core.api.java`) | The only `JkUtilsJdk` method plugins need: it stays public. |
+| Other `JkUtils*` methods | The JDK, or a public `Jk*` class doing the same | Same. |
+
 ## Removed Deprecated Elements (after JeKa 0.11.74)
 
 The API, properties, commands and annotations deprecated in previous versions have been removed. A build still using

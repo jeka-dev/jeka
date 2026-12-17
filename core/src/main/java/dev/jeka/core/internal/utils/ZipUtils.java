@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.utils;
+package dev.jeka.core.internal.utils;
 
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkZipTree;
@@ -37,9 +37,9 @@ import java.util.zip.ZipFile;
 /**
  * Low-level utility methods to deal with zip files.
  */
-public final class JkUtilsZip {
+public final class ZipUtils {
 
-    private JkUtilsZip() {
+    private ZipUtils() {
     }
 
     /**
@@ -62,7 +62,7 @@ public final class JkUtilsZip {
         try {
             return new ZipFile(file);
         } catch (final Exception e) {
-            throw JkUtilsThrowable.unchecked(e);
+            throw ThrowableUtils.unchecked(e);
         }
     }
 
@@ -91,7 +91,7 @@ public final class JkUtilsZip {
         try (JkZipTree zip = JkZipTree.of(temp)) {
             zip.goTo(zipSubPath).copyTo(target, StandardCopyOption.REPLACE_EXISTING);
         }
-        JkUtilsPath.deleteFile(temp);
+        PathUtils.deleteFile(temp);
     }
 
     /**

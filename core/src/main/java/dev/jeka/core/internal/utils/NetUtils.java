@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.utils;
+package dev.jeka.core.internal.utils;
 
 import dev.jeka.core.api.system.JkLog;
 
@@ -26,9 +26,9 @@ import java.util.concurrent.ThreadLocalRandom;
 /**
  * Utility methods to deal with network: HTTP checks and ports.
  */
-public class JkUtilsNet {
+public class NetUtils {
 
-    private JkUtilsNet() {
+    private NetUtils() {
         // Not meant to be instantiated
     }
 
@@ -90,11 +90,11 @@ public class JkUtilsNet {
                 JkLog.debug("Check ping on %s returned fail code : %s. Waiting %s ms before next attemp", url,
                         statusCode, sleepMillis);
                 connection.disconnect();
-                JkUtilsSystem.sleep(sleepMillis);
+                SystemUtils.sleep(sleepMillis);
             } catch (Exception e) {
                 JkLog.debug("Error pinging %s : %s. Sleep %s millis before next attempt", url ,e.getMessage(),
                         sleepMillis);
-                JkUtilsSystem.sleep(sleepMillis);
+                SystemUtils.sleep(sleepMillis);
             }
         }
         throw new IllegalStateException("Request " + url + " failed with status code " + statusCode +

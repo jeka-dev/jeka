@@ -17,10 +17,10 @@
 package dev.jeka.core.api.file;
 
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsIO;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsThrowable;
+import dev.jeka.core.internal.utils.IOUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.ThrowableUtils;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -90,7 +90,7 @@ public final class JkPathFile {
      * Creates a temporary file and returns it wrapped in a <code>JkPathFile</code>.
      */
     public static JkPathFile ofTemp(String prefix, String extension, FileAttribute... fileAttributes) {
-        Path tempFile = JkUtilsPath.createTempFile(prefix, extension, fileAttributes);
+        Path tempFile = PathUtils.createTempFile(prefix, extension, fileAttributes);
         return of(tempFile);
     }
 
@@ -108,7 +108,7 @@ public final class JkPathFile {
     public JkPathFile createIfNotExist() {
         if (!Files.exists(path)) {
             if (path.getParent() != null) {
-                JkUtilsPath.createDirectories(path.getParent());
+                PathUtils.createDirectories(path.getParent());
             }
             try {
                 Files.createFile(path);
@@ -131,7 +131,7 @@ public final class JkPathFile {
     public JkPathFile copyReplacingTokens(Path to, Map<String, String> tokens, Charset charset) {
         JkPathFile.of(to).createIfNotExist();
         if (tokens.isEmpty()) {
-            JkUtilsPath.copy(path, to, StandardCopyOption.REPLACE_EXISTING);
+            PathUtils.copy(path, to, StandardCopyOption.REPLACE_EXISTING);
             return this;
         }
         try (Stream<String> stream = Files.lines(path, charset)) {
@@ -151,9 +151,9 @@ public final class JkPathFile {
     public JkPathFile copyToDir(Path dir, CopyOption ... options) {
         Path target = dir.resolve(this.path.getFileName());
         if (!Files.exists(dir)) {
-            JkUtilsPath.createDirectories(dir);
+            PathUtils.createDirectories(dir);
         }
-        JkUtilsPath.copy(this.path, target, options);
+        PathUtils.copy(this.path, target, options);
         return this;
     }
 
@@ -177,7 +177,7 @@ public final class JkPathFile {
      */
     public JkPathFile fetchContentFrom(URL url) {
         createIfNotExist();
-        JkUtilsIO.copyUrlToFile(url, this.path);
+        IOUtils.copyUrlToFile(url, this.path);
         return this;
     }
 
@@ -186,7 +186,7 @@ public final class JkPathFile {
      * @see #fetchContentFrom(URL)
      */
     public JkPathFile fetchContentFrom(String urlString) {
-        return fetchContentFrom(JkUtilsIO.toUrl(urlString));
+        return fetchContentFrom(IOUtils.toUrl(urlString));
     }
 
     /**
@@ -201,7 +201,7 @@ public final class JkPathFile {
      */
     public JkPathFile deleteIfExist() {
         if (exists()) {
-            JkUtilsPath.deleteFile(this.path);
+            PathUtils.deleteFile(this.path);
         }
         return this;
     }
@@ -219,9 +219,9 @@ public final class JkPathFile {
             md.reset();
             updateDigest(md);
             final byte[] bytes = md.digest();
-            return JkUtilsString.toHexString(bytes);
+            return StringUtils.toHexString(bytes);
         } catch (final Exception e) {
-            throw JkUtilsThrowable.unchecked(e);
+            throw ThrowableUtils.unchecked(e);
         }
     }
 
@@ -232,9 +232,9 @@ public final class JkPathFile {
     public JkPathFile write(byte[] bytes, OpenOption ... options) {
         Path parent = path.getParent();
         if (parent != null && !Files.exists(parent)) {
-            JkUtilsPath.createDirectories(parent);
+            PathUtils.createDirectories(parent);
         }
-        JkUtilsPath.write(path, bytes, options);
+        PathUtils.write(path, bytes, options);
         return this;
     }
 
@@ -250,7 +250,7 @@ public final class JkPathFile {
      * Returns the content of this file as a string, decoded from UTF-8.
      */
     public String readAsString() {
-        return new String(JkUtilsPath.readAllBytes(path), StandardCharsets.UTF_8);
+        return new String(PathUtils.readAllBytes(path), StandardCharsets.UTF_8);
     }
 
     /**

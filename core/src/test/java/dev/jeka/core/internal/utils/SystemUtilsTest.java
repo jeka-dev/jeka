@@ -14,21 +14,21 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.utils;
+package dev.jeka.core.internal.utils;
 
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-class JkUtilsSystemTest {
+class SystemUtilsTest {
 
     @Test
     void terminalWidth_columnsVariable_thenStty_thenDefault() {
-        assertEquals(90, JkUtilsSystem.terminalWidth("90", () -> "40 200"));
-        assertEquals(200, JkUtilsSystem.terminalWidth(null, () -> "40 200\n"));
-        assertEquals(200, JkUtilsSystem.terminalWidth("abc", () -> "40 200"));
-        assertEquals(120, JkUtilsSystem.terminalWidth(null, () -> null));
-        assertEquals(120, JkUtilsSystem.terminalWidth("0", () -> "garbage"));
+        assertEquals(90, SystemUtils.terminalWidth("90", () -> "40 200"));
+        assertEquals(200, SystemUtils.terminalWidth(null, () -> "40 200\n"));
+        assertEquals(200, SystemUtils.terminalWidth("abc", () -> "40 200"));
+        assertEquals(120, SystemUtils.terminalWidth(null, () -> null));
+        assertEquals(120, SystemUtils.terminalWidth("0", () -> "garbage"));
     }
 
 }

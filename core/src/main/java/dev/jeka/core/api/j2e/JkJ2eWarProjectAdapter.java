@@ -20,7 +20,7 @@ import dev.jeka.core.api.depmanagement.artifact.JkArtifactId;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.project.JkProjectPackaging;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 
 import java.nio.file.Path;
 import java.util.function.Consumer;
@@ -112,7 +112,7 @@ public class JkJ2eWarProjectAdapter {
 
             // Files of a previous run must not stay in the war
             JkPathTree.of(dirPath).deleteContent();
-            JkUtilsPath.deleteIfExists(targetFile);
+            PathUtils.deleteIfExists(targetFile);
             archiver.generateWarDir(dirPath);
             JkPathTree.of(dirPath).zipTo(targetFile);
         } else {

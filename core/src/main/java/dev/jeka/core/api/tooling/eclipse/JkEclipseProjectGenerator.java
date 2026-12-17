@@ -16,9 +16,9 @@
 
 package dev.jeka.core.api.tooling.eclipse;
 
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsThrowable;
-import dev.jeka.core.api.utils.JkUtilsXml;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.ThrowableUtils;
+import dev.jeka.core.internal.utils.XmlUtils;
 import org.w3c.dom.Document;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
@@ -62,7 +62,7 @@ public final class JkEclipseProjectGenerator {
 
     static Map<String, Path> findProjectPath(Path parent) {
         final Map<String, Path> map = new HashMap<>();
-        for (final Path file : JkUtilsPath.listDirectChildren(parent)) {
+        for (final Path file : PathUtils.listDirectChildren(parent)) {
             final Path dotProject = file.resolve(".project");
             if (!Files.exists(dotProject)) {
                 continue;
@@ -137,7 +137,7 @@ public final class JkEclipseProjectGenerator {
             writer.flush();
             writer.close();
         } catch (IOException e) {
-            throw JkUtilsThrowable.unchecked(e);
+            throw ThrowableUtils.unchecked(e);
         }
     }
 
@@ -163,7 +163,7 @@ public final class JkEclipseProjectGenerator {
             throw new IllegalStateException(dotProjectFile + " file not found.");
         }
         try {
-            final DocumentBuilder dBuilder = JkUtilsXml.secureDocumentBuilder();
+            final DocumentBuilder dBuilder = XmlUtils.secureDocumentBuilder();
             Document doc;
             doc = dBuilder.parse(dotProjectFile.toFile());
             doc.getDocumentElement().normalize();

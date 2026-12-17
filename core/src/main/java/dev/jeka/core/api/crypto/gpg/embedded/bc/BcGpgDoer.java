@@ -18,8 +18,8 @@ package dev.jeka.core.api.crypto.gpg.embedded.bc;
 
 import dev.jeka.core.api.crypto.gpg.JkInternalGpgDoer;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsThrowable;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.ThrowableUtils;
 import org.bouncycastle.bcpg.*;
 import org.bouncycastle.openpgp.*;
 import org.bouncycastle.openpgp.PGPUtil;
@@ -56,7 +56,7 @@ final class BcGpgDoer implements JkInternalGpgDoer {
              final InputStream pubringStream = Files.newInputStream(publicRingPath)) {
             return verify(streamToVerify, signatureStream, pubringStream);
         } catch (final IOException | PGPException e) {
-            throw JkUtilsThrowable.unchecked(e);
+            throw ThrowableUtils.unchecked(e);
         } catch (final IllegalArgumentException e) {
             throw new IllegalArgumentException("Error with one of this file : signatureFile = "
                     + signatureFile);
@@ -145,13 +145,13 @@ final class BcGpgDoer implements JkInternalGpgDoer {
             signatureGenerator.generate().encode(bcpgOut);
             out.close();
         } catch (final IOException e) {
-            throw JkUtilsThrowable.unchecked(e);
+            throw ThrowableUtils.unchecked(e);
         } catch (final PGPException e) {
             if (e.getMessage().startsWith("checksum mismatch ")) {
                 String passMessage = pass.length == 0 ? "empty" : "'" + pass[0] + "***********'";
                 throw new IllegalStateException("Secret key password is probably wrong. Was " + passMessage, e);
             }
-            throw JkUtilsThrowable.unchecked(e);
+            throw ThrowableUtils.unchecked(e);
         }
     }
 
@@ -178,7 +178,7 @@ final class BcGpgDoer implements JkInternalGpgDoer {
         try {
             decodedInput = PGPUtil.getDecoderStream(inputStream);
         } catch (final IOException e) {
-            throw JkUtilsThrowable.unchecked(e);
+            throw ThrowableUtils.unchecked(e);
         }
         final KeyFingerPrintCalculator fingerPrintCalculator = new JcaKeyFingerprintCalculator();
         final InnerPGPObjectFactory pgpFact = new InnerPGPObjectFactory(decodedInput,
@@ -206,7 +206,7 @@ final class BcGpgDoer implements JkInternalGpgDoer {
             try {
                 tag = in.nextPacketTag();
             } catch (final IOException e1) {
-                throw JkUtilsThrowable.unchecked(e1);
+                throw ThrowableUtils.unchecked(e1);
             }
             if (tag == -1) {
                 return null;
@@ -214,9 +214,9 @@ final class BcGpgDoer implements JkInternalGpgDoer {
                 try {
                     return new PGPSecretKeyRing(in, fingerPrintCalculator);
                 } catch (final PGPException e) {
-                    throw JkUtilsThrowable.unchecked(e, "Can't create secret key object.");
+                    throw ThrowableUtils.unchecked(e, "Can't create secret key object.");
                 } catch (final IOException e) {
-                    throw JkUtilsThrowable.unchecked(e);
+                    throw ThrowableUtils.unchecked(e);
                 }
             } else {
                 throw new IllegalStateException(
@@ -238,7 +238,7 @@ final class BcGpgDoer implements JkInternalGpgDoer {
         Iterator<PGPSecretKeyRing> keyRingIter = pgpSecretRings.getKeyRings();
 
         if (!keyRingIter.hasNext()) {
-            JkLog.warn("No ring found in secret key %s", JkUtilsString.ellipse(asciiKey, 80));
+            JkLog.warn("No ring found in secret key %s", StringUtils.ellipse(asciiKey, 80));
         }
         while (keyRingIter.hasNext()) {
             PGPSecretKeyRing keyRing = keyRingIter.next();
@@ -255,7 +255,7 @@ final class BcGpgDoer implements JkInternalGpgDoer {
             }
         }
         throw  new IllegalStateException("No secret key found for ascii key " +
-                JkUtilsString.ellipse(asciiKey, 80));
+                StringUtils.ellipse(asciiKey, 80));
 
     }
 

@@ -23,8 +23,8 @@ import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.java.JkManifest;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsIO;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.IOUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.plugins.springboot.SpringbootJarWriter;
 
 import java.io.*;
@@ -128,7 +128,7 @@ class SpringbootPacker {
         Path fsProviderFile = JkPathFile.ofTemp("jk-", "")
                 .write("org.springframework.boot.loader.nio.file.NestedFileSystemProvider\n")
                 .get();
-        try (InputStream inputStream = JkUtilsIO.inputStream(fsProviderFile.toFile())){
+        try (InputStream inputStream = IOUtils.inputStream(fsProviderFile.toFile())){
             jarWriter.writeEntry("META-INF/services/java.nio.file.spi.FileSystemProvider", inputStream);
         }
 
@@ -180,12 +180,12 @@ class SpringbootPacker {
                 .map(path -> path.getFileName().toString())
                 .filter(fileName -> fileName.startsWith(SPRINGBOOT_LIB_PREFIX))
                 .map(filename -> {
-                            String rawSuffix = JkUtilsString.substringAfterFirst(filename, SPRINGBOOT_LIB_PREFIX);
-                            return JkUtilsString.substringBeforeLast(rawSuffix, ".jar");
+                            String rawSuffix = StringUtils.substringAfterFirst(filename, SPRINGBOOT_LIB_PREFIX);
+                            return StringUtils.substringBeforeLast(rawSuffix, ".jar");
                         })
                 // if filename start with 'spring-boot-x' and 'x' is a digit then
                 // this is the spring-boot lib, and not libs as 'spring-boot-web...'.
-                .filter(candidate -> JkUtilsString.isDigits(candidate.substring(0,1)))
+                .filter(candidate -> StringUtils.isDigits(candidate.substring(0,1)))
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("No " + SPRINGBOOT_LIB_PREFIX + "-*.jar " +
                         "found in dependencies. Cannot create Sprong-Boot jar."));

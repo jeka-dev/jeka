@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.utils;
+package dev.jeka.core.api.java;
 
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathTree;
@@ -22,20 +22,24 @@ import dev.jeka.core.api.http.JkHttpRequest;
 import dev.jeka.core.api.http.JkHttpResponse;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
+import dev.jeka.core.internal.utils.JdkUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
+import dev.jeka.core.internal.utils.ZipUtils;
 
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.net.URI;
 import java.util.Locale;
 import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Utility methods to deal with the running JDK, and to download JDKs into the JeKa cache.
+ * Gives the JDKs of the JeKa cache, downloading them from foojay when they are missing.
  */
-public final class JkUtilsJdk {
+public final class JkJdkCache {
 
     private static final String DIRECT_URIS_ENDPOINT = "https://api.foojay.io/disco/v3.0/directuris?";
 
@@ -43,39 +47,8 @@ public final class JkUtilsJdk {
 
     private static final String PACKAGE_INFO_ENDPOINT = "https://api.foojay.io/disco/v3.0/ids/";
 
-    private JkUtilsJdk() {
-        // Can not instantiate
-    }
-
-    /**
-     * Returns the <code>lib/tools.jar</code> file of the running JDK. This file only exists on JDK 8 and older.
-     */
-    public static Path toolsJar() {
-        final String jdkLocation = System.getProperty("java.home");
-        final Path javaHome = Paths.get(jdkLocation);
-        return javaHome.resolve("../lib/tools.jar").normalize().toAbsolutePath();
-    }
-
-    /**
-     * Returns the home dir of the running Java, as given by the <code>java.home</code> system property.
-     */
-    public static Path javaHome() {
-        final String jdkLocation = System.getProperty("java.home");
-        return Paths.get(jdkLocation);
-    }
-
-    /**
-     * Returns the major version of the running Java, e.g. 8 for "1.8.0_392" or 21 for "21.0.2".
-     */
-    public static int runningMajorVersion() {
-        String version = System.getProperty("java.version");
-        if(version.startsWith("1.")) {
-            version = version.substring(2, 3);
-        } else {
-            int dot = version.indexOf(".");
-            if(dot != -1) { version = version.substring(0, dot); }
-        }
-        return Integer.parseInt(version);
+    private JkJdkCache() {
+        // Not meant to be instantiated
     }
 
     /**
@@ -87,7 +60,7 @@ public final class JkUtilsJdk {
      */
     public static Path getJdk(String distrib, String majorVersion) {
         Path jdkDir = jdkPath(distrib, majorVersion);
-        String javaExec = JkUtilsSystem.IS_WINDOWS ? "java.exe" : "java";
+        String javaExec = SystemUtils.IS_WINDOWS ? "java.exe" : "java";
         if (Files.exists(jdkDir.resolve("bin/" + javaExec))) {
             return jdkDir;
         }
@@ -103,27 +76,27 @@ public final class JkUtilsJdk {
         } else {
             JkLog.info("No checksum available for this JDK: it is downloaded without verification.");
         }
-        String ext = JkUtilsSystem.IS_WINDOWS ? ".zip" : ".tar.gz";
+        String ext = SystemUtils.IS_WINDOWS ? ".zip" : ".tar.gz";
         String tempBaseName = "jeka-jdk-download-" + distrib + "-" + majorVersion;
-        Path tempArchive = JkUtilsPath.createTempFile(tempBaseName, ext);
-        JkUtilsPath.deleteIfExists(tempArchive);
+        Path tempArchive = PathUtils.createTempFile(tempBaseName, ext);
+        PathUtils.deleteIfExists(tempArchive);
         JkHttpRequest.of(url).downloadFile(tempArchive);
         if (jdkPackage != null) {
             assertChecksum(tempArchive, jdkPackage, url);
         }
-        Path expandDir = JkUtilsPath.createTempDirectory(tempBaseName);
-        if (JkUtilsSystem.IS_WINDOWS) {
-            JkUtilsZip.unzip(tempArchive, expandDir);
+        Path expandDir = PathUtils.createTempDirectory(tempBaseName);
+        if (SystemUtils.IS_WINDOWS) {
+            ZipUtils.unzip(tempArchive, expandDir);
         } else {
-            JkUtilsZip.expandTarGz(tempArchive, expandDir);
+            ZipUtils.expandTarGz(tempArchive, expandDir);
         }
         Path jdkHome = JkPathTree.of(expandDir).streamBreathFirst()
                 .filter(path -> "bin".equals(path.getFileName().toString()))
                 .findFirst().get().getParent();
-        JkUtilsPath.createDirectories(jdkDir);
+        PathUtils.createDirectories(jdkDir);
         JkPathTree.of(jdkDir).deleteRoot();
-        JkUtilsPath.moveDir(jdkHome, jdkDir);
-        JkUtilsPath.deleteFile(tempArchive);
+        PathUtils.moveDir(jdkHome, jdkDir);
+        PathUtils.deleteFile(tempArchive);
         JkPathTree.of(expandDir).deleteRoot();
         return jdkDir;
     }
@@ -134,7 +107,7 @@ public final class JkUtilsJdk {
         String algorithm = "sha1".equals(jdkPackage.checksumType) ? "SHA-1" : "SHA-256";
         String actual = JkPathFile.of(file).getChecksum(algorithm).toLowerCase(Locale.ROOT);
         if (!actual.equals(jdkPackage.checksum)) {
-            JkUtilsPath.deleteIfExists(file);
+            PathUtils.deleteIfExists(file);
             throw new IllegalStateException("Checksum mismatch for " + url + ": expected " + algorithm + " "
                     + jdkPackage.checksum + ", actual " + actual + ". The file has been discarded.");
         }
@@ -161,7 +134,7 @@ public final class JkUtilsJdk {
             }
             JkHttpResponse info = JkHttpRequest.of(packageInfoEndpoint + id)
                     .setConnectionTimeout(30_000).setReadTimeout(30_000).execute();
-            return info.isError() ? null : parsePackageInfo(info.getBody(), JkUtilsJdk::readChecksumFile);
+            return info.isError() ? null : parsePackageInfo(info.getBody(), JkJdkCache::readChecksumFile);
         } catch (RuntimeException e) {
             JkLog.verbose("Cannot get the JDK checksum from foojay: %s", e.getMessage());
             return null;
@@ -245,16 +218,16 @@ public final class JkUtilsJdk {
     }
 
     private static String jdkUrl(String distrib, String majorVersion) {
-        if (JkUtilsSystem.IS_WINDOWS) {
+        if (SystemUtils.IS_WINDOWS) {
             return jdkDownloadUrlWindows(distrib, majorVersion);
         }
         final String libcType;
-        if (JkUtilsSystem.IS_MACOS) {
+        if (SystemUtils.IS_MACOS) {
             libcType = "libc";
         } else  {   // linux
             libcType = "glibc";
         }
-        return jdkDownloadUrlUnix(distrib, libcType, majorVersion, getOS(), getArch());
+        return jdkDownloadUrlUnix(distrib, libcType, majorVersion, getOS(), JdkUtils.getArch());
     }
 
     // distrib: corretto, graalvm,... version: 17, 21,...
@@ -290,35 +263,6 @@ public final class JkUtilsJdk {
             }
         } else if (os.startsWith("aix")) {
             return "aix";
-        } else {
-            return "unknown";
-        }
-    }
-
-    /**
-     * Returns the architecture of the running system, named as in the foojay API (e.g. "x64", "aarch64"),
-     * or "unknown".
-     */
-    public static String getArch() {
-        String arch = System.getProperty("os.arch").toLowerCase(Locale.ENGLISH).replaceAll("[^a-z0-9]+", "");
-        if (arch.matches("^(x8664|amd64|ia32e|em64t|x64)$")) {
-            return "x64";
-        } else if (arch.matches("^(x8632|x86|i[3-6]86|ia32|x32)$")) {
-            return "x32";
-        } else if (arch.matches("^(aarch64)$")) {
-            return "aarch64";
-        } else if (arch.matches("^(arm)$")) {
-            return "arm";
-        } else if (arch.matches("^(ppc64)$")) {
-            return "ppc64";
-        } else if (arch.matches("^(ppc64le)$")) {
-            return "ppc64le";
-        } else if (arch.matches("^(s390x)$")) {
-            return "s390x";
-        } else if (arch.matches("^(arm64)$")) {
-            return "arm64";
-        } else if (arch.matches("^(riscv64)$")) {
-            return "riscv64";
         } else {
             return "unknown";
         }

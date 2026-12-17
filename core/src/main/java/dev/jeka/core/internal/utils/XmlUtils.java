@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.utils;
+package dev.jeka.core.internal.utils;
 
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -44,9 +44,9 @@ import java.util.List;
  *
  * @author Jerome Angibaud
  */
-public final class JkUtilsXml {
+public final class XmlUtils {
 
-    private JkUtilsXml() {
+    private XmlUtils() {
         // Can't instantiate
     }
 
@@ -66,7 +66,7 @@ public final class JkUtilsXml {
             factory.setXIncludeAware(false);
             return factory.newDocumentBuilder();
         } catch (final Exception e) {
-            throw JkUtilsThrowable.unchecked(e);
+            throw ThrowableUtils.unchecked(e);
         }
     }
 
@@ -80,7 +80,7 @@ public final class JkUtilsXml {
             icBuilder = icFactory.newDocumentBuilder();
             return icBuilder.newDocument();
         } catch (final Exception e) {
-            throw JkUtilsThrowable.unchecked(e);
+            throw ThrowableUtils.unchecked(e);
         }
     }
 
@@ -207,7 +207,7 @@ public final class JkUtilsXml {
             final StreamResult console = new StreamResult(outputStream);
             transformer.transform(source, console);
         } catch (final Exception e) {
-            throw JkUtilsThrowable.unchecked(e);
+            throw ThrowableUtils.unchecked(e);
         }
     }
 

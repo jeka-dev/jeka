@@ -18,7 +18,7 @@ package dev.jeka.core.tool.builtins.setup;
 
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.tool.builtins.setup.MavenSettings.Mirror;
 import dev.jeka.core.tool.builtins.setup.MavenSettings.Repo;
 import dev.jeka.core.tool.builtins.setup.MavenSettings.Server;
@@ -304,7 +304,7 @@ final class MavenSettingsImport {
      */
     static Result run(MavenSettings settings, List<Path> files, Path propFile, String select,
                       Function<String, String> prompt, Predicate<String> clipboard, boolean windows) {
-        Properties globalProps = Files.exists(propFile) ? JkUtilsPath.readPropertyFile(propFile) : new Properties();
+        Properties globalProps = Files.exists(propFile) ? PathUtils.readPropertyFile(propFile) : new Properties();
         List<Entry> entries = entries(settings, globalProps);
         warnPassphrases(settings, entries);
         if (entries.isEmpty()) {

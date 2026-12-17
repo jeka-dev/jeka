@@ -16,10 +16,10 @@
 
 package dev.jeka.core.api.system;
 
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -80,8 +80,8 @@ public class JkProcess extends JkAbstractProcess<JkProcess> {
      * @param tokens The arguments of the format string.
      */
     public static JkProcess ofCmdLine(String commandLine, String ...tokens) {
-        String[] params = JkUtilsString.parseCommandline(String.format(commandLine, (Object[]) tokens));
-        JkUtilsAssert.argument(params.length > 0, "Cannot accept empty command line.");
+        String[] params = StringUtils.parseCommandline(String.format(commandLine, (Object[]) tokens));
+        AssertUtils.argument(params.length > 0, "Cannot accept empty command line.");
         return of(params);
     }
 
@@ -94,7 +94,7 @@ public class JkProcess extends JkAbstractProcess<JkProcess> {
      */
     public static JkProcess ofWinOrUx(String windowsCommand, String unixCommand,
             String... parameters) {
-        final String cmd = JkUtilsSystem.IS_WINDOWS ? windowsCommand : unixCommand;
+        final String cmd = SystemUtils.IS_WINDOWS ? windowsCommand : unixCommand;
         List<String> effectiveParams = new LinkedList<>();
         effectiveParams.add(cmd);
         effectiveParams.addAll(Arrays.asList(parameters));
@@ -129,14 +129,14 @@ public class JkProcess extends JkAbstractProcess<JkProcess> {
         if (!Files.exists(dir)) {
             return false;
         }
-        for (final Path file : JkUtilsPath.listDirectChildren(dir)) {
+        for (final Path file : PathUtils.listDirectChildren(dir)) {
             if (Files.isDirectory(file)) {
                 continue;
             }
             if (file.getFileName().toString().equals(name)) {
                 return true;
             }
-            final String fileToolName = JkUtilsString.substringBeforeLast(file.getFileName().toString(), ".");
+            final String fileToolName = StringUtils.substringBeforeLast(file.getFileName().toString(), ".");
             if (fileToolName.equals(name)) {
                 return true;
             }
