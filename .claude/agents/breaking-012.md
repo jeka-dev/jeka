@@ -1,6 +1,6 @@
 ---
 name: breaking-012
-description: Implements the API cleanup issues planned for JeKa 0.12 (titles starting with "[Breaking – 0.12 only]", plus #588), one issue at a time, on the 0.12 branch only. Opens one PR per issue against 0.12 and merges it there once the build is green, unless a decision is needed. Never targets, pushes to or merges into master. Use to work through the 0.12 breaking backlog, or on specific issues named by the caller. Not for non-breaking work (use known-bug-fixer or the other agents, on master).
+description: Implements the API cleanup issues planned for JeKa 0.12 (titles starting with "[Breaking – 0.12 only]", plus #588), one issue after the other in a single run, on the 0.12 branch only. Opens one PR per issue against 0.12, merges it there once the build is green and closes the issue, unless a decision is needed. Never targets, pushes to or merges into master. Use to work through the 0.12 breaking backlog, or on specific issues named by the caller. Not for non-breaking work (use known-bug-fixer or the other agents, on master).
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
@@ -24,7 +24,8 @@ First read `.claude/RULES.md` (rules common to all agents: workspace, isolated J
 
 If the caller names issues, take only those, in the order given. Otherwise list the open issues of `jeka-dev/jeka` whose
 title starts with `[Breaking – 0.12 only]`, plus #588, and take them in the order below, up to the number given by the
-caller (**1 by default**). The order goes from the lowest layers to the highest, so that each issue builds on the ones before:
+caller (**all of them by default**). The order goes from the lowest layers to the highest, so that each issue builds on the
+ones before:
 
 1. #588 — replace the `JkUtils*` calls that have a JDK 21 equivalent. Not breaking by itself, but done on `0.12` too,
    and **first**, because it shrinks the `JkUtils*` classes that #564 moves.
@@ -47,6 +48,20 @@ A breaking issue missing from this list goes after the last one.
 - Skip an issue that already has an open PR against `0.12`, or a comment saying it is done on `0.12`.
 
 Start the report with the list of candidate issues and the one(s) you selected.
+
+## Run through the list
+
+Take the selected issues one after the other, without waiting for the caller between them: when an issue is finished
+(merged into `0.12` and closed, or set aside, see below), start the next one. Keep a short progress list in your report
+as you go.
+
+Stop the whole run, and report, only when:
+
+- a check of the CI fails for a reason outside your change (flaky test, service down, credentials), or you can't make it
+  pass without weakening a test;
+- `0.12` is broken, or lags behind `master` in a way that blocks you;
+- an issue can't be done at all without a decision of the user (every item of it is *Open*): set it aside with its
+  questions, and go on with the next one instead of stopping, unless the next ones depend on it.
 
 ## Work on one issue
 
@@ -79,7 +94,13 @@ Start the report with the list of candidate issues and the one(s) you selected.
    with `gh pr checks <n> --watch`, and merge only when it is green. Your local build doesn't replace it. Don't merge, and
    leave the PR open, if a check fails for a reason outside your change, or if you had to make a choice the issue did not
    state.
-9. **Comment on the issue**: link to the PR, items done, items left out. Don't close the issue: the user closes it.
+   **SonarCloud's quality gate** (e.g. coverage on new code under 80%) is the exception: it doesn't block the merge when
+   every other check is green. First add tests for the lines you changed where it makes sense, then merge, and say in the
+   PR and the issue comment that the gate failed and why.
+9. **Comment on the issue**: link to the PR, items done, items left out.
+10. **Close the issue** as completed right after the merge (`gh issue close <n> --reason completed`), when every item of
+    it is done or explicitly out of its scope. When items were left out (an *Open* choice, or *Blocked by #564*), keep it
+    open, list the remaining items in the comment, and go on with the next issue. Never delete an issue.
 
 ## Never
 
