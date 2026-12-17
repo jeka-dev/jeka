@@ -2635,19 +2635,19 @@
 <h2 id="add-a-plugin">Add a Plugin<a class="headerlink" href="#add-a-plugin" title="Permanent link">&para;</a></h2>
 <p>KBeans can be added to the classpath like any third-party dependency.<br />
 This can be done by setting the <code>jeka.classpath</code> property in the <code>jeka.properties</code> file as follows:
-<div class="language-properties highlight"><pre><span></span><code><span id="__span-0-1"><span class="na">jeka.classpath</span><span class="o">=</span><span class="s">dev.jeka:springboot-plugin   dev.jeka:openapi-plugin:0.11.80-0</span>
+<div class="language-properties highlight"><pre><span></span><code><span id="__span-0-1"><span class="na">jeka.classpath</span><span class="o">=</span><span class="s">dev.jeka:springboot-plugin   dev.jeka:openapi-plugin</span>
 </span></code></pre></div></p>
 <p>KBeans can also be included directly in the source code using the <code>@JkDep</code> annotation:
 <div class="language-java highlight"><pre><span></span><code><span id="__span-1-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDep</span><span class="p">;</span>
 </span><span id="__span-1-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
 </span><span id="__span-1-3">
 </span><span id="__span-1-4"><span class="nd">@JkDep</span><span class="p">(</span><span class="s">"dev.jeka:springboot-plugin"</span><span class="p">)</span>
-</span><span id="__span-1-5"><span class="nd">@JkDep</span><span class="p">(</span><span class="s">"dev.jeka:openapi-plugin:0.11.80-0"</span><span class="p">)</span>
+</span><span id="__span-1-5"><span class="nd">@JkDep</span><span class="p">(</span><span class="s">"dev.jeka:openapi-plugin"</span><span class="p">)</span>
 </span><span id="__span-1-6"><span class="kd">class</span> <span class="nc">Custom</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-1-7"><span class="p">}</span>
 </span></code></pre></div></p>
 <p>Additionally, KBeans can be dynamically added from the command line like this:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1">jeka<span class="w"> </span>--classpath<span class="o">=</span>dev.jeka:openapi-plugin:0.11.80-0<span class="w"> </span>openapi:<span class="w"> </span>--doc
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1">jeka<span class="w"> </span>--classpath<span class="o">=</span>dev.jeka:openapi-plugin<span class="w"> </span>openapi:<span class="w"> </span>--doc
 </span></code></pre></div></p>
 <p>JeKa doesn't scan the jars of its classpath: each jar declares the KBeans it provides (see
 <a href="../../how-to/write-kbean/#declare-the-kbeans-of-a-plugin">Declaring the KBeans of a Plugin</a>). The KBeans of <code>jeka-src</code> are found without
@@ -2726,9 +2726,14 @@ then activate its KBean in <code>jeka.properties</code> (e.g. <code>@jacoco=on</
 <td><code>dev.jeka:osgi-plugin</code></td>
 <td>Make the jar an OSGi bundle: bundle headers computed with bnd.</td>
 </tr>
+<tr>
+<td><a href="https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.openapi"><code>openapi</code></a></td>
+<td><code>dev.jeka:openapi-plugin</code></td>
+<td>Generate code from OpenAPI definitions.</td>
+</tr>
 </tbody>
 </table>
-<p>Plugins maintained in their own repository need a version, as <code>dev.jeka:openapi-plugin:&lt;version&gt;</code>:</p>
+<p>Plugins maintained in their own repository need a version, as <code>dev.jeka:javafx-plugin:&lt;version&gt;</code>:</p>
 <table>
 <thead>
 <tr>
@@ -2739,18 +2744,13 @@ then activate its KBean in <code>jeka.properties</code> (e.g. <code>@jacoco=on</
 </thead>
 <tbody>
 <tr>
-<td><a href="https://github.com/jeka-dev/openapi-plugin"><code>openapi</code></a></td>
-<td><code>dev.jeka:openapi-plugin</code></td>
-<td>Generate code from OpenAPI definitions.</td>
-</tr>
-<tr>
 <td><a href="https://github.com/jeka-dev/javafx-plugin"><code>javafx</code></a></td>
 <td><code>dev.jeka:javafx-plugin</code></td>
 <td>Build and run JavaFX applications.</td>
 </tr>
 <tr>
-<td><a href="https://github.com/jeka-dev/findbugs-plugin"><code>findbugs</code></a></td>
-<td><code>dev.jeka:findbugs-plugin</code></td>
+<td><a href="https://github.com/jeka-dev/spotbugs-plugin"><code>spotbugs</code></a></td>
+<td><code>dev.jeka:spotbugs-plugin</code></td>
 <td>Run SpotBugs static analysis on compiled bytecode.</td>
 </tr>
 <tr>
@@ -2762,6 +2762,11 @@ then activate its KBean in <code>jeka.properties</code> (e.g. <code>@jacoco=on</
 <td><a href="https://github.com/jeka-dev/pitest-plugin"><code>pitest</code></a></td>
 <td><code>dev.jeka:pitest-plugin</code></td>
 <td>Mutation testing with PIT (pitest), with mutation score and coverage thresholds.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/jeka-dev/android-plugin"><code>android</code></a></td>
+<td><code>dev.jeka:android-plugin</code></td>
+<td>Experimental, not released yet: build Android libraries (AAR) and apps (APK, AAB) without Android Studio.</td>
 </tr>
 </tbody>
 </table>
