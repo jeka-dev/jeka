@@ -6,6 +6,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -105,6 +108,57 @@ class CatalogPrintTest {
         Catalog catalog = catalog(tempDir, "app.cowsay.repo=https://github.com/example/cowsay.git");
 
         assertFalse(catalog.printApp("mycat", "nope"));
+    }
+
+    @Test
+    void print_writesTheListingToStdout(@TempDir Path tempDir) throws Exception {
+        Catalog catalog = catalog(tempDir,
+                "app.cowsay.desc=Says things",
+                "app.cowsay.repo=https://github.com/example/cowsay.git",
+                "app.cowsay.type=CLI");
+
+        String printed = captureStdout(() -> catalog.print("mycat"));
+
+        assertTrue(printed.contains("Install: jeka app: install repo=<app>@mycat"), printed);
+        assertTrue(printed.contains("cowsay  CLI  Says things"), printed);
+    }
+
+    @Test
+    void printApp_alias_printsTheDetailsOfThatApp(@TempDir Path tempDir) throws Exception {
+        Catalog catalog = catalog(tempDir,
+                "app.cowsay.desc=Says things",
+                "app.cowsay.repo=https://github.com/example/cowsay.git",
+                "app.cowsay.type=CLI");
+
+        String[] error = new String[1];
+        String printed = captureStdout(() -> error[0] = Catalogs.printApp("cowsay@mycat",
+                name -> "mycat".equals(name) ? catalog : null));
+
+        assertEquals(null, error[0]);
+        assertTrue(printed.contains("Repository:  https://github.com/example/cowsay.git"), printed);
+    }
+
+    @Test
+    void printApp_badAliasUnknownCatalogOrApp_returnsAnError(@TempDir Path tempDir) throws Exception {
+        Catalog catalog = catalog(tempDir, "app.cowsay.repo=https://github.com/example/cowsay.git");
+
+        assertTrue(Catalogs.printApp(null, name -> catalog).contains("repo=<app>@<catalog>"));
+        assertTrue(Catalogs.printApp("cowsay", name -> catalog).contains("repo=<app>@<catalog>"));
+        assertTrue(Catalogs.printApp("https://github.com/x@y", name -> catalog).contains("repo=<app>@<catalog>"));
+        assertTrue(Catalogs.printApp("cowsay@nope", name -> null).contains("Catalog not found"));
+        assertTrue(Catalogs.printApp("other@mycat", name -> catalog).contains("No app other"));
+    }
+
+    private static String captureStdout(Runnable runnable) {
+        PrintStream initialOut = System.out;
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        System.setOut(new PrintStream(out, true, StandardCharsets.UTF_8));
+        try {
+            runnable.run();
+        } finally {
+            System.setOut(initialOut);
+        }
+        return out.toString(StandardCharsets.UTF_8);
     }
 
     private static Catalog catalog(Path tempDir, String... lines) throws Exception {

@@ -412,19 +412,9 @@ public class AppKBean extends KBean {
             Shows the details of an app of a catalog: description, repository, and the commands to run or install it.
             Use 'repo=<app>@<catalog>', as for 'install'.""")
     public void info() {
-        if (JkUtilsString.isBlank(repo) || !repo.contains("@") || repo.contains(":")) {
-            JkLog.error("Specify the app as %s.", JkAnsi.yellow("repo=<app>@<catalog>"));
-            return;
-        }
-        String appName = JkUtilsString.substringBeforeFirst(repo, "@");
-        String catalogName = JkUtilsString.substringAfterFirst(repo, "@");
-        Catalog catalog = Catalogs.getCatalog(catalogName);
-        if (catalog == null) {
-            JkLog.error("Catalog not found: " + JkAnsi.magenta(catalogName));
-            return;
-        }
-        if (!catalog.printApp(catalogName, appName)) {
-            JkLog.error("No app %s in catalog %s.", JkAnsi.magenta(appName), JkAnsi.magenta(catalogName));
+        String error = Catalogs.printApp(repo);
+        if (error != null) {
+            JkLog.error(error);
         }
     }
 
