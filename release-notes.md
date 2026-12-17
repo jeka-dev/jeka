@@ -12,6 +12,13 @@
   (`dev.jeka:openapi-plugin` instead of `dev.jeka:openapi-plugin:0.11.80-0`). Its KBean, properties and API are
   unchanged.
 
+## Fixes
+
+- Regression of 0.11.82: an older root module of a Kotlin Multiplatform library, as
+  `androidx.annotation:annotation:1.1.0`, is raised to the version of its platform module (`annotation-jvm:1.9.1`), as
+  in Gradle, instead of staying on the classpath beside it. It made d8 fail with `Type ... is defined multiple times`
+  for Android apps using Room 2.8 ([#584](https://github.com/jeka-dev/jeka/pull/584)).
+
 # 0.11.80
 
 Faster builds: child bases run in parallel with `--parallel`, tests in several forked JVMs with `test.forkCount`,
