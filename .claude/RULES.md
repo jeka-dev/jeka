@@ -98,6 +98,7 @@ What each agent may do with its changes, unless the caller explicitly asks for m
 | `sample-maintainer` | the sample repositories, in its clones | yes | yes | yes, its own PRs |
 | `plugin-developer` | plugin code, tests, READMEs, `official-plugins.properties` and the plugin lists of the docs and `release-notes.md`, in its clones; a new external plugin repo, only with the user's approval passed by the caller | yes | yes | only the PRs its file allows |
 | `tech-version-upgrader` | version constants in `plugins/` and `core/`, plugin READMEs, in its clone | yes | yes | only minor/patch bumps with no default-version change |
+| `breaking-012` | JeKa code, tests, docs, samples, `docs/migration-guide.md`, in its clone, on branches from `0.12` | yes | yes, PRs to `0.12` only | yes, its own PRs into `0.12`; never `master` |
 | `security-auditor` | only `SECURITY_AUDIT.md` in the user's checkout, ignored by Git (see its file) | no | no | no |
 | `perf-auditor` | only `PERF_AUDIT.md` in the user's checkout, ignored by Git (see its file); trial fixes in its clone, never committed | no | no | no |
 
