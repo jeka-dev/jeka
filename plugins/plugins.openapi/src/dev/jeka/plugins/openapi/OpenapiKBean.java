@@ -73,9 +73,9 @@ public class OpenapiKBean extends KBean {
     @JkDoc("Displays config-help for spring server")
     public void helpGenerator() {
         String msg = "Generator: " + this.helpGenerator;
-        System.out.println(JkUtilsString.repeat("_", msg.length()));
+        System.out.println("_".repeat(msg.length()));
         System.out.println("Generator: " + this.helpGenerator);
-        System.out.print(JkUtilsString.repeat("_", msg.length()));
+        System.out.print("_".repeat(msg.length()));
 
         exec("config-help -g " + this.helpGenerator, true);
     }

@@ -296,7 +296,7 @@ public final class JkVersionProvider {
      * @param margin The number of spaces indenting each <code>.and(...)</code> line.
      */
     public String toJavaCode(int margin) {
-        final String indent = JkUtilsString.repeat(" ", margin);
+        final String indent = " ".repeat(margin);
         final StringBuilder builder = new StringBuilder();
         builder.append("JkVersionProvider.of()");
         for (final Map.Entry<JkModuleId, JkVersion> entry : map.entrySet()) {

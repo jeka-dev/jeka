@@ -150,13 +150,13 @@ public final class MavenKBean extends KBean {
     public void migrateDeps()  {
         String separator = "_";
         int repeat = 100;
-        System.out.println(JkUtilsString.repeat(separator, repeat));
+        System.out.println(separator.repeat(repeat));
         System.out.println("Java code snippets:");
-        System.out.println(JkUtilsString.repeat(separator, repeat));
+        System.out.println(separator.repeat(repeat));
         JkLog.info("%s", JkMavenProject.of(getBaseDir()).getDependencyAsJeKaCode(codeIndent));
-        System.out.println(JkUtilsString.repeat(separator, repeat));
+        System.out.println(separator.repeat(repeat));
         System.out.println(JkProject.PROJECT_DEPENDENCIES_FILE);
-        System.out.println(JkUtilsString.repeat(separator, repeat));
+        System.out.println(separator.repeat(repeat));
         JkLog.info("%s", JkMavenProject.of(getBaseDir()).getDependenciesAsTxt());
     }
 

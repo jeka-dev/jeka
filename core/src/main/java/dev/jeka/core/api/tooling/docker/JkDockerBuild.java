@@ -24,7 +24,6 @@ import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.utils.JkUtilsObject;
 import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsTime;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -33,6 +32,8 @@ import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 
 /**
  * Defines and builds Docker images.
@@ -377,7 +378,7 @@ public class JkDockerBuild {
             JkLog.info("Some Docker images, especially native ones, can take a long time to build. Please be patient.");
             JkLog.info("Use the `%s` option to show progress during the build. Build started at %s.",
                     JkAnsi.yellow("--verbose"),
-                    JkUtilsTime.now("HH:mm:ss"));
+                    LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss")));
         }
         JkDocker.of()
                 .assertPresent()

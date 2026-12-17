@@ -21,7 +21,6 @@ import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.text.JkColumnText;
 import dev.jeka.core.api.utils.JkUtilsAssert;
 import dev.jeka.core.api.utils.JkUtilsReflect;
-import dev.jeka.core.api.utils.JkUtilsString;
 
 import java.lang.reflect.Method;
 import java.util.*;
@@ -222,8 +221,8 @@ class KBeanAction implements Comparable<KBeanAction> {
                 if (!cancel) {
                     columnText.add(
                             action.beanClass.getSimpleName(),
-                            JkUtilsString.nullToEmpty(member),
-                            JkUtilsString.nullToEmpty(action.valueSource)
+                            Objects.requireNonNullElse(member, ""),
+                            Objects.requireNonNullElse(action.valueSource, "")
                     );
                 }
             }

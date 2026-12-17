@@ -16,7 +16,6 @@
 
 package dev.jeka.core.api.tooling.eclipse;
 
-import dev.jeka.core.api.utils.JkUtilsIterable;
 import dev.jeka.core.api.utils.JkUtilsPath;
 import dev.jeka.core.api.utils.JkUtilsThrowable;
 import dev.jeka.core.api.utils.JkUtilsXml;
@@ -51,7 +50,7 @@ public final class JkEclipseProjectGenerator {
      * Creates a model of a project with the specified name and the Java nature.
      */
     public static JkEclipseProjectGenerator ofJavaNature(String name) {
-        return new JkEclipseProjectGenerator(name, JkUtilsIterable.setOf("org.eclipse.jdt.core.javanature"));
+        return new JkEclipseProjectGenerator(name, Set.of("org.eclipse.jdt.core.javanature"));
     }
 
     /**

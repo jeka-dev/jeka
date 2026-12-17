@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
 
 @SuppressWarnings("javadoc")
 class BcGpgDoerTest {
@@ -24,8 +25,9 @@ class BcGpgDoerTest {
     }
 
     @Test
-    void createKey() {
-        String asciiKey = JkUtilsIO.readAsString(PgpRunner.class.getResourceAsStream("jeka-unit-test-key.asc"));
+    void createKey() throws Exception {
+        String asciiKey = new String(PgpRunner.class.getResourceAsStream("jeka-unit-test-key.asc").readAllBytes(),
+                StandardCharsets.UTF_8);
         BcGpgDoer.createSecretKey(asciiKey);
     }
 

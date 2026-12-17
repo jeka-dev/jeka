@@ -19,9 +19,9 @@ package dev.jeka.core.tool;
 import dev.jeka.core.api.project.JkCompileLayout;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsIterable;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 import org.junit.jupiter.api.Test;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -38,7 +38,7 @@ class EngineTest {
 
     @Test
     public void injectFromJkProps_ok() {
-        JkProperties props = JkProperties.ofMap(JkUtilsIterable.mapOf("@project.layout.style", "SIMPLE"));
+        JkProperties props = JkProperties.ofMap(Map.of("@project.layout.style", "SIMPLE"));
         ProjectKBean projectKBean = new EngineWrapper().run(props,"project:")
                 .load(ProjectKBean.class);
         assertEquals(JkCompileLayout.Style.SIMPLE, projectKBean.layout.style);
@@ -46,7 +46,7 @@ class EngineTest {
 
     @Test
     public void injectFromCmdLineAndJkProps_cmdLineTakesPrecedence() {
-        JkProperties props = JkProperties.ofMap(JkUtilsIterable.mapOf("@project.layout.style", "SIMPLE"));
+        JkProperties props = JkProperties.ofMap(Map.of("@project.layout.style", "SIMPLE"));
         ProjectKBean projectKBean = new EngineWrapper().run(props,"project:", "layout.style=MAVEN")
                 .load(ProjectKBean.class);
         assertEquals(JkCompileLayout.Style.MAVEN, projectKBean.layout.style);
@@ -54,7 +54,7 @@ class EngineTest {
 
     @Test
     public void injectFromJkProps_valueEqualToMethodOrFieldName_ok() {
-        JkProperties props = JkProperties.ofMap(JkUtilsIterable.mapOf("@project.moduleId", "pack", "@project.version", "moduleId"));
+        JkProperties props = JkProperties.ofMap(Map.of("@project.moduleId", "pack", "@project.version", "moduleId"));
         ProjectKBean projectKBean = new EngineWrapper().run(props, "project:").load(ProjectKBean.class);
         assertEquals("pack", projectKBean.moduleId);
         assertEquals("moduleId", projectKBean.version);
@@ -88,7 +88,7 @@ class EngineTest {
 
     @Test
     public void kbeanOffInProps_namedOnCmdLine_initializedWithCmdLineValues() {
-        JkProperties props = JkProperties.ofMap(JkUtilsIterable.mapOf("@project", "off"));
+        JkProperties props = JkProperties.ofMap(Map.of("@project", "off"));
         EngineWrapper engineWrapper = new EngineWrapper().run(props, "project:", "layout.style=SIMPLE");
         ProjectKBean projectKBean = engineWrapper.find(ProjectKBean.class).orElse(null);
         assertNotNull(projectKBean, "The KBean named on the command line should be initialized");

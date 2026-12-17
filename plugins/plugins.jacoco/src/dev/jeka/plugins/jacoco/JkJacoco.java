@@ -28,7 +28,6 @@ import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.testing.JkTestProcessor;
 import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsObject;
 import dev.jeka.core.api.utils.JkUtilsString;
 
 import java.nio.file.Files;
@@ -37,6 +36,7 @@ import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.Objects;
 
 /**
  * Runs tests with the Jacoco agent to measure code coverage, then generates the coverage reports with the Jacoco
@@ -157,7 +157,7 @@ public final class JkJacoco {
         JkUtilsAssert.state(execFile != null, "The exec file has not been specified.");
         testProcessor.preActions.append(JACOCO_AGENT_ACTION, () -> {
             String agentOptions = agentOptions();
-            JkJavaProcess process = JkUtilsObject.firstNonNull(testProcessor.getForkingProcess(),
+            JkJavaProcess process = Objects.requireNonNullElse(testProcessor.getForkingProcess(),
                     JkJavaProcess.ofJava(JkTestProcessor.class.getName()));
             process.addAgent(toolProvider.getAgentJar(), agentOptions);
             String message = "Instrument tests with Jacoco";

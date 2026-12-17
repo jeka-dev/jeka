@@ -812,9 +812,9 @@ final class TestForkPool {
 
         private void deleteBar() {
             if (barCharCount > 0) {
-                out.print(JkUtilsString.repeat("\b", barCharCount));
-                out.print(JkUtilsString.repeat(" ", barCharCount));
-                out.print(JkUtilsString.repeat("\b", barCharCount));
+                out.print("\b".repeat(barCharCount));
+                out.print(" ".repeat(barCharCount));
+                out.print("\b".repeat(barCharCount));
                 barCharCount = 0;
             }
         }

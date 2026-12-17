@@ -21,7 +21,6 @@ import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.utils.JkUtilsAssert;
 import dev.jeka.core.api.utils.JkUtilsIterable;
 import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
@@ -314,7 +313,7 @@ public class JkResolvedDependencyNode {
             if (isModuleNode() && selectedModules.contains(getModuleId())) {
                 label = JkAnsi.of().a(JkAnsi.Attribute.INTENSITY_FAINT).a(label).reset().toString();
             }
-            result.add(JkUtilsString.repeat(INDENT, indentLevel) + label);
+            result.add(INDENT.repeat(indentLevel) + label);
         }
         if (isModuleNode() && nodeInfo != null && !getModuleInfo().isUnselected()) {
             selectedModules.add(getModuleInfo().getModuleId());

@@ -35,7 +35,6 @@ import dev.jeka.core.api.text.Jk2ColumnsText;
 import dev.jeka.core.api.utils.JkUtilsAssert;
 import dev.jeka.core.api.utils.JkUtilsJdk;
 import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
 import dev.jeka.core.tool.JkConstants;
 import dev.jeka.core.tool.JkException;
 import org.w3c.dom.Document;
@@ -830,7 +829,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         JkLog.info("");
         String msg = "Classpath for " + purpose + " : ";
         JkLog.info(msg);
-        JkLog.info(JkUtilsString.repeat("-", msg.length()));
+        JkLog.info("-".repeat(msg.length()));
         resolveResult.getFiles().toList().forEach(path -> JkLog.info(path.getFileName().toString()));
         System.out.println();
     }

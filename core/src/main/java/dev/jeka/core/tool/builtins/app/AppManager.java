@@ -283,7 +283,7 @@ class AppManager {
             return UpdateStatus.TAG_DELETED;
         }
         String localTagCommit = git.getCurrentCommit();
-        if (JkUtilsObject.equals(localTagCommit, remoteTagCommit)) {
+        if (Objects.equals(localTagCommit, remoteTagCommit)) {
             return UpdateStatus.UP_TO_DATE;
         }
         return UpdateStatus.OUTDATED;

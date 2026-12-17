@@ -395,8 +395,8 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
 
         ByteArrayOutputStream collectOutBaos = new ByteArrayOutputStream();
         ByteArrayOutputStream collectErrBaos = new ByteArrayOutputStream();
-        final OutputStream collectStdoutStream = collectStdout ? collectOutBaos : JkUtilsIO.nopOutputStream();
-        final OutputStream collectStderrStream = collectStderr ? collectErrBaos : JkUtilsIO.nopOutputStream();
+        final OutputStream collectStdoutStream = collectStdout ? collectOutBaos : OutputStream.nullOutputStream();
+        final OutputStream collectStderrStream = collectStderr ? collectErrBaos : OutputStream.nullOutputStream();
         int exitCode = runProcess(collectStdoutStream, collectStderrStream);
         if (logCommand) {
             JkLog.endTask();
@@ -465,7 +465,7 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
         ByteArrayOutputStream baos = null;
         if (!inheritIO && this.collectStdout) {
             baos = new ByteArrayOutputStream();
-            JkUtilsIO.newStreamGobbler(process, process.getInputStream(), JkUtilsIO.nopOutputStream(), baos);
+            JkUtilsIO.newStreamGobbler(process, process.getInputStream(), OutputStream.nullOutputStream(), baos);
         }
 
         return new JkProcHandler(process, baos);
@@ -559,7 +559,7 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
                                               OutputStream collectStream) {
         OutputStream consoleStream;
         if (!logWithJekaDecorator) {
-            consoleStream = JkUtilsIO.nopOutputStream();
+            consoleStream = OutputStream.nullOutputStream();
         } else {
             consoleStream = errorStream ? JkLog.getErrPrintStream() : JkLog.getOutPrintStream();
         }

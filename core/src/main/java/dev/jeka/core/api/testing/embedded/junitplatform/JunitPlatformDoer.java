@@ -22,7 +22,6 @@ import dev.jeka.core.api.testing.JkInternalJunitDoer;
 import dev.jeka.core.api.testing.JkTestProcessor;
 import dev.jeka.core.api.testing.JkTestResult;
 import dev.jeka.core.api.testing.JkTestSelection;
-import dev.jeka.core.api.utils.JkUtilsIO;
 import dev.jeka.core.api.utils.JkUtilsString;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.utils.JkUtilsPath;
@@ -54,6 +53,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
+import java.io.OutputStream;
 
 /**
  * Runs tests with the JUnit Platform launcher. Loaded in a dedicated class loader holding the JUnit libraries.
@@ -80,7 +80,7 @@ class JunitPlatformDoer implements JkInternalJunitDoer {
         Path legacyReportRir = engineBehavior.getLegacyReportDir();
         if (legacyReportRir!= null) {
             LegacyXmlReportGeneratingListener reportGeneratingListener = new LegacyXmlReportGeneratingListener(
-                    legacyReportRir, new PrintWriter(JkUtilsIO.nopOutputStream()));
+                    legacyReportRir, new PrintWriter(OutputStream.nullOutputStream()));
             listeners.add(reportGeneratingListener);
         }
         listeners.add(new RestoreJkLogListener());
@@ -166,7 +166,7 @@ class JunitPlatformDoer implements JkInternalJunitDoer {
         }
         if (unitReportDir != null) {
             listeners.add(new LegacyXmlReportGeneratingListener(unitReportDir,
-                    new PrintWriter(JkUtilsIO.nopOutputStream())));
+                    new PrintWriter(OutputStream.nullOutputStream())));
         }
         listeners.add(new RestoreJkLogListener());
         launcher.execute(requestBuilder.build(), listeners.toArray(new TestExecutionListener[0]));

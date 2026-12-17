@@ -20,7 +20,6 @@ import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.marshalling.xml.JkDomDocument;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.utils.JkUtilsIterable;
-import dev.jeka.core.api.utils.JkUtilsObject;
 import dev.jeka.core.api.utils.JkUtilsXml;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -395,7 +394,7 @@ public final class JkPom {
             }
         }
         String scope = JkUtilsXml.directChildText(mvnDependency, "scope");
-        scope = JkUtilsObject.firstNonNull(scope, COMPILE_SCOPE);
+        scope = Objects.requireNonNullElse(scope, COMPILE_SCOPE);
         String realScope = toScope(scope);
         return JkQualifiedDependency.of(realScope, coordinateDependency);
     }

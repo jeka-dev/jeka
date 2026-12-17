@@ -127,7 +127,7 @@ public class Jk3ColumnsText {
         List<String> format(int leftLength, int maxLength, String separator) {
             List<String> result = new LinkedList<>();
             int rightStartIndex = leftLength + separator.length();
-            String rightPad = JkUtilsString.repeat(" ", rightStartIndex);
+            String rightPad = " ".repeat(rightStartIndex);
             int rightLength = maxLength - rightStartIndex;
 
             // If left exceed left size

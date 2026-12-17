@@ -162,7 +162,7 @@ public final class JkRepo {
         if (!"http".equalsIgnoreCase(url.getProtocol())) {
             return false;
         }
-        String host = JkUtilsString.nullToEmpty(url.getHost()).toLowerCase(Locale.ROOT);
+        String host = Objects.requireNonNullElse(url.getHost(), "").toLowerCase(Locale.ROOT);
         boolean loopback = host.equals("localhost") || host.endsWith(".localhost")
                 || host.matches("127(\\.\\d{1,3}){3}") || host.equals("[::1]") || host.equals("::1");
         return !loopback;
@@ -541,8 +541,8 @@ public final class JkRepo {
         }
 
         String encodedBase64() {
-            return Base64.getEncoder().encodeToString((JkUtilsString.nullToEmpty(userName) + ":" +
-                    JkUtilsString.nullToEmpty(password)).getBytes(StandardCharsets.UTF_8));
+            return Base64.getEncoder().encodeToString((Objects.requireNonNullElse(userName, "") + ":" +
+                    Objects.requireNonNullElse(password, "")).getBytes(StandardCharsets.UTF_8));
         }
 
         private JkRepoCredentials merge(JkRepoCredentials other) {
@@ -588,7 +588,7 @@ public final class JkRepo {
             if (isEmpty()) {
                 return null;
             }
-            String auth = JkUtilsString.nullToEmpty(userName) + ":" + JkUtilsString.nullToEmpty(password);
+            String auth = Objects.requireNonNullElse(userName, "") + ":" + Objects.requireNonNullElse(password, "");
             String encodedAuth = Base64.getEncoder().encodeToString(auth.getBytes(StandardCharsets.UTF_8));
             return "Basic " + encodedAuth;
         }

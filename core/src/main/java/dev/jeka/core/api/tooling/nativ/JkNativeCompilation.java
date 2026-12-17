@@ -40,6 +40,8 @@ import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 
 /**
  * Compiles a classpath (jars and class dirs) into a native executable, with GraalVM <code>native-image</code>.
@@ -260,7 +262,7 @@ public class JkNativeCompilation {
             JkLog.info("Invoking nativeImage tool. This can takes several minutes. Please be patient.");
             JkLog.info("Use the `%s` option to show progress during the build. Native compilation started at %s.",
                     JkAnsi.yellow("--verbose"),
-                    JkUtilsTime.now("HH:mm:ss"));
+                    LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss")));
         }
         JkLog.verbose(JkUtilsString.formatOptions(params));
         process = process

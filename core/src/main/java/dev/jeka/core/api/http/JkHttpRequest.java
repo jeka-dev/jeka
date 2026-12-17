@@ -17,7 +17,6 @@
 package dev.jeka.core.api.http;
 
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsIO;
 import dev.jeka.core.api.utils.JkUtilsPath;
 
 import java.io.*;
@@ -413,7 +412,7 @@ public class JkHttpRequest {
 
             if (file != null) {
                 try (InputStream inputStream = Files.newInputStream(file)) {
-                    JkUtilsIO.copy(inputStream, output);
+                    inputStream.transferTo(output);
                 }
                 output.flush();
             }
