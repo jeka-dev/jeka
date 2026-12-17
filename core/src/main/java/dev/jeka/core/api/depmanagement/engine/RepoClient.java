@@ -182,7 +182,7 @@ final class RepoClient {
     }
 
     static Path defaultCacheDir() {
-        return JkLocator.getJekaRepositoryCache();
+        return JkLocator.getJekaRepositoryCacheDir();
     }
 
     /**

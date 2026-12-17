@@ -219,7 +219,7 @@ class JkDependencyResolverCacheTest {
 
     @Test
     void resolveFiles_fileSystemCacheOtherJekaVersion_resolvesAgain() throws IOException {
-        String initialVersion = JkInfo.getVersion();
+        String initialVersion = JkInfo.getJekaVersion();
         try {
             JkInfo.setVersion("0.11.82");
             assertEquals(2, cacheFileCount(JkResolutionParameters.of(), JkResolutionParameters.of(),

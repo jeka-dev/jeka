@@ -42,7 +42,7 @@ class MainExecReleaseTest {
         initialBehaviorSettings = BehaviorSettings.INSTANCE;
         initialLogSettings = LogSettings.INSTANCE;
         initialClassloader = Thread.currentThread().getContextClassLoader();
-        initialVerbosity = JkLog.verbosity();
+        initialVerbosity = JkLog.getVerbosity();
         initialDecorator = JkLog.getDecorator();
     }
 

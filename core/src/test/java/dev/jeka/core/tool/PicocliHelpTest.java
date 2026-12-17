@@ -143,11 +143,30 @@ class PicocliHelpTest {
                 DocVariablesKBean.class.getName(), true);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
 
-        PicocliHelp.printCmdHelp(JkPathSequence.of(), resolution, JkProperties.EMPTY, new PrintStream(out, true));
+        PicocliHelp.printCmdHelp(JkPathSequence.of(), resolution, JkProperties.of(), new PrintStream(out, true));
 
         String help = out.toString().replaceAll("\u001B\\[[;\\d]*m", "");
         assertTrue(help.contains("Description  : Class doc with ${class.var}"), help);
         assertTrue(help.contains("Standard KBeans"), help);
+    }
+
+    @Test
+    void printCmdHelp_otherKBeansAndShorthands_listedInTheirSections() {
+        KBeanResolution resolution = new KBeanResolution(
+                List.of(DocVariablesKBean.class.getName(), AVeryLongNameForATargetedKBean.class.getName()),
+                List.of(), DocVariablesKBean.class.getName(), true);
+        JkProperties props = JkProperties.ofMap("test",
+                java.util.Map.of("jeka.cmd.packAll", "project: pack", "jeka.cmd._hidden", "base: test"));
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+        PicocliHelp.printCmdHelp(JkPathSequence.of(), resolution, props, new PrintStream(out, true));
+
+        String help = out.toString().replaceAll("\u001B\\[[;\\d]*m", "");
+        assertTrue(help.contains("Other KBeans"), help);
+        assertTrue(help.contains("AVeryLongNameForATargeted:"), help);
+        assertTrue(help.contains("Shorthands"), help);
+        assertTrue(help.contains("::packAll"), help);
+        assertFalse(help.contains("::_hidden"), help);
     }
 
     @Test
@@ -156,7 +175,7 @@ class PicocliHelpTest {
                 DocVariablesKBean.class.getName(), true);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
 
-        PicocliHelp.printCmdHelp(JkPathSequence.of(), resolution, JkProperties.EMPTY, new PrintStream(out, true));
+        PicocliHelp.printCmdHelp(JkPathSequence.of(), resolution, JkProperties.of(), new PrintStream(out, true));
 
         // A line wrapped inside an ANSI code leaves an ESC char that is not part of a whole code
         String help = out.toString().replaceAll("\u001B\\[[;\\d]*m", "");

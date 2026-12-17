@@ -302,9 +302,9 @@ public final class JkSonarqube {
     private void runOrFail() {
         Path jar = getToolJar();
         JkProcResult procResult = javaProcess(jar)
-                .addParamsIf(JkLog.verbosity() == JkLog.Verbosity.DEBUG, "-X")
+                .addParamsIf(JkLog.getVerbosity() == JkLog.Verbosity.DEBUG, "-X")
                 .exec();
-        if (!procResult.hasSucceed()) {
+        if (!procResult.isSuccess()) {
             throw new JkException("SonarScanner command failed. Use --debug to get more details.");
         }
     }
@@ -530,7 +530,7 @@ public final class JkSonarqube {
                 .setFailOnError(JkLog.isVerbose())
                 .addParams(toProperties())
                 .setLogCommand(JkLog.isVerbose())
-                .setLogWithJekaDecorator(logOutput && (JkLog.isVerbose() || !JkLog.isAnimationAccepted()));
+                .setLogWithJekaDecorator(logOutput && (JkLog.isVerbose() || !JkLog.isAcceptAnimation()));
     }
 
     private List<String> toProperties() {

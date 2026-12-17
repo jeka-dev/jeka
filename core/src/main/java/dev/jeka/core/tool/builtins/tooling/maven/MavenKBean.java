@@ -138,9 +138,9 @@ public final class MavenKBean extends KBean {
     private void doWrap(JkMavenProject mavenProject, String... arguments) {
         String newPath =  JkJavaProcess.CURRENT_JAVA_EXEC_DIR + File.pathSeparator + System.getenv("PATH");
         JkMvn jkMvn = mavenProject.mvn()
-                .setEnv("PATH", newPath)
-                .setEnv("JAVA_HOME", JkJavaProcess.CURRENT_JAVA_HOME.toString())
-                .setEnv("GRAALVM_HOME", JkJavaProcess.CURRENT_JAVA_HOME.toString()) // might use in the case of native compiler
+                .addEnv("PATH", newPath)
+                .addEnv("JAVA_HOME", JkJavaProcess.CURRENT_JAVA_HOME.toString())
+                .addEnv("GRAALVM_HOME", JkJavaProcess.CURRENT_JAVA_HOME.toString()) // might use in the case of native compiler
                 .addParams(arguments)
                 .addParamsAsCmdLine(args);
         jkMvn.exec();

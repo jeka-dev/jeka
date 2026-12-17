@@ -58,7 +58,7 @@ public class JkConsoleSpinner {
      */
     public void run(Runnable runnable) {
         Console console = JkUtilsSystem.CONSOLE;
-        if (console == null || JkLog.isVerbose() || !JkLog.isAnimationAccepted()
+        if (console == null || JkLog.isVerbose() || !JkLog.isAcceptAnimation()
                 || JkMemoryBufferLogDecorator.isActive()) {
             if (alternativeMassage != null) {
                 JkLog.info(alternativeMassage);

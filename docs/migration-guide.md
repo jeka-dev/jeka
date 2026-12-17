@@ -1,10 +1,33 @@
 ---
-description: "Changes needed to upgrade JeKa: removed deprecated elements, and the move from 0.10 to 0.11."
+description: "Changes needed to upgrade JeKa: the API cleanup of 0.12, removed deprecated elements, and the move from 0.10 to 0.11."
 ---
 
 # Migration Guide
 
 This page helps you upgrade JeKa. To migrate from Maven, see [Migrate a Maven Project](how-to/migrate-from-maven.md).
+
+## From JeKa 0.11 to 0.12
+
+JeKa 0.12 cleans up its public API before 1.0: some classes and members are renamed, removed or moved to internal
+packages. A build or a plugin using them no longer compiles; the tables below give the replacement of each one.
+
+### Processes, properties and logs (`dev.jeka.core.api.system`)
+
+| Removed or changed | Replacement | Why |
+|---|---|---|
+| `JkAbstractProcess.execCmd(...)`, `execCmdLine(...)` returning the process | They return the `JkProcResult` of the run | The result (exit code, output) was dropped. To run several commands, call them one after the other on the same process. |
+| `JkAbstractProcess.setEnv(name, value)` | `addEnv(name, value)` | It adds one variable. |
+| `JkAbstractProcess.redirectErrorStream(boolean)` | `setRedirectErrorStream(boolean)` | Same prefix as the other options. |
+| `JkProcResult.hasSucceed()`, `assertSucceed()` | `isSuccess()`, `assertSuccess()` | English. |
+| `JkProcHandler.getOutput()`, `getOutputMultiline()` | `getStdoutAsString()`, `getStdoutAsMultiline()` | Same names as `JkProcResult`. |
+| `JkProperties.load(InputStream)`, `load(Supplier<InputStream>)`, `loadFromUrl(String)` | `JkProperties.ofInputStream(...)`, `ofUrl(String)` | All factories start with `of`. |
+| `JkProperties.EMPTY`, `JkProperties.ENVIRONMENT_VARIABLES` | `JkProperties.of()`, `JkProperties.ofEnvironmentVariables()` | Factories, as in the rest of the API. |
+| `JkInfo.getVersion()` | `JkInfo.getJekaVersion()` | `getVersion()` could return `null`. |
+| `JkLocator.getJekaRepositoryCache()` | `JkLocator.getJekaRepositoryCacheDir()` | Same suffix as the other folders. |
+| `JkLog.verbosity()`, `JkLog.isAnimationAccepted()` | `JkLog.getVerbosity()`, `JkLog.isAcceptAnimation()` | Getter names matching their setters. |
+| `JkAnsi.yellow(s)`, `magenta(s)`, `green(s)` | `JkAnsi.colorize(JkAnsi.Color.YELLOW, s)`, ... | One way to colour text. |
+| `JkAnsi.eraseAllLine()`, `moveCursorUp(n)`, `moveCursorLeft(n)` | `System.out.print(JkAnsi.of().eraseLine(JkAnsi.EraseKind.ALL))`, `JkAnsi.of().cursorUp(n)`, `JkAnsi.of().cursorLeft(n)` | The builder already does it. |
+| `JkUtilsSystem.IS_WINDOWS`, `IS_MACOS`, `IS_LINUX` (in plugins) | `JkOs.isWindows()`, `isMacOs()`, `isLinux()` | `JkUtils*` classes are not part of the public API. |
 
 ## Removed Deprecated Elements (after JeKa 0.11.74)
 

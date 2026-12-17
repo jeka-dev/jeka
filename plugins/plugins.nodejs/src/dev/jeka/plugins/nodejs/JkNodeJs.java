@@ -188,7 +188,7 @@ public class JkNodeJs {
                 .setLogCommand(JkLog.isDebug())
                 .setInheritIO(false)
                 .setLogWithJekaDecorator(showOutput || JkLog.isVerbose())
-                .setEnv("PATH", pathVar);
+                .addEnv("PATH", pathVar);
     }
 
     private static boolean isBinaryPresent(Path installDir) {

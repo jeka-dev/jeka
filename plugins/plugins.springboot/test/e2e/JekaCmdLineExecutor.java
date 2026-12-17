@@ -78,7 +78,7 @@ class JekaCmdLineExecutor {
 
                 // set explicitly jeka-core.jar to use, otherwise it may fetch a Jeka version from maven
                 // if jeka.properties contains a jeka.version prop, has it happens when scaffolding.
-                .setEnv("jeka.distrib.location", jekaShellCmd.toAbsolutePath().getParent().normalize().toString());
+                .addEnv("jeka.distrib.location", jekaShellCmd.toAbsolutePath().getParent().normalize().toString());
 
         if (usePowerShell) {
             // As jeka.bat does: without -File, PowerShell parses the arguments as PowerShell code, and splits

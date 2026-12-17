@@ -297,7 +297,7 @@ public class JkProjectTesting {
         if (JkLog.isDebug()) {
             return JkTestProcessor.JkProgressStyle.FULL;
         }
-        if (!JkLog.isAnimationAccepted()) {
+        if (!JkLog.isAcceptAnimation()) {
             return JkTestProcessor.JkProgressStyle.STEP;
         }
         return JkUtilsSystem.CONSOLE == null ? JkTestProcessor.JkProgressStyle.STEP :

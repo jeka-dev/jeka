@@ -62,7 +62,8 @@ public class JkDocker extends JkAbstractProcess<JkDocker> {
      * @param password The password for authentication with the registry.
      */
     public JkDocker login(String registry, String username, String password) {
-        return execCmd("login", registry, "-u", username, "-p", password);
+        execCmd("login", registry, "-u", username, "-p", password);
+        return this;
     }
 
     /**
@@ -83,7 +84,7 @@ public class JkDocker extends JkAbstractProcess<JkDocker> {
                     .setLogCommand(JkLog.isDebug())
                     .setLogWithJekaDecorator(JkLog.isDebug())
                     .setFailOnError(false)
-                    .exec().hasSucceed();
+                    .exec().isSuccess();
         } catch (UncheckedIOException e) {
             return false;
         }
@@ -127,7 +128,7 @@ public class JkDocker extends JkAbstractProcess<JkDocker> {
                 .setCollectStdout(true)
                 .setCollectStderr(true)
                 .setFailOnError(false)
-                .exec().hasSucceed();
+                .exec().isSuccess();
     }
 
     /**

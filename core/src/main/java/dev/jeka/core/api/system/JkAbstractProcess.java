@@ -228,9 +228,9 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     /**
-     * Sets an environment variable of the process, in addition to those inherited from the current process.
+     * Adds an environment variable to the process, in addition to those inherited from the current process.
      */
-    public T setEnv(String name, String value) {
+    public T addEnv(String name, String value) {
         this.env.put(name, value);
         return (T) this;
     }
@@ -305,7 +305,7 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
         if (JkLog.isVerbose()) {
             addParams("-lv");
         }
-        if(!JkLog.isAnimationAccepted()) {
+        if(!JkLog.isAcceptAnimation()) {
             addParams("-lna");
         }
         return (T) this;
@@ -316,7 +316,7 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
      * <p>
      * Initial value is <code>false</code>.
      */
-    public T redirectErrorStream(boolean value) {
+    public T setRedirectErrorStream(boolean value) {
         this.redirectErrorStream = value;
         return (T) this;
     }
@@ -408,12 +408,11 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     /**
-     * Executes a copy of this process with the specified parameters appended, and returns this unchanged
-     * instance. Useful to run several commands sharing the same configuration.
+     * Executes a copy of this process with the specified parameters appended, and returns its result. This
+     * instance is left unchanged, so it can run several commands sharing the same configuration.
      */
-    public T execCmd(String ...commandParams) {
-        this.copy().addParams(commandParams).exec();
-        return (T) this;
+    public JkProcResult execCmd(String ...commandParams) {
+        return this.copy().addParams(commandParams).exec();
     }
 
     /**
@@ -434,7 +433,7 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
      * Same as {@link #execCmd(String...)}, with parameters given as a command line format string, split on spaces
      * as a shell does.
      */
-    public T execCmdLine(String format, String... tokens) {
+    public JkProcResult execCmdLine(String format, String... tokens) {
         String cmdLne = String.format(format, (Object[]) tokens);
         return execCmd(JkUtilsString.parseCommandline(cmdLne));
     }

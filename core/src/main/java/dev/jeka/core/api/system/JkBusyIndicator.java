@@ -49,7 +49,7 @@ public class JkBusyIndicator {
      * @throws IllegalStateException if an indicator is already running.
      */
     public static void start(PrintStream printStream, String message) {
-        if (!JkLog.isAnimationAccepted() || JkUtilsSystem.CONSOLE == null) {  // no animation in redirected output
+        if (!JkLog.isAcceptAnimation() || JkUtilsSystem.CONSOLE == null) {  // no animation in redirected output
             return;
         }
         if (instance != null) {

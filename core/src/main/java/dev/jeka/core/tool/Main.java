@@ -645,7 +645,7 @@ public class Main {
                 System.out);
         if (!found) {
             String msg = String.format("No KBean named '%s' found in classpath. Execute `%s` to see available KBeans.",
-                    kbean, JkAnsi.yellow("jeka --doc"));
+                    kbean, JkAnsi.colorize(JkAnsi.Color.YELLOW, "jeka --doc"));
             // Don't know why but printf() does not show anything here
             System.out.println(msg);
         }

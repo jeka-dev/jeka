@@ -131,7 +131,7 @@ class PicocliHelp {
                 synopsis.add("Description  : " + PicocliCommands.escapeVariables(beanDescription.synopsisHeader));
             }
             if (!beanDescription.beanFields.isEmpty()) {
-                synopsis.add(JkAnsi.magenta("\nFields"));
+                synopsis.add(JkAnsi.colorize(JkAnsi.Color.MAGENTA, "\nFields"));
             }
 
         }
@@ -139,7 +139,7 @@ class PicocliHelp {
                 .autoWidth(true)
                 .customSynopsis(synopsis.toArray(new String[0]));
         if (beanDescription != null && !beanDescription.beanMethods.isEmpty()) {
-            main.usageMessage().commandListHeading(JkAnsi.magenta("Methods\n"));
+            main.usageMessage().commandListHeading(JkAnsi.colorize(JkAnsi.Color.MAGENTA, "Methods\n"));
         }
 
         // Add section for Standard KBeans
@@ -152,7 +152,7 @@ class PicocliHelp {
         }
         CommandLine commandLine = new CommandLine(main);
         commandLine.getHelpSectionMap().put(SECTION_STD_KBEANS_HEADING,
-                help -> help.createHeading(JkAnsi.magenta("\nStandard KBeans\n")));
+                help -> help.createHeading(JkAnsi.colorize(JkAnsi.Color.MAGENTA, "\nStandard KBeans\n")));
         commandLine.getHelpSectionMap().put(SECTION_STD_KBEANS_DETAILS,
                 help -> help.createTextTable(stdKBeans).toString());
         List<String> keys = new ArrayList<>(commandLine.getHelpSectionKeys());
@@ -176,7 +176,7 @@ class PicocliHelp {
                 kbeans.put(String.format("@|yellow %s:|@", entry.getKey()), description.synopsisHeader);
             }
             commandLine.getHelpSectionMap().put(SECTION_OTHER_KBEANS_HEADING,
-                    help -> help.createHeading(JkAnsi.magenta("\nOther KBeans\n")));
+                    help -> help.createHeading(JkAnsi.colorize(JkAnsi.Color.MAGENTA, "\nOther KBeans\n")));
             commandLine.getHelpSectionMap().put(SECTION_OTHER_KBEANS_DETAILS,
                     help -> help.createTextTable(kbeans).toString());
             index = keys.indexOf(dev.jeka.core.tool.CommandLine.Model.UsageMessageSpec.SECTION_KEY_FOOTER_HEADING);
@@ -189,7 +189,7 @@ class PicocliHelp {
         Map<String, String> shorthands = cmdShortHand(props);
         if (!shorthands.isEmpty()) {
             commandLine.getHelpSectionMap().put(SECTION_SHORTHANDS_HEADING,
-                    help -> help.createHeading(JkAnsi.magenta("\nShorthands\n")));
+                    help -> help.createHeading(JkAnsi.colorize(JkAnsi.Color.MAGENTA, "\nShorthands\n")));
             commandLine.getHelpSectionMap().put(SECTION_SHORTHANDS_DETAILS,
                     help -> help.createTextTable(shorthands).toString());
             index = keys.indexOf(dev.jeka.core.tool.CommandLine.Model.UsageMessageSpec.SECTION_KEY_FOOTER_HEADING);
@@ -236,31 +236,31 @@ class PicocliHelp {
 
         // Pre Init
         if (!beanDescription.preInitInfos.isEmpty()) {
-            synopsis.add("\n" + JkAnsi.magenta("Pre-initialize (on activation)"));
+            synopsis.add("\n" + JkAnsi.colorize(JkAnsi.Color.MAGENTA, "Pre-initialize (on activation)"));
             beanDescription.preInitInfos.forEach(info -> synopsis.add(initInfoLine(info)));
         }
 
         // PostInit
         if (!beanDescription.postInitInfos.isEmpty()) {
-            synopsis.add("\n" + JkAnsi.magenta("Post-initialize (on activation)"));
+            synopsis.add("\n" + JkAnsi.colorize(JkAnsi.Color.MAGENTA, "Post-initialize (on activation)"));
             beanDescription.postInitInfos.forEach(info -> synopsis.add(initInfoLine(info)));
         }
 
         // Fields
         if (!beanDescription.beanFields.isEmpty()) {
-            synopsis.add("\n" + JkAnsi.magenta("Fields"));
+            synopsis.add("\n" + JkAnsi.colorize(JkAnsi.Color.MAGENTA, "Fields"));
         }
         main.usageMessage()
                 .autoWidth(true)
                 .customSynopsis(synopsis.toArray(new String[0]))
-                .commandListHeading(JkAnsi.magenta("Methods") + "\n");
+                .commandListHeading(JkAnsi.colorize(JkAnsi.Color.MAGENTA, "Methods") + "\n");
         return new CommandLine(main).setUsageHelpAutoWidth(true);
     }
 
     private static String initInfoLine(JkBeanDescription.InitMethodInfo info) {
 
         // The trailing space separates long KBean names from the description
-        String kbeanName = JkAnsi.yellow(info.targetKBean.getSimpleName()) + " ";
+        String kbeanName = JkAnsi.colorize(JkAnsi.Color.YELLOW, info.targetKBean.getSimpleName()) + " ";
         // A hook without @JkDoc only shows the KBean it acts on
         String description = info.description == null ? ""
                 : PicocliCommands.escapeVariables(info.description);

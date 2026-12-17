@@ -638,7 +638,7 @@ final class TestForkPool {
 
         Renderer(JkTestProcessor.JkProgressStyle style, int forkCount) {
             this(style, forkCount, JkLog.getOutPrintStream(), style == JkTestProcessor.JkProgressStyle.BAR
-                    && JkLog.isAnimationAccepted() && JkUtilsSystem.CONSOLE != null && JkAnsi.isEnabled());
+                    && JkLog.isAcceptAnimation() && JkUtilsSystem.CONSOLE != null && JkAnsi.isEnabled());
         }
 
         Renderer(JkTestProcessor.JkProgressStyle style, int forkCount, PrintStream out, boolean live) {

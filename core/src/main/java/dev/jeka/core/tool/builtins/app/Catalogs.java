@@ -57,7 +57,7 @@ class Catalogs {
         }
         Catalog.AppInfo appInfo = catalog.getAppInfo(appName);
         if (appInfo == null) {
-            JkLog.error("No app %s found in catalog %s", JkAnsi.yellow(appName), JkAnsi.yellow(catalogName));
+            JkLog.error("No app %s found in catalog %s", JkAnsi.colorize(JkAnsi.Color.YELLOW, appName), JkAnsi.colorize(JkAnsi.Color.YELLOW, catalogName));
         }
         return appInfo;
     }
@@ -65,7 +65,7 @@ class Catalogs {
     static void print() {
         System.out.println();
         getAllCatalogs().forEach((name, catalog) -> {
-            System.out.println(JkAnsi.magenta(name));
+            System.out.println(JkAnsi.colorize(JkAnsi.Color.MAGENTA, name));
             System.out.println(catalog.desc);
             System.out.println(catalog.presentableUrl());
             System.out.println();
@@ -76,7 +76,7 @@ class Catalogs {
         Map<String, CatalogInfo> result = new LinkedHashMap<>();
         CatalogInfo builtinCatalog = new CatalogInfo("jeka-dev", "");
         try {
-            JkProperties catalogProps = JkProperties.loadFromUrl(builtinCatalog.url());
+            JkProperties catalogProps = JkProperties.ofUrl(builtinCatalog.url());
             result.putAll(read(catalogProps));
         } catch (UncheckedIOException e) {
             JkLog.warn("Failed to load builtin catalogs from %s", builtinCatalog.url());

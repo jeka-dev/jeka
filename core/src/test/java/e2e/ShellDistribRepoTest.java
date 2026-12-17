@@ -52,7 +52,7 @@ class ShellDistribRepoTest {
 
         // The executor sets the distrib location, which prevents any download
         JkProcResult result = executor.prepareJeka(false, baseDir, "--version")
-                .setEnv("jeka.distrib.location", "")
+                .addEnv("jeka.distrib.location", "")
                 .setFailOnError(false)
                 .setCollectStderr(true)
                 .setCollectStdout(true)
@@ -76,7 +76,7 @@ class ShellDistribRepoTest {
                 "jeka.version = 0.0.1-distrib-repo-test\n  jeka.distrib.repo = http://127.0.0.1:9/my-repo\n");
 
         JkProcResult result = executor.prepareJeka(false, baseDir, "--version")
-                .setEnv("jeka.distrib.location", "")
+                .addEnv("jeka.distrib.location", "")
                 .setFailOnError(false)
                 .setCollectStderr(true)
                 .setCollectStdout(true)
@@ -126,7 +126,7 @@ class ShellDistribRepoTest {
                     + "jeka.distrib.repo=http://127.0.0.1:" + server.getAddress().getPort() + "/my-repo\n");
 
             JkProcResult result = executor.prepareJeka(false, baseDir, "--version")
-                    .setEnv("jeka.distrib.location", "")
+                    .addEnv("jeka.distrib.location", "")
                     .setFailOnError(false)
                     .setCollectStderr(true)
                     .setCollectStdout(true)
@@ -175,7 +175,7 @@ class ShellDistribRepoTest {
                     + "jeka.distrib.repo=http://127.0.0.1:" + server.getAddress().getPort() + "/my-repo\n");
 
             JkProcResult result = executor.prepareJeka(false, baseDir, "--version")
-                    .setEnv("jeka.distrib.location", "")
+                    .addEnv("jeka.distrib.location", "")
                     .setFailOnError(false)
                     .setCollectStderr(true)
                     .setCollectStdout(true)
@@ -244,7 +244,7 @@ class ShellDistribRepoTest {
                     + "jeka.repos.download.password=" + password + "\n");
 
             JkProcResult result = executor.prepareJeka(false, baseDir, "--version")
-                    .setEnv("jeka.distrib.location", "")
+                    .addEnv("jeka.distrib.location", "")
                     .setFailOnError(false)
                     .setCollectStderr(true)
                     .setCollectStdout(true)
@@ -304,9 +304,9 @@ class ShellDistribRepoTest {
                     + "jeka.repos.download=company, mavenCentral\n");
 
             JkProcResult result = executor.prepareJeka(false, baseDir, "--version")
-                    .setEnv("jeka.distrib.location", "")
-                    .setEnv("JK_TEST_COMPANY_USERNAME", "user")
-                    .setEnv("JK_TEST_COMPANY_PASSWORD", "pass")
+                    .addEnv("jeka.distrib.location", "")
+                    .addEnv("JK_TEST_COMPANY_USERNAME", "user")
+                    .addEnv("JK_TEST_COMPANY_PASSWORD", "pass")
                     .setFailOnError(false)
                     .setCollectStderr(true)
                     .setCollectStdout(true)
@@ -358,7 +358,7 @@ class ShellDistribRepoTest {
             // Another distribution than the pinned one: refused, and nothing is left in the cache
             Files.writeString(baseDir.resolve("jeka.properties"), props + "jeka.distrib.sha256=" + otherSha256 + "\n");
             JkProcResult result = executor.prepareJeka(false, baseDir, "--version")
-                    .setEnv("jeka.distrib.location", "")
+                    .addEnv("jeka.distrib.location", "")
                     .setFailOnError(false)
                     .setCollectStderr(true)
                     .setCollectStdout(true)
@@ -372,7 +372,7 @@ class ShellDistribRepoTest {
             // Not a SHA-256: refused before downloading
             Files.writeString(baseDir.resolve("jeka.properties"), props + "jeka.distrib.sha256=abc123\n");
             result = executor.prepareJeka(false, baseDir, "--version")
-                    .setEnv("jeka.distrib.location", "")
+                    .addEnv("jeka.distrib.location", "")
                     .setFailOnError(false)
                     .setCollectStderr(true)
                     .setCollectStdout(true)
@@ -386,7 +386,7 @@ class ShellDistribRepoTest {
             Files.writeString(baseDir.resolve("jeka.properties"),
                     props + "jeka.distrib.sha256=" + sha256.toUpperCase() + "\n");
             result = executor.prepareJeka(false, baseDir, "--version")
-                    .setEnv("jeka.distrib.location", "")
+                    .addEnv("jeka.distrib.location", "")
                     .setFailOnError(false)
                     .setCollectStderr(true)
                     .setCollectStdout(true)
@@ -426,7 +426,7 @@ class ShellDistribRepoTest {
         try {
             String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/my-repo/distrib.zip";
             JkProcResult result = JkProcess.of("/bin/bash", scriptFile.toString(), url, targetDir.toString())
-                    .setEnv("PATH", binDir.toString())
+                    .addEnv("PATH", binDir.toString())
                     .setFailOnError(false)
                     .setCollectStderr(true)
                     .setCollectStdout(true)
@@ -483,7 +483,7 @@ class ShellDistribRepoTest {
             String repoUrl = "http://127.0.0.1:" + server.getAddress().getPort() + "/my-repo/";
             JkProcResult result = JkProcess.of("/bin/bash", scriptFile.toString(), repoUrl + "distrib.zip",
                             targetDir.toString(), authHeader)
-                    .setEnv("PATH", binDir.toString())
+                    .addEnv("PATH", binDir.toString())
                     .setFailOnError(false)
                     .setCollectStderr(true)
                     .setCollectStdout(true)
@@ -495,7 +495,7 @@ class ShellDistribRepoTest {
             // wget would send the credentials to the host of the redirection, curl doesn't
             result = JkProcess.of("/bin/bash", scriptFile.toString(), repoUrl + "moved/distrib.zip",
                             targetDir.toString(), authHeader)
-                    .setEnv("PATH", binDir.toString())
+                    .addEnv("PATH", binDir.toString())
                     .setFailOnError(false)
                     .setCollectStderr(true)
                     .setCollectStdout(true)
@@ -925,7 +925,7 @@ class ShellDistribRepoTest {
                     "-ExecutionPolicy", "Bypass", "-File", scriptFile.toString()));
             cmd.addAll(Arrays.asList(args));
             return JkProcess.of(cmd.toArray(new String[0]))
-                    .setEnv("GIT_TERMINAL_PROMPT", "0")
+                    .addEnv("GIT_TERMINAL_PROMPT", "0")
                     .setFailOnError(false)
                     .setCollectStderr(true)
                     .setCollectStdout(true)
@@ -938,7 +938,7 @@ class ShellDistribRepoTest {
     private static JkProcResult runWgetOnlyDownload(Path binDir, Path scriptFile, String url, Path targetDir,
                                                     String authHeader) {
         return JkProcess.of("/bin/bash", scriptFile.toString(), url, targetDir.toString(), authHeader)
-                .setEnv("PATH", binDir.toString())
+                .addEnv("PATH", binDir.toString())
                 .setFailOnError(false)
                 .setCollectStderr(true)
                 .setCollectStdout(true)
@@ -949,16 +949,16 @@ class ShellDistribRepoTest {
     private static JkProcResult runBusyBoxDownload(Path binDir, Path scriptFile, String url, Path targetDir,
                                                    String authHeader, String javaCmd, String... envNamesAndValues) {
         JkProcess process = JkProcess.of("/bin/bash", scriptFile.toString(), url, targetDir.toString(), authHeader)
-                .setEnv("PATH", binDir.toString())
-                .setEnv("JAVA_CMD", javaCmd)
+                .addEnv("PATH", binDir.toString())
+                .addEnv("JAVA_CMD", javaCmd)
                 .setFailOnError(false)
                 .setCollectStderr(true)
                 .setCollectStdout(true);
         for (String name : List.of("http_proxy", "https_proxy", "no_proxy", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY")) {
-            process.setEnv(name, "");  // not those of the machine running the tests
+            process.addEnv(name, "");  // not those of the machine running the tests
         }
         for (int i = 0; i < envNamesAndValues.length; i += 2) {
-            process.setEnv(envNamesAndValues[i], envNamesAndValues[i + 1]);
+            process.addEnv(envNamesAndValues[i], envNamesAndValues[i + 1]);
         }
         return process.exec();
     }

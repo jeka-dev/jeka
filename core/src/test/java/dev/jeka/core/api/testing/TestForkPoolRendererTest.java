@@ -90,6 +90,17 @@ class TestForkPoolRendererTest {
     }
 
 
+    @Test
+    void barStyle_animationsDisabled_notLive() {
+        boolean initial = dev.jeka.core.api.system.JkLog.isAcceptAnimation();
+        try {
+            dev.jeka.core.api.system.JkLog.setAcceptAnimation(false);
+            assertFalse(new TestForkPool.Renderer(JkTestProcessor.JkProgressStyle.BAR, 2).isLive());
+        } finally {
+            dev.jeka.core.api.system.JkLog.setAcceptAnimation(initial);
+        }
+    }
+
     // Without a terminal, BAR redraws a single line; STEP and FULL print the output of each class as a whole
     @Test
     void notLive_barRedrawsOneLine_othersPrintTheOutputOfEachClass() {

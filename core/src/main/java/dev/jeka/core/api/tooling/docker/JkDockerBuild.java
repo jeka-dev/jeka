@@ -377,7 +377,7 @@ public class JkDockerBuild {
         if (!JkLog.isVerbose()) {
             JkLog.info("Some Docker images, especially native ones, can take a long time to build. Please be patient.");
             JkLog.info("Use the `%s` option to show progress during the build. Build started at %s.",
-                    JkAnsi.yellow("--verbose"),
+                    JkAnsi.colorize(JkAnsi.Color.YELLOW, "--verbose"),
                     LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss")));
         }
         JkDocker.of()
@@ -392,7 +392,7 @@ public class JkDockerBuild {
         String portMapping = getPortMappingArgs();
         JkLog.info("Build context dir generated in: file://" + buildContextDir.toAbsolutePath());
         String command = String.format("docker run --rm %s%s", portMapping, imageName);
-        JkLog.info("Run docker image with: " + JkAnsi.yellow(command));
+        JkLog.info("Run docker image with: " + JkAnsi.colorize(JkAnsi.Color.YELLOW, command));
     }
 
     /**

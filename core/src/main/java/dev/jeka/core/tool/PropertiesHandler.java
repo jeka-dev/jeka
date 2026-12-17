@@ -102,12 +102,12 @@ class PropertiesHandler {
         }
         Path file = root.resolve(JkConstants.LOCAL_PROPERTIES_FILE);
         if (!Files.exists(file)) {
-            return JkProperties.EMPTY;
+            return JkProperties.of();
         }
         Map<String, String> rawProps = readRawProps(file);
         rawProps = root.equals(baseDir) ? mergeUnderscore(rawProps) : withoutUnderscoreProps(rawProps);
-        rawProps = resolvePlus(rawProps, JkProperties.EMPTY);
-        return interpolate(file, rawProps, JkProperties.EMPTY, JkProperties.EMPTY);
+        rawProps = resolvePlus(rawProps, JkProperties.of());
+        return interpolate(file, rawProps, JkProperties.of(), JkProperties.of());
     }
 
     private static JkProperties readJekaPropertiesRecursively(Path baseDir, boolean origin, JkProperties localProps) {
@@ -116,7 +116,7 @@ class PropertiesHandler {
         rawProps = origin ? mergeUnderscore(rawProps) : withoutUnderscoreProps(rawProps);
 
         // Stop if parent dir has no jeka.properties file
-        JkProperties parentProps = JkProperties.EMPTY;
+        JkProperties parentProps = JkProperties.of();
         Path parentDir = baseDir.getParent();
         if (parentDir != null && Files.exists(parentDir.resolve(JkConstants.PROPERTIES_FILE))) {
             parentProps = readJekaPropertiesRecursively(parentDir, false, localProps);
@@ -130,7 +130,7 @@ class PropertiesHandler {
     private static JkProperties interpolate(Path file, Map<String, String> rawProps, JkProperties overrides,
                                             JkProperties parentProps) {
         if (rawProps.isEmpty()) {
-            return JkProperties.EMPTY;
+            return JkProperties.of();
         }
         String source = JkProperties.ofFile(file).getSource();
         JkProperties context = JkProperties.ofSysPropsThenEnv()
@@ -152,7 +152,7 @@ class PropertiesHandler {
 
     private static JkProperties globalProperties() {
         Path globalPropertiesFile = JkLocator.getGlobalPropertiesFile();
-        return Files.exists(globalPropertiesFile) ? JkProperties.ofFile(globalPropertiesFile) : JkProperties.EMPTY;
+        return Files.exists(globalPropertiesFile) ? JkProperties.ofFile(globalPropertiesFile) : JkProperties.of();
     }
 
     private static Map<String, String> readRawProps(Path file) {

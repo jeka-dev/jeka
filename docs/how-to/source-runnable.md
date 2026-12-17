@@ -191,9 +191,9 @@ class Custom extends KBean {
         JkProcess.ofWinOrUx("gradlew.bat", "./gradlew")
                 .addParamsAsCmdLine(gradleArguments)
                 .setWorkingDir(getBaseDir())
-                .setEnv("JAVA_HOME", graalvmHome.toString())
-                .setEnv("GRAALVM_HOME", graalvmHome.toString())
-                .setEnv("PATH", newPath)
+                .addEnv("JAVA_HOME", graalvmHome.toString())
+                .addEnv("GRAALVM_HOME", graalvmHome.toString())
+                .addEnv("PATH", newPath)
                 .setInheritIO(true)
                 .exec();
     }

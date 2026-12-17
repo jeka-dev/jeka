@@ -219,7 +219,7 @@ public final class JkLog implements Serializable {
     /**
      * Returns <code>false</code> if animations, such as progress bars or spinners, must not be displayed.
      */
-    public static boolean isAnimationAccepted() {
+    public static boolean isAcceptAnimation() {
         return acceptAnimation;
     }
 
@@ -259,7 +259,7 @@ public final class JkLog implements Serializable {
      * Returns the decorated output stream, or a no-op one if the verbosity is {@link Verbosity#MUTE}.
      */
     public static PrintStream getOutPrintStream() {
-        if (Verbosity.MUTE == verbosity()) {
+        if (Verbosity.MUTE == getVerbosity()) {
             return NO_OP_STREAM;
         }
         return decorator().getOut();
@@ -269,7 +269,7 @@ public final class JkLog implements Serializable {
      * Returns the decorated error stream, or a no-op one if the verbosity is {@link Verbosity#MUTE}.
      */
     public static PrintStream getErrPrintStream() {
-        if (Verbosity.MUTE == verbosity()) {
+        if (Verbosity.MUTE == getVerbosity()) {
             return NO_OP_STREAM;
         }
         return decorator().getErr();
@@ -280,7 +280,7 @@ public final class JkLog implements Serializable {
      * {@link Verbosity#DEBUG}.
      */
     public static void debug(String message, Object ...params) {
-        if (verbosity() == Verbosity.DEBUG) {
+        if (getVerbosity() == Verbosity.DEBUG) {
             consume(JkLogEvent.ofRegular(Type.DEBUG, String.format(message, params)));
         }
     }
@@ -289,7 +289,7 @@ public final class JkLog implements Serializable {
      * Same as {@link #debug(String, Object...)}, but wraps the message to lines of the specified maximum length.
      */
     public static void debug(int maxLength, String message, Object ...params) {
-        if (verbosity() == Verbosity.DEBUG) {
+        if (getVerbosity() == Verbosity.DEBUG) {
             consume(JkLogEvent.ofRegular(Type.DEBUG, JkUtilsString.wrapStringCharacterWise(
                     String.format(message, params), maxLength)));
         }
@@ -300,7 +300,7 @@ public final class JkLog implements Serializable {
      * {@link Verbosity#VERBOSE} or {@link Verbosity#DEBUG}.
      */
     public static void verbose(String message, Object ...params) {
-        if (verbosity().isVerbose()) {
+        if (getVerbosity().isVerbose()) {
             consume(JkLogEvent.ofRegular(Type.VERBOSE, String.format(message, params)));
         }
     }
@@ -330,10 +330,10 @@ public final class JkLog implements Serializable {
     }
 
     private static boolean shouldPrint(Type type) {
-        if (Verbosity.MUTE == verbosity()) {
+        if (Verbosity.MUTE == getVerbosity()) {
             return false;
         }
-        return Verbosity.WARN_AND_ERRORS != verbosity() || (type == Type.ERROR || type == Type.WARN);
+        return Verbosity.WARN_AND_ERRORS != getVerbosity() || (type == Type.ERROR || type == Type.WARN);
     }
 
     /**
@@ -536,7 +536,7 @@ public final class JkLog implements Serializable {
     /**
      * Returns the current verbosity level.
      */
-    public static Verbosity verbosity() {
+    public static Verbosity getVerbosity() {
         return verbosity;
     }
 

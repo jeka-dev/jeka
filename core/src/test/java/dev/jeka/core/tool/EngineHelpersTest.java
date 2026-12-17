@@ -26,7 +26,7 @@ class EngineHelpersTest {
     @BeforeEach
     void setUp() {
         initialSettings = BehaviorSettings.INSTANCE;
-        initialVerbosity = JkLog.verbosity();
+        initialVerbosity = JkLog.getVerbosity();
     }
 
     @AfterEach

@@ -279,7 +279,7 @@ public class DependencySetResolutionIT {
 
     @Test
     void resolve_only1ModuleDependencies_ok() throws Exception {
-        JkLog.Verbosity verbosity = JkLog.verbosity();
+        JkLog.Verbosity verbosity = JkLog.getVerbosity();
         JkDependencySet dependencies = JkDependencySet.of()
                 .and(JkPopularLibs.GUAVA + ":23.0");
         JkDependencyResolver dependencyResolver = JkDependencyResolver.of().addRepos(JkRepo.ofMavenCentral());

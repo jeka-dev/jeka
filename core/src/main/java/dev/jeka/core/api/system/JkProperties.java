@@ -77,23 +77,31 @@ public final class JkProperties {
                 || normalized.endsWith("authorization");
     };
 
-    /**
-     * Environment variables exposed as JkProperties.<p>
-     * Each environment variable is exposed with 2 names: <ul>
-     *     <li>its original name, as known by the OS (e.g. MY_ENV_VAR)</li>
-     *     <li>its lower-case, dot-separated counterpart (e.g. my.env.var)</li>
-     * </ul>
-     */
-    public static final JkProperties ENVIRONMENT_VARIABLES = ofEnvironmentVariables();
+    private static final JkProperties ENVIRONMENT_VARIABLES = loadEnvironmentVariables();
 
     private static final String ENV_VARS_NAME = "Environment Variables";
 
     private static final String SYS_PROPS_NAME = "System Properties";
 
+    private static final JkProperties EMPTY = JkProperties.ofMap("", Collections.emptyMap());
+
     /**
-     * Properties holding no value.
+     * Returns properties holding no value.
      */
-    public static final JkProperties EMPTY = JkProperties.ofMap("", Collections.emptyMap());
+    public static JkProperties of() {
+        return EMPTY;
+    }
+
+    /**
+     * Returns the environment variables exposed as JkProperties.<p>
+     * Each environment variable is exposed with 2 names: <ul>
+     *     <li>its original name, as known by the OS (e.g. MY_ENV_VAR)</li>
+     *     <li>its lower-case, dot-separated counterpart (e.g. my.env.var)</li>
+     * </ul>
+     */
+    public static JkProperties ofEnvironmentVariables() {
+        return ENVIRONMENT_VARIABLES;
+    }
 
     private final String source;
 
@@ -131,9 +139,9 @@ public final class JkProperties {
      * Loads properties, in the {@link Properties} format, from the stream given by the specified supplier.
      * The stream is closed afterward.
      */
-    public static JkProperties load(Supplier<InputStream> inputStreamSupplier) {
+    public static JkProperties ofInputStream(Supplier<InputStream> inputStreamSupplier) {
         try (InputStream is = inputStreamSupplier.get()) {
-            return load(is);
+            return ofInputStream(is);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -142,7 +150,7 @@ public final class JkProperties {
     /**
      * Loads properties, in the {@link Properties} format, from the specified stream. The stream is not closed.
      */
-    public static JkProperties load(InputStream inputStream) {
+    public static JkProperties ofInputStream(InputStream inputStream) {
         Properties properties = new Properties();
         try {
             properties.load(inputStream);
@@ -157,9 +165,9 @@ public final class JkProperties {
      *
      * @throws IllegalArgumentException if the URL is malformed.
      */
-    public static JkProperties loadFromUrl(String url) {
+    public static JkProperties ofUrl(String url) {
         try (InputStream is = new URL(url).openStream()){
-            return load(is);
+            return ofInputStream(is);
         } catch (MalformedURLException e) {
             throw new IllegalArgumentException("Invalid URL: " + url, e);
         } catch (IOException e) {
@@ -329,7 +337,7 @@ public final class JkProperties {
         return null;
     }
 
-    private static JkProperties ofEnvironmentVariables() {
+    private static JkProperties loadEnvironmentVariables() {
         // On Windows, env var names are case-insensitive: 'PATH' must find 'Path' in this map too.
         Map<String, String> props = JkUtilsSystem.IS_WINDOWS
                 ? new TreeMap<>(String.CASE_INSENSITIVE_ORDER)
