@@ -46,8 +46,8 @@ final class GradleModuleMetadata {
      * @param selected    The module of the first preferred platform that a Kotlin Multiplatform root module points to,
      *                    or null if there is none.
      * @param all         'groupId:artifactId' of all the modules it points to, for all platforms.
-     * @param constraints The versions required by the dependency constraints of the runtime variant, keyed by
-     *                    'groupId:artifactId'.
+     * @param constraints The versions required by the dependency constraints of the runtime variant, and by the root
+     *                    module that the module of a Kotlin platform belongs to, keyed by 'groupId:artifactId'.
      */
     record Content(ArtifactRef selected, Set<String> all, Map<String, String> constraints) {
     }
@@ -65,7 +65,27 @@ final class GradleModuleMetadata {
                 }
             }
         }
-        return new Content(platformModule(root, platforms), all, constraints(root));
+        Map<String, String> constraints = constraints(root);
+        addRootComponent(root, constraints);
+        return new Content(platformModule(root, platforms), all, constraints);
+    }
+
+    /*
+     * The module of a Kotlin platform names its root module in 'component', with a 'url': Gradle then resolves the
+     * root module in the same version, so that an older occurrence of the root module elsewhere in the graph is
+     * raised to it, as androidx.annotation:annotation:1.1.0 by annotation-jvm:1.9.1. Without it, the code of both
+     * versions ends in the classpath.
+     */
+    private static void addRootComponent(Object root, Map<String, String> constraints) {
+        if (root instanceof Map<?, ?> rootMap
+                && rootMap.get("component") instanceof Map<?, ?> component
+                && component.get("url") instanceof String
+                && component.get("group") instanceof String group
+                && component.get("module") instanceof String module
+                && component.get("version") instanceof String version
+                && !version.isBlank()) {
+            constraints.putIfAbsent(group + ":" + module, version.trim());
+        }
     }
 
     /**

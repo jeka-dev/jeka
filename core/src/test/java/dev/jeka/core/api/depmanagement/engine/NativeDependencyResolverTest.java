@@ -519,6 +519,34 @@ class NativeDependencyResolverTest {
     }
 
     @Test
+    void resolve_platformModule_raisesAnOlderOccurrenceOfItsRootModule() throws IOException {
+        // As androidx.room:room-runtime-android, depending on annotation-jvm:1.9.1, and core-runtime on
+        // annotation:1.1.0, published before annotation was a Kotlin Multiplatform library
+        String marker = "<!-- " + PomLoader.GRADLE_METADATA_MARKER + " -->";
+        module("ann", "1.0");
+        pom("ann", "2.0", marker);
+        Files.writeString(versionDir("ann", "2.0").resolve("ann-2.0.module"), """
+                {"component": {"group": "%s", "module": "ann", "version": "2.0"}, "variants": [
+                  {"name": "jvmRuntimeElements-published", "attributes": {"org.gradle.usage": "java-runtime",
+                   "org.jetbrains.kotlin.platform.type": "jvm"},
+                   "available-at": {"group": "%s", "module": "ann-jvm", "version": "2.0"}}
+                ]}
+                """.formatted(g, g));
+        pom("ann-jvm", "2.0", marker);
+        jar("ann-jvm", "2.0");
+        Files.writeString(versionDir("ann-jvm", "2.0").resolve("ann-jvm-2.0.module"), """
+                {"component": {"url": "../../ann/2.0/ann-2.0.module", "group": "%s", "module": "ann",
+                 "version": "2.0"}, "variants": [{"name": "jvmRuntimeElements-published",
+                 "attributes": {"org.gradle.usage": "java-runtime"}, "files": []}]}
+                """.formatted(g));
+        module("runtime", "1.0", dep("ann-jvm", "2.0"));
+        module("core", "1.0", dep("ann", "1.0"));
+
+        assertEquals(List.of("ann-jvm-2.0.jar", "core-1.0.jar", "runtime-1.0.jar"),
+                fileNames(resolve(deps("runtime:1.0", "core:1.0"))));
+    }
+
+    @Test
     void resolve_gradleConstraints_alignTheVersionsOfModulesInTheGraph() throws IOException {
         // As androidx.activity:activity:1.11.0, whose Gradle module metadata requires activity-ktx 1.11.0
         String marker = "<!-- " + PomLoader.GRADLE_METADATA_MARKER + " -->";
