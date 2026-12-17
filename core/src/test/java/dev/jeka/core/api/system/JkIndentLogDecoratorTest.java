@@ -73,6 +73,35 @@ class JkIndentLogDecoratorTest {
                 result);
     }
 
+    // The continuation lines keep the leading spaces of the message
+    @Test
+    void continuationLine_keepsMessageIndent() {
+        String result = writeNested(40, "    " + "a".repeat(28) + " bbb\n");
+        String erase = "\r\u001b[39C\u001b[K";
+        assertEquals(MARGIN + "    " + "a".repeat(28) + " b" + erase + "\n" + MARGIN + "    bbb\n", result);
+    }
+
+    // The continuation lines of a bulleted item are aligned on its text
+    @Test
+    void continuationLine_isAlignedOnBulletText() {
+        String result = writeNested(40, "  - " + "a".repeat(30) + " bbb\n");
+        assertEquals(MARGIN + "  - " + "a".repeat(30) + "\n" + MARGIN + "    bbb\n", result);
+    }
+
+    // A dash not followed by a space is text, not a bullet
+    @Test
+    void dashWithoutSpace_isNotBullet() {
+        String result = writeNested(40, "  --" + "a".repeat(30) + " bbb\n");
+        assertEquals(MARGIN + "  --" + "a".repeat(30) + "\n" + MARGIN + "  bbb\n", result);
+    }
+
+    // The indentation is dropped when it would leave too few columns for the text
+    @Test
+    void largeIndent_isDropped() {
+        String result = writeNested(40, " ".repeat(20) + "a".repeat(14) + " bbb\n");
+        assertEquals(MARGIN + " ".repeat(20) + "a".repeat(14) + "\n" + MARGIN + "bbb\n", result);
+    }
+
     // The space where the line is wrapped is not written at the start of the next line
     @Test
     void spaceAtWrapColumn_becomesTheLineBreak() {

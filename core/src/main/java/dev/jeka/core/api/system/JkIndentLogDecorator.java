@@ -197,6 +197,16 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
         // The number of columns of 'heldBytes'
         private int heldWidth;
 
+        // The indentation of the message on the current line, given to its continuation lines: 0 while reading the
+        // leading spaces, 1 after a '-' or '*' bullet following them, 2 once known
+        private int indentState;
+
+        // The number of leading spaces of the message on the current line
+        private int leadingSpaces;
+
+        // The indentation of the continuation lines: the leading spaces, plus 2 for a '- ' or '* ' bullet
+        private int lineIndent;
+
         private void notifyStart() {
             flush();
         }
@@ -221,12 +231,16 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
                 column = 0;
                 escapeState = 0;
                 word.reset();
+                indentState = 0;
+                leadingSpaces = 0;
+                lineIndent = 0;
                 mustPrintMargin = true;
                 return;
             }
             int columnBefore = column;
             int escapeStateBefore = escapeState;
-            if (isPrintable(aByte)) {
+            boolean printable = isPrintable(aByte);
+            if (printable) {
                 if (mustWrap()) {
                     if (aByte == ' ') {   // The space becomes the line break
                         wrap();
@@ -247,6 +261,27 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
             }
             delegate.write(aByte);
             updateWord(aByte & 0xFF, columnBefore, escapeStateBefore);
+            updateIndent(aByte & 0xFF, printable);
+        }
+
+        // Reads the leading spaces and the bullet of the message, until its first character of text
+        private void updateIndent(int b, boolean printable) {
+            if (indentState == 2) {
+                return;
+            }
+            if (b == '\r') {   // The line is overwritten: no indentation
+                indentState = 2;
+                lineIndent = 0;
+            } else if (!printable) {
+                return;
+            } else if (indentState == 0 && b == ' ') {
+                leadingSpaces++;
+            } else if (indentState == 0 && (b == '-' || b == '*')) {
+                indentState = 1;
+            } else {
+                lineIndent = indentState == 1 && b == ' ' ? leadingSpaces + 2 : leadingSpaces;
+                indentState = 2;
+            }
         }
 
         // Keeps the bytes of the word being written: a word ends at a space or a control character
@@ -335,16 +370,35 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
             return width > 0 && marginLength > 0 && width - marginLength >= MIN_TEXT_WIDTH && column >= width;
         }
 
+        // Starts a continuation line, with the margin and the indentation of the message
         private void wrap() throws IOException {
             delegate.write(LINE_SEPARATOR);
             column = 0;
             word.reset();
             printMargin();
+            int indent = continuationIndent();
+            for (int i = 0; i < indent; i++) {
+                delegate.write(' ');
+            }
+            column += indent;
         }
 
-        // The word can be moved if it does not start the line, and if the terminal can erase it
+        // The indentation of the message, or 0 if it would leave too few columns for the text
+        private int continuationIndent() {
+            int indent = indentState == 2 ? lineIndent : leadingSpaces;
+            int textWidth = wrapWidth.getAsInt() - marginLength() - indent;
+            return textWidth < MIN_TEXT_WIDTH ? 0 : indent;
+        }
+
+        // The column where the text of the continuation lines starts
+        private int continuationColumn() {
+            return marginLength() + continuationIndent();
+        }
+
+        // The word can be moved if it does not start where the next line would, and if the terminal can erase it
         private boolean canMoveWord() {
-            return word.size() > 0 && wordColumn > marginLength() && column > wordColumn && JkAnsi.isEnabled();
+            return word.size() > 0 && wordColumn > continuationColumn() && column > wordColumn
+                    && JkAnsi.isEnabled();
         }
 
         /*
@@ -361,7 +415,7 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
             heldBytes.write(b);
             if (isPrintable(b)) {
                 heldWidth++;
-                int textWidth = wrapWidth.getAsInt() - marginLength();
+                int textWidth = wrapWidth.getAsInt() - continuationColumn();
                 if (column - wordColumn + heldWidth > textWidth) {
                     releaseHeldWord(false);
                 }
