@@ -407,10 +407,10 @@ public final class JkCoordinate {
     /**
      * Returns the location of this artifact in the cache of the dependency engine, which follows the Maven
      * repository layout: <i>[repository cache]/group/as/path/name/version/name-version[-classifier].type</i>
-     * (see {@link JkLocator#getJekaRepositoryCache()}).
+     * (see {@link JkLocator#getJekaRepositoryCacheDir()}).
      */
     public Path cachePath() {
-        return JkLocator.getJekaRepositoryCache()
+        return JkLocator.getJekaRepositoryCacheDir()
                 .resolve(this.moduleId.getGroup().replace('.', '/'))
                 .resolve(this.moduleId.getName())
                 .resolve(this.version.getValue())

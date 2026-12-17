@@ -59,7 +59,7 @@ class JkProcessStreamsTest {
     void exec_redirectErrorStream_collectsBothInStdout(@TempDir Path tempDir) throws Exception {
         Path source = bigOutputProgram(tempDir);
         JkProcResult result = assertTimeoutPreemptively(Duration.ofSeconds(60), () ->
-                java(source).setLogWithJekaDecorator(false).redirectErrorStream(true).setCollectStdout(true).exec());
+                java(source).setLogWithJekaDecorator(false).setRedirectErrorStream(true).setCollectStdout(true).exec());
         String stdout = result.getStdoutAsString();
         assertTrue(stdout.contains("out-end") && stdout.contains("err-end"));
     }

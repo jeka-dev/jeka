@@ -495,7 +495,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
 
     private void configureProject() {
         project.setBaseDir(getBaseDir());
-        if (!JkLog.isAnimationAccepted()) {
+        if (!JkLog.isAcceptAnimation()) {
             project.test.processor.engineBehavior.setProgressDisplayer(
                     JkTestProcessor.JkProgressStyle.MUTE);
         }

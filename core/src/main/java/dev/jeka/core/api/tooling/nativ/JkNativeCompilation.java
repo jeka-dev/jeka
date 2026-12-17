@@ -261,7 +261,7 @@ public class JkNativeCompilation {
         if (!JkLog.isVerbose()) {
             JkLog.info("Invoking nativeImage tool. This can takes several minutes. Please be patient.");
             JkLog.info("Use the `%s` option to show progress during the build. Native compilation started at %s.",
-                    JkAnsi.yellow("--verbose"),
+                    JkAnsi.colorize(JkAnsi.Color.YELLOW, "--verbose"),
                     LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss")));
         }
         JkLog.verbose(JkUtilsString.formatOptions(params));
@@ -270,7 +270,7 @@ public class JkNativeCompilation {
                 .setLogWithJekaDecorator(JkLog.isVerbose())
                 .setDestroyAtJvmShutdown(true);
         exec(process, params);
-        JkLog.info("Native executable generated. Run with: %s", JkAnsi.yellow(outputFile.toString()));
+        JkLog.info("Native executable generated. Run with: %s", JkAnsi.colorize(JkAnsi.Color.YELLOW, outputFile.toString()));
         JkLog.endTask();
     }
 

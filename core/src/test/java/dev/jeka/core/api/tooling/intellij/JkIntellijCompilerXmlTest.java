@@ -16,7 +16,7 @@ class JkIntellijCompilerXmlTest {
     @Test
     void processorPath_inCache_usesVariable(@TempDir Path tempDir) throws Exception {
         Files.createDirectories(tempDir.resolve(".idea"));
-        Path processor = JkLocator.getJekaRepositoryCache().resolve("org/example/proc.jar");
+        Path processor = JkLocator.getJekaRepositoryCacheDir().resolve("org/example/proc.jar");
         JkIntellijCompilerXml compilerXml = JkIntellijCompilerXml.ofProjectDir(tempDir)
                 .setProcessorPath(List.of(processor))
                 .handleProcessors(true)

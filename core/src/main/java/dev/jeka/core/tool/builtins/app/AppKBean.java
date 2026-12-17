@@ -120,7 +120,7 @@ public class AppKBean extends KBean {
         // Ask for tag/version
         JkBusyIndicator.start(JkLog.getOutPrintStream(), "Fetching info from Git");
         String branch = appManager.getRemoteDefaultBranch(remoteUrl);
-        JkLog.debug("Use default branch: %s", JkAnsi.magenta(branch));
+        JkLog.debug("Use default branch: %s", JkAnsi.colorize(JkAnsi.Color.MAGENTA, branch));
         TagBucket tagBucket = appManager.getRemoteTagBucketFromGitUrl(remoteUrl);
         JkBusyIndicator.stop();
 
@@ -141,7 +141,7 @@ public class AppKBean extends KBean {
 
         if (!RuntimeMode.BUNDLE.equals(runtime)) {
             JkLog.info("App has been installed in %s.", appManager.appDir);
-            JkLog.info("Run with: %s", JkAnsi.yellow(suggestedAppName));
+            JkLog.info("Run with: %s", JkAnsi.colorize(JkAnsi.Color.YELLOW, suggestedAppName));
         }
     }
 
@@ -153,7 +153,7 @@ public class AppKBean extends KBean {
         }
         JkLog.info("This repository has been already installed for following app/versions:");
         installedAppsForRepo.forEach(System.out::println);
-        String response = ask("Do you want to install another version? %s:", JkAnsi.yellow("[N,y]")).trim();
+        String response = ask("Do you want to install another version? %s:", JkAnsi.colorize(JkAnsi.Color.YELLOW, "[N,y]")).trim();
         return response.equalsIgnoreCase("y");
     }
 
@@ -175,26 +175,26 @@ public class AppKBean extends KBean {
         // No tag available
         if (tagBucket.tags.isEmpty()) {
             JkLog.info("No tags found in remote Git repository. Last commit from branch <%s> will be installed.",
-                    JkAnsi.magenta(branch));
+                    JkAnsi.colorize(JkAnsi.Color.MAGENTA, branch));
             return new RepoAndTag(remoteUrl, null);
         }
 
         // 1 tag available
         if (tagBucket.tags.size() == 1) {
             String singleTag = tagBucket.tags.getFirst().getName();
-            JkLog.info("Found one tag '%s' in the remote Git repository.", JkAnsi.magenta(singleTag));
+            JkLog.info("Found one tag '%s' in the remote Git repository.", JkAnsi.colorize(JkAnsi.Color.MAGENTA, singleTag));
             String response = ask("Do you want to install the tag '%s' or last commit on branch %s:? " +
                     "[%s = last commit, %s = '%s' tag]:",
-                    JkAnsi.magenta(singleTag),
-                    JkAnsi.magenta(branch),
-                    JkAnsi.yellow("@"),
-                    JkAnsi.yellow(ENTER_KEY),
-                    JkAnsi.magenta(singleTag));
+                    JkAnsi.colorize(JkAnsi.Color.MAGENTA, singleTag),
+                    JkAnsi.colorize(JkAnsi.Color.MAGENTA, branch),
+                    JkAnsi.colorize(JkAnsi.Color.YELLOW, "@"),
+                    JkAnsi.colorize(JkAnsi.Color.YELLOW, ENTER_KEY),
+                    JkAnsi.colorize(JkAnsi.Color.MAGENTA, singleTag));
             if ("@".equals(response)) {
-                JkLog.info(LAST_COMMIT_WILL_BE_INSTALLED, JkAnsi.magenta(branch));
+                JkLog.info(LAST_COMMIT_WILL_BE_INSTALLED, JkAnsi.colorize(JkAnsi.Color.MAGENTA, branch));
                 return new RepoAndTag(remoteUrl, null);
             }
-            JkLog.info(VERSION_WILL_BE_INSTALLED, JkAnsi.magenta(singleTag));
+            JkLog.info(VERSION_WILL_BE_INSTALLED, JkAnsi.colorize(JkAnsi.Color.MAGENTA, singleTag));
             return new RepoAndTag(remoteUrl, singleTag);
         }
 
@@ -210,24 +210,24 @@ public class AppKBean extends KBean {
         while (true) {
             String response = ask("Enter the version to install [%s = last commit /" +
                     " %s = '%s' tag]:",
-                            JkAnsi.yellow("@"),
-                            JkAnsi.yellow(ENTER_KEY),
-                            JkAnsi.magenta(highest)
+                            JkAnsi.colorize(JkAnsi.Color.YELLOW, "@"),
+                            JkAnsi.colorize(JkAnsi.Color.YELLOW, ENTER_KEY),
+                            JkAnsi.colorize(JkAnsi.Color.MAGENTA, highest)
                     ).trim();
             if (JkUtilsString.isBlank(response)) {
-                JkLog.info(VERSION_WILL_BE_INSTALLED, JkAnsi.magenta(highest));
+                JkLog.info(VERSION_WILL_BE_INSTALLED, JkAnsi.colorize(JkAnsi.Color.MAGENTA, highest));
                 return highest;
             }
             if (response.equalsIgnoreCase("@")) {
-                JkLog.info(LAST_COMMIT_WILL_BE_INSTALLED, JkAnsi.magenta(branch));
+                JkLog.info(LAST_COMMIT_WILL_BE_INSTALLED, JkAnsi.colorize(JkAnsi.Color.MAGENTA, branch));
                 return "";
             }
             if (tagBucket.hasTag(response)) {
-                JkLog.info(VERSION_WILL_BE_INSTALLED, JkAnsi.magenta(response));
+                JkLog.info(VERSION_WILL_BE_INSTALLED, JkAnsi.colorize(JkAnsi.Color.MAGENTA, response));
                 return response;
             }
             JkLog.info("The tag '%s' is not on the list. Please, choose one from the list.",
-                    JkAnsi.magenta(response));
+                    JkAnsi.colorize(JkAnsi.Color.MAGENTA, response));
         }
     }
 
@@ -245,14 +245,14 @@ public class AppKBean extends KBean {
             String response;
             if (appManager.installedAppNames().contains(suggestedAppName)) {
                 if (!retry) {
-                    JkLog.info("An application named '%s' is already installed.", JkAnsi.yellow(suggestedAppName));
+                    JkLog.info("An application named '%s' is already installed.", JkAnsi.colorize(JkAnsi.Color.YELLOW, suggestedAppName));
                 }
                 response = ask("Choose a new name for the application:").trim();
             } else {
                 String suggestName = appManager.suggestName(suggestedAppName);
                 response = ask("Choose a name for this application. Press %s to select '%s':",
-                                JkAnsi.yellow(ENTER_KEY),
-                                JkAnsi.yellow(suggestName))
+                                JkAnsi.colorize(JkAnsi.Color.YELLOW, ENTER_KEY),
+                                JkAnsi.colorize(JkAnsi.Color.YELLOW, suggestName))
                         .trim();
                 if (response.isEmpty()) {
                     response = suggestName;
@@ -277,11 +277,11 @@ public class AppKBean extends KBean {
         }
         if (systemFiles().contains(appName)) {
             JkLog.info("Sorry, application name should not be a jeka system name as %s.",
-                    JkAnsi.yellow(systemFiles().toString()));
+                    JkAnsi.colorize(JkAnsi.Color.YELLOW, systemFiles().toString()));
             return false;
         }
         if (appManager.installedAppNames().contains(appName)) {
-            JkLog.info("Sorry, the application name `%s` is already used by another app", JkAnsi.yellow(appName));
+            JkLog.info("Sorry, the application name `%s` is already used by another app", JkAnsi.colorize(JkAnsi.Color.YELLOW, appName));
             JkLog.info("Installed programs are:");
             appManager.installedAppNames().forEach(JkLog::debug);
             return false;
@@ -317,7 +317,7 @@ public class AppKBean extends KBean {
         }
 
         if (updated) {
-            JkLog.info("App %s has been updated.", JkAnsi.yellow(appName));
+            JkLog.info("App %s has been updated.", JkAnsi.colorize(JkAnsi.Color.YELLOW, appName));
         }
     }
 
@@ -340,7 +340,7 @@ public class AppKBean extends KBean {
             }
             JkLog.warn(message);
         } else {
-            JkLog.info("Application %s uninstalled.", JkAnsi.yellow(appName));
+            JkLog.info("Application %s uninstalled.", JkAnsi.colorize(JkAnsi.Color.YELLOW, appName));
         }
     }
 
@@ -356,7 +356,7 @@ public class AppKBean extends KBean {
                 .addColumn(3, 10)   // tag
                 .addColumn(8, 32)       // update status
                 .addColumn(4, 8)       // native
-                .setSeparator(JkAnsi.yellow(COLUMN_SEPARATOR));
+                .setSeparator(JkAnsi.colorize(JkAnsi.Color.YELLOW, COLUMN_SEPARATOR));
 
         JkBusyIndicator.start(JkLog.getOutPrintStream(),"Querying Git repos...");
         text.add(  // Can't use ansi color in table, cause ansi chars  will be truncated.
@@ -374,10 +374,10 @@ public class AppKBean extends KBean {
             text.add(appName, repoUrl, appTag, update, appInfo.isNative ? "native" : "jvm");
         }
         JkBusyIndicator.stop();
-        JkLog.info(JkAnsi.magenta("Installed apps:"));
+        JkLog.info(JkAnsi.colorize(JkAnsi.Color.MAGENTA, "Installed apps:"));
         JkLog.info(text.toString());
         String msg = " Bundled applications are not listed here since they are installed outside of JeKa's management.";
-        JkLog.info(JkAnsi.yellow("*") + JkAnsi.of().a(JkAnsi.Attribute.INTENSITY_FAINT).a(msg).reset().toString());
+        JkLog.info(JkAnsi.colorize(JkAnsi.Color.YELLOW, "*") + JkAnsi.of().a(JkAnsi.Attribute.INTENSITY_FAINT).a(msg).reset().toString());
     }
 
     @JkDoc("""
@@ -395,14 +395,14 @@ public class AppKBean extends KBean {
         if (JkUtilsString.isBlank(name)) {
             Catalogs.print();
             JkLog.info("Run: %s to list apps of a given catalog.",
-                    JkAnsi.yellow("jeka app: catalog name=<catalogName>"));
+                    JkAnsi.colorize(JkAnsi.Color.YELLOW, "jeka app: catalog name=<catalogName>"));
         } else {
             Catalog catalog = Catalogs.getCatalog(name);
             if (catalog == null) {
-                JkLog.error("Catalog not found: " + JkAnsi.magenta(name));
+                JkLog.error("Catalog not found: " + JkAnsi.colorize(JkAnsi.Color.MAGENTA, name));
                 return;
             }
-            JkLog.info("Apps referenced in catalog %s:", JkAnsi.magenta(name));
+            JkLog.info("Apps referenced in catalog %s:", JkAnsi.colorize(JkAnsi.Color.MAGENTA, name));
             JkLog.info("");
             catalog.print(name);
         }
@@ -422,8 +422,8 @@ public class AppKBean extends KBean {
             urlPath += "/";
         }
 
-        JkLog.info("Host/path '%s' is not in present in the trusted list.", JkAnsi.magenta(urlPath), GLOBAL_PROP_FILE);
-        String response = ask("Add? %s:", JkAnsi.yellow("[N,y]")).trim();
+        JkLog.info("Host/path '%s' is not in present in the trusted list.", JkAnsi.colorize(JkAnsi.Color.MAGENTA, urlPath), GLOBAL_PROP_FILE);
+        String response = ask("Add? %s:", JkAnsi.colorize(JkAnsi.Color.YELLOW, "[N,y]")).trim();
         if ("y".equalsIgnoreCase(response)) {
             SecurityChecker.addTrustedUrl(gitUrl);
             return true;
@@ -438,7 +438,7 @@ public class AppKBean extends KBean {
         if (gitTag == null) {
             JkLog.info("Updating content to last commit.");
         } else {
-            JkLog.info("Updating content for tag '%s'.", JkAnsi.magenta(gitTag.value));
+            JkLog.info("Updating content for tag '%s'.", JkAnsi.colorize(JkAnsi.Color.MAGENTA, gitTag.value));
         }
 
         AppManager.UpdateStatus status = appManager.getTagCommitStatus(appName, gitTag);
@@ -447,7 +447,7 @@ public class AppKBean extends KBean {
         }
         if (status == AppManager.UpdateStatus.UP_TO_DATE) {
             if (gitTag != null) {
-                JkLog.info("Version %s is up-to-date. No action needed.", JkAnsi.magenta(gitTag.value));
+                JkLog.info("Version %s is up-to-date. No action needed.", JkAnsi.colorize(JkAnsi.Color.MAGENTA, gitTag.value));
             } else {
                 JkLog.info("Up-to-date. No action needed.");
             }
@@ -456,7 +456,7 @@ public class AppKBean extends KBean {
         if (status == AppManager.UpdateStatus.OUTDATED) {
             if (gitTag != null) {
                 appManager.updateWithTag(appName, gitTag.value);
-                JkLog.info("Updating tag '%s' content.", JkAnsi.magenta(gitTag.value));
+                JkLog.info("Updating tag '%s' content.", JkAnsi.colorize(JkAnsi.Color.MAGENTA, gitTag.value));
             } else {
                 appManager.updateToLastCommit(appName);
             }
@@ -519,14 +519,14 @@ public class AppKBean extends KBean {
     static RepoAndTag repoAndTagFromOption(String tagOption, String remoteUrl, TagBucket tagBucket, String branch) {
         String requestedTag = tagOption.trim();
         if ("@".equals(requestedTag)) {
-            JkLog.info(LAST_COMMIT_WILL_BE_INSTALLED, JkAnsi.magenta(branch));
+            JkLog.info(LAST_COMMIT_WILL_BE_INSTALLED, JkAnsi.colorize(JkAnsi.Color.MAGENTA, branch));
             return new RepoAndTag(remoteUrl, null);
         }
         if (!tagBucket.hasTag(requestedTag)) {
             throw new JkException("No tag '%s' found in %s. Available tags: %s", requestedTag, remoteUrl,
                     tagBucket.tags.stream().map(JkGit.Tag::getName).toList());
         }
-        JkLog.info(VERSION_WILL_BE_INSTALLED, JkAnsi.magenta(requestedTag));
+        JkLog.info(VERSION_WILL_BE_INSTALLED, JkAnsi.colorize(JkAnsi.Color.MAGENTA, requestedTag));
         return new RepoAndTag(remoteUrl, requestedTag);
     }
 

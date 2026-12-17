@@ -141,10 +141,10 @@ public class JkDockerJvmBuild extends JkDockerBuild {
     public void buildImage(Path contextDir, String imageName) {
         super.buildImage(contextDir, imageName);
         JkLog.info("    - Pass additional JVM options using the '%s' option.",
-                JkAnsi.yellow("-e JAVA_TOOL_OPTIONS=..."));
+                JkAnsi.colorize(JkAnsi.Color.YELLOW, "-e JAVA_TOOL_OPTIONS=..."));
         JkLog.info("    - Pass program arguments by appending them to the end of the command line.");
         JkLog.info("    - Map the host's current directory to the container's working directory using the '%s' option.",
-                JkAnsi.yellow("-v $PWD:/workdir"));
+                JkAnsi.colorize(JkAnsi.Color.YELLOW, "-v $PWD:/workdir"));
 
     }
 

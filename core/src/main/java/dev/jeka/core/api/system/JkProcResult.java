@@ -53,15 +53,15 @@ public class JkProcResult {
     /**
      * Returns <code>true</code> if the process succeeded, meaning its exit code is <code>0</code>.
      */
-    public boolean hasSucceed() {
+    public boolean isSuccess() {
         return exitCode == 0;
     }
 
     /**
      * Throws an {@link IllegalStateException} if the process failed, meaning its exit code is not <code>0</code>.
      */
-    public void assertSucceed() {
-        JkUtilsAssert.state(hasSucceed(), "Process failed. Exit code : %s ", exitCode);
+    public void assertSuccess() {
+        JkUtilsAssert.state(isSuccess(), "Process failed. Exit code : %s ", exitCode);
     }
 
     /**

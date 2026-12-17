@@ -119,7 +119,7 @@ class ProtobufKBeanE2eTest {
                 .addParams("-cp=" + pluginClasses)
                 .addParams(JkUtilsString.parseCommandline(cmdLine))
                 .addParams("--stacktrace")
-                .setEnv("jeka.distrib.location", jekaCmd.getParent().toString())
+                .addEnv("jeka.distrib.location", jekaCmd.getParent().toString())
                 .setDestroyAtJvmShutdown(true)
                 .setLogCommand(false)
                 .setCollectStdout(true)

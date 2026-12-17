@@ -487,7 +487,7 @@ public final class JkKotlinCompiler {
                     .setCollectStderr(!this.logOutput)
                     .setLogWithJekaDecorator(this.logOutput);
         final JkProcResult result = kotlincProcess.exec();
-        return new Result(result.hasSucceed(), kotlincProcess.getParams());
+        return new Result(result.isSuccess(), kotlincProcess.getParams());
     }
 
     private static class Result {

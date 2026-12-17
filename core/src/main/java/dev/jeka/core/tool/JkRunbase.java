@@ -722,7 +722,7 @@ public final class JkRunbase {
         Set<String> running = Collections.synchronizedSet(new LinkedHashSet<>());
         AtomicInteger doneCount = new AtomicInteger();
         int total = childRunbases.size();
-        boolean animationAccepted = JkLog.isAnimationAccepted();
+        boolean animationAccepted = JkLog.isAcceptAnimation();
 
         // One line for all the bases, instead of their own animations, which would be written in the other blocks
         JkProgressLine.start(() -> {

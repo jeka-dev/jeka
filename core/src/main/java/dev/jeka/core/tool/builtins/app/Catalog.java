@@ -65,25 +65,25 @@ class Catalog {
     void print(String catalogName) {
         for (Map.Entry<String, AppInfo> entry : apps.entrySet()) {
             String appName = entry.getKey();
-            System.out.println(JkAnsi.magenta(appName));
+            System.out.println(JkAnsi.colorize(JkAnsi.Color.MAGENTA, appName));
             AppInfo appInfo = entry.getValue();
             System.out.println("Type: " + appInfo.type);
             System.out.println("Desc: " + appInfo.description);
-            System.out.println("Run : " + JkAnsi.yellow("jeka -r " + appInfo.repo + " -p"));
+            System.out.println("Run : " + JkAnsi.colorize(JkAnsi.Color.YELLOW, "jeka -r " + appInfo.repo + " -p"));
             int longestMsg = "Install as java cmd-line".length();
             if (appInfo.supportsNative) {
                 longestMsg = "Install as native command-line".length();
             }
             String javaMsg = JkUtilsString.padEnd("Install as java command-line", longestMsg, ' ');
 
-            System.out.println(javaMsg+ ": " + JkAnsi.yellow(INSTALL_REPO_CMD + appName + "@" + catalogName));
+            System.out.println(javaMsg+ ": " + JkAnsi.colorize(JkAnsi.Color.YELLOW, INSTALL_REPO_CMD + appName + "@" + catalogName));
             if (appInfo.supportsNative) {
-                System.out.println("Install as native command-line: " + JkAnsi.yellow(INSTALL_REPO_CMD
+                System.out.println("Install as native command-line: " + JkAnsi.colorize(JkAnsi.Color.YELLOW, INSTALL_REPO_CMD
                         + appName + "@" + catalogName + " runtime=NATIVE"));
             }
             if (appInfo.supportsBundle) {
                 String bundableMsg = JkUtilsString.padEnd("Install as desktop app:", longestMsg, ' ');
-                System.out.println(bundableMsg + ": " + JkAnsi.yellow(INSTALL_REPO_CMD
+                System.out.println(bundableMsg + ": " + JkAnsi.colorize(JkAnsi.Color.YELLOW, INSTALL_REPO_CMD
                         + appName + "@" + catalogName + " runtime=BUNDLE"));
             }
             System.out.println();

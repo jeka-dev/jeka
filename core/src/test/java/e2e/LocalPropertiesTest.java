@@ -97,7 +97,7 @@ class LocalPropertiesTest {
         // Not with executor.prepareJeka, which passes -Djeka.java.version
         JkProcResult result = JkProcess.of(executor.getJekaShellPath().toString(), "--version")
                 .setWorkingDir(baseDir)
-                .setEnv("JEKA_JDK_HOME", "")  // would win over jeka.java.version
+                .addEnv("JEKA_JDK_HOME", "")  // would win over jeka.java.version
                 .setFailOnError(false)
                 .setCollectStdout(true)
                 .setCollectStderr(true)

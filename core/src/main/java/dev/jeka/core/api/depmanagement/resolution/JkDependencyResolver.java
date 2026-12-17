@@ -292,8 +292,8 @@ public final class JkDependencyResolver  {
             resolveResult = doResolve(qualifiedDependencies, params);
 
             // Erase the last line
-            JkAnsi.moveCursorUp(1);
-            JkAnsi.eraseAllLine();
+            System.out.print(JkAnsi.of().cursorUp(1));
+            System.out.print(JkAnsi.of().eraseLine(JkAnsi.EraseKind.ALL));
 
             // Cached under the requested dependencies, the key read above, and before customization
             if (useInMemoryCache) {
@@ -523,7 +523,7 @@ public final class JkDependencyResolver  {
     private String fileSystemCacheKey(JkQualifiedDependencySet qualifiedDependencies, JkResolutionParameters params) {
         StringBuilder context = new StringBuilder(qualifiedDependencies.md5());
         effectiveRepos().getRepos().forEach(repo -> context.append('|').append(repo.getUrl()));
-        context.append('|').append(JkLocator.getJekaRepositoryCache().toAbsolutePath().normalize());
+        context.append('|').append(JkLocator.getJekaRepositoryCacheDir().toAbsolutePath().normalize());
         context.append('|').append(params.getConflictResolver())
                 .append('|').append(params.getKotlinPlatforms())
                 .append('|').append(params.getPreferredPackagings())

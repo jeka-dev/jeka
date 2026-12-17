@@ -99,7 +99,7 @@ public class JkDockerAppTester extends JkApplicationTester {
                 .exec();
 
         // 'docker rm -f' kills the container, so 'docker run' exits with 137 when the application is stopped
-        if (!result.hasSucceed() && !stopping) {
+        if (!result.isSuccess() && !stopping) {
             String message = String.format("Container %s of image %s exited with error code %s",
                     containerName, effectiveImageName, result.getExitCode());
             JkLog.error(message);

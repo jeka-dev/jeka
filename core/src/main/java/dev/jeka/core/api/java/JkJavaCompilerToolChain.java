@@ -391,7 +391,7 @@ public final class JkJavaCompilerToolChain {
         List<String> params = new LinkedList<>(compileSpec.getOptions());
         params.addAll(sourcePaths);
         process.setPrintDetailsOnError(!JkLog.isVerbose()); // When verbose details are already printed
-        return process.execWith(params).hasSucceed();  // the process is reused: don't add params to it
+        return process.execWith(params).isSuccess();  // the process is reused: don't add params to it
     }
 
     @SuppressWarnings("rawtypes")

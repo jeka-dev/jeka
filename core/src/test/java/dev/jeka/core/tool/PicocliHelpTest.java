@@ -143,7 +143,7 @@ class PicocliHelpTest {
                 DocVariablesKBean.class.getName(), true);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
 
-        PicocliHelp.printCmdHelp(JkPathSequence.of(), resolution, JkProperties.EMPTY, new PrintStream(out, true));
+        PicocliHelp.printCmdHelp(JkPathSequence.of(), resolution, JkProperties.of(), new PrintStream(out, true));
 
         String help = out.toString().replaceAll("\u001B\\[[;\\d]*m", "");
         assertTrue(help.contains("Description  : Class doc with ${class.var}"), help);
@@ -156,7 +156,7 @@ class PicocliHelpTest {
                 DocVariablesKBean.class.getName(), true);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
 
-        PicocliHelp.printCmdHelp(JkPathSequence.of(), resolution, JkProperties.EMPTY, new PrintStream(out, true));
+        PicocliHelp.printCmdHelp(JkPathSequence.of(), resolution, JkProperties.of(), new PrintStream(out, true));
 
         // A line wrapped inside an ANSI code leaves an ESC char that is not part of a whole code
         String help = out.toString().replaceAll("\u001B\\[[;\\d]*m", "");

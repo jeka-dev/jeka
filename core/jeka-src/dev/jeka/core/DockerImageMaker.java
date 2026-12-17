@@ -73,15 +73,13 @@ class DockerImageMaker {
     static void pushImage(String version, String password) {
         String imageNameWithVersion = IMAGE_NAME + ":" + version;
         JkDocker docker = JkDocker.of();
-        docker
-            .execCmd("image", "tag", IMAGE_NAME, imageNameWithVersion)
-            .loginDockerHub(GROUP, password)
-            .execCmd("push", imageNameWithVersion);
+        docker.execCmd("image", "tag", IMAGE_NAME, imageNameWithVersion);
+        docker.loginDockerHub(GROUP, password);
+        docker.execCmd("push", imageNameWithVersion);
         if (!JkVersion.of(version).isSnapshot()) {
             String imageNameWithLatest= IMAGE_NAME + ":latest";
-            docker
-                .execCmd("image", "tag", IMAGE_NAME, imageNameWithLatest)
-                .execCmd("push", imageNameWithLatest);
+            docker.execCmd("image", "tag", IMAGE_NAME, imageNameWithLatest);
+            docker.execCmd("push", imageNameWithLatest);
         }
         docker.execCmd("logout");
     }

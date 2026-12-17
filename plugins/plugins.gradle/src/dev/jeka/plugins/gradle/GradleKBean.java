@@ -93,9 +93,9 @@ public class GradleKBean extends KBean {
     private void doWrap(JkGradleProject gradleProject, String... arguments) {
         String newPath = JkJavaProcess.CURRENT_JAVA_EXEC_DIR + File.pathSeparator + System.getenv("PATH");
         gradleProject.gradle()
-                .setEnv("PATH", newPath)
-                .setEnv("JAVA_HOME", JkJavaProcess.CURRENT_JAVA_HOME.toString())
-                .setEnv("GRAALVM_HOME", JkJavaProcess.CURRENT_JAVA_HOME.toString())
+                .addEnv("PATH", newPath)
+                .addEnv("JAVA_HOME", JkJavaProcess.CURRENT_JAVA_HOME.toString())
+                .addEnv("GRAALVM_HOME", JkJavaProcess.CURRENT_JAVA_HOME.toString())
                 .addParams(arguments)
                 .addParamsAsCmdLine(args)
                 .exec();

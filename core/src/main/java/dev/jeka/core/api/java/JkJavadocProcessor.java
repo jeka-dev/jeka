@@ -122,7 +122,7 @@ public final class JkJavadocProcessor {
                 .setLogCommand(verbose)
                 .setFailOnError(false);
         JkProcResult result = process.exec();
-        if (result.hasSucceed()) {
+        if (result.isSuccess()) {
             return null;
         }
         String errors = errorSummary(result.getStderrAsString());

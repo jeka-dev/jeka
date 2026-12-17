@@ -69,14 +69,6 @@ public final class JkInfo {
     }
 
     /**
-     * Returns the version explicitly set with {@link #setVersion(String)} or already read by
-     * {@link #getJekaVersion()}, without reading the manifest. It may be <code>null</code>.
-     */
-    public static String getVersion() {
-        return version;
-    }
-
-    /**
      * Sets the JeKa version, overriding the one read from the manifest.
      */
     public static void setVersion(String version) {

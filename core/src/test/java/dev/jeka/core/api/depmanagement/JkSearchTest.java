@@ -29,7 +29,7 @@ class JkSearchTest {
     @Disabled
    void testSearchWithOssrh() throws IOException {
         JkLog.setDecorator(JkLog.Style.INDENT);
-        JkLog.Verbosity verbosity = JkLog.verbosity();
+        JkLog.Verbosity verbosity = JkLog.getVerbosity();
         JkLog.setVerbosity(JkLog.Verbosity.VERBOSE);
         JkRepo repo = JkRepo.ofMavenOssrhDownloadAndDeploySnapshot("djeang", System.getenv("jiraPwd"));
         List<String> result = JkCoordinateSearch.of(repo)
@@ -46,7 +46,7 @@ class JkSearchTest {
     @Disabled
     void testSearchWithMavenCentral() throws IOException {
         JkLog.setDecorator(JkLog.Style.INDENT);
-        JkLog.Verbosity verbosity = JkLog.verbosity();
+        JkLog.Verbosity verbosity = JkLog.getVerbosity();
         JkLog.setVerbosity(JkLog.Verbosity.VERBOSE);
         JkRepo repo = JkRepo.ofMavenCentral();
         List<String> result = JkCoordinateSearch.of(repo)
@@ -60,7 +60,7 @@ class JkSearchTest {
     @Disabled
     void testSearchWithMavenCentralWithVersion() throws IOException {
         JkLog.setDecorator(JkLog.Style.INDENT);
-        JkLog.Verbosity verbosity = JkLog.verbosity();
+        JkLog.Verbosity verbosity = JkLog.getVerbosity();
         JkLog.setVerbosity(JkLog.Verbosity.VERBOSE);
         JkRepo repo = JkRepo.ofMavenCentral();
         List<String> result = JkCoordinateSearch.of(repo)

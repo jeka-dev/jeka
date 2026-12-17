@@ -132,7 +132,7 @@ class NativeMetadataTest {
         int port = JkUtilsNet.findFreePort(18000, 19000);
         JkProcHandler handler = JkProcess.of(executable.toString(), "--server.port=" + port)
                 .setLogCommand(true)
-                .redirectErrorStream(true)
+                .setRedirectErrorStream(true)
                 .setCollectStdout(true)
                 .setDestroyAtJvmShutdown(true)
                 .execAsync();
@@ -143,7 +143,7 @@ class NativeMetadataTest {
             assertTrue(JkUtilsNet.isStatusOk(baseUrl + "/swagger-ui/index.html", true));
         } catch (RuntimeException | AssertionError e) {
             System.out.println("======= Output of the executable ================= ");
-            System.out.println(handler.getOutput());
+            System.out.println(handler.getStdoutAsString());
             throw e;
         } finally {
             handler.getProcess().destroy();
@@ -154,7 +154,7 @@ class NativeMetadataTest {
     private static String jeka(Path dir, String cmdLine) {
         return executor.prepareJeka(false, dir, cmdLine)
                 .setLogWithJekaDecorator(false)
-                .redirectErrorStream(true)
+                .setRedirectErrorStream(true)
                 .setCollectStdout(true)
                 .exec()
                 .getStdoutAsString();

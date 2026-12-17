@@ -92,48 +92,6 @@ public final class JkAnsi {
     }
 
     /**
-     * Returns the specified text written in yellow.
-     */
-    public static String yellow(String string) {
-        return colorize(Color.YELLOW, string);
-    }
-
-    /**
-     * Returns the specified text written in magenta.
-     */
-    public static String magenta(String string) {
-        return colorize(Color.MAGENTA, string);
-    }
-
-    /**
-     * Returns the specified text written in green.
-     */
-    public static String green(String string) {
-        return colorize(Color.GREEN, string);
-    }
-
-    /**
-     * Erases the whole current line of the standard output.
-     */
-    public static void eraseAllLine() {
-        System.out.print(of().eraseLine(EraseKind.ALL));
-    }
-
-    /**
-     * Moves the cursor of the standard output up by the specified number of lines.
-     */
-    public static void moveCursorUp(int count) {
-        System.out.print(of().cursorUp(count));
-    }
-
-    /**
-     * Moves the cursor of the standard output left by the specified number of columns.
-     */
-    public static void moveCursorLeft(int count) {
-        System.out.print(of().cursorLeft(count));
-    }
-
-    /**
      * Sets the foreground color of the text appended afterward.
      */
     public JkAnsi fg(Color color) {

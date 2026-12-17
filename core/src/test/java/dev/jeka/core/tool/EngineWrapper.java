@@ -48,7 +48,7 @@ class EngineWrapper {
     }
 
     EngineWrapper run(String ...args) {
-        return run(JkProperties.EMPTY, args);
+        return run(JkProperties.of(), args);
     }
 
     EngineWrapper run(JkProperties props, String... args) {

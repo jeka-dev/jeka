@@ -13,12 +13,11 @@ The `JkGit` class extends `JkAbstractProcess`, as `JkProcess` does, which means 
 
 ```java title="Sequence of Git calls"
 JkGit git = JkGit.of(rootDir);
-git
-    .execCmdLine("add .")
-    .execCmdLine("config user.name  jeka-bot")
-    .execCmdLine("config user.email jeka-bot@github-action.com")
-    .execCmdLine("commit -m update-javadoc --allow-empty")
-    .execCmdLine("push");
+git.execCmdLine("add .");
+git.execCmdLine("config user.name  jeka-bot");
+git.execCmdLine("config user.email jeka-bot@github-action.com");
+git.execCmdLine("commit -m update-javadoc --allow-empty");
+git.execCmdLine("push");
 ```
 
 The tool offers many useful methods for executing standard DevOps commands like checking the workspace state, retrieving commit messages, and viewing current tags. For more details, visit the [Javadoc](https://jeka-dev.github.io/jeka/javadoc/dev/jeka/core/api/tooling/git/JkGit.html).
