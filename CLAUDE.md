@@ -172,7 +172,14 @@ All public API classes are prefixed with `Jk`. Key packages:
 
 - Public classes in `api/` are prefixed with `Jk` to stay discoverable in IDEs.
 - Internal/engine classes in `tool/` are not prefixed.
-- Fluent API style: methods return `this` or the builder type.
+- Fluent API style, with one rule for mutability (don't turn a mutable class into an immutable one, or the reverse):
+  - **Build-structure objects are mutable**: `JkProject` and its parts, `JkDependencyResolver`, `JkRepo`, processors
+    (`JkResourceProcessor`, `JkJavaCompileSpec`, `JkJavaProcess`…). They use `set…` / `add…` and return `this`, so KBeans
+    and plugins can adjust them in place, without creating new instances (e.g. add credentials to a repo the project
+    already holds).
+  - **Value objects are immutable**: `JkCoordinate`, `JkVersion`, `JkModuleId`, `JkDependencySet`, `JkPathTree`,
+    `JkPathSequence`, `JkPathMatcher`… They use `with…` / `and…` / `minus…` and return a new instance.
+  - A class follows one style only: no `set…` next to `with…` on the same class.
 - Avoid third-party dependencies unless critical — the core JAR is intentionally tiny (<2MB).
 - Target JDK 21; keep classes `public` only when needed.
 - Plugin KBeans extending a framework should follow the naming pattern `XxxPlugin` or `XxxKBean`.
