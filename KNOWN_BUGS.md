@@ -21,16 +21,15 @@ Bugs found but not fixed yet. Last updated on 2026-12-17; `git log -- KNOWN_BUGS
 
 ## Dependency management
 
-- **The cached classpath of a project survives a JeKa upgrade, so a fix of dependency resolution doesn't reach an
-  existing project.** `ProjectKBean` caches the resolved files in `.jeka-work/project-dep-resolution-cache`; after a
-  change of `jeka.version`, the classpath resolved by the old version is still used, even with `--clean`. Cause: the
-  cache key covers only the dependencies, the repositories and the download cache, neither the JeKa version nor the
-  resolution parameters (`setKotlinPlatforms`, `setPreferredPackagings`, conflict resolver). Where:
-  `JkDependencyResolver.fileSystemCacheKey` (`core/src/main/java/dev/jeka/core/api/depmanagement/resolution/JkDependencyResolver.java`).
-  Workaround: run once with `--clean-work` (`-cw`), or delete `.jeka-work`. Evidence: *reproduced* by known-bug-fixer
-  on android-plugin `samples/room`: built with master before #584 then with the fix, `project: pack --clean` still put
-  `annotation-1.1.0.jar` on the dex classpath, `--clean-work` fixed it; the missing JeKa version in the key is *from
-  source* (both builds were `master-SNAPSHOT`). Projects built with 0.11.82 keep the #584 bug until they run `-cw`.
+- **The in-memory resolution cache ignores the resolution parameters.** With `setUseInMemoryCache(true)` (as the
+  resolver of `JkProject`), resolving the same dependencies twice on one resolver with other parameters (conflict
+  resolver, `setKotlinPlatforms`, `setPreferredPackagings`) returns the result of the first call. Cause: `cachedResults`
+  is keyed on the dependencies only, and changing the parameters doesn't clear it (`setRepos` does). Where:
+  `JkDependencyResolver.resolve` and `cachedResult`
+  (`core/src/main/java/dev/jeka/core/api/depmanagement/resolution/JkDependencyResolver.java`). Workaround: change the
+  parameters before the first resolution, or use another resolver. Evidence: *from source*, found by known-bug-fixer
+  while fixing the same defect of the file system cache; no caller in core or the plugins is known to change the
+  parameters between two resolutions.
 
 ## Not bugs, but to plan
 
