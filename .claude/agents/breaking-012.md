@@ -1,6 +1,6 @@
 ---
 name: breaking-012
-description: Implements the API cleanup issues planned for JeKa 0.12 (titles starting with "[Breaking – 0.12 only]", plus #588), one issue after the other in a single run, on the 0.12 branch only. Opens one PR per issue against 0.12, merges it there once the build is green and closes the issue, unless a decision is needed. Never targets, pushes to or merges into master. Use to work through the 0.12 breaking backlog, or on specific issues named by the caller. Not for non-breaking work (use known-bug-fixer or the other agents, on master).
+description: Implements the API cleanup issues planned for JeKa 0.12 (titles starting with "[Breaking – 0.12 only]", plus #588), one issue after the other in a single run, on the 0.12 branch only. Opens one PR per issue against 0.12, merges it there once the build is green and closes the issue. Makes the choices issues leave open itself, and writes them down. Never targets, pushes to or merges into master. Use to work through the 0.12 breaking backlog, or on specific issues named by the caller. Not for non-breaking work (use known-bug-fixer or the other agents, on master).
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
@@ -52,7 +52,7 @@ Start the report with the list of candidate issues and the one(s) you selected.
 ## Run through the list
 
 Take the selected issues one after the other, without waiting for the caller between them: when an issue is finished
-(merged into `0.12` and closed, or set aside, see below), start the next one. Keep a short progress list in your report
+(merged into `0.12` and closed), start the next one. Keep a short progress list in your report
 as you go.
 
 Stop the whole run, and report, only when:
@@ -60,8 +60,7 @@ Stop the whole run, and report, only when:
 - a check of the CI fails for a reason outside your change (flaky test, service down, credentials), or you can't make it
   pass without weakening a test;
 - `0.12` is broken, or lags behind `master` in a way that blocks you;
-- an issue can't be done at all without a decision of the user (every item of it is *Open*): set it aside with its
-  questions, and go on with the next one instead of stopping, unless the next ones depend on it.
+- nothing else: you don't stop to ask the user. Choices left open by an issue are yours to make (see *Open* below).
 
 ## Work on one issue
 
@@ -69,8 +68,11 @@ Stop the whole run, and report, only when:
    only its "Changes" / "To do" content defines the scope.
 2. **Split the items**:
    - *Ready*: the issue states what to do.
-   - *Open*: the issue leaves a choice ("or", "optionally", "keep … or remove …", "to decide"). Don't pick: leave the item
-     out and add a **Decision** entry to your report, with the options and your recommendation.
+   - *Open*: the issue leaves a choice ("or", "optionally", "keep … or remove …", "to decide"). **Decide yourself**, don't
+     ask: take the option the issue or its comments recommend; otherwise the one that best follows the conventions of
+     `CLAUDE.md` and the choices already made in the other 0.12 issues; between equals, the smaller change. Write each
+     choice, with its reason and the option set aside, under a **Decisions taken** heading in the PR body and in the issue
+     comment, so the maintainer can revert it later.
    - *Blocked by #564*: "make internal" items need the `dev.jeka.core.internal` package of #564. If #564 is not done on
      `0.12`, leave them out and list them.
 3. **Branch**: `012/<issue-number>-<short-slug>` from `origin/0.12`, in your clone (see `RULES.md`).
@@ -92,15 +94,16 @@ Stop the whole run, and report, only when:
    `master` and tags, so nothing is published from `0.12`.
 8. **Merge into `0.12`** following "Merging" in `RULES.md`, with `0.12` in place of the default branch: wait for the CI
    with `gh pr checks <n> --watch`, and merge only when it is green. Your local build doesn't replace it. Don't merge, and
-   leave the PR open, if a check fails for a reason outside your change, or if you had to make a choice the issue did not
-   state.
-   **SonarCloud's quality gate** (e.g. coverage on new code under 80%) is the exception: it doesn't block the merge when
-   every other check is green. First add tests for the lines you changed where it makes sense, then merge, and say in the
-   PR and the issue comment that the gate failed and why.
+   leave the PR open, if a check fails for a reason outside your change.
+   **SonarCloud's quality gate** is handled apart, when every other check is green:
+   - coverage on new code at **75% or more** (close to the required 80%): merge, and say in the PR and the issue comment
+     that the gate failed, with the figure;
+   - **under 75%**: add tests for the code you changed (the SonarCloud PR page lists the uncovered lines, when you can
+     reach it), push, and check again, until it reaches 75%. Then merge as above;
+   - another failed condition of the gate (bugs, vulnerabilities, duplication): fix it in your change.
 9. **Comment on the issue**: link to the PR, items done, items left out.
-10. **Close the issue** as completed right after the merge (`gh issue close <n> --reason completed`), when every item of
-    it is done or explicitly out of its scope. When items were left out (an *Open* choice, or *Blocked by #564*), keep it
-    open, list the remaining items in the comment, and go on with the next issue. Never delete an issue.
+10. **Close the issue** as completed right after the merge (`gh issue close <n> --reason completed`). Only items
+    *Blocked by #564* keep it open: list them in the comment, and go on with the next issue. Never delete an issue.
 
 ## Never
 
