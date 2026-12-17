@@ -37,6 +37,7 @@ class InternalUtilsCoverageTest {
     static class Base {
         @Marked
         public void hook() {
+            // Only its annotation is tested
         }
 
         protected String inherited() {
@@ -51,6 +52,7 @@ class InternalUtilsCoverageTest {
         private int count;
 
         Sample() {
+            // Instantiated by reflection
         }
 
         Sample(String name) {
@@ -59,6 +61,7 @@ class InternalUtilsCoverageTest {
 
         @Override
         public void hook() {
+            // Overrides without the annotation: it is found on the parent
         }
 
         public String hello() {
