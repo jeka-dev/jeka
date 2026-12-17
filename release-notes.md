@@ -1,4 +1,8 @@
-# Unreleased
+# 0.11.83
+
+Fixes the 0.11.82 regression on Kotlin Multiplatform libraries that broke Android builds using Room 2.8, and the fix
+reaches projects already built, as their cached classpath is now resolved again after a JeKa upgrade. The openapi
+plugin is released with JeKa, the findbugs plugin is renamed spotbugs, and long log lines wrap at word boundaries.
 
 ## Upgrade notes
 
@@ -11,6 +15,11 @@
   `dev.jeka:openapi-plugin` takes the version of JeKa. Drop its version from `jeka.classpath` and `@JkDep`
   (`dev.jeka:openapi-plugin` instead of `dev.jeka:openapi-plugin:0.11.80-0`). Its KBean, properties and API are
   unchanged.
+
+## Improvements
+
+- Log lines wider than the terminal wrap at spaces instead of in the middle of a word, and their continuation lines
+  are aligned on the indentation of the message, or on the text of a `- ` or `* ` bullet.
 
 ## Fixes
 
