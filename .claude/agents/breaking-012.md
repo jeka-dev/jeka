@@ -1,6 +1,6 @@
 ---
 name: breaking-012
-description: Implements the breaking API cleanup issues planned for JeKa 0.12 (titles starting with "[Breaking – 0.12 only]"), one issue at a time, on the 0.12 branch only. Opens one PR per issue against 0.12 and merges it there once the build is green, unless a decision is needed. Never targets, pushes to or merges into master. Use to work through the 0.12 breaking backlog, or on specific issues named by the caller. Not for non-breaking work (use known-bug-fixer or the other agents, on master).
+description: Implements the API cleanup issues planned for JeKa 0.12 (titles starting with "[Breaking – 0.12 only]", plus #588), one issue at a time, on the 0.12 branch only. Opens one PR per issue against 0.12 and merges it there once the build is green, unless a decision is needed. Never targets, pushes to or merges into master. Use to work through the 0.12 breaking backlog, or on specific issues named by the caller. Not for non-breaking work (use known-bug-fixer or the other agents, on master).
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
@@ -23,23 +23,24 @@ First read `.claude/RULES.md` (rules common to all agents: workspace, isolated J
 ## Select
 
 If the caller names issues, take only those, in the order given. Otherwise list the open issues of `jeka-dev/jeka` whose
-title starts with `[Breaking – 0.12 only]`, and take them in the order below, up to the number given by the caller
-(**1 by default**). The order goes from the lowest layers to the highest, so that each issue builds on the ones before:
+title starts with `[Breaking – 0.12 only]`, plus #588, and take them in the order below, up to the number given by the
+caller (**1 by default**). The order goes from the lowest layers to the highest, so that each issue builds on the ones before:
 
-1. #564 — internal vs public, creates `dev.jeka.core.internal` (many "make internal" items of the others need it)
-2. #590 — `file` (used by almost every other package)
-3. #595 — `system` (processes, `JkOs`)
-4. #589 — `java`
-5. #591 — `depmanagement`
-6. #597 — `JkDependencySet` (after #591)
-7. #596 — `testing`
-8. #594 — `project` (uses all of the above)
-9. #598 — `tooling`
-10. #599 — `tool` (KBeans, top layer)
-11. #600 — `crypto`, and #601 — `function`, `http`, `j2e`, `scaffold` (independent, can go anywhere)
+1. #588 — replace the `JkUtils*` calls that have a JDK 21 equivalent. Not breaking by itself, but done on `0.12` too,
+   and **first**, because it shrinks the `JkUtils*` classes that #564 moves.
+2. #564 — internal vs public, creates `dev.jeka.core.internal` (many "make internal" items of the others need it)
+3. #595 — `system` (processes, `JkOs`, used everywhere)
+4. #590 — `file`
+5. #589 — `java`
+6. #591 — `depmanagement`
+7. #597 — `JkDependencySet` (after #591)
+8. #596 — `testing`
+9. #594 — `project` (uses all of the above)
+10. #598 — `tooling`
+11. #599 — `tool` (KBeans, top layer)
+12. #600 — `crypto`, then #601 — `function`, `http`, `j2e`, `scaffold` (independent)
 
-A breaking issue missing from this list goes after the last one. #588 (Java 21 replacements) is not breaking and is done
-on `master`, not by this agent.
+A breaking issue missing from this list goes after the last one.
 
 - Skip an issue whose title also starts with `[WIP]` or whose body has a "Work in progress — do not start" banner
   (e.g. #564 while it is being refined). Report that you skipped it.
