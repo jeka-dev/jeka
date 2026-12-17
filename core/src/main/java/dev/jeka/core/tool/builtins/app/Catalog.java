@@ -20,6 +20,7 @@ import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.utils.JkUtilsIO;
 import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.api.utils.JkUtilsSystem;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -63,31 +64,103 @@ class Catalog {
     }
 
     void print(String catalogName) {
-        for (Map.Entry<String, AppInfo> entry : apps.entrySet()) {
-            String appName = entry.getKey();
-            System.out.println(JkAnsi.magenta(appName));
-            AppInfo appInfo = entry.getValue();
-            System.out.println("Type: " + appInfo.type);
-            System.out.println("Desc: " + appInfo.description);
-            System.out.println("Run : " + JkAnsi.yellow("jeka -r " + appInfo.repo + " -p"));
-            int longestMsg = "Install as java cmd-line".length();
-            if (appInfo.supportsNative) {
-                longestMsg = "Install as native command-line".length();
-            }
-            String javaMsg = JkUtilsString.padEnd("Install as java command-line", longestMsg, ' ');
+        listLines(catalogName, JkUtilsSystem.getTerminalWidth()).forEach(System.out::println);
+    }
 
-            System.out.println(javaMsg+ ": " + JkAnsi.yellow(INSTALL_REPO_CMD + appName + "@" + catalogName));
-            if (appInfo.supportsNative) {
-                System.out.println("Install as native command-line: " + JkAnsi.yellow(INSTALL_REPO_CMD
-                        + appName + "@" + catalogName + " runtime=NATIVE"));
+    /**
+     * Returns the compact listing of this catalog: the install and detail commands once, then one line per app with
+     * its name, type, description (cut to fit the specified width) and the extra runtimes it supports.
+     */
+    List<String> listLines(String catalogName, int width) {
+        List<String> lines = new ArrayList<>();
+        lines.add("Install: " + JkAnsi.yellow(INSTALL_REPO_CMD + "<app>@" + catalogName
+                + " [runtime=NATIVE|BUNDLE]"));
+        lines.add("Details: " + JkAnsi.yellow("jeka app: info repo=<app>@" + catalogName));
+        lines.add("");
+        int nameWidth = apps.keySet().stream().mapToInt(String::length).max().orElse(0);
+        int typeWidth = apps.values().stream().mapToInt(info -> text(info.type).length()).max().orElse(0);
+        int runtimeWidth = apps.values().stream().mapToInt(info -> runtimes(info).length()).max().orElse(0);
+        for (Map.Entry<String, AppInfo> entry : apps.entrySet()) {
+            AppInfo appInfo = entry.getValue();
+            String name = JkUtilsString.padEnd(entry.getKey(), nameWidth, ' ');
+            String type = JkUtilsString.padEnd(text(appInfo.type), typeWidth, ' ');
+            String runtimes = runtimes(appInfo);
+            int fixed = INDENT.length() + nameWidth + GAP.length() + typeWidth + GAP.length()
+                    + (runtimeWidth == 0 ? 0 : GAP.length() + runtimeWidth);
+            int descWidth = Math.max(MIN_DESC_WIDTH, width - fixed);
+            String desc = cut(text(appInfo.description), descWidth);
+            StringBuilder line = new StringBuilder(INDENT).append(JkAnsi.magenta(name)).append(GAP).append(type)
+                    .append(GAP);
+            if (runtimeWidth == 0) {
+                line.append(desc);
+            } else {
+                line.append(JkUtilsString.padEnd(desc, descWidth, ' ')).append(GAP).append(runtimes);
             }
-            if (appInfo.supportsBundle) {
-                String bundableMsg = JkUtilsString.padEnd("Install as desktop app:", longestMsg, ' ');
-                System.out.println(bundableMsg + ": " + JkAnsi.yellow(INSTALL_REPO_CMD
-                        + appName + "@" + catalogName + " runtime=BUNDLE"));
-            }
-            System.out.println();
+            lines.add(line.toString().stripTrailing());
         }
+        return lines;
+    }
+
+    /**
+     * Prints all the details of an app of this catalog: description, repository, and the commands to run and install
+     * it. Returns false if the catalog has no app with this name.
+     */
+    boolean printApp(String catalogName, String appName) {
+        AppInfo appInfo = apps.get(appName);
+        if (appInfo == null) {
+            return false;
+        }
+        detailLines(catalogName, appName, appInfo).forEach(System.out::println);
+        return true;
+    }
+
+    static List<String> detailLines(String catalogName, String appName, AppInfo appInfo) {
+        String installCmd = INSTALL_REPO_CMD + appName + "@" + catalogName;
+        List<String[]> rows = new ArrayList<>();
+        rows.add(new String[] {"Type", text(appInfo.type)});
+        rows.add(new String[] {"Description", text(appInfo.description)});
+        rows.add(new String[] {"Repository", text(appInfo.repo)});
+        rows.add(new String[] {"Run", JkAnsi.yellow("jeka -r " + appInfo.repo + " -p")});
+        rows.add(new String[] {"Install", JkAnsi.yellow(installCmd)});
+        if (appInfo.supportsNative) {
+            rows.add(new String[] {"Install native", JkAnsi.yellow(installCmd + " runtime=NATIVE")});
+        }
+        if (appInfo.supportsBundle) {
+            rows.add(new String[] {"Install desktop app", JkAnsi.yellow(installCmd + " runtime=BUNDLE")});
+        }
+        int labelWidth = rows.stream().mapToInt(row -> row[0].length()).max().orElse(0);
+        List<String> lines = new ArrayList<>();
+        lines.add(JkAnsi.magenta(appName));
+        rows.forEach(row -> lines.add(JkUtilsString.padEnd(row[0] + ":", labelWidth + 1, ' ') + " " + row[1]));
+        return lines;
+    }
+
+    private static final String INDENT = "  ";
+
+    private static final String GAP = "  ";
+
+    private static final int MIN_DESC_WIDTH = 20;
+
+    private static String runtimes(AppInfo appInfo) {
+        List<String> runtimes = new ArrayList<>();
+        if (appInfo.supportsNative) {
+            runtimes.add("native");
+        }
+        if (appInfo.supportsBundle) {
+            runtimes.add("bundle");
+        }
+        return String.join(", ", runtimes);
+    }
+
+    private static String text(String value) {
+        return value == null ? "" : value.strip();
+    }
+
+    private static String cut(String text, int width) {
+        if (text.length() <= width) {
+            return text;
+        }
+        return text.substring(0, width - 1) + "…";
     }
 
     private static Map<String, AppInfo> appEntries(JkProperties properties) {

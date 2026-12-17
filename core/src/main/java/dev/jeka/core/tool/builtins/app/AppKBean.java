@@ -390,7 +390,7 @@ public class AppKBean extends KBean {
 
 
 
-    @JkDoc("Lists application catalogs.")
+    @JkDoc("Lists application catalogs, or the apps of a catalog with 'name=<catalog>'.")
     public void catalog() {
         if (JkUtilsString.isBlank(name)) {
             Catalogs.print();
@@ -405,6 +405,16 @@ public class AppKBean extends KBean {
             JkLog.info("Apps referenced in catalog %s:", JkAnsi.magenta(name));
             JkLog.info("");
             catalog.print(name);
+        }
+    }
+
+    @JkDoc("""
+            Shows the details of an app of a catalog: description, repository, and the commands to run or install it.
+            Use 'repo=<app>@<catalog>', as for 'install'.""")
+    public void info() {
+        String error = Catalogs.printApp(repo);
+        if (error != null) {
+            JkLog.error(error);
         }
     }
 
