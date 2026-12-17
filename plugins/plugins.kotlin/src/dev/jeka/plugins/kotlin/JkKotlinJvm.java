@@ -128,7 +128,7 @@ public class JkKotlinJvm {
      * @param kotlinTestSourceDir the directory of the Kotlin test sources
      */
     public void configureProject(JkProject project, Path kotlinSourceDir, Path kotlinTestSourceDir) {
-        AssertUtils.state(kotlinCompiler != null, "This JkKotlinJvm has no Kotlin compiler (created with of()): "
+        AssertUtils.state(kotlinCompiler != null, "%s", "This JkKotlinJvm has no Kotlin compiler (created with of()): "
                 + "create it with of(JkKotlinCompiler) to configure a project.");
 
         JkPathTreeSet javaSourceTree = project.compilation.layout.getSources();

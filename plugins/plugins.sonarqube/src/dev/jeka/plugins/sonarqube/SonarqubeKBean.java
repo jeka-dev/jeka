@@ -73,7 +73,7 @@ public class SonarqubeKBean extends KBean {
     public void run() {
         JkProject project = load(ProjectKBean.class).project;
         AssertUtils.state(Files.exists(project.compilation.layout.resolveClassDir()),
-                "Project class directory not found. " +
+                "%s", "Project class directory not found. " +
                 "Please run compilation and tests prior running analysis.");
         sonarqube.configureFor(project, provideProductionLibs, provideTestLibs);
         sonarqube.run();

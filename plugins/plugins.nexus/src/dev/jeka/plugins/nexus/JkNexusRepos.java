@@ -107,7 +107,7 @@ public class JkNexusRepos {
      */
     public static JkNexusRepos ofPublishRepo(JkMavenPublication mavenPublication) {
         JkRepo repo = mavenPublication.findFirstNonLocalRepo();
-        AssertUtils.argument(repo != null, "No remote publish repo found on mavenPublication " + mavenPublication);
+        AssertUtils.argument(repo != null, "%s", "No remote publish repo found on mavenPublication " + mavenPublication);
         return JkNexusRepos.ofRepo(repo);
     }
 

@@ -54,7 +54,7 @@ public class JkSpringbootJars {
      */
     public static void createBootJar(JkPathTree classTree, List<Path> libsToInclude, JkRepoSet downloadRepo,
                                      Path targetJar, JkManifest originalManifest) {
-        AssertUtils.argument(classTree.exists(), "class dir not found " + classTree.getRoot());
+        AssertUtils.argument(classTree.exists(), "%s", "class dir not found " + classTree.getRoot());
         String mainClassName = findMainClassName(classTree.getRoot());
 
         SpringbootPacker.of(libsToInclude, downloadRepo, mainClassName, originalManifest)

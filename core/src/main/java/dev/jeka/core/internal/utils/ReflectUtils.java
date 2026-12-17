@@ -77,32 +77,6 @@ public final class ReflectUtils {
     }
 
     /**
-     * Returns the public methods of the specified class, including inherited ones, having the specified name.
-     */
-    public static List<Method> methodsHavingName(Class clazz, String name) {
-        List<Method> result = new LinkedList<>();
-        for (Method method : clazz.getMethods()) {
-            if (method.getName().equals(name)) {
-                result.add(method);
-            }
-        }
-        return result;
-    }
-
-
-
-    /**
-     * Returns the classes of the specified objects, with <code>null</code> for <code>null</code> objects.
-     */
-    public static Class<?>[] getTypesOf(Object[] params) {
-        final Class<?>[] result = new Class[params.length];
-        for (int i = 0; i < params.length; i++) {
-            result[i] = params[i] == null ? null : params[i].getClass();
-        }
-        return result;
-    }
-
-    /**
      * Same as {@link Field#get(Object)} but making the field accessible first, and throwing only unchecked
      * exceptions.
      */
@@ -380,9 +354,6 @@ public final class ReflectUtils {
         return true;
     }
 
-
-
-
     /**
      * Returns the annotation of the specified type on the specified method. If the method does not have it,
      * the annotation is searched on the public methods with the same signature in the superclasses.
@@ -484,19 +455,6 @@ public final class ReflectUtils {
     @SuppressWarnings("unchecked")
     public static <T> T invokeStaticMethod(Class<?> clazz, String methodName, Object... args) {
         return (T) invokeMethod(null, clazz, methodName, args);
-    }
-
-    /**
-     * Invokes the instance method of the specified name, choosing it from the types of the specified arguments.
-     *
-     * @param instance The instance the method is invoked on.
-     * @param methodName The name of the method to invoke.
-     * @param args The arguments the method is invoked with.
-     * @throws IllegalArgumentException if no method or several methods match the arguments.
-     */
-    @SuppressWarnings("unchecked")
-    public static <T> T invokeInstanceMethod(Object instance, String methodName, Object... args) {
-        return (T) invokeMethod(instance, null, methodName, args);
     }
 
     /**

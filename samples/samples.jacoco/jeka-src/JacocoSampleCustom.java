@@ -34,7 +34,7 @@ public class JacocoSampleCustom extends KBean {
     // For local testing
     public void checkGeneratedReport() {
         Path report = getOutputDir().resolve("jacoco/jacoco.xml");
-        AssertUtils.state(Files.exists(report), "Report file " + report + " not found.");
+        AssertUtils.state(Files.exists(report), "%s", "Report file " + report + " not found.");
     }
 
     public static void main(String[] args) {

@@ -33,26 +33,12 @@ import java.util.jar.JarFile;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
-
 /**
  * Low-level utility methods to deal with zip files.
  */
 public final class ZipUtils {
 
     private ZipUtils() {
-    }
-
-    /**
-     * Returns all the entries of the specified zip file.
-     */
-    @SuppressWarnings("unchecked")
-    public static List<ZipEntry> getZipEntries(ZipFile zipFile) {
-        final List<ZipEntry> result = new LinkedList<>();
-        final Enumeration<ZipEntry> en = (Enumeration<ZipEntry>) zipFile.entries();
-        while (en.hasMoreElements()) {
-            result.add(en.nextElement());
-        }
-        return result;
     }
 
     /**
@@ -75,23 +61,6 @@ public final class ZipUtils {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-    }
-
-    /**
-     * Downloads the zip file at the specified URL and extracts its content into the target folder,
-     * replacing existing files.
-     *
-     * @param url The URL of the zip file.
-     * @param zipSubPath The folder inside the zip file to extract. Pass <code>null</code> or an empty string to
-     *                   extract the whole zip file.
-     * @param target The folder where the files are extracted.
-     */
-    public static void unzipUrl(String url, String zipSubPath, Path target) {
-        Path temp = JkPathFile.ofTemp("jk-unzip", ".zip").fetchContentFrom(url).get();
-        try (JkZipTree zip = JkZipTree.of(temp)) {
-            zip.goTo(zipSubPath).copyTo(target, StandardCopyOption.REPLACE_EXISTING);
-        }
-        PathUtils.deleteFile(temp);
     }
 
     /**

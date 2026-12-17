@@ -194,37 +194,4 @@ public final class XmlUtils {
         return child.getTextContent();
     }
 
-    /**
-     * Writes the specified document to the specified output stream, indented with 2 spaces.
-     */
-    public static void output(Document doc, OutputStream outputStream) {
-        Transformer transformer;
-        try {
-            transformer = TransformerFactory.newInstance().newTransformer();  //NOSONAR
-            transformer.setOutputProperty(OutputKeys.INDENT, "yes");
-            transformer.setOutputProperty("{http://xml.apache.org/xslt}indent-amount", "2");
-            final DOMSource source = new DOMSource(doc);
-            final StreamResult console = new StreamResult(outputStream);
-            transformer.transform(source, console);
-        } catch (final Exception e) {
-            throw ThrowableUtils.unchecked(e);
-        }
-    }
-
-    /**
-     * Returns the first element of the specified node list having the specified tag name, or <code>null</code>
-     * if there is none.
-     */
-    public static Element findDirectChild(NodeList nodeList, String tagName) {
-        for (int i = 0; i < nodeList.getLength(); i++) {
-            final Node node = nodeList.item(i);
-            if (node instanceof Element) {
-                final Element element = (Element) node;
-                if (element.getTagName().equals(tagName)) {
-                    return element;
-                }
-            }
-        }
-        return null;
-    }
 }

@@ -263,8 +263,8 @@ public final class JkManifest{
     }
 
     private static Manifest read(Path file) {
-        AssertUtils.argument(Files.exists(file), file.normalize() + " not found.");
-        AssertUtils.argument(Files.isRegularFile(file), file.normalize() + " is directory : need file.");
+        AssertUtils.argument(Files.exists(file), "%s", file.normalize() + " not found.");
+        AssertUtils.argument(Files.isRegularFile(file), "%s", file.normalize() + " is directory : need file.");
         final Manifest manifest = new Manifest();
         try (InputStream is = Files.newInputStream(file)){
             manifest.read(is);

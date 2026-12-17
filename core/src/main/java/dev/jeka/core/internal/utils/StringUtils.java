@@ -53,21 +53,6 @@ public final class StringUtils {
     }
 
     /**
-     * Returns the specified string but upper-casing its first character.
-     */
-    public static String capitalize(String string) {
-        if (string.isEmpty()) {
-            return string;
-        }
-        if (string.length() == 1) {
-            return string.toUpperCase();
-        }
-        final String first = string.substring(0, 1);
-        final String remaining = string.substring(1);
-        return first.toUpperCase() + remaining;
-    }
-
-    /**
      * Returns the specified string but lower-casing its first character.
      */
     public static String uncapitalize(String string) {
@@ -83,19 +68,6 @@ public final class StringUtils {
     }
 
     /**
-     * Returns the first of the specified candidates contained in the specified string, or <code>null</code> if
-     * none is.
-     */
-    public static String firstMatching(String stringToMatch, String... candidates) {
-        for (final String candidate : candidates) {
-            if (stringToMatch.contains(candidate)) {
-                return candidate;
-            }
-        }
-        return null;
-    }
-
-    /**
      * Returns the number of occurrences of the specified character in the specified string.
      */
     public static int countOccurrence(String matchedString, char occurrence) {
@@ -107,7 +79,6 @@ public final class StringUtils {
         }
         return count;
     }
-
 
     /**
      * Returns the substring after the last occurrence of the delimiter. The delimiter is not part of the result.
@@ -214,18 +185,6 @@ public final class StringUtils {
     public static boolean endsWithAny(String stringToMatch, String... candidates) {
         for (final String candidate : candidates) {
             if (stringToMatch.endsWith(candidate)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Returns <code>true</code> if the specified string contains any of the candidates.
-     */
-    public static boolean containsAny(String stringToMatch, String... candidates) {
-        for (final String candidate : candidates) {
-            if (stringToMatch.contains(candidate)) {
                 return true;
             }
         }

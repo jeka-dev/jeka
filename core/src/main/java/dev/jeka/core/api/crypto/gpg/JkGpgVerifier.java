@@ -78,7 +78,7 @@ public final class JkGpgVerifier {
     }
 
     private void assertPublicRingExist() {
-        AssertUtils.state(publicRingPath != null, "You must supply a public ring file (as pubring.gpg) " +
+        AssertUtils.state(publicRingPath != null, "%s", "You must supply a public ring file (as pubring.gpg) " +
                 "to verify file signatures");
         AssertUtils.state(Files.exists(publicRingPath), "Specified public ring file %s not found.", publicRingPath);
     }

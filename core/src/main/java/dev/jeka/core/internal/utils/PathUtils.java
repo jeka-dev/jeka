@@ -454,7 +454,7 @@ public final class PathUtils {
      */
     public static Path getResourceAsPath(Class<?> clazz, String resourceName) {
         URL url = clazz.getResource(resourceName);
-        AssertUtils.argument(url != null, "Resource not found: " + resourceName);
+        AssertUtils.argument(url != null, "%s", "Resource not found: " + resourceName);
         try {
             String urlPath = url.toURI().getPath();
             if (SystemUtils.IS_WINDOWS && urlPath.startsWith("/")) {
@@ -734,7 +734,7 @@ public final class PathUtils {
      * @throws IllegalArgumentException if the file does not exist.
      */
     public static Optional<Long> getLastModifiedTime(Path path, LinkOption ...options) {
-        AssertUtils.argument(Files.exists(path), "File " + path + " not found.");
+        AssertUtils.argument(Files.exists(path), "%s", "File " + path + " not found.");
         try {
             return Optional.of(Files.getLastModifiedTime(path, options).toMillis());
         } catch (IOException e) {

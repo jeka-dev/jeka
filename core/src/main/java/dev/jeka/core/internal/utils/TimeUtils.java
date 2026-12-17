@@ -56,15 +56,6 @@ public final class TimeUtils {
     }
 
     /**
-     * Returns the duration in seconds between the specified time, as given by {@link System#nanoTime()}, and now.
-     */
-    public static float durationInSeconds(long startNano) {
-        final long endNano = System.nanoTime();
-        final long durationMillis = (endNano - startNano) / 1000000;
-        return durationMillis / 1000f;
-    }
-
-    /**
      * Returns the duration in milliseconds between the specified time, as given by {@link System#nanoTime()},
      * and now.
      */

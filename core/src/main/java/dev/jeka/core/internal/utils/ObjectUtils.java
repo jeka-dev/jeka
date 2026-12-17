@@ -34,43 +34,6 @@ public final class ObjectUtils {
     }
 
     /**
-     * Returns the first element of the specified array that is not <code>null</code>.
-     *
-     * @throws IllegalArgumentException if all elements are <code>null</code> or the array is empty.
-     */
-    @SuppressWarnings("unchecked")
-    public static <T> T firstNonNull(T... items) {
-        for (final T item : items) {
-            if (item != null) {
-                return item;
-            }
-        }
-        throw new IllegalArgumentException("Both objects can't be null.");
-    }
-
-    /**
-     * Returns <code>true</code> if both objects are <code>null</code> or if they are equal.
-     * Returns <code>false</code> otherwise.
-     */
-    public static boolean equals(Object object1, Object object2) {
-        if (object1 == null) {
-            return object2 == null;
-        }
-        return object1.equals(object2);
-    }
-
-    /**
-     * Returns the hash code of the specified object or 0 if it's
-     * <code>null</code>.
-     */
-    public static int hashCode(Object object) {
-        if (object == null) {
-            return 0;
-        }
-        return object.hashCode();
-    }
-
-    /**
      * Null-safe version of {@link Object#toString()}: returns "null" if the specified object is
      * <code>null</code>.
      */
@@ -79,18 +42,6 @@ public final class ObjectUtils {
             return "null";
         }
         return object.toString();
-    }
-
-    /**
-     * Returns the constant of the specified enum type with the specified name, or <code>null</code> if the
-     * name is <code>null</code> or matches no constant.
-     */
-    public static <T extends Enum<T>> T valueOfEnum(Class<T> enumType, String name) {
-        try {
-            return Enum.valueOf(enumType, name);
-        } catch (IllegalArgumentException | NullPointerException e) {
-            return null;
-        }
     }
 
     /**

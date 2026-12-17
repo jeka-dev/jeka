@@ -353,7 +353,7 @@ public final class JkDependencyResolver  {
         JkInternalDependencyResolver internalDepResolver = JkInternalDependencyResolver.of(effectiveRepos());
         JkResolveResult resolveResult;
         if (hasModule) {
-            AssertUtils.state(!effectiveRepos().getRepos().isEmpty(), "Cannot resolve module dependency cause no " +
+            AssertUtils.state(!effectiveRepos().getRepos().isEmpty(), "%s", "Cannot resolve module dependency cause no " +
                     "repos has defined on resolver " + this);
             resolveResult = internalDepResolver.resolve(moduleHolder, moduleQualifiedDependencies, params);
         } else {

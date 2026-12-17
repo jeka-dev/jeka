@@ -575,7 +575,7 @@ public final class JkSonarqube {
     private Path getToolJar() {
         JkJavaVersion javaVersion = JkJavaVersion.of(System.getProperty("java.version"));
         AssertUtils.state(javaVersion.compareTo(JkJavaVersion.V11) >= 0,
-                "Sonarqube has to run on JRE >= 11. You are running on version " + javaVersion);
+                "%s", "Sonarqube has to run on JRE >= 11. You are running on version " + javaVersion);
         JkCoordinate coordinate = JkCoordinate.of("org.sonarsource.scanner.cli", "sonar-scanner-cli",
                 this.scannerVersion);
         JkCoordinateDependency coordinateDependency = JkCoordinateDependency

@@ -52,7 +52,7 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
                                    JkTransitivity transitivity, List<JkDependencyExclusion> exclusions,
                                    Path ideProjectDir, boolean optional, boolean exported) {
         AssertUtils.argument(coordinate != null, "coordinate cannot be null.");
-        AssertUtils.argument(exclusions != null, exclusions + " module dependency can't be instantiated with null excludes, use empty list instead");
+        AssertUtils.argument(exclusions != null, "%s", exclusions + " module dependency can't be instantiated with null excludes, use empty list instead");
         this.coordinate = coordinate;
         this.transitivity = transitivity;
         this.exclusions = exclusions;

@@ -30,34 +30,11 @@ public final class JdkUtils {
     }
 
     /**
-     * Returns the <code>lib/tools.jar</code> file of the running JDK. This file only exists on JDK 8 and older.
-     */
-    public static Path toolsJar() {
-        final String jdkLocation = System.getProperty("java.home");
-        final Path javaHome = Paths.get(jdkLocation);
-        return javaHome.resolve("../lib/tools.jar").normalize().toAbsolutePath();
-    }
-
-    /**
      * Returns the home dir of the running Java, as given by the <code>java.home</code> system property.
      */
     public static Path javaHome() {
         final String jdkLocation = System.getProperty("java.home");
         return Paths.get(jdkLocation);
-    }
-
-    /**
-     * Returns the major version of the running Java, e.g. 8 for "1.8.0_392" or 21 for "21.0.2".
-     */
-    public static int runningMajorVersion() {
-        String version = System.getProperty("java.version");
-        if(version.startsWith("1.")) {
-            version = version.substring(2, 3);
-        } else {
-            int dot = version.indexOf(".");
-            if(dot != -1) { version = version.substring(0, dot); }
-        }
-        return Integer.parseInt(version);
     }
 
     /**

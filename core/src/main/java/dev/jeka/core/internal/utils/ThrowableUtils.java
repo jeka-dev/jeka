@@ -47,9 +47,6 @@ public final class ThrowableUtils {
         if (e instanceof RuntimeException) {
             return (RuntimeException) e;
         }
-        if (e instanceof RuntimeException) {
-            return (RuntimeException) e;
-        }
         return new RuntimeException(message, e);
     }
 

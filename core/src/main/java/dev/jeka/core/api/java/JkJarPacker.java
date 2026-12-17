@@ -77,7 +77,7 @@ public final class JkJarPacker {
      * @throws IllegalArgumentException if the tree set is empty.
      */
     public static JkJarPacker of(JkPathTreeSet classTrees) {
-        AssertUtils.argument(!classTrees.toList().isEmpty(), "Nothing to create jar from : " + classTrees);
+        AssertUtils.argument(!classTrees.toList().isEmpty(), "%s", "Nothing to create jar from : " + classTrees);
         return new JkJarPacker(classTrees, null, null);
     }
 

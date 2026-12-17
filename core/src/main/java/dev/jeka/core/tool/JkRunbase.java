@@ -256,7 +256,7 @@ public final class JkRunbase {
      */
     public List<JkRunbase> getChildRunbases() {
         AssertUtils.state(MASTER.getBaseDir().equals(this.getBaseDir()),
-                LOAD_CHILDREN_ON_PARENT_ONLY);
+                "%s", LOAD_CHILDREN_ON_PARENT_ONLY);
         List<JkRunbase> result = runbaseGraph().getChildren();
         JkLog.debug("Child runbases of %s are: %s", this.baseDir, result.stream().map(JkRunbase::getBaseDir).collect(Collectors.toList()));
         return result;
@@ -272,7 +272,7 @@ public final class JkRunbase {
      */
     public JkRunbase getChildRunbase(String name) {
         AssertUtils.state(MASTER.getBaseDir().equals(this.getBaseDir()),
-                LOAD_CHILDREN_ON_PARENT_ONLY);
+                "%s", LOAD_CHILDREN_ON_PARENT_ONLY);
         return runbaseGraph().getRunbase(name);
     }
 
@@ -286,7 +286,7 @@ public final class JkRunbase {
      */
     public <T extends KBean> List<T> loadChildren(Class<T> beanClass) {
         AssertUtils.state(MASTER.getBaseDir().equals(this.getBaseDir()),
-                LOAD_CHILDREN_ON_PARENT_ONLY);
+                "%s", LOAD_CHILDREN_ON_PARENT_ONLY);
         return getChildRunbases().stream().map(runBase -> runBase.load(beanClass)).collect(Collectors.toList());
     }
 

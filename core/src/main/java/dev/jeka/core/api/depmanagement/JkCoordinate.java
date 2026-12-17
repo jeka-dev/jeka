@@ -75,8 +75,8 @@ public final class JkCoordinate {
     private JkCoordinate(JkModuleId moduleId, JkVersion version,
                          JkArtifactSpecification artifactSpecification) {
         AssertUtils.argument(moduleId != null, "module cannot be null.");
-        AssertUtils.argument(version != null, version + " version cannot be null.");
-        AssertUtils.argument(artifactSpecification != null, moduleId + " artifactSpecification cannot be null.");
+        AssertUtils.argument(version != null, "%s", version + " version cannot be null.");
+        AssertUtils.argument(artifactSpecification != null, "%s", moduleId + " artifactSpecification cannot be null.");
         this.moduleId = moduleId;
         this.version = version;
         this.artifactSpecification = artifactSpecification;

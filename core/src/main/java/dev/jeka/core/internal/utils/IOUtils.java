@@ -82,14 +82,6 @@ public final class IOUtils {
     }
 
     /**
-     * Returns <code>true</code> if the protocol of the specified URL is http or https.
-     */
-    public static boolean isHttpOrHttps(URL url) {
-        String protocol = url.getProtocol();
-        return "http".equals(protocol) || "https".equals(protocol);
-    }
-
-    /**
      * Converts the specified URL string into a {@link URI}.
      *
      * @throws IllegalArgumentException if the string is not a valid URL.
@@ -126,23 +118,6 @@ public final class IOUtils {
                 ((Closeable)closeable).close();
             } catch (final Exception e) {
                 // Ignored
-            }
-        }
-    }
-
-    /**
-     * Closes the specified closeable objects, ignoring <code>null</code> ones.
-     *
-     * @throws UncheckedIOException if closing fails.
-     */
-    public static void closeOrFail(Closeable... closeables) {
-        for (final Closeable closeable : closeables) {
-            try {
-                if (closeable != null) {
-                    closeable.close();
-                }
-            } catch (final IOException e) {
-                throw new UncheckedIOException("Cannot close " + closeable, e);
             }
         }
     }

@@ -148,7 +148,7 @@ public final class JkJib {
         }
         String buildableMainClass = buildable.getMainClass();
         AssertUtils.state(buildableMainClass != null,
-                "No main class has been defined or found on this project. " +
+                "%s", "No main class has been defined or found on this project. " +
                         "Please, set the @project.pack.mainClass property.");
         return this
                 .setClassDir(buildable.getClassDir())

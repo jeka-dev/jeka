@@ -188,7 +188,7 @@ public final class JkGpgSigner implements JkSigner {
     }
 
     private void assertSecretRingExist() {
-        AssertUtils.state(secretRingPath != null, "You must supply a public ring file (as secring.gpg) " +
+        AssertUtils.state(secretRingPath != null, "%s", "You must supply a public ring file (as secring.gpg) " +
                 "to verify file signatures");
         AssertUtils.state(Files.exists(secretRingPath), "Specified public ring file %s not found.", secretRingPath);
     }

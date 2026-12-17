@@ -142,8 +142,8 @@ public class JkJavaProcess extends JkAbstractProcess<JkJavaProcess> {
      */
     public JkJavaProcess addAgent(Path agentLib, String agentOption) {
         AssertUtils.argument(agentLib != null,"agentLib can't be null.");
-        AssertUtils.argument(Files.exists(agentLib),"agentLib " + agentLib + " not found.");
-        AssertUtils.argument(Files.isRegularFile(agentLib),"agentLib "
+        AssertUtils.argument(Files.exists(agentLib),"%s", "agentLib " + agentLib + " not found.");
+        AssertUtils.argument(Files.isRegularFile(agentLib),"%s", "agentLib "
                 + agentLib + " is a directory, should be a file.");
         // Absolute: the process may run in another working folder
         String arg = "-javaagent:" + agentLib.toAbsolutePath().normalize();

@@ -169,15 +169,6 @@ public final class IterableUtils {
     }
 
     /**
-     * Puts an entry in the specified map for each specified key, all with the same value.
-     */
-    public static <K, V> void putMultiEntry(Map<K, V> map, Iterable<K> keys, V value) {
-        for (final K key : keys) {
-            map.put(key, value);
-        }
-    }
-
-    /**
      * Returns a new list concatenating the specified iterables.
      * The result is not backed by the specified {@link Iterable}s.
      */
@@ -201,24 +192,6 @@ public final class IterableUtils {
             result.put(propKey.toString(), properties.getProperty(propKey.toString()));
         }
         return result;
-    }
-
-    /**
-     * Returns a string representation of the specified map, formatted as
-     * <code>key0=value0, key1=value1, ...</code>
-     */
-    @SuppressWarnings("unchecked")
-    public static String toString(Map<?, ?> map) {
-        final StringBuilder builder = new StringBuilder();
-        for (final Iterator<?> it = map.entrySet().iterator(); it.hasNext();) {
-            final Map.Entry<Object, Object> entry = (Entry<Object, Object>) it.next();
-            builder.append(entry.getKey()).append("=");
-            builder.append(ObjectUtils.toString(entry.getValue()));
-            if (it.hasNext()) {
-                builder.append(", ");
-            }
-        }
-        return builder.toString();
     }
 
     /**
@@ -248,21 +221,6 @@ public final class IterableUtils {
     }
 
     /**
-     * Returns the specified items one per line, each prefixed with the specified margin.
-     */
-    public static String toMultiLineString(Iterable<?> items, String margin) {
-        StringBuilder sb = new StringBuilder();
-        for (Iterator<?> it = items.iterator(); it.hasNext();) {
-            Object item = it.next();
-            sb.append(margin).append(item);
-            if (it.hasNext()) {
-                sb.append("\n");
-            }
-        }
-        return sb.toString();
-    }
-
-    /**
      * Writes the specified strings, joined with the specified delimiter, to the specified file in UTF-8,
      * replacing its content. The file is created if needed.
      */
@@ -280,16 +238,6 @@ public final class IterableUtils {
     public static List<String> readStringsFrom(Path path, String delimiter) {
         String content = new String(PathUtils.readAllBytes(path), StandardCharsets.UTF_8);
         return Arrays.asList(content.split(delimiter));
-    }
-
-    /**
-     * Same as {@link #readStringsFrom(Path, String)} but returns an empty list if the file does not exist.
-     */
-    public static List<String> readStringSafelyFrom(Path path, String delimiter) {
-        if (!Files.exists(path)) {
-            return Collections.emptyList();
-        }
-        return readStringsFrom(path, delimiter);
     }
 
 }

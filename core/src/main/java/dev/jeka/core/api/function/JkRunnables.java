@@ -236,7 +236,7 @@ public class JkRunnables implements Runnable {
     }
 
     private JkRunnables append(String name, Runnable runnable, Entry.RelativePlace relativePlace) {
-        AssertUtils.argument(!this.contains(name), "runnable container contains already an entry named '"
+        AssertUtils.argument(!this.contains(name), "%s", "runnable container contains already an entry named '"
                 + name + "'");
         Entry entry = new Entry(name, runnable, relativePlace);
         entries.add(entry);

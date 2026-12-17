@@ -79,7 +79,7 @@ public class JkMemoryBufferLogDecorator extends JkLog.JkLogDecorator {
      */
     public static void activateOnJkLog() {
         JkLog.JkLogDecorator delegate = JkLog.getDecorator();
-        AssertUtils.state(delegate != instance, "This decorator is currently used by JkLog." +
+        AssertUtils.state(delegate != instance, "%s", "This decorator is currently used by JkLog." +
                 " Inactivate it prior rebind again." );
         instance = new JkMemoryBufferLogDecorator(delegate);
         JkLog.setDecorator(instance);

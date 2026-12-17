@@ -132,7 +132,7 @@ public final class JkKotlinCompiler {
      */
     public static JkKotlinCompiler ofKotlinHomeCommand(String command) {
         String kotlinHome = System.getenv(KOTLIN_HOME);
-        AssertUtils.state(kotlinHome != null, KOTLIN_HOME
+        AssertUtils.state(kotlinHome != null, "%s", KOTLIN_HOME
                 + " environment variable is not defined. "
                 + "Please define this environment variable in order to compile Kotlin sources.");
         String commandPath = kotlinHome + File.separator + "bin" + File.separator + command;
@@ -233,7 +233,7 @@ public final class JkKotlinCompiler {
     public Path getStdLib() {
         if (isProvidedCompiler()) {
             String value = System.getenv(KOTLIN_HOME);
-            AssertUtils.state(value != null, KOTLIN_HOME + " environment variable is not defined.");
+            AssertUtils.state(value != null, "%s", KOTLIN_HOME + " environment variable is not defined.");
             return Paths.get(value).resolve("lib/kotlin-stdlib.jar");
         }
         JkCoordinate coordinate = JkCoordinate.of(JkKotlinModules.STDLIB).withVersion(this.getVersion());
@@ -248,7 +248,7 @@ public final class JkKotlinCompiler {
         final Path jarDir;
         if (isProvidedCompiler()) {
             String value = System.getenv(KOTLIN_HOME);
-            AssertUtils.state(value != null, KOTLIN_HOME + " environment variable is not defined.");
+            AssertUtils.state(value != null, "%s", KOTLIN_HOME + " environment variable is not defined.");
             jarDir = Paths.get(value).resolve("lib");
             return JkPathSequence.of()
                     .and(jarDir.resolve("kotlin-stdlib.jar"))
