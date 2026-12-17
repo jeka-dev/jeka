@@ -802,6 +802,8 @@ final class RepoClient {
 
         static final String LOCK_FILE_NAME = ".jeka-resolver.lock";
 
+        private static final long MAX_POLL_DELAY_MILLIS = 100;
+
         private final Path lockFile;
 
         private final ReentrantLock[] jvmLocks = new ReentrantLock[STRIPES];
@@ -834,13 +836,14 @@ final class RepoClient {
         }
 
         private FileLock lockFile(int stripe) {
-            for (int attempt = 0; attempt < 2; attempt++) {
+            boolean polling = false;
+            for (int attempt = 0; attempt < 3; attempt++) {
                 FileChannel fileChannel = channel();
                 if (fileChannel == null) {
                     return null;
                 }
                 try {
-                    return fileChannel.lock(stripe, 1, false);
+                    return polling ? pollLock(fileChannel, stripe) : fileChannel.lock(stripe, 1, false);
                 } catch (ClosedByInterruptException | OverlappingFileLockException e) {
                     // This thread is interrupted, its work is about to be dropped anyway,
                     // or the lock is already held by this thread, through a nested call
@@ -848,11 +851,34 @@ final class RepoClient {
                 } catch (ClosedChannelException e) {
                     // Closed by the interruption of another thread: open it again
                 } catch (IOException e) {
-                    disableFileLock(e);
-                    return null;
+                    if (polling) {
+                        disableFileLock(e);
+                        return null;
+                    }
+                    // System locks belong to the process: when another process waits for a stripe held by another
+                    // thread of this JVM, the system may report a deadlock (EDEADLK), though no thread is deadlocked.
+                    // Waiting without blocking in the system avoids it. Trying fails too if locks are not supported.
+                    polling = true;
                 }
             }
             return null;
+        }
+
+        // Returns null if this thread is interrupted
+        private static FileLock pollLock(FileChannel fileChannel, int stripe) throws IOException {
+            long delayMillis = 1;
+            FileLock fileLock = fileChannel.tryLock(stripe, 1, false);
+            while (fileLock == null) {
+                try {
+                    Thread.sleep(delayMillis);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return null;
+                }
+                delayMillis = Math.min(delayMillis * 2, MAX_POLL_DELAY_MILLIS);
+                fileLock = fileChannel.tryLock(stripe, 1, false);
+            }
+            return fileLock;
         }
 
         private synchronized FileChannel channel() {

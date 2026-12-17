@@ -24,8 +24,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -133,6 +135,96 @@ class RepoClientTest {
 
         assertEquals(1, requests(path()), "the file was downloaded by several processes");
         assertArrayEquals(CONTENT, Files.readAllBytes(cacheDir.resolve(ref.path())));
+    }
+
+    // The system locks of a file belong to the process, not to the thread. A thread of this JVM waiting for a stripe
+    // held by another process, which itself waits for a stripe held by another thread of this JVM, closes a cycle
+    // between the two processes: the system reports a deadlock (EDEADLK on macOS and Linux), though none of the
+    // threads is deadlocked. The lock must still be taken, not dropped.
+    @Test
+    void cacheLock_deadlockSeenBetweenProcesses_stillLocks() throws Exception {
+        try (CrossedLocks crossedLocks = new CrossedLocks()) {
+            Future<Boolean> waiterForB = crossedLocks.executor.submit(() ->
+                    crossedLocks.cacheLock.call(CrossedLocks.KEY_B, () -> Files.exists(crossedLocks.marker)));
+            Thread.sleep(500);  // Lets the system report the deadlock
+            crossedLocks.releaseA.countDown();
+
+            assertTrue(waiterForB.get(30, TimeUnit.SECONDS),
+                    "stripe B was entered while the other process held it");
+            crossedLocks.holderOfA.get(30, TimeUnit.SECONDS);
+            assertTrue(crossedLocks.process.waitFor(30, TimeUnit.SECONDS), "process timed out");
+            assertEquals(0, crossedLocks.process.exitValue());
+        }
+    }
+
+    // An interrupted thread stops waiting, as when interrupted in the system call: its work is about to be dropped
+    @Test
+    void cacheLock_interruptedWhileWaitingAfterDeadlockSeen_stopsWaiting() throws Exception {
+        try (CrossedLocks crossedLocks = new CrossedLocks()) {
+            CompletableFuture<Boolean> interrupted = new CompletableFuture<>();
+            Thread waiterForB = new Thread(() -> crossedLocks.cacheLock.call(CrossedLocks.KEY_B,
+                    () -> interrupted.complete(Thread.currentThread().isInterrupted())));
+            waiterForB.start();
+            Thread.sleep(500);  // Lets the system report the deadlock
+            waiterForB.interrupt();
+
+            assertTrue(interrupted.get(30, TimeUnit.SECONDS), "the interruption was not kept");
+            assertFalse(Files.exists(crossedLocks.marker));  // The other process still holds B
+        }
+    }
+
+    // Stripe A held by a thread of this JVM, stripe B held by another process waiting for A, until closed
+    private final class CrossedLocks implements AutoCloseable {
+
+        static final String KEY_A = "org/example/a";
+
+        static final String KEY_B = "org/example/b";
+
+        final RepoClient.CacheLock cacheLock = new RepoClient.CacheLock(cacheDir);
+
+        final Path marker = cacheDir.resolve("released-by-other-process");
+
+        final CountDownLatch releaseA = new CountDownLatch(1);
+
+        final ExecutorService executor = Executors.newFixedThreadPool(2);
+
+        final Future<?> holderOfA;
+
+        final Process process;
+
+        CrossedLocks() throws Exception {
+            int stripeA = Math.floorMod(KEY_A.hashCode(), RepoClient.CacheLock.STRIPES);
+            int stripeB = Math.floorMod(KEY_B.hashCode(), RepoClient.CacheLock.STRIPES);
+            assertNotEquals(stripeA, stripeB);
+            CountDownLatch aHeld = new CountDownLatch(1);
+            holderOfA = executor.submit(() -> cacheLock.call(KEY_A, () -> {
+                aHeld.countDown();
+                try {
+                    return releaseA.await(60, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    throw new IllegalStateException(e);
+                }
+            }));
+            assertTrue(aHeld.await(30, TimeUnit.SECONDS));
+            process = new ProcessBuilder(javaExecutable(), "-cp", testClasspath(),
+                    RepoClientLockHolderMain.class.getName(),
+                    cacheDir.resolve(RepoClient.CacheLock.LOCK_FILE_NAME).toString(),
+                    Integer.toString(stripeB), Integer.toString(stripeA), marker.toString())
+                    .redirectErrorStream(true)
+                    .start();
+            BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream(),
+                    StandardCharsets.UTF_8));
+            assertEquals("held", reader.readLine());
+            Thread.sleep(500);  // Lets the other process wait for A
+        }
+
+        @Override
+        public void close() {
+            releaseA.countDown();
+            executor.shutdownNow();
+            process.destroyForcibly();
+            cacheLock.close();
+        }
     }
 
     // Building the HTTP client takes time and starts a thread delaying the exit of the JVM: not for a cache hit.

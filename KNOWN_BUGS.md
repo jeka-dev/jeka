@@ -31,19 +31,6 @@ Bugs found but not fixed yet. Last updated on 2026-12-17; `git log -- KNOWN_BUGS
   while fixing the same defect of the file system cache; no caller in core or the plugins is known to change the
   parameters between two resolutions.
 
-- **Concurrent builds sharing a JeKa cache on macOS may disable the cache lock.** Symptom: `WARN: Cannot lock
-  <home>/cache/maven-repo/.jeka-resolver.lock (Resource deadlock avoided): the cache is not protected against concurrent
-  builds.` The rest of the build then runs without cross-process locking. Cause (inferred from source):
-  `RepoClient.CacheLock` takes byte-range `FileChannel.lock(stripe, 1, false)` locks from several threads of one JVM.
-  POSIX `fcntl` locks belong to the process, so when two processes each hold one stripe and wait for the other's, the
-  kernel sees a process-level cycle and returns EDEADLK. The threads themselves were not deadlocked. `lockFile` treats
-  that `IOException` like a missing lock facility and calls `disableFileLock`, which turns locking off for good. A fix
-  could retry on EDEADLK instead of disabling the lock. Where: `CacheLock.lockFile` and `disableFileLock` (around lines
-  836-880) in `core/src/main/java/dev/jeka/core/api/depmanagement/engine/RepoClient.java`. Workaround: separate
-  `JEKA_USER_HOME` per parallel build, or run them one after the other. Evidence: *plugin-developer agent*, seen once:
-  4 `jeka` 0.11.83 builds started in parallel on one isolated home, on macOS (shell under Rosetta), while running the
-  checkstyle sample; not reproduced on purpose.
-
 ## Not bugs, but to plan
 
 - To plan: with a single test JVM, the XML report is per test engine (`TEST-junit-jupiter.xml`), not per test class
