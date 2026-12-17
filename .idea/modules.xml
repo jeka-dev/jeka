@@ -26,6 +26,7 @@
             <module filepath="$PROJECT_DIR$/samples/samples.springboot/samples.springboot.iml" fileurl="file://$PROJECT_DIR$/samples/samples.springboot/samples.springboot.iml"/>
             <module filepath="$PROJECT_DIR$/plugins/plugins.jib/.idea/plugins.jib.iml" fileurl="file://$PROJECT_DIR$/plugins/plugins.jib/.idea/plugins.jib.iml"/>
             <module filepath="$PROJECT_DIR$/plugins/plugins.osgi/.idea/plugins.osgi.iml" fileurl="file://$PROJECT_DIR$/plugins/plugins.osgi/.idea/plugins.osgi.iml"/>
+            <module filepath="$PROJECT_DIR$/plugins/plugins.openapi/.idea/plugins.openapi.iml" fileurl="file://$PROJECT_DIR$/plugins/plugins.openapi/.idea/plugins.openapi.iml"/>
         </modules>
     </component>
 </project>

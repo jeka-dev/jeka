@@ -1,6 +1,6 @@
 ---
 name: plugin-developer
-description: Implements JeKa plugins, internal (plugins/plugins.* in the JeKa repo, released with JeKa) or external (their own repo, e.g. jeka-dev/openapi-plugin, jeka-dev/javafx-plugin). Use to create a plugin, add a feature to one, or fix one. Also use when a new JeKa release is out, to update the external plugins to it and check that they still work. It creates the repository of a new external plugin only if the prompt passes the user's approval of that repository (name and visibility): ask the user first. Not for core KBeans (use known-bug-fixer for their bugs), the docs site (use doc-writer) or the sample repositories (use sample-maintainer).
+description: Implements JeKa plugins, internal (plugins/plugins.* in the JeKa repo, released with JeKa) or external (their own repo, e.g. jeka-dev/javafx-plugin, jeka-dev/pitest-plugin). Use to create a plugin, add a feature to one, or fix one. Also use when a new JeKa release is out, to update the external plugins to it and check that they still work. It creates the repository of a new external plugin only if the prompt passes the user's approval of that repository (name and visibility): ask the user first. Not for core KBeans (use known-bug-fixer for their bugs), the docs site (use doc-writer) or the sample repositories (use sample-maintainer).
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 

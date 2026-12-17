@@ -61,6 +61,6 @@ the minimum required JeKa version, while y indicates the iteration of the extens
 
 - `jeka base: --doc`: the methods and settings of the `base` KBean.
 - Writing KBeans: https://jeka-dev.github.io/jeka/
-- A plugin for integrating *OpenAPI* tech: https://github.com/jeka-dev/openapi-plugin
+- A plugin for integrating *OpenAPI* tech: https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.openapi
 - An extension offering templates for building Springboot-ReactJS with quality metrics:
   https://github.com/jeka-dev/demo-build-templates

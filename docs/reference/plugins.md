@@ -11,7 +11,7 @@ A plugin is a jar of KBeans. Each plugin is documented in its own README, linked
 KBeans can be added to the classpath like any third-party dependency.  
 This can be done by setting the `jeka.classpath` property in the `jeka.properties` file as follows:
 ```properties
-jeka.classpath=dev.jeka:springboot-plugin   dev.jeka:openapi-plugin:0.11.80-0
+jeka.classpath=dev.jeka:springboot-plugin   dev.jeka:openapi-plugin
 ```
 
 KBeans can also be included directly in the source code using the `@JkDep` annotation:
@@ -20,14 +20,14 @@ import dev.jeka.core.tool.JkDep;
 import dev.jeka.core.tool.KBean;
 
 @JkDep("dev.jeka:springboot-plugin")
-@JkDep("dev.jeka:openapi-plugin:0.11.80-0")
+@JkDep("dev.jeka:openapi-plugin")
 class Custom extends KBean {
 }
 ```
 
 Additionally, KBeans can be dynamically added from the command line like this:
 ```bash
-jeka --classpath=dev.jeka:openapi-plugin:0.11.80-0 openapi: --doc
+jeka --classpath=dev.jeka:openapi-plugin openapi: --doc
 ```
 
 JeKa doesn't scan the jars of its classpath: each jar declares the KBeans it provides (see
@@ -59,12 +59,12 @@ Plugins released with JeKa take the version of the JeKa running them: no version
 | [`gradle`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.gradle) | `dev.jeka:gradle-plugin` | Run Gradle builds from JeKa, as the `maven` KBean does for Maven. |
 | [`jib`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.jib) | `dev.jeka:jib-plugin` | Build container images without a Docker daemon, with Jib (registry, Docker or tar file). |
 | [`osgi`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.osgi) | `dev.jeka:osgi-plugin` | Make the jar an OSGi bundle: bundle headers computed with bnd. |
+| [`openapi`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.openapi) | `dev.jeka:openapi-plugin` | Generate code from OpenAPI definitions. |
 
-Plugins maintained in their own repository need a version, as `dev.jeka:openapi-plugin:<version>`:
+Plugins maintained in their own repository need a version, as `dev.jeka:javafx-plugin:<version>`:
 
 | KBean | Coordinate | Use |
 |---|---|---|
-| [`openapi`](https://github.com/jeka-dev/openapi-plugin) | `dev.jeka:openapi-plugin` | Generate code from OpenAPI definitions. |
 | [`javafx`](https://github.com/jeka-dev/javafx-plugin) | `dev.jeka:javafx-plugin` | Build and run JavaFX applications. |
 | [`spotbugs`](https://github.com/jeka-dev/spotbugs-plugin) | `dev.jeka:spotbugs-plugin` | Run SpotBugs static analysis on compiled bytecode. |
 | [`checkstyle`](https://github.com/jeka-dev/checkstyle-plugin) | `dev.jeka:checkstyle-plugin` | Check Java code style with Checkstyle (XML/HTML reports, violation threshold). |

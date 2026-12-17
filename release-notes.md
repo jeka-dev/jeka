@@ -6,6 +6,11 @@
   `@spotbugs` instead of `dev.jeka:findbugs-plugin` and `@findbugs`. `jeka --doc-plugins` lists it under its new name.
   The releases of `findbugs-plugin` stay on Maven Central, and its repository moves to
   [jeka-dev/spotbugs-plugin](https://github.com/jeka-dev/spotbugs-plugin).
+- **The openapi plugin is released with JeKa**: its sources move from
+  [jeka-dev/openapi-plugin](https://github.com/jeka-dev/openapi-plugin) to `plugins/plugins.openapi`, and
+  `dev.jeka:openapi-plugin` takes the version of JeKa. Drop its version from `jeka.classpath` and `@JkDep`
+  (`dev.jeka:openapi-plugin` instead of `dev.jeka:openapi-plugin:0.11.80-0`). Its KBean, properties and API are
+  unchanged.
 
 # 0.11.80
 

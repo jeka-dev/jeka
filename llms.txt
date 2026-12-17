@@ -142,7 +142,7 @@ Plugins add KBeans; add them with `jeka.classpath=dev.jeka:<name>-plugin`. `jeka
 - [gradle](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.gradle): `dev.jeka:gradle-plugin`. Run Gradle builds from JeKa.
 - [jib](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.jib): `dev.jeka:jib-plugin`. Build container images without a Docker daemon, with Jib (registry, Docker or tar file).
 - [osgi](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.osgi): `dev.jeka:osgi-plugin`. Make the jar an OSGi bundle: bundle headers computed with bnd.
-- [openapi](https://github.com/jeka-dev/openapi-plugin): `dev.jeka:openapi-plugin`. Generate code from OpenAPI definitions. External plugin, versioned on its own.
+- [openapi](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.openapi): `dev.jeka:openapi-plugin`. Generate code from OpenAPI definitions.
 - [javafx](https://github.com/jeka-dev/javafx-plugin): `dev.jeka:javafx-plugin`. Build and run JavaFX applications. External plugin, versioned on its own.
 - [spotbugs](https://github.com/jeka-dev/spotbugs-plugin): `dev.jeka:spotbugs-plugin`. Run SpotBugs static analysis on compiled bytecode. External plugin, versioned on its own.
 - [checkstyle](https://github.com/jeka-dev/checkstyle-plugin): `dev.jeka:checkstyle-plugin`. Check Java code style with Checkstyle (XML/HTML reports, violation threshold). External plugin, versioned on its own.

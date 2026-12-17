@@ -1,0 +1,14 @@
+# Dependencies of this project. Syntax: https://jeka-dev.github.io/jeka/reference/api-project/#jeka.project.deps
+
+[version]
+org.springframework.boot:spring-boot-dependencies:3.4.0@pom
+
+[compile]
+## Needed for server generated code
+org.springframework.boot:spring-boot-starter-web
+org.springdoc:springdoc-openapi-common:1.7.0
+org.openapitools:jackson-databind-nullable:0.2.6
+
+## Needed for client generated code
+jakarta.annotation:jakarta.annotation-api:2.1.1
+com.fasterxml.jackson.core:jackson-annotations:2.15.2

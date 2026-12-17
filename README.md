@@ -235,9 +235,9 @@ These are part of this repository and released with JeKa, so their version is ma
 - [Gradle Plugin](plugins/plugins.gradle)
 - [Jib Plugin](plugins/plugins.jib) (container images without a Docker daemon)
 - [OSGi Plugin](plugins/plugins.osgi) (bundle headers computed with bnd)
+- [OpenAPI Plugin](plugins/plugins.openapi) (code generated from OpenAPI definitions)
 
 These are maintained in their own repository:
-- [OpenAPI Plugin](https://github.com/jeka-dev/openapi-plugin)
 - [JavaFX Plugin](https://github.com/jeka-dev/javafx-plugin)
 - [SpotBugs Plugin](https://github.com/jeka-dev/spotbugs-plugin)
 - [Checkstyle Plugin](https://github.com/jeka-dev/checkstyle-plugin)
