@@ -44,7 +44,7 @@ class CatalogPrintTest {
         List<String> lines = catalog.listLines("mycat", 100);
 
         assertEquals("Install: jeka app: install repo=<app>@mycat [runtime=NATIVE|BUNDLE]", lines.get(0));
-        assertEquals("Details: jeka app: catalog name=mycat app=<app>", lines.get(1));
+        assertEquals("Details: jeka app: info repo=<app>@mycat", lines.get(1));
         assertEquals("", lines.get(2));
         assertEquals(5, lines.size(), String.join("\n", lines));
         String cowsay = lines.get(3);

@@ -75,7 +75,7 @@ class Catalog {
         List<String> lines = new ArrayList<>();
         lines.add("Install: " + JkAnsi.yellow(INSTALL_REPO_CMD + "<app>@" + catalogName
                 + " [runtime=NATIVE|BUNDLE]"));
-        lines.add("Details: " + JkAnsi.yellow("jeka app: catalog name=" + catalogName + " app=<app>"));
+        lines.add("Details: " + JkAnsi.yellow("jeka app: info repo=<app>@" + catalogName));
         lines.add("");
         int nameWidth = apps.keySet().stream().mapToInt(String::length).max().orElse(0);
         int typeWidth = apps.values().stream().mapToInt(info -> text(info.type).length()).max().orElse(0);

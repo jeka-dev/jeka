@@ -131,7 +131,7 @@ and the runtime modes available besides the JVM (NATIVE, BUNDLE). The install co
 
 Display the details of one application, with its repository and the commands to run or install it:
 ```shell
-jeka app: catalog name=demo app=cowsay
+jeka app: info repo=cowsay@demo
 ```
 
 ### Installing from Catalogs

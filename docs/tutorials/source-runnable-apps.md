@@ -85,7 +85,7 @@ jeka app: catalog name=demo
 This lists the applications, one line each, with the command to install them. To see the repository of an application
 and the commands to run or install it:
 ```bash
-jeka app: catalog name=demo app=cowsay
+jeka app: info repo=cowsay@demo
 ```
 
 ## Install an Application
