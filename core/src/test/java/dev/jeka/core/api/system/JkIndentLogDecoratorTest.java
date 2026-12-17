@@ -41,6 +41,67 @@ class JkIndentLogDecoratorTest {
         assertEquals(MARGIN + "a".repeat(100) + "\n", result);
     }
 
+    // A word that does not fit is erased and written again on the next line
+    @Test
+    void wordNotFitting_isMovedToNextLine() {
+        String result = writeNested(40, "a".repeat(30) + " bbbbbbbb\n");
+        String erase = "\r\u001b[37C\u001b[K";
+        assertEquals(MARGIN + "a".repeat(30) + " bbb" + erase + "\n" + MARGIN + "bbbbbbbb\n", result);
+    }
+
+    // A word wider than a line is not moved, it is cut where it goes past the line
+    @Test
+    void wordWiderThanLine_isCut() {
+        String result = writeNested(40, "a".repeat(20) + " " + "b".repeat(40) + "\n");
+        assertEquals(MARGIN + "a".repeat(20) + " " + "b".repeat(13) + "\n" + MARGIN + "b".repeat(27) + "\n", result);
+    }
+
+    // A word wider than two lines is cut at the end of each line
+    @Test
+    void wordWiderThanTwoLines_isCutAtEachLine() {
+        String result = writeNested(40, "a".repeat(20) + " " + "b".repeat(80) + "\n");
+        assertEquals(MARGIN + "a".repeat(20) + " " + "b".repeat(13) + "\n" + MARGIN + "b".repeat(34) + "\n"
+                + MARGIN + "b".repeat(33) + "\n", result);
+    }
+
+    // A word filling a whole line is still moved
+    @Test
+    void wordOfLineWidth_isMoved() {
+        String result = writeNested(40, "a".repeat(20) + " " + "b".repeat(34) + "\n");
+        String erase = "\r\u001b[27C\u001b[K";
+        assertEquals(MARGIN + "a".repeat(20) + " " + "b".repeat(13) + erase + "\n" + MARGIN + "b".repeat(34) + "\n",
+                result);
+    }
+
+    // The space where the line is wrapped is not written at the start of the next line
+    @Test
+    void spaceAtWrapColumn_becomesTheLineBreak() {
+        String result = writeNested(40, "a".repeat(34) + " bbb\n");
+        assertEquals(MARGIN + "a".repeat(34) + "\n" + MARGIN + "bbb\n", result);
+    }
+
+    // The colors of a moved word are written again with it
+    @Test
+    void coloredWord_isMovedWithItsColor() {
+        String word = "\u001b[33m" + "bbbbbbbb" + "\u001b[0m";
+        String result = writeNested(40, "a".repeat(30) + " " + word + "\n");
+        String erase = "\r\u001b[37C\u001b[K";
+        assertEquals(MARGIN + "a".repeat(30) + " \u001b[33mbbb" + erase + "\n" + MARGIN + word + "\n", result);
+    }
+
+    // Without ANSI, the terminal can't erase the beginning of the word: it is cut
+    @Test
+    void noAnsi_wordIsCut() {
+        boolean ansi = JkAnsi.isEnabled();
+        JkAnsi.setEnabled(false);
+        try {
+            String result = writeNested(40, "a".repeat(30) + " bbbbbbbb\n");
+            assertEquals(MARGIN + "a".repeat(30) + " bbb\n" + MARGIN + "bbbbb\n", result);
+        } finally {
+            JkAnsi.setEnabled(ansi);
+        }
+    }
+
     private static String writeNested(int width, String text) {
         JkLog.JkState.save();
         try {

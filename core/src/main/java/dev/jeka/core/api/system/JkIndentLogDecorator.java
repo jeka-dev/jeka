@@ -22,10 +22,12 @@ import dev.jeka.core.api.utils.JkUtilsSystem;
 import dev.jeka.core.api.utils.JkUtilsTime;
 
 import java.nio.charset.StandardCharsets;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.OutputStream;
 import java.io.PrintStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.Charset;
 import java.util.function.IntSupplier;
 
@@ -163,7 +165,7 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
     // Non-private for testing
     static class MarginStream extends OutputStream {
 
-        private static final int ESC = 27;
+        private static final char ESC = 27;
 
         private final PrintStream delegate;
 
@@ -178,6 +180,23 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
         // 0: plain text, 1: after ESC, 2: inside an ANSI escape sequence
         private int escapeState;
 
+        // The bytes of the word being written on the current line, color sequences included, so that it can be
+        // moved to the next line when it does not fit
+        private final ByteArrayOutputStream word = new ByteArrayOutputStream();
+
+        // The column of the first character of 'word'
+        private int wordColumn;
+
+        // True while the end of a word that does not fit on the line is held back, until it is known whether the
+        // whole word fits on the next line
+        private boolean holding;
+
+        // The bytes held back, not written yet
+        private final ByteArrayOutputStream heldBytes = new ByteArrayOutputStream();
+
+        // The number of columns of 'heldBytes'
+        private int heldWidth;
+
         private void notifyStart() {
             flush();
         }
@@ -190,6 +209,9 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
 
         @Override
         public synchronized void write(int aByte) throws IOException {
+            if (holding && hold(aByte)) {
+                return;
+            }
             if (mustPrintMargin) {
                 printMargin();
                 mustPrintMargin = false;
@@ -198,14 +220,67 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
                 delegate.write(aByte);
                 column = 0;
                 escapeState = 0;
+                word.reset();
                 mustPrintMargin = true;
                 return;
             }
+            int columnBefore = column;
+            int escapeStateBefore = escapeState;
             if (isPrintable(aByte)) {
-                wrapIfNeeded();
+                if (mustWrap()) {
+                    if (aByte == ' ') {   // The space becomes the line break
+                        wrap();
+                        return;
+                    }
+                    if (canMoveWord()) {
+                        // Whether the word is moved or cut depends on its length, not known yet
+                        holding = true;
+                        heldBytes.reset();
+                        heldWidth = 0;
+                        hold(aByte);
+                        return;
+                    }
+                    wrap();
+                    columnBefore = column;
+                }
                 column++;
             }
             delegate.write(aByte);
+            updateWord(aByte & 0xFF, columnBefore, escapeStateBefore);
+        }
+
+        // Keeps the bytes of the word being written: a word ends at a space or a control character
+        private void updateWord(int b, int columnBefore, int escapeStateBefore) {
+            if (escapeStateBefore == 1) {
+                if (b == '[') {
+                    word.write(b);
+                } else {
+                    word.reset();   // Not a CSI sequence
+                }
+            } else if (escapeStateBefore == 2) {
+                word.write(b);
+                if (escapeState == 0 && b != 'm') {
+                    word.reset();   // Only the color sequences can be replayed when the word is moved
+                }
+            } else if (b == ESC) {
+                startWord(columnBefore);
+                word.write(b);
+            } else if (b == ' ' || b < 0x20 || b == 0x7F) {
+                word.reset();
+            } else if ((b & 0xC0) == 0x80) {    // UTF-8 continuation byte
+                if (word.size() > 0) {
+                    word.write(b);
+                }
+            } else {
+                startWord(columnBefore);
+                word.write(b);
+            }
+        }
+
+        private void startWord(int columnBefore) {
+            if (word.size() == 0) {
+                wordColumn = columnBefore;
+            }
         }
 
         void printMargin() throws IOException {
@@ -214,6 +289,7 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
                 delegate.write(MARGIN_UNIT);
             }
             column += level * MARGIN_UNIT.length;
+            word.reset();
         }
 
         // Tells if the byte takes a column, and updates the cursor position for the control characters
@@ -249,22 +325,98 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
             return b >= 0x20 && b != 0x7F && (b & 0xC0) != 0x80;
         }
 
-        private void wrapIfNeeded() throws IOException {
+        // Tells if the next character would go past the terminal width
+        private boolean mustWrap() {
             if (column == 0) {
-                return;
+                return false;
             }
             int width = wrapWidth.getAsInt();
-            int marginLength = JkLog.getCurrentNestedLevel() * MARGIN_UNIT.length;
-            if (width <= 0 || marginLength == 0 || width - marginLength < MIN_TEXT_WIDTH || column < width) {
-                return;
-            }
+            int marginLength = marginLength();
+            return width > 0 && marginLength > 0 && width - marginLength >= MIN_TEXT_WIDTH && column >= width;
+        }
+
+        private void wrap() throws IOException {
             delegate.write(LINE_SEPARATOR);
             column = 0;
+            word.reset();
             printMargin();
         }
 
+        // The word can be moved if it does not start the line, and if the terminal can erase it
+        private boolean canMoveWord() {
+            return word.size() > 0 && wordColumn > marginLength() && column > wordColumn && JkAnsi.isEnabled();
+        }
+
+        /*
+         * Holds back the specified byte of the word that does not fit on the line. Releases the word once its end is
+         * reached, or once it is known to be wider than a line. Returns false if the byte is not part of the word,
+         * and must still be written.
+         */
+        private boolean hold(int aByte) throws IOException {
+            int b = aByte & 0xFF;
+            if (escapeState == 0 && (b < 0x20 || b == ' ' || b == 0x7F)) {
+                releaseHeldWord(true);
+                return false;
+            }
+            heldBytes.write(b);
+            if (isPrintable(b)) {
+                heldWidth++;
+                int textWidth = wrapWidth.getAsInt() - marginLength();
+                if (column - wordColumn + heldWidth > textWidth) {
+                    releaseHeldWord(false);
+                }
+            }
+            return true;
+        }
+
+        // Moves the word to the next line if it fits on a line, otherwise cuts it where it went past the line
+        private void releaseHeldWord(boolean fits) throws IOException {
+            holding = false;
+            byte[] held = heldBytes.toByteArray();
+            heldBytes.reset();
+            if (fits) {
+                moveWordToNextLine();
+            } else {
+                wrap();
+            }
+            int heldColumn = column;
+            delegate.write(held);
+            column += heldWidth;
+            if (!fits) {
+                // The rest of the word starts the line: it is cut again if it does not fit, not moved
+                word.reset();
+                wordColumn = heldColumn;
+            }
+            word.write(held);
+        }
+
+        // Erases the beginning of the word already written, and writes it again at the start of the next line
+        private void moveWordToNextLine() throws IOException {
+            int wordWidth = column - wordColumn;
+            byte[] wordBytes = word.toByteArray();
+            // '\r' then moving right, rather than backspaces, as the cursor may stand past the last column
+            delegate.write('\r');
+            delegate.write((ESC + "[" + wordColumn + "C" + ESC + "[K").getBytes(UTF8));
+            wrap();
+            delegate.write(wordBytes);
+            word.write(wordBytes);
+            wordColumn = column;
+            column += wordWidth;
+        }
+
+        private static int marginLength() {
+            return JkLog.getCurrentNestedLevel() * MARGIN_UNIT.length;
+        }
+
         @Override
-        public void flush() {
+        public synchronized void flush() {
+            if (holding) {
+                try {
+                    releaseHeldWord(true);
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            }
             delegate.flush();
         }
 
