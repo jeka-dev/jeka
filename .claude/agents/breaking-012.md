@@ -69,7 +69,11 @@ Start the report with the list of candidate issues and the one(s) you selected.
    `llms.txt`).
 7. **PR** against `0.12` (`gh pr create --base 0.12`). Title: the issue title without the prefix. Body: the issue link
    (`Part of #<n>`: PRs to `0.12` don't close issues), the items done, the items left out and why, what was verified.
-8. **Merge into `0.12`** following "Merging" in `RULES.md`, with `0.12` in place of the default branch. Don't merge, and
+   Commit and push the branch first: the push and the PR trigger the CI (`push-master.yml` runs on every push and PR,
+   `native.yml` and `windows.yml` on every PR). Its publishing steps (Docker image, gh-pages, Maven Central) only run on
+   `master` and tags, so nothing is published from `0.12`.
+8. **Merge into `0.12`** following "Merging" in `RULES.md`, with `0.12` in place of the default branch: wait for the CI
+   with `gh pr checks <n> --watch`, and merge only when it is green. Your local build doesn't replace it. Don't merge, and
    leave the PR open, if a check fails for a reason outside your change, or if you had to make a choice the issue did not
    state.
 9. **Comment on the issue**: link to the PR, items done, items left out. Don't close the issue: the user closes it.
