@@ -131,4 +131,55 @@ class JkSystemApi012Test {
         }
     }
 
+    @Test
+    void inheritJkLogOptions_animationsDisabled_addsLnaOption() {
+        boolean initial = JkLog.isAcceptAnimation();
+        try {
+            JkLog.setAcceptAnimation(false);
+            assertTrue(JkProcess.of("x").inheritJkLogOptions().getParams().contains("-lna"));
+            JkLog.setAcceptAnimation(true);
+            assertFalse(JkProcess.of("x").inheritJkLogOptions().getParams().contains("-lna"));
+        } finally {
+            JkLog.setAcceptAnimation(initial);
+        }
+    }
+
+    @Test
+    void verbosity_getterDrivesWhatIsPrinted() {
+        JkLog.Verbosity initial = JkLog.getVerbosity();
+        try {
+            JkLog.setVerbosity(JkLog.Verbosity.MUTE);
+            assertSame(JkLog.getOutPrintStream(), JkLog.getErrPrintStream(), "both are the no-op stream");
+
+            JkLog.setVerbosity(JkLog.Verbosity.WARN_AND_ERRORS);
+            assertEquals(JkLog.Verbosity.WARN_AND_ERRORS, JkLog.getVerbosity());
+            JkLog.info("not printed");
+            JkLog.warn("printed");
+            JkLog.error("printed");
+
+            JkLog.setVerbosity(JkLog.Verbosity.DEBUG);
+            JkLog.debug(20, "debug message %s", "wrapped");
+            assertTrue(JkLog.isVerbose());
+        } finally {
+            JkLog.setVerbosity(initial);
+        }
+    }
+
+    @Test
+    void progressLineAndBusyIndicator_animationsDisabled_doNothing() {
+        boolean initial = JkLog.isAcceptAnimation();
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        try {
+            JkLog.setAcceptAnimation(false);
+            java.io.PrintStream printStream = new java.io.PrintStream(out, true);
+            JkProgressLine.start(printStream, () -> "progress");
+            JkProgressLine.stop();
+            JkBusyIndicator.start(printStream, "busy");
+            JkBusyIndicator.stop();
+        } finally {
+            JkLog.setAcceptAnimation(initial);
+        }
+        assertEquals("", out.toString());
+    }
+
 }

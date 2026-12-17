@@ -151,6 +151,25 @@ class PicocliHelpTest {
     }
 
     @Test
+    void printCmdHelp_otherKBeansAndShorthands_listedInTheirSections() {
+        KBeanResolution resolution = new KBeanResolution(
+                List.of(DocVariablesKBean.class.getName(), AVeryLongNameForATargetedKBean.class.getName()),
+                List.of(), DocVariablesKBean.class.getName(), true);
+        JkProperties props = JkProperties.ofMap("test",
+                java.util.Map.of("jeka.cmd.packAll", "project: pack", "jeka.cmd._hidden", "base: test"));
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+        PicocliHelp.printCmdHelp(JkPathSequence.of(), resolution, props, new PrintStream(out, true));
+
+        String help = out.toString().replaceAll("\u001B\\[[;\\d]*m", "");
+        assertTrue(help.contains("Other KBeans"), help);
+        assertTrue(help.contains("AVeryLongNameForATargeted:"), help);
+        assertTrue(help.contains("Shorthands"), help);
+        assertTrue(help.contains("::packAll"), help);
+        assertFalse(help.contains("::_hidden"), help);
+    }
+
+    @Test
     void printCmdHelp_footer_notWrappedInsideAnsiCode() {
         KBeanResolution resolution = new KBeanResolution(List.of(DocVariablesKBean.class.getName()), List.of(),
                 DocVariablesKBean.class.getName(), true);
