@@ -1,3 +1,12 @@
+# Unreleased
+
+## Fixes
+
+- Builds running at the same time on one JeKa cache could turn off the cache lock, with the warning
+  `Cannot lock .../.jeka-resolver.lock (Resource deadlock avoided)`, and then download the same files without
+  coordination. The system (macOS, Linux) reported a deadlock between processes that did not exist. JeKa now waits for
+  the lock instead ([#610](https://github.com/jeka-dev/jeka/pull/610)).
+
 # 0.11.83
 
 Fixes the 0.11.82 regression on Kotlin Multiplatform libraries that broke Android builds using Room 2.8, and the fix
