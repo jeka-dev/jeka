@@ -19,6 +19,19 @@ Bugs found but not fixed yet. Last updated on 2026-12-17; `git log -- KNOWN_BUGS
   with Maven and Gradle in the build benchmark (#495), and with JeKa (`native: compile` of a scaffolded Spring Boot
   4.2.0 app with springdoc 3.2.1, macOS arm64, repository 1.1.18).
 
+## Dependency management
+
+- **The cached classpath of a project survives a JeKa upgrade, so a fix of dependency resolution doesn't reach an
+  existing project.** `ProjectKBean` caches the resolved files in `.jeka-work/project-dep-resolution-cache`; after a
+  change of `jeka.version`, the classpath resolved by the old version is still used, even with `--clean`. Cause: the
+  cache key covers only the dependencies, the repositories and the download cache, neither the JeKa version nor the
+  resolution parameters (`setKotlinPlatforms`, `setPreferredPackagings`, conflict resolver). Where:
+  `JkDependencyResolver.fileSystemCacheKey` (`core/src/main/java/dev/jeka/core/api/depmanagement/resolution/JkDependencyResolver.java`).
+  Workaround: run once with `--clean-work` (`-cw`), or delete `.jeka-work`. Evidence: *reproduced* by known-bug-fixer
+  on android-plugin `samples/room`: built with master before #584 then with the fix, `project: pack --clean` still put
+  `annotation-1.1.0.jar` on the dex classpath, `--clean-work` fixed it; the missing JeKa version in the key is *from
+  source* (both builds were `master-SNAPSHOT`). Projects built with 0.11.82 keep the #584 bug until they run `-cw`.
+
 ## Not bugs, but to plan
 
 - To plan: with a single test JVM, the XML report is per test engine (`TEST-junit-jupiter.xml`), not per test class
