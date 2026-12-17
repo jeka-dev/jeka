@@ -547,6 +547,42 @@ class NativeDependencyResolverTest {
     }
 
     @Test
+    void resolve_platformModule_raisesItsRootModuleInAnyOrder_butADirectVersionWins() throws IOException {
+        // As the previous test, with the platform module and the older root module met in both orders, and the
+        // root module declared directly
+        String marker = "<!-- " + PomLoader.GRADLE_METADATA_MARKER + " -->";
+        module("ann", "1.0");
+        pom("ann", "2.0", marker);
+        jar("ann", "2.0");
+        Files.writeString(versionDir("ann", "2.0").resolve("ann-2.0.module"), """
+                {"variants": [
+                  {"name": "jvmRuntimeElements-published", "attributes": {"org.gradle.usage": "java-runtime",
+                   "org.jetbrains.kotlin.platform.type": "jvm"},
+                   "available-at": {"group": "%s", "module": "ann-jvm", "version": "2.0"}}
+                ]}
+                """.formatted(g));
+        pom("ann-jvm", "2.0", marker);
+        jar("ann-jvm", "2.0");
+        Files.writeString(versionDir("ann-jvm", "2.0").resolve("ann-jvm-2.0.module"), """
+                {"formatVersion": "1.1",
+                 "component": {"url": "../../ann/2.0/ann-2.0.module", "group": "%s", "module": "ann",
+                               "version": "2.0"},
+                 "variants": [{"name": "jvmRuntimeElements-published", "attributes": {"org.gradle.usage":
+                               "java-runtime", "org.jetbrains.kotlin.platform.type": "jvm"}}]}
+                """.formatted(g));
+        module("room", "1.0", dep("ann-jvm", "2.0"), dep("core", "1.0"));
+        module("core", "1.0", dep("ann", "1.0"));
+
+        List<String> expected = List.of("ann-jvm-2.0.jar", "core-1.0.jar", "room-1.0.jar");
+        assertEquals(expected, fileNames(resolve(deps("room:1.0"))));
+        assertEquals(expected, fileNames(resolve(deps("core:1.0", "room:1.0"))));
+
+        // A direct version still wins
+        assertEquals(List.of("ann-1.0.jar", "ann-jvm-2.0.jar", "core-1.0.jar", "room-1.0.jar"),
+                fileNames(resolve(deps("room:1.0", "ann:1.0"))));
+    }
+
+    @Test
     void resolve_gradleConstraints_alignTheVersionsOfModulesInTheGraph() throws IOException {
         // As androidx.activity:activity:1.11.0, whose Gradle module metadata requires activity-ktx 1.11.0
         String marker = "<!-- " + PomLoader.GRADLE_METADATA_MARKER + " -->";
