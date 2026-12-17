@@ -1,6 +1,6 @@
 # Known Bugs
 
-Bugs found but not fixed yet. Last updated on 2026-12-15; `git log -- KNOWN_BUGS.md` gives the history.
+Bugs found but not fixed yet. Last updated on 2026-12-17; `git log -- KNOWN_BUGS.md` gives the history.
 
 - Read this before diagnosing a failure or documenting a feature: the problem may already be known.
 - Don't fix an entry as a side effect of another task. Report it instead.
@@ -18,6 +18,19 @@ Bugs found but not fixed yet. Last updated on 2026-12-15; `git log -- KNOWN_BUGS
   `@native.metadataRepoExcludedModules=org.springdoc:springdoc-openapi-starter-webmvc-ui`. Evidence: *reproduced*
   with Maven and Gradle in the build benchmark (#495), and with JeKa (`native: compile` of a scaffolded Spring Boot
   4.2.0 app with springdoc 3.2.1, macOS arm64, repository 1.1.18).
+
+## Dependency management
+
+- **Since 0.11.82, a Kotlin Multiplatform dependency is kept beside an older non-KMP version of itself.** An Android
+  app depending on `androidx.room:room-runtime:2.8.5` gets both `androidx.annotation:annotation:1.1.0` (asked by
+  `androidx.arch.core:core-runtime:2.2.0`) and `annotation-jvm:1.9.1` on its classpath; d8 then fails with
+  `Type androidx.annotation.AnimRes is defined multiple times`. Cause: since #581 (commit 68908bbe3) the KMP root module
+  (`annotation:1.9.1`) is replaced by its platform module, so it no longer takes part in version conflict resolution
+  and `annotation:1.1.0` is not evicted; Gradle still resolves conflicts on the root module. Where:
+  `core/src/main/java/dev/jeka/core/api/depmanagement/engine/GraphBuilder.java`. Workaround: declare the root module at
+  the newer version (`androidx.annotation:annotation:1.9.1`). Evidence: *plugin-developer agent*: jeka-dev/android-plugin
+  `samples/room` passes on 0.11.80 and fails on 0.11.82 with the same plugin code (CI run 49946240702); `project: depTree`
+  shows both versions on 0.11.82 only. Blocks the first release of the Android plugin on 0.11.82.
 
 ## Not bugs, but to plan
 
