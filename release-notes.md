@@ -19,8 +19,9 @@
   in Gradle, instead of staying on the classpath beside it. It made d8 fail with `Type ... is defined multiple times`
   for Android apps using Room 2.8 ([#584](https://github.com/jeka-dev/jeka/pull/584)).
 - The classpath a project keeps in `.jeka-work` is resolved again when JeKa or the resolution parameters (conflict
-  resolver, Kotlin platforms, preferred packagings) change, so a fix of dependency resolution, as #584, reaches projects
-  built with an earlier JeKa: they no longer need `--clean-work` after an upgrade (PRLINK).
+  resolver, Kotlin platforms, preferred packagings) change, so a fix of dependency resolution, as #584, reaches
+  projects built with an earlier JeKa: they no longer need `--clean-work` after an upgrade
+  ([#587](https://github.com/jeka-dev/jeka/pull/587)).
 
 # 0.11.80
 
