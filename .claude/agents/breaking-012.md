@@ -65,8 +65,11 @@ Start the report with the list of candidate issues and the one(s) you selected.
 5. **Migration guide**: for every public member removed, renamed or whose signature changed, add an entry to the 0.12
    section of `docs/migration-guide.md` (create the section if missing): old form, new form, one line of why.
 6. **Verify**: full build with `bash bootstrap.sh project: pack --clean` (see `RULES.md`), unit tests, and
-   `PackageCyclicDependencyTest`. Grep the repo for every old name to be sure nothing still uses it (code, docs, samples,
-   `llms.txt`).
+   `PackageCyclicDependencyTest`. Then the samples of `samples/`: they are not child bases of the root build, so
+   `project: pack` doesn't compile them; `SamplesTest` (`jeka-src/_dev/test`) builds and runs them, through
+   `jeka base: test` run from the repo root with the build you just made. Every sample must still compile and pass: a
+   sample that uses an API you changed is updated in the same PR, never disabled. Grep the repo for every old name to be
+   sure nothing still uses it (code, docs, samples, `llms.txt`).
 7. **PR** against `0.12` (`gh pr create --base 0.12`). Title: the issue title without the prefix. Body: the issue link
    (`Part of #<n>`: PRs to `0.12` don't close issues), the items done, the items left out and why, what was verified.
    Commit and push the branch first: the push and the PR trigger the CI (`push-master.yml` runs on every push and PR,
