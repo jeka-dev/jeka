@@ -97,7 +97,7 @@ jobs:
       env:
         JEKA_RUN_SLOW_TEST: true
       run: |
-        jeka -cp=plugins/plugins.jacoco/jeka-output/classes,core/libs/compile-only/jansi-3.30.4.jar -D@jacoco=on base: test project: test e2eTest --stacktrace --inspect
+        jeka -cp=plugins/plugins.jacoco/jeka-output/classes,core/libs/compile-only/jansi-3.30.4.jar -D@jacoco=on -D@project.test.forkCount=1C base: test project: test e2eTest --stacktrace --inspect
 
     - name: Sonarqube Analysis
       if: steps.changes.outputs.build == 'true'
