@@ -99,6 +99,19 @@ release: use the public API instead.
 
 `JkTestSelection` gets `setExcludePatterns(Collection)`, as `setIncludePatterns`.
 
+### Project API (`dev.jeka.core.api.project`)
+
+| Removed | Replacement | Why |
+|---|---|---|
+| `JkProjectFlatFacade.setBaseDir(Path)` | `JkProjectFlatFacade.setBaseDir(String)`, or `JkProject.setBaseDir(Path)` | The facade takes simple types; the typed model stays on `JkProject`. |
+| `JkCompileLayout.emptySources()`, `setEmptyResources()` | `clearSources()`, `clearResources()` | Consistent names for the same kind of action. |
+| `JkProject.ideSupportModifier` (a `Function`) | `JkProject.ideSupportCustomizer.append(ideSupport -> ...)` | A `JkConsumers` as the other customizers: several plugins can each add a change. |
+| `JkProjectCompilation.skipJavaCompilation()` | `setSkipJavaCompilation(true)` | Setter, reversible, as the other options. |
+| `JkProject.getDependenciesAsXml()` | `jeka project: depTreeAsXml` | Only used by this command. |
+
+Added: `JkProjectFlatFacade.setJvmTargetVersion(int)` and `JkProjectPackaging.createShadeJar()` (conventional location, as
+`createFatJar()`).
+
 ### Classes moved to `dev.jeka.core.internal`
 
 These classes are not part of the public API anymore. They move to `dev.jeka.core.internal`, in a sub-package named

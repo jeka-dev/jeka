@@ -390,6 +390,15 @@ public class JkProjectPackaging {
         return path;
     }
 
+    /**
+     * Creates a shaded jar at the conventional location (classifier <i>shade</i>), and returns this location.
+     */
+    public Path createShadeJar() {
+        Path path = project.artifactLocator.getArtifactPath(JkArtifactId.of("shade", "jar"));
+        createShadeJar(path);
+        return path;
+    }
+
     // Creates the main artifact with the jar maker: package-private, for the dependencies on this project
     void createMainJar(Path target) {
         Path fingerprintFile = jarFingerprintFile();

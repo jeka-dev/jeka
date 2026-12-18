@@ -45,7 +45,7 @@ public class SampleBuild_PropertiesOnly extends KBean {
     // For testing purpose only
     public void gen() {
         JkPathTree.of(project.getOutputDir()).deleteContent();
-        project.compilation.skipJavaCompilation();
+        project.compilation.setSkipJavaCompilation(true);
         project.compilation.run();
     }
 

@@ -36,7 +36,7 @@ public class SimpleWarKBean extends KBean {
         project.setModuleId("dev.jeka.samples:war-project")
                 .setVersion("1.0-SNAPSHOT")
                 .setJvmTargetVersion(JkJavaVersion.V8)
-                .compilation.layout.emptySources().addSources("src/main/javaweb");
+                .compilation.layout.clearSources().addSources("src/main/javaweb");
         project.test.setSkipped(true);
 
         project.flatFacade.dependencies.compile.modify(deps -> deps
