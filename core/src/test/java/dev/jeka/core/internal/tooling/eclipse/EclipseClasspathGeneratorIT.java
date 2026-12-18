@@ -45,7 +45,7 @@ public class EclipseClasspathGeneratorIT {
                 .compilation
                     .layout
                         .clearSources().addSources("test")
-                        .clearResources().addResource("res-test");
+                        .clearResources().addResources("res-test");
         coreProject
             .test
                 .processor
@@ -75,7 +75,7 @@ public class EclipseClasspathGeneratorIT {
                 .compilation
                     .layout
                         .clearSources().addSources("src")
-                        .clearResources().addResource("res");
+                        .clearResources().addResources("res");
     }
 
     private void configureTestCompileLayout(JkProject javaProject) {

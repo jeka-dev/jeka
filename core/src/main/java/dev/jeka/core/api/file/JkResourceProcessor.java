@@ -111,14 +111,6 @@ public final class JkResourceProcessor {
     }
 
     /**
-     * Adds an interpolation of the specified token values, applied to all files.
-     * @param keyValues A sequence of keys and values, as <code>key1, value1, key2, value2, ...</code>
-     */
-    public JkResourceProcessor addInterpolation(String... keyValues) {
-        return addInterpolator(JkPathMatcher.ACCEPT_ALL, IterableUtils.mapOfAny((Object[]) keyValues));
-    }
-
-    /**
      * Returns the charset used to read and write the interpolated files.
      */
     public Charset getInterpolationCharset() {

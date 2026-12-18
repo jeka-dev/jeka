@@ -475,15 +475,6 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     }
 
     /**
-     * Same as {@link #fullBuild()}, logged as a task.
-     */
-    public void fullBuildTask() {
-        JkLog.startTask("full-build: " + this.baseDir);
-        fullBuild();
-        JkLog.endTask();
-    }
-
-    /**
      * Returns a human-readable text describing the settings of this project (source locations, file count,
      * declared dependencies...).
      */

@@ -390,13 +390,15 @@ public abstract class JkAbstractPathTree<T extends JkAbstractPathTree<T>> {
      * Copies the files of this {@link JkAbstractPathTree} to the specified directory, keeping their relative paths.
      * The destination directory is created if needed.
      *
-     * @return The number of copied files.
+     * @return This object, as {@link JkPathTreeSet#copyTo(Path, CopyOption...)}.
      */
-    public int copyTo(Path destinationDir, CopyOption ... copyOptions) {
+    @SuppressWarnings("unchecked")
+    public T copyTo(Path destinationDir, CopyOption ... copyOptions) {
         if (!Files.exists(destinationDir)) {
             PathUtils.createDirectories(destinationDir);
         }
-        return PathUtils.copyDirContent(getRoot(), destinationDir, matcher, copyOptions);
+        PathUtils.copyDirContent(getRoot(), destinationDir, matcher, copyOptions);
+        return (T) this;
     }
 
     /**

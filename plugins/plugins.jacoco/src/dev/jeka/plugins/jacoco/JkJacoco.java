@@ -122,7 +122,7 @@ public final class JkJacoco {
      */
     public JkJacoco configureFor(JkProject project) {
         this.setExecFile(project.getOutputDir().resolve(OUTPUT_RELATIVE_PATH))
-                .setClassDir(project.compilation.layout.getClassDirPath());
+                .setClassDir(project.compilation.layout.resolveClassDir());
         if (xmlReport) {
             this.addReportOptions("--xml",
                     project.getOutputDir().resolve(OUTPUT_XML_RELATIVE_PATH).toString());

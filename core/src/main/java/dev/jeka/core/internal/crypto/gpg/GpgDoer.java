@@ -79,7 +79,7 @@ public interface GpgDoer {
             if (CACHED_INSTANCE != null) {
                 return CACHED_INSTANCE;
             }
-            String implClass = "dev.jeka.core.api.crypto.gpg.embedded.bc.BcGpgDoer";
+            String implClass = "dev.jeka.core.internal.crypto.gpg.embedded.bc.BcGpgDoer";
             Optional<Class<GpgDoer>> currentClass = JkClassLoader.ofCurrent().findClass(implClass);
             if (currentClass.isPresent()) {
                 return ReflectUtils.invokeStaticMethod(currentClass.get(), "of");
