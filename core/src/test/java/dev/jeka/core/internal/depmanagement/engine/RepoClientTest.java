@@ -109,7 +109,7 @@ class RepoClientTest {
         server.stop(0);
         RepoClient.forgetJvmChecks();  // The next test may get the same port
         RepoClient.closeCacheLock(cacheDir);
-        JkPathTree.of(cacheDir).createIfNotExist().deleteRoot();
+        JkPathTree.of(cacheDir).createIfNotExists().deleteRoot();
     }
 
     @Test

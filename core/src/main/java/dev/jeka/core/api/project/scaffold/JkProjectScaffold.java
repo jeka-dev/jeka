@@ -265,11 +265,11 @@ public final class JkProjectScaffold extends JkScaffold {
      */
     private void generateProjectStructure() {
         JkCompileLayout prodLayout = project.compilation.layout;
-        prodLayout.resolveSources().toList().forEach(JkPathTree::createIfNotExist);
-        prodLayout.resolveResources().toList().forEach(JkPathTree::createIfNotExist);
+        prodLayout.resolveSources().toList().forEach(JkPathTree::createIfNotExists);
+        prodLayout.resolveResources().toList().forEach(JkPathTree::createIfNotExists);
         JkCompileLayout testLayout = project.test.compilation.layout;
-        testLayout.resolveSources().toList().forEach(JkPathTree::createIfNotExist);
-        testLayout.resolveResources().toList().forEach(JkPathTree::createIfNotExist);
+        testLayout.resolveSources().toList().forEach(JkPathTree::createIfNotExists);
+        testLayout.resolveResources().toList().forEach(JkPathTree::createIfNotExists);
 
         Path sourceDir =
                 project.compilation.layout.resolveSources().toList().get(0).getRoot();

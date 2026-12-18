@@ -55,14 +55,7 @@ public final class JkPathTreeSet {
     }
 
     /**
-     * Creates an empty {@link JkPathTreeSet}.
-     */
-    public static JkPathTreeSet ofEmpty() {
-        return new JkPathTreeSet(Collections.emptyList());
-    }
-
-    /**
-     * Creates a {@link JkPathTreeSet} from the specified {@link JkPathTree}s.
+     * Creates a {@link JkPathTreeSet} from the specified {@link JkPathTree}s. Without argument, creates an empty set.
      */
     public static JkPathTreeSet of(JkPathTree... trees) {
         return new JkPathTreeSet(Arrays.asList(trees));

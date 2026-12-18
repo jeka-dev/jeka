@@ -242,7 +242,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
         if (outputFile == null) {
             JkLog.info(xml);
         } else {
-            JkPathFile.of(outputFile).createIfNotExist().write(xml);
+            JkPathFile.of(outputFile).createIfNotExists().write(xml);
         }
     }
 

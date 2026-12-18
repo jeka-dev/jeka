@@ -53,7 +53,7 @@ public class JkZipTree extends JkAbstractPathTree<JkZipTree> implements Closeabl
     }
 
     @Override
-    public JkZipTree createIfNotExist() {
+    public JkZipTree createIfNotExists() {
         PathUtils.ZipRoot zipRoot = zipRoot();
         if (!Files.exists(zipRoot.getZipFile())) {
             PathUtils.createDirectories(zipRoot.get().getParent());

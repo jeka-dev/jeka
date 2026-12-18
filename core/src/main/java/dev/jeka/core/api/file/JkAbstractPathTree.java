@@ -50,7 +50,7 @@ import static java.nio.file.StandardWatchEventKinds.*;
  *
  * @author Jerome Angibaud
  */
-public class JkAbstractPathTree<T extends JkAbstractPathTree> {
+public abstract class JkAbstractPathTree<T extends JkAbstractPathTree<T>> {
 
     protected final Supplier<Path> rootSupplier;
 
@@ -65,26 +65,10 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     }
 
     /**
-     * Creates a {@link JkAbstractPathTree} having the specified root directory.
-     */
-    public static JkAbstractPathTree of(Path rootDir) {
-        return new JkAbstractPathTree(() -> rootDir, JkPathMatcher.ACCEPT_ALL);
-    }
-
-    /**
-     * @see #of(Path)
-     */
-    public static JkAbstractPathTree of(String rootDir) {
-        return of(Paths.get(rootDir));
-    }
-
-    /**
      * Creates an instance of the concrete type with the specified root and matcher. Subclasses override it
      * so that the fluent methods return their own type.
      */
-    protected T newInstance(Supplier<Path> pathSupplier, JkPathMatcher pathMatcher) {
-        return (T) new JkAbstractPathTree(pathSupplier, pathMatcher);
-    }
+    protected abstract T newInstance(Supplier<Path> pathSupplier, JkPathMatcher pathMatcher);
 
     /**
      * Returns a copy of this tree with the specified root, keeping the same matcher.
@@ -160,7 +144,7 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     /**
      * Creates the root directory if it does not exist.
      */
-    public T createIfNotExist() {
+    public T createIfNotExists() {
         if (!Files.exists(getRoot())) {
             PathUtils.createDirectories(getRoot());
         }
@@ -198,7 +182,7 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
      * Same as {@link #stream(FileVisitOption...)} but using a <i>breadth-first</i>
      * traversal algorithm.
      */
-    public JkPathTreeStream streamBreathFirst() {
+    public JkPathTreeStream streamBreadthFirst() {
         if(!exists()) {
             return new JkPathTreeStream(Stream.of());
         }
@@ -264,7 +248,7 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
      * Copies the content of the specified directory to the root of this tree. The directory itself is not copied.
      */
     public T importDir(Path dirToCopy, CopyOption... copyOptions) {
-        return importTree(JkAbstractPathTree.of(dirToCopy), copyOptions);
+        return importTree(JkPathTree.of(dirToCopy), copyOptions);
     }
 
     /**
@@ -272,8 +256,8 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
      * The structure of the specified tree is preserved.
      * The root of the specified tree itself is not part of the copied content.
      */
-    public T importTree(JkAbstractPathTree tree, CopyOption... copyOptions) {
-        createIfNotExist();
+    public T importTree(JkAbstractPathTree<?> tree, CopyOption... copyOptions) {
+        createIfNotExists();
         if (tree.exists()) {
             tree.stream()
                     .filter(excludeRootFilter())
@@ -293,8 +277,8 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     /**
      * Copies the specified files to the root of this tree, keeping their file names. The copy is not recursive.
      */
-    public T importFiles(Iterable<Path> files, StandardCopyOption ... copyOptions) {
-        createIfNotExist();
+    public T importFiles(Iterable<Path> files, CopyOption ... copyOptions) {
+        createIfNotExists();
         Iterable<Path> paths = PathUtils.disambiguate(files);
         for (final Path file : paths) {
             PathUtils.copy(file, getRoot().resolve(file.getFileName()), copyOptions);
@@ -307,7 +291,7 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
      * directories are created.
      */
     public T importFile(Path src, String targetName, StandardCopyOption ... copyOptions) {
-        createIfNotExist();
+        createIfNotExists();
         Path parentTarget = getRoot().resolve(targetName).getParent();
         if (parentTarget != null && !Files.exists(parentTarget)) {
             PathUtils.createDirectories(parentTarget);
@@ -371,7 +355,7 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     /**
      * Same as {@link #deleteRoot()}.
      */
-    public T deleteRootIfExist() {
+    public T deleteRootIfExists() {
         if (Files.exists(getRoot())) {
             deleteRoot();
         }
@@ -441,8 +425,9 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     /**
      * Returns a copy of this {@link JkAbstractPathTree} with its matcher replaced by the specified one.
      */
-    public T withMatcher(JkPathMatcher pathMatcher) {
-        return newInstance(rootSupplier, pathMatcher);
+    public T withMatcher(PathMatcher pathMatcher) {
+        return newInstance(rootSupplier, pathMatcher instanceof JkPathMatcher jkPathMatcher ? jkPathMatcher
+                : JkPathMatcher.of(pathMatcher));
     }
 
     /**
@@ -587,7 +572,7 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
      * String checksum = JkPathTree.of(specDir).checksum("SHA-256") + generatorVersion + options;
      * boolean upToDate = stamp.exists() && checksum.equals(stamp.readAsString()) && Files.exists(outputDir);
      * if (!upToDate) {
-     *     stamp.deleteIfExist();   // no stamp left if generation fails
+     *     stamp.deleteIfExists();   // no stamp left if generation fails
      *     generate();
      *     stamp.write(checksum);
      * }
@@ -597,7 +582,7 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
      * @param algorithm algorithm used to produce checksum, such as MD5 or SHA-256.
      * @return the checksum, encoded in Base64.
      * @see JkPathTreeSet#checksum(String)
-     * @see JkPathFile#getChecksum(String)
+     * @see JkPathFile#checksum(String)
      */
     public String checksum(String algorithm) {
         MessageDigest digest;

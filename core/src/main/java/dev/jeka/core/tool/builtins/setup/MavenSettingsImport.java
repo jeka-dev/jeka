@@ -352,7 +352,7 @@ final class MavenSettingsImport {
             props.put(DOWNLOAD_PROP, download);
         }
 
-        JkPathFile.of(propFile).createIfNotExist();
+        JkPathFile.of(propFile).createIfNotExists();
         PropFile file = new PropFile(propFile);
         props.forEach(file::replaceProp);
         StringBuilder summary = new StringBuilder("Written in " + propFile + ":\n");

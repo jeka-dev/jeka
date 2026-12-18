@@ -261,7 +261,7 @@ class MyGenerator implements JkProjectSourceGenerator {
     @Override
     public void generate(JkProject project, Path generatedSourceDir) {
         JkPathFile.of(generatedSourceDir.resolve("org/example/Info.java"))
-                .createIfNotExist()
+                .createIfNotExists()
                 .write("package org.example; public class Info {}");
     }
 }

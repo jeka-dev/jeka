@@ -79,7 +79,7 @@ public final class JkJavaCompileSpec {
 
     private List<String> options = new LinkedList<>();
 
-    private JkPathTreeSet sources = JkPathTreeSet.ofEmpty();
+    private JkPathTreeSet sources = JkPathTreeSet.of();
 
     private JkJavaCompileSpec() {
     }

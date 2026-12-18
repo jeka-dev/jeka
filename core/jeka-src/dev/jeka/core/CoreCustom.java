@@ -223,7 +223,7 @@ public class CoreCustom extends KBean {
         zipReproducibly(classTree.andMatching("**/embedded/**/*"), embeddedJar);
 
         // Name uniquely this embedded jar according its content
-        String checksum = JkPathFile.of(embeddedJar).getChecksum("MD5");
+        String checksum = JkPathFile.of(embeddedJar).checksum("MD5");
         String embeddedFinalName = "jeka-embedded-" + checksum + ".jar";
 
         // Copy embedded jar into temp folder and remove embedded part code from jeka classes

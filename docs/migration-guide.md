@@ -45,6 +45,19 @@ release: use the public API instead.
 | `JkUtilsJdk.getJdk(distrib, majorVersion)` | `JkJdkCache.getJdk(distrib, majorVersion)` (`dev.jeka.core.api.java`) | The only `JkUtilsJdk` method plugins need: it stays public. |
 | Other `JkUtils*` methods | The JDK, or a public `Jk*` class doing the same | Same. |
 
+### File API (`dev.jeka.core.api.file`)
+
+| Removed | Replacement | Why |
+|---|---|---|
+| `JkAbstractPathTree.of(Path)`, `of(String)` | `JkPathTree.of(...)` | `JkAbstractPathTree` is now abstract. |
+| `streamBreathFirst()` | `streamBreadthFirst()` | Typo. |
+| `createIfNotExist()` | `createIfNotExists()` | Aligned with the JDK (`Files.deleteIfExists`). |
+| `deleteIfExist()`, `deleteRootIfExist()` | `deleteIfExists()`, `deleteRootIfExists()` | Same. |
+| `JkPathFile.getChecksum(algorithm)` | `JkPathFile.checksum(algorithm)` | Trees and tree sets already use `checksum`. |
+| `JkPathTreeSet.ofEmpty()` | `JkPathTreeSet.of()` | `JkPathSequence` and `JkPathMatcher` use `of()` for the empty instance. |
+| `JkPathTree.withMatcher(JkPathMatcher)` | `withMatcher(PathMatcher)` (a `JkPathMatcher` is a `PathMatcher`) | Same signature as `JkPathTreeSet`. |
+| `importFiles(Iterable<Path>, StandardCopyOption...)` | `importFiles(Iterable<Path>, CopyOption...)` | Same options as the other copy methods. |
+
 ### Classes moved to `dev.jeka.core.internal`
 
 These classes are not part of the public API anymore. They move to `dev.jeka.core.internal`, in a sub-package named

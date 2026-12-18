@@ -75,7 +75,7 @@ class JunitCompatibilityTest {
         Path baseDir = PathUtils.createTempDirectory("jeka-junit-compat-test-");
         try {
             createProject(baseDir, junitVersion);
-            JkPathFile.of(baseDir.resolve("src/test/java/sample/OtherTest.java")).createIfNotExist().write(
+            JkPathFile.of(baseDir.resolve("src/test/java/sample/OtherTest.java")).createIfNotExists().write(
                     "package sample;\n" +
                     "\n" +
                     "import org.junit.jupiter.api.*;\n" +
@@ -162,7 +162,7 @@ class JunitCompatibilityTest {
         JkPathFile.of(baseDir.resolve("jeka.project.deps")).write(
                 "[test]\n" +
                 "org.junit.jupiter:junit-jupiter:" + junitVersion + "\n");
-        JkPathFile.of(baseDir.resolve("src/test/java/sample/SampleTest.java")).createIfNotExist().write(
+        JkPathFile.of(baseDir.resolve("src/test/java/sample/SampleTest.java")).createIfNotExists().write(
                 "package sample;\n" +
                 "\n" +
                 "import org.junit.jupiter.api.*;\n" +

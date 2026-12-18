@@ -308,8 +308,8 @@ public final class IntellijKBean extends KBean {
         iml.component.setSdk(resolver.computeImlJdk(imlPath, false));  // reads the SDK of the existing iml
         imlCustomizers.accept(iml);
         JkPathFile.of(imlPath)
-                .deleteIfExist()
-                .createIfNotExist()
+                .deleteIfExists()
+                .createIfNotExists()
                 .write(iml.toXml().getBytes(StandardCharsets.UTF_8));
         JkLog.info(IML_GENERATED_AT + PathUtils.relativizeFromWorkingDir(imlPath.toAbsolutePath()).normalize());
     }
@@ -328,8 +328,8 @@ public final class IntellijKBean extends KBean {
             imlCustomizers.accept(iml);
         }
         JkPathFile.of(imlFile)
-                .deleteIfExist()
-                .createIfNotExist()
+                .deleteIfExists()
+                .createIfNotExists()
                 .write(iml.toXml().getBytes(StandardCharsets.UTF_8));
         JkLog.info(IML_GENERATED_AT + PathUtils.relativizeFromWorkingDir(imlFile).normalize());
     }
@@ -350,8 +350,8 @@ public final class IntellijKBean extends KBean {
         imlCustomizers.accept(iml);
 
         JkPathFile.of(imlFile)
-                .deleteIfExist()
-                .createIfNotExist()
+                .deleteIfExists()
+                .createIfNotExists()
                 .write(iml.toXml().getBytes(StandardCharsets.UTF_8));
         JkLog.info(IML_GENERATED_AT + PathUtils.relativizeFromWorkingDir(imlFile).normalize());
     }

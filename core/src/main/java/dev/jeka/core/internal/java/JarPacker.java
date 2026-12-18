@@ -117,7 +117,7 @@ public final class JarPacker {
      * @param resultFile Result file
      */
     public void makeJar(Path resultFile) {
-        JkPathTreeSet treeSet = extraFiles == null ? JkPathTreeSet.ofEmpty() : extraFiles;
+        JkPathTreeSet treeSet = extraFiles == null ? JkPathTreeSet.of() : extraFiles;
 
         // zipTo() appends to an existing archive, which would keep entries of deleted files
         PathUtils.deleteIfExists(resultFile);

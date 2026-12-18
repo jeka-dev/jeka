@@ -290,7 +290,7 @@ public abstract class JkScaffold {
         }
         // Resources read with IOUtils.read lose their final newline
         String endedContent = content.isEmpty() || content.endsWith("\n") ? content : content + "\n";
-        JkPathFile.of(file).createIfNotExist().write(endedContent);
+        JkPathFile.of(file).createIfNotExists().write(endedContent);
         return true;
     }
 
@@ -513,7 +513,7 @@ public abstract class JkScaffold {
 
     private void createOrUpdateGitIgnore() {
         JkPathFile file = JkPathFile.of(baseDir.resolve(".gitignore"));
-        file.createIfNotExist();
+        file.createIfNotExists();
         String content = file.readAsString();
         List<String> lines = file.readAsLines();
         StringBuilder missing = new StringBuilder();

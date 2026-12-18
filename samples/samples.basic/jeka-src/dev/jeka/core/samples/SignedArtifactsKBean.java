@@ -89,7 +89,7 @@ class SignedArtifactsKBean extends KBean {
     }
 
     public void cleanPackPublish() {
-        JkPathTree.of(dummyRepoPath).createIfNotExist().deleteRoot();  // start from an empty repo
+        JkPathTree.of(dummyRepoPath).createIfNotExists().deleteRoot();  // start from an empty repo
         projectKBean.clean();
         projectKBean.pack();
         mavenKBean.getPublication().publish();

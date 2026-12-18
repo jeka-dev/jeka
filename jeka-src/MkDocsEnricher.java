@@ -61,7 +61,7 @@ class MkDocsEnricher {
         String newFileContent = replace(fileContent, HEADER_PLACE_HOLDER, genContent.header);
         newFileContent = replace(newFileContent, BODY_PLACE_HOLDER, genContent.body);
 
-        docPathFile.deleteIfExist().createIfNotExist().write(newFileContent);
+        docPathFile.deleteIfExists().createIfNotExists().write(newFileContent);
     }
 
     private static String replace(String original, String placeHolder, String replacement) {

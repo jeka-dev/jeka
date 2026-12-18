@@ -812,7 +812,7 @@ public class JkNativeCompilation {
             Path zip = reachabilityMetadataZipRepoPath();
 
             // Otherwise, the folders of a previously extracted version would be used
-            JkPathTree.of(extractDir).deleteRootIfExist();
+            JkPathTree.of(extractDir).deleteRootIfExists();
             try (JkZipTree zipTree = JkZipTree.of(zip)) {
                 zipTree.copyTo(extractDir, StandardCopyOption.REPLACE_EXISTING);
             }

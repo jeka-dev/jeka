@@ -63,7 +63,7 @@ public final class JkKotlinJvmCompileSpec {
 
     private final List<String> options = new LinkedList<>();
 
-    private JkPathTreeSet sources = JkPathTreeSet.ofEmpty();
+    private JkPathTreeSet sources = JkPathTreeSet.of();
 
     private JkKotlinJvmCompileSpec() {
     }
