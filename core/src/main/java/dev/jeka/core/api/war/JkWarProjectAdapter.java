@@ -14,9 +14,9 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.j2e;
+package dev.jeka.core.api.war;
 
-import dev.jeka.core.internal.j2e.J2eWarArchiver;
+import dev.jeka.core.internal.war.WarArchiver;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactId;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.project.JkProject;
@@ -29,38 +29,38 @@ import java.util.function.Consumer;
 /**
  * Configures a {@link JkProject} to produce a WAR archive instead of a regular jar.
  */
-public class JkJ2eWarProjectAdapter {
+public class JkWarProjectAdapter {
 
-    private Path extraStaticResourcePath;
+    private Path extraStaticResourceDir;
 
-    private String webappPath;
+    private Path webappDir;
 
     private boolean generateExploded;
 
-    private JkJ2eWarProjectAdapter() {
+    private JkWarProjectAdapter() {
     }
 
     /**
      * Creates an adapter with default settings.
      */
-    public static JkJ2eWarProjectAdapter of() {
-        return new JkJ2eWarProjectAdapter();
+    public static JkWarProjectAdapter of() {
+        return new JkWarProjectAdapter();
     }
 
     /**
      * Sets an extra directory of static resources, whose content is copied to the root of the WAR.
      */
-    public JkJ2eWarProjectAdapter setExtraStaticResourcePath(Path extraStaticResourcePath) {
-        this.extraStaticResourcePath = extraStaticResourcePath;
+    public JkWarProjectAdapter setExtraStaticResourceDir(Path extraStaticResourceDir) {
+        this.extraStaticResourceDir = extraStaticResourceDir;
         return this;
     }
 
     /**
-     * Sets the webapp directory, relative to the project base dir. By default, it is the <code>webapp</code>
-     * sibling of the first source directory (e.g. <code>src/main/webapp</code>).
+     * Sets the webapp directory; a relative path is resolved against the project base dir. By default, it is the
+     * <code>webapp</code> sibling of the first source directory (e.g. <code>src/main/webapp</code>).
      */
-    public JkJ2eWarProjectAdapter setWebappPath(String webappPath) {
-        this.webappPath = webappPath;
+    public JkWarProjectAdapter setWebappDir(Path webappDir) {
+        this.webappDir = webappDir;
         return this;
     }
 
@@ -68,7 +68,7 @@ public class JkJ2eWarProjectAdapter {
     /**
      * Sets whether the exploded WAR directory is also generated, in <code>[output dir]/j2e-war</code>.
      */
-    public JkJ2eWarProjectAdapter setGenerateExploded(boolean generateExploded) {
+    public JkWarProjectAdapter setGenerateExploded(boolean generateExploded) {
         this.generateExploded = generateExploded;
         return this;
     }
@@ -90,19 +90,19 @@ public class JkJ2eWarProjectAdapter {
      */
     public void generateWar(JkProject project, Path targetPath) {
         final Path effectiveWebappPath;
-        if (webappPath != null) {
-            effectiveWebappPath = project.getBaseDir().resolve(webappPath);
+        if (webappDir != null) {
+            effectiveWebappPath = project.getBaseDir().resolve(webappDir);
         } else {
             Path src =  project.compilation.layout.getSources().toList().get(0).getRoot();
             effectiveWebappPath = src.resolveSibling("webapp");
         }
-        generateWar(project, targetPath, effectiveWebappPath, extraStaticResourcePath, generateExploded);
+        generateWar(project, targetPath, effectiveWebappPath, extraStaticResourceDir, generateExploded);
     }
 
     private static void generateWar(JkProject project, Path targetFile, Path webappPath, Path extraStaticResourcePath,
                                     boolean generateDir) {
 
-        J2eWarArchiver archiver = J2eWarArchiver.of()
+        WarArchiver archiver = WarArchiver.of()
                 .setClassDir(project.compilation.layout.resolveClassDir())
                 .setExtraStaticResourceDir(extraStaticResourcePath)
                 .setLibs(project.pack.resolveRuntimeDependenciesAsFiles())

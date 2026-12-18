@@ -2,7 +2,7 @@ package dev.jeka.core.samples;
 
 import dev.jeka.core.api.depmanagement.JkRepoProperties;
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
-import dev.jeka.core.api.j2e.JkJ2eWarProjectAdapter;
+import dev.jeka.core.api.war.JkWarProjectAdapter;
 import dev.jeka.core.api.java.JkJavaProcess;
 import dev.jeka.core.api.java.JkJavaVersion;
 import dev.jeka.core.api.project.JkProject;
@@ -44,7 +44,7 @@ public class SimpleWarKBean extends KBean {
                 .and("javax.servlet:javax.servlet-api:4.0.1"));
         project.flatFacade.dependencies.runtime
                 .remove("javax.servlet:javax.servlet-api");
-        JkJ2eWarProjectAdapter.of().configure(project);
+        JkWarProjectAdapter.of().configure(project);
     }
 
     public void cleanPackRun() {

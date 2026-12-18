@@ -229,10 +229,11 @@ public class JkRunnables implements Runnable {
      *
      * @param runnables The {@code JkRunnables} to copy from.
      */
-    public void fillWith(JkRunnables runnables) {
+    public JkRunnables fillWith(JkRunnables runnables) {
         this.entries.addAll(runnables.entries);
         this.log = runnables.log;
         this.taskSuffix = runnables.taskSuffix;
+        return this;
     }
 
     private JkRunnables append(String name, Runnable runnable, Entry.RelativePlace relativePlace) {

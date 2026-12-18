@@ -152,6 +152,21 @@ Added: `JkProjectFlatFacade.setJvmTargetVersion(int)` and `JkProjectPackaging.cr
 The parameters of `JkGpgSigner.ofSecretRing(Path, String)` and `ofDefaultGnuPg(String, String)` are renamed
 `passphrase`, as everywhere else: no change in calls.
 
+### Function, HTTP, WAR and scaffold APIs
+
+| Removed | Replacement | Why |
+|---|---|---|
+| `JkConsumers.append(JkConsumers)` (raw type) | `append(JkConsumers<T>)` | Typed. |
+| `JkRunnables.fillWith(...)` returning `void` | Returns the `JkRunnables` | Chaining. |
+| `JkHttpRequest.setDoInput`, `setDoOutput`, `useCaches` | `customize(connection -> connection.setUseCaches(false))`, and so on | `HttpURLConnection` details. |
+| `new JkHttpResponse(...)`, `JkHttpResponse.get(HttpURLConnection)` | `JkHttpResponse.of(HttpURLConnection)` | One factory. |
+| Package `dev.jeka.core.api.j2e`, `JkJ2eWarProjectAdapter` | Package `dev.jeka.core.api.war`, `JkWarProjectAdapter` | Names what it builds; J2EE is now Jakarta EE. |
+| `JkJ2eWarProjectAdapter.setWebappPath(String)`, `setExtraStaticResourcePath(Path)` | `JkWarProjectAdapter.setWebappDir(Path)` (relative to the base dir), `setExtraStaticResourceDir(Path)` | `Path` and `…Dir`, as elsewhere. |
+| `JkScaffold.createShellScripts(Path)` | None: internal | Used by the `setup` KBean only. |
+| `JkScaffold.readResource(...)` public | `protected`, for scaffold subclasses | Helper. |
+
+Added: `JkConsumers.insertBefore`, `insertAfter`, `replaceOrAppend`, `remove` and `contains`, as in `JkRunnables`.
+
 ### Classes moved to `dev.jeka.core.internal`
 
 These classes are not part of the public API anymore. They move to `dev.jeka.core.internal`, in a sub-package named

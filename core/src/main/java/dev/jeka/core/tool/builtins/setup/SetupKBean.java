@@ -16,8 +16,8 @@
 
 package dev.jeka.core.tool.builtins.setup;
 
+import dev.jeka.core.internal.scaffold.ShellScripts;
 import dev.jeka.core.api.file.JkPathFile;
-import dev.jeka.core.api.scaffold.JkScaffold;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
@@ -184,7 +184,7 @@ public class SetupKBean extends KBean {
             "The scripts need 'jeka.version' in jeka.properties to download and run JeKa: this method doesn't " +
             "write it.")
     public void updateLocalScripts() {
-        JkScaffold.createShellScripts(getBaseDir());
+        ShellScripts.copy(getBaseDir(), true);
     }
 
 }
