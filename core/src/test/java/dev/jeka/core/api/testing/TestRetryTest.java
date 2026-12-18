@@ -102,10 +102,9 @@ class TestRetryTest {
         JkLog.setDecorator(JkLog.Style.INDENT);
         PrintStream initialOut = JkLog.getOutPrintStream();
         PrintStream initialErr = JkLog.getErrPrintStream();
-        PrintStream stream = new PrintStream(log, true);
-        JkLog.redirect(stream, stream);
         String previous = System.setProperty(MARKER_PROP, marker.toString());
-        try {
+        try (PrintStream stream = new PrintStream(log, true)) {
+            JkLog.redirect(stream, stream);
             return new Run(processor.run(FIXTURE), log.toString(), workDir);
         } finally {
             if (previous == null) {

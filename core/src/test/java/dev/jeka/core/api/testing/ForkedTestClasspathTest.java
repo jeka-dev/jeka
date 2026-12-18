@@ -72,10 +72,9 @@ class ForkedTestClasspathTest {
             ByteArrayOutputStream log = new ByteArrayOutputStream();
             PrintStream initialOut = JkLog.getOutPrintStream();
             PrintStream initialErr = JkLog.getErrPrintStream();
-            PrintStream stream = new PrintStream(log, true);
-            JkLog.redirect(stream, stream);
             final JkTestResult result;
-            try {
+            try (PrintStream stream = new PrintStream(log, true)) {
+                JkLog.redirect(stream, stream);
                 result = processor.run(selection);
             } finally {
                 JkLog.redirect(initialOut, initialErr);

@@ -49,6 +49,8 @@ import java.util.stream.Collectors;
 public final class EclipseClasspathGenerator {
 
     private static final String NEW_LINE_2_TABS = "\n\t\t";
+
+    private static final String NEW_LINE_3_TABS = "\n\t\t\t";
     private static final String JAVADOC_JAR_SUFFIX = "-javadoc.jar";
     private static final String EXPORTED = "exported";
 
@@ -394,13 +396,13 @@ public final class EclipseClasspathGenerator {
             writer.writeStartElement(CLASSPATH_ENTRY);
             writer.writeAttribute("kind", "src");
             writer.writeAttribute("path", path);
-            writer.writeCharacters("\n\t\t");
+            writer.writeCharacters(NEW_LINE_2_TABS);
             writer.writeStartElement("attributes");
-            writer.writeCharacters("\n\t\t\t");
+            writer.writeCharacters(NEW_LINE_3_TABS);
             writer.writeEmptyElement("attribute");
             writer.writeAttribute("name", "optional");
             writer.writeAttribute("value", "true");
-            writer.writeCharacters("\n\t\t");
+            writer.writeCharacters(NEW_LINE_2_TABS);
             writer.writeEndElement();
             writer.writeCharacters("\n\t");
             writer.writeEndElement();
@@ -553,7 +555,7 @@ public final class EclipseClasspathGenerator {
         writer.writeCharacters(NEW_LINE_2_TABS);
         writer.writeStartElement("attributes");
         for (String key : props.stringPropertyNames()) {
-            writer.writeCharacters("\n\t\t\t");
+            writer.writeCharacters(NEW_LINE_3_TABS);
             String value = props.getProperty(key);
             writer.writeEmptyElement("attribute");
             writer.writeAttribute("name", key);
@@ -570,7 +572,7 @@ public final class EclipseClasspathGenerator {
         writer.writeCharacters(NEW_LINE_2_TABS);
         writer.writeStartElement("accessrules");
         for (String key : props.stringPropertyNames()) {
-            writer.writeCharacters("\n\t\t\t");
+            writer.writeCharacters(NEW_LINE_3_TABS);
             String value = props.getProperty(key);
             writer.writeEmptyElement("accessrule");
             writer.writeAttribute("kind", key);

@@ -36,7 +36,7 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 @JkDoc("Global configuration of JeKa: edits global.properties, imports the installed JDKs and the Maven " +
         "settings, adds command shorthands, and updates the jeka scripts of a project.")
@@ -103,7 +103,7 @@ public class SetupKBean extends KBean {
             "'jeka.jdk.<version>=<path>'.\n" +
             "Without interactive terminal, it lists them and writes nothing unless 'select' or 'all' is given.")
     public void importJdks() {
-        Function<String, String> prompt = SystemUtils.CONSOLE == null ? null : Prompt::ask;
+        UnaryOperator<String> prompt = SystemUtils.CONSOLE == null ? null : Prompt::ask;
         List<Path> extraDirs = new ArrayList<>();
         String extraDir = dir;
         if (StringUtils.isBlank(extraDir) && prompt != null && selection() == null) {
@@ -140,7 +140,7 @@ public class SetupKBean extends KBean {
             JkLog.info("No Maven settings found at %s.", files.get(0));
             return;
         }
-        Function<String, String> prompt = SystemUtils.CONSOLE == null ? null : Prompt::ask;
+        UnaryOperator<String> prompt = SystemUtils.CONSOLE == null ? null : Prompt::ask;
         MavenSettingsImport.run(MavenSettings.read(existing), existing, GLOBAL_PROP_FILE.path, selection(), prompt,
                 Clipboard::copy, SystemUtils.IS_WINDOWS);
     }
@@ -158,26 +158,32 @@ public class SetupKBean extends KBean {
             return Optional.empty();
         }
         for (String dir : path.split(java.io.File.pathSeparator)) {
-            if (dir.isBlank()) {
-                continue;
-            }
-            Path mvn = Paths.get(dir).resolve(SystemUtils.IS_WINDOWS ? "mvn.cmd" : "mvn");
-            if (Files.isRegularFile(mvn)) {
-                try {
-                    Path home = mvn.toRealPath().getParent().getParent();
-                    if (Files.isDirectory(home.resolve("conf"))) {
-                        return Optional.of(home);
-                    }
-                } catch (IOException e) {
-                    // not this one
-                }
+            Optional<Path> home = dir.isBlank() ? Optional.empty() : mavenHomeOfMvnIn(Paths.get(dir));
+            if (home.isPresent()) {
+                return home;
             }
         }
         return Optional.empty();
     }
 
+    private static Optional<Path> mavenHomeOfMvnIn(Path dir) {
+        Path mvn = dir.resolve(SystemUtils.IS_WINDOWS ? "mvn.cmd" : "mvn");
+        if (!Files.isRegularFile(mvn)) {
+            return Optional.empty();
+        }
+        try {
+            Path home = mvn.toRealPath().getParent().getParent();
+            return Files.isDirectory(home.resolve("conf")) ? Optional.of(home) : Optional.empty();
+        } catch (IOException e) {
+            return Optional.empty();  // not this one
+        }
+    }
+
     private String selection() {
-        return all ? "all" : StringUtils.isBlank(select) ? null : select;
+        if (all) {
+            return "all";
+        }
+        return StringUtils.isBlank(select) ? null : select;
     }
 
     @JkDoc("Creates or updates jeka.ps1 and jeka bash scripts in the current directory.\n" +

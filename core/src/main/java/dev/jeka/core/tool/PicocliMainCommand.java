@@ -223,8 +223,7 @@ class PicocliMainCommand {
                 skipCompile,
                 childBase,
                 strict,
-                false,
-                parallel);
+                false).withParallel(parallel);
     }
 
     JkDependencySet dependencies() {

@@ -378,32 +378,11 @@ public final class JkTestProcessor {
                                           List<JkTestResult.JkTestIdentifier> flakyTests) {
         JkTestResult result = firstResult;
         for (int attempt = 1; attempt <= retryCount; attempt++) {
-            Map<String, JkTestResult.JkFailure> failedTests = new LinkedHashMap<>();
-            result.getFailures().stream()
-                    .filter(failure -> failure.getTestId().getType() == JkTestResult.JkTestIdentifier.JkType.TEST)
-                    .forEach(failure -> failedTests.putIfAbsent(failure.getTestId().getId(), failure));
-            if (failedTests.isEmpty()) {
+            JkTestResult next = retryOnce(selection, result, attempt, flakyTests);
+            if (next == null) {
                 break;
             }
-            JkLog.info("Retry %s failed test%s, attempt %s of %s.", failedTests.size(),
-                    failedTests.size() == 1 ? "" : "s", attempt, retryCount);
-            JkTestResult retry = launchRetry(selection.withUniqueIds(failedTests.keySet()), attempt);
-            Set<String> stillFailing = retry.getFailures().stream()
-                    .map(failure -> failure.getTestId().getId())
-                    .collect(Collectors.toSet());
-            List<String> passed = failedTests.keySet().stream()
-                    .filter(id -> !stillFailing.contains(id))
-                    .collect(Collectors.toList());
-
-            // A test counts as passed only if it ran and passed: the counts of the retry must match
-            if (retry.getTestCount().getFound() != failedTests.size()
-                    || retry.getTestCount().getSucceeded() != passed.size()) {
-                JkLog.warn("The retry ran %s tests, %s passed, instead of the %s failed ones: its results are ignored.",
-                        retry.getTestCount().getFound(), retry.getTestCount().getSucceeded(), failedTests.size());
-                break;
-            }
-            passed.forEach(id -> flakyTests.add(failedTests.get(id).getTestId()));
-            result = withPassedOnRetry(result, retry, new HashSet<>(passed));
+            result = next;
         }
         if (!flakyTests.isEmpty()) {
             JkLog.warn("%s flaky test%s failed, then passed on retry:", flakyTests.size(),
@@ -411,6 +390,38 @@ public final class JkTestProcessor {
             flakyTests.forEach(test -> JkLog.warn("  %s", test.getDisplayName()));
         }
         return result;
+    }
+
+    // Returns the result with the failed tests passing on this retry counted as passed, or null when there is
+    // nothing more to retry or the retry results can't be trusted
+    private JkTestResult retryOnce(JkTestSelection selection, JkTestResult result, int attempt,
+                                   List<JkTestResult.JkTestIdentifier> flakyTests) {
+        Map<String, JkTestResult.JkFailure> failedTests = new LinkedHashMap<>();
+        result.getFailures().stream()
+                .filter(failure -> failure.getTestId().getType() == JkTestResult.JkTestIdentifier.JkType.TEST)
+                .forEach(failure -> failedTests.putIfAbsent(failure.getTestId().getId(), failure));
+        if (failedTests.isEmpty()) {
+            return null;
+        }
+        JkLog.info("Retry %s failed test%s, attempt %s of %s.", failedTests.size(),
+                failedTests.size() == 1 ? "" : "s", attempt, retryCount);
+        JkTestResult retry = launchRetry(selection.withUniqueIds(failedTests.keySet()), attempt);
+        Set<String> stillFailing = retry.getFailures().stream()
+                .map(failure -> failure.getTestId().getId())
+                .collect(Collectors.toSet());
+        List<String> passed = failedTests.keySet().stream()
+                .filter(id -> !stillFailing.contains(id))
+                .collect(Collectors.toList());
+
+        // A test counts as passed only if it ran and passed: the counts of the retry must match
+        if (retry.getTestCount().getFound() != failedTests.size()
+                || retry.getTestCount().getSucceeded() != passed.size()) {
+            JkLog.warn("The retry ran %s tests, %s passed, instead of the %s failed ones: its results are ignored.",
+                    retry.getTestCount().getFound(), retry.getTestCount().getSucceeded(), failedTests.size());
+            return null;
+        }
+        passed.forEach(id -> flakyTests.add(failedTests.get(id).getTestId()));
+        return withPassedOnRetry(result, retry, new HashSet<>(passed));
     }
 
     // Otherwise, the reports of an earlier run (another fork mode, a test class since removed) stay next to the new ones,

@@ -56,7 +56,7 @@ class JkProgressLineTest {
         String afterBlock = content();
         int blockIndex = afterBlock.indexOf("block line");
         String beforeBlock = afterBlock.substring(0, blockIndex).replaceAll(" +\\z", "");  // Margin removed
-        assertTrue(beforeBlock.matches("(?s).*running: a, b *\\r +\\r"), beforeBlock.replace("\r", "\\r"));
+        assertTrue(beforeBlock.replace(" ", "").endsWith("running:a,b\r\r"), beforeBlock.replace("\r", "\\r"));
 
         // Displayed again, with the new text, after the block
         text.set("running: b");
@@ -89,7 +89,7 @@ class JkProgressLineTest {
 
     private void waitFor(String text) throws InterruptedException {
         for (int i = 0; i < 100 && !content().contains(text); i++) {
-            Thread.sleep(20);
+            Thread.sleep(20);  // NOSONAR: polls the output of the progress thread
         }
         assertTrue(content().contains(text), content());
     }

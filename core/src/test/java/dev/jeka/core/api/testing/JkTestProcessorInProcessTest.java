@@ -75,7 +75,7 @@ class JkTestProcessorInProcessTest {
 
     private static void sleep(long millis) {
         try {
-            Thread.sleep(millis);
+            Thread.sleep(millis);  // NOSONAR: simulates a test running for a while
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }

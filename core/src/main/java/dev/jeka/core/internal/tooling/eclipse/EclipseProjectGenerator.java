@@ -41,6 +41,8 @@ public final class EclipseProjectGenerator {
 
     private static final String NEW_LINE_2_TABS = "\n\t\t";
 
+    private static final String NEW_LINE_3_TABS = "\n\t\t\t";
+
     private static EclipseProjectGenerator of(Path dotProjectFile) {
         final Document document = getDotProjectAsDom(dotProjectFile);
         return from(document);
@@ -111,11 +113,11 @@ public final class EclipseProjectGenerator {
             writer.writeStartElement("buildSpec");
             writer.writeCharacters(NEW_LINE_2_TABS);
             writer.writeStartElement("buildCommand");
-            writer.writeCharacters("\n\t\t\t");
+            writer.writeCharacters(NEW_LINE_3_TABS);
             writer.writeStartElement("name");
             writer.writeCharacters("org.eclipse.jdt.core.javabuilder");
             writer.writeEndElement();
-            writer.writeCharacters("\n\t\t\t");
+            writer.writeCharacters(NEW_LINE_3_TABS);
             writer.writeEmptyElement("arguments");
             writer.writeCharacters(NEW_LINE_2_TABS);
             writer.writeEndElement();

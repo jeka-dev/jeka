@@ -31,7 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.TreeMap;
-import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import java.util.function.IntUnaryOperator;
 
 /**
@@ -115,6 +115,7 @@ final class JdkImport {
     static String render(List<Line> lines) {
         int descWidth = lines.stream().flatMap(line -> line.jdks().stream())
                 .mapToInt(jdk -> jdk.description().length()).max().orElse(0) + " (default)".length();
+        String labelFormat = "%-" + (descWidth + 3) + "s  ";
         StringBuilder sb = new StringBuilder("JDKs found:\n");
         for (int i = 0; i < lines.size(); i++) {
             Line line = lines.get(i);
@@ -127,18 +128,22 @@ final class JdkImport {
                 sb.append(indent);
             }
             for (int j = 0; j < line.jdks().size(); j++) {
-                Jdk jdk = line.jdks().get(j);
                 if (j > 0) {
                     sb.append(indent);
                 }
-                String label = jdk.description();
-                if (line.jdks().size() > 1) {
-                    label = (char) ('a' + j) + ") " + label + (j == line.defaultIndex() ? " (default)" : "");
-                }
-                sb.append(String.format("%-" + (descWidth + 3) + "s  ", label)).append(jdk.home()).append("\n");
+                Jdk jdk = line.jdks().get(j);
+                sb.append(String.format(labelFormat, label(line, j))).append(jdk.home()).append("\n");
             }
         }
         return sb.toString();
+    }
+
+    private static String label(Line line, int jdkIndex) {
+        String label = line.jdks().get(jdkIndex).description();
+        if (line.jdks().size() == 1) {
+            return label;
+        }
+        return (char) ('a' + jdkIndex) + ") " + label + (jdkIndex == line.defaultIndex() ? " (default)" : "");
     }
 
     /**
@@ -149,24 +154,24 @@ final class JdkImport {
         List<Change> result = new ArrayList<>();
         for (int i = 0; i < lines.size(); i++) {
             Line line = lines.get(i);
-            int choice;
-            if (selection.all) {
-                if (line.isConfigured()) {
-                    continue;
+            Integer choice = choice(line, i + 1, selection);
+            if (choice != null) {
+                Jdk jdk = line.jdks().get(choice == Selection.DEFAULT_CHOICE ? line.defaultIndex() : choice);
+                boolean unchanged = line.isConfigured() && jdk.home().equals(realPathOrNull(line.configuredPath()));
+                if (!unchanged) {
+                    result.add(new Change(line.major(), jdk, line.configuredPath()));
                 }
-                choice = Selection.DEFAULT_CHOICE;
-            } else if (selection.items.containsKey(i + 1)) {
-                choice = selection.items.get(i + 1);
-            } else {
-                continue;
             }
-            Jdk jdk = line.jdks().get(choice == Selection.DEFAULT_CHOICE ? line.defaultIndex() : choice);
-            if (line.isConfigured() && jdk.home().equals(realPathOrNull(line.configuredPath()))) {
-                continue;
-            }
-            result.add(new Change(line.major(), jdk, line.configuredPath()));
         }
         return result;
+    }
+
+    // The choice made for the specified line, or null if the line is not selected
+    private static Integer choice(Line line, int lineNumber, Selection selection) {
+        if (selection.all) {
+            return line.isConfigured() ? null : Selection.DEFAULT_CHOICE;
+        }
+        return selection.items.get(lineNumber);
     }
 
     /**
@@ -178,7 +183,7 @@ final class JdkImport {
      * @return The changes written.
      */
     static List<Change> run(JdkFinder finder, Path propFile, List<Path> extraDirs, String select,
-                            Function<String, String> prompt) {
+                            UnaryOperator<String> prompt) {
         List<Jdk> found = finder.find(extraDirs);
         if (found.isEmpty()) {
             JkLog.info("No JDK found.");
@@ -191,19 +196,9 @@ final class JdkImport {
         if (selection == null) {
             return List.of();
         }
-        List<Change> changes = new ArrayList<>();
-        for (Change change : changes(lines, selection)) {
-            if (change.oldPath() != null) {
-                JkLog.warn("%s is already configured.%n  old: %s%n  new: %s", change.key(), change.oldPath(),
-                        change.value());
-                String answer = prompt == null ? null : prompt.apply("Replace? (y/N) ");
-                if (!"y".equalsIgnoreCase(answer == null ? "" : answer.trim())) {
-                    JkLog.info("%s kept%s.", change.key(), prompt == null ? " (no interactive terminal to confirm)" : "");
-                    continue;
-                }
-            }
-            changes.add(change);
-        }
+        List<Change> changes = changes(lines, selection).stream()
+                .filter(change -> change.oldPath() == null || confirmReplace(change, prompt))
+                .toList();
         if (changes.isEmpty()) {
             JkLog.info("Nothing changed in %s.", propFile);
             return changes;
@@ -220,8 +215,18 @@ final class JdkImport {
         return changes;
     }
 
+    private static boolean confirmReplace(Change change, UnaryOperator<String> prompt) {
+        JkLog.warn("%s is already configured.%n  old: %s%n  new: %s", change.key(), change.oldPath(), change.value());
+        String answer = prompt == null ? null : prompt.apply("Replace? (y/N) ");
+        if ("y".equalsIgnoreCase(answer == null ? "" : answer.trim())) {
+            return true;
+        }
+        JkLog.info("%s kept%s.", change.key(), prompt == null ? " (no interactive terminal to confirm)" : "");
+        return false;
+    }
+
     // Returns null when nothing must be imported
-    static Selection select(List<Line> lines, String select, Function<String, String> prompt) {
+    static Selection select(List<Line> lines, String select, UnaryOperator<String> prompt) {
         IntUnaryOperator choiceCount = lineNumber -> choiceCount(lines, lineNumber);
         if (select != null && !select.isBlank()) {
             Selection selection = Selection.parse(select, lines.size(), choiceCount);

@@ -676,13 +676,7 @@ public final class JkRunbase {
                                         String childBaseFilter) {
         boolean childSelected = childBaseFilter != null && !childBaseFilter.equals(".");
         for (JkRunbase child : childRunbases) {
-            if (child.kbeanResolution == null) {
-                continue;
-            }
-            List<String> clashes = child.kbeanResolution.localKBeanClassNames.stream()
-                    .filter(kbeanResolution.localKBeanClassNames::contains)
-                    .filter(className -> !actions.withOnlyKBeanClasses(List.of(className)).findInvokes().isEmpty())
-                    .toList();
+            List<String> clashes = kbeanClassClashes(child, actions);
             if (clashes.isEmpty()) {
                 continue;
             }
@@ -695,6 +689,17 @@ public final class JkRunbase {
             }
             JkLog.warn(message);
         }
+    }
+
+    // The KBean classes of the child named as one of this parent's, and run by the specified actions
+    private List<String> kbeanClassClashes(JkRunbase child, KBeanAction.Container actions) {
+        if (child.kbeanResolution == null) {
+            return List.of();
+        }
+        return child.kbeanResolution.localKBeanClassNames.stream()
+                .filter(kbeanResolution.localKBeanClassNames::contains)
+                .filter(className -> !actions.withOnlyKBeanClasses(List.of(className)).findInvokes().isEmpty())
+                .toList();
     }
 
     // The child runbases, filtered by the '-cb=' option if any
@@ -759,8 +764,8 @@ public final class JkRunbase {
                     JkLog.error("Child base %s failed: %s", relPath, e.getMessage());
                     throw e;
                 } finally {
-                    System.out.flush();
-                    System.err.flush();
+                    System.out.flush();  // NOSONAR: flushes the routed console streams into the buffer
+                    System.err.flush();  // NOSONAR
                     logBuffer.deactivate();
                     running.remove(relPath);
                     doneCount.incrementAndGet();

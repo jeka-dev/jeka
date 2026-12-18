@@ -64,32 +64,33 @@ final class Selection {
         }
         Map<Integer, Integer> result = new LinkedHashMap<>();
         for (String token : text.split("[,\\s]+")) {
-            if (token.isEmpty()) {
-                continue;
+            if (!token.isEmpty()) {
+                addItem(result, token, lineCount, choiceCount);
             }
-            if (!token.matches("\\d+[a-z]?")) {
-                throw new IllegalArgumentException("'" + token + "' is not a number such as 1 or 2b.");
-            }
-            char last = token.charAt(token.length() - 1);
-            boolean hasLetter = Character.isLetter(last);
-            int line = Integer.parseInt(hasLetter ? token.substring(0, token.length() - 1) : token);
-            if (line < 1 || line > lineCount) {
-                throw new IllegalArgumentException("There is no line " + line + ".");
-            }
-            int choice = DEFAULT_CHOICE;
-            if (hasLetter) {
-                choice = last - 'a';
-                if (choice >= choiceCount.applyAsInt(line)) {
-                    throw new IllegalArgumentException("Line " + line + " has no choice " + last + ".");
-                }
-            }
-            Integer previous = result.get(line);
-            if (previous != null && previous != choice) {
-                throw new IllegalArgumentException("Choose only one item of line " + line + ".");
-            }
-            result.put(line, choice);
         }
         return new Selection(false, result);
+    }
+
+    private static void addItem(Map<Integer, Integer> result, String token, int lineCount,
+                                IntUnaryOperator choiceCount) {
+        if (!token.matches("\\d+[a-z]?")) {
+            throw new IllegalArgumentException("'" + token + "' is not a number such as 1 or 2b.");
+        }
+        char last = token.charAt(token.length() - 1);
+        boolean hasLetter = Character.isLetter(last);
+        int line = Integer.parseInt(hasLetter ? token.substring(0, token.length() - 1) : token);
+        if (line < 1 || line > lineCount) {
+            throw new IllegalArgumentException("There is no line " + line + ".");
+        }
+        int choice = hasLetter ? last - 'a' : DEFAULT_CHOICE;
+        if (hasLetter && choice >= choiceCount.applyAsInt(line)) {
+            throw new IllegalArgumentException("Line " + line + " has no choice " + last + ".");
+        }
+        Integer previous = result.get(line);
+        if (previous != null && previous != choice) {
+            throw new IllegalArgumentException("Choose only one item of line " + line + ".");
+        }
+        result.put(line, choice);
     }
 
 }

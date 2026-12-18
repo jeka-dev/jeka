@@ -596,8 +596,7 @@ public final class JkLog implements Serializable {
          */
         JkLogDecorator copy() {
             try {
-                Constructor<? extends JkLogDecorator> constructor = getClass().getDeclaredConstructor();
-                constructor.setAccessible(true);
+                Constructor<? extends JkLogDecorator> constructor = getClass().getConstructor();
                 return constructor.newInstance();
             } catch (ReflectiveOperationException | RuntimeException e) {
                 return new JkIndentLogDecorator();
@@ -615,6 +614,11 @@ public final class JkLog implements Serializable {
     }
 
     private static class NoOpDecorator extends JkLogDecorator {
+
+        @Override
+        JkLogDecorator copy() {
+            return new NoOpDecorator();
+        }
 
         @Override
         protected void init(PrintStream out, PrintStream err) {

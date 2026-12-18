@@ -124,7 +124,7 @@ public final class SystemUtils {
         }
         try {
             Process process = new ProcessBuilder(stty.toString(), "size")
-                    .redirectInput(new File("/dev/tty"))
+                    .redirectInput(new File("/dev/tty"))  // NOSONAR: the terminal of the process, not a setting
                     .redirectErrorStream(true)
                     .start();
             if (process.waitFor(2, TimeUnit.SECONDS) && process.exitValue() == 0) {

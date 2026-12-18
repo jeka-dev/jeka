@@ -63,31 +63,40 @@ class Catalog {
     }
 
     void print(String catalogName) {
+        System.out.print(text(catalogName));  // NOSONAR: command output, also shown with --quiet
+    }
+
+    // Non-private for testing
+    String text(String catalogName) {
+        StringBuilder sb = new StringBuilder();
         for (Map.Entry<String, AppInfo> entry : apps.entrySet()) {
             String appName = entry.getKey();
-            System.out.println(JkAnsi.colorize(JkAnsi.Color.MAGENTA, appName));
             AppInfo appInfo = entry.getValue();
-            System.out.println("Type: " + appInfo.type);
-            System.out.println("Desc: " + appInfo.description);
-            System.out.println("Run : " + JkAnsi.colorize(JkAnsi.Color.YELLOW, "jeka -r " + appInfo.repo + " -p"));
+            sb.append(JkAnsi.colorize(JkAnsi.Color.MAGENTA, appName)).append('\n');
+            sb.append("Type: ").append(appInfo.type).append('\n');
+            sb.append("Desc: ").append(appInfo.description).append('\n');
+            sb.append("Run : ").append(JkAnsi.colorize(JkAnsi.Color.YELLOW, "jeka -r " + appInfo.repo + " -p"))
+                    .append('\n');
             int longestMsg = "Install as java cmd-line".length();
             if (appInfo.supportsNative) {
                 longestMsg = "Install as native command-line".length();
             }
             String javaMsg = StringUtils.padEnd("Install as java command-line", longestMsg, ' ');
-
-            System.out.println(javaMsg+ ": " + JkAnsi.colorize(JkAnsi.Color.YELLOW, INSTALL_REPO_CMD + appName + "@" + catalogName));
+            sb.append(javaMsg).append(": ")
+                    .append(JkAnsi.colorize(JkAnsi.Color.YELLOW, INSTALL_REPO_CMD + appName + "@" + catalogName))
+                    .append('\n');
             if (appInfo.supportsNative) {
-                System.out.println("Install as native command-line: " + JkAnsi.colorize(JkAnsi.Color.YELLOW, INSTALL_REPO_CMD
-                        + appName + "@" + catalogName + " runtime=NATIVE"));
+                sb.append("Install as native command-line: ").append(JkAnsi.colorize(JkAnsi.Color.YELLOW,
+                        INSTALL_REPO_CMD + appName + "@" + catalogName + " runtime=NATIVE")).append('\n');
             }
             if (appInfo.supportsBundle) {
                 String bundableMsg = StringUtils.padEnd("Install as desktop app:", longestMsg, ' ');
-                System.out.println(bundableMsg + ": " + JkAnsi.colorize(JkAnsi.Color.YELLOW, INSTALL_REPO_CMD
-                        + appName + "@" + catalogName + " runtime=BUNDLE"));
+                sb.append(bundableMsg).append(": ").append(JkAnsi.colorize(JkAnsi.Color.YELLOW,
+                        INSTALL_REPO_CMD + appName + "@" + catalogName + " runtime=BUNDLE")).append('\n');
             }
-            System.out.println();
+            sb.append('\n');
         }
+        return sb.toString();
     }
 
     private static Map<String, AppInfo> appEntries(JkProperties properties) {

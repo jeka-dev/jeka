@@ -301,24 +301,26 @@ final class GraphBuilder {
             }
             for (PomDependency dep : dependenciesOf(node, pom)) {
                 Node child = childNode(node, dep, pom);
-                if (child == null) {
-                    continue;
+                if (child != null && selectVersion(child, pom) && addChild(node, child)) {
+                    queue.add(child);
+                    prefetchPom(child);
                 }
-                if (!selectVersion(child, pom)) {
-                    continue;
-                }
-                register(child);
-                Node winner = selected.get(child.key());
-                if (winner != null) {
-                    winner.losers.add(child);
-                    continue;
-                }
-                selected.put(child.key(), child);
-                node.children.add(child);
-                queue.add(child);
-                prefetchPom(child);
             }
         }
+    }
+
+    // Registers the child, and adds it to the node unless the module is already in the tree, nearer: then the child
+    // loses against it. Returns true if the child was added.
+    private boolean addChild(Node node, Node child) {
+        register(child);
+        Node winner = selected.get(child.key());
+        if (winner != null) {
+            winner.losers.add(child);
+            return false;
+        }
+        selected.put(child.key(), child);
+        node.children.add(child);
+        return true;
     }
 
     // For a Kotlin Multiplatform root module, the module of the preferred Kotlin platform, given by the Gradle module
@@ -336,8 +338,8 @@ final class GraphBuilder {
             return pom.dependencies();
         }
         node.platformRedirected = true;
-        ArtifactRef selected = platformModules.selected();
-        String selectedKey = selected.groupId() + ":" + selected.artifactId();
+        ArtifactRef platformModule = platformModules.selected();
+        String selectedKey = platformModule.groupId() + ":" + platformModule.artifactId();
         for (PomDependency dep : pom.dependencies()) {
             if (!(dep.groupId() + ":" + dep.artifactId()).equals(selectedKey)) {
                 JkLog.verbose("%s: dependency on %s:%s left out, as only the module of the preferred Kotlin "
@@ -351,9 +353,9 @@ final class GraphBuilder {
                 .map(List::of)
                 .orElseGet(() -> {
                     JkLog.verbose("%s points to %s:%s in its Gradle module metadata", node, selectedKey,
-                            selected.version());
-                    return List.of(new PomDependency(selected.groupId(), selected.artifactId(), selected.version(),
-                            null, null, COMPILE, null, List.of()));
+                            platformModule.version());
+                    return List.of(new PomDependency(platformModule.groupId(), platformModule.artifactId(),
+                            platformModule.version(), null, null, COMPILE, null, List.of()));
                 });
     }
 

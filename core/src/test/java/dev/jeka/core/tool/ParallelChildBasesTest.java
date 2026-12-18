@@ -124,7 +124,7 @@ class ParallelChildBasesTest {
 
     @Test
     void parallel_childBaseFilter_runsOnlyThisBase() {
-        BehaviorSettings.INSTANCE = new BehaviorSettings(null, false, false, false, false, "b", false, false, true);
+        BehaviorSettings.INSTANCE = new BehaviorSettings(null, false, false, false, false, "b", false, false).withParallel(true);
         barrier = null;
         JkRunbase runbase = engine.getOrCreateRunbase(new KBeanAction.Container(), true);
 
@@ -159,7 +159,7 @@ class ParallelChildBasesTest {
         write(dir.resolve("jeka.properties"), "_jeka.child-bases=a, b, c\n");
         assertEquals(1, new JkRunbase(dir).parallelThreadCount());
 
-        BehaviorSettings.INSTANCE = new BehaviorSettings(null, false, false, false, false, null, false, false, true);
+        BehaviorSettings.INSTANCE = new BehaviorSettings(null, false, false, false, false, null, false, false).withParallel(true);
         assertEquals(Runtime.getRuntime().availableProcessors(), new JkRunbase(dir).parallelThreadCount());
 
         write(dir.resolve("jeka.properties"), "jeka.parallel=5\n");
@@ -219,7 +219,7 @@ class ParallelChildBasesTest {
             if (barrier != null && !name.equals("c")) {
                 barrier.await(20, TimeUnit.SECONDS);
             }
-            Thread.sleep(50);
+            Thread.sleep(50);  // NOSONAR: simulates work, so that the bases overlap in time
             JkLog.info("last line of " + name);
             JkLog.endTask();
             TIMES.put(name, new long[] {start, System.nanoTime()});

@@ -88,7 +88,7 @@ class RepoClientTest {
                     : queue.size() > 1 ? queue.poll() : queue.peek();
             if (response.delayMillis() > 0) {
                 try {
-                    Thread.sleep(response.delayMillis());
+                    Thread.sleep(response.delayMillis());  // NOSONAR: simulates a slow server
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 }
@@ -141,8 +141,8 @@ class RepoClientTest {
     void fetch_uniqueSnapshotInFileRepo_foundThroughItsMetadata() throws Exception {
         Path repoDir = Files.createTempDirectory("jeka-file-repo");
         try {
-            ArtifactRef snapshot = new ArtifactRef(group, "app", "1.0-SNAPSHOT", null, "jar");
-            Path versionDir = repoDir.resolve(snapshot.versionDirPath());
+            ArtifactRef appSnapshot = new ArtifactRef(group, "app", "1.0-SNAPSHOT", null, "jar");
+            Path versionDir = repoDir.resolve(appSnapshot.versionDirPath());
             Files.createDirectories(versionDir);
             Files.writeString(versionDir.resolve("maven-metadata.xml"), """
                     <metadata><versioning>
@@ -155,7 +155,7 @@ class RepoClientTest {
             Path jar = Files.write(versionDir.resolve("app-1.0-20261215.190826-1.jar"), CONTENT);
             RepoClient client = new RepoClient(JkRepo.of(repoDir).toSet(), cacheDir);
 
-            assertEquals(jar, client.fetch(snapshot).file());
+            assertEquals(jar, client.fetch(appSnapshot).file());
         } finally {
             JkPathTree.of(repoDir).deleteRoot();
         }

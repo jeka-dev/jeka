@@ -16,6 +16,9 @@
 
 package dev.jeka.core.tool.builtins.setup;
 
+import org.xml.sax.SAXException;
+import javax.xml.parsers.ParserConfigurationException;
+import java.io.IOException;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -70,7 +73,7 @@ final class MavenSettings {
      * Reads the specified files, in order of precedence: the elements of a file, by id, win over those of the
      * following files, as Maven does with the user settings and the global ones. Missing files are skipped.
      */
-    static MavenSettings read(List<Path> files) throws Exception {
+    static MavenSettings read(List<Path> files) throws IOException, ParserConfigurationException, SAXException {
         MavenSettings result = new MavenSettings();
         for (Path file : files) {
             if (Files.isRegularFile(file)) {
@@ -101,7 +104,7 @@ final class MavenSettings {
         activeProfiles.addAll(other.activeProfiles);
     }
 
-    private static MavenSettings parse(Path file) throws Exception {
+    private static MavenSettings parse(Path file) throws IOException, ParserConfigurationException, SAXException {
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
         factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
@@ -113,18 +116,10 @@ final class MavenSettings {
         Element root = document.getDocumentElement();
         MavenSettings result = new MavenSettings();
         for (Element server : children(child(root, "servers"), "server")) {
-            Map<String, String> headers = new LinkedHashMap<>();
-            Element httpHeaders = child(child(server, "configuration"), "httpHeaders");
-            for (Element property : children(httpHeaders, "property")) {
-                String name = text(property, "name");
-                if (name != null) {
-                    headers.put(name, text(property, "value"));
-                }
-            }
             String id = text(server, "id");
             if (id != null) {
                 result.servers.put(id, new Server(id, text(server, "username"), text(server, "password"),
-                        text(server, "passphrase"), headers));
+                        text(server, "passphrase"), headers(server)));
             }
         }
         for (Element mirror : children(child(root, "mirrors"), "mirror")) {
@@ -135,25 +130,42 @@ final class MavenSettings {
             }
         }
         for (Element profile : children(child(root, "profiles"), "profile")) {
-            String id = orEmpty(text(profile, "id"));
-            boolean activeByDefault = "true".equalsIgnoreCase(text(child(profile, "activation"), "activeByDefault"));
-            List<Repo> repos = new ArrayList<>();
-            for (String[] tags : List.of(new String[] {"repositories", "repository"},
-                    new String[] {"pluginRepositories", "pluginRepository"})) {
-                for (Element repo : children(child(profile, tags[0]), tags[1])) {
-                    String repoId = text(repo, "id");
-                    String url = text(repo, "url");
-                    if (repoId != null && url != null) {
-                        repos.add(new Repo(repoId, url, id));
-                    }
-                }
-            }
-            result.profiles.put(id, new Profile(id, activeByDefault, repos));
+            Profile parsed = profile(profile);
+            result.profiles.put(parsed.id, parsed);
         }
         for (Element activeProfile : children(child(root, "activeProfiles"), "activeProfile")) {
             result.activeProfiles.add(activeProfile.getTextContent().trim());
         }
         return result;
+    }
+
+    private static Map<String, String> headers(Element server) {
+        Map<String, String> headers = new LinkedHashMap<>();
+        Element httpHeaders = child(child(server, "configuration"), "httpHeaders");
+        for (Element property : children(httpHeaders, "property")) {
+            String name = text(property, "name");
+            if (name != null) {
+                headers.put(name, text(property, "value"));
+            }
+        }
+        return headers;
+    }
+
+    private static Profile profile(Element profile) {
+        String id = orEmpty(text(profile, "id"));
+        boolean activeByDefault = "true".equalsIgnoreCase(text(child(profile, "activation"), "activeByDefault"));
+        List<Repo> repos = new ArrayList<>();
+        for (String[] tags : List.of(new String[] {"repositories", "repository"},
+                new String[] {"pluginRepositories", "pluginRepository"})) {
+            for (Element repo : children(child(profile, tags[0]), tags[1])) {
+                String repoId = text(repo, "id");
+                String url = text(repo, "url");
+                if (repoId != null && url != null) {
+                    repos.add(new Repo(repoId, url, id));
+                }
+            }
+        }
+        return new Profile(id, activeByDefault, repos);
     }
 
     private static String orEmpty(String value) {

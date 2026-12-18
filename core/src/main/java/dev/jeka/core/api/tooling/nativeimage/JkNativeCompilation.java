@@ -33,8 +33,6 @@ import dev.jeka.core.api.system.JkProcess;
 import dev.jeka.core.internal.utils.*;
 import dev.jeka.core.tool.JkConstants;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -468,12 +466,12 @@ public class JkNativeCompilation {
         return entries.stream().filter(predicate).findFirst();
     }
 
-    // Returns the entries of the index.json of a module dir, or null if it has no index.json
+    // Returns the entries of the index.json of a module dir, or an empty list if it has no index.json
     @SuppressWarnings("unchecked")
     static List<IndexEntry> readIndex(Path moduleDir) {
         Path indexFile = moduleDir.resolve("index.json");
         if (!Files.isRegularFile(indexFile)) {
-            return null;
+            return List.of();
         }
         try {
             List<Object> entries = Json.of().parse(JkPathFile.of(indexFile).readAsString(), List.class);
@@ -740,26 +738,27 @@ public class JkNativeCompilation {
             for (JkCoordinate coordinate : queried) {
                 JkModuleId moduleId = coordinate.getModuleId();
                 Path moduleDir = moduleDir(repoRoot, moduleId);
-                List<IndexEntry> entries = moduleDir == null ? null : readIndex(moduleDir);
-                if (entries == null) {
-                    continue;
-                }
-                String version = coordinate.getVersion().getValue();
-                select(moduleId, moduleDir, entries, version, moduleMetadataVersions.get(moduleId))
-                        .ifPresent(folder -> result.putIfAbsent(key(folder, version), folder));
-                for (JkModuleId required : requiredModules(entries)) {
-                    Path requiredDir = moduleDir(repoRoot, required);
-                    if (requiredDir == null || queriedModules.contains(required) || excludedModules.contains(required)) {
-                        continue;
-                    }
-                    List<IndexEntry> requiredEntries = readIndex(requiredDir);
-                    if (requiredEntries != null) {
-                        select(required, requiredDir, requiredEntries, version, null)
-                                .ifPresent(folder -> result.putIfAbsent(key(folder, version), folder));
-                    }
+                List<IndexEntry> entries = moduleDir == null ? List.of() : readIndex(moduleDir);
+                if (!entries.isEmpty()) {
+                    String version = coordinate.getVersion().getValue();
+                    select(moduleId, moduleDir, entries, version, moduleMetadataVersions.get(moduleId))
+                            .ifPresent(folder -> result.putIfAbsent(key(folder, version), folder));
+                    addRequiredFolders(result, repoRoot, entries, version, queriedModules);
                 }
             }
             return new LinkedList<>(result.values());
+        }
+
+        // The folders of the modules required by the index of a queried module, unless queried or excluded
+        private void addRequiredFolders(Map<String, MetadataFolder> result, Path repoRoot, List<IndexEntry> entries,
+                                        String version, Set<JkModuleId> queriedModules) {
+            for (JkModuleId required : requiredModules(entries)) {
+                Path requiredDir = moduleDir(repoRoot, required);
+                if (requiredDir != null && !queriedModules.contains(required) && !excludedModules.contains(required)) {
+                    select(required, requiredDir, readIndex(requiredDir), version, null)
+                            .ifPresent(folder -> result.putIfAbsent(key(folder, version), folder));
+                }
+            }
         }
 
         private Optional<MetadataFolder> select(JkModuleId moduleId, Path moduleDir, List<IndexEntry> entries,
@@ -788,7 +787,7 @@ public class JkNativeCompilation {
         private static List<JkModuleId> requiredModules(List<IndexEntry> entries) {
             return entries.stream()
                     .flatMap(entry -> entry.requires.stream())
-                    .filter(value -> value.indexOf(':') > 0)
+                    .filter(value -> value.contains(":") && !value.startsWith(":"))
                     .distinct()
                     .map(JkModuleId::of)
                     .collect(Collectors.toList());

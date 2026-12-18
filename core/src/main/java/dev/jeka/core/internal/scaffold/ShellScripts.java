@@ -78,7 +78,7 @@ public final class ShellScripts {
             return;
         }
         try {
-            Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rwxr-xr-x"));
+            Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rwxr-xr-x"));  // NOSONAR: the mode Git gives executables
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

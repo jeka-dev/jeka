@@ -144,8 +144,12 @@ class JdkFinder {
         }
         result.add(envDir("SDKMAN_DIR", ".sdkman").resolve("candidates/java"));
         result.add(envDir("ASDF_DATA_DIR", ".asdf").resolve("installs/java"));
-        Path miseData = env.containsKey("MISE_DATA_DIR") ? Paths.get(env.get("MISE_DATA_DIR"))
-                : os == Os.WINDOWS ? localAppData().resolve("mise") : xdgDataHome().resolve("mise");
+        Path miseData;
+        if (env.containsKey("MISE_DATA_DIR")) {
+            miseData = Paths.get(env.get("MISE_DATA_DIR"));
+        } else {
+            miseData = (os == Os.WINDOWS ? localAppData() : xdgDataHome()).resolve("mise");
+        }
         result.add(miseData.resolve("installs/java"));
         result.add(envDir("JABBA_HOME", ".jabba").resolve("jdk"));
         result.add(userHome.resolve(".jdks"));
@@ -220,21 +224,26 @@ class JdkFinder {
             NodeList jdks = document.getElementsByTagName("jdk");
             for (int i = 0; i < jdks.getLength(); i++) {
                 Element jdk = (Element) jdks.item(i);
-                String type = childValue(jdk, "type");
-                String homePath = childValue(jdk, "homePath");
-                if (!"JavaSDK".equals(type) || homePath == null || homePath.isBlank()) {
-                    continue;
+                String path = javaSdkHome(jdk, userHome);
+                if (path != null) {
+                    result.add(Paths.get(path));
                 }
-                String path = homePath.replace("$USER_HOME$", userHome.toString());
-                if (path.contains("$")) {  // other IntelliJ macros
-                    continue;
-                }
-                result.add(Paths.get(path));
             }
         } catch (Exception e) {
             JkLog.warn("Could not read IntelliJ JDK table %s: %s", file, e.getMessage());
         }
         return result;
+    }
+
+    // The home of a Java SDK entry, or null if the entry is not a Java SDK or uses IntelliJ macros we can't resolve
+    private static String javaSdkHome(Element jdk, Path userHome) {
+        String type = childValue(jdk, "type");
+        String homePath = childValue(jdk, "homePath");
+        if (!"JavaSDK".equals(type) || homePath == null || homePath.isBlank()) {
+            return null;
+        }
+        String path = homePath.replace("$USER_HOME$", userHome.toString());
+        return path.contains("$") ? null : path;
     }
 
     // Major version from a version such as 1.8.0_392, 17.0.13, 21-ea or 25
