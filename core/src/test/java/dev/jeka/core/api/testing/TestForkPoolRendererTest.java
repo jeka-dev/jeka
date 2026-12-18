@@ -43,6 +43,9 @@ class TestForkPoolRendererTest {
     void liveBlock_indented_showsEachFork_removedAtEnd() {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         JkLog.JkState.save();
+        while (JkLog.getCurrentNestedLevel() > 0) {  // a task left open by another test in this JVM
+            JkLog.endTask();
+        }
         PrintStream systemOut = System.out;
         PrintStream systemErr = System.err;
         JkLog.setDecorator(JkLog.Style.INDENT);
