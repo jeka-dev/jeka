@@ -49,7 +49,7 @@ Bugs found but not fixed yet. Last updated on 2026-12-17; `git log -- KNOWN_BUGS
   some `api` packages use a higher one (e.g. `JkVersionProvider` uses `internal.tooling.maven`); `api` uses `tool` (`JkException`,
   `JkDoc`, `JkConstants`); `tool` uses the KBeans of `tool.builtins` (`JkBeanDescription`, `JkRunbase`).
   `PackageCyclicDependencyTest` prevents new cycles, and ignores the dependencies closing these ones. Cycles involving
-  `api.depmanagement.engine` are accepted, not part of this bug. The test can't see the uses of `JkConstants`: the
-  compiler inlines its constants. Where: the 28 entries of `KNOWN_CYCLIC_DEPENDENCIES`, in
+  `internal.depmanagement.engine` are accepted, not part of this bug. The test can't see the uses of `JkConstants`: the
+  compiler inlines its constants. Where: the 26 entries of `KNOWN_CYCLIC_DEPENDENCIES`, in
   `core/src/test/java/dev/jeka/core/PackageCyclicDependencyTest.java`; remove those fixed. Workaround: none needed, no
   effect for users. Evidence: *reproduced* (`jdeps` and ArchUnit on d2bbfa210).

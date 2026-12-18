@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.depmanagement.resolution;
 
+import dev.jeka.core.internal.depmanagement.engine.DependencyResolver;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkFileSystemDependency;
 import dev.jeka.core.api.depmanagement.JkRepo;
@@ -190,11 +191,11 @@ class JkDependencyResolverCacheTest {
         resolver.resolveFiles(null, deps, params);
         assertEquals(1, calls.get());
 
-        System.setProperty(JkInternalDependencyResolver.UPDATE_POLICY_PROPERTY, "always");
+        System.setProperty(DependencyResolver.UPDATE_POLICY_PROPERTY, "always");
         try {
             resolver.resolveFiles(null, deps, params);
         } finally {
-            System.clearProperty(JkInternalDependencyResolver.UPDATE_POLICY_PROPERTY);
+            System.clearProperty(DependencyResolver.UPDATE_POLICY_PROPERTY);
         }
         assertEquals(2, calls.get());
     }

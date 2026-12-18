@@ -1,5 +1,6 @@
 package dev.jeka.core.api.depmanagement.resolution;
 
+import dev.jeka.core.internal.depmanagement.engine.DependencyResolver;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
 import org.junit.jupiter.api.Test;
 
@@ -14,7 +15,7 @@ class JkInternalDependencyResolverTest {
         ClassLoader contextClassLoader = thread.getContextClassLoader();
         thread.setContextClassLoader(ClassLoader.getPlatformClassLoader());
         try {
-            assertNotNull(JkInternalDependencyResolver.of(JkRepoSet.ofLocal()));
+            assertNotNull(DependencyResolver.of(JkRepoSet.ofLocal()));
         } finally {
             thread.setContextClassLoader(contextClassLoader);
         }

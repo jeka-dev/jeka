@@ -192,7 +192,7 @@ All public API classes are prefixed with `Jk`. Key packages:
 - Slow/integration tests are gated by `JEKA_RUN_SLOW_TEST=true` env var in CI
 
 **Package cycles**: don't add cyclic dependencies between packages, except those involving
-`dev.jeka.core.api.depmanagement.engine`, which are accepted: don't report or break them. `PackageCyclicDependencyTest`
+`dev.jeka.core.internal.depmanagement.engine`, which are accepted: don't report or break them. `PackageCyclicDependencyTest`
 (ArchUnit) enforces this rule: run it when adding a dependency between packages. It ignores the cycles that already existed,
 listed in its `KNOWN_CYCLIC_DEPENDENCIES`: remove the entries you fix, never add one to make the test pass.
 

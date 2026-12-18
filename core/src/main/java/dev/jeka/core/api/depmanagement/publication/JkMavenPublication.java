@@ -16,6 +16,8 @@
 
 package dev.jeka.core.api.depmanagement.publication;
 
+import dev.jeka.core.internal.depmanagement.engine.ArtifactPublisher;
+import dev.jeka.core.internal.depmanagement.engine.Publisher;
 import dev.jeka.core.api.crypto.JkFileSigner;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactId;
@@ -70,7 +72,7 @@ public final class JkMavenPublication {
 
     private Supplier<JkVersion> versionSupplier = () -> JkVersion.UNSPECIFIED;
 
-    private JkArtifactPublisher artifactPublisher;
+    private ArtifactPublisher artifactPublisher;
 
     private JkRepoSet repos = JkRepoSet.ofLocal();
 
@@ -81,7 +83,7 @@ public final class JkMavenPublication {
     private JkFileSigner defaultSigner;  // Can be null. Signer used if none is defined on repos
 
     private JkMavenPublication(JkArtifactLocator artifactLocator) {
-        this.artifactPublisher = JkArtifactPublisher.of(artifactLocator);
+        this.artifactPublisher = ArtifactPublisher.of(artifactLocator);
     }
 
     /**
@@ -143,7 +145,7 @@ public final class JkMavenPublication {
      * This is typically used for scenarios such as creating and publishing Bill of Materials (BOM) files.
      */
     public JkMavenPublication setPomPublicationOnly() {
-        this.artifactPublisher = JkArtifactPublisher.of(JkArtifactLocator.VOID);
+        this.artifactPublisher = ArtifactPublisher.of(JkArtifactLocator.VOID);
         this.removeAllArtifacts();
         return this;
     }
@@ -448,7 +450,7 @@ public final class JkMavenPublication {
 
         JkLog.verbose("Published repos:");
         JkLog.verbose(repos.toStringMultiline("  "));
-        JkInternalPublisher internalPublisher = JkInternalPublisher.of(repos, null);
+        Publisher internalPublisher = Publisher.of(repos, null);
         JkCoordinate coordinate = getModuleId().toCoordinate(versionSupplier.get());
         internalPublisher.publishMaven(
                 coordinate,
