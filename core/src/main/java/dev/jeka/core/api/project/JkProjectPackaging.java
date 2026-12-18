@@ -28,7 +28,7 @@ import dev.jeka.core.api.file.JkPathTreeSet;
 import dev.jeka.core.api.function.JkConsumers;
 import dev.jeka.core.api.function.JkRunnables;
 import dev.jeka.core.api.java.JkClassLoader;
-import dev.jeka.core.api.java.JkJarPacker;
+import dev.jeka.core.internal.java.JarPacker;
 import dev.jeka.core.api.java.JkJavadocProcessor;
 import dev.jeka.core.api.java.JkManifest;
 import dev.jeka.core.api.java.JkUrlClassLoader;
@@ -359,7 +359,7 @@ public class JkProjectPackaging {
     public void createFatJar(Path target) {
         project.compilation.runIfNeeded();
         List<Path> classpath = resolveRuntimeDependenciesAsFiles();
-        JkJarPacker.of(project.compilation.layout.resolveClassDir())
+        JarPacker.of(project.compilation.layout.resolveClassDir())
                 .withManifest(getManifest())
                 .withExtraFiles(getFatJarExtraContent())
                 .makeFatJar(target, classpath, this.fatJarFilter);
@@ -376,7 +376,7 @@ public class JkProjectPackaging {
         createBinJarQuiet(mainJar);
         Iterable<Path> classpath = resolveRuntimeDependenciesAsFiles();
         JkRepoSet repos = project.dependencyResolver.getRepos();
-        JkJarPacker.makeShadeJar(repos, mainJar, classpath, target);
+        JarPacker.makeShadeJar(repos, mainJar, classpath, target);
         PathUtils.deleteIfExists(mainJar);
         JkLog.info("Shade jar created at: " + friendlyPath(target));
     }
@@ -439,7 +439,7 @@ public class JkProjectPackaging {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        // The manifest of the class dir is not packed (see JkJarPacker)
+        // The manifest of the class dir is not packed (see JarPacker)
         JkPathTree classes = JkPathTree.of(project.compilation.layout.resolveClassDir())
                 .andMatcher(JkPathMatcher.of(false, JkManifest.STANDARD_LOCATION));
         CompilationFingerprint fingerprint = CompilationFingerprint.of()
@@ -476,7 +476,7 @@ public class JkProjectPackaging {
             JkLog.warn("No class dir found : skip bin jar.");
             return false;
         }
-        JkJarPacker.of(classDir)
+        JarPacker.of(classDir)
                 .withManifest(getManifest())
                 .makeJar(target);
         return true;

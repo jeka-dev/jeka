@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.java.tools;
+package dev.jeka.core.internal.java.tools;
 
 
 import dev.jeka.core.api.file.JkPathSequence;
@@ -33,7 +33,7 @@ import java.util.List;
  * Runs the <code>jdeps</code> tool, which analyzes the dependencies of Java classes, mainly to find the JDK
  * modules a jar needs.
  */
-public final class JkJdeps {
+public final class Jdeps {
 
     private static final String EXEC_NAME = "jdeps" + (SystemUtils.IS_WINDOWS ? ".exe" : "");
 
@@ -45,38 +45,38 @@ public final class JkJdeps {
 
     private String multiRelease = "base";
 
-    private JkJdeps(Path execPath) {
+    private Jdeps(Path execPath) {
         this.execPath = execPath;
     }
 
     /**
      * Creates an instance running the <code>jdeps</code> of the running JDK.
      */
-    public static JkJdeps of() {
-        return new JkJdeps(EXEC_PATH);
+    public static Jdeps of() {
+        return new Jdeps(EXEC_PATH);
     }
 
     /**
      * Creates an instance running the specified <code>jdeps</code> executable.
      */
-    public static JkJdeps of(Path execPath) {
-        return new JkJdeps(execPath);
+    public static Jdeps of(Path execPath) {
+        return new Jdeps(execPath);
     }
 
     /**
      * Creates an instance running the <code>jdeps</code> of a JDK of the specified version and distribution,
      * downloaded if needed.
      */
-    public static JkJdeps ofJavaVersion(String javaVersion, String distribution) {
+    public static Jdeps ofJavaVersion(String javaVersion, String distribution) {
         Path jdkPath = JkJdkCache.getJdk(distribution, javaVersion);
-        return new JkJdeps(jdkPath.resolve("bin").resolve(EXEC_NAME));
+        return new Jdeps(jdkPath.resolve("bin").resolve(EXEC_NAME));
     }
 
     /**
      * Sets the version of the classes to analyze in multi-release jars, as '21'. Default is 'base',
      * which ignores the classes specific to Java versions, and so the modules they use.
      */
-    public JkJdeps setMultiRelease(String multiRelease) {
+    public Jdeps setMultiRelease(String multiRelease) {
         this.multiRelease = multiRelease;
         return this;
     }
@@ -84,7 +84,7 @@ public final class JkJdeps {
     /**
      * Adds options to pass to <code>jdeps</code> when calling {@link #run()}.
      */
-    public JkJdeps addOptions(String... options) {
+    public Jdeps addOptions(String... options) {
         this.options.addAll(Arrays.asList(options));
         return this;
     }

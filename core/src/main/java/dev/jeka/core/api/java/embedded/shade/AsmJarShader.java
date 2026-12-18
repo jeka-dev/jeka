@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.java.embedded.shade;
 
-import dev.jeka.core.api.java.JkInternalJarShader;
+import dev.jeka.core.internal.java.JarShader;
 import dev.jeka.core.api.java.JkManifest;
 import dev.jeka.core.api.system.JkLog;
 import org.objectweb.asm.ClassReader;
@@ -54,7 +54,7 @@ import java.util.regex.Pattern;
  *     declares it.</li>
  * </ul>
  */
-public final class AsmJarShader implements JkInternalJarShader {
+public final class AsmJarShader implements JarShader {
 
     private static final String MANIFEST = "META-INF/MANIFEST.MF";
 

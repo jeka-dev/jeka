@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.project;
 
+import dev.jeka.core.internal.project.DependenciesTxt;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkLog;
@@ -92,7 +93,7 @@ class LocalAndTxtDependencies {
 
     /**
      * Creates dependencies from the specified dependency text file. Files in the current section format are
-     * read as a {@link JkDependenciesTxt}; files in the legacy format are still accepted, with a warning.
+     * read as a {@link DependenciesTxt}; files in the legacy format are still accepted, with a warning.
      *
      * @param projectResolver Resolves the JeKa projects declared as dependencies by path.
      * @param properties Values used to interpolate <code>${...}</code> expressions of the file.
@@ -107,7 +108,10 @@ class LocalAndTxtDependencies {
             return ofTextDescription(IOUtils.read(url));
         } else {
             Path path = PathUtils.fromUrl(url);
-            JkDependenciesTxt dependenciesTxt = JkDependenciesTxt.parse(path, baseDir, projectResolver, properties);
+            DependenciesTxt dependenciesTxt = DependenciesTxt.parse(path, baseDir, file -> {
+                JkProject project = projectResolver.apply(file);
+                return project == null ? null : project.toDependency();
+            }, properties);
             return new LocalAndTxtDependencies(
                     dependenciesTxt.computeCompileDeps(),
                     dependenciesTxt.computeRuntimeDeps(),

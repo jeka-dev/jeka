@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.testing;
 
-import dev.jeka.core.api.java.JkInternalEmbeddedClassloader;
+import dev.jeka.core.internal.java.EmbeddedClassloader;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -32,7 +32,7 @@ public interface JkInternalJunitDoer {
     static JkInternalJunitDoer instance(List<Path> extraPaths) {
         String implClass = "dev.jeka.core.api.testing.embedded.junitplatform.JunitPlatformDoer";
 
-        return JkInternalEmbeddedClassloader.ofMainEmbeddedLibs(extraPaths)
+        return EmbeddedClassloader.ofMainEmbeddedLibs(extraPaths)
                 .createCrossClassloaderProxy(JkInternalJunitDoer.class, implClass, "of");
 
 

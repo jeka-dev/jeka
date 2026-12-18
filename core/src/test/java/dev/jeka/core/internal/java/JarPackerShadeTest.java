@@ -1,4 +1,4 @@
-package dev.jeka.core.api.java;
+package dev.jeka.core.internal.java;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -15,7 +15,7 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-class JkJarPackerShadeTest {
+class JarPackerShadeTest {
 
     @TempDir
     Path dir;
@@ -23,7 +23,7 @@ class JkJarPackerShadeTest {
     @Test
     void shade_success_replacesExistingJar() throws IOException {
         Path output = staleJar();
-        JkJarPacker.makeShadeJar((main, extras, out) -> write(out, "shaded"), dir.resolve("main.jar"),
+        JarPacker.makeShadeJar((main, extras, out) -> write(out, "shaded"), dir.resolve("main.jar"),
                 Collections.emptyList(), output);
         assertEquals(List.of("shaded.jar"), fileNames(output.getParent()));
         assertEquals("shaded", new String(Files.readAllBytes(output)));
@@ -32,7 +32,7 @@ class JkJarPackerShadeTest {
     @Test
     void shade_success_createsParentDir() throws IOException {
         Path output = dir.resolve("new-dir/shaded.jar");
-        JkJarPacker.makeShadeJar((main, extras, out) -> write(out, "shaded"), dir.resolve("main.jar"),
+        JarPacker.makeShadeJar((main, extras, out) -> write(out, "shaded"), dir.resolve("main.jar"),
                 Collections.emptyList(), output);
         assertEquals(List.of("shaded.jar"), fileNames(output.getParent()));
     }
@@ -40,7 +40,7 @@ class JkJarPackerShadeTest {
     @Test
     void shade_failure_leavesNeitherPartialNorStaleJar() throws IOException {
         Path output = staleJar();
-        assertThrows(IllegalStateException.class, () -> JkJarPacker.makeShadeJar((main, extras, out) -> {
+        assertThrows(IllegalStateException.class, () -> JarPacker.makeShadeJar((main, extras, out) -> {
             write(out, "partial");
             throw new IllegalStateException("shade failure");
         }, dir.resolve("main.jar"), Collections.emptyList(), output));

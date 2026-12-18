@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.java.tools;
+package dev.jeka.core.internal.java.tools;
 
 
 import dev.jeka.core.api.system.JkLog;
@@ -32,7 +32,7 @@ import java.util.*;
  * Runs the <code>jpackage</code> tool, which packages a Java application as a native installer or
  * application image.
  */
-public final class JkJpackage {
+public final class Jpackage {
 
     private static final String EXEC_NAME = "jpackage" + (SystemUtils.IS_WINDOWS ? ".exe" : "");
 
@@ -42,31 +42,31 @@ public final class JkJpackage {
 
     private final List<OptionGroup> options =  new ArrayList<>();
 
-    private JkJpackage(Path execPath) {
+    private Jpackage(Path execPath) {
         this.execPath = execPath;
     }
 
     /**
      * Creates an instance running the <code>jpackage</code> of the running JDK.
      */
-    public static JkJpackage of() {
-        return new JkJpackage(EXEC_PATH);
+    public static Jpackage of() {
+        return new Jpackage(EXEC_PATH);
     }
 
     /**
      * Creates an instance running the specified <code>jpackage</code> executable.
      */
-    public static JkJpackage of(Path execPath) {
-        return new JkJpackage(execPath);
+    public static Jpackage of(Path execPath) {
+        return new Jpackage(execPath);
     }
 
     /**
      * Creates an instance running the <code>jpackage</code> of a JDK of the specified version and distribution,
      * downloaded if needed.
      */
-    public static JkJpackage ofJavaVersion(String javaVersion, String distribution) {
+    public static Jpackage ofJavaVersion(String javaVersion, String distribution) {
         Path jdkPath = JkJdkCache.getJdk(distribution, javaVersion);
-        return new JkJpackage(jdkPath.resolve("bin").resolve(EXEC_NAME));
+        return new Jpackage(jdkPath.resolve("bin").resolve(EXEC_NAME));
     }
 
 
@@ -81,7 +81,7 @@ public final class JkJpackage {
      * Adds an option to pass to <code>jpackage</code>: the option name followed by its values, if any
      * (e.g. <code>"--dest", "build/app"</code>).
      */
-    public JkJpackage addOptions(String... options) {
+    public Jpackage addOptions(String... options) {
         this.options.add(OptionGroup.of(options));
         return this;
     }

@@ -14,8 +14,9 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.project;
+package dev.jeka.core.internal.project;
 
+import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.depmanagement.JkCoordinateDependency;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkFileSystemDependency;
@@ -30,16 +31,16 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class JkDependenciesTxtTest {
+class DependenciesTxtTest {
 
     @Test
     void readFile_ok()  {
-        Path path = PathUtils.getResourceAsPath(JkDependenciesTxtTest.class, "jeka.project.deps-ini");
-        JkDependenciesTxt dependenciesTxt = JkDependenciesTxt.parse(path, Paths.get(""), p -> null, new HashMap<>());
-        JkDependencySet compileDeps = dependenciesTxt.getDependencies(JkDependenciesTxt.COMPILE);
-        JkDependencySet compileOnlyDeps = dependenciesTxt.getDependencies(JkDependenciesTxt.COMPILE_ONLY);
-        JkDependencySet runtimeDeps = dependenciesTxt.getDependencies(JkDependenciesTxt.RUNTIME);
-        JkDependencySet testDeps = dependenciesTxt.getDependencies(JkDependenciesTxt.TEST);
+        Path path = PathUtils.getResourceAsPath(DependenciesTxtTest.class, "jeka.project.deps-ini");
+        DependenciesTxt dependenciesTxt = DependenciesTxt.parse(path, Paths.get(""), p -> null, new HashMap<>());
+        JkDependencySet compileDeps = dependenciesTxt.getDependencies(DependenciesTxt.COMPILE);
+        JkDependencySet compileOnlyDeps = dependenciesTxt.getDependencies(DependenciesTxt.COMPILE_ONLY);
+        JkDependencySet runtimeDeps = dependenciesTxt.getDependencies(DependenciesTxt.RUNTIME);
+        JkDependencySet testDeps = dependenciesTxt.getDependencies(DependenciesTxt.TEST);
 
         // All compile deps are read
         assertEquals(3, compileDeps.getEntries().size());
@@ -66,8 +67,8 @@ class JkDependenciesTxtTest {
 
     @Test
     void readFile_withParent_parentVersionIncluded()  {
-        Path path = PathUtils.getResourceAsPath(JkDependenciesTxtTest.class, "parent/child/" + JkProject.PROJECT_DEPENDENCIES_FILE);
-        JkDependenciesTxt dependenciesTxt = JkDependenciesTxt.parse(path, Paths.get(""), p -> null, new HashMap<>());
+        Path path = PathUtils.getResourceAsPath(DependenciesTxtTest.class, "parent/child/" + JkProject.PROJECT_DEPENDENCIES_FILE);
+        DependenciesTxt dependenciesTxt = DependenciesTxt.parse(path, Paths.get(""), p -> null, new HashMap<>());
         assertEquals(1, dependenciesTxt.getVersionProvider().getModuleIds().size());
         assertEquals(2, dependenciesTxt.getVersionProvider().getBoms().size());
     }
@@ -80,8 +81,8 @@ class JkDependenciesTxtTest {
             PathUtils.createDirectories(projectDeps.getParent());
             String content = "[compile]\na:b:1\n!x:local\n!!x:global1\n!!x:global2\n";
             PathUtils.write(projectDeps, content.getBytes());
-            JkDependencySet deps = JkDependenciesTxt.parse(projectDeps, tempBase, p -> null, new HashMap<>())
-                    .getDependencies(JkDependenciesTxt.COMPILE);
+            JkDependencySet deps = DependenciesTxt.parse(projectDeps, tempBase, p -> null, new HashMap<>())
+                    .getDependencies(DependenciesTxt.COMPILE);
             assertEquals(2, deps.getGlobalExclusions().size());
             JkCoordinateDependency dep = (JkCoordinateDependency) deps.getEntries().get(0);
             assertEquals(1, dep.getExclusions().size());
@@ -98,8 +99,8 @@ class JkDependenciesTxtTest {
             String content = "[compile]\norg.slf4j:slf4j-api:1.7.30";
             PathUtils.write(projectDeps, content.getBytes());
 
-            JkDependenciesTxt dependenciesTxt = JkDependenciesTxt.parse(projectDeps, tempBase, p -> null, new HashMap<>());
-            JkDependencySet compileDeps = dependenciesTxt.getDependencies(JkDependenciesTxt.COMPILE);
+            DependenciesTxt dependenciesTxt = DependenciesTxt.parse(projectDeps, tempBase, p -> null, new HashMap<>());
+            JkDependencySet compileDeps = dependenciesTxt.getDependencies(DependenciesTxt.COMPILE);
             assertEquals(1, compileDeps.getEntries().size());
         } finally {
             PathUtils.deleteIfExistsSafely(tempBase);
@@ -114,8 +115,8 @@ class JkDependenciesTxtTest {
             String content = "[compile]\norg.slf4j:slf4j-api:1.7.30";
             PathUtils.write(oldDeps, content.getBytes());
 
-            JkDependenciesTxt dependenciesTxt = JkDependenciesTxt.parse(oldDeps, tempBase, p -> null, new HashMap<>());
-            JkDependencySet compileDeps = dependenciesTxt.getDependencies(JkDependenciesTxt.COMPILE);
+            DependenciesTxt dependenciesTxt = DependenciesTxt.parse(oldDeps, tempBase, p -> null, new HashMap<>());
+            JkDependencySet compileDeps = dependenciesTxt.getDependencies(DependenciesTxt.COMPILE);
             assertEquals(1, compileDeps.getEntries().size());
         } finally {
             PathUtils.deleteIfExistsSafely(tempBase);
@@ -132,11 +133,11 @@ class JkDependenciesTxtTest {
             Path oldDeps = tempBase.resolve(JkProject.PROJECT_DEPENDENCIES_FILE);
             PathUtils.write(oldDeps, "[compile]\njunit:junit:4.13".getBytes());
 
-            // JkDependenciesTxt.getModuleDependencies should pick jeka.project.deps
-            JkDependenciesTxt.getModuleDependencies(tempBase);
+            // DependenciesTxt.getModuleDependencies should pick jeka.project.deps
+            DependenciesTxt.getModuleDependencies(tempBase);
             // In this test, we don't have actual project dirs, so it might be empty, 
             // but we can check if it read the right file by other means if needed.
-            // Let's just verify JkDependenciesTxt.parse works on the right one.
+            // Let's just verify DependenciesTxt.parse works on the right one.
             
             // Actually, parse() is called with a specific path, so it doesn't test the priority of discovery.
             // We need to test where discovery happens.
@@ -147,10 +148,10 @@ class JkDependenciesTxtTest {
 
     @Test
     void parseModule() {
-        Path path = PathUtils.getResourceAsPath(JkDependenciesTxtTest.class, "parent/child/"
+        Path path = PathUtils.getResourceAsPath(DependenciesTxtTest.class, "parent/child/"
                 + JkProject.PROJECT_DEPENDENCIES_FILE);
         Path parent = Paths.get("").toAbsolutePath().relativize(path.getParent());
-        List<Path> paths = JkDependenciesTxt.getModuleDependencies(parent);
+        List<Path> paths = DependenciesTxt.getModuleDependencies(parent);
         assertEquals(1, paths.size());
     }
 
@@ -163,13 +164,13 @@ class JkDependenciesTxtTest {
             PathUtils.createDirectories(projectDeps.getParent());
             String content = "[compile]\na:b:1   optional  # comment\nc:d:2\n\n[runtime]\ne:f:3 optional\n";
             PathUtils.write(projectDeps, content.getBytes());
-            JkDependenciesTxt txt = JkDependenciesTxt.parse(projectDeps, tempBase, p -> null, new HashMap<>());
-            List<JkCoordinateDependency> compile = txt.getDependencies(JkDependenciesTxt.COMPILE)
+            DependenciesTxt txt = DependenciesTxt.parse(projectDeps, tempBase, p -> null, new HashMap<>());
+            List<JkCoordinateDependency> compile = txt.getDependencies(DependenciesTxt.COMPILE)
                     .getCoordinateDependencies();
             assertEquals("a:b:1", compile.get(0).getCoordinate().toString());
             assertTrue(compile.get(0).isOptional());
             assertFalse(compile.get(1).isOptional());
-            assertTrue(txt.getDependencies(JkDependenciesTxt.RUNTIME).getCoordinateDependencies().get(0)
+            assertTrue(txt.getDependencies(DependenciesTxt.RUNTIME).getCoordinateDependencies().get(0)
                     .isOptional());
         } finally {
             PathUtils.deleteQuietly(tempBase, true);
@@ -184,7 +185,7 @@ class JkDependenciesTxtTest {
             PathUtils.createDirectories(projectDeps.getParent());
             PathUtils.write(projectDeps, "[compile]\na:b:1 optionnal\n".getBytes());
             IllegalStateException e = assertThrows(IllegalStateException.class,
-                    () -> JkDependenciesTxt.parse(projectDeps, tempBase, p -> null, new HashMap<>()));
+                    () -> DependenciesTxt.parse(projectDeps, tempBase, p -> null, new HashMap<>()));
             assertTrue(e.getMessage().contains("optionnal"), e.getMessage());
         } finally {
             PathUtils.deleteQuietly(tempBase, true);

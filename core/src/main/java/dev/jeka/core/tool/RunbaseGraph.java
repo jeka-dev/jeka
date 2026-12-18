@@ -16,7 +16,7 @@
 
 package dev.jeka.core.tool;
 
-import dev.jeka.core.api.project.JkDependenciesTxt;
+import dev.jeka.core.internal.project.DependenciesTxt;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
@@ -249,7 +249,7 @@ class RunbaseGraph {
                     .map(Path::normalize)
                     .forEach(result::add);
         }
-        result.addAll(JkDependenciesTxt.getModuleDependencies(parentBaseDir));
+        result.addAll(DependenciesTxt.getModuleDependencies(parentBaseDir));
         List<Path> distinctResult = result.stream().distinct().collect(Collectors.toList());
         JkLog.debug("Found injected bases for %s: %s", runbase.getBaseDir(), distinctResult);
         return distinctResult;

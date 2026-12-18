@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.project;
 
+import dev.jeka.core.internal.project.DependenciesTxt;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactLocator;
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
@@ -133,7 +134,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     /**
      * Name of the file, in the base folder, declaring the project dependencies.
      *
-     * @see JkDependenciesTxt
+     * @see DependenciesTxt
      */
     public static final String PROJECT_DEPENDENCIES_FILE = "jeka.project.deps";
 

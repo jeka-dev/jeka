@@ -19,7 +19,7 @@ package dev.jeka.core.tool.builtins.base;
 import dev.jeka.core.api.depmanagement.JkRepoProperties;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.function.JkConsumers;
-import dev.jeka.core.api.java.JkJarPacker;
+import dev.jeka.core.internal.java.JarPacker;
 import dev.jeka.core.api.scaffold.JkScaffold;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.IterableUtils;
@@ -184,7 +184,7 @@ public final class JkBaseScaffold extends JkScaffold {
             addFileEntry(JkConstants.JEKA_SRC_DIR + "/org/example/MyPlugin.java", code("PluginKBean.snippet"));
 
             // JeKa doesn't scan the jars of its classpath: they declare their KBeans
-            addFileEntry(JkConstants.JEKA_SRC_DIR + "/" + JkJarPacker.KBEAN_DECLARATION_ENTRY,
+            addFileEntry(JkConstants.JEKA_SRC_DIR + "/" + JarPacker.KBEAN_DECLARATION_ENTRY,
                     "# KBeans provided by this plugin: one fully qualified class name per line\n" +
                     "org.example.MyPlugin\n");
             List<String> testDeps = new LinkedList<>(junitDeps());

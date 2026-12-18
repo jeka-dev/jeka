@@ -14,8 +14,9 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.java;
+package dev.jeka.core.internal.java;
 
+import dev.jeka.core.api.java.JkManifest;
 import dev.jeka.core.api.depmanagement.JkRepoProperties;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.file.JkPathMatcher;
@@ -40,7 +41,7 @@ import java.util.HashSet;
  * Creates jar files: regular jars from class trees, fat jars merging the content of dependencies,
  * and shaded jars whose dependencies are relocated. Instances are immutable.
  */
-public final class JkJarPacker {
+public final class JarPacker {
 
     /**
      * Filter to exclude signature files from fat jar (aka uber jar).
@@ -65,7 +66,7 @@ public final class JkJarPacker {
 
     private final JkPathTreeSet extraFiles;
 
-    private JkJarPacker(JkPathTreeSet classTrees, JkManifest manifest, JkPathTreeSet extraFiles) {
+    private JarPacker(JkPathTreeSet classTrees, JkManifest manifest, JkPathTreeSet extraFiles) {
         this.classtrees = classTrees;
         this.manifest = manifest;
         this.extraFiles = extraFiles;
@@ -76,22 +77,22 @@ public final class JkJarPacker {
      *
      * @throws IllegalArgumentException if the tree set is empty.
      */
-    public static JkJarPacker of(JkPathTreeSet classTrees) {
+    public static JarPacker of(JkPathTreeSet classTrees) {
         AssertUtils.argument(!classTrees.toList().isEmpty(), "%s", "Nothing to create jar from : " + classTrees);
-        return new JkJarPacker(classTrees, null, null);
+        return new JarPacker(classTrees, null, null);
     }
 
     /**
      * Creates a packer for the specified class tree.
      */
-    public static JkJarPacker of(JkPathTree classTree) {
+    public static JarPacker of(JkPathTree classTree) {
         return of(classTree.toSet());
     }
 
     /**
      * Creates a packer for the specified class dir.
      */
-    public static JkJarPacker of(Path classDir) {
+    public static JarPacker of(Path classDir) {
         return of(JkPathTreeSet.ofRoots(classDir));
     }
 
@@ -99,15 +100,15 @@ public final class JkJarPacker {
      * Returns a copy of this packer using the specified manifest. Its attributes prevail over those of a
      * <code>META-INF/MANIFEST.MF</code> file found in the class trees.
      */
-    public JkJarPacker withManifest(JkManifest manifest) {
-        return new JkJarPacker(this.classtrees, manifest, this.extraFiles);
+    public JarPacker withManifest(JkManifest manifest) {
+        return new JarPacker(this.classtrees, manifest, this.extraFiles);
     }
 
     /**
      * Returns a copy of this packer adding the specified files to the jar.
      */
-    public JkJarPacker withExtraFiles(JkPathTreeSet extraFiles) {
-        return new JkJarPacker(this.classtrees, this.manifest, extraFiles);
+    public JarPacker withExtraFiles(JkPathTreeSet extraFiles) {
+        return new JarPacker(this.classtrees, this.manifest, extraFiles);
     }
 
     /**
@@ -151,7 +152,7 @@ public final class JkJarPacker {
         classtrees.andMatcher(filter).andMatcher(EXCLUDE_SIGNATURE_MATCHER)
                 .andMatcher(JkPathMatcher.of(false, JkManifest.STANDARD_LOCATION))
                 .zipTo(originalJar);
-        JkJarWriter jarWriter = JkJarWriter.of(resultFile);
+        JarWriter jarWriter = JarWriter.of(resultFile);
 
         // Written first, so that the manifests of the dependencies are ignored
         JkManifest effectiveManifest = withMultiRelease(effectiveManifest(), extraEntries);
@@ -239,7 +240,7 @@ public final class JkJarPacker {
      * are excluded.
      */
     public static void makeFatJar(Iterable<Path> jarOrDirs, Path outputJar) {
-        JkJarWriter jarWriter = JkJarWriter.of(outputJar);
+        JarWriter jarWriter = JarWriter.of(outputJar);
         for (Path entry : jarOrDirs) {
             if (Files.isDirectory(entry)) {
                 jarWriter.writeEntries(entry, EXCLUDE_SIGNATURE_MATCHER);
@@ -268,11 +269,11 @@ public final class JkJarPacker {
      * Same as {@link #makeShadeJar(Path, Iterable, Path)}, downloading the shading tool from the specified repos.
      */
     public static void makeShadeJar(JkRepoSet repos, Path originalJar, Iterable<Path> extraJars, Path outputJar) {
-        makeShadeJar(JkInternalJarShader.of(repos), originalJar, extraJars, outputJar);
+        makeShadeJar(JarShader.of(repos), originalJar, extraJars, outputJar);
     }
 
     // non-private for testing
-    static void makeShadeJar(JkInternalJarShader jarShader, Path originalJar, Iterable<Path> extraJars, Path outputJar) {
+    static void makeShadeJar(JarShader jarShader, Path originalJar, Iterable<Path> extraJars, Path outputJar) {
 
         // Write in a temp file first, so that a failure leaves neither a partial nor a stale jar at the final location
         PathUtils.deleteIfExists(outputJar);

@@ -14,8 +14,9 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.java;
+package dev.jeka.core.internal.java;
 
+import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
@@ -37,7 +38,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Creates shaded jars (fat jars whose embedded dependencies are relocated to other packages), based on ASM.
  * ASM is resolved from the specified repositories on first use.
  */
-public interface JkInternalJarShader {
+public interface JarShader {
 
     /**
      * Creates the output jar, made of the main jar and the extra jars, with the packages of the extra jars
@@ -48,8 +49,8 @@ public interface JkInternalJarShader {
     /**
      * Returns a shader whose ASM dependency is resolved from the specified repositories. Instances are cached.
      */
-    static JkInternalJarShader of(JkRepoSet repoSet) {
-        return JkInternalJarShader.Cache.get(repoSet);
+    static JarShader of(JkRepoSet repoSet) {
+        return JarShader.Cache.get(repoSet);
     }
 
     /**
@@ -65,11 +66,11 @@ public interface JkInternalJarShader {
         static final String ASM_VERSION = "9.11.1";
 
         // Keyed by the resolved classpath: the repositories may differ from one call to another
-        private static final Map<List<Path>, JkInternalJarShader> INSTANCES = new ConcurrentHashMap<>();
+        private static final Map<List<Path>, JarShader> INSTANCES = new ConcurrentHashMap<>();
 
         private static final String IMPL_CLASS = "dev.jeka.core.api.java.embedded.shade.AsmJarShader";
 
-        private static JkInternalJarShader get(JkRepoSet repos) {
+        private static JarShader get(JkRepoSet repos) {
             JkDependencyResolver dependencyResolver = JkDependencyResolver
                     .of(repos)
                     .setUseFileSystemCache(true);
@@ -79,7 +80,7 @@ public interface JkInternalJarShader {
             return INSTANCES.computeIfAbsent(classpath, Cache::load);
         }
 
-        private static JkInternalJarShader load(List<Path> classpath) {
+        private static JarShader load(List<Path> classpath) {
             ClassLoader classLoader = ShaderClassLoader.of(classpath);
             Class<?> clazz = JkClassLoader.of(classLoader).load(IMPL_CLASS);
             return ReflectUtils.invokeStaticMethod(clazz, "of");
@@ -102,13 +103,13 @@ public interface JkInternalJarShader {
         static ShaderClassLoader of(List<Path> classpath) {
             // When JeKa is not packaged (bootstrap, tests), the shader class stands beside this one.
             // Otherwise, it is in the embedded jar.
-            Path jekaClasses = PathUtils.get(JkInternalJarShader.class.getProtectionDomain().getCodeSource()
+            Path jekaClasses = PathUtils.get(JarShader.class.getProtectionDomain().getCodeSource()
                     .getLocation());
             URL[] urls = JkPathSequence.of(classpath)
                     .and(Collections.singletonList(jekaClasses))
-                    .and(JkInternalEmbeddedClassloader.embeddedLibs())
+                    .and(EmbeddedClassloader.embeddedLibs())
                     .toUrls();
-            return new ShaderClassLoader(urls, JkInternalJarShader.class.getClassLoader());
+            return new ShaderClassLoader(urls, JarShader.class.getClassLoader());
         }
 
         @Override

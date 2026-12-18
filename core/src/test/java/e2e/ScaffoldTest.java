@@ -17,7 +17,7 @@
 package e2e;
 
 import dev.jeka.core.api.file.JkPathFile;
-import dev.jeka.core.api.java.JkJarPacker;
+import dev.jeka.core.internal.java.JarPacker;
 import dev.jeka.core.api.java.JkManifest;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLog;
@@ -148,7 +148,7 @@ class ScaffoldTest {
     // The jar declares its KBean in META-INF/jeka-kbeans, so that JeKa finds it when the jar is on its classpath
     private void assertKBeanDeclaredAndFound(Path jar, String kbeanClassName, String kbeanName) {
         try (JarFile jarFile = new JarFile(jar.toFile())) {
-            JarEntry entry = jarFile.getJarEntry(JkJarPacker.KBEAN_DECLARATION_ENTRY);
+            JarEntry entry = jarFile.getJarEntry(JarPacker.KBEAN_DECLARATION_ENTRY);
             Assertions.assertNotNull(entry, "No KBean declaration in " + jar);
             String declaration = new String(jarFile.getInputStream(entry).readAllBytes(), StandardCharsets.UTF_8);
             Assertions.assertTrue(declaration.lines().anyMatch(kbeanClassName::equals), declaration);

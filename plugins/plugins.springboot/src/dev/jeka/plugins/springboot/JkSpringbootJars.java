@@ -22,7 +22,7 @@ import dev.jeka.core.api.depmanagement.JkVersion;
 import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.java.JkClassLoader;
-import dev.jeka.core.api.java.JkInternalClassFile;
+import dev.jeka.core.internal.java.classfile.ClassFile;
 import dev.jeka.core.api.java.JkManifest;
 import dev.jeka.core.api.java.JkUrlClassLoader;
 import dev.jeka.core.api.system.JkLog;
@@ -96,11 +96,11 @@ public class JkSpringbootJars {
     // Spring Boot's launcher invokes 'main(String[])' statically: an instance one (Java 25) fails at startup
     private static String checkStaticMain(Path classDir, String className) {
         Path classFile = classDir.resolve(className.replace('.', '/') + ".class");
-        JkInternalClassFile classInfo = JkInternalClassFile.read(PathUtils.readAllBytes(classFile));
+        ClassFile classInfo = ClassFile.read(PathUtils.readAllBytes(classFile));
         boolean staticMain = classInfo != null && classInfo.getMethods().stream()
                 .anyMatch(method -> "main".equals(method.getName())
                         && "([Ljava/lang/String;)V".equals(method.getDescriptor())
-                        && (method.getAccessFlags() & JkInternalClassFile.ACC_STATIC) != 0);
+                        && (method.getAccessFlags() & ClassFile.ACC_STATIC) != 0);
         if (!staticMain) {
             throw new IllegalStateException(String.format("The main method of %s is not 'static void main(String[])': "
                     + "Spring Boot's launcher can't invoke it. Declare it as 'static void main(String[] args)'.",

@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.java;
 
+import dev.jeka.core.internal.java.JarPacker;
 import dev.jeka.core.api.depmanagement.JkCoordinateFileProxy;
 import dev.jeka.core.api.depmanagement.JkRepo;
 
@@ -37,6 +38,6 @@ class JkJarPackerTest {
                 "com.googlecode.json-simple:json-simple:1.1.1").get();
         Path resultJar = PathUtils.createTempFile("jk-test-", ".jar");
         PathUtils.deleteIfExists(resultJar);
-        JkJarPacker.makeShadeJar(vincerDomJar, jsonSimpleJar, resultJar);
+        JarPacker.makeShadeJar(vincerDomJar, jsonSimpleJar, resultJar);
     }
 }
