@@ -52,7 +52,7 @@ class JkImlGeneratorIT {
         coreProject
                 .test
                     .processor
-                        .setForkingProcess(true);
+                        .setFork(true);
         final JkIntelliJImlGenerator coreGenerator = JkIntelliJImlGenerator.of()
                 .setIdeSupport(coreProject.getJavaIdeSupport());
         final String result1 = coreGenerator.computeIml().toXml();

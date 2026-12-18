@@ -30,7 +30,7 @@ class JkTestProcessorNoMatchTest {
         Path testClasses = Paths.get(getClass().getProtectionDomain().getCodeSource().getLocation().toURI());
         JkTestProcessor processor = JkTestProcessor.of(
                 () -> JkPathSequence.of(testClasses), () -> testClasses)
-                .setForkingProcess(false)
+                .setFork(false)
                 .setRepoSetSupplier(() -> JkRepo.ofMavenCentral().toSet());
         processor.engineBehavior.setProgressDisplayer(JkTestProcessor.JkProgressStyle.MUTE);
         ByteArrayOutputStream log = new ByteArrayOutputStream();

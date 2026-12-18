@@ -21,7 +21,7 @@ class JkProjectTestingTest {
         // As a module of a multi-module build, run from the root of the build
         Path moduleDir = baseDir.resolve("net/download/service");
         JkProject project = JkProject.of().setBaseDir(moduleDir);
-        project.test.processor.setForkingProcess(true);
+        project.test.processor.setFork(true);
         project.test.setDefaultWorkingDir();
         assertEquals(moduleDir.toAbsolutePath().normalize(),
                 project.test.processor.getForkingProcess().getWorkingDir());
@@ -30,7 +30,7 @@ class JkProjectTestingTest {
     @Test
     void forkedTests_keepAWorkingDirSetExplicitly() {
         JkProject project = JkProject.of().setBaseDir(baseDir.resolve("module"));
-        project.test.processor.setForkingProcess(true);
+        project.test.processor.setFork(true);
         project.test.processor.getForkingProcess().setWorkingDir(baseDir);
         project.test.setDefaultWorkingDir();
         assertEquals(baseDir, project.test.processor.getForkingProcess().getWorkingDir());
@@ -122,7 +122,7 @@ class JkProjectTestingTest {
     private JkProject project() {
         JkProject project = JkProject.of().setBaseDir(baseDir);
         project.test.compilation.dependencies.add(jarOf(Test.class));
-        project.test.processor.setForkingProcess(false);
+        project.test.processor.setFork(false);
         return project;
     }
 

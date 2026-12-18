@@ -49,7 +49,7 @@ public class EclipseClasspathGeneratorIT {
         coreProject
             .test
                 .processor
-                    .setForkingProcess(true);
+                    .setFork(true);
         final EclipseClasspathGenerator coreGenerator =
                 EclipseClasspathGenerator.of(coreProject.getJavaIdeSupport());
         final String coreClasspath = coreGenerator.generate();

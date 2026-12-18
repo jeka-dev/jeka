@@ -128,8 +128,9 @@ class TestForkPoolTest {
         JkTestResult second = JkTestResult.of(50, 150, JkTestResult.JkCount.of(2, 2, 0, 0, 2, 0),
                 JkTestResult.JkCount.of(4, 3, 1, 0, 3, 0), Collections.emptyList());
         JkTestResult result = first.and(second);
-        assertEquals(50, result.getTimeStarted());
-        assertEquals(200, result.getTimeFinished());
+        assertEquals(50, result.getTimeStarted().toEpochMilli());
+        assertEquals(200, result.getTimeFinished().toEpochMilli());
+        assertEquals(150, result.getDuration().toMillis());
         assertEquals(3, result.getContainerCount().getFound());
         assertEquals(7, result.getTestCount().getFound());
         assertEquals(6, result.getTestCount().getStarted());
@@ -158,7 +159,7 @@ class TestForkPoolTest {
                 // The fork sees only the test classpath: JUnit comes from the classpath of this JVM
                 () -> JkPathSequence.of(testClasses).and(JkClassLoader.ofCurrent().getClasspath()),
                 () -> testClasses)
-                .setForkingProcess(true)
+                .setFork(true)
                 .setForkCount(2)
                 .setDurationsFile(() -> durationsFile)
                 .setRepoSetSupplier(() -> JkRepo.ofMavenCentral().toSet());

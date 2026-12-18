@@ -186,13 +186,6 @@ public final class JkTestProcessor {
     }
 
     /**
-     * Returns <code>true</code> if the JUnit Platform engine API is in the current class loader.
-     */
-    public static boolean isEngineTestPresent() {
-        return JkClassLoader.ofCurrent().isDefined(ENGINE_SERVICE);
-    }
-
-    /**
      * Returns the process running the tests in a forked JVM, or <code>null</code> if tests run in the current JVM.
      */
     public JkJavaProcess getForkingProcess() {
@@ -218,9 +211,16 @@ public final class JkTestProcessor {
     }
 
     /**
+     * Returns <code>true</code> if tests run in a forked JVM, that is if a forking process is set.
+     */
+    public boolean isFork() {
+        return forkingProcess != null;
+    }
+
+    /**
      * Sets whether tests run in a forked JVM. Keeps the current forking process, if any, when <code>true</code>.
      */
-    public JkTestProcessor setForkingProcess(boolean fork) {
+    public JkTestProcessor setFork(boolean fork) {
         if (fork) {
             if (forkingProcess != null) {
                 return this;
@@ -457,7 +457,7 @@ public final class JkTestProcessor {
         JkTestResult.JkCount testCount = JkTestResult.JkCount.of(tests.getFound(), tests.getStarted(),
                 tests.getSkipped(), tests.getAborted(), tests.getSucceeded() + passedIds.size(),
                 tests.getFailed() - passedIds.size());
-        return JkTestResult.of(result.getTimeStarted(), retry.getTimeFinished(), result.getContainerCount(),
+        return JkTestResult.of(result.getTimeStarted().toEpochMilli(), retry.getTimeFinished().toEpochMilli(), result.getContainerCount(),
                 testCount, failures);
     }
 

@@ -597,7 +597,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         testProcessor.setToolChain(jdks(), project.getJvmTargetVersion(), javaDistrib);
         testProcessor.setForkCount(test.forkCount).setForkEvery(test.forkEvery).setRetryCount(test.retryCount);
         if (!test.fork) {
-            testProcessor.setForkingProcess(false);
+            testProcessor.setFork(false);
             return;
         }
         JkJavaProcess javaProcess = JkJavaProcess.ofJava(JkTestProcessor.class.getName());

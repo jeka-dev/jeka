@@ -87,7 +87,7 @@ class AnonymousTestClassTest {
     @Test
     void anonymousClassesNotDiscovered() {
         JkTestProcessor processor = JkTestProcessor.of(JkPathSequence.of(classDir).and(libs), List.of(classDir))
-                .setForkingProcess(true)
+                .setFork(true)
                 .setRepoSetSupplier(() -> JkRepo.ofMavenCentral().toSet());
         processor.engineBehavior.setProgressDisplayer(JkTestProcessor.JkProgressStyle.MUTE);
         JkTestSelection selection = JkTestSelection.of().setDiscoveryConfigurer(builder -> builder
