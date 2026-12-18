@@ -204,6 +204,13 @@ A lookup that may find nothing is named `find…` and returns an `Optional`, as 
 | `JkResourceProcessor.addInterpolation(String...)` | `addInterpolator(Map)`, or `addInterpolator("**", key1, value1, ...)` | Duplicate. |
 | `JkPathTree.copyTo(...)` returning the number of copied files | Returns the tree, as `JkPathTreeSet.copyTo(...)` | Chaining, one behavior. |
 
+### Engine entry points and `find()` (#470)
+
+| Removed | Replacement |
+|---|---|
+| `Main.exec(...)`, `Main.release()` (deprecated) | `JkLauncher.runbase(...)`, `JkLauncher.kbean(...)`, `JkLauncher.release()` |
+| `JkRunbase.find(Class)` loading a KBean of the command line or of the properties while the runbase initializes | `find()` returns only the KBeans already loaded at that time, with a warning: move the code from `init()` to a `@JkPostInit` method |
+
 ### Classes moved to `dev.jeka.core.internal`
 
 These classes are not part of the public API anymore. They move to `dev.jeka.core.internal`, in a sub-package named

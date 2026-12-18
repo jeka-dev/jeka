@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /*
- * Builds run in the same JVM, through Main.exec, must not stay in memory: the classes of a base (jeka-src and
+ * Builds run in the same JVM, through Main.run, must not stay in memory: the classes of a base (jeka-src and
  * its classpath) are unloaded once another base is built.
  */
 class MainExecReleaseTest {
@@ -152,15 +152,6 @@ class MainExecReleaseTest {
         JkLauncher.release();
     }
 
-    // The deprecated public entry points still work
-    @SuppressWarnings("deprecation")
-    @Test
-    void deprecatedExecAndRelease_stillWork() throws Exception {
-        JkRunbase runbase = Main.exec(createScriptBase("deprecated"), "hello", "--quiet");
-        assertNotNull(runbase);
-        Main.release();
-    }
-
     @Test
     void release_lastBuild_isCollected() throws Exception {
         WeakReference<ClassLoader> classloader = runScript(createScriptBase("base"));
@@ -187,7 +178,7 @@ class MainExecReleaseTest {
     void release_whileBuildRunning_fails() throws Exception {
         Engines.startRun(createScriptBase("running"));
         try {
-            assertThrows(IllegalStateException.class, Main::release);
+            assertThrows(IllegalStateException.class, JkLauncher::release);
         } finally {
             Engines.endRun();
         }
@@ -324,6 +315,41 @@ class MainExecReleaseTest {
                 "  }\n" +
                 "}\n");
         return dir;
+    }
+
+    // While the runbase initializes, find() returns only the KBeans already loaded, even those activated in
+    // properties; once initialized, it finds them.
+    @Test
+    void find_duringInit_returnsOnlyLoadedKBeans() throws Exception {
+        Path dir = createScriptBase("find-init");
+        write(dir.resolve("jeka.properties"), "@other=on\n");
+        write(dir.resolve("jeka-src/Other.java"),
+                "import dev.jeka.core.tool.KBean;\n" +
+                "public class Other extends KBean {\n" +
+                "}\n");
+        write(dir.resolve("jeka-src/Finder.java"),
+                "import dev.jeka.core.tool.KBean;\n" +
+                "public class Finder extends KBean {\n" +
+                "  public static Boolean foundInInit;\n" +
+                "  public static Boolean loadedInInit;\n" +
+                "  @Override protected void init() {\n" +
+                "    loadedInInit = getRunbase().getBeans().stream().anyMatch(b -> b instanceof Other);\n" +
+                "    foundInInit = getRunbase().find(Other.class).isPresent();\n" +
+                "  }\n" +
+                "  public void check() {\n" +
+                "  }\n" +
+                "}\n");
+
+        JkRunbase runbase = Main.run(dir, "finder:", "check", "--quiet");
+
+        ClassLoader classLoader = runbase.getBeans().stream()
+                .filter(bean -> bean.getClass().getName().equals("Finder"))
+                .findFirst().orElseThrow().getClass().getClassLoader();
+        Class<?> finderClass = classLoader.loadClass("Finder");
+        assertEquals(finderClass.getField("loadedInInit").get(null), finderClass.getField("foundInInit").get(null),
+                "During init, find() must return the KBean only if it is already loaded.");
+        Class<? extends KBean> otherClass = (Class<? extends KBean>) classLoader.loadClass("Other");
+        assertTrue(runbase.find(otherClass).isPresent());
     }
 
     // System.gc() is a hint: retry for a while before giving up.
