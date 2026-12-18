@@ -193,6 +193,10 @@ A lookup that may find nothing is named `find…` and returns an `Optional`, as 
 | Removed | Replacement | Why |
 |---|---|---|
 | Package `dev.jeka.core.api.http` (`JkHttpRequest`, `JkHttpResponse`) | None: internal (`internal.http.HttpRequest`, `HttpResponse`); use the JDK `java.net.http.HttpClient` in build code | Used only by JeKa itself. |
+| `@nodeJs.version` | `@nodeJs.nodeVersion` | `version` read as the project version; the other tool versions are `xxxVersion`. |
+| `@openapi.helpGenerator` (property) | `@openapi.generatorName` | The property had the name of the `helpGenerator` command. |
+| `DockerKBean.JvmConfig` | `@docker.jvmImageName`, `jvmBaseImage`, `jvmOptions`, `jvmAgents` | Unused class duplicating these properties. |
+| `jeka eclipse: all` | `jeka eclipse: syncAll` | Same name as `intellij: syncAll`. |
 | Packages `dev.jeka.core.api.*.embedded` | `dev.jeka.core.internal.*.embedded` (`JkJsonImpl` → `JsonImpl`, `JkAnsiConsoleImpl` → `AnsiConsoleImpl`) | Implementations loaded by JeKa, not API. |
 | Package `dev.jeka.core.tool.builtins.tooling.nativ` | `dev.jeka.core.tool.builtins.tooling.nativeimage` (the `native:` KBean name is unchanged) | Same name as `api.tooling.nativeimage`. |
 | `jeka-output/j2e-war` (exploded WAR) | `jeka-output/exploded-war` | `j2e` is gone. |

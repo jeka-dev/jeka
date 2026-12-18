@@ -49,7 +49,7 @@ public class NodeJsKBean extends KBean {
 
     @JkDoc("The version of NodeJs to use")
     @JkDepSuggest(versionOnly = true, hint = "22.11.0,20.9.0,18.19.0,16.20.2")
-    public String version = JkNodeJs.DEFAULT_NODE_VERSION;
+    public String nodeVersion = JkNodeJs.DEFAULT_NODE_VERSION;
 
     @JkDoc("Command-line to run when `exec` is called, e.g., 'npx cowsay'.")
     public String cmdLine;
@@ -111,14 +111,14 @@ public class NodeJsKBean extends KBean {
 
     @JkDoc("Executes the nodeJs command line mentioned in `cmdLine` field.")
     public void exec() {
-        JkNodeJs.ofVersion(version).setShowOutput(true).exec(cmdLine);
+        JkNodeJs.ofVersion(nodeVersion).setShowOutput(true).exec(cmdLine);
     }
 
     @JkDoc("Displays configuration info.")
     public void info() {
-        String version = this.nodeJsProject == null ? this.version : nodeJsProject.getNodeJs().getVersion();
+        String version = this.nodeJsProject == null ? this.nodeVersion : nodeJsProject.getNodeJs().getVersion();
         TwoColumnsText text =TwoColumnsText.of(18, 80)
-                .add("NodeJs Version", version);
+                .add("NodeJs Version", nodeVersion);
         if (nodeJsProject != null) {
             text    .add("Build Commands", String.join(", ", nodeJsProject.getBuildCommands()))
                     .add("Test Commands", String.join(", ", nodeJsProject.getTestCommands()))
@@ -169,7 +169,7 @@ public class NodeJsKBean extends KBean {
     }
 
     private JkNodeJsProject configureProject(JkProject project) {
-        JkNodeJs nodeJs = JkNodeJs.ofVersion(this.version);
+        JkNodeJs nodeJs = JkNodeJs.ofVersion(this.nodeVersion);
         Path baseJsDirPath = resolve(appDir);
         this.nodeJsProject = JkNodeJsProject.of(nodeJs, baseJsDirPath, buildDir)
                 .setBuildCommands(commandLines(buildCmd))

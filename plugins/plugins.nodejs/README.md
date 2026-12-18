@@ -23,7 +23,7 @@ Node.js is automatically downloaded and installed on first use, so no manual set
 
 |Field  |Description  |
 |-------|-------------|
-|version [String] |The version of NodeJs to use. |
+|nodeVersion [String] |The version of NodeJs to use. |
 |cmdLine [String] |Command-line to run when `exec` is called, e.g., 'npx cowsay'. |
 |buildCmd [String] |Comma separated, command-lines to execute for building js application or in conjunction with #exec method. This can be similar to something like 'npx ..., npm ...'. |
 |testCmd [String] |Comma separated, command-lines to execute for testing when 'configureProject'=true. They run before 'buildCmd', so they must install the dependencies themselves, e.g. 'npm install, npm test'. |
@@ -60,7 +60,7 @@ jeka.classpath=dev.jeka:nodejs-plugin
 @nodeJs.buildCmd=npm install, npm run build
 
 # Optional configurations
-@nodeJs.version=26.14.0
+@nodeJs.nodeVersion=26.14.0
 @nodeJs.configureProject=true
 @nodeJs.buildDir=dist
 @nodeJs.targetResourceDir=static
@@ -75,7 +75,7 @@ Each compilation copies the existing JS build output again into the class direct
 ## Run a Command
 
 ```shell
-jeka -v -cp=dev.jeka:nodejs-plugin nodeJs: version=20.12.2 cmdLine="npx cowsay Hello JeKa" exec
+jeka -v -cp=dev.jeka:nodejs-plugin nodeJs: nodeVersion=20.12.2 cmdLine="npx cowsay Hello JeKa" exec
 ```
 The `-v` (verbose) option is needed to see the output of the command.
 

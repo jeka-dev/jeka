@@ -100,7 +100,7 @@ public final class EclipseKBean extends KBean {
     }
 
     @JkDoc("Generates Eclipse files (.project and .classpath) on all sub-folders of the current directory. Only sub-folders having a jeka-src directory are taken in account. See 'sync'.")
-    public void all() {
+    public void syncAll() {
         final List<Path> projectFolders = JkPathTree.of(getBaseDir())
                 .andMatching(true,"**/" + JkConstants.JEKA_SRC_DIR, JkConstants.JEKA_SRC_DIR)
                 .andMatching(false,"**/" + JkConstants.OUTPUT_PATH + "/**")
