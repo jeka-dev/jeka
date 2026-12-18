@@ -17,7 +17,7 @@ class EclipseKBeanTest {
     void all_dirsWithoutJekaSrc_areIgnored(@TempDir Path tempDir) throws Exception {
         Path baseDir = tempDir.toRealPath();
         Path module = Files.createDirectories(baseDir.resolve("module/src")).getParent();
-        KBeanTestLoader.load(baseDir, EclipseKBean.class).all();
+        KBeanTestLoader.load(baseDir, EclipseKBean.class).syncAll();
         assertFalse(Files.exists(module.resolve(".classpath")));
         assertFalse(Files.exists(module.resolve(".project")));
     }

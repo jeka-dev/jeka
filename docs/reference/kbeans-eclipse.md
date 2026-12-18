@@ -21,7 +21,7 @@ Run it again after changing dependencies or the source layout. An existing `.pro
 
 In a directory containing several projects, generate the files of all sub-directories having a *jeka-src* directory:
 ```shell
-jeka eclipse: all
+jeka eclipse: syncAll
 ```
 
 ## Configuration

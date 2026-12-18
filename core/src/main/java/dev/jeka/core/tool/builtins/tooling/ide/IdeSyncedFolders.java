@@ -5,7 +5,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /*
- * Folders already synced during this JeKa execution, by 'intellij: syncAll' or 'eclipse: all'.
+ * Folders already synced during this JeKa execution, by 'intellij: syncAll' or 'eclipse: syncAll'.
  * Run from a parent declaring child bases, these methods run in each child, then in the parent, which scans the
  * children again: they are synced once only.
  */

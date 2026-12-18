@@ -39,9 +39,9 @@ public class OpenapiKBean extends KBean {
     @JkDepSuggest(versionOnly = true, hint = "org.openapitools:openapi-generator:")
     public String cliVersion = JkOpenApiGeneratorCli.DEFAULT_CLI_VERSION;
 
-    @JkDoc("The generator pass in parameter to the 'helpGenerator()' method.")
+    @JkDoc("The generator whose options 'helpGenerator' displays.")
     @JkSuggest({"java", "spring", "java-micronaut", "java-spring", "jaxrs", "java-vertx"})
-    public String helpGenerator = "java";
+    public String generatorName = "java";
 
     @JkDoc("If true, the specified cmdLine will be run to generate sources at compile time")
     public boolean configureProject = true;
@@ -72,12 +72,12 @@ public class OpenapiKBean extends KBean {
 
     @JkDoc("Displays config-help for spring server")
     public void helpGenerator() {
-        String msg = "Generator: " + this.helpGenerator;
+        String msg = "Generator: " + this.generatorName;
         System.out.println("_".repeat(msg.length()));
-        System.out.println("Generator: " + this.helpGenerator);
+        System.out.println("Generator: " + this.generatorName);
         System.out.print("_".repeat(msg.length()));
 
-        exec("config-help -g " + this.helpGenerator, true);
+        exec("config-help -g " + this.generatorName, true);
     }
 
     @JkDoc("Runs all defined generators")

@@ -9,7 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Run from a parent declaring child bases, 'intellij: syncAll' and 'eclipse: all' process each module once.
+ * Run from a parent declaring child bases, 'intellij: syncAll' and 'eclipse: syncAll' process each module once.
  */
 class IdeSyncAllTest {
 
@@ -29,7 +29,7 @@ class IdeSyncAllTest {
         assertOnce(intellijOutput, "Generate iml file on '" + baseDir.resolve("a") + "'");
         assertOnce(intellijOutput, "Generate iml file on '" + baseDir.resolve("b") + "'");
 
-        String eclipseOutput = run(baseDir, "eclipse: all");
+        String eclipseOutput = run(baseDir, "eclipse: syncAll");
         assertOnce(eclipseOutput, "Generate Eclipse files on " + baseDir.resolve("a"));
         assertOnce(eclipseOutput, "Generate Eclipse files on " + baseDir.resolve("b"));
         JkPathTree.of(baseDir).deleteRoot();

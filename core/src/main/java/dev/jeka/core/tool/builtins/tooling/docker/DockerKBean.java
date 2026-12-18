@@ -315,35 +315,4 @@ public final class DockerKBean extends KBean {
                 .replaceAll("\\$" + name + "\\b", Matcher.quoteReplacement(value));
     }
 
-    /**
-     * Configuration of a JVM image. Not used by this KBean.
-     */
-    public static class JvmConfig {
-
-        /** Name of the image. */
-        public String imageName;
-
-        /** Base image to build from. */
-        public String baseImage;
-
-        /** JVM options. */
-        public String options;
-
-        /** Java agents to bind to the JVM. */
-        public final JkMultiValue<Agent> agents = JkMultiValue.of(Agent.class);
-
-        /**
-         * A Java agent to bind to the JVM.
-         */
-        public static class Agent {
-
-            /** Coordinate of the agent jar. */
-            @JkDepSuggest
-            public String coordinate;
-
-            /** Options to pass to the agent. */
-            public String options;
-        }
-    }
-
 }

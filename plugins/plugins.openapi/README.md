@@ -97,7 +97,7 @@ jeka openapi: helpListGenerators
 
 Display options of a specific generator:
 ```shell
-jeka openapi: helpGenerator helpGenerator=spring
+jeka openapi: helpGenerator generatorName=spring
 ```
 
 ## Programmatic Usage
