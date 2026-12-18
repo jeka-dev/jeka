@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.tooling.maven;
+package dev.jeka.core.internal.tooling.maven;
 
 import dev.jeka.core.api.depmanagement.JkCoordinate;
 import dev.jeka.core.api.depmanagement.JkRepo;
@@ -30,13 +30,13 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class JkPomTest {
+class PomTest {
 
     @Test
     void withResolvedProperties() {
         JkRepoSet repos = JkRepoSet.of();
-        JkPom pom = JkPom.of(JkPomTest.class.getResourceAsStream("pom-sample.xml"));
-        JkPom effectivePom = pom.toEffectivePom(repos);
+        Pom pom = Pom.of(PomTest.class.getResourceAsStream("pom-sample.xml"));
+        Pom effectivePom = pom.toEffectivePom(repos);
         System.out.println( DomDocument.of(pom.toDocument()).toXml() );
         assertEquals("6.1.3", effectivePom.toVersionProvider(repos)
                 .getVersionOf("org.springframework:spring-core"));
@@ -52,7 +52,7 @@ class JkPomTest {
         writePom(repoDir, group, "p1", "p2", null, null, null);
         JkRepoSet repos = JkRepoSet.of(JkRepo.of(repoDir));
 
-        JkPom pom = JkPom.ofEffectivePom(JkCoordinate.of(group + ":p1:1.0@pom"), repos);
+        Pom pom = Pom.ofEffectivePom(JkCoordinate.of(group + ":p1:1.0@pom"), repos);
         JkVersionProvider versionProvider = pom.toVersionProvider(repos);
 
         assertEquals("2.0.17", versionProvider.getVersionOf("org.slf4j:slf4j-api"));
@@ -70,7 +70,7 @@ class JkPomTest {
                 + "<version>1.0</version><type>pom</type></dependency>");
         JkRepoSet repos = JkRepoSet.of(JkRepo.of(repoDir));
 
-        JkVersionProvider versionProvider = JkPom.ofEffectivePom(JkCoordinate.of(group + ":bom:1.0@pom"), repos)
+        JkVersionProvider versionProvider = Pom.ofEffectivePom(JkCoordinate.of(group + ":bom:1.0@pom"), repos)
                 .toVersionProvider(repos);
 
         assertNull(versionProvider.getVersionOf("org.apache.httpcomponents.client5:httpclient5"));
@@ -94,7 +94,7 @@ class JkPomTest {
         writeRawPom(repoDir, group, "bom", imports + managed("org.slf4j", "slf4j-api", "2.0.17"));
         JkRepoSet repos = JkRepoSet.of(JkRepo.of(repoDir));
 
-        JkVersionProvider versionProvider = JkPom.ofEffectivePom(JkCoordinate.of(group + ":bom:1.0@pom"), repos)
+        JkVersionProvider versionProvider = Pom.ofEffectivePom(JkCoordinate.of(group + ":bom:1.0@pom"), repos)
                 .toVersionProvider(repos);
 
         assertEquals("2.0.17", versionProvider.getVersionOf("org.slf4j:slf4j-api"));

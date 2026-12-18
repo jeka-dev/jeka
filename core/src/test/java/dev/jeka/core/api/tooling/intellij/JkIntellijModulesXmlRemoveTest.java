@@ -1,5 +1,6 @@
 package dev.jeka.core.api.tooling.intellij;
 
+import dev.jeka.core.internal.tooling.intellij.IntellijModulesXml;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -15,7 +16,7 @@ class JkIntellijModulesXmlRemoveTest {
     void removeIfNeeded_addedIml_isRemoved(@TempDir Path tempDir) throws Exception {
         Path baseDir = tempDir.toRealPath();
         Path iml = baseDir.resolve("my-module.iml");
-        JkIntellijModulesXml modulesXml = JkIntellijModulesXml.of(baseDir).createIfAbsentOrInvalid();
+        IntellijModulesXml modulesXml = IntellijModulesXml.of(baseDir).createIfAbsentOrInvalid();
         modulesXml.addImlIfNeeded(iml);
         Path modulesXmlFile = baseDir.resolve(".idea/modules.xml");
         assertTrue(Files.readString(modulesXmlFile).contains("my-module.iml"));

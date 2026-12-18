@@ -1,4 +1,4 @@
-package dev.jeka.core.api.tooling.maven;
+package dev.jeka.core.internal.tooling.maven;
 
 import dev.jeka.core.api.depmanagement.JkRepo;
 import org.junit.jupiter.api.Test;
@@ -9,7 +9,7 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-class JkPomParentTest {
+class PomParentTest {
 
     // The group and version missing in the POM are taken from its parent
     @Test
@@ -39,7 +39,7 @@ class JkPomParentTest {
                     <packaging>pom</packaging>
                 </project>
                 """);
-        JkPom effectivePom = JkPom.of(pomFile).toEffectivePom(JkRepo.of(repoDir.toUri().toString()).toSet());
+        Pom effectivePom = Pom.of(pomFile).toEffectivePom(JkRepo.of(repoDir.toUri().toString()).toSet());
         assertEquals("child", effectivePom.getArtifactId());
         assertEquals("org.example", effectivePom.getParentGroupId());
     }

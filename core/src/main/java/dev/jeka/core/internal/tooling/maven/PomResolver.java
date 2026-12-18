@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.tooling.maven;
+package dev.jeka.core.internal.tooling.maven;
 
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.internal.marshalling.xml.DomDocument;
@@ -32,7 +32,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Computes effective POMs: merges the content of the parent POMs into a POM, then interpolates its
- * properties. Imported BOMs are not handled here (see {@link JkPom#toVersionProvider(JkRepoSet)}).
+ * properties. Imported BOMs are not handled here (see {@link Pom#toVersionProvider(JkRepoSet)}).
  * <p>
  * Properties, managed dependencies and repositories of the parents are added only when the child does not
  * declare them already; dependencies of the parents are always added.

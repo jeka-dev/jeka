@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.tooling.maven;
+package dev.jeka.core.internal.tooling.maven;
 
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.system.JkLog;
@@ -30,14 +30,14 @@ import java.util.List;
  * A Maven project on the local file system, offering methods to run Maven on it and to read its build
  * information.
  */
-public class JkMavenProject {
+public class MavenProject {
 
     /**
      * The dir holding the <code>pom.xml</code> file.
      */
     public final Path baseDir;
 
-    private JkMavenProject(Path baseDir) {
+    private MavenProject(Path baseDir) {
         AssertUtils.state(Files.exists(baseDir.resolve("pom.xml")), "No pom.xml file found at %s . Can't process.",
                 baseDir);
         this.baseDir = baseDir;
@@ -48,21 +48,21 @@ public class JkMavenProject {
      *
      * @throws IllegalStateException if the dir holds no <code>pom.xml</code> file.
      */
-    public static JkMavenProject of(Path baseDir) {
-        return new JkMavenProject(baseDir);
+    public static MavenProject of(Path baseDir) {
+        return new MavenProject(baseDir);
     }
 
     /**
-     * Returns a new JkMvn instance to perform a <i>clean package</i>.
+     * Returns a new Mvn instance to perform a <i>clean package</i>.
      */
-    public JkMvn cleanPackage() {
+    public Mvn cleanPackage() {
         return mvn().addParams("clean", "package");
     }
 
     /**
-     * Returns a new JkMvn instance to perform a <i>clean install</i>.
+     * Returns a new Mvn instance to perform a <i>clean install</i>.
      */
-    public JkMvn cleanInstall() {
+    public Mvn cleanInstall() {
         return mvn().addParams("clean", "install");
     }
 
@@ -94,7 +94,7 @@ public class JkMavenProject {
         return PomMigration.of(baseDir, effectivePom()).toTxt();
     }
 
-    private JkPom effectivePom() {
+    private Pom effectivePom() {
         Path effectivePom = PathUtils.createTempFile("jeka-effective-pom-", ".pom");
 
         // '-N' because, otherwise, the output contains a pom for each module
@@ -102,14 +102,14 @@ public class JkMavenProject {
                 .setLogCommand(JkLog.isVerbose())
                 .setLogWithJekaDecorator(JkLog.isVerbose())
                 .exec();
-        return JkPom.of(effectivePom);
+        return Pom.of(effectivePom);
     }
 
     /**
-     * Returns a new instance of {@link JkMvn} to perform Maven commands on this project.
+     * Returns a new instance of {@link Mvn} to perform Maven commands on this project.
      */
-    public JkMvn mvn() {
-        return JkMvn.of(baseDir);
+    public Mvn mvn() {
+        return Mvn.of(baseDir);
     }
 
     /**
@@ -179,7 +179,7 @@ public class JkMavenProject {
         if (items.length == 5) {
 
             final String classifier = items[2];
-            final String scope = JkPom.toScope(items[4]);
+            final String scope = Pom.toScope(items[4]);
             JkCoordinate coordinate = JkCoordinate.of(items[0], items[1], items[3]);
             if (!"jar".equals(classifier)) {
                 coordinate = coordinate.withClassifiers(classifier);
@@ -190,7 +190,7 @@ public class JkMavenProject {
         final JkCoordinate coordinate = JkCoordinate.of(items[0], items[1], items[2]);
         final JkCoordinateDependency dependency = JkCoordinateDependency.of(coordinate);
         if (items.length == 4) {
-            final String scope = JkPom.toScope(items[3]);
+            final String scope = Pom.toScope(items[3]);
             return JkQualifiedDependency.of(scope, dependency);
         }
         if (items.length == 3) {

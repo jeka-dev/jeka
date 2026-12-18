@@ -1,4 +1,4 @@
-package dev.jeka.core.api.tooling.eclipse;
+package dev.jeka.core.internal.tooling.eclipse;
 
 import dev.jeka.core.api.depmanagement.JkCoordinateDependency;
 import dev.jeka.core.api.depmanagement.JkFileSystemDependency;
@@ -8,17 +8,17 @@ import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
-public class JkEclipseClasspathGeneratorRunner {
+public class EclipseClasspathGeneratorRunner {
 
     public static void main(String[] args) throws URISyntaxException {
-        final Path zip = Paths.get(JkEclipseClasspathGeneratorIT.class.getResource(JkEclipseClasspathGeneratorIT.ZIP_NAME).toURI());
+        final Path zip = Paths.get(EclipseClasspathGeneratorIT.class.getResource(EclipseClasspathGeneratorIT.ZIP_NAME).toURI());
         JkCoordinateDependency coordinateDependency = JkCoordinateDependency.of("junit:junit:4.11");
         JkFileSystemDependency fileDep = JkFileSystemDependency.of(zip);
         JkProject project = JkProject.of();
         project.compilation.dependencies
                             .add(fileDep)
                             .add(coordinateDependency);
-        JkEclipseClasspathGenerator generator = JkEclipseClasspathGenerator.of(project.getJavaIdeSupport());
+        EclipseClasspathGenerator generator = EclipseClasspathGenerator.of(project.getJavaIdeSupport());
         generator.addAttribute(fileDep, "myValue", "myKey");
         generator.addAttribute(fileDep, "myValue2", "myKey2");
         generator.addAttribute(coordinateDependency, "myKey1", "myValue1");

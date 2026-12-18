@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.tooling.maven;
+package dev.jeka.core.internal.tooling.maven;
 
 import dev.jeka.core.internal.marshalling.xml.DomDocument;
 import dev.jeka.core.internal.marshalling.xml.DomElement;
@@ -38,7 +38,7 @@ import java.util.regex.Pattern;
  *
  * @author Jerome Angibaud
  */
-public final class JkMvn extends JkAbstractProcess<JkMvn> {
+public final class Mvn extends JkAbstractProcess<Mvn> {
 
     /**
      * Maven argument to run in debug (verbose) mode.
@@ -59,11 +59,11 @@ public final class JkMvn extends JkAbstractProcess<JkMvn> {
 
     private static final Pattern ENV_VARIABLE = Pattern.compile("\\$\\{env\\.([^}]+)}");
 
-    private JkMvn() {
+    private Mvn() {
         super();
     }
 
-    private JkMvn(JkMvn other) {
+    private Mvn(Mvn other) {
         super(other);
     }
 
@@ -72,8 +72,8 @@ public final class JkMvn extends JkAbstractProcess<JkMvn> {
      *
      * @throws IllegalStateException if neither a Maven wrapper nor <code>mvn</code> is found.
      */
-    public static JkMvn of(Path workingDir) {
-        return new JkMvn().setWorkingDir(workingDir).addParams(mvnCmd(workingDir));
+    public static Mvn of(Path workingDir) {
+        return new Mvn().setWorkingDir(workingDir).addParams(mvnCmd(workingDir));
     }
 
     /**
@@ -134,8 +134,8 @@ public final class JkMvn extends JkAbstractProcess<JkMvn> {
     }
 
     @Override
-    protected JkMvn copy() {
-        return new JkMvn(this);
+    protected Mvn copy() {
+        return new Mvn(this);
     }
 
     /**
@@ -148,7 +148,7 @@ public final class JkMvn extends JkAbstractProcess<JkMvn> {
     }
 
     private static String mvnCmd(Path workingDir) {
-        return mvnCmd(workingDir, SystemUtils.IS_WINDOWS, JkMvn::exist);
+        return mvnCmd(workingDir, SystemUtils.IS_WINDOWS, Mvn::exist);
     }
 
     // Non-private for testing

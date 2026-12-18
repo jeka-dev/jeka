@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.tooling.intellij;
+package dev.jeka.core.internal.tooling.intellij;
 
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.internal.marshalling.xml.DomDocument;
@@ -32,7 +32,7 @@ import java.util.Map;
  * Generator of the <code>.idea/compiler.xml</code> file of an IntelliJ project, which holds the annotation
  * processor path and the additional javac options of the modules.
  */
-public class JkIntellijCompilerXml {
+public class IntellijCompilerXml {
 
     /**
      * Returns the path of the generated file.
@@ -53,28 +53,28 @@ public class JkIntellijCompilerXml {
 
     private final Map<String, List<String>> javacOptions = new HashMap<>(); // key represents module name
 
-    private JkIntellijCompilerXml(Path filePath) {
+    private IntellijCompilerXml(Path filePath) {
         this.filePath = filePath;
     }
 
     /**
      * Creates a generator writing the specified file.
      */
-    public static JkIntellijCompilerXml of(Path filePath) {
-        return new JkIntellijCompilerXml(filePath);
+    public static IntellijCompilerXml of(Path filePath) {
+        return new IntellijCompilerXml(filePath);
     }
 
     /**
      * Creates a generator writing the <code>.idea/compiler.xml</code> file of the specified project dir.
      */
-    public static JkIntellijCompilerXml ofProjectDir(Path dir) {
+    public static IntellijCompilerXml ofProjectDir(Path dir) {
         return of(dir.resolve(".idea/compiler.xml"));
     }
 
     /**
      * Sets the additional javac options of the specified IntelliJ module.
      */
-    public JkIntellijCompilerXml putJavacOptions(String moduleName, List<String> options) {
+    public IntellijCompilerXml putJavacOptions(String moduleName, List<String> options) {
         javacOptions.put(moduleName, options);
         return this;
     }
@@ -82,7 +82,7 @@ public class JkIntellijCompilerXml {
     /**
      * Sets the annotation processor path, used by IntelliJ instead of the module classpath.
      */
-    public JkIntellijCompilerXml setProcessorPath(List<Path> processorPath) {
+    public IntellijCompilerXml setProcessorPath(List<Path> processorPath) {
         this.processorPath = processorPath;
         return this;
     }
@@ -90,7 +90,7 @@ public class JkIntellijCompilerXml {
     /**
      * Sets whether the annotation processor configuration is written. Default is <code>true</code>.
      */
-    public JkIntellijCompilerXml handleProcessors(boolean handleProcessors) {
+    public IntellijCompilerXml handleProcessors(boolean handleProcessors) {
         this.handleProcessors = handleProcessors;
         return this;
     }
@@ -98,7 +98,7 @@ public class JkIntellijCompilerXml {
     /**
      * Sets whether the javac options are written. Default is <code>true</code>.
      */
-    public JkIntellijCompilerXml handleOptions(boolean handleOptions) {
+    public IntellijCompilerXml handleOptions(boolean handleOptions) {
         this.handleOptions = handleOptions;
         return this;
     }
@@ -107,7 +107,7 @@ public class JkIntellijCompilerXml {
      * Sets whether paths located in the JeKa repository cache are written relative to the
      * <code>$JEKA_CACHE_DIR$</code> IntelliJ path variable. Default is <code>true</code>.
      */
-    public JkIntellijCompilerXml setUseVarPath(boolean useVarPath) {
+    public IntellijCompilerXml setUseVarPath(boolean useVarPath) {
         this.useVarPath = useVarPath;
         return this;
     }

@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.tooling.maven;
+package dev.jeka.core.internal.tooling.maven;
 
 import dev.jeka.core.api.depmanagement.JkCoordinate;
 import dev.jeka.core.api.depmanagement.JkCoordinateDependency;
@@ -40,7 +40,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Maven is replaced by a 'mvnw' script providing the effective POM.
  */
 @DisabledOnOs(OS.WINDOWS)
-class JkMavenProjectTest {
+class MavenProjectTest {
 
     @TempDir
     Path rootDir;
@@ -87,11 +87,11 @@ class JkMavenProjectTest {
                 Test:
                   .add("g:test:5")
                   .add("g:range:[1,2)")
-                """, JkMavenProject.of(dir).getDependencyAsJeKaCode(2));
+                """, MavenProject.of(dir).getDependencyAsJeKaCode(2));
 
         // The text can be used as is
         JkPathFile.of(dir.resolve(JkProject.PROJECT_DEPENDENCIES_FILE))
-                .write(JkMavenProject.of(dir).getDependenciesAsTxt());
+                .write(MavenProject.of(dir).getDependenciesAsTxt());
         JkProject project = JkProject.of().setBaseDir(dir);
         assertEquals(List.of("g:no-scope:1", "g:compile:2", "g:provided:3"),
                 coordinates(project.compilation.dependencies.get()));
@@ -127,11 +127,11 @@ class JkMavenProjectTest {
                 Runtime:
                   .add(JkCoordinateDependency.of("g:run-opt:3").withOptional(true))
                 Test:
-                """, JkMavenProject.of(dir).getDependencyAsJeKaCode(2));
+                """, MavenProject.of(dir).getDependencyAsJeKaCode(2));
 
         // Optional dependencies are on the project classpaths, and published as optional, with their scope
         JkPathFile.of(dir.resolve(JkProject.PROJECT_DEPENDENCIES_FILE))
-                .write(JkMavenProject.of(dir).getDependenciesAsTxt());
+                .write(MavenProject.of(dir).getDependenciesAsTxt());
         JkProject project = JkProject.of().setBaseDir(dir);
         assertEquals(List.of("g:opt:1", "g:dep:2"), coordinates(project.compilation.dependencies.get()));
         assertEquals(List.of("g:run-opt:3", "g:opt:1", "g:dep:2"),
@@ -192,10 +192,10 @@ class JkMavenProjectTest {
                     // g:pom:1 has type 'pom': declare the dependencies it brings instead
                 Runtime:
                 Test:
-                """, JkMavenProject.of(dir).getDependencyAsJeKaCode(4));
+                """, MavenProject.of(dir).getDependencyAsJeKaCode(4));
 
         JkPathFile.of(dir.resolve(JkProject.PROJECT_DEPENDENCIES_FILE))
-                .write(JkMavenProject.of(dir).getDependenciesAsTxt());
+                .write(MavenProject.of(dir).getDependenciesAsTxt());
         JkDependencySet compileDeps = JkProject.of().setBaseDir(dir).compilation.dependencies.get();
         assertEquals(List.of("g:jar:1", "g:classifier:linux::1", "g:test-jar:tests::1", "g:zip:doc:zip:1", "g:alone::jar:1"),
                 coordinates(compileDeps));
@@ -249,7 +249,7 @@ class JkMavenProjectTest {
                   .add("a:b:7")
                 Runtime:
                 Test:
-                """, JkMavenProject.of(dir).getDependencyAsJeKaCode(2));
+                """, MavenProject.of(dir).getDependencyAsJeKaCode(2));
     }
 
     @Test
@@ -293,7 +293,7 @@ class JkMavenProjectTest {
 
     // Ignore the extra blank lines
     private static String txt(Path dir) {
-        return JkMavenProject.of(dir).getDependenciesAsTxt().strip().replaceAll("\n{3,}", "\n\n") + "\n";
+        return MavenProject.of(dir).getDependenciesAsTxt().strip().replaceAll("\n{3,}", "\n\n") + "\n";
     }
 
     private static List<String> coordinates(JkDependencySet dependencySet) {

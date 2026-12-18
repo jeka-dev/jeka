@@ -4,7 +4,7 @@ import dev.jeka.core.api.depmanagement.JkPopularLibs;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.file.JkZipTree;
 import dev.jeka.core.api.project.JkProject;
-import dev.jeka.core.api.tooling.eclipse.JkEclipseClasspathGeneratorIT;
+import dev.jeka.core.internal.tooling.eclipse.EclipseClasspathGeneratorIT;
 import dev.jeka.core.api.tooling.intellij.JkIntelliJImlGenerator;
 import org.junit.jupiter.api.Test;
 
@@ -94,8 +94,8 @@ class JkImlGeneratorIT {
     }
 
     private static Path unzipToDir(String zipName) throws IOException, URISyntaxException {
-        final Path dest = Files.createTempDirectory(JkEclipseClasspathGeneratorIT.class.getName());
-        final Path zip = Paths.get(JkEclipseClasspathGeneratorIT.class.getResource(zipName).toURI());
+        final Path dest = Files.createTempDirectory(EclipseClasspathGeneratorIT.class.getName());
+        final Path zip = Paths.get(EclipseClasspathGeneratorIT.class.getResource(zipName).toURI());
         JkZipTree.of(zip).copyTo(dest);
         System.out.println("unzipped in " + dest);
         return dest;

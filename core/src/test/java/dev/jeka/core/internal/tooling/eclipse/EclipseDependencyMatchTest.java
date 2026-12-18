@@ -1,4 +1,4 @@
-package dev.jeka.core.api.tooling.eclipse;
+package dev.jeka.core.internal.tooling.eclipse;
 
 import dev.jeka.core.api.depmanagement.JkCoordinateDependency;
 import dev.jeka.core.api.depmanagement.JkFileSystemDependency;
@@ -9,7 +9,7 @@ import java.nio.file.Paths;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class JkEclipseDependencyMatchTest {
+class EclipseDependencyMatchTest {
 
     @Test
     void depsMatchForExtraAttributes() {
@@ -20,12 +20,12 @@ class JkEclipseDependencyMatchTest {
         JkFileSystemDependency sameFile = JkFileSystemDependency.of(Paths.get("a.jar"));
         JkFileSystemDependency otherFile = JkFileSystemDependency.of(Paths.get("b.jar"));
 
-        assertTrue(JkEclipseClasspathGenerator.depsMatchForExtraAttributes(lib10, lib20));   // same module
-        assertFalse(JkEclipseClasspathGenerator.depsMatchForExtraAttributes(lib10, other));
-        assertFalse(JkEclipseClasspathGenerator.depsMatchForExtraAttributes(lib10, file));
-        assertTrue(JkEclipseClasspathGenerator.depsMatchForExtraAttributes(file, sameFile));
-        assertFalse(JkEclipseClasspathGenerator.depsMatchForExtraAttributes(file, otherFile));
-        assertFalse(JkEclipseClasspathGenerator.depsMatchForExtraAttributes(file, lib10));
+        assertTrue(EclipseClasspathGenerator.depsMatchForExtraAttributes(lib10, lib20));   // same module
+        assertFalse(EclipseClasspathGenerator.depsMatchForExtraAttributes(lib10, other));
+        assertFalse(EclipseClasspathGenerator.depsMatchForExtraAttributes(lib10, file));
+        assertTrue(EclipseClasspathGenerator.depsMatchForExtraAttributes(file, sameFile));
+        assertFalse(EclipseClasspathGenerator.depsMatchForExtraAttributes(file, otherFile));
+        assertFalse(EclipseClasspathGenerator.depsMatchForExtraAttributes(file, lib10));
     }
 
 }

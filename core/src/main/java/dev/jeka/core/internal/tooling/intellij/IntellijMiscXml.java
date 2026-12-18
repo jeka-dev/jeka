@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.tooling.intellij;
+package dev.jeka.core.internal.tooling.intellij;
 
 import dev.jeka.core.api.java.JkJavaVersion;
 import dev.jeka.core.internal.marshalling.xml.DomDocument;
@@ -29,13 +29,13 @@ import java.nio.file.Path;
  * Reads and updates the <code>.idea/misc.xml</code> file of an IntelliJ IDEA project, which holds the project
  * JDK and language level.
  */
-public class JkIntellijMiscXml {
+public class IntellijMiscXml {
 
     private final Path miscXmlPath;
 
     private static final String PROJECT_ROOT_MANAGER= "ProjectRootManager";
 
-    private JkIntellijMiscXml(Path miscXmlPath) {
+    private IntellijMiscXml(Path miscXmlPath) {
         this.miscXmlPath = miscXmlPath;
     }
 
@@ -43,8 +43,8 @@ public class JkIntellijMiscXml {
      * Creates an instance for the <code>.idea/misc.xml</code> file of the specified project dir. The file may not
      * exist.
      */
-    public static JkIntellijMiscXml ofBaseDir(Path baseDir) {
-        return new JkIntellijMiscXml(baseDir.resolve(".idea").resolve("misc.xml"));
+    public static IntellijMiscXml ofBaseDir(Path baseDir) {
+        return new IntellijMiscXml(baseDir.resolve(".idea").resolve("misc.xml"));
     }
 
     /**
@@ -52,8 +52,8 @@ public class JkIntellijMiscXml {
      * Returns <code>null</code> if none is found, or if the search reaches a dir containing a
      * <code>workspace.xml</code> file before.
      */
-    public static JkIntellijMiscXml find(Path baseDir) {
-        JkIntellijMiscXml candidate = JkIntellijMiscXml.ofBaseDir(baseDir);
+    public static IntellijMiscXml find(Path baseDir) {
+        IntellijMiscXml candidate = IntellijMiscXml.ofBaseDir(baseDir);
         if (Files.exists(candidate.miscXmlPath)) {
             return candidate;
         }
@@ -116,7 +116,7 @@ public class JkIntellijMiscXml {
         String projectJdkName = el.attr("project-jdk-name");
         String languageLevel = el.attr("languageLevel");
 
-        JkJavaVersion result = Utils.guessFromJProjectJdkName(projectJdkName);
+        JkJavaVersion result = IntellijUtils.guessFromJProjectJdkName(projectJdkName);
         if (result == null) {
             result = guessFromJLevelLanguage(languageLevel);
         }
