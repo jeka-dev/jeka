@@ -29,24 +29,6 @@ class CoordinateSearchTest {
 
     @Test
     @Disabled
-   void testSearchWithOssrh() throws IOException {
-        JkLog.setDecorator(JkLog.Style.INDENT);
-        JkLog.Verbosity verbosity = JkLog.getVerbosity();
-        JkLog.setVerbosity(JkLog.Verbosity.VERBOSE);
-        JkRepo repo = JkRepo.of(JkRepo.MAVEN_OSSRH_DOWNLOAD_AND_DEPLOY_SNAPSHOT)
-                .setCredentials("djeang", System.getenv("jiraPwd"), "Sonatype Nexus Repository Manager");
-        List<String> result = CoordinateSearch.of(repo)
-                .setGroupOrNameCriteria("guav")
-                .search();
-        result.forEach(System.out::println);
-        CoordinateSearch.of(repo)
-                .setGroupOrNameCriteria("guav")
-                .search();
-        JkLog.setVerbosity(verbosity);
-    }
-
-    @Test
-    @Disabled
     void testSearchWithMavenCentral() throws IOException {
         JkLog.setDecorator(JkLog.Style.INDENT);
         JkLog.Verbosity verbosity = JkLog.getVerbosity();

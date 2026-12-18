@@ -16,7 +16,6 @@
 
 package dev.jeka.core.tool.builtins.tooling.maven;
 
-import dev.jeka.core.api.crypto.gpg.JkGpgSigner;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactId;
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
@@ -37,7 +36,6 @@ import dev.jeka.core.tool.builtins.tooling.git.JkGitVersioning;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
-import java.util.function.Predicate;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -51,52 +49,6 @@ import java.util.stream.Collectors;
         """)
 @JkDocUrl("https://jeka-dev.github.io/jeka/reference/kbeans-maven/")
 public final class MavenKBean extends KBean {
-
-    private static final Predicate<JkVersion> SNAPSHOT_ONLY = new Predicate<JkVersion>() {
-
-        @Override
-        public boolean test(JkVersion jkVersion) {
-            return jkVersion.isSnapshot();
-        }
-
-        @Override
-        public String toString() {
-            return "Snapshot Only";
-        }
-    };
-
-    private static final Predicate<JkVersion> NO_SNAPSHOT = new Predicate<JkVersion>() {
-
-        @Override
-        public boolean test(JkVersion jkVersion) {
-            return !jkVersion.isSnapshot();
-        }
-
-        @Override
-        public String toString() {
-            return "No Snapshot";
-        }
-    };
-
-
-    /**
-     * Predefined repositories that can be used as publication target, in place of those declared in properties.
-     */
-    public enum PredefinedRepo {
-
-        /**
-         * The OSSRH (Sonatype's Open Source Software Repository Hosting) repositories, for deploying to
-         * Maven Central. <br/>
-         * The following properties are expected, to grant publish rights:
-         * <ul>
-         *     <li><code>jeka.repos.publish.username</code>: OSSRH user name</li>
-         *     <li><code>jeka.repos.publish.password</code>: OSSRH password</li>
-         *     <li><code>jeka.gpg.secret-key</code>: ASCII-armored GPG secret key, for signing</li>
-         *     <li><code>jeka.gpg.passphrase</code>: passphrase of the GPG secret key</li>
-         * </ul>
-         */
-        OSSRH
-    }
 
     @JkDoc("Indentation size for 'migrateDeps' output.")
     public int codeIndent = 4;
@@ -227,30 +179,6 @@ public final class MavenKBean extends KBean {
         return publication;
     }
 
-    /**
-     * Creates the OSSRH snapshot and release repositories, with the publish credentials and the GPG signer
-     * taken from the properties (see {@link PredefinedRepo#OSSRH}).
-     */
-    public JkRepoSet createStandardOssrhRepos() {
-        JkRepoProperties repoProperties = JkRepoProperties.of(this.getRunbase().getProperties());
-        JkGpgSigner signer = JkGpgSigner.ofProperties(this.getRunbase().getProperties());
-        String username = repoProperties.getPublishUsername();
-        String password = repoProperties.getPublishPassword();
-        JkRepo snapshotRepo = JkRepo.of(JkRepo.MAVEN_OSSRH_DOWNLOAD_AND_DEPLOY_SNAPSHOT)
-                .setCredentials(username, password, "Sonatype Nexus Repository Manager");
-        snapshotRepo.publishConfig
-                .setUniqueSnapshot(false)
-                .setVersionFilter(SNAPSHOT_ONLY);
-        JkRepo releaseRepo = JkRepo.of(JkRepo.MAVEN_OSSRH_DEPLOY_RELEASE)
-                .setCredentials(username, password, "Sonatype Nexus Repository Manager");
-        releaseRepo.publishConfig
-                .setSignatureRequired(true)
-                .setVersionFilter(NO_SNAPSHOT)
-                .setSigner(signer)
-                .setChecksumAlgos("md5", "sha1");
-        return JkRepoSet.of(snapshotRepo, releaseRepo);
-    }
-
     private void configureForBom(JkMavenPublication bomPublication) {
         bomPublication.customizeDependencies(deps -> JkDependencySet.of()); // No dependencies in BOM
         bomPublication.setPomPublicationOnly();  // No artifacts in BOM
@@ -269,9 +197,6 @@ public final class MavenKBean extends KBean {
     }
 
     private JkRepoSet getPublishReposFromProps() {
-        if (pub.predefinedRepo == PredefinedRepo.OSSRH) {
-            return createStandardOssrhRepos();
-        }
         JkRepoProperties repoProperties = JkRepoProperties.of(this.getRunbase().getProperties());
         JkRepoSet result = repoProperties.getPublishRepository();
         if (result.getRepos().isEmpty()) {
@@ -369,9 +294,6 @@ public final class MavenKBean extends KBean {
 
         @JkDoc("POM metadata to publish. Mainly useful for publishing to Maven Central")
         public final JkPomMetadata metadata = new JkPomMetadata();
-
-        @JkDoc("If not null, the publication will be published on this repo")
-        public PredefinedRepo predefinedRepo;
 
         @JkDoc("Comma separated string of artifact classifiers to publish, in format [classifier] or [classifier].[extension].\n" +
                "This assumes the artifact file is present in jeka-output dir.\n" +
