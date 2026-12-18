@@ -20,6 +20,7 @@ import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
 import dev.jeka.core.api.tooling.nativ.JkNativeCompilation;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -29,7 +30,7 @@ import java.util.List;
 class JkDockerNativeTest {
 
     @Test
-    void runDefault() throws Exception {
+    void runDefault(@TempDir Path dir) throws Exception {
 
         List<Path> cp = new LinkedList<>();
         cp.add( Paths.get(JkDockerBuildIT.class.getResource("hello-jeka.jar").toURI()) );
@@ -38,6 +39,7 @@ class JkDockerNativeTest {
 
         JkNativeCompilation nativeBuild = JkNativeCompilation.ofClasspath(cp);
         nativeBuild.setStaticLinkage(JkNativeCompilation.StaticLink.MUSL);
+        nativeBuild.reachabilityMetadata.setExtractDir(dir.resolve("reachability-metadata"));  // tests may run in parallel
 
         JkDockerNativeBuild dockerBuild = JkDockerNativeBuild.of(nativeBuild);
         dockerBuild.setBaseImage(JkDockerNativeBuild.PopularBaseImage.DISTRO_LESS.imageName);
@@ -46,11 +48,12 @@ class JkDockerNativeTest {
     }
 
     @Test
-    void distroLess() throws Exception {
+    void distroLess(@TempDir Path dir) throws Exception {
 
         List<Path> cp = List.of(Paths.get("lib-a"),
                 Paths.get("lib-b"), Paths.get("lib-c"),  Paths.get("/toto/lib-c"));
         JkNativeCompilation nativeImage = JkNativeCompilation.ofClasspath(cp);
+        nativeImage.reachabilityMetadata.setExtractDir(dir.resolve("reachability-metadata"));
         JkDockerNativeBuild dockerNative = JkDockerNativeBuild.of(nativeImage);
         dockerNative.setBaseImage(JkDockerNativeBuild.PopularBaseImage.DISTRO_LESS.imageName);
         System.out.println(dockerNative.renderInfo());

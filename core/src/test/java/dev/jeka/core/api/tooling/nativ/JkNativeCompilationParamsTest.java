@@ -26,7 +26,7 @@ class JkNativeCompilationParamsTest {
 
     @Test
     void params_noBuildReportByDefault(@TempDir Path dir) {
-        List<String> params = JkNativeCompilation.ofClasspath(List.of(dir)).getNativeImageParams("out", "cp");
+        List<String> params = compilation(dir, List.of(dir)).getNativeImageParams("out", "cp");
 
         assertFalse(params.contains("--emit"), params.toString());
         assertFalse(params.contains("build-report"), params.toString());
@@ -41,7 +41,7 @@ class JkNativeCompilationParamsTest {
         Path jar = dir.resolve("lib.jar");
         zip(jar, "fonts/standard.flf", "com/lib/Lib.class", "META-INF/MANIFEST.MF", "META-INF/");
 
-        List<String> params = JkNativeCompilation.ofClasspath(List.of(classDir, jar))
+        List<String> params = compilation(dir, List.of(classDir, jar))
                 .setIncludesAllResources(true)
                 .getNativeImageParams("out", "cp");
 
@@ -60,7 +60,7 @@ class JkNativeCompilationParamsTest {
     void params_includeAllResources_regexNeedsNoEscaping(@TempDir Path dir) throws IOException {
         write(dir.resolve("a dir/my file (1).txt"));
 
-        String regex = includeResources(JkNativeCompilation.ofClasspath(List.of(dir))
+        String regex = includeResources(compilation(dir, List.of(dir))
                 .setIncludesAllResources(true)
                 .getNativeImageParams("out", "cp"));
 
@@ -72,7 +72,7 @@ class JkNativeCompilationParamsTest {
     void params_withoutIncludeAllResources_hasNoResourceRegex(@TempDir Path dir) throws IOException {
         write(dir.resolve("greeting.txt"));
 
-        List<String> params = JkNativeCompilation.ofClasspath(List.of(dir)).getNativeImageParams("out", "cp");
+        List<String> params = compilation(dir, List.of(dir)).getNativeImageParams("out", "cp");
 
         assertTrue(params.stream().noneMatch(param -> param.startsWith(INCLUDE_RESOURCES)), params.toString());
     }
@@ -122,6 +122,13 @@ class JkNativeCompilationParamsTest {
                 .map(param -> param.substring(INCLUDE_RESOURCES.length()))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("No " + INCLUDE_RESOURCES + " in " + params));
+    }
+
+    // Each test extracts the metadata repository in its own folder: tests may run in parallel JVMs
+    private static JkNativeCompilation compilation(Path dir, List<Path> classpath) {
+        JkNativeCompilation compilation = JkNativeCompilation.ofClasspath(classpath);
+        compilation.reachabilityMetadata.setExtractDir(dir.resolve("reachability-metadata"));
+        return compilation;
     }
 
     private static void write(Path file) throws IOException {
