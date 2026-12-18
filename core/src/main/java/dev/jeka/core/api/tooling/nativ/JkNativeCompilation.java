@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.tooling.nativ;
 
+import dev.jeka.core.api.java.JkJdkCache;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.file.JkAbstractPathTree;
 import dev.jeka.core.api.file.JkPathFile;
@@ -28,7 +29,7 @@ import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcResult;
 import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.api.utils.*;
+import dev.jeka.core.internal.utils.*;
 import dev.jeka.core.tool.JkConstants;
 
 import java.io.IOException;
@@ -264,7 +265,7 @@ public class JkNativeCompilation {
                     JkAnsi.colorize(JkAnsi.Color.YELLOW, "--verbose"),
                     LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss")));
         }
-        JkLog.verbose(JkUtilsString.formatOptions(params));
+        JkLog.verbose(StringUtils.formatOptions(params));
         process = process
                 .setInheritIO(false)
                 .setLogWithJekaDecorator(JkLog.isVerbose())
@@ -286,7 +287,7 @@ public class JkNativeCompilation {
         params.add("--no-fallback");
         params.add("-H:+UnlockExperimentalVMOptions");
 
-        if (!JkUtilsString.isBlank(classpathAsString)) {
+        if (!StringUtils.isBlank(classpathAsString)) {
             params.add("-classpath");
             params.add(classpathAsString);
         }
@@ -300,7 +301,7 @@ public class JkNativeCompilation {
         if (JkLog.isDebug()) {
             params.add("--verbose");
         }
-        if (!JkUtilsString.isBlank(mainClass)) {
+        if (!StringUtils.isBlank(mainClass)) {
             params.add("-H:Class=" + mainClass);
         }
         params.add("-o");
@@ -351,12 +352,12 @@ public class JkNativeCompilation {
         if (String.join(" ", params).length() <= 2048) {  // error thrown when cmd line is too large
             return process.addParams(params).exec();
         }
-        Path argFile = JkUtilsPath.createTempFile("jeka-native-image-cp", ".txt");
+        Path argFile = PathUtils.createTempFile("jeka-native-image-cp", ".txt");
         try {
             JkPathFile.of(argFile).write(toArgFileContent(params));
             return process.addParams("@" + argFile).exec();
         } finally {
-            JkUtilsPath.deleteIfExistsSafely(argFile);
+            PathUtils.deleteIfExistsSafely(argFile);
         }
     }
 
@@ -408,18 +409,18 @@ public class JkNativeCompilation {
         String envValue = System.getenv(JEKA_GRAALVM_HOME);
 
         // Check if GraalVM home is explicitly specified
-        if (!JkUtilsString.isBlank(envValue)) {
+        if (!StringUtils.isBlank(envValue)) {
 
             // If defined as DOWNLOAD_XX, then download from internet
             if (envValue.startsWith(DOWNLOAD_PREFIX)) {
                 String version = envValue.substring(DOWNLOAD_PREFIX.length());
-                Path graalvmHome = JkUtilsJdk.getJdk("graalvm", version);
+                Path graalvmHome = JkJdkCache.getJdk("graalvm", version);
                 JkLog.verbose("Honor environment variable %s=%s by downloading GraalVM from the internet, " +
                                 "if not present in cache.", JEKA_GRAALVM_HOME, envValue);
                 return toolPath(graalvmHome);
             }
             Path result = toolPath(Paths.get(envValue));
-            JkUtilsAssert.state(Files.exists(result), "Can't find %s executable from %s. Fix the value of " +
+            AssertUtils.state(Files.exists(result), "Can't find %s executable from %s. Fix the value of " +
                     "%s environment variable.", result.getFileName(), envValue, JEKA_GRAALVM_HOME);
             JkLog.verbose("Honor environment variable %s=%s by using GraalVM home: %s.", JEKA_GRAALVM_HOME, envValue,
                     envValue);
@@ -435,7 +436,7 @@ public class JkNativeCompilation {
 
         // Download from internet in last resort
         JkLog.verbose("Use GraalVM default version %s.", DEFAULT_GRAALVM_VERSION);
-        Path graalvmHome = JkUtilsJdk.getJdk("graalvm", DEFAULT_GRAALVM_VERSION);
+        Path graalvmHome = JkJdkCache.getJdk("graalvm", DEFAULT_GRAALVM_VERSION);
         return toolPath(graalvmHome);
     }
 
@@ -444,7 +445,7 @@ public class JkNativeCompilation {
     }
 
     private static Path toolPath(Path javaHome) {
-        String execName = JkUtilsSystem.IS_WINDOWS ? "native-image.cmd" : "native-image";
+        String execName = SystemUtils.IS_WINDOWS ? "native-image.cmd" : "native-image";
         Path candidate = javaHome.resolve("bin").resolve(execName);
         if (!Files.exists(candidate)) {
             candidate = javaHome.getParent().resolve("bin").resolve(execName);
@@ -676,7 +677,7 @@ public class JkNativeCompilation {
                     .filter(value -> !value.isEmpty())
                     .forEach(value -> {
                         int index = value.lastIndexOf(':');
-                        JkUtilsAssert.argument(index > 0 && index < value.length() - 1 && value.indexOf(':') < index,
+                        AssertUtils.argument(index > 0 && index < value.length() - 1 && value.indexOf(':') < index,
                                 "Expected group:artifact:metadataVersion, but was '%s'.", value);
                         moduleMetadataVersions.put(JkModuleId.of(value.substring(0, index)),
                                 value.substring(index + 1));
@@ -830,7 +831,7 @@ public class JkNativeCompilation {
     // non-private for testing
     static JkCoordinate inferCoordinateFromPath(Path jarFile) {
         String fileName = jarFile.getFileName().toString();
-        String extensionLessName = JkUtilsString.substringBeforeLast(fileName, ".jar");
+        String extensionLessName = StringUtils.substringBeforeLast(fileName, ".jar");
         if (extensionLessName.isEmpty()) {
             return null;
         }

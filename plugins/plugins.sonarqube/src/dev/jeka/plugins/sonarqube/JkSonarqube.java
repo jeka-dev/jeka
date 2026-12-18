@@ -30,7 +30,7 @@ import dev.jeka.core.api.system.JkConsoleSpinner;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcResult;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.*;
+import dev.jeka.core.internal.utils.*;
 import dev.jeka.core.tool.JkConstants;
 import dev.jeka.core.tool.JkException;
 
@@ -233,7 +233,7 @@ public final class JkSonarqube {
 
         JkLog.startTask("run-sonar-analysis");
         if (pingServer) {
-            if (!JkUtilsNet.isStatusOk(hostUrl, JkLog.isVerbose())) {
+            if (!NetUtils.isStatusOk(hostUrl, JkLog.isVerbose())) {
                 throw new JkException("The Sonarqube url %s is not available.%nCheck server " +
                         "or disable this ping check with `-D@sonarqube.pingServer=false`", hostUrl);
             }
@@ -254,7 +254,7 @@ public final class JkSonarqube {
     public QualityGateResponse checkQualityGate() {
         JkLog.startTask("sonar-check-quality-gates");
         Path reportTask = reportTaskFile();
-        JkUtilsAssert.state(Files.exists(reportTask), "No sonarqube report file %s found. " +
+        AssertUtils.state(Files.exists(reportTask), "No sonarqube report file %s found. " +
                 "Run analysis prior checking quality gates.", reportTask);
         String taskId = JkProperties.ofFile(reportTask).get("ceTaskId");
 
@@ -265,7 +265,7 @@ public final class JkSonarqube {
         }
         Map<String, String> headers = new HashMap<>();
         String sonarToken = getProperty(JkSonarqube.TOKEN);
-        if (JkUtilsString.isBlank(sonarToken)) {
+        if (StringUtils.isBlank(sonarToken)) {
             sonarToken = System.getenv("SONAR_TOKEN");
         }
         headers.put("Authorization", "Bearer " + sonarToken);
@@ -281,11 +281,11 @@ public final class JkSonarqube {
             pending = "PENDING".equals(status) || "IN_PROGRESS".equals(status);
             if (pending) {
                 JkLog.info("Waiting for the analysis to be ready for quality gates...");
-                JkUtilsSystem.sleep(2000);
+                SystemUtils.sleep(2000);
             }
         }
         String analysisId = extractJsonValue(response.getBody(), "analysisId");
-        JkUtilsAssert.state(!JkUtilsString.isBlank(analysisId), "Field analysisId not found in %s.", response.getBody());
+        AssertUtils.state(!StringUtils.isBlank(analysisId), "Field analysisId not found in %s.", response.getBody());
         JkLog.verbose("Extract analysisId=%s from querying sonarqube server.", analysisId);
 
         // Query for quality gate
@@ -384,7 +384,7 @@ public final class JkSonarqube {
      * <code>sonar.java.binaries</code>).
      */
     public JkSonarqube setBinaries(Iterable<Path> files) {
-        String path = toPaths(JkUtilsPath.disambiguate(files));
+        String path = toPaths(PathUtils.disambiguate(files));
         return setProperty(BINARIES, path).setProperty(JAVA_BINARIES, path);
     }
 
@@ -456,7 +456,7 @@ public final class JkSonarqube {
         JkModuleId jkModuleId = project.getModuleId();
         if (jkModuleId == null) {
             String baseDirName = baseDir.getFileName().toString();
-            if (JkUtilsString.isBlank(baseDirName)) {
+            if (StringUtils.isBlank(baseDirName)) {
                 baseDirName = baseDir.toAbsolutePath().getFileName().toString();
             }
             jkModuleId = JkModuleId.of(baseDirName, baseDirName);
@@ -513,15 +513,15 @@ public final class JkSonarqube {
     // The scanner writes report-task.txt in its working directory, resolved from the project base dir as it does.
     Path reportTaskFile() {
         String workingDir = getProperty(WORKING_DIRECTORY);
-        Path dir = JkUtilsString.isBlank(workingDir) ? workDir(projectBaseDir) : projectBaseDir.resolve(workingDir);
+        Path dir = StringUtils.isBlank(workingDir) ? workDir(projectBaseDir) : projectBaseDir.resolve(workingDir);
         return dir.resolve("report-task.txt");
     }
 
     static String extractJsonValue(String json, String propertyName) {
         String token = "\"" + propertyName + "\"";
-        String after = JkUtilsString.substringAfterFirst(json, token);
-        String afterFirstQuote = JkUtilsString.substringAfterFirst(after, "\"");
-        return JkUtilsString.substringBeforeFirst(afterFirstQuote, "\"");
+        String after = StringUtils.substringAfterFirst(json, token);
+        String afterFirstQuote = StringUtils.substringAfterFirst(after, "\"");
+        return StringUtils.substringBeforeFirst(afterFirstQuote, "\"");
     }
 
     private JkJavaProcess javaProcess(Path jar) {
@@ -546,7 +546,7 @@ public final class JkSonarqube {
     }
 
     private String toPaths(Iterable<Path> files) {
-        final Iterator<Path> it = JkUtilsPath.disambiguate(files).iterator();
+        final Iterator<Path> it = PathUtils.disambiguate(files).iterator();
         final StringBuilder result = new StringBuilder();
         final Path projectDir = projectDir();
         while (it.hasNext()) {
@@ -574,8 +574,8 @@ public final class JkSonarqube {
 
     private Path getToolJar() {
         JkJavaVersion javaVersion = JkJavaVersion.of(System.getProperty("java.version"));
-        JkUtilsAssert.state(javaVersion.compareTo(JkJavaVersion.V11) >= 0,
-                "Sonarqube has to run on JRE >= 11. You are running on version " + javaVersion);
+        AssertUtils.state(javaVersion.compareTo(JkJavaVersion.V11) >= 0,
+                "%s", "Sonarqube has to run on JRE >= 11. You are running on version " + javaVersion);
         JkCoordinate coordinate = JkCoordinate.of("org.sonarsource.scanner.cli", "sonar-scanner-cli",
                 this.scannerVersion);
         JkCoordinateDependency coordinateDependency = JkCoordinateDependency

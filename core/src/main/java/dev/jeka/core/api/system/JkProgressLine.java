@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.system;
 
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.io.PrintStream;
 import java.util.function.Supplier;
@@ -66,7 +66,7 @@ public final class JkProgressLine {
      * Does nothing if there is no console, or animations are disabled, or a line is already running.
      */
     public static synchronized void start(PrintStream printStream, Supplier<String> text) {
-        if (!JkLog.isAcceptAnimation() || JkUtilsSystem.CONSOLE == null
+        if (!JkLog.isAcceptAnimation() || SystemUtils.CONSOLE == null
                 || JkLog.getVerbosity() == JkLog.Verbosity.MUTE) {
             return;
         }
@@ -98,7 +98,7 @@ public final class JkProgressLine {
             return;
         }
         current.stopped = true;
-        JkUtilsSystem.join(current.thread);
+        SystemUtils.join(current.thread);
         JkLogBuffer.runOnConsole(current::erase);
     }
 
@@ -119,7 +119,7 @@ public final class JkProgressLine {
                     display(ticChar + " " + text.get());
                 }
             });
-            JkUtilsSystem.sleep(WAIT_TIME);
+            SystemUtils.sleep(WAIT_TIME);
         }
     }
 

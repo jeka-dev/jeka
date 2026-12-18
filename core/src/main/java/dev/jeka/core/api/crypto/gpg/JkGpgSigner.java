@@ -19,9 +19,9 @@ package dev.jeka.core.api.crypto.gpg;
 import dev.jeka.core.api.crypto.JkSigner;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -105,7 +105,7 @@ public final class JkGpgSigner implements JkSigner {
      */
     public static JkGpgSigner ofStandardProject(Path baseDir) {
         Path localSec = baseDir.resolve("gpg/secring.gpg");
-        Path sec = JkUtilsPath.firstExisting(localSec, JkGpgSigner.getDefaultGpgSecretRingPath());
+        Path sec = PathUtils.firstExisting(localSec, JkGpgSigner.getDefaultGpgSecretRingPath());
         if (sec == null) {
             sec = JkGpgSigner.getDefaultGpgSecretRingPath();
         }
@@ -160,7 +160,7 @@ public final class JkGpgSigner implements JkSigner {
      * Returns the default path of the GnuPG secret ring file, in the user home.
      */
     public static Path getDefaultGpgSecretRingPath() {
-        if (JkUtilsSystem.IS_WINDOWS) {
+        if (SystemUtils.IS_WINDOWS) {
             return USER_HOME.resolve("AppData/Roaming/gnupg/secring.gpg");
         }
         return USER_HOME.resolve(".gnupg/secring.gpg");
@@ -188,9 +188,9 @@ public final class JkGpgSigner implements JkSigner {
     }
 
     private void assertSecretRingExist() {
-        JkUtilsAssert.state(secretRingPath != null, "You must supply a public ring file (as secring.gpg) " +
+        AssertUtils.state(secretRingPath != null, "%s", "You must supply a public ring file (as secring.gpg) " +
                 "to verify file signatures");
-        JkUtilsAssert.state(Files.exists(secretRingPath), "Specified public ring file %s not found.", secretRingPath);
+        AssertUtils.state(Files.exists(secretRingPath), "Specified public ring file %s not found.", secretRingPath);
     }
 
     @Override

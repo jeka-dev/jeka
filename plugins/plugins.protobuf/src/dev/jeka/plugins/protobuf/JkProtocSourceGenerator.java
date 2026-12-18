@@ -20,7 +20,7 @@ import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.project.JkProjectSourceGenerator;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.file.Path;
 
@@ -103,11 +103,11 @@ public class JkProtocSourceGenerator implements JkProjectSourceGenerator {
     @Override
     public void generate(JkProject project, Path generatedSourceDir) {
         JkPathTree protoFiles = JkPathTree.of(project.getBaseDir()).goTo(protoFilePath);
-        String[] extraOptions = JkUtilsString.parseCommandline(extraProtocOptions);
+        String[] extraOptions = StringUtils.parseCommandline(extraProtocOptions);
         JkProtoc protoc = JkProtoc.ofJava(generatedSourceDir)
                 .setRepos(repos)
                 .addOptions(extraOptions);
-        if (!JkUtilsString.isBlank(protocVersion)) {
+        if (!StringUtils.isBlank(protocVersion)) {
             protoc.setProtocVersion(protocVersion);
         }
         protoc.compile(protoFiles.toSet());
@@ -115,6 +115,6 @@ public class JkProtocSourceGenerator implements JkProjectSourceGenerator {
 
     @Override
     public String toString() {
-        return "Protobuf Generator " + (JkUtilsString.isBlank(protocVersion) ? JkProtoc.DEFAULT_VERSION : protocVersion);
+        return "Protobuf Generator " + (StringUtils.isBlank(protocVersion) ? JkProtoc.DEFAULT_VERSION : protocVersion);
     }
 }

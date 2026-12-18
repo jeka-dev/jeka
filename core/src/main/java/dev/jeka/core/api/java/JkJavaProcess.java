@@ -18,8 +18,8 @@ package dev.jeka.core.api.java;
 
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.system.JkAbstractProcess;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.PathUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -84,7 +84,7 @@ public class JkJavaProcess extends JkAbstractProcess<JkJavaProcess> {
      * Creates a process launching the current JDK java command on the specified class.
      */
     public static JkJavaProcess ofJava(String className) {
-        JkUtilsAssert.argument(className != null, "className cannot be null");
+        AssertUtils.argument(className != null, "className cannot be null");
         return new JkJavaProcess().addParams(className);
     }
 
@@ -92,7 +92,7 @@ public class JkJavaProcess extends JkAbstractProcess<JkJavaProcess> {
      * Creates a process launching the java command of the specified JDK on the specified class.
      */
     public static JkJavaProcess ofJavaFromJdk(Path jdkHome, String className) {
-        JkUtilsAssert.argument(className != null, "className cannot be null");
+        AssertUtils.argument(className != null, "className cannot be null");
         return new JkJavaProcess()
                 .setJdkHome(jdkHome)
                 .addParams(className);
@@ -141,9 +141,9 @@ public class JkJavaProcess extends JkAbstractProcess<JkJavaProcess> {
      * @throws IllegalArgumentException if the agent file does not exist or is a directory.
      */
     public JkJavaProcess addAgent(Path agentLib, String agentOption) {
-        JkUtilsAssert.argument(agentLib != null,"agentLib can't be null.");
-        JkUtilsAssert.argument(Files.exists(agentLib),"agentLib " + agentLib + " not found.");
-        JkUtilsAssert.argument(Files.isRegularFile(agentLib),"agentLib "
+        AssertUtils.argument(agentLib != null,"agentLib can't be null.");
+        AssertUtils.argument(Files.exists(agentLib),"%s", "agentLib " + agentLib + " not found.");
+        AssertUtils.argument(Files.isRegularFile(agentLib),"%s", "agentLib "
                 + agentLib + " is a directory, should be a file.");
         // Absolute: the process may run in another working folder
         String arg = "-javaagent:" + agentLib.toAbsolutePath().normalize();
@@ -187,7 +187,7 @@ public class JkJavaProcess extends JkAbstractProcess<JkJavaProcess> {
         if (paths == null) {
             throw new IllegalArgumentException("Classpath can't be null.");
         }
-        final JkPathSequence classpath = JkPathSequence.of(JkUtilsPath.disambiguate(paths));
+        final JkPathSequence classpath = JkPathSequence.of(PathUtils.disambiguate(paths));
         return this.addJavaOptions("-cp", classpath.toPath());
     }
 

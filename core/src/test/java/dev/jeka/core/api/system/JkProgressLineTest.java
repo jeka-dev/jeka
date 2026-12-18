@@ -82,7 +82,7 @@ class JkProgressLineTest {
     void start_withoutConsole_displaysNothing() {
         JkProgressLine.start(new PrintStream(console, true), () -> "running");
         JkProgressLine.stop();
-        if (dev.jeka.core.api.utils.JkUtilsSystem.CONSOLE == null) {
+        if (dev.jeka.core.internal.utils.SystemUtils.CONSOLE == null) {
             assertEquals("", content());
         }
     }

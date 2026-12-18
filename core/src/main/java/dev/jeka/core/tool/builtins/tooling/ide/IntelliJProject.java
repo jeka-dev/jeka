@@ -18,8 +18,8 @@ package dev.jeka.core.tool.builtins.tooling.ide;
 
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsThrowable;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.ThrowableUtils;
 
 import javax.xml.stream.XMLOutputFactory;
 import javax.xml.stream.XMLStreamWriter;
@@ -59,7 +59,7 @@ class IntelliJProject {
      * Deletes the <code>.idea/workspace.xml</code> file, if it exists.
      */
     public IntelliJProject deleteWorkspaceXml() {
-        JkUtilsPath.deleteIfExists(rootDir.resolve(".idea/workspace.xml"));
+        PathUtils.deleteIfExists(rootDir.resolve(".idea/workspace.xml"));
         return this;
     }
 
@@ -99,7 +99,7 @@ class IntelliJProject {
     public IntelliJProject generateModulesXml(Iterable<Path> imlPaths) {
         try {
             JkLog.startTask("generate-modules.xml");
-            List<Path> imlFiles =JkUtilsPath.disambiguate(imlPaths);
+            List<Path> imlFiles =PathUtils.disambiguate(imlPaths);
             final ByteArrayOutputStream baos = new ByteArrayOutputStream();
             final XMLStreamWriter writer = XMLOutputFactory.newInstance().createXMLStreamWriter(baos, ENCODING);
             writer.writeStartDocument(ENCODING, "1.0");
@@ -130,13 +130,13 @@ class IntelliJProject {
             writer.flush();
             writer.close();
             Path outputFile = getModulesXmlPath();
-            JkUtilsPath.deleteIfExists(outputFile);
-            JkUtilsPath.createDirectories(outputFile.getParent());
+            PathUtils.deleteIfExists(outputFile);
+            PathUtils.createDirectories(outputFile.getParent());
             Files.write(outputFile, baos.toByteArray());
             JkLog.info("File generated at : " + outputFile);
             return this;
         } catch (final Exception e) {
-            throw JkUtilsThrowable.unchecked(e);
+            throw ThrowableUtils.unchecked(e);
         } finally {
             JkLog.endTask();
         }

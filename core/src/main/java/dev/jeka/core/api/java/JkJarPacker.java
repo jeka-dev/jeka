@@ -22,9 +22,9 @@ import dev.jeka.core.api.file.JkPathMatcher;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.file.JkPathTreeSet;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsZip;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.ZipUtils;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -77,7 +77,7 @@ public final class JkJarPacker {
      * @throws IllegalArgumentException if the tree set is empty.
      */
     public static JkJarPacker of(JkPathTreeSet classTrees) {
-        JkUtilsAssert.argument(!classTrees.toList().isEmpty(), "Nothing to create jar from : " + classTrees);
+        AssertUtils.argument(!classTrees.toList().isEmpty(), "%s", "Nothing to create jar from : " + classTrees);
         return new JkJarPacker(classTrees, null, null);
     }
 
@@ -119,7 +119,7 @@ public final class JkJarPacker {
         JkPathTreeSet treeSet = extraFiles == null ? JkPathTreeSet.ofEmpty() : extraFiles;
 
         // zipTo() appends to an existing archive, which would keep entries of deleted files
-        JkUtilsPath.deleteIfExists(resultFile);
+        PathUtils.deleteIfExists(resultFile);
         JkManifest effectiveManifest = effectiveManifest();
         if (effectiveManifest == null || effectiveManifest.isEmpty()) {
             classtrees.and(treeSet).zipTo(resultFile);
@@ -127,7 +127,7 @@ public final class JkJarPacker {
         }
 
         // Don't write the manifest in the class dir, as it would be reused by the next fat jar
-        Path manifestDir = JkUtilsPath.createTempDirectory("jk-manifest-");
+        Path manifestDir = PathUtils.createTempDirectory("jk-manifest-");
         effectiveManifest.writeToStandardLocation(manifestDir);
         JkPathTreeSet.ofRoots(manifestDir)
                 .and(classtrees.andMatcher(JkPathMatcher.of(false, JkManifest.STANDARD_LOCATION)))
@@ -146,8 +146,8 @@ public final class JkJarPacker {
      * @param filter Filter applied to the files of the class trees. The merged entries are not filtered.
      */
     public void makeFatJar(Path resultFile, Iterable<Path> extraEntries, PathMatcher filter) {
-        Path originalJar = JkUtilsPath.createTempFile("jk-jar-original", ".jar");
-        JkUtilsPath.deleteFile(originalJar);
+        Path originalJar = PathUtils.createTempFile("jk-jar-original", ".jar");
+        PathUtils.deleteFile(originalJar);
         classtrees.andMatcher(filter).andMatcher(EXCLUDE_SIGNATURE_MATCHER)
                 .andMatcher(JkPathMatcher.of(false, JkManifest.STANDARD_LOCATION))
                 .zipTo(originalJar);
@@ -158,7 +158,7 @@ public final class JkJarPacker {
         if (effectiveManifest != null && !effectiveManifest.isEmpty()) {
             jarWriter.writeManifest(effectiveManifest.getManifest());
         }
-        try (JarFile originalJarFile = JkUtilsZip.jarFile(originalJar)) {
+        try (JarFile originalJarFile = ZipUtils.jarFile(originalJar)) {
             jarWriter.writeEntries(originalJarFile);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -168,7 +168,7 @@ public final class JkJarPacker {
                 jarWriter.writeEntries(extraEntry,
                         EXCLUDE_SIGNATURE_MATCHER.and(EXCLUDE_KBEAN_DECLARATION_MATCHER));
             } else {
-                try (JarFile jarFile = JkUtilsZip.jarFile(extraEntry)) {
+                try (JarFile jarFile = ZipUtils.jarFile(extraEntry)) {
                     jarWriter.writeEntries(jarFile, name -> !KBEAN_DECLARATION_ENTRY.equals(name));
                 } catch (IOException e) {
                     throw new UncheckedIOException(e);
@@ -177,7 +177,7 @@ public final class JkJarPacker {
         }
         jarWriter.close();
 
-        JkUtilsPath.deleteIfExistsSafely(originalJar);
+        PathUtils.deleteIfExistsSafely(originalJar);
     }
 
     /*
@@ -244,7 +244,7 @@ public final class JkJarPacker {
             if (Files.isDirectory(entry)) {
                 jarWriter.writeEntries(entry, EXCLUDE_SIGNATURE_MATCHER);
             } else {
-                try (JarFile jarFile = JkUtilsZip.jarFile(entry)) {
+                try (JarFile jarFile = ZipUtils.jarFile(entry)) {
                     jarWriter.writeEntries(jarFile);
                 } catch (IOException e) {
                     throw new UncheckedIOException(e);
@@ -275,17 +275,17 @@ public final class JkJarPacker {
     static void makeShadeJar(JkInternalJarShader jarShader, Path originalJar, Iterable<Path> extraJars, Path outputJar) {
 
         // Write in a temp file first, so that a failure leaves neither a partial nor a stale jar at the final location
-        JkUtilsPath.deleteIfExists(outputJar);
+        PathUtils.deleteIfExists(outputJar);
         // Not created by createTempFile(), which would restrict the jar permissions to the owner
-        JkUtilsPath.createDirectories(outputJar.toAbsolutePath().getParent());
+        PathUtils.createDirectories(outputJar.toAbsolutePath().getParent());
         Path tempJar = outputJar.resolveSibling(outputJar.getFileName() + ".tmp");
         try {
             jarShader.shade(originalJar,
-                            new HashSet<>(JkUtilsPath.disambiguate(extraJars)),
+                            new HashSet<>(PathUtils.disambiguate(extraJars)),
                             tempJar);
-            JkUtilsPath.move(tempJar, outputJar, StandardCopyOption.REPLACE_EXISTING);
+            PathUtils.move(tempJar, outputJar, StandardCopyOption.REPLACE_EXISTING);
         } finally {
-            JkUtilsPath.deleteIfExistsSafely(tempJar);
+            PathUtils.deleteIfExistsSafely(tempJar);
         }
     }
 

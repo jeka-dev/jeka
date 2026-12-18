@@ -19,8 +19,8 @@ package dev.jeka.core.api.tooling.maven;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.marshalling.xml.JkDomDocument;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsIterable;
-import dev.jeka.core.api.utils.JkUtilsXml;
+import dev.jeka.core.internal.utils.IterableUtils;
+import dev.jeka.core.internal.utils.XmlUtils;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -63,7 +63,7 @@ public final class JkPom {
      * Creates a {@link JkPom} from a POM file, ideally an effective POM.
      */
     public static JkPom of(Path file) {
-        final Document document = JkUtilsXml.documentFrom(file);
+        final Document document = XmlUtils.documentFrom(file);
         return new JkPom(document);
     }
 
@@ -86,19 +86,19 @@ public final class JkPom {
     }
 
     private Element propertiesEl() {
-        return JkUtilsXml.directChild(projectEl(), "properties");
+        return XmlUtils.directChild(projectEl(), "properties");
     }
 
     private Element dependenciesElement() {
-        return JkUtilsXml.directChild(projectEl(), DEPENDENCIES);
+        return XmlUtils.directChild(projectEl(), DEPENDENCIES);
     }
 
     private Element dependencyManagementEl() {
-        return JkUtilsXml.directChild(projectEl(), "dependencyManagement");
+        return XmlUtils.directChild(projectEl(), "dependencyManagement");
     }
 
     private Element repositoriesEl() {
-        return JkUtilsXml.directChild(projectEl(), "repositories");
+        return XmlUtils.directChild(projectEl(), "repositories");
     }
 
     private Element projectEl() {
@@ -109,16 +109,16 @@ public final class JkPom {
      * Returns the groupId declared in this POM, or <code>null</code> if it is inherited from the parent.
      */
     public String getGroupId() {
-        return JkUtilsXml.directChildText(projectEl(), GROUP_ID);
+        return XmlUtils.directChildText(projectEl(), GROUP_ID);
     }
 
     /**
      * Returns the groupId of the parent, or <code>null</code> if this POM has no parent.
      */
     public String getParentGroupId() {
-        Element parentEl = JkUtilsXml.directChild(projectEl(), PARENT);
+        Element parentEl = XmlUtils.directChild(projectEl(), PARENT);
         if (parentEl != null) {
-            return JkUtilsXml.directChildText(parentEl, GROUP_ID);
+            return XmlUtils.directChildText(parentEl, GROUP_ID);
         }
         return null;
     }
@@ -127,23 +127,23 @@ public final class JkPom {
      * Returns the artifactId of this POM.
      */
     public String getArtifactId() {
-        return JkUtilsXml.directChildText(projectEl(), ARTIFACT_ID);
+        return XmlUtils.directChildText(projectEl(), ARTIFACT_ID);
     }
 
     /**
      * Returns the version declared in this POM, or <code>null</code> if it is inherited from the parent.
      */
     public String getVersion() {
-        return JkUtilsXml.directChildText(projectEl(), VERSION);
+        return XmlUtils.directChildText(projectEl(), VERSION);
     }
 
     /**
      * Returns the version of the parent, or <code>null</code> if this POM has no parent.
      */
     public String getParentVersion() {
-        Element parentEl = JkUtilsXml.directChild(projectEl(), PARENT);
+        Element parentEl = XmlUtils.directChild(projectEl(), PARENT);
         if (parentEl != null) {
-            return JkUtilsXml.directChildText(parentEl, VERSION);
+            return XmlUtils.directChildText(parentEl, VERSION);
         }
         return null;
     }
@@ -169,7 +169,7 @@ public final class JkPom {
         if (dependencyManagementEl == null) {
             return List.of();
         }
-        Element dependenciesEl = JkUtilsXml.directChild(dependencyManagementEl, DEPENDENCIES);
+        Element dependenciesEl = XmlUtils.directChild(dependencyManagementEl, DEPENDENCIES);
         if (dependenciesEl == null) {
             return List.of();
         }
@@ -184,8 +184,8 @@ public final class JkPom {
         if (dependenciesEl == null) {
             return List.of();
         }
-        return JkUtilsXml.directChildren(dependenciesEl, "dependency").stream()
-                .map(dependencyEl -> JkUtilsXml.directChildText(dependencyEl, "systemPath"))
+        return XmlUtils.directChildren(dependenciesEl, "dependency").stream()
+                .map(dependencyEl -> XmlUtils.directChildText(dependencyEl, "systemPath"))
                 .filter(Objects::nonNull)
                 .map(String::trim)
                 .toList();
@@ -196,11 +196,11 @@ public final class JkPom {
      * if this POM has no parent or if the parent must not be looked up in the file system.
      */
     String getParentRelativePath() {
-        Element parentEl = JkUtilsXml.directChild(projectEl(), PARENT);
+        Element parentEl = XmlUtils.directChild(projectEl(), PARENT);
         if (parentEl == null) {
             return null;
         }
-        String relativePath = JkUtilsXml.directChildText(parentEl, "relativePath");
+        String relativePath = XmlUtils.directChildText(parentEl, "relativePath");
         if (relativePath == null) {
             return "../pom.xml";
         }
@@ -211,8 +211,8 @@ public final class JkPom {
      * The artifactId of the parent, or <code>null</code> if this POM has no parent.
      */
     String getParentArtifactId() {
-        Element parentEl = JkUtilsXml.directChild(projectEl(), PARENT);
-        return parentEl == null ? null : JkUtilsXml.directChildText(parentEl, ARTIFACT_ID);
+        Element parentEl = XmlUtils.directChild(projectEl(), PARENT);
+        return parentEl == null ? null : XmlUtils.directChildText(parentEl, ARTIFACT_ID);
     }
 
     /**
@@ -235,7 +235,7 @@ public final class JkPom {
         if (dependencyManagementEl == null) {
             return JkVersionProvider.of();
         }
-        final Element dependenciesEl = JkUtilsXml.directChild(dependencyManagementEl,
+        final Element dependenciesEl = XmlUtils.directChild(dependencyManagementEl,
                 DEPENDENCIES);
         if (dependenciesEl == null) {
             return JkVersionProvider.of();
@@ -311,7 +311,7 @@ public final class JkPom {
         if (dependencyManagementEl == null) {
             return result;
         }
-        final Element dependenciesEl = JkUtilsXml.directChild(dependencyManagementEl, DEPENDENCIES);
+        final Element dependenciesEl = XmlUtils.directChild(dependencyManagementEl, DEPENDENCIES);
         if (dependenciesEl == null) {
             return result;
         }
@@ -333,10 +333,10 @@ public final class JkPom {
         if (repositoriesEl() == null) {
             return JkRepoSet.of();
         }
-        for (final Element repositoryEl : JkUtilsXml.directChildren(repositoriesEl(), "repository")) {
-            urls.add(JkUtilsXml.directChildText(repositoryEl, "url"));
+        for (final Element repositoryEl : XmlUtils.directChildren(repositoriesEl(), "repository")) {
+            urls.add(XmlUtils.directChildText(repositoryEl, "url"));
         }
-        return JkRepoSet.of(JkUtilsIterable.arrayOf(urls, String.class));
+        return JkRepoSet.of(IterableUtils.arrayOf(urls, String.class));
     }
 
     /**
@@ -368,40 +368,40 @@ public final class JkPom {
 
     private JkQualifiedDependencySet dependencies(Element dependenciesEl) {
         List<JkQualifiedDependency> scopedDependencies = new LinkedList<>();
-        for (final Element dependencyEl : JkUtilsXml.directChildren(dependenciesEl, "dependency")) {
+        for (final Element dependencyEl : XmlUtils.directChildren(dependenciesEl, "dependency")) {
             scopedDependencies.add(scopedDep(dependencyEl));
         }
         return JkQualifiedDependencySet.of(scopedDependencies);
     }
 
     private JkQualifiedDependency scopedDep(Element mvnDependency) {
-        final String groupId = JkUtilsXml.directChildText(mvnDependency, GROUP_ID);
-        final String artifactId = JkUtilsXml.directChildText(mvnDependency, ARTIFACT_ID);
-        final String version = JkUtilsXml.directChildText(mvnDependency, VERSION);
+        final String groupId = XmlUtils.directChildText(mvnDependency, GROUP_ID);
+        final String artifactId = XmlUtils.directChildText(mvnDependency, ARTIFACT_ID);
+        final String version = XmlUtils.directChildText(mvnDependency, VERSION);
         JkCoordinate coordinate = JkCoordinate.of(groupId, artifactId, version);
-        final String type = JkUtilsXml.directChildText(mvnDependency, "type");
-        final String classifier = JkUtilsXml.directChildText(mvnDependency, "classifier");
+        final String type = XmlUtils.directChildText(mvnDependency, "type");
+        final String classifier = XmlUtils.directChildText(mvnDependency, "classifier");
         if (type != null || classifier != null) {
             coordinate = coordinate.withClassifierAndType(classifier, type);
         }
         JkCoordinateDependency coordinateDependency = JkCoordinateDependency.of(coordinate)
-                .withOptional("true".equals(JkUtilsXml.directChildText(mvnDependency, "optional")));
-        final Element exclusionsEl = JkUtilsXml.directChild(mvnDependency, "exclusions");
+                .withOptional("true".equals(XmlUtils.directChildText(mvnDependency, "optional")));
+        final Element exclusionsEl = XmlUtils.directChild(mvnDependency, "exclusions");
         if (exclusionsEl != null) {
-            for (final Element exclusionElement : JkUtilsXml.directChildren(exclusionsEl,
+            for (final Element exclusionElement : XmlUtils.directChildren(exclusionsEl,
                     "exclusion")) {
                 coordinateDependency = coordinateDependency.andExclusions(jkDepExclude(exclusionElement));
             }
         }
-        String scope = JkUtilsXml.directChildText(mvnDependency, "scope");
+        String scope = XmlUtils.directChildText(mvnDependency, "scope");
         scope = Objects.requireNonNullElse(scope, COMPILE_SCOPE);
         String realScope = toScope(scope);
         return JkQualifiedDependency.of(realScope, coordinateDependency);
     }
 
     private JkDependencyExclusion jkDepExclude(Element exclusionEl) {
-        final String groupId = JkUtilsXml.directChildText(exclusionEl, GROUP_ID);
-        final String artifactId = JkUtilsXml.directChildText(exclusionEl, ARTIFACT_ID);
+        final String groupId = XmlUtils.directChildText(exclusionEl, GROUP_ID);
+        final String artifactId = XmlUtils.directChildText(exclusionEl, ARTIFACT_ID);
         return JkDependencyExclusion.of(groupId, artifactId);
 
     }
@@ -428,13 +428,13 @@ public final class JkPom {
     }
 
     private JkCoordinate getParentCoordinate() {
-        Element parentEl = JkUtilsXml.directChild(projectEl(), PARENT);
+        Element parentEl = XmlUtils.directChild(projectEl(), PARENT);
         if (parentEl == null) {
             return null;
         }
-        String groupId = JkUtilsXml.directChildText(parentEl, GROUP_ID);
-        String artifactId = JkUtilsXml.directChildText(parentEl, ARTIFACT_ID);
-        String version = JkUtilsXml.directChildText(parentEl, VERSION);
+        String groupId = XmlUtils.directChildText(parentEl, GROUP_ID);
+        String artifactId = XmlUtils.directChildText(parentEl, ARTIFACT_ID);
+        String version = XmlUtils.directChildText(parentEl, VERSION);
         return JkCoordinate.of(groupId, artifactId, version);
     }
 

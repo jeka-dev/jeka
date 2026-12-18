@@ -22,9 +22,9 @@ import dev.jeka.core.api.depmanagement.artifact.JkArtifactId;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactLocator;
 import dev.jeka.core.api.depmanagement.publication.*;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsTime;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.TimeUtils;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -77,7 +77,7 @@ final class NativeMavenPublisher implements JkInternalPublisher {
             JkLog.warn("No repository has been configured for Maven publication of %s. Nothing has been published",
                     coordinate);
         } else {
-            JkLog.info("Module published in %s.", JkUtilsString.pluralize(count, "repository", "repositories"));
+            JkLog.info("Module published in %s.", StringUtils.pluralize(count, "repository", "repositories"));
         }
     }
 
@@ -102,7 +102,7 @@ final class NativeMavenPublisher implements JkInternalPublisher {
         String fileVersion = version.getValue();
         JkMavenMetadata snapshotMetadata = null;
         if (version.isSnapshot() && publishConfig.isUniqueSnapshot()) {
-            String timestamp = JkUtilsTime.nowUtc("yyyyMMdd.HHmmss");
+            String timestamp = TimeUtils.nowUtc("yyyyMMdd.HHmmss");
             snapshotMetadata = loadMetadata(target, versionDir + "/" + METADATA_FILE);
             if (snapshotMetadata == null) {
                 snapshotMetadata = JkMavenMetadata.of(coordinate, timestamp);
@@ -128,7 +128,7 @@ final class NativeMavenPublisher implements JkInternalPublisher {
         uploader.upload(pomFile, versionDir + "/" + fileName(coordinate, fileVersion,
                 JkArtifactId.MAIN_ARTIFACT_CLASSIFIER, "pom"), true);
         if (descriptorOutputDir == null) {
-            JkUtilsPath.deleteFile(pomFile);
+            PathUtils.deleteFile(pomFile);
         }
 
         // Metadata of the version (unique snapshots only), then of the module
@@ -138,7 +138,7 @@ final class NativeMavenPublisher implements JkInternalPublisher {
             uploader.upload(snapshotMetadata, versionDir + "/" + METADATA_FILE);
             lastUpdate = snapshotMetadata.lastUpdateTimestamp();
         } else {
-            lastUpdate = JkUtilsTime.nowUtc("yyyyMMddHHmmss");
+            lastUpdate = TimeUtils.nowUtc("yyyyMMddHHmmss");
         }
         String moduleMetadataPath = moduleDir(coordinate.getModuleId()) + "/" + METADATA_FILE;
         JkMavenMetadata moduleMetadata = loadMetadata(target, moduleMetadataPath);
@@ -175,11 +175,11 @@ final class NativeMavenPublisher implements JkInternalPublisher {
             JkModuleId moduleId = coordinate.getModuleId();
             pomFile = descriptorOutputDir.toAbsolutePath().resolve("published-pom-" + moduleId.getGroup() + "-"
                     + moduleId.getName() + "-" + coordinate.getVersion().getValue() + ".xml");
-            JkUtilsPath.createDirectories(pomFile.getParent());
+            PathUtils.createDirectories(pomFile.getParent());
         } else {
-            pomFile = JkUtilsPath.createTempFile("published-pom-", ".xml");
+            pomFile = PathUtils.createTempFile("published-pom-", ".xml");
         }
-        JkUtilsPath.write(pomFile, pom.getBytes(StandardCharsets.UTF_8));
+        PathUtils.write(pomFile, pom.getBytes(StandardCharsets.UTF_8));
         return pomFile;
     }
 
@@ -202,7 +202,7 @@ final class NativeMavenPublisher implements JkInternalPublisher {
     }
 
     private static String extension(Path file) {
-        return JkUtilsString.substringAfterLast(file.getFileName().toString(), ".");
+        return StringUtils.substringAfterLast(file.getFileName().toString(), ".");
     }
 
     /**
@@ -223,7 +223,7 @@ final class NativeMavenPublisher implements JkInternalPublisher {
         }
 
         void upload(JkMavenMetadata metadata, String path) {
-            Path file = JkUtilsPath.createTempFile("metadata-", ".xml");
+            Path file = PathUtils.createTempFile("metadata-", ".xml");
             try {
                 try (OutputStream out = Files.newOutputStream(file)) {
                     metadata.output(out);
@@ -232,7 +232,7 @@ final class NativeMavenPublisher implements JkInternalPublisher {
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             } finally {
-                JkUtilsPath.deleteIfExistsSafely(file);
+                PathUtils.deleteIfExistsSafely(file);
             }
         }
 
@@ -240,13 +240,13 @@ final class NativeMavenPublisher implements JkInternalPublisher {
             JkLog.info("- " + target.location(path));
             target.put(file, path, overwrite);
             for (String algo : checksumAlgos) {
-                Path checksumFile = JkUtilsPath.createTempFile("jk-checksum-", algo);
+                Path checksumFile = PathUtils.createTempFile("jk-checksum-", algo);
                 try {
-                    JkUtilsPath.write(checksumFile, checksum(file, algo).getBytes(StandardCharsets.US_ASCII));
+                    PathUtils.write(checksumFile, checksum(file, algo).getBytes(StandardCharsets.US_ASCII));
                     JkLog.info("- " + target.location(path + "." + algo));
                     target.put(checksumFile, path + "." + algo, overwrite);
                 } finally {
-                    JkUtilsPath.deleteIfExistsSafely(checksumFile);
+                    PathUtils.deleteIfExistsSafely(checksumFile);
                 }
             }
             if (signer != null) {

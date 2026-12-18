@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.file;
 
-import dev.jeka.core.api.utils.JkUtilsAssert;
+import dev.jeka.core.internal.utils.AssertUtils;
 
 import java.nio.file.*;
 import java.util.Arrays;
@@ -184,7 +184,7 @@ public final class JkPathMatcher implements PathMatcher {
      * Returns a matcher accepting the paths accepted by this matcher or by the specified one.
      */
     public JkPathMatcher or(PathMatcher other) {
-        JkUtilsAssert.argument(other != null, "Combined path matcher cannot be null");
+        AssertUtils.argument(other != null, "Combined path matcher cannot be null");
         if (this == ACCEPT_ALL || other == ACCEPT_ALL || other == ACCEPT_ALL.matcher) {
             return ACCEPT_ALL;
         }

@@ -5,7 +5,7 @@ import dev.jeka.core.api.depmanagement.jekaScope;
 import dev.jeka.core.api.depmanagement.jekaVersion;
 import dev.jeka.core.api.publishing.jekaIvyPublication;
 import dev.jeka.core.api.publishing.jekaMavenPublication;
-import dev.jeka.core.api.utils.jekaUtilsIterable;
+import dev.jeka.core.internal.utils.jekaUtilsIterable;
 
 /**
  * Blallaaa

@@ -20,7 +20,7 @@ import dev.jeka.core.api.depmanagement.JkDepSuggest;
 import dev.jeka.core.api.depmanagement.JkRepoProperties;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.*;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 
@@ -250,15 +250,15 @@ public class OpenapiKBean extends KBean {
 
         private List<String> toArgs() {
             List<String> args = new LinkedList<>();
-            if (!JkUtilsString.isBlank(this.inputSpec)) {
+            if (!StringUtils.isBlank(this.inputSpec)) {
                 args.add("--input-spec");
                 args.add(this.inputSpec);
             }
-            if (!JkUtilsString.isBlank(this.generatorName)) {
+            if (!StringUtils.isBlank(this.generatorName)) {
                 args.add("--generator-name");
                 args.add(this.generatorName);
             }
-            if (!JkUtilsString.isBlank(this.generationPackage)) {
+            if (!StringUtils.isBlank(this.generationPackage)) {
                 args.add("--api-package");
                 args.add(this.generationPackage);
                 args.add("--invoker-package");
@@ -270,7 +270,7 @@ public class OpenapiKBean extends KBean {
                 args.add("--global-property");
                 args.add("modelTests=false,apiTests=false");
             }
-            if (this.outputDir != null && !JkUtilsString.isBlank(this.outputDir.toString())) {
+            if (this.outputDir != null && !StringUtils.isBlank(this.outputDir.toString())) {
                 args.add("--output");
                 args.add(this.outputDir.toString());
             }
@@ -305,7 +305,7 @@ public class OpenapiKBean extends KBean {
             List<String> items = new LinkedList<>();
             for (String key : multiValue.getKeys()) {
                 String value = multiValue.get(key);
-                if (JkUtilsString.isBlank(value)) {
+                if (StringUtils.isBlank(value)) {
                     items.add(key);
                 } else {
                     items.add(key + "=" + value);

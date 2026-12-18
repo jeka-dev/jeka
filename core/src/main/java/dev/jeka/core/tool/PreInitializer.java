@@ -18,7 +18,7 @@ package dev.jeka.core.tool;
 
 import dev.jeka.core.api.function.JkConsumers;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsReflect;
+import dev.jeka.core.internal.utils.ReflectUtils;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -84,7 +84,7 @@ class PreInitializer {
             Class<?> kbeanClass) {
 
         JkLog.debug("Finding Pre-initialisation methods in class %s ", kbeanClass.getName());
-        List<Method> methods = JkUtilsReflect.getDeclaredMethodsWithAnnotation(kbeanClass, JkPreInit.class);
+        List<Method> methods = ReflectUtils.getDeclaredMethodsWithAnnotation(kbeanClass, JkPreInit.class);
         for (Method method : methods) {
             assertMethodDeclarationValid(method);
             Class[] paramTypes = method.getParameterTypes();
@@ -92,7 +92,7 @@ class PreInitializer {
 
             Consumer kbeanConsumer = kbean -> {
                 method.setAccessible(true);
-                JkUtilsReflect.invoke(null, method, kbean);
+                ReflectUtils.invoke(null, method, kbean);
             };
             result.putIfAbsent(paramType, JkConsumers.of());
             JkConsumers<?> consumers = result.get(paramType);

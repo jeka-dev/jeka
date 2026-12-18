@@ -1,6 +1,6 @@
 package dev.jeka.core.api.depmanagement;
 
-import dev.jeka.core.api.utils.JkUtilsIterable;
+import dev.jeka.core.internal.utils.IterableUtils;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;

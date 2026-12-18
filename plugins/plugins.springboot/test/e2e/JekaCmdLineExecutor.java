@@ -18,9 +18,9 @@ package e2e;
 
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -41,7 +41,7 @@ class JekaCmdLineExecutor {
             jekaShellCmd = candidate;
         } else {
             jekaShellCmd = Paths.get(relPath).toAbsolutePath().normalize();
-            JkUtilsAssert.state(Files.exists(jekaShellCmd), "Cannot find Jeka shell %s", jekaShellCmd);
+            AssertUtils.state(Files.exists(jekaShellCmd), "Cannot find Jeka shell %s", jekaShellCmd);
         }
     }
 
@@ -55,7 +55,7 @@ class JekaCmdLineExecutor {
 
     JkProcess prepareJeka(boolean useBaseDirJeka, Path baseDir, String cmdLine) {
         Path cmd = useBaseDirJeka ? baseDir.resolve(scriptName()) : jekaShellCmd;
-        boolean usePowerShell = JkUtilsSystem.IS_WINDOWS && useBaseDirJeka;
+        boolean usePowerShell = SystemUtils.IS_WINDOWS && useBaseDirJeka;
         if (usePowerShell) {
             cmd = Paths.get("powershell.exe");
         }
@@ -71,7 +71,7 @@ class JekaCmdLineExecutor {
                 .setCollectStderr(!showOutput)
                 .setFailOnError(true)
                 .addParamsIf(!cmdLine.contains("-Djeka.java.version="), "-Djeka.java.version=" + javaVersion)
-                .addParams(JkUtilsString.parseCommandline(cmdLine))
+                .addParams(StringUtils.parseCommandline(cmdLine))
                 //.inheritJkLogOptions()
                 .addParams("--stacktrace")
 
@@ -96,7 +96,7 @@ class JekaCmdLineExecutor {
     }
 
     private static String scriptName() {
-        return JkUtilsSystem.IS_WINDOWS ? "jeka.bat" : "jeka";
+        return SystemUtils.IS_WINDOWS ? "jeka.bat" : "jeka";
     }
 
 }

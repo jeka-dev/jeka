@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.system;
 
-import dev.jeka.core.api.utils.JkUtilsAssert;
+import dev.jeka.core.internal.utils.AssertUtils;
 
 import java.io.ByteArrayOutputStream;
 import java.util.Arrays;
@@ -59,7 +59,7 @@ public class JkProcHandler {
      * @throws IllegalStateException if the process output is not collected.
      */
     public String getStdoutAsString() {
-        JkUtilsAssert.state(outputStream != null, JkProcResult.NO_COLLECT_MSG, "std out", "Stdout");
+        AssertUtils.state(outputStream != null, JkProcResult.NO_COLLECT_MSG, "std out", "Stdout");
 
         return outputStream.toString();
     }

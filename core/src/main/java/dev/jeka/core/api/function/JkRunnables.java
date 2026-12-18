@@ -17,7 +17,7 @@
 package dev.jeka.core.api.function;
 
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsAssert;
+import dev.jeka.core.internal.utils.AssertUtils;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -140,7 +140,7 @@ public class JkRunnables implements Runnable {
      * @throws IllegalArgumentException If the {@link Runnable} is null.
      */
     public JkRunnables replaceOrAppend(String name, Runnable runnable) {
-        JkUtilsAssert.argument(runnable != null, "Runnable can't be null.");
+        AssertUtils.argument(runnable != null, "Runnable can't be null.");
         boolean found = false;
         for (ListIterator<Entry<Runnable>> it = this.entries.listIterator(); it.hasNext();) {
             Entry entry = it.next();
@@ -236,7 +236,7 @@ public class JkRunnables implements Runnable {
     }
 
     private JkRunnables append(String name, Runnable runnable, Entry.RelativePlace relativePlace) {
-        JkUtilsAssert.argument(!this.contains(name), "runnable container contains already an entry named '"
+        AssertUtils.argument(!this.contains(name), "%s", "runnable container contains already an entry named '"
                 + name + "'");
         Entry entry = new Entry(name, runnable, relativePlace);
         entries.add(entry);

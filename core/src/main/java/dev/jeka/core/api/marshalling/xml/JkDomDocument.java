@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.marshalling.xml;
 
-import dev.jeka.core.api.utils.JkUtilsXml;
+import dev.jeka.core.internal.utils.XmlUtils;
 import org.w3c.dom.DOMConfiguration;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -96,7 +96,7 @@ public final class JkDomDocument {
      * (external entities disabled).
      */
     public static JkDomDocument parse(InputStream inputStream) {
-        return parse(inputStream, JkUtilsXml.secureDocumentBuilder());
+        return parse(inputStream, XmlUtils.secureDocumentBuilder());
     }
 
     /**

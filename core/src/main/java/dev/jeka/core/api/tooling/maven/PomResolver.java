@@ -18,7 +18,7 @@ package dev.jeka.core.api.tooling.maven;
 
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.marshalling.xml.JkDomDocument;
-import dev.jeka.core.api.utils.JkUtilsXml;
+import dev.jeka.core.internal.utils.XmlUtils;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -122,13 +122,13 @@ class PomResolver {
     }
 
     private static JkCoordinate getParentCoordinate(Document pom) {
-        Element parentEl = JkUtilsXml.directChild(projectEl(pom), PARENT);
+        Element parentEl = XmlUtils.directChild(projectEl(pom), PARENT);
         if (parentEl == null) {
             return null;
         }
-        String groupId = JkUtilsXml.directChildText(parentEl, GROUP_ID);
-        String artifactId = JkUtilsXml.directChildText(parentEl, ARTIFACT_ID);
-        String version = JkUtilsXml.directChildText(parentEl, VERSION);
+        String groupId = XmlUtils.directChildText(parentEl, GROUP_ID);
+        String artifactId = XmlUtils.directChildText(parentEl, ARTIFACT_ID);
+        String version = XmlUtils.directChildText(parentEl, VERSION);
         return JkCoordinate.of(groupId, artifactId, version);
     }
 
@@ -138,13 +138,13 @@ class PomResolver {
 
     private static void mergeProperties(Document pom, Document parentPom) {
         Element root = pom.getDocumentElement();
-        Element propertiesEl = JkUtilsXml.directChild(root, PROPERTIES);
+        Element propertiesEl = XmlUtils.directChild(root, PROPERTIES);
         if (propertiesEl == null) {
             propertiesEl = pom.createElement(PROPERTIES);
             root.appendChild(propertiesEl);
         }
 
-        Element parentPropertiesEl = JkUtilsXml.directChild(parentPom.getDocumentElement(), PROPERTIES);
+        Element parentPropertiesEl = XmlUtils.directChild(parentPom.getDocumentElement(), PROPERTIES);
         if (parentPropertiesEl != null) {
             NodeList parentPropertyNodes = parentPropertiesEl.getChildNodes();
             for (int i = 0; i < parentPropertyNodes.getLength(); i++) {
@@ -154,7 +154,7 @@ class PomResolver {
                     String tagName = parentPropertyEl.getTagName();
 
                     // Only add if not already present (child overrides parent)
-                    Element existingProperty = JkUtilsXml.directChild(propertiesEl, tagName);
+                    Element existingProperty = XmlUtils.directChild(propertiesEl, tagName);
                     if (existingProperty == null) {
                         Element importedProperty = (Element) pom.importNode(parentPropertyEl, true);
                         propertiesEl.appendChild(importedProperty);
@@ -165,8 +165,8 @@ class PomResolver {
     }
 
     private void mergeDependencies(Document pom, Document parentPom) {
-        Element dependenciesEl = JkUtilsXml.directChild(pom.getDocumentElement(), DEPENDENCIES);
-        Element parentDependenciesEl = JkUtilsXml.directChild(parentPom.getDocumentElement(), DEPENDENCIES);
+        Element dependenciesEl = XmlUtils.directChild(pom.getDocumentElement(), DEPENDENCIES);
+        Element parentDependenciesEl = XmlUtils.directChild(parentPom.getDocumentElement(), DEPENDENCIES);
 
         if (parentDependenciesEl != null) {
             if (dependenciesEl == null) {
@@ -189,8 +189,8 @@ class PomResolver {
     }
 
     private static void mergeDependencyManagement(Document pom, Document parentPom) {
-        Element dependencyManagementEl = JkUtilsXml.directChild(pom.getDocumentElement(), DEPENDENCY_MANAGEMENT);
-        Element parentDependencyManagementEl = JkUtilsXml.directChild(parentPom.getDocumentElement(),
+        Element dependencyManagementEl = XmlUtils.directChild(pom.getDocumentElement(), DEPENDENCY_MANAGEMENT);
+        Element parentDependencyManagementEl = XmlUtils.directChild(parentPom.getDocumentElement(),
                 DEPENDENCY_MANAGEMENT);
 
         if (parentDependencyManagementEl == null) {
@@ -200,12 +200,12 @@ class PomResolver {
             dependencyManagementEl = pom.createElement(DEPENDENCY_MANAGEMENT);
             pom.getDocumentElement().appendChild(dependencyManagementEl);
         }
-        Element dependenciesEl = JkUtilsXml.directChild(dependencyManagementEl, DEPENDENCIES);
+        Element dependenciesEl = XmlUtils.directChild(dependencyManagementEl, DEPENDENCIES);
         if (dependenciesEl == null) {
             dependenciesEl = pom.createElement(DEPENDENCIES);
             dependencyManagementEl.appendChild(dependenciesEl);
         }
-        Element parentDependenciesEl = JkUtilsXml.directChild(parentDependencyManagementEl, DEPENDENCIES);
+        Element parentDependenciesEl = XmlUtils.directChild(parentDependencyManagementEl, DEPENDENCIES);
         if (parentDependenciesEl == null) {
             return;
         }
@@ -221,16 +221,16 @@ class PomResolver {
     // The child POM managed dependencies override the parent ones for the same module
     private static void importManagedDependencyIfAbsent(Document pom, Element dependenciesEl,
                                                         Element parentDependencyEl) {
-        String groupId = JkUtilsXml.directChildText(parentDependencyEl, GROUP_ID);
-        String artifactId = JkUtilsXml.directChildText(parentDependencyEl, ARTIFACT_ID);
+        String groupId = XmlUtils.directChildText(parentDependencyEl, GROUP_ID);
+        String artifactId = XmlUtils.directChildText(parentDependencyEl, ARTIFACT_ID);
         if (!dependencyManagementExists(dependenciesEl, groupId, artifactId)) {
             dependenciesEl.appendChild(pom.importNode(parentDependencyEl, true));
         }
     }
 
     private static void mergeRepositories(Document pom, Document parentPom) {
-        Element repositoriesEl = JkUtilsXml.directChild(pom.getDocumentElement(), REPOSITORIES);
-        Element parentRepositoriesEl = JkUtilsXml.directChild(parentPom.getDocumentElement(), REPOSITORIES);
+        Element repositoriesEl = XmlUtils.directChild(pom.getDocumentElement(), REPOSITORIES);
+        Element parentRepositoriesEl = XmlUtils.directChild(parentPom.getDocumentElement(), REPOSITORIES);
 
         if (parentRepositoriesEl == null) {
             return;
@@ -250,7 +250,7 @@ class PomResolver {
 
     // The child POM repositories override the parent ones with the same id
     private static void importRepositoryIfAbsent(Document pom, Element repositoriesEl, Element parentRepositoryEl) {
-        String id = JkUtilsXml.directChildText(parentRepositoryEl, "id");
+        String id = XmlUtils.directChildText(parentRepositoryEl, "id");
         if (!repositoryExists(repositoriesEl, id)) {
             repositoriesEl.appendChild(pom.importNode(parentRepositoryEl, true));
         }
@@ -263,7 +263,7 @@ class PomResolver {
             if (node instanceof Element) {
                 Element repositoryEl = (Element) node;
                 if ("repository".equals(repositoryEl.getTagName())) {
-                    String existingId = JkUtilsXml.directChildText(repositoryEl, "id");
+                    String existingId = XmlUtils.directChildText(repositoryEl, "id");
                     if (Objects.equals(id, existingId)) {
                         return true;
                     }
@@ -280,8 +280,8 @@ class PomResolver {
             if (node instanceof Element) {
                 Element dependencyEl = (Element) node;
                 if (DEPENDENCY.equals(dependencyEl.getTagName())) {
-                    String existingGroupId = JkUtilsXml.directChildText(dependencyEl, GROUP_ID);
-                    String existingArtifactId = JkUtilsXml.directChildText(dependencyEl, ARTIFACT_ID);
+                    String existingGroupId = XmlUtils.directChildText(dependencyEl, GROUP_ID);
+                    String existingArtifactId = XmlUtils.directChildText(dependencyEl, ARTIFACT_ID);
                     if (Objects.equals(groupId, existingGroupId) && Objects.equals(artifactId, existingArtifactId)) {
                         return true;
                     }
@@ -296,7 +296,7 @@ class PomResolver {
         final Map<String, String> result = new HashMap<>();
 
         Element rootElement = document.getDocumentElement();
-        Element propertiesEl = JkUtilsXml.directChild(rootElement, PROPERTIES);
+        Element propertiesEl = XmlUtils.directChild(rootElement, PROPERTIES);
 
         if (propertiesEl != null) {
             final NodeList nodeList = propertiesEl.getChildNodes();
@@ -388,15 +388,15 @@ class PomResolver {
 
     private static String getVersionFromDom(Document document) {
         Element rootElement = document.getDocumentElement();
-        String version = JkUtilsXml.directChildText(rootElement, VERSION);
+        String version = XmlUtils.directChildText(rootElement, VERSION);
         if (version != null) {
             return version;
         }
 
         // Check parent version
-        Element parentEl = JkUtilsXml.directChild(rootElement, PARENT);
+        Element parentEl = XmlUtils.directChild(rootElement, PARENT);
         if (parentEl != null) {
-            return JkUtilsXml.directChildText(parentEl, VERSION);
+            return XmlUtils.directChildText(parentEl, VERSION);
         }
 
         return null;
@@ -404,15 +404,15 @@ class PomResolver {
 
     private static String getGroupIdFromDom(Document document) {
         Element rootElement = document.getDocumentElement();
-        String groupId = JkUtilsXml.directChildText(rootElement, GROUP_ID);
+        String groupId = XmlUtils.directChildText(rootElement, GROUP_ID);
         if (groupId != null) {
             return groupId;
         }
 
         // Check parent groupId
-        Element parentEl = JkUtilsXml.directChild(rootElement, PARENT);
+        Element parentEl = XmlUtils.directChild(rootElement, PARENT);
         if (parentEl != null) {
-            return JkUtilsXml.directChildText(parentEl, GROUP_ID);
+            return XmlUtils.directChildText(parentEl, GROUP_ID);
         }
 
         return null;
@@ -420,7 +420,7 @@ class PomResolver {
 
     private static String getArtifactIdFromDom(Document document) {
         Element rootElement = document.getDocumentElement();
-        return JkUtilsXml.directChildText(rootElement, ARTIFACT_ID);
+        return XmlUtils.directChildText(rootElement, ARTIFACT_ID);
     }
 
     private static boolean hasOnlyTextContent(Element element) {

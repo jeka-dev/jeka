@@ -16,7 +16,7 @@
 
 package dev.jeka.core.tool;
 
-import dev.jeka.core.api.utils.JkUtilsReflect;
+import dev.jeka.core.internal.utils.ReflectUtils;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -194,7 +194,7 @@ class InitClassesResolver {
         // Invokes a method annotated with @JkRequire, after checking its declaration
         private static Class<? extends KBean> requiredKBeanClass(Method method, JkRunbase runbase) {
             checkRequireMethodDeclaration(method);
-            Class invokeResult = JkUtilsReflect.invoke(null, method, runbase);
+            Class invokeResult = ReflectUtils.invoke(null, method, runbase);
             if (invokeResult != null && !KBean.class.isAssignableFrom(invokeResult)) {
                 String msg = String.format("Method %s annotated with @%s should should return an object of type `Class<? extends KBean>." +
                                 "%nPlease fix in the code.",

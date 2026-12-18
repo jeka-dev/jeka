@@ -18,7 +18,7 @@ package dev.jeka.core.tool;
 
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.util.List;
 
@@ -52,7 +52,7 @@ class DefaultKBeanResolver {
             throw new JkException("Property '%s' is no longer supported: use '%s' instead.",
                     LEGACY_KBEAN_DEFAULT_PROP, JkConstants.KBEAN_DEFAULT_PROP);
         }
-        if (JkUtilsString.isBlank(defaultKBeanName)) {
+        if (StringUtils.isBlank(defaultKBeanName)) {
             return localKbeanClassNames.stream().findFirst().orElse(null);
         }
         String finalDefaultKBeanName = defaultKBeanName;

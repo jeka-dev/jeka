@@ -21,8 +21,8 @@ import dev.jeka.core.api.system.JkAbstractProcess;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcResult;
 import dev.jeka.core.api.system.JkPrompt;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.JkException;
 
 import java.nio.file.Files;
@@ -107,7 +107,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
                 .execAndCheck()
                 .getStdoutAsString()
                 .replace("\n", "");
-        if (JkUtilsString.isBlank(branch)) {
+        if (StringUtils.isBlank(branch)) {
             return null;
         }
         return branch;
@@ -350,7 +350,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
                 .execAndCheck()
                 .getStdoutAsString()
                 .replace("\n", "");
-        JkUtilsAssert.state(!JkUtilsString.isBlank(commit), "Cannot find current Git commit in %s", getWorkingDir());
+        AssertUtils.state(!StringUtils.isBlank(commit), "Cannot find current Git commit in %s", getWorkingDir());
         return commit;
     }
 
@@ -376,7 +376,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
      */
     public List<String> getCommitMessagesSinceLastTag() {
         String latestTag = getLatestTag();
-        JkUtilsAssert.state(latestTag != null, "Latest tag not found");
+        AssertUtils.state(latestTag != null, "Latest tag not found");
         List<String> rawResults = copy()
                 .addParams("log", "--oneline", getLatestTag() + "..HEAD")
                 .setCollectStdout(true)
@@ -384,9 +384,9 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
                 .getStdoutAsMultiline();
         List<String> result = new LinkedList<>();
         for (String line : rawResults) {
-            String cleaned = JkUtilsString.substringAfterFirst(line, " "); // remove commit hash
+            String cleaned = StringUtils.substringAfterFirst(line, " "); // remove commit hash
             if (cleaned.startsWith("(")) {
-                cleaned = JkUtilsString.substringAfterFirst(cleaned, ") ");
+                cleaned = StringUtils.substringAfterFirst(cleaned, ") ");
             }
             result.add(cleaned);
         }
@@ -466,16 +466,16 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
      * @return The commit hash, or <code>null</code> if the tag is not found.
      */
     public String getRemoteTagCommit(String repoUrl, String tag) {
-        String tagRef = JkUtilsString.isBlank(tag) ? "HEAD" : REFS_TAGS + tag;
+        String tagRef = StringUtils.isBlank(tag) ? "HEAD" : REFS_TAGS + tag;
         JkGit git = this.copy()
                 .setLogWithJekaDecorator(false)
                 .setCollectStdout(true)
                 .addParams(LS_REMOTE, repoUrl, tagRef);
-        if (!JkUtilsString.isBlank(tag)) {
+        if (!StringUtils.isBlank(tag)) {
             git.addParams(tagRef + PEELED_SUFFIX);
         }
         List<String> lines = git.exec().getStdoutAsMultiline().stream()
-                .filter(line -> !JkUtilsString.isBlank(line))
+                .filter(line -> !StringUtils.isBlank(line))
                 .collect(Collectors.toList());
         if (lines.isEmpty()) {
             return null;
@@ -503,7 +503,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
                 .addParams(LS_REMOTE, "--tags", repoUrl).exec().getStdoutAsMultiline().stream()
                 .map(Tag::ofGitCmdlineResult)
                 .collect(Collectors.toList());
-        if (result.size() == 1 && JkUtilsString.isBlank(result.getFirst().name)) {
+        if (result.size() == 1 && StringUtils.isBlank(result.getFirst().name)) {
             return Collections.emptyList();
         }
         return peeled(result);
@@ -516,7 +516,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
         tags.stream()
                 .filter(tag -> tag.name.endsWith(PEELED_SUFFIX))
                 .forEach(tag -> peeledCommits.put(
-                        JkUtilsString.substringBeforeLast(tag.name, PEELED_SUFFIX), tag.commitHash));
+                        StringUtils.substringBeforeLast(tag.name, PEELED_SUFFIX), tag.commitHash));
         return tags.stream()
                 .filter(tag -> !tag.name.endsWith(PEELED_SUFFIX))
                 .map(tag -> new Tag(tag.name, peeledCommits.getOrDefault(tag.name, tag.commitHash)))
@@ -536,8 +536,8 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
             JkLog.debug("No default branch found in  %s. Returns null.", repoUrl);
             return null;
         }
-        String partial = JkUtilsString.substringAfterFirst(lines.getFirst().replace("\t", " "), REFS_HEADS);
-        return JkUtilsString.substringBeforeFirst(partial, " ");
+        String partial = StringUtils.substringAfterFirst(lines.getFirst().replace("\t", " "), REFS_HEADS);
+        return StringUtils.substringBeforeFirst(partial, " ");
 
     }
 
@@ -651,9 +651,9 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
          */
         public static Tag ofGitCmdlineResult(String rawNResult) {
             String withoutTab = rawNResult.replace("\t", " ").trim();
-            String commit = JkUtilsString.substringBeforeFirst(withoutTab, " ");
-            String rawTag = JkUtilsString.substringAfterLast(withoutTab, " ");
-            String name = JkUtilsString.substringAfterFirst(rawTag, REFS_TAGS);
+            String commit = StringUtils.substringBeforeFirst(withoutTab, " ");
+            String rawTag = StringUtils.substringAfterLast(withoutTab, " ");
+            String name = StringUtils.substringAfterFirst(rawTag, REFS_TAGS);
             return new Tag(name, commit);
         }
 

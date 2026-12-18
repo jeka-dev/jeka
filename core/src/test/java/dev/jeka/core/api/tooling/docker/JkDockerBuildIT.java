@@ -17,7 +17,7 @@
 package dev.jeka.core.api.tooling.docker;
 
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
@@ -55,7 +55,7 @@ class JkDockerBuildIT {
         System.out.println("----------- resolved docker file");
         System.out.println(dockerBuild.renderDockerfile());
 
-        Path contextDir = JkUtilsPath.createTempDirectory("jk-docker-ctx");
+        Path contextDir = PathUtils.createTempDirectory("jk-docker-ctx");
         System.out.println("Cereating buidcontext in " + contextDir);
         try {
             dockerBuild.buildImage(contextDir, imageName);
@@ -91,7 +91,7 @@ class JkDockerBuildIT {
                 .addCopy(certFile, "/app/my-cert.jks")
                 .add("RUN keytool -import -file /app/my-cert.jks -keystore $JAVA_HOME/lib/security/cacerts -storepass changeit");
         System.out.println(dockerBuild.renderDockerfile());
-        Path contextDir = JkUtilsPath.createTempDirectory("jk-docker-ctx");
+        Path contextDir = PathUtils.createTempDirectory("jk-docker-ctx");
         String imageName = "jk-test-java-from-scratch";
         try {
             dockerBuild.buildImage(contextDir, imageName);
@@ -123,7 +123,7 @@ class JkDockerBuildIT {
         System.out.println(dockerBuild.dockerfileTemplate.render(dockerBuild));
         System.out.println("----------- raw docker file");
         System.out.println(dockerBuild.renderDockerfile());
-        Path contextDir = JkUtilsPath.createTempDirectory("jk-docker-ctx");
+        Path contextDir = PathUtils.createTempDirectory("jk-docker-ctx");
         try {
             dockerBuild.buildImage(contextDir, imageName);
             JkDocker.of().addParams("run", "--rm", imageName)

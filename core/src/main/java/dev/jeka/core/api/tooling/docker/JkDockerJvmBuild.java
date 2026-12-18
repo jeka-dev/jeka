@@ -23,9 +23,9 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.project.JkBuildable;
 import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -161,7 +161,7 @@ public class JkDockerJvmBuild extends JkDockerBuild {
             buildable.compileIfNeeded();
         }
         String effectiveMainClass = buildable.getMainClass();
-        JkUtilsAssert.state(effectiveMainClass != null, "No main class has been defined or found on this project. Please, set the @project.pack.mainClass property.");
+        AssertUtils.state(effectiveMainClass != null, "No main class has been defined or found on this project. Please, set the @project.pack.mainClass property.");
 
         // Agents are fetched from the repositories of the buildable, as its dependencies
         this.repos = buildable.getDependencyResolver().getRepos();
@@ -301,7 +301,7 @@ public class JkDockerJvmBuild extends JkDockerBuild {
 
         // -- Create non-snapshot layer
         Path libs = buildContextDir.resolve("libs");
-        JkUtilsPath.createDirectories(libs);
+        PathUtils.createDirectories(libs);
         sanitizedLibs.stream()
                 .filter(path -> !CHANGING_LIB.test(path))
                 .map(JkPathFile::of)
@@ -310,7 +310,7 @@ public class JkDockerJvmBuild extends JkDockerBuild {
 
         // -- Create snapshot layer
         Path snapshotLibs = buildContextDir.resolve("snapshot-libs");
-        JkUtilsPath.createDirectories(snapshotLibs);
+        PathUtils.createDirectories(snapshotLibs);
         sanitizedLibs.stream()
                 .filter(CHANGING_LIB)
                 .map(JkPathFile::of)
@@ -325,19 +325,19 @@ public class JkDockerJvmBuild extends JkDockerBuild {
 
         // -- add resource layer
         Path resources = buildContextDir.resolve("resources");
-        JkUtilsPath.createDirectories(resources);
+        PathUtils.createDirectories(resources);
         resourceFiles().copyTo(resources, StandardCopyOption.REPLACE_EXISTING);
 
 
         // -- add class layer
         Path classesDir = buildContextDir.resolve("classes");
-        JkUtilsPath.createDirectories(classesDir);
+        PathUtils.createDirectories(classesDir);
         classFiles().copyTo(classesDir, StandardCopyOption.REPLACE_EXISTING);
 
 
         // Handle agents
         Path agentDir = buildContextDir.resolve("agents");
-        JkUtilsPath.createDirectories(agentDir);
+        PathUtils.createDirectories(agentDir);
         agentFileContainerPaths.forEach( (fileOrCoordinate, containerPath) -> {
             JkPathFile.of(fileOrCoordinate.getOrFetch()).copyToDir(agentDir, StandardCopyOption.REPLACE_EXISTING);
         });
@@ -349,7 +349,7 @@ public class JkDockerJvmBuild extends JkDockerBuild {
         for (Map.Entry<PathOrCoordinate, String> entry : agents.entrySet()) {
             String agentPath =  agentFileContainerPaths.get(entry.getKey());
             String arg = "-javaagent:" + agentPath;
-            if (!JkUtilsString.isBlank(entry.getValue())) {
+            if (!StringUtils.isBlank(entry.getValue())) {
                 arg = arg + "=" + entry.getValue();
             }
             result.add(arg);

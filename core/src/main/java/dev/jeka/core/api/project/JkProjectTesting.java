@@ -26,7 +26,7 @@ import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.testing.JkTestProcessor;
 import dev.jeka.core.api.testing.JkTestResult;
 import dev.jeka.core.api.testing.JkTestSelection;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.SystemUtils;
 import dev.jeka.core.tool.JkConstants;
 
 import java.nio.file.Path;
@@ -300,7 +300,7 @@ public class JkProjectTesting {
         if (!JkLog.isAcceptAnimation()) {
             return JkTestProcessor.JkProgressStyle.STEP;
         }
-        return JkUtilsSystem.CONSOLE == null ? JkTestProcessor.JkProgressStyle.STEP :
+        return SystemUtils.CONSOLE == null ? JkTestProcessor.JkProgressStyle.STEP :
                 JkTestProcessor.JkProgressStyle.BAR;
     }
 

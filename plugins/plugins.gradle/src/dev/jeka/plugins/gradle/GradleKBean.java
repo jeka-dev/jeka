@@ -20,7 +20,7 @@ import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.java.JkJavaProcess;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.JkDoc;
 import dev.jeka.core.tool.JkDocUrl;
 import dev.jeka.core.tool.KBean;
@@ -69,7 +69,7 @@ public class GradleKBean extends KBean {
                              String... arguments) {
         JkGradleProject gradleRootModule = JkGradleProject.of(getBaseDir());
         JkGradleProject gradleAppModule = gradleRootModule;
-        if (!JkUtilsString.isBlank(appModule)) {
+        if (!StringUtils.isBlank(appModule)) {
             gradleAppModule = JkGradleProject.of(getBaseDir().resolve(appModule));
         }
         doWrap(gradleRootModule, arguments);

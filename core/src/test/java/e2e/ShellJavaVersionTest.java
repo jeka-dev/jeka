@@ -3,7 +3,7 @@ package e2e;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkProcResult;
 import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.SystemUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
@@ -28,7 +28,7 @@ class ShellJavaVersionTest {
 
     @BeforeEach
     void setUp() throws IOException {
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);  // jeka.ps1 doesn't use JAVA_VERSION
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);  // jeka.ps1 doesn't use JAVA_VERSION
         dir = Files.createTempDirectory("jk-shell-java-version");
         baseDir = Files.createDirectories(dir.resolve("base"));
         Files.writeString(baseDir.resolve("jeka.properties"), """

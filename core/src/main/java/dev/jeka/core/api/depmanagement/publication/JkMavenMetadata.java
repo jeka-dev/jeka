@@ -21,8 +21,8 @@ import dev.jeka.core.api.depmanagement.JkModuleId;
 import dev.jeka.core.api.depmanagement.JkVersion;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactId;
 import dev.jeka.core.api.depmanagement.publication.JkMavenMetadata.Versioning.JkSnapshot;
-import dev.jeka.core.api.utils.JkUtilsThrowable;
-import dev.jeka.core.api.utils.JkUtilsXml;
+import dev.jeka.core.internal.utils.ThrowableUtils;
+import dev.jeka.core.internal.utils.XmlUtils;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -82,7 +82,7 @@ public final class JkMavenMetadata {
      */
     public static JkMavenMetadata of(InputStream inputStream) {
         try {
-            final DocumentBuilder dBuilder = JkUtilsXml.secureDocumentBuilder();
+            final DocumentBuilder dBuilder = XmlUtils.secureDocumentBuilder();
             Document doc;
             doc = dBuilder.parse(inputStream);
             doc.getDocumentElement().normalize();
@@ -193,7 +193,7 @@ public final class JkMavenMetadata {
                     outputStream, "UTF-8");
             write(writer);
         } catch (final Exception e) {
-            throw JkUtilsThrowable.unchecked(e);
+            throw ThrowableUtils.unchecked(e);
         }
     }
 

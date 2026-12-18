@@ -16,8 +16,8 @@
 
 package dev.jeka.core.api.depmanagement;
 
-import dev.jeka.core.api.utils.JkUtilsIterable;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.IterableUtils;
+import dev.jeka.core.internal.utils.PathUtils;
 
 import java.nio.file.Path;
 import java.util.Collections;
@@ -32,7 +32,7 @@ public final class JkFileSystemDependency implements JkFileDependency {
     private final Path ideProjectDir;
 
     private JkFileSystemDependency(Iterable<Path> files, Path ideProjectDir) {
-        this.files = Collections.unmodifiableList(JkUtilsIterable.listWithoutDuplicateOf(files));
+        this.files = Collections.unmodifiableList(IterableUtils.listWithoutDuplicateOf(files));
         this.ideProjectDir = ideProjectDir;
     }
 
@@ -40,7 +40,7 @@ public final class JkFileSystemDependency implements JkFileDependency {
      * Creates a {@link JkFileSystemDependency} on the specified files.
      */
     public static JkFileSystemDependency of(Iterable<Path> files) {
-        final Iterable<Path> trueFiles = JkUtilsPath.disambiguate(files);
+        final Iterable<Path> trueFiles = PathUtils.disambiguate(files);
         return new JkFileSystemDependency(trueFiles, null);
     }
 

@@ -19,7 +19,7 @@ package dev.jeka.plugins.nexus;
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
 import dev.jeka.core.api.function.JkConsumers;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.JkDoc;
 import dev.jeka.core.tool.JkDocUrl;
 import dev.jeka.core.tool.JkPostInit;
@@ -85,7 +85,7 @@ public class NexusKBean extends KBean {
     }
 
     private String[] profiles() {
-        return JkUtilsString.isBlank(profileNamesFilter) ? new String[0] : profileNamesFilter.split(",");
+        return StringUtils.isBlank(profileNamesFilter) ? new String[0] : profileNamesFilter.split(",");
     }
 
     private JkNexusRepos getJkNexusRepos(JkMavenPublication mavenPublication) {

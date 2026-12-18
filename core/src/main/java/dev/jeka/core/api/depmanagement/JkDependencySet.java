@@ -17,8 +17,8 @@
 package dev.jeka.core.api.depmanagement;
 
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsIterable;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.IterableUtils;
+import dev.jeka.core.internal.utils.PathUtils;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -159,7 +159,7 @@ public class JkDependencySet {
      * exclusions and version providers of both sets are merged.
      */
     public JkDependencySet and(JkDependencySet other) {
-        final List<JkDependency> deps = JkUtilsIterable.concatLists(this.entries, other.entries);
+        final List<JkDependency> deps = IterableUtils.concatLists(this.entries, other.entries);
         LinkedHashSet<JkDependencyExclusion> newGlobalExcludes = new LinkedHashSet<>(this.globalExclusions);
         newGlobalExcludes.addAll(other.globalExclusions);
         JkVersionProvider newVersionProvider = this.versionProvider.and(other.versionProvider);
@@ -250,8 +250,8 @@ public class JkDependencySet {
      * the hint. Returns this object if <code>paths</code> is empty.
      */
     public JkDependencySet andFiles(Hint hint, Iterable<Path> paths) {
-        List<Path> effectivePaths = JkUtilsPath.disambiguate(paths);
-        if (JkUtilsPath.disambiguate(paths).isEmpty()) {
+        List<Path> effectivePaths = PathUtils.disambiguate(paths);
+        if (PathUtils.disambiguate(paths).isEmpty()) {
             return this;
         }
         List<JkFileSystemDependency> fileSystemDeps = effectivePaths.stream()

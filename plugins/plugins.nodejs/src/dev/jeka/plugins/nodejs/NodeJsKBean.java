@@ -20,8 +20,8 @@ import dev.jeka.core.api.depmanagement.JkDepSuggest;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.text.Jk2ColumnsText;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.*;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 
@@ -174,7 +174,7 @@ public class NodeJsKBean extends KBean {
         this.nodeJsProject = JkNodeJsProject.of(nodeJs, baseJsDirPath, buildDir)
                 .setBuildCommands(commandLines(buildCmd))
                 .setTestCommands(commandLines(testCmd));
-        if (!JkUtilsString.isBlank(targetResourceDir)) {
+        if (!StringUtils.isBlank(targetResourceDir)) {
             this.nodeJsProject.setCopyToResourcesPackAction(project, targetResourceDir);
         }
         this.nodeJsProject.registerIn(project);
@@ -183,7 +183,7 @@ public class NodeJsKBean extends KBean {
 
     private void cleanBuildDir() {
         if (nodeJsProject != null) {
-            JkUtilsPath.deleteQuietly(nodeJsProject.getBuildDir(), false);
+            PathUtils.deleteQuietly(nodeJsProject.getBuildDir(), false);
         }
     }
 

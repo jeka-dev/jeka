@@ -20,7 +20,7 @@ import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayOutputStream;
@@ -79,7 +79,7 @@ class TestRetryTest {
 
     private Run run(boolean fork, int retryCount) throws Exception {
         Path testClasses = Paths.get(getClass().getProtectionDomain().getCodeSource().getLocation().toURI());
-        Path workDir = JkUtilsPath.createTempDirectory("jeka-test-retry-");
+        Path workDir = PathUtils.createTempDirectory("jeka-test-retry-");
         Path marker = workDir.resolve("flaky-marker");
         Path reportDir = workDir.resolve("reports");
         JkTestProcessor processor = JkTestProcessor.of(
@@ -136,7 +136,7 @@ class TestRetryTest {
 
         @Override
         public void close() {
-            JkUtilsPath.deleteIfExistsSafely(workDir);
+            PathUtils.deleteIfExistsSafely(workDir);
         }
     }
 

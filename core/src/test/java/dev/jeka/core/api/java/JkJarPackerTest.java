@@ -19,7 +19,7 @@ package dev.jeka.core.api.java;
 import dev.jeka.core.api.depmanagement.JkCoordinateFileProxy;
 import dev.jeka.core.api.depmanagement.JkRepo;
 
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
@@ -35,8 +35,8 @@ class JkJarPackerTest {
                 "com.github.djeang:vincer-dom:1.4.1").get();
         Path jsonSimpleJar = JkCoordinateFileProxy.of(JkRepo.ofMavenCentral().toSet(),
                 "com.googlecode.json-simple:json-simple:1.1.1").get();
-        Path resultJar = JkUtilsPath.createTempFile("jk-test-", ".jar");
-        JkUtilsPath.deleteIfExists(resultJar);
+        Path resultJar = PathUtils.createTempFile("jk-test-", ".jar");
+        PathUtils.deleteIfExists(resultJar);
         JkJarPacker.makeShadeJar(vincerDomJar, jsonSimpleJar, resultJar);
     }
 }

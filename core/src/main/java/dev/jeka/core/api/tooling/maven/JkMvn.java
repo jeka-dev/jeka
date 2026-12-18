@@ -21,8 +21,8 @@ import dev.jeka.core.api.marshalling.xml.JkDomElement;
 import dev.jeka.core.api.system.JkAbstractProcess;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -90,11 +90,11 @@ public final class JkMvn extends JkAbstractProcess<JkMvn> {
     // Non-private for testing
     static Path localRepo(String mavenRepoLocalProp, Path settingsFile, Path userHome,
                           UnaryOperator<String> env) {
-        if (!JkUtilsString.isBlank(mavenRepoLocalProp)) {
+        if (!StringUtils.isBlank(mavenRepoLocalProp)) {
             return Paths.get(mavenRepoLocalProp.trim());
         }
         String settingsValue = localRepositoryOf(settingsFile);
-        if (!JkUtilsString.isBlank(settingsValue)) {
+        if (!StringUtils.isBlank(settingsValue)) {
             String value = settingsValue.trim().replace("${user.home}", userHome.toString());
             Matcher matcher = ENV_VARIABLE.matcher(value);
             StringBuilder result = new StringBuilder();
@@ -148,7 +148,7 @@ public final class JkMvn extends JkAbstractProcess<JkMvn> {
     }
 
     private static String mvnCmd(Path workingDir) {
-        return mvnCmd(workingDir, JkUtilsSystem.IS_WINDOWS, JkMvn::exist);
+        return mvnCmd(workingDir, SystemUtils.IS_WINDOWS, JkMvn::exist);
     }
 
     // Non-private for testing

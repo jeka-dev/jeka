@@ -16,7 +16,7 @@
 
 package dev.jeka.plugins.gradle;
 
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.SystemUtils;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -51,9 +51,9 @@ class JkGradleProjectTest {
     @Test
     void gradle_wrapperPresent_usesWrapperWithTaskParams() throws IOException {
         Files.writeString(baseDir.resolve("build.gradle"), "");
-        Files.writeString(baseDir.resolve(JkUtilsSystem.IS_WINDOWS ? "gradlew.bat" : "gradlew"), "");
+        Files.writeString(baseDir.resolve(SystemUtils.IS_WINDOWS ? "gradlew.bat" : "gradlew"), "");
         JkGradleProject project = JkGradleProject.of(baseDir);
-        String wrapper = JkUtilsSystem.IS_WINDOWS ? "gradlew.bat" : "./gradlew";
+        String wrapper = SystemUtils.IS_WINDOWS ? "gradlew.bat" : "./gradlew";
 
         assertEquals(List.of(wrapper, "build"), project.build().getParams());
         assertEquals(List.of(wrapper, "clean", "build"), project.cleanBuild().getParams());
@@ -63,7 +63,7 @@ class JkGradleProjectTest {
 
     @Test
     void exec_wrapperPresent_runsWrapperInProjectDir() throws IOException {
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         Files.writeString(baseDir.resolve("build.gradle"), "");
         Path gradlew = baseDir.resolve("gradlew");
         Files.writeString(gradlew, "#!/bin/sh\nprintf '%s|' \"$@\" > gradle-args.txt\n");

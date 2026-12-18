@@ -23,10 +23,10 @@ import dev.jeka.core.api.marshalling.xml.JkDomDocument;
 import dev.jeka.core.api.marshalling.xml.JkDomElement;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsIterable;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.IterableUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.io.File;
 import java.net.HttpURLConnection;
@@ -193,7 +193,7 @@ public final class JkRepo {
         String username = null;
         String pwd = null;
         String githubToken = System.getenv("GITHUB_TOKEN");
-        if (!JkUtilsString.isBlank(githubToken)) {
+        if (!StringUtils.isBlank(githubToken)) {
             JkLog.verbose("Github token found, configure repo %s with associate credential", baseUrl);
             username = "GITHUB_TOKEN";
             pwd = githubToken;
@@ -344,7 +344,7 @@ public final class JkRepo {
      * @param keysAndValues Header names and values, alternately (name1, value1, name2, value2, ...).
      */
     public JkRepo setHttpHeaders(String ...keysAndValues) {
-        return setHttpHeaders(JkUtilsIterable.mapOfAny((Object[]) keysAndValues));
+        return setHttpHeaders(IterableUtils.mapOfAny((Object[]) keysAndValues));
     }
 
     /**
@@ -502,7 +502,7 @@ public final class JkRepo {
         } catch (final MalformedURLException e) {
             final File file = new File(urlOrDir);
             if (file.isAbsolute()) {
-                return JkUtilsPath.toUrl(file);
+                return PathUtils.toUrl(file);
             } else {
                 throw new IllegalArgumentException("<Malformed url " + urlOrDir, e);
             }
@@ -577,7 +577,7 @@ public final class JkRepo {
          * Returns <code>true</code> if both the user name and the password are blank.
          */
         public boolean isEmpty() {
-            return JkUtilsString.isBlank(userName) && JkUtilsString.isBlank(password);
+            return StringUtils.isBlank(userName) && StringUtils.isBlank(password);
         }
 
         /**
@@ -684,7 +684,7 @@ public final class JkRepo {
          * Sets the filter on versions: only modules whose version it accepts are published on this repository.
          */
         public JkPublishConfig setVersionFilter(Predicate<JkVersion> versionFilter) {
-            JkUtilsAssert.argument(versionFilter != null, "Filter cannot be null.");
+            AssertUtils.argument(versionFilter != null, "Filter cannot be null.");
             this.versionFilter = versionFilter;
             return this;
         }
@@ -693,7 +693,7 @@ public final class JkRepo {
          * Sets the algorithms (e.g. "md5", "sha1") of the checksum files published along the artifacts.
          */
         public JkPublishConfig setChecksumAlgos(String... algos) {
-            this.checksumAlgos = JkUtilsIterable.setOf(algos);
+            this.checksumAlgos = IterableUtils.setOf(algos);
             return this;
         }
 

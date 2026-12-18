@@ -18,8 +18,8 @@ package dev.jeka.core.api.file;
 
 import dev.jeka.core.api.function.JkStreamDecorator;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -162,7 +162,7 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
      */
     public T createIfNotExist() {
         if (!Files.exists(getRoot())) {
-            JkUtilsPath.createDirectories(getRoot());
+            PathUtils.createDirectories(getRoot());
         }
         return (T) this;
     }
@@ -189,7 +189,7 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
         }
         final JkPathMatcher pathMatcher = JkPathMatcher.of(this.matcher);
         Path root = getRoot().toString().isEmpty() ? Paths.get(".") : getRoot();
-        Stream<Path> pathSteam = JkUtilsPath.walk(root, options)
+        Stream<Path> pathSteam = PathUtils.walk(root, options)
                 .filter(path -> pathMatcher.matches(root.relativize(path)));
         return new JkPathTreeStream(pathSteam);
     }
@@ -281,9 +281,9 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
                         Path path = (Path) object;
                         Path target = this.getRoot().resolve(tree.getRoot().relativize(path).toString());
                         if (Files.isDirectory(path)) {
-                            JkUtilsPath.createDirectories(target);
+                            PathUtils.createDirectories(target);
                         } else {
-                            JkUtilsPath.copy(path, target, copyOptions);
+                            PathUtils.copy(path, target, copyOptions);
                         }
                     });
         }
@@ -295,9 +295,9 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
      */
     public T importFiles(Iterable<Path> files, StandardCopyOption ... copyOptions) {
         createIfNotExist();
-        Iterable<Path> paths = JkUtilsPath.disambiguate(files);
+        Iterable<Path> paths = PathUtils.disambiguate(files);
         for (final Path file : paths) {
-            JkUtilsPath.copy(file, getRoot().resolve(file.getFileName()), copyOptions);
+            PathUtils.copy(file, getRoot().resolve(file.getFileName()), copyOptions);
         }
         return (T) this;
     }
@@ -310,9 +310,9 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
         createIfNotExist();
         Path parentTarget = getRoot().resolve(targetName).getParent();
         if (parentTarget != null && !Files.exists(parentTarget)) {
-            JkUtilsPath.createDirectories(parentTarget);
+            PathUtils.createDirectories(parentTarget);
         }
-        JkUtilsPath.copy(src, getRoot().resolve(targetName), copyOptions);
+        PathUtils.copy(src, getRoot().resolve(targetName), copyOptions);
         return (T) this;
     }
 
@@ -324,7 +324,7 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
         if (!Files.exists(getRoot())) {
             return (T) this;
         }
-        JkUtilsPath.walkFileTree(getRoot(), new SimpleFileVisitor<Path>() {
+        PathUtils.walkFileTree(getRoot(), new SimpleFileVisitor<Path>() {
 
             @Override
             public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
@@ -338,15 +338,15 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
 
             private FileVisitResult visitFile(Path path) {
                 if (matcher.matches(getRoot().relativize(path))) {
-                    JkUtilsPath.deleteFile(path);
+                    PathUtils.deleteFile(path);
                 }
                 return FileVisitResult.CONTINUE;
             }
 
             private FileVisitResult visitDir(Path path) {
-                if (!JkUtilsPath.isSameFile(getRoot(), path) && matcher.matches(getRoot().relativize(path))
-                        && JkUtilsPath.listDirectChildren(path).isEmpty()) {
-                    JkUtilsPath.deleteFile(path);
+                if (!PathUtils.isSameFile(getRoot(), path) && matcher.matches(getRoot().relativize(path))
+                        && PathUtils.listDirectChildren(path).isEmpty()) {
+                    PathUtils.deleteFile(path);
                 }
                 return FileVisitResult.CONTINUE;
             }
@@ -364,7 +364,7 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
             return (T) this;
         }
         withMatcher(JkPathMatcher.ACCEPT_ALL).deleteContent();
-        JkUtilsPath.deleteFile(getRoot());
+        PathUtils.deleteFile(getRoot());
         return (T) this;
     }
 
@@ -386,16 +386,16 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
      */
     public T zipTo(Path destination) {
         if (destination.getParent() != null) {
-            JkUtilsPath.createDirectories(destination.getParent());
+            PathUtils.createDirectories(destination.getParent());
         }
         try (Stream<Path> stream = this.stream();
-             JkUtilsPath.JkZipRoot zipRoot = JkUtilsPath.zipRoot(destination)) {
+             PathUtils.ZipRoot zipRoot = PathUtils.zipRoot(destination)) {
 
             stream.filter(excludeRootFilter()).forEach(path -> {
                 Path zipEntry = zipRoot.get().resolve(getRoot().relativize(path).toString());
                 if (!Files.exists(zipEntry) || !Files.isDirectory(zipEntry)) {
-                    JkUtilsPath.createDirectories(zipEntry.getParent());
-                    JkUtilsPath.copy(path, zipEntry, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
+                    PathUtils.createDirectories(zipEntry.getParent());
+                    PathUtils.copy(path, zipEntry, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
                 }
             });
         }
@@ -410,9 +410,9 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
      */
     public int copyTo(Path destinationDir, CopyOption ... copyOptions) {
         if (!Files.exists(destinationDir)) {
-            JkUtilsPath.createDirectories(destinationDir);
+            PathUtils.createDirectories(destinationDir);
         }
-        return JkUtilsPath.copyDirContent(getRoot(), destinationDir, matcher, copyOptions);
+        return PathUtils.copyDirContent(getRoot(), destinationDir, matcher, copyOptions);
     }
 
     /**
@@ -421,11 +421,11 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
      */
     public void copyFile(String sourcePath, Path destinationDir, CopyOption ... copyOptions) {
         if (!Files.exists(destinationDir)) {
-            JkUtilsPath.createDirectories(destinationDir);
+            PathUtils.createDirectories(destinationDir);
         }
         Path source = get(sourcePath);
         Path dest = destinationDir.getFileSystem().getPath(destinationDir + "/" + source.getFileName());
-        JkUtilsPath.copy(source, dest, copyOptions);
+        PathUtils.copy(source, dest, copyOptions);
     }
 
     // ------------------------- Filter ----------------------------------------------
@@ -482,7 +482,7 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
         if (!exists()) {
             return 0;
         }
-        return JkUtilsPath.childrenCount(getRoot(), max, includeDirectories, this.matcher);
+        return PathUtils.childrenCount(getRoot(), max, includeDirectories, this.matcher);
     }
 
     /**
@@ -509,7 +509,7 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
         try(WatchService watchService = FileSystems.getDefault().newWatchService()) {
             List<WatchKey> watchKeys = getWatchKeys(watchService);
             while (run.get()) {
-                JkUtilsSystem.sleep(millis);
+                SystemUtils.sleep(millis);
                 List<FileChange> fileChanges = getFileChanges(watchService, watchKeys);
                 if (!fileChanges.isEmpty()) {
                     JkLog.verbose("File change detected : %s", fileChanges);
@@ -548,7 +548,7 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
                 Path filePath = dir.resolve((Path) watchEvent.context());
                 if (Files.isDirectory(filePath) && ENTRY_CREATE.equals(watchEvent.kind())) {
                     it.add(
-                            JkUtilsPath.register(filePath, watchService, ENTRY_CREATE, ENTRY_DELETE, ENTRY_MODIFY));
+                            PathUtils.register(filePath, watchService, ENTRY_CREATE, ENTRY_DELETE, ENTRY_MODIFY));
                     JkLog.verbose("Watch directory %s", filePath);
                 }
                 Path relPath = this.getRoot().relativize(filePath);
@@ -568,9 +568,9 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     // Watches every directory of the tree, as directories created later are: the matcher filters the file changes,
     // and a directory path can't be matched against file patterns.
     List<WatchKey> getWatchKeys(WatchService watchService) {
-        return JkUtilsPath.walk(this.getRoot(), FileVisitOption.FOLLOW_LINKS)
+        return PathUtils.walk(this.getRoot(), FileVisitOption.FOLLOW_LINKS)
                 .filter(Files::isDirectory)
-                .map(dir -> JkUtilsPath.register(dir, watchService, ENTRY_CREATE, ENTRY_DELETE, ENTRY_MODIFY))
+                .map(dir -> PathUtils.register(dir, watchService, ENTRY_CREATE, ENTRY_DELETE, ENTRY_MODIFY))
                 .collect(Collectors.toCollection(LinkedList::new));
     }
 

@@ -19,8 +19,8 @@ package dev.jeka.core.api.tooling.intellij;
 import dev.jeka.core.api.marshalling.xml.JkDomDocument;
 import dev.jeka.core.api.marshalling.xml.JkDomElement;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 import org.w3c.dom.Element;
 
 import java.nio.file.Files;
@@ -110,7 +110,7 @@ public class JkIntellijModulesXml {
                 .anyMatch(module -> module.filePath.equals(PROJECT_DIR_PREFIX + relPath));
         if (!present) {
             Path moduleXmlPath = projectBaseDir.resolve(MODULES_XML_PATH);
-            JkUtilsPath.createFileSafely(moduleXmlPath);
+            PathUtils.createFileSafely(moduleXmlPath);
             JkDomDocument doc = JkDomDocument.parse(projectBaseDir.resolve(MODULES_XML_PATH));
             JkDomElement modulesEl = doc.root().get(COMPONENT).get(MODULES);
             Element element = doc.getW3cDocument().createElement(MODULE);
@@ -141,7 +141,7 @@ public class JkIntellijModulesXml {
             doc.root().get(COMPONENT).get(MODULES).children(MODULE).stream()
                             .filter(child -> child.attr(FILEPATH).equals(PROJECT_DIR_PREFIX + relPath))
                             .forEach(JkDomElement::remove);
-            JkUtilsPath.deleteQuietly(moduleXmlPath, true);
+            PathUtils.deleteQuietly(moduleXmlPath, true);
             doc.save(moduleXmlPath);
         }
     }
@@ -158,7 +158,7 @@ public class JkIntellijModulesXml {
         domDocument.root().make().attr("version", "4")
                 .get(COMPONENT).make().attr("name", "ProjectModuleManager")
                     .get(MODULES).make();
-        JkUtilsPath.createDirectories(modulesXmlFile.getParent());
+        PathUtils.createDirectories(modulesXmlFile.getParent());
         domDocument.save(modulesXmlFile);
     }
 
@@ -181,7 +181,7 @@ public class JkIntellijModulesXml {
         }
 
         String getModuleName() {
-            return JkUtilsString.substringBeforeLast(Paths.get(filePath).getFileName().toString(), ".iml");
+            return StringUtils.substringBeforeLast(Paths.get(filePath).getFileName().toString(), ".iml");
         }
     }
 
@@ -214,7 +214,7 @@ public class JkIntellijModulesXml {
      * Updates the modification time of the <code>modules.xml</code> file, so that IntelliJ reloads it.
      */
     public void touch() {
-        JkUtilsPath.touch(modulesXmlFile);
+        PathUtils.touch(modulesXmlFile);
     }
 
 }

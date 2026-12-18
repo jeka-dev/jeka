@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.system;
 
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.io.PrintStream;
 
@@ -49,7 +49,7 @@ public class JkBusyIndicator {
      * @throws IllegalStateException if an indicator is already running.
      */
     public static void start(PrintStream printStream, String message) {
-        if (!JkLog.isAcceptAnimation() || JkUtilsSystem.CONSOLE == null) {  // no animation in redirected output
+        if (!JkLog.isAcceptAnimation() || SystemUtils.CONSOLE == null) {  // no animation in redirected output
             return;
         }
         if (instance != null) {
@@ -73,7 +73,7 @@ public class JkBusyIndicator {
             return;
         }
         instance.stopped = true;
-        JkUtilsSystem.join(instance.thread);
+        SystemUtils.join(instance.thread);
         instance = null;
     }
 
@@ -100,7 +100,7 @@ public class JkBusyIndicator {
     private void tic(char character) {
         printStream.write(character);
         printStream.flush();
-        JkUtilsSystem.sleep(WAIT_TIME);
+        SystemUtils.sleep(WAIT_TIME);
         printStream.write('\b');
     }
 

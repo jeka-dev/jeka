@@ -20,8 +20,8 @@ import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
 import dev.jeka.core.api.file.JkPathSequence;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsReflect;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.ReflectUtils;
 
 import java.net.URL;
 import java.net.URLClassLoader;
@@ -82,7 +82,7 @@ public interface JkInternalJarShader {
         private static JkInternalJarShader load(List<Path> classpath) {
             ClassLoader classLoader = ShaderClassLoader.of(classpath);
             Class<?> clazz = JkClassLoader.of(classLoader).load(IMPL_CLASS);
-            return JkUtilsReflect.invokeStaticMethod(clazz, "of");
+            return ReflectUtils.invokeStaticMethod(clazz, "of");
         }
     }
 
@@ -102,7 +102,7 @@ public interface JkInternalJarShader {
         static ShaderClassLoader of(List<Path> classpath) {
             // When JeKa is not packaged (bootstrap, tests), the shader class stands beside this one.
             // Otherwise, it is in the embedded jar.
-            Path jekaClasses = JkUtilsPath.get(JkInternalJarShader.class.getProtectionDomain().getCodeSource()
+            Path jekaClasses = PathUtils.get(JkInternalJarShader.class.getProtectionDomain().getCodeSource()
                     .getLocation());
             URL[] urls = JkPathSequence.of(classpath)
                     .and(Collections.singletonList(jekaClasses))

@@ -18,8 +18,8 @@ package dev.jeka.core.api.project;
 
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.system.JkLocator;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -87,7 +87,7 @@ public class JkDependenciesTxt {
         if (!Files.exists(projectDepsFile)) {
             return Collections.emptyList();
         }
-        return JkUtilsPath.readAllLines(projectDepsFile).stream()
+        return PathUtils.readAllLines(projectDepsFile).stream()
                 .map(String::trim)
                 .filter(line -> !line.startsWith("#"))
                 .filter(line -> !line.startsWith("-"))
@@ -202,14 +202,14 @@ public class JkDependenciesTxt {
         List<String> currentList = null;
         String currentSection;
 
-        for (String rawLine : JkUtilsPath.readAllLines(path)) {
-           String line = JkUtilsString.interpolate(rawLine, properties::get).trim();
+        for (String rawLine : PathUtils.readAllLines(path)) {
+           String line = StringUtils.interpolate(rawLine, properties::get).trim();
 
             if (line.isEmpty() || line.startsWith("#")) {
                 continue;
             }
             if (line.contains("#")) {
-                line = JkUtilsString.substringBeforeFirst(line, "#").trim();
+                line = StringUtils.substringBeforeFirst(line, "#").trim();
             }
             if (line.startsWith("[") && line.endsWith("]")) {
                 currentSection = line.substring(1, line.length() - 1);

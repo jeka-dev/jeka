@@ -20,7 +20,7 @@ import dev.jeka.core.api.marshalling.json.JkJson;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.http.JkHttpResponse;
 import dev.jeka.core.api.http.JkHttpRequest;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -161,7 +161,7 @@ public class JkCentralPortalPublisher {
             if (statuses.contains(status.deploymentState)) {
                 return;
             }
-            JkUtilsSystem.sleep(elapseRetrySecond * 1000L);
+            SystemUtils.sleep(elapseRetrySecond * 1000L);
         }
         throw new IllegalStateException("Timed out of " + timeoutSecond + "s waiting for deployment status of "
                 + deploymentId + ". " + "Last status was: " + status);

@@ -21,7 +21,7 @@ import dev.jeka.core.api.depmanagement.JkModuleId;
 import dev.jeka.core.api.depmanagement.JkVersion;
 import dev.jeka.core.api.depmanagement.JkVersionProvider;
 import dev.jeka.core.api.file.JkPathSequence;
-import dev.jeka.core.api.utils.JkUtilsIterable;
+import dev.jeka.core.internal.utils.IterableUtils;
 
 import java.io.Serializable;
 import java.nio.file.Paths;
@@ -200,7 +200,7 @@ public final class JkResolveResult {
 
         @SuppressWarnings("unchecked")
         private JkErrorReport merge(JkErrorReport other) {
-            return new JkErrorReport(JkUtilsIterable.concatLists(this.moduleProblems, other.moduleProblems),
+            return new JkErrorReport(IterableUtils.concatLists(this.moduleProblems, other.moduleProblems),
                     this.hasErrors || other.hasErrors);
         }
 

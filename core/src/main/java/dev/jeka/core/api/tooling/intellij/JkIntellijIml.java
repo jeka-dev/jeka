@@ -18,9 +18,9 @@ package dev.jeka.core.api.tooling.intellij;
 
 import dev.jeka.core.api.marshalling.xml.JkDomDocument;
 import dev.jeka.core.api.marshalling.xml.JkDomElement;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -340,7 +340,7 @@ public final class JkIntellijIml {
             JkDomElement el = parent.add("content").attr("url", url);
             sourceFolders.forEach(sourceFolder -> sourceFolder.append(el, pathUrlResolver));
             excludeFolders.forEach(excludeFolder -> excludeFolder.append(el, pathUrlResolver));
-            if (!JkUtilsString.isBlank(excludePattern)) {
+            if (!StringUtils.isBlank(excludePattern)) {
                 parent.add("excludePattern").attr("pattern", excludePattern);
             }
         }
@@ -564,7 +564,7 @@ public final class JkIntellijIml {
          * Throws an {@link IllegalStateException} if the classes of this entry are not set.
          */
         public void assertValid() {
-            JkUtilsAssert.state(classes !=  null, "classesUrl must not be null");
+            AssertUtils.state(classes !=  null, "classesUrl must not be null");
         }
 
         /**
@@ -731,7 +731,7 @@ public final class JkIntellijIml {
 
         private Path substitutedVarPath(boolean takeJekaSrcInAccount, Path original) {
             if (!original.isAbsolute()) {
-                Path moduleDirRelativePath = JkUtilsPath.relativizeIfPossible(moduleDir.toAbsolutePath().normalize(),
+                Path moduleDirRelativePath = PathUtils.relativizeIfPossible(moduleDir.toAbsolutePath().normalize(),
                         original.toAbsolutePath().normalize());
                 String rootDirString = (isForJekaSrc && takeJekaSrcInAccount) ? "$MODULE_DIR$/.." : "$MODULE_DIR$";
                 return Paths.get(rootDirString).resolve(moduleDirRelativePath);

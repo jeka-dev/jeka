@@ -19,8 +19,8 @@ package dev.jeka.core.api.file;
 import dev.jeka.core.api.http.JkHttpRequest;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsIO;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.IOUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -49,7 +49,7 @@ public class JkUrlFileProxy {
      * Creates a proxy downloading the specified URL to the specified file.
      */
     public static JkUrlFileProxy of(String url, Path path) {
-        return new JkUrlFileProxy(JkUtilsIO.toUrl(url), path);
+        return new JkUrlFileProxy(IOUtils.toUrl(url), path);
     }
 
     /**
@@ -65,7 +65,7 @@ public class JkUrlFileProxy {
      * the last segment of the URL.
      */
     public static JkUrlFileProxy of(String url) {
-        String filename = JkUtilsString.substringAfterLast(url, "/");
+        String filename = StringUtils.substringAfterLast(url, "/");
         Path file = JkLocator.getCachedUrlContentDir().resolve(filename);
         return of(url, file);
     }

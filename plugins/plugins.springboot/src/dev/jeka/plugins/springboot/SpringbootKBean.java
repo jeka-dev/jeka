@@ -22,8 +22,8 @@ import dev.jeka.core.api.project.JkBuildable;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.testing.JkTestProcessor;
 import dev.jeka.core.api.tooling.docker.JkDockerBuild;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.*;
 import dev.jeka.core.tool.builtins.base.BaseKBean;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
@@ -182,7 +182,7 @@ public final class SpringbootKBean extends KBean {
                 .setSources(JkPathTreeSet.ofRoots(aotPreProcessor.getGeneratedSourcesDir()))
                 .setClasspath(classpath)
                 .setOutputDir(compiledGeneratedSources);
-        JkUtilsAssert.state(buildable.compile(compileSpec),
+        AssertUtils.state(buildable.compile(compileSpec),
                 "Error while compiling classes generated for AOT");
         JkLog.endTask();
 
@@ -200,7 +200,7 @@ public final class SpringbootKBean extends KBean {
     }
 
     private boolean hasAotProfile() {
-        return !JkUtilsString.isBlank(this.aotProfiles);
+        return !StringUtils.isBlank(this.aotProfiles);
     }
 
     private String[] aotProfiles() {

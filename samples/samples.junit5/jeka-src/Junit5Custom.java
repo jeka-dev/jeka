@@ -1,6 +1,6 @@
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.testing.JkTestProcessor;
-import dev.jeka.core.api.utils.JkUtilsAssert;
+import dev.jeka.core.internal.utils.AssertUtils;
 import dev.jeka.core.tool.*;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 import dev.jeka.core.tool.builtins.tooling.ide.IntellijKBean;
@@ -84,7 +84,7 @@ class Junit5Custom extends KBean {
 
     public void checkReportGenerated() {
         Path report = getOutputDir().resolve("test-report");
-        JkUtilsAssert.state(Files.exists(report), "Report file " + report + " not found.");
+        AssertUtils.state(Files.exists(report), "%s", "Report file " + report + " not found.");
     }
 
     public static void main(String[] args) {

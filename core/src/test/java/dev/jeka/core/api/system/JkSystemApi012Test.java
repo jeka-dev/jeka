@@ -1,7 +1,7 @@
 package dev.jeka.core.api.system;
 
 import dev.jeka.core.api.java.JkJavaProcess;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.SystemUtils;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -46,9 +46,9 @@ class JkSystemApi012Test {
         int count = (JkOs.isWindows() ? 1 : 0) + (JkOs.isMacOs() ? 1 : 0) + (JkOs.isLinux() ? 1 : 0);
 
         assertTrue(count <= 1);
-        assertEquals(JkUtilsSystem.IS_WINDOWS, JkOs.isWindows());
-        assertEquals(JkUtilsSystem.IS_MACOS, JkOs.isMacOs());
-        assertEquals(JkUtilsSystem.IS_LINUX, JkOs.isLinux());
+        assertEquals(SystemUtils.IS_WINDOWS, JkOs.isWindows());
+        assertEquals(SystemUtils.IS_MACOS, JkOs.isMacOs());
+        assertEquals(SystemUtils.IS_LINUX, JkOs.isLinux());
     }
 
     @Test

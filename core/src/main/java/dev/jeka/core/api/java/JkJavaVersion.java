@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.java;
 
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 /**
  * A Java specification version, such as 8, 17 or 21.
@@ -34,10 +34,10 @@ public final class JkJavaVersion implements Comparable<JkJavaVersion> {
             return new JkJavaVersion(8);
         }
         if (stringValue.contains(".")) {
-            stringValue = JkUtilsString.substringBeforeFirst(stringValue, ".");
+            stringValue = StringUtils.substringBeforeFirst(stringValue, ".");
         }
         if (stringValue.contains("-")) {
-            stringValue = JkUtilsString.substringBeforeFirst(stringValue, "-");
+            stringValue = StringUtils.substringBeforeFirst(stringValue, "-");
         }
         try {
             int value = Integer.parseInt(stringValue);

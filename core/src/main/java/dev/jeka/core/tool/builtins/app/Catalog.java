@@ -18,8 +18,8 @@ package dev.jeka.core.tool.builtins.app;
 
 import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsIO;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.IOUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -44,7 +44,7 @@ class Catalog {
     }
 
     static Catalog of(String url) {
-        try (InputStream inputStream = JkUtilsIO.toUrl(url).openStream()) {
+        try (InputStream inputStream = IOUtils.toUrl(url).openStream()) {
             Properties properties = new Properties();
             properties.load(inputStream);
             JkProperties props = JkProperties.ofProperties(properties);
@@ -74,7 +74,7 @@ class Catalog {
             if (appInfo.supportsNative) {
                 longestMsg = "Install as native command-line".length();
             }
-            String javaMsg = JkUtilsString.padEnd("Install as java command-line", longestMsg, ' ');
+            String javaMsg = StringUtils.padEnd("Install as java command-line", longestMsg, ' ');
 
             System.out.println(javaMsg+ ": " + JkAnsi.colorize(JkAnsi.Color.YELLOW, INSTALL_REPO_CMD + appName + "@" + catalogName));
             if (appInfo.supportsNative) {
@@ -82,7 +82,7 @@ class Catalog {
                         + appName + "@" + catalogName + " runtime=NATIVE"));
             }
             if (appInfo.supportsBundle) {
-                String bundableMsg = JkUtilsString.padEnd("Install as desktop app:", longestMsg, ' ');
+                String bundableMsg = StringUtils.padEnd("Install as desktop app:", longestMsg, ' ');
                 System.out.println(bundableMsg + ": " + JkAnsi.colorize(JkAnsi.Color.YELLOW, INSTALL_REPO_CMD
                         + appName + "@" + catalogName + " runtime=BUNDLE"));
             }
@@ -93,8 +93,8 @@ class Catalog {
     private static Map<String, AppInfo> appEntries(JkProperties properties) {
         Map<String, String> appPros = properties.getAllStartingWith("app.", false);
         List<String> appNames = appPros.keySet().stream()
-                .map(key -> JkUtilsString.substringBeforeFirst(key, "."))
-                .filter(candidate -> !JkUtilsString.isBlank(candidate))
+                .map(key -> StringUtils.substringBeforeFirst(key, "."))
+                .filter(candidate -> !StringUtils.isBlank(candidate))
                 .distinct()
                 .toList();
         Map<String, AppInfo> result = new TreeMap<>();

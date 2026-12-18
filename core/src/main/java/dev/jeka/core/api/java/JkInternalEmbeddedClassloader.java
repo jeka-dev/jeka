@@ -17,7 +17,7 @@
 package dev.jeka.core.api.java;
 
 import dev.jeka.core.api.system.JkLocator;
-import dev.jeka.core.api.utils.*;
+import dev.jeka.core.internal.utils.*;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
@@ -50,7 +50,7 @@ public class JkInternalEmbeddedClassloader {
     public static final Path URL_CACHE_DIR = JkLocator.getCacheDir().resolve("url-content");
 
     static {
-        JkUtilsPath.createDirectories(URL_CACHE_DIR);
+        PathUtils.createDirectories(URL_CACHE_DIR);
     }
 
     private static JkInternalEmbeddedClassloader of(ClassLoader classLoader) {
@@ -71,7 +71,7 @@ public class JkInternalEmbeddedClassloader {
         List<Path> pathList = embeddedLibs();
         pathList.addAll(extraEntries);
         List<URL> urlList = pathList.stream()
-                .map(JkUtilsPath::toUrl)
+                .map(PathUtils::toUrl)
                 .collect(Collectors.toList());
         URL[] urls = urlList.toArray(new URL[0]);
         ClassLoader classLoader = new URLClassLoader(urls,  targetClassloader());
@@ -83,12 +83,12 @@ public class JkInternalEmbeddedClassloader {
      * (e.g. from its own class dir).
      */
     public static List<Path> embeddedLibs() {
-        JkUtilsSystem.disableUnsafeWarning();  // Avoids illegal reflective access warnings of embedded libraries
+        SystemUtils.disableUnsafeWarning();  // Avoids illegal reflective access warnings of embedded libraries
         List<Path> pathList = new LinkedList<>();
         URL embeddedNameUrl =  JkInternalEmbeddedClassloader.class.getClassLoader()
                 .getResource("META-INF/jeka-embedded-name");
         if (embeddedNameUrl != null) {
-            String jarName = JkUtilsIO.read(embeddedNameUrl);
+            String jarName = IOUtils.read(embeddedNameUrl);
             Path file = getEmbeddedLibAsPath("META-INF/" + jarName);
             pathList.add(file);
         }
@@ -100,13 +100,13 @@ public class JkInternalEmbeddedClassloader {
      */
     public static Path getEmbeddedLibAsPath(String resourcePath) {
         URL url =  JkInternalEmbeddedClassloader.class.getClassLoader().getResource(resourcePath);
-        final String name = resourcePath.contains("/") ? JkUtilsString.substringBeforeLast(resourcePath, "/")
+        final String name = resourcePath.contains("/") ? StringUtils.substringBeforeLast(resourcePath, "/")
                 : resourcePath;
         Path result = URL_CACHE_DIR.resolve(name);
         if (Files.exists(result)) {
             return result;
         }
-        return JkUtilsIO.copyUrlContentToCacheFile(url, null, URL_CACHE_DIR);
+        return IOUtils.copyUrlContentToCacheFile(url, null, URL_CACHE_DIR);
     }
 
     /**
@@ -141,7 +141,7 @@ public class JkInternalEmbeddedClassloader {
 
         @Override
         public Object invoke(Object proxy, Method method, Object[] args) {
-            final Method targetMethod = JkUtilsReflect.methodWithSameNameAndArgType(method,
+            final Method targetMethod = ReflectUtils.methodWithSameNameAndArgType(method,
                     targetObject.getClass());
             return invokeInstanceMethod(targetObject, targetMethod, args);
         }
@@ -154,7 +154,7 @@ public class JkInternalEmbeddedClassloader {
         ClassLoader preciousClassLoader = Thread.currentThread().getContextClassLoader();
         Thread.currentThread().setContextClassLoader(classLoader);
         try {
-            final Object returned = JkUtilsReflect.invoke(object, method, args);
+            final Object returned = ReflectUtils.invoke(object, method, args);
             return (T) returned;
         } catch (final IllegalArgumentException e) {
             throw new RuntimeException(e);
@@ -170,7 +170,7 @@ public class JkInternalEmbeddedClassloader {
         Thread.currentThread().setContextClassLoader(classLoader);
         try {
             final Class<?> clazz = get().load(className);
-            return (T) JkUtilsReflect.invokeStaticMethod(clazz, methodName, args);
+            return (T) ReflectUtils.invokeStaticMethod(clazz, methodName, args);
         } finally {
             Thread.currentThread().setContextClassLoader(preciousClassLoader);
         }

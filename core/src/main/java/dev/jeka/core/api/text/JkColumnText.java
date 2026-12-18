@@ -16,8 +16,8 @@
 
 package dev.jeka.core.api.text;
 
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.util.Comparator;
 import java.util.LinkedList;
@@ -58,7 +58,7 @@ public final class JkColumnText {
      * Adds a column with the specified minimum and maximum sizes.
      */
     public JkColumnText addColumn(int minSize, int maxSize) {
-        JkUtilsAssert.argument(minSize <= maxSize, "Max size %s can't be lesser than min size %s", maxSize, minSize);
+        AssertUtils.argument(minSize <= maxSize, "Max size %s can't be lesser than min size %s", maxSize, minSize);
         numColumns ++;
         minColumnSizes.add(minSize);
         maxColumnSizes.add(maxSize);
@@ -115,8 +115,8 @@ public final class JkColumnText {
                     int columnSize = computeColumnSize(columnIndex);
                     String[] cellLines = wrappedLines(row[columnIndex], columnSize);
                     String cellText = nestedLineIndex < cellLines.length ? cellLines[nestedLineIndex] : "";
-                    String ellipse = JkUtilsString.ellipse(cellText, columnSize);
-                    String padded = JkUtilsString.padEnd(ellipse,  columnSize, ' ');
+                    String ellipse = StringUtils.ellipse(cellText, columnSize);
+                    String padded = StringUtils.padEnd(ellipse,  columnSize, ' ');
                     sb.append(padded).append(separator);
                 }
                 sb.append("\n");
@@ -141,7 +141,7 @@ public final class JkColumnText {
 
     private static String[] wrappedLines(String text, int columnSize) {
         String originalText = Optional.ofNullable(text).orElse("");
-        return JkUtilsString.wrapStringCharacterWise(originalText, columnSize).split("\n");
+        return StringUtils.wrapStringCharacterWise(originalText, columnSize).split("\n");
     }
 
 

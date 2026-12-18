@@ -19,8 +19,8 @@ package dev.jeka.core.tool.builtins.setup;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkPrompt;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -46,7 +46,7 @@ class PropFile {
 
 
     private void insertBeforeFirst(String prefix, String lineToInsert) {
-        List<String> lines = new LinkedList<>(JkUtilsPath.readAllLines(path));
+        List<String> lines = new LinkedList<>(PathUtils.readAllLines(path));
         int lastMatchingIndex = -1;
         int i=0;
         for (String line : lines) {
@@ -82,7 +82,7 @@ class PropFile {
     }
 
     void insertProp(String propKey, String propValue) {
-        Properties properties = JkUtilsPath.readPropertyFile(path);
+        Properties properties = PathUtils.readPropertyFile(path);
         boolean update = false;
         if (properties.containsKey(propKey)) {
             update = true;
@@ -99,7 +99,7 @@ class PropFile {
         if (update) {
             replaceProp(propKey, propValue);
         } else if (propKey.contains(".")) {
-            String prefix = JkUtilsString.substringBeforeLast(propKey, ".");
+            String prefix = StringUtils.substringBeforeLast(propKey, ".");
             insertBeforeFirst(prefix, line);
         } else {
             JkPathFile.of(path).write("\n" + line, StandardOpenOption.APPEND);

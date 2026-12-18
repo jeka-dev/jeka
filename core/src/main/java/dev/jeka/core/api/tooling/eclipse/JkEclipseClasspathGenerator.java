@@ -25,9 +25,9 @@ import dev.jeka.core.api.java.JkJavaVersion;
 import dev.jeka.core.api.project.JkCompileLayout;
 import dev.jeka.core.api.project.JkIdeSupport;
 import dev.jeka.core.api.system.JkLocator;
-import dev.jeka.core.api.utils.JkUtilsIterable;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsThrowable;
+import dev.jeka.core.internal.utils.IterableUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.ThrowableUtils;
 import dev.jeka.core.tool.JkConstants;
 
 import javax.xml.stream.FactoryConfigurationError;
@@ -212,7 +212,7 @@ public final class JkEclipseClasspathGenerator {
         try {
             return generateContent();
         } catch (final Exception e) {
-            throw JkUtilsThrowable.unchecked(e);
+            throw ThrowableUtils.unchecked(e);
         }
     }
 
@@ -270,7 +270,7 @@ public final class JkEclipseClasspathGenerator {
 
     /** convenient method to write classpath element shorter */
     private static void writeClasspathEl(XMLStreamWriter writer, String... items) throws XMLStreamException {
-        final Map<String, String> map = JkUtilsIterable.mapOfAny((Object[]) items);
+        final Map<String, String> map = IterableUtils.mapOfAny((Object[]) items);
         writer.writeEmptyElement(CLASSPATH_ENTRY);
         for (final Map.Entry<String, String> entry : map.entrySet()) {
             writer.writeAttribute(entry.getKey(), entry.getValue());
@@ -322,7 +322,7 @@ public final class JkEclipseClasspathGenerator {
     private void writeFileEntry(Path file, XMLStreamWriter writer, Set<String> paths, Properties attributeProps,
                                 Properties accessRuleProps)
             throws XMLStreamException {
-        final String name = JkUtilsString.substringBeforeLast(file.getFileName().toString(), ".jar");
+        final String name = StringUtils.substringBeforeLast(file.getFileName().toString(), ".jar");
         Path source = file.resolveSibling(name + "-sources.jar");
         if (!Files.exists(source)) {
             source = file.resolveSibling("../sources/" + name + "-sources.jar");
@@ -418,11 +418,11 @@ public final class JkEclipseClasspathGenerator {
 
     private void writeIncludingExcluding(XMLStreamWriter writer) throws XMLStreamException {
         final String including = "";
-        if (!JkUtilsString.isBlank(including)) {
+        if (!StringUtils.isBlank(including)) {
             writer.writeAttribute("including", including);
         }
         final String excluding = "";
-        if (!JkUtilsString.isBlank(excluding)) {
+        if (!StringUtils.isBlank(excluding)) {
             writer.writeAttribute("excluding", excluding);
         }
     }

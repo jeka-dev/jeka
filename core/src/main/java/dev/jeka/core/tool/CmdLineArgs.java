@@ -18,7 +18,7 @@ package dev.jeka.core.tool;
 
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -248,7 +248,7 @@ class CmdLineArgs {
         List<String> appendedArgs = props.getAllStartingWith(CMD_APPEND_PROP, true).keySet().stream()
                 .sorted()
                 .map(props::get)
-                .flatMap(value -> Arrays.stream(JkUtilsString.parseCommandline(value)))
+                .flatMap(value -> Arrays.stream(StringUtils.parseCommandline(value)))
                 .collect(Collectors.toList());
         effectiveCommandLineArgs.addAll(appendedArgs);
 
@@ -260,7 +260,7 @@ class CmdLineArgs {
                 String propName = CMD_PREFIX_PROP + token;
                 String presetValue = props.get(propName);
                 if (presetValue != null) {
-                    String[] replacingItems = JkUtilsString.parseCommandline(presetValue);
+                    String[] replacingItems = StringUtils.parseCommandline(presetValue);
                     it.remove();
                     Arrays.stream(replacingItems).forEach(it::add);
                 }
@@ -283,7 +283,7 @@ class CmdLineArgs {
         if (!kbeanArg.endsWith(":")) {
             return "";
         }
-        String prefix =  JkUtilsString.substringBeforeFirst(kbeanArg, ":");
+        String prefix =  StringUtils.substringBeforeFirst(kbeanArg, ":");
         return prefix.isEmpty() ? "-default-" : prefix;
     }
 }

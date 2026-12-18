@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.depmanagement.artifact;
 
-import dev.jeka.core.api.utils.JkUtilsAssert;
+import dev.jeka.core.internal.utils.AssertUtils;
 
 import java.nio.file.Path;
 import java.util.function.Supplier;
@@ -84,7 +84,7 @@ public class JkArtifactLocator {
      * @throws IllegalStateException if this locator is {@link #VOID}.
      */
     public Path getArtifactPath(JkArtifactId artifactId) {
-        JkUtilsAssert.state(outputDirSupplier != null,
+        AssertUtils.state(outputDirSupplier != null,
                 "Cannot find artifact %s cause the artifact locator has not been configured to locate extra artifacts.",
                 artifactId);
         return outputDirSupplier.get().resolve(artifactId.toFileName(baseNameSupplier.get()));

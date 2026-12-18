@@ -19,10 +19,10 @@ package dev.jeka.plugins.nexus;
 import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsNet;
-import dev.jeka.core.api.utils.JkUtilsSystem;
-import dev.jeka.core.api.utils.JkUtilsXml;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.NetUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
+import dev.jeka.core.internal.utils.XmlUtils;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
@@ -107,7 +107,7 @@ public class JkNexusRepos {
      */
     public static JkNexusRepos ofPublishRepo(JkMavenPublication mavenPublication) {
         JkRepo repo = mavenPublication.findFirstNonLocalRepo();
-        JkUtilsAssert.argument(repo != null, "No remote publish repo found on mavenPublication " + mavenPublication);
+        AssertUtils.argument(repo != null, "%s", "No remote publish repo found on mavenPublication " + mavenPublication);
         return JkNexusRepos.ofRepo(repo);
     }
 
@@ -255,13 +255,13 @@ public class JkNexusRepos {
         con.setRequestMethod("GET");
         con.setRequestProperty("Accept", "application/xml");
         con.setReadTimeout(readTimeout);
-        JkUtilsNet.assertResponseOk(con, null);
+        NetUtils.assertResponseOk(con, null);
         JkLog.startTask("Querying staging repositories");
         JkLog.debug("Read timeout: " + readTimeout + " ms");
         try (BufferedReader in = new BufferedReader(new InputStreamReader(con.getInputStream()))) {
-            Document doc = JkUtilsXml.documentFrom(in);
-            Element data = JkUtilsXml.directChild(doc.getDocumentElement(), "data");
-            List<Element> stagingReposEl = JkUtilsXml.directChildren(data, "stagingProfileRepository");
+            Document doc = XmlUtils.documentFrom(in);
+            Element data = XmlUtils.directChild(doc.getDocumentElement(), "data");
+            List<Element> stagingReposEl = XmlUtils.directChildren(data, "stagingProfileRepository");
             return stagingReposEl.stream()
                     .map(JkStagingRepo::fromEl)
                     .collect(Collectors.toList());
@@ -275,9 +275,9 @@ public class JkNexusRepos {
         HttpURLConnection con = connection(url);
         con.setRequestMethod("GET");
         con.setRequestProperty("Accept", "application/xml");
-        JkUtilsNet.assertResponseOk(con, null);
+        NetUtils.assertResponseOk(con, null);
         try (BufferedReader in = new BufferedReader(new InputStreamReader(con.getInputStream()))) {
-            Document doc = JkUtilsXml.documentFrom(in);
+            Document doc = XmlUtils.documentFrom(in);
             Element root = doc.getDocumentElement();
             return JkStagingRepo.fromEl(root);
         }
@@ -299,7 +299,7 @@ public class JkNexusRepos {
             byte[] input = json.getBytes(StandardCharsets.UTF_8);
             os.write(input, 0, input.length);
         }
-        JkUtilsNet.assertResponseOk(con, json);
+        NetUtils.assertResponseOk(con, json);
         JkLog.endTask();
     }
 
@@ -320,7 +320,7 @@ public class JkNexusRepos {
             byte[] input = json.getBytes(StandardCharsets.UTF_8);
             os.write(input, 0, input.length);
         }
-        JkUtilsNet.assertResponseOk(con, json);
+        NetUtils.assertResponseOk(con, json);
         JkLog.endTask();
     }
 
@@ -332,7 +332,7 @@ public class JkNexusRepos {
             if (System.currentTimeMillis() - startMillis > (closeTimeout * 1000L)) {
                 throw new IllegalStateException("Nexus: Timeout waiting for repository close.");
             }
-            JkUtilsSystem.sleep(CLOSE_WAIT_INTERVAL_MILLIS);
+            SystemUtils.sleep(CLOSE_WAIT_INTERVAL_MILLIS);
             JkStagingRepo repo = doGetRepository(repositoryId);
             if ("closed".equals(repo.type) && !repo.transitioning) {
                 break;
@@ -403,12 +403,12 @@ public class JkNexusRepos {
 
         private static JkStagingRepo fromEl(Element el) {
             return new JkStagingRepo(
-                    JkUtilsXml.directChildText(el, "repositoryId"),
-                    Long.valueOf(JkUtilsXml.directChildText(el, "updatedTimestamp")),
-                    JkUtilsXml.directChildText(el, "repositoryURI"),
-                    JkUtilsXml.directChildText(el, "type"),
-                    Boolean.valueOf(JkUtilsXml.directChildText(el, "transitioning")),
-                    JkUtilsXml.directChildText(el, "profileName"));
+                    XmlUtils.directChildText(el, "repositoryId"),
+                    Long.valueOf(XmlUtils.directChildText(el, "updatedTimestamp")),
+                    XmlUtils.directChildText(el, "repositoryURI"),
+                    XmlUtils.directChildText(el, "type"),
+                    Boolean.valueOf(XmlUtils.directChildText(el, "transitioning")),
+                    XmlUtils.directChildText(el, "profileName"));
         }
 
         /**

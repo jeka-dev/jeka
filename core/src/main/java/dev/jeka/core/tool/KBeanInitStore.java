@@ -18,7 +18,7 @@ package dev.jeka.core.tool;
 
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -63,7 +63,7 @@ class KBeanInitStore {
         String involvedLine = props.get("involved");
         List<String> involvedKBeanClassNames = Arrays.asList(involvedLine.split(","));
         return new KBeanInitStore(
-                JkUtilsString.emptyToNull(props.get("default")),
+                StringUtils.emptyToNull(props.get("default")),
                 involvedKBeanClassNames);
     }
 

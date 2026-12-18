@@ -70,7 +70,7 @@ network position, a PR from a fork, an issue text, a file in the project?), then
    location, KBean init); the behaviour with no terminal (CI) and with `-y`-like options; Java and shell checks that disagree.
 2. **Bootstrap downloads.** The shell scripts download the JeKa distribution and JDKs: HTTPS only, no `curl -k` or
    `--insecure`, checksum or signature verified, values from `jeka.properties` used unquoted or in `eval`, temporary
-   files with predictable names, extraction outside the target directory. Same for the Java side (`JkUtilsJdk`, JDK and tool
+   files with predictable names, extraction outside the target directory. Same for the Java side (`JkJdkCache`, JDK and tool
    downloads by plugins: Node.js, protoc, GraalVM, Sonar scanner, Gradle).
 3. **Other downloads and publication.** Repository URLs over plain HTTP accepted silently, checksums not verified
    (`RepoClient`, `NativeMavenPublisher`), PGP signing (`api/crypto/gpg`, Bouncycastle): private key or passphrase

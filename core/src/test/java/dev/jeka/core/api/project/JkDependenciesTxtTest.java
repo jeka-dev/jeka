@@ -20,7 +20,7 @@ import dev.jeka.core.api.depmanagement.JkCoordinateDependency;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkFileSystemDependency;
 import dev.jeka.core.api.depmanagement.JkVersionProvider;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
@@ -34,7 +34,7 @@ class JkDependenciesTxtTest {
 
     @Test
     void readFile_ok()  {
-        Path path = JkUtilsPath.getResourceAsPath(JkDependenciesTxtTest.class, "jeka.project.deps-ini");
+        Path path = PathUtils.getResourceAsPath(JkDependenciesTxtTest.class, "jeka.project.deps-ini");
         JkDependenciesTxt dependenciesTxt = JkDependenciesTxt.parse(path, Paths.get(""), p -> null, new HashMap<>());
         JkDependencySet compileDeps = dependenciesTxt.getDependencies(JkDependenciesTxt.COMPILE);
         JkDependencySet compileOnlyDeps = dependenciesTxt.getDependencies(JkDependenciesTxt.COMPILE_ONLY);
@@ -66,7 +66,7 @@ class JkDependenciesTxtTest {
 
     @Test
     void readFile_withParent_parentVersionIncluded()  {
-        Path path = JkUtilsPath.getResourceAsPath(JkDependenciesTxtTest.class, "parent/child/" + JkProject.PROJECT_DEPENDENCIES_FILE);
+        Path path = PathUtils.getResourceAsPath(JkDependenciesTxtTest.class, "parent/child/" + JkProject.PROJECT_DEPENDENCIES_FILE);
         JkDependenciesTxt dependenciesTxt = JkDependenciesTxt.parse(path, Paths.get(""), p -> null, new HashMap<>());
         assertEquals(1, dependenciesTxt.getVersionProvider().getModuleIds().size());
         assertEquals(2, dependenciesTxt.getVersionProvider().getBoms().size());
@@ -74,63 +74,63 @@ class JkDependenciesTxtTest {
 
     @Test
     void readFile_exclusions_ok() {
-        Path tempBase = JkUtilsPath.createTempDirectory("jeka-test-exclusions");
+        Path tempBase = PathUtils.createTempDirectory("jeka-test-exclusions");
         try {
             Path projectDeps = tempBase.resolve("child").resolve(JkProject.PROJECT_DEPENDENCIES_FILE);
-            JkUtilsPath.createDirectories(projectDeps.getParent());
+            PathUtils.createDirectories(projectDeps.getParent());
             String content = "[compile]\na:b:1\n!x:local\n!!x:global1\n!!x:global2\n";
-            JkUtilsPath.write(projectDeps, content.getBytes());
+            PathUtils.write(projectDeps, content.getBytes());
             JkDependencySet deps = JkDependenciesTxt.parse(projectDeps, tempBase, p -> null, new HashMap<>())
                     .getDependencies(JkDependenciesTxt.COMPILE);
             assertEquals(2, deps.getGlobalExclusions().size());
             JkCoordinateDependency dep = (JkCoordinateDependency) deps.getEntries().get(0);
             assertEquals(1, dep.getExclusions().size());
         } finally {
-            JkUtilsPath.deleteQuietly(tempBase, true);
+            PathUtils.deleteQuietly(tempBase, true);
         }
     }
 
     @Test
     void readFile_newNaming_ok() {
-        Path tempBase = JkUtilsPath.createTempDirectory("jeka-test-new-naming");
+        Path tempBase = PathUtils.createTempDirectory("jeka-test-new-naming");
         try {
             Path projectDeps = tempBase.resolve(JkProject.PROJECT_DEPENDENCIES_FILE);
             String content = "[compile]\norg.slf4j:slf4j-api:1.7.30";
-            JkUtilsPath.write(projectDeps, content.getBytes());
+            PathUtils.write(projectDeps, content.getBytes());
 
             JkDependenciesTxt dependenciesTxt = JkDependenciesTxt.parse(projectDeps, tempBase, p -> null, new HashMap<>());
             JkDependencySet compileDeps = dependenciesTxt.getDependencies(JkDependenciesTxt.COMPILE);
             assertEquals(1, compileDeps.getEntries().size());
         } finally {
-            JkUtilsPath.deleteIfExistsSafely(tempBase);
+            PathUtils.deleteIfExistsSafely(tempBase);
         }
     }
 
     @Test
     void readFile_backwardCompatibility_ok() {
-        Path tempBase = JkUtilsPath.createTempDirectory("jeka-test-old-naming");
+        Path tempBase = PathUtils.createTempDirectory("jeka-test-old-naming");
         try {
             Path oldDeps = tempBase.resolve(JkProject.PROJECT_DEPENDENCIES_FILE);
             String content = "[compile]\norg.slf4j:slf4j-api:1.7.30";
-            JkUtilsPath.write(oldDeps, content.getBytes());
+            PathUtils.write(oldDeps, content.getBytes());
 
             JkDependenciesTxt dependenciesTxt = JkDependenciesTxt.parse(oldDeps, tempBase, p -> null, new HashMap<>());
             JkDependencySet compileDeps = dependenciesTxt.getDependencies(JkDependenciesTxt.COMPILE);
             assertEquals(1, compileDeps.getEntries().size());
         } finally {
-            JkUtilsPath.deleteIfExistsSafely(tempBase);
+            PathUtils.deleteIfExistsSafely(tempBase);
         }
     }
 
     @Test
     void readFile_priority_ok() {
-        Path tempBase = JkUtilsPath.createTempDirectory("jeka-test-priority");
+        Path tempBase = PathUtils.createTempDirectory("jeka-test-priority");
         try {
             Path projectDeps = tempBase.resolve(JkProject.PROJECT_DEPENDENCIES_FILE);
-            JkUtilsPath.write(projectDeps, "[compile]\norg.slf4j:slf4j-api:1.7.30".getBytes());
+            PathUtils.write(projectDeps, "[compile]\norg.slf4j:slf4j-api:1.7.30".getBytes());
 
             Path oldDeps = tempBase.resolve(JkProject.PROJECT_DEPENDENCIES_FILE);
-            JkUtilsPath.write(oldDeps, "[compile]\njunit:junit:4.13".getBytes());
+            PathUtils.write(oldDeps, "[compile]\njunit:junit:4.13".getBytes());
 
             // JkDependenciesTxt.getModuleDependencies should pick jeka.project.deps
             JkDependenciesTxt.getModuleDependencies(tempBase);
@@ -141,13 +141,13 @@ class JkDependenciesTxtTest {
             // Actually, parse() is called with a specific path, so it doesn't test the priority of discovery.
             // We need to test where discovery happens.
         } finally {
-            JkUtilsPath.deleteIfExistsSafely(tempBase);
+            PathUtils.deleteIfExistsSafely(tempBase);
         }
     }
 
     @Test
     void parseModule() {
-        Path path = JkUtilsPath.getResourceAsPath(JkDependenciesTxtTest.class, "parent/child/"
+        Path path = PathUtils.getResourceAsPath(JkDependenciesTxtTest.class, "parent/child/"
                 + JkProject.PROJECT_DEPENDENCIES_FILE);
         Path parent = Paths.get("").toAbsolutePath().relativize(path.getParent());
         List<Path> paths = JkDependenciesTxt.getModuleDependencies(parent);
@@ -157,12 +157,12 @@ class JkDependenciesTxtTest {
 
     @Test
     void readFile_optionalMarker_optionalDependency() {
-        Path tempBase = JkUtilsPath.createTempDirectory("jeka-test-optional");
+        Path tempBase = PathUtils.createTempDirectory("jeka-test-optional");
         try {
             Path projectDeps = tempBase.resolve("child").resolve(JkProject.PROJECT_DEPENDENCIES_FILE);
-            JkUtilsPath.createDirectories(projectDeps.getParent());
+            PathUtils.createDirectories(projectDeps.getParent());
             String content = "[compile]\na:b:1   optional  # comment\nc:d:2\n\n[runtime]\ne:f:3 optional\n";
-            JkUtilsPath.write(projectDeps, content.getBytes());
+            PathUtils.write(projectDeps, content.getBytes());
             JkDependenciesTxt txt = JkDependenciesTxt.parse(projectDeps, tempBase, p -> null, new HashMap<>());
             List<JkCoordinateDependency> compile = txt.getDependencies(JkDependenciesTxt.COMPILE)
                     .getCoordinateDependencies();
@@ -172,22 +172,22 @@ class JkDependenciesTxtTest {
             assertTrue(txt.getDependencies(JkDependenciesTxt.RUNTIME).getCoordinateDependencies().get(0)
                     .isOptional());
         } finally {
-            JkUtilsPath.deleteQuietly(tempBase, true);
+            PathUtils.deleteQuietly(tempBase, true);
         }
     }
 
     @Test
     void readFile_unknownMarker_fails() {
-        Path tempBase = JkUtilsPath.createTempDirectory("jeka-test-unknown-marker");
+        Path tempBase = PathUtils.createTempDirectory("jeka-test-unknown-marker");
         try {
             Path projectDeps = tempBase.resolve("child").resolve(JkProject.PROJECT_DEPENDENCIES_FILE);
-            JkUtilsPath.createDirectories(projectDeps.getParent());
-            JkUtilsPath.write(projectDeps, "[compile]\na:b:1 optionnal\n".getBytes());
+            PathUtils.createDirectories(projectDeps.getParent());
+            PathUtils.write(projectDeps, "[compile]\na:b:1 optionnal\n".getBytes());
             IllegalStateException e = assertThrows(IllegalStateException.class,
                     () -> JkDependenciesTxt.parse(projectDeps, tempBase, p -> null, new HashMap<>()));
             assertTrue(e.getMessage().contains("optionnal"), e.getMessage());
         } finally {
-            JkUtilsPath.deleteQuietly(tempBase, true);
+            PathUtils.deleteQuietly(tempBase, true);
         }
     }
 

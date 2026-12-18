@@ -18,8 +18,8 @@ package e2e;
 
 import dev.jeka.core.api.system.JkProcResult;
 import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -77,7 +77,7 @@ class ProtobufKBeanE2eTest {
     @BeforeAll
     static void beforeAll() {
         // Windows can't run the 'jeka' shell script: jeka.bat runs jeka.ps1, as for Windows users
-        jekaCmd = findFirstExisting("core/jeka-output/distrib/bin/" + (JkUtilsSystem.IS_WINDOWS ? "jeka.bat" : "jeka"));
+        jekaCmd = findFirstExisting("core/jeka-output/distrib/bin/" + (SystemUtils.IS_WINDOWS ? "jeka.bat" : "jeka"));
         pluginClasses = findFirstExisting("plugins/plugins.protobuf/jeka-output/classes");
     }
 
@@ -117,7 +117,7 @@ class ProtobufKBeanE2eTest {
         return JkProcess.of(jekaCmd.toString())
                 .setWorkingDir(baseDir)
                 .addParams("-cp=" + pluginClasses)
-                .addParams(JkUtilsString.parseCommandline(cmdLine))
+                .addParams(StringUtils.parseCommandline(cmdLine))
                 .addParams("--stacktrace")
                 .addEnv("jeka.distrib.location", jekaCmd.getParent().toString())
                 .setDestroyAtJvmShutdown(true)

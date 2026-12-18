@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.text;
 
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.util.Arrays;
 import java.util.LinkedList;
@@ -145,7 +145,7 @@ public class Jk2ColumnsText {
 
             } else {
                 List<String> rightLines = wrap(right, rightLength).collect(Collectors.toCollection(LinkedList::new));
-                result.add(JkUtilsString.padEnd(left, leftLength, ' ') + separator + rightLines.get(0));
+                result.add(StringUtils.padEnd(left, leftLength, ' ') + separator + rightLines.get(0));
                 rightLines.remove(0);
                 rightLines.forEach(line -> result.add(rightPad + line));
             }
@@ -153,7 +153,7 @@ public class Jk2ColumnsText {
         }
 
         private Stream<String> wrap(String original, int size) {
-            return Arrays.stream(JkUtilsString.wrapStringCharacterWise(original, size).split("\n"));
+            return Arrays.stream(StringUtils.wrapStringCharacterWise(original, size).split("\n"));
         }
     }
 

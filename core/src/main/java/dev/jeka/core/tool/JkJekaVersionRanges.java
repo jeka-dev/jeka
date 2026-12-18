@@ -21,9 +21,9 @@ import dev.jeka.core.api.java.JkManifest;
 import dev.jeka.core.api.system.JkInfo;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsIO;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.IOUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -180,20 +180,20 @@ public final class JkJekaVersionRanges {
                 return readCache(cacheFile);
             }
             // Not tried again before the cache expires: a placeholder or unreachable URL costs one attempt a day
-            JkUtilsPath.createDirectories(cacheDir);
-            JkUtilsPath.write(cacheFile, UNKNOWN.getBytes(StandardCharsets.UTF_8));
+            PathUtils.createDirectories(cacheDir);
+            PathUtils.write(cacheFile, UNKNOWN.getBytes(StandardCharsets.UTF_8));
             return null;
         }
         PluginAndJekaVersion result = compatibilityBreak.getBreakingJekaVersion(effectiveVersions);
         String content = result == null ? "" : result.pluginVersion + " : " + result.jekaVersion;
-        JkUtilsPath.createDirectories(cacheDir);
-        JkUtilsPath.write(cacheFile, content.getBytes(StandardCharsets.UTF_8));
+        PathUtils.createDirectories(cacheDir);
+        PathUtils.write(cacheFile, content.getBytes(StandardCharsets.UTF_8));
         return result;
     }
 
     // Plugins published with setCompatibilityRange(manifest, x, null) have the 'null' string as value
     private static boolean isBlankOrNull(String value) {
-        return JkUtilsString.isBlank(value) || "null".equals(value.trim());
+        return StringUtils.isBlank(value) || "null".equals(value.trim());
     }
 
     private static boolean isCached(Path cacheFile) {
@@ -213,7 +213,7 @@ public final class JkJekaVersionRanges {
     }
 
     private static PluginAndJekaVersion readCache(Path cacheFile) {
-        String content = new String(JkUtilsPath.readAllBytes(cacheFile), StandardCharsets.UTF_8).trim();
+        String content = new String(PathUtils.readAllBytes(cacheFile), StandardCharsets.UTF_8).trim();
         if (content.isEmpty() || content.equals(UNKNOWN)) {
             return null;
         }
@@ -244,10 +244,10 @@ public final class JkJekaVersionRanges {
      */
     public static void setCompatibilityRange(JkManifest manifest, String lowestVersion, String breakingChangeUrl) {
         // A null value would be written as the 'null' string
-        if (!JkUtilsString.isBlank(lowestVersion)) {
+        if (!StringUtils.isBlank(lowestVersion)) {
             manifest.addMainAttribute(MANIFEST_LOWEST_JEKA_COMPATIBLE_VERSION_ENTRY, lowestVersion);
         }
-        if (!JkUtilsString.isBlank(breakingChangeUrl)) {
+        if (!StringUtils.isBlank(breakingChangeUrl)) {
             manifest.addMainAttribute(MANIFEST_BREAKING_CHANGE_URL_ENTRY, breakingChangeUrl);
         }
     }
@@ -269,7 +269,7 @@ public final class JkJekaVersionRanges {
         }
 
         static CompatibilityBreak of(String url) {
-            try (InputStream is = JkUtilsIO.inputStream(new URL(url))){
+            try (InputStream is = IOUtils.inputStream(new URL(url))){
                 return of(is);
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
@@ -277,7 +277,7 @@ public final class JkJekaVersionRanges {
         }
 
         static CompatibilityBreak of(InputStream inputStream) {
-            List<String> lines = JkUtilsIO.readAsLines(inputStream);
+            List<String> lines = IOUtils.readAsLines(inputStream);
             Map<JkVersion, JkVersion> versionMap = new LinkedHashMap<>();
             for (String line : lines) {
                 if (line.trim().startsWith("#")) {  // as the commented example written by the plugin scaffold

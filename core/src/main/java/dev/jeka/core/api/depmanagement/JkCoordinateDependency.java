@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.depmanagement;
 
-import dev.jeka.core.api.utils.JkUtilsAssert;
+import dev.jeka.core.internal.utils.AssertUtils;
 
 import java.nio.file.Path;
 import java.util.*;
@@ -51,8 +51,8 @@ public final class JkCoordinateDependency implements JkTransitivityDependency {
     private JkCoordinateDependency(JkCoordinate coordinate,
                                    JkTransitivity transitivity, List<JkDependencyExclusion> exclusions,
                                    Path ideProjectDir, boolean optional, boolean exported) {
-        JkUtilsAssert.argument(coordinate != null, "coordinate cannot be null.");
-        JkUtilsAssert.argument(exclusions != null, exclusions + " module dependency can't be instantiated with null excludes, use empty list instead");
+        AssertUtils.argument(coordinate != null, "coordinate cannot be null.");
+        AssertUtils.argument(exclusions != null, "%s", exclusions + " module dependency can't be instantiated with null excludes, use empty list instead");
         this.coordinate = coordinate;
         this.transitivity = transitivity;
         this.exclusions = exclusions;

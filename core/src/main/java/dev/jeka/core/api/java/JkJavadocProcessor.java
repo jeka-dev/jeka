@@ -21,8 +21,8 @@ import dev.jeka.core.api.file.JkPathTreeSet;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcResult;
 import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.api.utils.JkUtilsJdk;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.JdkUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.io.*;
 import java.nio.file.Files;
@@ -103,10 +103,10 @@ public final class JkJavadocProcessor {
 
     // Returns the failure message when the javadoc tool fails and that must fail the build, null otherwise
     private String executeCommandLine(Iterable<Path> classpath, JkPathTreeSet srcDirs, Path outputDir) {
-        String exeName = JkUtilsSystem.IS_WINDOWS ? "javadoc.exe" : "javadoc";
-        Path javadocExe = JkUtilsJdk.javaHome().resolve("bin/" + exeName);
+        String exeName = SystemUtils.IS_WINDOWS ? "javadoc.exe" : "javadoc";
+        Path javadocExe = JdkUtils.javaHome().resolve("bin/" + exeName);
         if (!Files.exists(javadocExe)) {
-            javadocExe = JkUtilsJdk.javaHome().resolve("../bin/" + exeName).normalize();
+            javadocExe = JdkUtils.javaHome().resolve("../bin/" + exeName).normalize();
         }
         boolean verbose = JkLog.isVerbose();
         List<String> packages = computePackages(srcDirs);

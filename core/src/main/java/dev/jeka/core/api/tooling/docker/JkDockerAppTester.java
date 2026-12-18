@@ -19,8 +19,8 @@ package dev.jeka.core.api.tooling.docker;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcResult;
 import dev.jeka.core.api.testing.JkApplicationTester;
-import dev.jeka.core.api.utils.JkUtilsNet;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.NetUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.file.Path;
 import java.util.UUID;
@@ -78,7 +78,7 @@ public class JkDockerAppTester extends JkApplicationTester {
     protected void init() {
         port = port == null ? findFreePort() : port;
         baseUrlAndPort = baseUrl + ":" + port;
-        effectiveImageName =  JkUtilsString.isBlank(imageName) ? "jeka-docker-tester-" + port
+        effectiveImageName =  StringUtils.isBlank(imageName) ? "jeka-docker-tester-" + port
                 : imageName;
         containerName = (effectiveImageName + "-" + UUID.randomUUID().toString().substring(0,8)).replace(":", "_");
         if (contextPath == null) {
@@ -109,7 +109,7 @@ public class JkDockerAppTester extends JkApplicationTester {
 
     @Override
     protected boolean isApplicationReady() {
-        return JkUtilsNet.isAvailableAndOk(baseUrlAndPort, JkLog.isDebug());
+        return NetUtils.isAvailableAndOk(baseUrlAndPort, JkLog.isDebug());
     }
 
     @Override

@@ -18,8 +18,8 @@ package dev.jeka.core.api.tooling.maven;
 
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.PathUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -38,7 +38,7 @@ public class JkMavenProject {
     public final Path baseDir;
 
     private JkMavenProject(Path baseDir) {
-        JkUtilsAssert.state(Files.exists(baseDir.resolve("pom.xml")), "No pom.xml file found at %s . Can't process.",
+        AssertUtils.state(Files.exists(baseDir.resolve("pom.xml")), "No pom.xml file found at %s . Can't process.",
                 baseDir);
         this.baseDir = baseDir;
     }
@@ -70,10 +70,10 @@ public class JkMavenProject {
      * Returns the dependencies of this Maven project, as listed by <code>mvn dependency:list</code>.
      */
     public JkQualifiedDependencySet readDependencies() {
-        final Path file = JkUtilsPath.createTempFile("dependency", ".txt");
+        final Path file = PathUtils.createTempFile("dependency", ".txt");
         mvn().addParams("dependency:list", "-DoutputFile=" + file).exec();
         final JkQualifiedDependencySet result = fromMvnFlatFile(file);
-        JkUtilsPath.deleteFile(file);
+        PathUtils.deleteFile(file);
         return result;
     }
 
@@ -95,7 +95,7 @@ public class JkMavenProject {
     }
 
     private JkPom effectivePom() {
-        Path effectivePom = JkUtilsPath.createTempFile("jeka-effective-pom-", ".pom");
+        Path effectivePom = PathUtils.createTempFile("jeka-effective-pom-", ".pom");
 
         // '-N' because, otherwise, the output contains a pom for each module
         mvn().addParamsAsCmdLine("-N help:effective-pom -Doutput=%s", effectivePom)
@@ -162,7 +162,7 @@ public class JkMavenProject {
      */
     private static JkQualifiedDependencySet fromMvnFlatFile(Path flatFile) {
         List<JkQualifiedDependency> result = new LinkedList<>();
-        for (final String line : JkUtilsPath.readAllLines(flatFile)) {
+        for (final String line : PathUtils.readAllLines(flatFile)) {
             JkQualifiedDependency scopedDependency = mvnDep(line);
             if (scopedDependency != null) {
                 result.add(scopedDependency);

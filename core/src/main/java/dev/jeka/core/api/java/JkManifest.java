@@ -21,9 +21,9 @@ import dev.jeka.core.api.depmanagement.JkModuleId;
 import dev.jeka.core.api.depmanagement.JkVersion;
 import dev.jeka.core.api.file.JkZipTree;
 import dev.jeka.core.api.system.JkInfo;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsThrowable;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.ThrowableUtils;
 
 import java.time.ZoneId;
 import java.io.*;
@@ -263,14 +263,14 @@ public final class JkManifest{
     }
 
     private static Manifest read(Path file) {
-        JkUtilsAssert.argument(Files.exists(file), file.normalize() + " not found.");
-        JkUtilsAssert.argument(Files.isRegularFile(file), file.normalize() + " is directory : need file.");
+        AssertUtils.argument(Files.exists(file), "%s", file.normalize() + " not found.");
+        AssertUtils.argument(Files.isRegularFile(file), "%s", file.normalize() + " is directory : need file.");
         final Manifest manifest = new Manifest();
         try (InputStream is = Files.newInputStream(file)){
             manifest.read(is);
             return manifest;
         } catch (final IOException e) {
-            throw JkUtilsThrowable.unchecked(e);
+            throw ThrowableUtils.unchecked(e);
         }
     }
 
@@ -280,7 +280,7 @@ public final class JkManifest{
             manifest.read(inputStream);
             return manifest;
         } catch (final IOException e) {
-            throw JkUtilsThrowable.unchecked(e);
+            throw ThrowableUtils.unchecked(e);
         }
     }
 
@@ -288,7 +288,7 @@ public final class JkManifest{
      * Writes this manifest to the specified file, creating it if needed.
      */
     public void writeTo(Path file) {
-        JkUtilsPath.createFileSafely(file);
+        PathUtils.createFileSafely(file);
         try (OutputStream outputStream = Files.newOutputStream(file)) {
             manifest.write(outputStream);
         } catch (final IOException e) {

@@ -21,7 +21,7 @@ import dev.jeka.core.api.java.JkJarPacker;
 import dev.jeka.core.api.java.JkManifest;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.tool.JkJekaVersionRanges;
 import dev.jeka.core.tool.builtins.tooling.ide.IntellijKBean;
 import org.junit.jupiter.api.*;
@@ -57,7 +57,7 @@ class ScaffoldTest {
 
     @AfterEach
     public void afterEach() {
-        JkUtilsPath.deleteIfExistsSafely(runDir);
+        PathUtils.deleteIfExistsSafely(runDir);
     }
 
     @Test
@@ -157,7 +157,7 @@ class ScaffoldTest {
         }
         Path userDir = newTempDir();
         executor.runWithDistribJekaShell(userDir, "-cp=" + jar.toAbsolutePath() + " " + kbeanName + ": --doc");
-        JkUtilsPath.deleteIfExistsSafely(userDir);
+        PathUtils.deleteIfExistsSafely(userDir);
     }
 
     private void jeka(String cmdLine) {
@@ -165,7 +165,7 @@ class ScaffoldTest {
     }
 
     private static Path newTempDir() {
-        return JkUtilsPath.createTempDirectory("jeka-scaffold-test-");
+        return PathUtils.createTempDirectory("jeka-scaffold-test-");
     }
 
 }

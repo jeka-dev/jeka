@@ -20,8 +20,8 @@ package dev.jeka.core.api.java.tools;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.api.utils.JkUtilsJdk;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.api.java.JkJdkCache;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -35,7 +35,7 @@ import java.util.List;
  */
 public final class JkJdeps {
 
-    private static final String EXEC_NAME = "jdeps" + (JkUtilsSystem.IS_WINDOWS ? ".exe" : "");
+    private static final String EXEC_NAME = "jdeps" + (SystemUtils.IS_WINDOWS ? ".exe" : "");
 
     private static final Path EXEC_PATH = Paths.get(System.getProperty("java.home")).resolve("bin").resolve(EXEC_NAME);
 
@@ -68,7 +68,7 @@ public final class JkJdeps {
      * downloaded if needed.
      */
     public static JkJdeps ofJavaVersion(String javaVersion, String distribution) {
-        Path jdkPath = JkUtilsJdk.getJdk(distribution, javaVersion);
+        Path jdkPath = JkJdkCache.getJdk(distribution, javaVersion);
         return new JkJdeps(jdkPath.resolve("bin").resolve(EXEC_NAME));
     }
 

@@ -18,9 +18,9 @@ package dev.jeka.core.api.depmanagement.resolution;
 
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.system.JkAnsi;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsIterable;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.IterableUtils;
+import dev.jeka.core.internal.utils.PathUtils;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
@@ -106,9 +106,9 @@ public class JkResolvedDependencyNode {
      */
     public List<Path> getResolvedFiles() {
         final List<Path> list = new LinkedList<>();
-        JkUtilsIterable.addAllWithoutDuplicate(list, this.nodeInfo.getFiles());
+        IterableUtils.addAllWithoutDuplicate(list, this.nodeInfo.getFiles());
         for (final JkResolvedDependencyNode child : children) {
-            JkUtilsIterable.addAllWithoutDuplicate(list, child.getResolvedFiles());
+            IterableUtils.addAllWithoutDuplicate(list, child.getResolvedFiles());
         }
         return list;
     }
@@ -127,7 +127,7 @@ public class JkResolvedDependencyNode {
      * @throws IllegalStateException if this node is not a module node.
      */
     public JkModuleNodeInfo getModuleNodeInfo() {
-        JkUtilsAssert.state(this.isModuleNode(), "JkResolvedDependencyNode can only be used on module nodes");
+        AssertUtils.state(this.isModuleNode(), "JkResolvedDependencyNode can only be used on module nodes");
         return (JkModuleNodeInfo) this.nodeInfo;
     }
 
@@ -427,7 +427,7 @@ public class JkResolvedDependencyNode {
             this.declaredConfigurations = declaredConfigurations;
             this.rootConfigurations = rootConfigurations;
             this.resolvedVersion = resolvedVersion;
-            this.artifacts = Collections.unmodifiableList(new LinkedList<>(JkUtilsPath.toFiles(artifacts)));
+            this.artifacts = Collections.unmodifiableList(new LinkedList<>(PathUtils.toFiles(artifacts)));
             this.treeRoot = treeRoot;
         }
 
@@ -541,7 +541,7 @@ public class JkResolvedDependencyNode {
 
         @Override
         public List<Path> getFiles() {
-            return JkUtilsPath.toPaths(artifacts);
+            return PathUtils.toPaths(artifacts);
         }
 
     }
@@ -610,7 +610,7 @@ public class JkResolvedDependencyNode {
         private final transient JkComputedDependency computationOrigin;
 
         private JkFileNodeInfo(List<Path> files, Set<String> configurations, JkComputedDependency origin) {
-            this.files = Collections.unmodifiableList(new LinkedList<>(JkUtilsPath.toFiles(files)));
+            this.files = Collections.unmodifiableList(new LinkedList<>(PathUtils.toFiles(files)));
             this.configurations = Collections.unmodifiableSet(new HashSet<>(configurations));
             this.computationOrigin = origin;
         }
@@ -631,7 +631,7 @@ public class JkResolvedDependencyNode {
 
         @Override
         public List<Path> getFiles() {
-            return JkUtilsPath.toPaths(files);
+            return PathUtils.toPaths(files);
         }
 
         @Override

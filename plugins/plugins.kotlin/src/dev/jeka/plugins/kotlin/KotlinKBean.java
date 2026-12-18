@@ -19,7 +19,7 @@ package dev.jeka.plugins.kotlin;
 import dev.jeka.core.api.depmanagement.JkCoordinate;
 import dev.jeka.core.api.depmanagement.JkDepSuggest;
 import dev.jeka.core.api.kotlin.JkKotlinCompiler;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.*;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 import dev.jeka.core.tool.builtins.tooling.ide.IntellijKBean;
@@ -108,7 +108,7 @@ public class KotlinKBean extends KBean {
         JkKotlinJvm kotlinJvm = getKotlinJvm();
         intelliJKotlincXml.jvmVersion = kotlinJvm.getJvmVersion();
         String apiVersion = Optional.ofNullable(this.kotlinApiVersion)
-                .orElseGet(() -> JkUtilsString.substringBeforeLast(kotlinVersion, "."));
+                .orElseGet(() -> StringUtils.substringBeforeLast(kotlinVersion, "."));
         intelliJKotlincXml.apiVersion = apiVersion;
         List<String> options = new LinkedList<>(kotlinJvm.getKotlinCompiler().getOptions());
         options.addAll(kotlinJvm.getKotlinCompiler().getPlugins());

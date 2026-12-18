@@ -21,7 +21,7 @@ import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.java.JkInternalChildFirstClassLoader;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsReflect;
+import dev.jeka.core.internal.utils.ReflectUtils;
 
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -81,7 +81,7 @@ public interface JkInternalGpgDoer {
             String implClass = "dev.jeka.core.api.crypto.gpg.embedded.bc.BcGpgDoer";
             Class<JkInternalGpgDoer> clazz = JkClassLoader.ofCurrent().loadIfExist(implClass);
             if (clazz != null) {
-                return JkUtilsReflect.invokeStaticMethod(clazz, "of");
+                return ReflectUtils.invokeStaticMethod(clazz, "of");
             }
             // Same version as the jars of core/libs/compile-only. Downloads are not transitive:
             // list here every dependency of bcpg-jdk18on (bcprov and bcutil).
@@ -97,7 +97,7 @@ public interface JkInternalGpgDoer {
 
             ClassLoader classLoader = JkInternalChildFirstClassLoader.of(paths, JkInternalGpgDoer.class.getClassLoader());
             clazz = JkClassLoader.of(classLoader).load(implClass);
-            CACHED_INSTANCE = JkUtilsReflect.invokeStaticMethod(clazz, "of");
+            CACHED_INSTANCE = ReflectUtils.invokeStaticMethod(clazz, "of");
             return CACHED_INSTANCE;
         }
 

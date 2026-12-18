@@ -16,10 +16,10 @@
 
 package dev.jeka.core.api.system;
 
-import dev.jeka.core.api.utils.JkUtilsIO;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsSystem;
-import dev.jeka.core.api.utils.JkUtilsTime;
+import dev.jeka.core.internal.utils.IOUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
+import dev.jeka.core.internal.utils.TimeUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.io.ByteArrayOutputStream;
@@ -134,21 +134,21 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
     private static int wrapWidth() {
         int result = terminalWidth;
         if (result < 0) {
-            boolean knownWidth = !JkUtilsSystem.IS_WINDOWS || System.getenv("COLUMNS") != null;  // No stty on Windows
-            result = JkUtilsSystem.CONSOLE == null || !knownWidth ? 0 : JkUtilsSystem.getTerminalWidth();
+            boolean knownWidth = !SystemUtils.IS_WINDOWS || System.getenv("COLUMNS") != null;  // No stty on Windows
+            result = SystemUtils.CONSOLE == null || !knownWidth ? 0 : SystemUtils.getTerminalWidth();
             terminalWidth = result;
         }
         return result;
     }
 
     private static void printEndTask(PrintStream stream, String message, long durationMs) {
-        if (!JkUtilsString.isBlank(message)) {
-            JkUtilsIO.write(stream, MARGIN_UNIT);
+        if (!StringUtils.isBlank(message)) {
+            IOUtils.write(stream, MARGIN_UNIT);
             stream.println(message);
         }
         if (JkLog.isShowTaskDuration()) {
-            JkUtilsIO.write(stream, MARGIN_UNIT);
-            stream.printf(DURATION +  "%s%n", JkUtilsTime.formatMillis(durationMs));
+            IOUtils.write(stream, MARGIN_UNIT);
+            stream.printf(DURATION +  "%s%n", TimeUtils.formatMillis(durationMs));
         }
     }
 

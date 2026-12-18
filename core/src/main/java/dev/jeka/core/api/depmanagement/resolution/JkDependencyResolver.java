@@ -25,9 +25,9 @@ import dev.jeka.core.api.system.JkInfo;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.JkConstants;
 
 import java.lang.ref.SoftReference;
@@ -40,7 +40,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.*;
 import java.util.function.UnaryOperator;
 
-import static dev.jeka.core.api.utils.JkUtilsString.pluralize;
+import static dev.jeka.core.internal.utils.StringUtils.pluralize;
 
 /**
  * Resolves dependencies to files or to a dependency tree, from binary repositories. The local repository
@@ -112,7 +112,7 @@ public final class JkDependencyResolver  {
      * Sets the repositories the resolution is made on, and clears the in-memory cache.
      */
     public JkDependencyResolver  setRepos(JkRepoSet repos) {
-        JkUtilsAssert.argument(repos != null, "repos cannot be null");
+        AssertUtils.argument(repos != null, "repos cannot be null");
         this.repos = repos;
         this.cachedResults.clear();
         return this;
@@ -287,7 +287,7 @@ public final class JkDependencyResolver  {
         }
         JkResolveResult resolveResult = cachedResult(qualifiedDependencies);
         if (resolveResult == null) {
-            String msgSuffix = JkUtilsString.isBlank(purpose) ? "" : " for " + purpose;
+            String msgSuffix = StringUtils.isBlank(purpose) ? "" : " for " + purpose;
             JkLog.info("Resolving dependencies%s...", msgSuffix);
             resolveResult = doResolve(qualifiedDependencies, params);
 
@@ -353,7 +353,7 @@ public final class JkDependencyResolver  {
         JkInternalDependencyResolver internalDepResolver = JkInternalDependencyResolver.of(effectiveRepos());
         JkResolveResult resolveResult;
         if (hasModule) {
-            JkUtilsAssert.state(!effectiveRepos().getRepos().isEmpty(), "Cannot resolve module dependency cause no " +
+            AssertUtils.state(!effectiveRepos().getRepos().isEmpty(), "%s", "Cannot resolve module dependency cause no " +
                     "repos has defined on resolver " + this);
             resolveResult = internalDepResolver.resolve(moduleHolder, moduleQualifiedDependencies, params);
         } else {
@@ -434,7 +434,7 @@ public final class JkDependencyResolver  {
         }
         JkPathSequence result = this.resolve(purpose, qualifiedDependencies, params).getFiles();
         JkLog.debug("Creating resolved-classpath %s for storing dep resolution.", cacheFile);
-        JkUtilsPath.createFileSafely(cacheFile);  // On Jeka-ide JkPathFile.createifNotExist throw a "file already exist exception"
+        PathUtils.createFileSafely(cacheFile);  // On Jeka-ide JkPathFile.createifNotExist throw a "file already exist exception"
         JkPathFile.of(cacheFile).write(result.toPath().replace('\\', '/'));
         return result.toList();
     }
@@ -542,7 +542,7 @@ public final class JkDependencyResolver  {
         String version = JkInfo.getJekaVersion();
         if (version == null || version.endsWith("SNAPSHOT")) {
             Path jekaJar = JkLocator.getJekaJarPath();
-            long date = Files.exists(jekaJar) ? JkUtilsPath.getLastModifiedTime(jekaJar).orElse(0L) : 0L;
+            long date = Files.exists(jekaJar) ? PathUtils.getLastModifiedTime(jekaJar).orElse(0L) : 0L;
             return version + "|" + jekaJar + "|" + date;
         }
         return version;

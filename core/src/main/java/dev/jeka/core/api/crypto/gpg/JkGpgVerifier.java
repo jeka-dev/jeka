@@ -17,8 +17,8 @@
 package dev.jeka.core.api.crypto.gpg;
 
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -54,7 +54,7 @@ public final class JkGpgVerifier {
      * Returns the default path of the GnuPG public ring file, in the user home.
      */
     public static Path getDefaultGpgPublicRingPath() {
-        if (JkUtilsSystem.IS_WINDOWS) {
+        if (SystemUtils.IS_WINDOWS) {
             return USER_HOME.resolve("AppData/Roaming/gnupg/pubring.gpg");
         }
         return USER_HOME.resolve(".gnupg/pubring.gpg");
@@ -78,9 +78,9 @@ public final class JkGpgVerifier {
     }
 
     private void assertPublicRingExist() {
-        JkUtilsAssert.state(publicRingPath != null, "You must supply a public ring file (as pubring.gpg) " +
+        AssertUtils.state(publicRingPath != null, "%s", "You must supply a public ring file (as pubring.gpg) " +
                 "to verify file signatures");
-        JkUtilsAssert.state(Files.exists(publicRingPath), "Specified public ring file %s not found.", publicRingPath);
+        AssertUtils.state(Files.exists(publicRingPath), "Specified public ring file %s not found.", publicRingPath);
     }
 
 }

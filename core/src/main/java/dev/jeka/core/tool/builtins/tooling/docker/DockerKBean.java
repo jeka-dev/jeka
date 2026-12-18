@@ -28,7 +28,7 @@ import dev.jeka.core.api.tooling.docker.JkDockerBuild;
 import dev.jeka.core.api.tooling.docker.JkDockerJvmBuild;
 import dev.jeka.core.api.tooling.docker.JkDockerNativeBuild;
 import dev.jeka.core.api.tooling.nativ.JkNativeCompilation;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.*;
 import dev.jeka.core.tool.builtins.tooling.nativ.NativeKBean;
 
@@ -176,7 +176,7 @@ public final class DockerKBean extends KBean {
      */
     public String resolveJvmImageName() {
         JkBuildable buildable = getBuildable(false);
-        return JkUtilsString.isBlank(jvmImageName)
+        return StringUtils.isBlank(jvmImageName)
                 ? computeImageName(buildable)
                 : resolvePlaceHolder(jvmImageName, buildable);
     }
@@ -187,7 +187,7 @@ public final class DockerKBean extends KBean {
      */
     public String resolveNativeImageName() {
         JkBuildable buildable = getBuildable(false);
-        return JkUtilsString.isBlank(nativeImageName)
+        return StringUtils.isBlank(nativeImageName)
                 ? "native-" + computeImageName(buildable)
                 : resolvePlaceHolder(nativeImageName, buildable);
     }
@@ -252,7 +252,7 @@ public final class DockerKBean extends KBean {
         dockerBuild.setBaseImage(jvmBaseImage);
         dockerBuild.setNonRootUserCreationMode(jvmNonRootUser);
         JkLog.verbose("Configure JVM Docker image for %s", buildable);
-        dockerBuild.addJvmOptions(JkUtilsString.splitWhiteSpaces(jvmOptions));
+        dockerBuild.addJvmOptions(StringUtils.splitWhiteSpaces(jvmOptions));
         dockerBuild.adaptTo(buildable);
         jvmImageCustomizer.accept(dockerBuild);
         return dockerBuild;
@@ -282,7 +282,7 @@ public final class DockerKBean extends KBean {
                 if (version.isSnapshot()) {
                     return name.replace("#", ":");
                 }
-                name = JkUtilsString.substringBeforeFirst(name, "#");
+                name = StringUtils.substringBeforeFirst(name, "#");
             }
         }
         return name + ":" + versionTag;

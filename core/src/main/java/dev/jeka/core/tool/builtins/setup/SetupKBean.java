@@ -22,8 +22,8 @@ import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
 import dev.jeka.core.api.system.JkPrompt;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 import dev.jeka.core.tool.JkDoc;
 import dev.jeka.core.tool.JkDocUrl;
 import dev.jeka.core.tool.KBean;
@@ -72,12 +72,12 @@ public class SetupKBean extends KBean {
     public void editGlobalProps() throws IOException {
         JkPathFile.of(GLOBAL_PROP_FILE.path).createIfNotExist();
         if (!GraphicsEnvironment.isHeadless()) {
-            if (JkUtilsSystem.IS_WINDOWS) {
+            if (SystemUtils.IS_WINDOWS) {
                 JkProcess.of("notepad", GLOBAL_PROP_FILE.path.toString()).exec();
             } else {
                 Desktop.getDesktop().edit(GLOBAL_PROP_FILE.path.toFile());
             }
-        } else if (!JkUtilsSystem.IS_WINDOWS) {
+        } else if (!SystemUtils.IS_WINDOWS) {
             JkProcess.of("nano", GLOBAL_PROP_FILE.path.toString())
                     .setInheritIO(true)
                     .exec();
@@ -88,11 +88,11 @@ public class SetupKBean extends KBean {
             "Provide it as 'content=[shorthand-name]=[shorthand content]'.\n" +
             "E.g. `jeka setup: addShorthand content=\"build=project: pack sonarqube: run\"`.")
     public void addShorthand() {
-        if (JkUtilsString.isBlank(content) || !content.contains("=")) {
+        if (StringUtils.isBlank(content) || !content.contains("=")) {
             JkLog.info("You must specify the shorthand using 'content=[shorthand-name]=[shorthand content].");
         } else {
-            String name = JkUtilsString.substringBeforeFirst(content, "=").trim();
-            String value = JkUtilsString.substringAfterFirst(content, "=").trim();
+            String name = StringUtils.substringBeforeFirst(content, "=").trim();
+            String value = StringUtils.substringAfterFirst(content, "=").trim();
             String propName = "jeka.cmd." + name;
             GLOBAL_PROP_FILE.insertProp(propName, value);
         }
@@ -103,13 +103,13 @@ public class SetupKBean extends KBean {
             "'jeka.jdk.<version>=<path>'.\n" +
             "Without interactive terminal, it lists them and writes nothing unless 'select' or 'all' is given.")
     public void importJdks() {
-        Function<String, String> prompt = JkUtilsSystem.CONSOLE == null ? null : JkPrompt::ask;
+        Function<String, String> prompt = SystemUtils.CONSOLE == null ? null : JkPrompt::ask;
         List<Path> extraDirs = new ArrayList<>();
         String extraDir = dir;
-        if (JkUtilsString.isBlank(extraDir) && prompt != null && selection() == null) {
+        if (StringUtils.isBlank(extraDir) && prompt != null && selection() == null) {
             extraDir = prompt.apply("Add a folder to explore? (empty to skip): ");
         }
-        if (!JkUtilsString.isBlank(extraDir)) {
+        if (!StringUtils.isBlank(extraDir)) {
             Path path = Paths.get(extraDir.trim());
             if (!Files.isDirectory(path)) {
                 JkLog.warn("Folder %s not found: ignored.", path);
@@ -129,7 +129,7 @@ public class SetupKBean extends KBean {
             "Without interactive terminal, it lists them and writes nothing unless 'select' or 'all' is given.")
     public void importMavenSettings() throws Exception {
         List<Path> files = new ArrayList<>();
-        if (!JkUtilsString.isBlank(file)) {
+        if (!StringUtils.isBlank(file)) {
             files.add(Paths.get(file.trim()));
         } else {
             files.add(Paths.get(System.getProperty("user.home"), ".m2", "settings.xml"));
@@ -140,16 +140,16 @@ public class SetupKBean extends KBean {
             JkLog.info("No Maven settings found at %s.", files.get(0));
             return;
         }
-        Function<String, String> prompt = JkUtilsSystem.CONSOLE == null ? null : JkPrompt::ask;
+        Function<String, String> prompt = SystemUtils.CONSOLE == null ? null : JkPrompt::ask;
         MavenSettingsImport.run(MavenSettings.read(existing), existing, GLOBAL_PROP_FILE.path, selection(), prompt,
-                Clipboard::copy, JkUtilsSystem.IS_WINDOWS);
+                Clipboard::copy, SystemUtils.IS_WINDOWS);
     }
 
     // From MAVEN_HOME, M2_HOME, or the 'mvn' found in PATH
     private static Optional<Path> mavenHome() {
         for (String envVar : List.of("MAVEN_HOME", "M2_HOME")) {
             String value = System.getenv(envVar);
-            if (!JkUtilsString.isBlank(value)) {
+            if (!StringUtils.isBlank(value)) {
                 return Optional.of(Paths.get(value));
             }
         }
@@ -161,7 +161,7 @@ public class SetupKBean extends KBean {
             if (dir.isBlank()) {
                 continue;
             }
-            Path mvn = Paths.get(dir).resolve(JkUtilsSystem.IS_WINDOWS ? "mvn.cmd" : "mvn");
+            Path mvn = Paths.get(dir).resolve(SystemUtils.IS_WINDOWS ? "mvn.cmd" : "mvn");
             if (Files.isRegularFile(mvn)) {
                 try {
                     Path home = mvn.toRealPath().getParent().getParent();
@@ -177,7 +177,7 @@ public class SetupKBean extends KBean {
     }
 
     private String selection() {
-        return all ? "all" : JkUtilsString.isBlank(select) ? null : select;
+        return all ? "all" : StringUtils.isBlank(select) ? null : select;
     }
 
     @JkDoc("Creates or updates jeka.ps1 and jeka bash scripts in the current directory.\n" +

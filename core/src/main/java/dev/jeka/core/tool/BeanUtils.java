@@ -17,9 +17,9 @@
 package dev.jeka.core.tool;
 
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsReflect;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.ReflectUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.ParameterizedType;
@@ -44,9 +44,9 @@ class BeanUtils {
     static void setValue(Object bean, String propName, Object value) {
 
         if (propName.contains(".")) {
-            String first = JkUtilsString.substringBeforeFirst(propName, ".");
-            String remaining = JkUtilsString.substringAfterFirst(propName, ".");
-            Object child = JkUtilsReflect.getFieldValue(bean, first);
+            String first = StringUtils.substringBeforeFirst(propName, ".");
+            String remaining = StringUtils.substringAfterFirst(propName, ".");
+            Object child = ReflectUtils.getFieldValue(bean, first);
             if (child == null) {
                 String msg = java.lang.String.format("Compound property '%s' on class '%s' should not value 'null' right after " +
                         "been instantiate.%n. Please instantiate this property in %s constructor",
@@ -61,10 +61,10 @@ class BeanUtils {
 
             }
         } else {
-            Field field = JkUtilsReflect.getField(bean.getClass(), propName);
-            JkUtilsAssert.state(field != null, "Null field found for class %s and field %s",
+            Field field = ReflectUtils.getField(bean.getClass(), propName);
+            AssertUtils.state(field != null, "Null field found for class %s and field %s",
                     bean.getClass().getName(), propName);
-            JkUtilsReflect.setFieldValue(bean, field, value);
+            ReflectUtils.setFieldValue(bean, field, value);
         }
     }
 
@@ -73,16 +73,16 @@ class BeanUtils {
                                       Object value) {
         String key = remaining;
         if (key.contains(".")) {
-            key = JkUtilsString.substringBeforeFirst(remaining, ".");
+            key = StringUtils.substringBeforeFirst(remaining, ".");
         }
-        String keyRemaining = JkUtilsString.substringAfterFirst(propName, first + "." + key + ".");
+        String keyRemaining = StringUtils.substringAfterFirst(propName, first + "." + key + ".");
         if (keyRemaining.isEmpty()) {
             multiValue.putAny(key, value);
             return;
         }
         Object mValue = multiValue.get(key);
         if (mValue == null) {
-            mValue = JkUtilsReflect.newInstance(multiValue.getType());
+            mValue = ReflectUtils.newInstance(multiValue.getType());
             multiValue.putAny(key, mValue);
         }
         setValue(mValue, keyRemaining, value);
@@ -106,9 +106,9 @@ class BeanUtils {
         Map<String, String> allProps = props.getAllStartingWith("@", false);
         List<String> beanProps = new ArrayList<>();
         allProps.forEach((key, value) -> {
-            String beanName = JkUtilsString.substringBeforeFirst(key, ".");
+            String beanName = StringUtils.substringBeforeFirst(key, ".");
             if (KBean.nameMatches(kbeanClass.getName(), beanName)) {
-                String propName = JkUtilsString.substringAfterFirst(key, ".");
+                String propName = StringUtils.substringAfterFirst(key, ".");
                 beanProps.add(propName);
             }
         });
@@ -118,7 +118,7 @@ class BeanUtils {
     private static String argToPropName(String cmdArg) {
         String propName = cmdArg;
         if (cmdArg.contains("=")) {
-            propName = JkUtilsString.substringBeforeFirst(cmdArg, "=");
+            propName = StringUtils.substringBeforeFirst(cmdArg, "=");
         }
         return propName;
     }

@@ -16,7 +16,7 @@
 
 package dev.jeka.core.tool;
 
-import dev.jeka.core.api.utils.JkUtilsIterable;
+import dev.jeka.core.internal.utils.IterableUtils;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -46,7 +46,7 @@ public final class JkInit {
     // Non-private for testing
     static JkRunbase runbase(Path baseDir, boolean skipCompile, String ...args) {
         String[] extraArg = skipCompile ? new String[] {"-sk"} : new String[0];
-        String[] effectiveArgs = JkUtilsIterable.concat(args, extraArg);
+        String[] effectiveArgs = IterableUtils.concat(args, extraArg);
         return Main.run(baseDir, effectiveArgs);
     }
 
@@ -57,7 +57,7 @@ public final class JkInit {
      * This method is meant to be used inside a regular <code>main</code> method.
      */
     public static <T extends KBean> T kbean(Class<T> clazz, String... args) {
-        String[] effectiveArgs = JkUtilsIterable.concat(args, new String[] {"-kb=" + clazz.getName()});
+        String[] effectiveArgs = IterableUtils.concat(args, new String[] {"-kb=" + clazz.getName()});
         return runbase(true, effectiveArgs).load(clazz);
     }
 
@@ -66,7 +66,7 @@ public final class JkInit {
      * <code>main</code> method.
      */
     public static <T extends KBean> T kbean(Class<T> clazz, String[] args, String... extraArgs) {
-        String[] effectiveArgs = JkUtilsIterable.concat(args, extraArgs);
+        String[] effectiveArgs = IterableUtils.concat(args, extraArgs);
         return kbean(clazz, effectiveArgs);
     }
 

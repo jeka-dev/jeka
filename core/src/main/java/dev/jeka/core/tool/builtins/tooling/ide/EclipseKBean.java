@@ -23,7 +23,7 @@ import dev.jeka.core.api.project.JkIdeSupport;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.tooling.eclipse.JkEclipseClasspathGenerator;
 import dev.jeka.core.api.tooling.eclipse.JkEclipseProjectGenerator;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.tool.*;
 
 import java.nio.charset.StandardCharsets;
@@ -82,7 +82,7 @@ public final class EclipseKBean extends KBean {
             this.accessRules.forEach(classpathGenerator::addAccessRules);
             final String result = classpathGenerator.generate();
             final Path dotClasspath = getBaseDir().resolve(".classpath");
-            JkUtilsPath.write(dotClasspath, result.getBytes(StandardCharsets.UTF_8));
+            PathUtils.write(dotClasspath, result.getBytes(StandardCharsets.UTF_8));
             JkLog.info(FILE_PREFIX + dotClasspath + GENERATED_SUFFIX);
 
             if (!Files.exists(dotProject)) {

@@ -32,8 +32,8 @@ import dev.jeka.core.api.kotlin.JkKotlinJvmCompileSpec;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsIterable;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.IterableUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import javax.tools.ToolProvider;
 import java.io.IOException;
@@ -433,7 +433,7 @@ class Engine {
 
     private KotlinCompileResult compileWithKotlin(JkPathSequence classpath, List<String> compileOptions) {
         String kotVer = properties.get(JkKotlinCompiler.KOTLIN_VERSION_OPTION);
-        if (JkUtilsString.isBlank(kotVer)) {
+        if (StringUtils.isBlank(kotVer)) {
             String message = String.format( "No Kotlin version has been defined for %s.%n" +
                             " Please, mention 'jeka.kotlin.version=xxx' in %s.",
                     baseDir,
@@ -524,7 +524,7 @@ class Engine {
         if (JkLocator.isJekaProject(baseDir)) {
             Path workDir = baseDir.resolve(JkConstants.JEKA_WORK_PATH);
             kbeanClasspath.writeTo(workDir.resolve(JkConstants.KBEAN_CLASSPATH_CACHE_FILE));
-            JkUtilsIterable.writeStringsTo(workDir.resolve(JkConstants.KBEAN_CLASS_NAMES_CACHE_FILE), "\n",
+            IterableUtils.writeStringsTo(workDir.resolve(JkConstants.KBEAN_CLASS_NAMES_CACHE_FILE), "\n",
                     declaredKBeans);
         }
 

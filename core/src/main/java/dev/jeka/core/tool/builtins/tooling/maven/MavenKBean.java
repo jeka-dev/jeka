@@ -29,7 +29,7 @@ import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.tooling.git.JkVersionFromGit;
 import dev.jeka.core.api.tooling.maven.JkMavenProject;
 import dev.jeka.core.api.tooling.maven.JkMvn;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.*;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 import dev.jeka.core.tool.builtins.tooling.git.JkGitVersioning;
@@ -115,7 +115,7 @@ public final class MavenKBean extends KBean {
     public void wrapPackage() {
         JkMavenProject mvnRootModule = JkMavenProject.of(getBaseDir());
         JkMavenProject mvnAppModule = mvnRootModule;
-        if (!JkUtilsString.isBlank(appModule)) {
+        if (!StringUtils.isBlank(appModule)) {
             mvnAppModule = JkMavenProject.of(getBaseDir().resolve(appModule));
         }
         doWrap(mvnRootModule, "clean", "package", "-Dmaven.test.skip=true");
@@ -173,10 +173,10 @@ public final class MavenKBean extends KBean {
         if (publication == null) {
             JkBuildable buildable = this.getRunbase().getBuildable();
             publication = JkMavenPublication.of(buildable);
-            if (!JkUtilsString.isBlank(pub.moduleId)) {
+            if (!StringUtils.isBlank(pub.moduleId)) {
                 publication.setModuleId(pub.moduleId);
             }
-            if (!JkUtilsString.isBlank(pub.version)) {
+            if (!StringUtils.isBlank(pub.version)) {
                 publication.setVersion(pub.version);
             }
             if (pub.gitVersioning.enable) {
@@ -341,7 +341,7 @@ public final class MavenKBean extends KBean {
         }
 
         private List<JkArtifactId> extraArtifacts() {
-            if (JkUtilsString.isBlank(extraArtifacts)) {
+            if (StringUtils.isBlank(extraArtifacts)) {
                 return Collections.emptyList();
             }
             return Arrays.stream(extraArtifacts.split(","))
@@ -352,8 +352,8 @@ public final class MavenKBean extends KBean {
 
         private static JkArtifactId parse(String artifactId) {
             if (artifactId.contains(".")) {
-                return JkArtifactId.of(JkUtilsString.substringBeforeFirst(artifactId, "."),
-                        JkUtilsString.substringAfterFirst(artifactId, "."));
+                return JkArtifactId.of(StringUtils.substringBeforeFirst(artifactId, "."),
+                        StringUtils.substringAfterFirst(artifactId, "."));
             }
             return JkArtifactId.of(artifactId, "jar");
         }

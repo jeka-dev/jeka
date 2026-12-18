@@ -19,7 +19,7 @@ package dev.jeka.core.tool;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.file.Path;
 import java.util.Comparator;
@@ -75,7 +75,7 @@ class KBeanResolution {
     }
 
     Optional<String> findKbeanClassName(String kbeanName) {
-        if (JkUtilsString.isBlank(kbeanName)) {
+        if (StringUtils.isBlank(kbeanName)) {
 
             return Optional.empty();
         }
@@ -116,6 +116,6 @@ class KBeanResolution {
 
     private static String classNameFromClassFilePath(Path relativePath) {
         final String dotName = relativePath.toString().replace('\\', '/').replace('/', '.');
-        return JkUtilsString.substringBeforeLast(dotName, ".");
+        return StringUtils.substringBeforeLast(dotName, ".");
     }
 }

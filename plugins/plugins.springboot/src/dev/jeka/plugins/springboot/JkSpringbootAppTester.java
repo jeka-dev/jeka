@@ -20,8 +20,8 @@ import dev.jeka.core.api.http.JkHttpRequest;
 import dev.jeka.core.api.project.JkBuildable;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.testing.JkApplicationTester;
-import dev.jeka.core.api.utils.JkUtilsNet;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.NetUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.util.function.Consumer;
 
@@ -76,7 +76,7 @@ public class JkSpringbootAppTester extends JkApplicationTester {
                 .addJavaOptions("-Dserver.port=" + port)
                 .addJavaOptions("-Dmanagement.endpoint.shutdown.enabled=true")
                 .addJavaOptions("-Dmanagement.endpoints.web.exposure.include=*")
-                .addJavaOptions(JkUtilsString.parseCommandline(extraJavaOptions))
+                .addJavaOptions(StringUtils.parseCommandline(extraJavaOptions))
                 .setLogCommand(JkLog.isVerbose())
                 .setInheritIO(showAppLogs)
                 .setLogWithJekaDecorator(false)
@@ -85,7 +85,7 @@ public class JkSpringbootAppTester extends JkApplicationTester {
 
     @Override
     public boolean isApplicationReady() {
-        return JkUtilsNet.isStatusOk(baseUrlAndPort + "/actuator/health", JkLog.isDebug());
+        return NetUtils.isStatusOk(baseUrlAndPort + "/actuator/health", JkLog.isDebug());
     }
 
     @Override

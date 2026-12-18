@@ -18,10 +18,10 @@ package dev.jeka.core.api.testing.embedded.junitplatform;
 
 import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.testing.JkTestProcessor;
-import dev.jeka.core.api.utils.JkUtilsIO;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsSystem;
-import dev.jeka.core.api.utils.JkUtilsTime;
+import dev.jeka.core.internal.utils.IOUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
+import dev.jeka.core.internal.utils.TimeUtils;
 import org.junit.platform.engine.TestDescriptor;
 import org.junit.platform.engine.TestExecutionResult;
 import org.junit.platform.engine.UniqueId;
@@ -171,14 +171,14 @@ class ProgressListeners {
             if (mustShow(testIdentifier) && !running.isEmpty()) {
                 ClassCounts counts = running.pop();
                 String status = counts.failed > 0 ? "Fail" : "Success";
-                String elapsed = JkUtilsTime.formatMillis(JkUtilsTime.durationInMillis(counts.startTime));
+                String elapsed = TimeUtils.formatMillis(TimeUtils.durationInMillis(counts.startTime));
                 String message = String.format("%s, run: %s, Failure: %s, Skipped: %s, Time elapsed: %s -- in %s",
                         status,
                         counts.run,
                         counts.failed,
                         counts.skipped,
                         elapsed,
-                        JkUtilsString.removePackagePrefix(className(testIdentifier)));
+                        StringUtils.removePackagePrefix(className(testIdentifier)));
                 this.silencer.silent(false);
                 System.out.println("-> " + message);
                 this.silencer.silent(true);
@@ -313,7 +313,7 @@ class ProgressListeners {
         @Override
         public void testPlanExecutionStarted(TestPlan testPlan) {
             testContainerCount = printTestContainerCount(testPlan);
-            terminalWidth = JkUtilsSystem.getTerminalWidth();
+            terminalWidth = SystemUtils.getTerminalWidth();
             String bootingLine = "Booting tests ...";
             System.out.print(bootingLine);
             charCount = bootingLine.length();
@@ -332,7 +332,7 @@ class ProgressListeners {
                 // Print new line
                 silencer.silent(false);
                 String line = line(index, testContainerCount,
-                        JkUtilsString.substringAfterLast(friendlyName(testIdentifier), "."), terminalWidth);
+                        StringUtils.substringAfterLast(friendlyName(testIdentifier), "."), terminalWidth);
                 charCount = JkAnsi.visibleLength(line);
                 System.out.print(line);
                 System.out.flush();
@@ -366,8 +366,8 @@ class ProgressListeners {
         static String line(int index, long containerCount, String testName, int terminalWidth) {
             int digitLength = Long.toString(containerCount).length();
             String counter = String.format("Executing test %s/%s ",
-                    JkUtilsString.padStart(Integer.toString(index), digitLength, '0'),
-                    JkUtilsString.padStart(Long.toString(containerCount), digitLength, '0'));
+                    StringUtils.padStart(Integer.toString(index), digitLength, '0'),
+                    StringUtils.padStart(Long.toString(containerCount), digitLength, '0'));
             int maxLength = Math.max(terminalWidth - 1 - LOG_INDENT_MARGIN, 0);
             int barLength = maxLength - counter.length() - testName.length() - 3;  // 2 bar ends and a space
             barLength = Math.max(MIN_BAR_LENGTH, Math.min(BAR_LENGTH, barLength));
@@ -402,8 +402,8 @@ class ProgressListeners {
             if (silent) {
                 System.out.flush();
                 System.err.flush();
-                System.setOut(JkUtilsIO.nopPrintStream());
-                System.setErr(JkUtilsIO.nopPrintStream());
+                System.setOut(IOUtils.nopPrintStream());
+                System.setErr(IOUtils.nopPrintStream());
             } else {
                 System.out.flush();  // before to recover from silence, we need to purge the stream
                 System.err.flush();
@@ -428,7 +428,7 @@ class ProgressListeners {
     }
 
     private static String statusSymbol(TestExecutionResult.Status status) {
-        if (JkUtilsSystem.CONSOLE == null) {
+        if (SystemUtils.CONSOLE == null) {
             if (status == TestExecutionResult.Status.ABORTED) {
                 return "o";
             }
@@ -453,7 +453,7 @@ class ProgressListeners {
             prefix = parentUniqueId.get().getLastSegment().getValue() + ".";
         }
         String candidate = prefix + testIdentifier.getDisplayName();
-        return JkUtilsString.ellipse(candidate, 80);
+        return StringUtils.ellipse(candidate, 80);
     }
 
     private static boolean isClassContainer(TestIdentifier testIdentifier) {

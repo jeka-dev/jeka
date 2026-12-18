@@ -18,7 +18,7 @@ package dev.jeka.core.api.depmanagement;
 
 import dev.jeka.core.api.crypto.JkFileSigner;
 import dev.jeka.core.api.depmanagement.resolution.JkInternalDependencyResolver;
-import dev.jeka.core.api.utils.JkUtilsIterable;
+import dev.jeka.core.internal.utils.IterableUtils;
 
 import java.io.File;
 import java.net.URL;
@@ -50,14 +50,14 @@ public final class JkRepoSet {
      * Creates a repository set from the specified repositories.
      */
     public static JkRepoSet of(Iterable<JkRepo> configs) {
-        return new JkRepoSet(JkUtilsIterable.listOf(configs));
+        return new JkRepoSet(IterableUtils.listOf(configs));
     }
 
     /**
      * Creates a repository set from the specified repositories.
      */
     public static JkRepoSet of(JkRepo repo, JkRepo... others) {
-        return new JkRepoSet(JkUtilsIterable.listOf1orMore(repo, others));
+        return new JkRepoSet(IterableUtils.listOf1orMore(repo, others));
     }
 
     /**

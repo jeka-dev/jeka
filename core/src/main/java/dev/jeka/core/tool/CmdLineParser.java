@@ -18,7 +18,7 @@ package dev.jeka.core.tool;
 
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.CommandLine.Model.CommandSpec;
 
 import java.util.Arrays;
@@ -62,7 +62,7 @@ class CmdLineParser {
             return Collections.emptyList();
         }
         String kbeanName = args.findKbeanName();
-        boolean kbeanNamed = !JkUtilsString.isBlank(kbeanName);
+        boolean kbeanNamed = !StringUtils.isBlank(kbeanName);
         String kbeanClassName = kbeanNamed
                 ? resolution.findKbeanClassName(kbeanName).orElse(null)
                 : resolution.defaultKbeanClassName;

@@ -22,7 +22,7 @@ import dev.jeka.core.api.depmanagement.resolution.JkResolveResult;
 import dev.jeka.core.api.project.JkBuildable;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.tooling.nativ.JkNativeCompilation;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.*;
 
 import java.nio.file.Path;
@@ -147,11 +147,11 @@ public class NativeKBean extends KBean {
      * {@value JkNativeCompilation#DEFAULT_REPO_VERSION}.
      */
     public String getEffectiveMetadataRepoVersion() {
-        if (!JkUtilsString.isBlank(metadataRepoVersion)) {
+        if (!StringUtils.isBlank(metadataRepoVersion)) {
             return metadataRepoVersion.trim();
         }
         String version = defaultMetadataRepoVersion.get();
-        return JkUtilsString.isBlank(version) ? JkNativeCompilation.DEFAULT_REPO_VERSION : version.trim();
+        return StringUtils.isBlank(version) ? JkNativeCompilation.DEFAULT_REPO_VERSION : version.trim();
     }
 
     /**
@@ -176,8 +176,8 @@ public class NativeKBean extends KBean {
         classpath.addAll(depsAsFiles);
         classpath.addAll(0, this.aotAssetDirs.get());
         JkNativeCompilation nativeCompilation = JkNativeCompilation.ofClasspath(classpath);
-        if (!JkUtilsString.isBlank(this.args)) {
-            nativeCompilation.addExtraParams(JkUtilsString.parseCommandline(this.args));
+        if (!StringUtils.isBlank(this.args)) {
+            nativeCompilation.addExtraParams(StringUtils.parseCommandline(this.args));
         }
         if (this.includeMainClassArg) {
             nativeCompilation.setMainClass(buildable.getMainClass());
@@ -204,7 +204,7 @@ public class NativeKBean extends KBean {
         JkLog.startTask("compile-native");  // For proper log rendering, task must start before native compilation creation, as this has a sub-task
         JkNativeCompilation nativeCompilation = createNativeCompilation(buildable);
         String pathString = buildable.getMainJarPath().toString();
-        pathString = JkUtilsString.substringBeforeLast(pathString, ".jar");
+        pathString = StringUtils.substringBeforeLast(pathString, ".jar");
         nativeCompilation.make(Paths.get(pathString.replace('\\', '/')));
         JkLog.endTask();
     }

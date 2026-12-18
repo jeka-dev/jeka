@@ -1,6 +1,6 @@
 package dev.jeka.core.api.system;
 
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.SystemUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -17,7 +17,7 @@ class JkProcessTest {
     @Test
     void dirOnWindows() throws Exception {
 
-        if (JkUtilsSystem.IS_WINDOWS) {
+        if (SystemUtils.IS_WINDOWS) {
             Path toto = Paths.get(JkProcessTest.class.getResource( "toto").toURI());
             Path totoWithSpaces = Paths.get(JkProcessTest.class.getResource("toto with spaces").toURI());
             Path parent = toto.getParent();
@@ -91,12 +91,12 @@ class JkProcessTest {
     }
 
     private static JkProcess shortProcess() {
-        return JkUtilsSystem.IS_WINDOWS ? JkProcess.of("cmd", "/c", "exit", "0") : JkProcess.of("true");
+        return SystemUtils.IS_WINDOWS ? JkProcess.of("cmd", "/c", "exit", "0") : JkProcess.of("true");
     }
 
     // Runs for about one minute, unless destroyed
     private static JkProcess longProcess() {
-        return JkUtilsSystem.IS_WINDOWS
+        return SystemUtils.IS_WINDOWS
                 ? JkProcess.of("ping", "-n", "60", "127.0.0.1")
                 : JkProcess.of("sleep", "60");
     }

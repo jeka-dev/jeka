@@ -17,7 +17,7 @@
 package dev.jeka.core.api.http;
 
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsAssert;
+import dev.jeka.core.internal.utils.AssertUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.io.*;
@@ -90,7 +90,7 @@ public class JkHttpResponse {
      * Throws an {@link IllegalStateException} if the status code is an error (400 or more).
      */
     public JkHttpResponse assertNoError() {
-        JkUtilsAssert.state(!isError(), "Returned HTTP status code was not OK : %s", this.statusCode);
+        AssertUtils.state(!isError(), "Returned HTTP status code was not OK : %s", this.statusCode);
         return this;
     }
 

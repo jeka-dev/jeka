@@ -2,7 +2,7 @@ package dev.jeka.core.api.java;
 
 import dev.jeka.core.api.file.JkPathTreeSet;
 import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.api.utils.JkUtilsJdk;
+import dev.jeka.core.internal.utils.JdkUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -47,7 +47,7 @@ class JkJavaToolsRegressionTest {
     void forkedCompile_runTwice_doesNotAccumulateOptions(@TempDir Path dir) throws Exception {
         Path src = Files.createDirectories(dir.resolve("src"));
         Files.writeString(src.resolve("A.java"), "public class A {}");
-        Path javac = JkUtilsJdk.javaHome().resolve("bin").resolve(
+        Path javac = JdkUtils.javaHome().resolve("bin").resolve(
                 System.getProperty("os.name").toLowerCase().contains("win") ? "javac.exe" : "javac");
         JkProcess process = JkProcess.of(javac.toString());
         JkJavaCompilerToolChain toolChain = JkJavaCompilerToolChain.of().setJavacProcess(process);

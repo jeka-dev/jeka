@@ -24,7 +24,7 @@ import dev.jeka.core.api.depmanagement.JkVersionProvider;
 import dev.jeka.core.api.project.JkBuildable;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.tooling.maven.JkPom;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.file.Path;
 
@@ -73,7 +73,7 @@ final class NativeBuildToolsVersion {
     // The property is declared in the BOM itself, which has no parent
     static String fromBomPom(Path pomFile) {
         String value = JkPom.of(pomFile).getProperties().get(PROPERTY);
-        return JkUtilsString.isBlank(value) ? null : value.trim();
+        return StringUtils.isBlank(value) ? null : value.trim();
     }
 
     // The version of the Spring Boot BOM, otherwise the resolved version of spring-boot

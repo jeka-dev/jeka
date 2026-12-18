@@ -21,7 +21,7 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.project.JkCompileLayout;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.project.scaffold.JkProjectScaffold;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.tool.JkConstants;
 import dev.jeka.core.tool.builtins.base.BaseKBean;
 import dev.jeka.core.tool.builtins.base.JkBaseScaffold;
@@ -38,7 +38,7 @@ public class SpringbootScaffoldTest {
 
     @Test
     public void scaffoldProject_regular_ok() throws Exception {
-        Path baseDir = JkUtilsPath.createTempDirectory("jk-test-");
+        Path baseDir = PathUtils.createTempDirectory("jk-test-");
         System.out.println("Scaffolding springboot project in " + baseDir);
         JkProject project = JkProject.of().setBaseDir(baseDir);
         JkProjectScaffold projectScaffold = JkProjectScaffold.of(project);
@@ -70,7 +70,7 @@ public class SpringbootScaffoldTest {
 
     @Test
     public void scaffoldProject_regularWithSimpleLayout_ok() {
-        Path baseDir = JkUtilsPath.createTempDirectory("jk-test-");
+        Path baseDir = PathUtils.createTempDirectory("jk-test-");
         JkProject project = JkProject.of().setBaseDir(baseDir);
         project.flatFacade.setLayoutStyle(JkCompileLayout.Style.SIMPLE);
         JkProjectScaffold.of(project)
@@ -97,7 +97,7 @@ public class SpringbootScaffoldTest {
 
     @Test
     public void scaffoldSelf_withBuildClass_ok() throws Exception {
-        Path baseDir = JkUtilsPath.createTempDirectory("jk-test-");
+        Path baseDir = PathUtils.createTempDirectory("jk-test-");
         BaseKBean.BaseScaffoldOptions options = new BaseKBean.BaseScaffoldOptions();
         JkBaseScaffold.of(baseDir, options)
                 .addCustomizer(SpringbootScaffold::customize)

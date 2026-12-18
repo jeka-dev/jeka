@@ -20,8 +20,8 @@ import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsIO;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.IOUtils;
+import dev.jeka.core.internal.utils.PathUtils;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayOutputStream;
@@ -100,7 +100,7 @@ class TestForkPoolTest {
 
     @Test
     void durations_savedThenLoaded() {
-        Path dir = JkUtilsPath.createTempDirectory("jeka-test-durations-");
+        Path dir = PathUtils.createTempDirectory("jeka-test-durations-");
         try {
             Path file = dir.resolve("sub/durations.properties");
             Map<String, Long> previous = new HashMap<>();
@@ -114,7 +114,7 @@ class TestForkPoolTest {
             assertEquals(50L, loaded.get("[engine:junit-jupiter]/[class:a.BTest]"));
             assertTrue(TestForkPool.loadDurations(dir.resolve("missing")).isEmpty());
         } finally {
-            JkUtilsPath.deleteIfExistsSafely(dir);
+            PathUtils.deleteIfExistsSafely(dir);
         }
     }
 
@@ -152,8 +152,8 @@ class TestForkPoolTest {
     @Test
     void run_twoForks_mergesResults() throws Exception {
         Path testClasses = testClassDir();
-        Path durationsFile = JkUtilsPath.createTempFile("jeka-test-durations-", ".properties");
-        JkUtilsPath.deleteIfExists(durationsFile);
+        Path durationsFile = PathUtils.createTempFile("jeka-test-durations-", ".properties");
+        PathUtils.deleteIfExists(durationsFile);
         JkTestProcessor processor = JkTestProcessor.of(
                 // The fork sees only the test classpath: JUnit comes from the classpath of this JVM
                 () -> JkPathSequence.of(testClasses).and(JkClassLoader.ofCurrent().getClasspath()),
@@ -182,14 +182,14 @@ class TestForkPoolTest {
             assertEquals(3, durations.size(), durations.toString());
             assertTrue(durations.keySet().stream().anyMatch(id -> id.contains("JkVersionTest")), durations.toString());
         } finally {
-            JkUtilsPath.deleteIfExists(durationsFile);
+            PathUtils.deleteIfExists(durationsFile);
         }
     }
 
     // Forks run in this JVM, so that their side is measured too
     @Test
     void run_inProcessForks_restartAfterForkEvery() throws Exception {
-        Path reportDir = JkUtilsPath.createTempDirectory("jeka-test-reports-");
+        Path reportDir = PathUtils.createTempDirectory("jeka-test-reports-");
         try {
             for (JkTestProcessor.JkProgressStyle style : JkTestProcessor.JkProgressStyle.values()) {
                 JkTestProcessor.JkEngineBehavior behavior = newProcessor().engineBehavior
@@ -204,7 +204,7 @@ class TestForkPoolTest {
                             Collections.emptyMap());
                     pool.setForkLauncher((forkNumber, argFile) -> {
                         launched.add(forkNumber);
-                        JkTestProcessor.Args args = JkUtilsIO.deserialize(argFile);
+                        JkTestProcessor.Args args = IOUtils.deserialize(argFile);
                         JkTestProcessor.runDispatched(args);
                         return 0;
                     });
@@ -220,7 +220,7 @@ class TestForkPoolTest {
                 assertEquals(3, reports.filter(p -> p.getFileName().toString().startsWith("TEST-")).count());
             }
         } finally {
-            JkUtilsPath.deleteIfExistsSafely(reportDir);
+            PathUtils.deleteIfExistsSafely(reportDir);
         }
     }
 
@@ -229,7 +229,7 @@ class TestForkPoolTest {
         JkTestProcessor.JkEngineBehavior behavior = newProcessor().engineBehavior
                 .setProgressDisplayer(JkTestProcessor.JkProgressStyle.MUTE);
         JkTestResult result = runMuted(behavior, (forkNumber, argFile) -> {
-            JkTestProcessor.Args args = JkUtilsIO.deserialize(argFile);
+            JkTestProcessor.Args args = IOUtils.deserialize(argFile);
             try (TestForkClient client = TestForkClient.connect(args.dispatch)) {
                 client.registerUnits(Arrays.asList("a", "b", "c"), Arrays.asList("A", "B", "C"));
                 assertNotNull(client.next());
@@ -249,7 +249,7 @@ class TestForkPoolTest {
         JkTestProcessor.JkEngineBehavior behavior = newProcessor().engineBehavior
                 .setProgressDisplayer(JkTestProcessor.JkProgressStyle.MUTE);
         JkTestResult result = runMuted(behavior, (forkNumber, argFile) -> {
-            JkTestProcessor.Args args = JkUtilsIO.deserialize(argFile);
+            JkTestProcessor.Args args = IOUtils.deserialize(argFile);
             try (TestForkClient ignored = TestForkClient.connect(args.dispatch)) {
                 return 5;
             } catch (IOException e) {

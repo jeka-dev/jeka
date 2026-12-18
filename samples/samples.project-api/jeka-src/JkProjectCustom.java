@@ -6,7 +6,7 @@ import dev.jeka.core.api.file.JkPathMatcher;
 import dev.jeka.core.api.project.*;
 import dev.jeka.core.api.testing.JkTestProcessor;
 import dev.jeka.core.api.testing.JkTestSelection;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.tool.JkDoc;
 import dev.jeka.core.tool.JkDep;
 import dev.jeka.core.tool.JkPostInit;
@@ -144,8 +144,8 @@ class JkProjectCustom extends KBean implements JkIdeSupportSupplier {
         @Override
         public void generate(JkProject project, Path generatedSourceDir) {
             Path resources = generatedSourceDir.resolve("org/example/my-resources.properties");
-            JkUtilsPath.createDirectories(resources.getParent());
-            JkUtilsPath.write(resources, (
+            PathUtils.createDirectories(resources.getParent());
+            PathUtils.write(resources, (
                     "my-value=2\n" +
                     "my-build-time=" + LocalDateTime.now())
                 .getBytes(StandardCharsets.UTF_8));

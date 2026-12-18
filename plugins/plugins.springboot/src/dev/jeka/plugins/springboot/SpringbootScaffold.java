@@ -18,7 +18,7 @@ package dev.jeka.plugins.springboot;
 
 import dev.jeka.core.api.depmanagement.JkDepSuggest;
 import dev.jeka.core.api.project.scaffold.JkProjectScaffold;
-import dev.jeka.core.api.utils.JkUtilsIO;
+import dev.jeka.core.internal.utils.IOUtils;
 import dev.jeka.core.tool.JkConstants;
 import dev.jeka.core.tool.builtins.base.JkBaseScaffold;
 
@@ -125,6 +125,6 @@ class SpringbootScaffold {
 
     private static String readSnippet(String name) {
         // Snippets have a '.snippet' extension so that they are neither compiled nor filtered out of the resources
-        return JkUtilsIO.read(SpringbootScaffold.class.getResource("snippet/" + name + ".snippet"));
+        return IOUtils.read(SpringbootScaffold.class.getResource("snippet/" + name + ".snippet"));
     }
 }

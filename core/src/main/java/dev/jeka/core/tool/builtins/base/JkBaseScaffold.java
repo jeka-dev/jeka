@@ -22,7 +22,7 @@ import dev.jeka.core.api.function.JkConsumers;
 import dev.jeka.core.api.java.JkJarPacker;
 import dev.jeka.core.api.scaffold.JkScaffold;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsIterable;
+import dev.jeka.core.internal.utils.IterableUtils;
 import dev.jeka.core.tool.JkConstants;
 import dev.jeka.core.tool.JkDep;
 
@@ -159,7 +159,7 @@ public final class JkBaseScaffold extends JkScaffold {
     @SafeVarargs
     private final String code(String snippetName, List<String>... deps) {
         String baseCode = readResource(JkBaseScaffold.class, snippetName);
-        List<String> allDeps = JkUtilsIterable.concatLists(deps);
+        List<String> allDeps = IterableUtils.concatLists(deps);
         String injectCode = toJkInject(allDeps);
         return baseCode.replace("${inject}", injectCode);
     }

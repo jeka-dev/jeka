@@ -19,8 +19,8 @@ package dev.jeka.core.tool;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -49,7 +49,7 @@ class PropertiesHandler {
 
     static JkProperties constructRunbaseProperties(Path baseDir) {
         JkProperties result = JkProperties.ofSysPropsThenEnv()
-                    .withFallback(readJekaPropertiesRecursively(JkUtilsPath.relativizeFromWorkingDir(baseDir)));
+                    .withFallback(readJekaPropertiesRecursively(PathUtils.relativizeFromWorkingDir(baseDir)));
         return result.withFallback(globalProperties());
     }
 
@@ -139,7 +139,7 @@ class PropertiesHandler {
                 .withFallback(parentProps)
                 .withFallback(globalProperties());
         Map<String, String> result = new HashMap<>();
-        rawProps.forEach((key, value) -> result.put(key, JkUtilsString.interpolate(value, token -> {
+        rawProps.forEach((key, value) -> result.put(key, StringUtils.interpolate(value, token -> {
             String tokenValue = context.get(token);
             if (tokenValue == null) {
                 throw new IllegalArgumentException(String.format(
@@ -195,7 +195,7 @@ class PropertiesHandler {
             } else {
                 String propName = key.substring(1);
                 String parentValue = parentProps.get(propName);
-                result.put(propName, JkUtilsString.isBlank(parentValue) ? value : parentValue + " " + value);
+                result.put(propName, StringUtils.isBlank(parentValue) ? value : parentValue + " " + value);
             }
         });
         return result;

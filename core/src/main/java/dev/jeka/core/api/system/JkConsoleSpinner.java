@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.system;
 
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.io.Console;
 import java.io.PrintStream;
@@ -57,7 +57,7 @@ public class JkConsoleSpinner {
      * Runs the specified task while displaying the spinner.
      */
     public void run(Runnable runnable) {
-        Console console = JkUtilsSystem.CONSOLE;
+        Console console = SystemUtils.CONSOLE;
         if (console == null || JkLog.isVerbose() || !JkLog.isAcceptAnimation()
                 || JkMemoryBufferLogDecorator.isActive()) {
             if (alternativeMassage != null) {

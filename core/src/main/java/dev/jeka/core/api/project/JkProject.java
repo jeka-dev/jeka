@@ -32,9 +32,9 @@ import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.testing.JkTestProcessor;
 import dev.jeka.core.api.testing.JkTestSelection;
 import dev.jeka.core.api.text.Jk2ColumnsText;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsJdk;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.api.java.JkJdkCache;
+import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.tool.JkConstants;
 import dev.jeka.core.tool.JkException;
 import org.w3c.dom.Document;
@@ -299,7 +299,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
      * @see #getBaseDir()
      */
     public JkProject setBaseDir(Path baseDir) {
-        this.baseDir = JkUtilsPath.relativizeFromWorkingDir(baseDir);
+        this.baseDir = PathUtils.relativizeFromWorkingDir(baseDir);
         return this;
     }
     
@@ -377,7 +377,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
      */
     public JkJavaProcess prepareRunMain() {
         String mainClass = pack.getMainClass();
-        JkUtilsAssert.state(mainClass != null, "No main class defined or found on this project.");
+        AssertUtils.state(mainClass != null, "No main class defined or found on this project.");
         Path classDir = compilation.layout.resolveClassDir();
         if (!JkPathTree.of(classDir).containFiles()) {
             compilation.run();
@@ -406,7 +406,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         if (explicitHome != null) {
             return explicitHome;
         }
-        return JkUtilsJdk.getJdk(compilerToolChain.getJavaDistrib(), jvmTargetVersion.toString());
+        return JkJdkCache.getJdk(compilerToolChain.getJavaDistrib(), jvmTargetVersion.toString());
     }
 
     /**
@@ -807,7 +807,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         if (workingDir.equals(absoluteBaseDir)) {
             return "";
         }
-        return " [from " + JkUtilsPath.relativizeIfPossible(workingDir, absoluteBaseDir) + "]";
+        return " [from " + PathUtils.relativizeIfPossible(workingDir, absoluteBaseDir) + "]";
     }
 
     private Element xmlDeps(Document document, String purpose, JkDependencySet deps) {
