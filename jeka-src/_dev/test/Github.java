@@ -40,7 +40,7 @@ class Github  {
             "which describe content of all releases.")
     public void publishGhRelease() throws IOException {
         JkGit git = JkGit.of();
-        if ("master".equals(git.getCurrentBranch())) {
+        if ("master".equals(git.findCurrentBranch().orElse(null))) {
             JkLog.verbose("Current branch is not master. Don't release.");
             return;  // only publish release from master branch
         }
@@ -48,7 +48,7 @@ class Github  {
             JkLog.verbose("Git workspace is dirty. Don't release.");
             return;  // only publish release from master branch
         }
-        String releaseNumber = git.extractSuffixFromLastCommitMessage("Release:");
+        String releaseNumber = git.findSuffixInLastCommitMessage("Release:").orElse(null);
         if (releaseNumber == null) {
             JkLog.verbose("No release tag found. Don't publish.");
             return;

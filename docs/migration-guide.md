@@ -167,6 +167,30 @@ The parameters of `JkGpgSigner.ofSecretRing(Path, String)` and `ofDefaultGnuPg(S
 
 Added: `JkConsumers.insertBefore`, `insertAfter`, `replaceOrAppend`, `remove` and `contains`, as in `JkRunnables`.
 
+### Lookups return an `Optional`
+
+A lookup that may find nothing is named `find…` and returns an `Optional`, as `JkRunbase.findRunbase` and the KBean
+`find` methods. Call `orElse(null)` to keep the former behavior. Getters of settings that may be unset still return
+`null`, as documented.
+
+| Removed | Replacement |
+|---|---|
+| `JkGit.getCurrentBranch()` | `findCurrentBranch()` (empty on detached HEAD) |
+| `JkGit.getLatestTag()` | `findLatestTag()` |
+| `JkGit.getRemoteTagCommit(url, tag)` | `findRemoteTagCommit(url, tag)` |
+| `JkGit.getRemoteDefaultBranch(url)` | `findRemoteDefaultBranch(url)` |
+| `JkGit.extractSuffixFromLastCommitMessage(prefix)` | `findSuffixInLastCommitMessage(prefix)` |
+| `JkClassLoader.loadIfExist(className)` | `findClass(className)` |
+| `JkRepoProperties.getRepoByName(name)` | `findRepoByName(name)` |
+| `JkDependencySet.get(moduleId)` | `findByModuleId(moduleId)` |
+| `JkDependencySet.getMatching(dependency)` | `findMatching(dependency)` |
+| `JkVersionProvider.getVersionOf(...)` | `findVersionOf(...)`; `getVersionOfOrUnspecified(...)` is kept |
+| `JkResolveResult.getVersionOf(moduleId)` | `findVersionOf(moduleId)` |
+| `JkResolvedDependencyNode.getChild(moduleId)`, `getFirst(moduleId)` | `findChild(moduleId)`, `findFirst(moduleId)` |
+| `JkMavenPublication.findFirstNonLocalRepo()` returning `null` | Returns an `Optional` |
+| `JkPathSequence.findEntryContainingClass(className)` returning `null` | Returns an `Optional` |
+| `JkQualifiedDependencySet.findExplicitDeclaredVersion(moduleId)` returning an unspecified version | Returns an empty `Optional` |
+
 ### Classes moved to `dev.jeka.core.internal`
 
 These classes are not part of the public API anymore. They move to `dev.jeka.core.internal`, in a sub-package named

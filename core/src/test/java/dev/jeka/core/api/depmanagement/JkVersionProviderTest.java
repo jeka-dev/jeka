@@ -14,9 +14,9 @@ class JkVersionProviderTest {
         JkVersionProvider provider = JkVersionProvider.of()
                 .and("foo:bar", "1.0.0")
                 .and("foo:*", "2.0.0");
-        assertEquals(JkVersion.of("1.0.0"), provider.getVersionOf("foo:bar"));
-        assertEquals(JkVersion.of("2.0.0"), provider.getVersionOf("foo:other"));
-        assertNull(provider.getVersionOf("my-group:my-name"));
+        assertEquals(JkVersion.of("1.0.0"), provider.findVersionOf("foo:bar").orElse(null));
+        assertEquals(JkVersion.of("2.0.0"), provider.findVersionOf("foo:other").orElse(null));
+        assertNull(provider.findVersionOf("my-group:my-name").orElse(null));
 
     }
 

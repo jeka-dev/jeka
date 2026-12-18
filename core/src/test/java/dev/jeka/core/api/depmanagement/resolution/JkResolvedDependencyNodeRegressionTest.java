@@ -20,6 +20,6 @@ class JkResolvedDependencyNodeRegressionTest {
 
         JkResolvedDependencyNode root = JkResolvedDependencyNode.ofRoot(List.of(fileNode));
         assertTrue(root.getChildren(JkModuleId.of("org.acme:a")).isEmpty());
-        assertNull(root.getChild(JkModuleId.of("org.acme:a")));
+        assertNull(root.findChild(JkModuleId.of("org.acme:a")).orElse(null));
     }
 }

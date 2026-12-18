@@ -301,12 +301,16 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
     }
 
     /**
-     * Returns the first entry (folder or jar) of this sequence containing the specified class, or <code>null</code>
+     * Returns the first entry (folder or jar) of this sequence containing the specified class, or an empty optional
      * if none does.
      *
      * @param className The fully qualified name of the class.
      */
-    public Path findEntryContainingClass(String className) {
+    public Optional<Path> findEntryContainingClass(String className) {
+        return Optional.ofNullable(entryContainingClassOrNull(className));
+    }
+
+    private Path entryContainingClassOrNull(String className) {
         final String path = toFilePath(className);
         for (final Path file : entries) {
             if (!Files.exists(file)) {

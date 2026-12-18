@@ -389,9 +389,13 @@ public final class JkMavenPublication {
     }
 
     /**
-     * Returns the first publication repository that is not on the local file system, or <code>null</code> if none.
+     * Returns the first publication repository that is not on the local file system, or an empty optional if none.
      */
-    public JkRepo findFirstNonLocalRepo() {
+    public Optional<JkRepo> findFirstNonLocalRepo() {
+        return Optional.ofNullable(firstNonLocalRepoOrNull());
+    }
+
+    private JkRepo firstNonLocalRepoOrNull() {
         return this.getRepos().getRepos().stream()
                 .filter(repo1 -> !repo1.isLocal())
                 .findFirst()
@@ -413,10 +417,10 @@ public final class JkMavenPublication {
         JkDependencySet mergeResult = runtimeDeps.merge(compileDeps).getResult().normalized(strategy);
         Map<JkCoordinate, JkDependency> result = new LinkedHashMap<>();
         for (JkCoordinateDependency coordinateDependency : mergeResult.getCoordinateDependencies()) {
-            if (runtimeDeps.getMatching(coordinateDependency) == null) {
+            if (runtimeDeps.findMatching(coordinateDependency).isEmpty()) {
                 continue;  // compile-only dependency
             }
-            JkTransitivity transitivity = compileDeps.getMatching(coordinateDependency) == null ?
+            JkTransitivity transitivity = compileDeps.findMatching(coordinateDependency).isEmpty() ?
                     JkTransitivity.RUNTIME : JkTransitivity.COMPILE;
 
             // The same dependency may be declared both for compile and runtime

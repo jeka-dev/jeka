@@ -186,7 +186,7 @@ JkResolveResult result = resolver.resolve(deps);
 
 // Navigate in the resolved dependency tree
 System.out.println(result.getDependencyTree().toStringTree());
-JkVersion version = result.getVersionOf(JkModuleId.of("commons-codec:commons-codec"));
+Optional<JkVersion> version = result.findVersionOf(JkModuleId.of("commons-codec:commons-codec"));
 
 // Get the resolved files, as a classpath
 JkPathSequence files = result.getFiles();

@@ -48,8 +48,8 @@ class ForkedTestClasspathTest {
         Path testClasses = Paths.get(getClass().getProtectionDomain().getCodeSource().getLocation().toURI())
                 .toAbsolutePath().normalize();
         Path archUnitJar = JkClassLoader.ofCurrent().getClasspath()
-                .findEntryContainingClass("com.tngtech.archunit.ArchConfiguration");
-        assertNotNull(archUnitJar, "ArchUnit should be on the classpath of the core tests");
+                .findEntryContainingClass("com.tngtech.archunit.ArchConfiguration")
+                .orElseThrow(() -> new AssertionError("ArchUnit should be on the classpath of the core tests"));
         Path fixtureRoot = PathUtils.createTempDirectory("jeka-fork-classpath-test-");
         try {
             Path fixture = fixtureRoot.resolve(FIXTURE);

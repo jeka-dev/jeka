@@ -98,9 +98,13 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
     }
 
     /**
-     * Returns the current branch name, or <code>null</code> on detached HEAD.
+     * Returns the current branch name, or an empty optional on detached HEAD.
      */
-    public String getCurrentBranch() {
+    public Optional<String> findCurrentBranch() {
+        return Optional.ofNullable(findCurrentBranchOrNull());
+    }
+
+    private String findCurrentBranchOrNull() {
         String branch = query("branch", "--show-current")
                 .setLogWithJekaDecorator(false)
                 .setCollectStdout(true)
@@ -237,9 +241,13 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
      * For example, if the title is 'Release:0.9.5.RC1 : Rework Dependencies', then
      * invoking this method with 'Release:' argument will return '0.9.5.RC1'.
      * <p>
-     * This method returns <code>null</code> if no such prefix found.
+     * This method returns an empty optional if no such prefix is found.
      */
-    public String extractSuffixFromLastCommitMessage(String prefix) {
+    public Optional<String> findSuffixInLastCommitMessage(String prefix) {
+        return Optional.ofNullable(findSuffixInLastCommitMessageOrNull(prefix));
+    }
+
+    private String findSuffixInLastCommitMessageOrNull(String prefix) {
         List<String> messageLines = getLastCommitMessageMultiLine();
         if (messageLines.isEmpty()) {
             return null;
@@ -274,13 +282,13 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
      * Returns a version inferred from the last commit message.
      * <p>
      * If the title of the commit message contains a word starting with the specified prefix keyword, the
-     * rest of this word is returned (see {@link #extractSuffixFromLastCommitMessage(String)}).
+     * rest of this word is returned (see {@link #findSuffixInLastCommitMessageOrNull(String)}).
      * <p>
      * Otherwise, a version formatted as [branch]-SNAPSHOT is returned, or
      * [short commit hash]-SNAPSHOT if there is no current branch (detached HEAD).
      */
     public String getVersionFromCommitMessage(String prefixKeyword) {
-        String afterSuffix = extractSuffixFromLastCommitMessage(prefixKeyword);
+        String afterSuffix = findSuffixInLastCommitMessageOrNull(prefixKeyword);
         if (afterSuffix != null) {
             return afterSuffix;
         }
@@ -308,7 +316,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
      * If <code>prefix</code> is empty, any tag matches.
      */
     public JkVersion getVersionFromTag(String prefix) {
-        return JkVersion.of(versionFromTag(prefix, getTagsOnCurrentCommit(), getCurrentBranch(), this::isWorkspaceDirty,
+        return JkVersion.of(versionFromTag(prefix, getTagsOnCurrentCommit(), findCurrentBranchOrNull(), this::isWorkspaceDirty,
                 this::getShortCommit));
     }
 
@@ -331,7 +339,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
 
     // There is no current branch on detached HEAD (e.g. pull request builds on CI).
     String getSnapshotVersion() {
-        return snapshotVersion(getCurrentBranch(), this::getShortCommit);
+        return snapshotVersion(findCurrentBranchOrNull(), this::getShortCommit);
     }
 
     static String snapshotVersion(String branch, Supplier<String> shortCommit) {
@@ -368,10 +376,10 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
      * @throws IllegalStateException if no tag is reachable from HEAD.
      */
     public List<String> getCommitMessagesSinceLastTag() {
-        String latestTag = getLatestTag();
+        String latestTag = findLatestTagOrNull();
         AssertUtils.state(latestTag != null, "Latest tag not found");
         List<String> rawResults = copy()
-                .addParams("log", "--oneline", getLatestTag() + "..HEAD")
+                .addParams("log", "--oneline", findLatestTagOrNull() + "..HEAD")
                 .setCollectStdout(true)
                 .execAndCheck()
                 .getStdoutAsMultiline();
@@ -387,9 +395,13 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
     }
 
     /**
-     * Returns the most recent tag reachable from HEAD, or <code>null</code> if there is none.
+     * Returns the most recent tag reachable from HEAD, or an empty optional if there is none.
      */
-    public String getLatestTag() {
+    public Optional<String> findLatestTag() {
+        return Optional.ofNullable(findLatestTagOrNull());
+    }
+
+    private String findLatestTagOrNull() {
         JkProcResult result = copy().addParams("describe", "--tags", "--abbrev=0")
                 .setCollectStdout(true)
                 .setCollectStderr(true)
@@ -457,9 +469,13 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
      *
      * @param repoUrl The URL of the remote repository.
      * @param tag The tag name. If blank, the remote HEAD is used instead.
-     * @return The commit hash, or <code>null</code> if the tag is not found.
+     * @return The commit hash, or an empty optional if the tag is not found.
      */
-    public String getRemoteTagCommit(String repoUrl, String tag) {
+    public Optional<String> findRemoteTagCommit(String repoUrl, String tag) {
+        return Optional.ofNullable(findRemoteTagCommitOrNull(repoUrl, tag));
+    }
+
+    private String findRemoteTagCommitOrNull(String repoUrl, String tag) {
         String tagRef = StringUtils.isBlank(tag) ? "HEAD" : REFS_TAGS + tag;
         JkGit git = this.copy()
                 .setLogWithJekaDecorator(false)
@@ -519,9 +535,13 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
 
     /**
      * Returns the default branch of a remote Git repository, as told by <code>git ls-remote --symref</code>,
-     * or <code>null</code> if none is found.
+     * or an empty optional if none is found.
      */
-    public String getRemoteDefaultBranch(String repoUrl) {
+    public Optional<String> findRemoteDefaultBranch(String repoUrl) {
+        return Optional.ofNullable(findRemoteDefaultBranchOrNull(repoUrl));
+    }
+
+    private String findRemoteDefaultBranchOrNull(String repoUrl) {
         List<String> lines = copy()
                 .setCollectStdout(true)
                 .setLogWithJekaDecorator(false)

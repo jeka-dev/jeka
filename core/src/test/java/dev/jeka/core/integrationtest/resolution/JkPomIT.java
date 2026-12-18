@@ -36,6 +36,6 @@ class JkPomIT {
         Pom pom = Pom.of(fileProxy.get());
         Pom effectivePom = pom.toEffectivePom(repoSet);
         JkVersionProvider versionProvider = effectivePom.toVersionProvider(repoSet);
-        assertEquals(JkVersion.of("1.12.2"), versionProvider.getVersionOf("org.junit.platform:junit-platform-launcher"));
+        assertEquals(JkVersion.of("1.12.2"), versionProvider.findVersionOf("org.junit.platform:junit-platform-launcher").orElse(null));
     }
 }

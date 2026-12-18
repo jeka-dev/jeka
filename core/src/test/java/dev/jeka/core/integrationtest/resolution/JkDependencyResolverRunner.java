@@ -84,7 +84,7 @@ class JkDependencyResolverRunner {
                 .addRepos(repos)
                 .resolve(deps);
         JkResolvedDependencyNode node = resolveResult.getDependencyTree()
-                .getChild(JkModuleId.of("com.embabel.agent:embabel-agent-starter"));
+                .findChild(JkModuleId.of("com.embabel.agent:embabel-agent-starter")).orElse(null);
         JkVersion resolvedVersion = node.getModuleInfo().getResolvedVersion();
         Assertions.assertEquals("0.1.0-SNAPSHOT", resolvedVersion.toString());
     }
@@ -108,9 +108,9 @@ class JkDependencyResolverRunner {
                 .addRepos(repos)
                 .resolve(deps);
         JkResolvedDependencyNode node = resolveResult.getDependencyTree()
-                .getChild(JkModuleId.of("com.embabel.agent:embabel-agent-starter"));
+                .findChild(JkModuleId.of("com.embabel.agent:embabel-agent-starter")).orElse(null);
         JkResolvedDependencyNode transitiveNode =
-                node.getChild(JkModuleId.of("com.embabel.agent:embabel-agent-autoconfigure"));
+                node.findChild(JkModuleId.of("com.embabel.agent:embabel-agent-autoconfigure")).orElse(null);
         JkVersion resolvedVersion = transitiveNode.getModuleInfo().getResolvedVersion();
         Assertions.assertEquals("0.1.0-SNAPSHOT", resolvedVersion.toString());
     }

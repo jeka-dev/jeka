@@ -22,6 +22,7 @@ import dev.jeka.core.internal.utils.AssertUtils;
 import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.internal.utils.ReflectUtils;
 
+import java.util.Optional;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.net.URLClassLoader;
@@ -116,15 +117,15 @@ public class JkClassLoader {
     }
 
     /**
-     * Loads the class having the specified name, or returns <code>null</code> if
-     * this class loader can not find it.
+     * Loads the class having the specified name, or returns an empty optional if this class loader can not
+     * find it.
      */
     @SuppressWarnings("unchecked")
-    public <T> Class<T> loadIfExist(String className) {
+    public <T> Optional<Class<T>> findClass(String className) {
         try {
-            return (Class<T>) delegate.loadClass(className);
+            return Optional.of((Class<T>) delegate.loadClass(className));
         } catch (final ClassNotFoundException e) { // NOSONAR
-            return null;
+            return Optional.empty();
         }
     }
 

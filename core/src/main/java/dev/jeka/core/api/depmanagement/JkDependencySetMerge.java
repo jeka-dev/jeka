@@ -69,15 +69,13 @@ public final class JkDependencySetMerge {
         List<JkDependency> absentFromLeft = new LinkedList<>();
         List<JkDependency> absentFromRight = new LinkedList<>();
         for (JkDependency leftDep : left.getEntries()) {
-            JkDependency matchingRightDep = right.getMatching(leftDep);
-            if (matchingRightDep == null) {
+            if (right.findMatching(leftDep).isEmpty()) {
                 absentFromRight.add(leftDep);
             }
             result.add(leftDep);
         }
         for (JkDependency rightDep : right.getEntries()) {
-            JkDependency matchingLeftDep = left.getMatching(rightDep);
-            if (matchingLeftDep == null) {
+            if (left.findMatching(rightDep).isEmpty()) {
                 absentFromLeft.add(rightDep);
                 result.add(rightDep);
             }

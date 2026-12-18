@@ -40,11 +40,11 @@ class JkProjectTest {
         JkDependencySet testCompileDeps = javaProject.test.compilation.dependencies.get();
         assertEquals(1, compileDeps.getEntries().stream()
                 .filter(JkCoordinateDependency.class::isInstance).count());
-        assertNotNull(compileDeps.get("a:a"));
+        assertNotNull(compileDeps.findByModuleId("a:a").orElse(null));
         assertEquals(2, testCompileDeps.getEntries().stream()
                 .filter(JkCoordinateDependency.class::isInstance).count());
-        assertNotNull(testCompileDeps.get("a:a"));
-        assertNotNull(testCompileDeps.get("b:b"));
+        assertNotNull(testCompileDeps.findByModuleId("a:a").orElse(null));
+        assertNotNull(testCompileDeps.findByModuleId("b:b").orElse(null));
     }
 
     @Test
@@ -79,8 +79,8 @@ class JkProjectTest {
         project.setModuleId("my:project").setVersion("MyVersion");
         JkDependencySet testDependencies = project.test.compilation.dependencies.get();
         System.out.println(project.getInfo());
-        assertEquals(JkTransitivity.RUNTIME, testDependencies.get("com.google.guava:guava").getTransitivity());
-        assertNotNull(testDependencies.get("javax.servlet:javax.servlet-api"));
+        assertEquals(JkTransitivity.RUNTIME, testDependencies.findByModuleId("com.google.guava:guava").orElse(null).getTransitivity());
+        assertNotNull(testDependencies.findByModuleId("javax.servlet:javax.servlet-api").orElse(null));
         assertEquals("org.mockito:mockito-core", testDependencies.getCoordinateDependencies().get(0)
                 .getCoordinate().getModuleId().toString());
     }
@@ -95,7 +95,7 @@ class JkProjectTest {
                         .add("javax.servlet:javax.servlet-api");
         JkDependencySet testDeps = project.test.compilation.dependencies.get();
         assertEquals(JkVersion.of("4.0.1"),
-                testDeps.getVersionProvider().getVersionOf("javax.servlet:javax.servlet-api"));
+                testDeps.getVersionProvider().findVersionOf("javax.servlet:javax.servlet-api").orElse(null));
     }
 
     @Test
@@ -115,8 +115,8 @@ class JkProjectTest {
 
         JkDependencySet testDependencies = project.test.compilation.dependencies.get();
         System.out.println(project.getInfo());
-        assertEquals(JkTransitivity.RUNTIME, testDependencies.get("com.google.guava:guava").getTransitivity());
-        assertNotNull(testDependencies.get("javax.servlet:javax.servlet-api"));
+        assertEquals(JkTransitivity.RUNTIME, testDependencies.findByModuleId("com.google.guava:guava").orElse(null).getTransitivity());
+        assertNotNull(testDependencies.findByModuleId("javax.servlet:javax.servlet-api").orElse(null));
         assertEquals("org.mockito:mockito-core", testDependencies.getCoordinateDependencies().get(0)
                 .getCoordinate().getModuleId().toString());
         assertEquals("io.rest-assured:rest-assured", testDependencies.getCoordinateDependencies().get(1)
@@ -143,10 +143,10 @@ class JkProjectTest {
         JkDependencySet publishDeps = mavenPublication.getDependencies();
         publishDeps.getEntries().forEach(System.out::println);
         assertEquals(1, publishDeps.getEntries().size());
-        assertEquals(JkTransitivity.COMPILE, publishDeps.get("com.google.guava:guava").getTransitivity());
+        assertEquals(JkTransitivity.COMPILE, publishDeps.findByModuleId("com.google.guava:guava").orElse(null).getTransitivity());
 
         // Not part of the runtime dependencies
-        Assertions.assertNull(publishDeps.get("javax.servlet:javax.servlet-api"));
+        Assertions.assertNull(publishDeps.findByModuleId("javax.servlet:javax.servlet-api").orElse(null));
     }
 
     @Test
@@ -158,7 +158,7 @@ class JkProjectTest {
 
         JkDependencySet publishDeps = JkMavenPublication.of(project.asBuildable()).getDependencies();
 
-        JkCoordinateDependency siblingDep = publishDeps.get("org.example:sibling");
+        JkCoordinateDependency siblingDep = publishDeps.findByModuleId("org.example:sibling").orElse(null);
         assertNotNull(siblingDep, publishDeps.toString());
         assertEquals("1.0-sibling", siblingDep.getCoordinate().getVersion().getValue());
         assertEquals(JkTransitivity.COMPILE, siblingDep.getTransitivity());
@@ -175,7 +175,7 @@ class JkProjectTest {
         JkDependencySet publishDeps = JkMavenPublication.of(project.asBuildable()).getDependencies();
 
         assertEquals(1, publishDeps.getEntries().size(), publishDeps.toString());
-        assertNotNull(publishDeps.get("com.google.guava:guava"));
+        assertNotNull(publishDeps.findByModuleId("com.google.guava:guava").orElse(null));
     }
 
     @Test
@@ -240,9 +240,9 @@ class JkProjectTest {
 
         JkDependencySet exportedDeps = project.toDependency().getExportedDependencies();
 
-        assertNotNull(exportedDeps.get("com.google.guava:guava"));
-        assertNotNull(exportedDeps.get("org.postgresql:postgresql"));
-        Assertions.assertNull(exportedDeps.get("org.projectlombok:lombok"), exportedDeps.toString());
+        assertNotNull(exportedDeps.findByModuleId("com.google.guava:guava").orElse(null));
+        assertNotNull(exportedDeps.findByModuleId("org.postgresql:postgresql").orElse(null));
+        Assertions.assertNull(exportedDeps.findByModuleId("org.projectlombok:lombok").orElse(null), exportedDeps.toString());
     }
 
     @Test
@@ -373,7 +373,7 @@ class JkProjectTest {
         URL dependencyTxtUrl = JkProjectTest.class.getResource("simple-dependencies-simple.txt");
         project.setDependencyTxtUrl(dependencyTxtUrl);
         JkDependencySet runtimeDependencies = project.pack.runtimeDependencies.get();
-        JkCoordinateDependency lombokDep = runtimeDependencies.getMatching(JkCoordinateDependency.of("org.projectlombok:lombok"));
+        JkCoordinateDependency lombokDep = runtimeDependencies.findMatching(JkCoordinateDependency.of("org.projectlombok:lombok")).orElse(null);
         runtimeDependencies.getEntries().forEach(System.out::println);
         Assertions.assertNull(lombokDep);  // expect lombok not included
     }

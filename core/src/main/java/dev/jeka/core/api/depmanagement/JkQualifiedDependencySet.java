@@ -154,15 +154,15 @@ public class JkQualifiedDependencySet {
      * The version provider is not taken into account.
      *
      * @param moduleId the module ID for which the explicitly declared version is to be retrieved.
-     * @return the explicitly declared version of the dependency, or an unspecified version if none is found.
+     * @return the explicitly declared version of the dependency, or an empty optional if none is found.
      */
-    public JkVersion findExplicitDeclaredVersion(JkModuleId moduleId) {
+    public Optional<JkVersion> findExplicitDeclaredVersion(JkModuleId moduleId) {
         return this.entries.stream()
                 .filter(qDep -> qDep.getDependency() instanceof JkCoordinateDependency)
                 .filter(qDep -> moduleId.equals(qDep.getCoordinateDependency().getCoordinate().getModuleId()))
                 .map(qDep -> qDep.getCoordinateDependency().getCoordinate().getVersion())
                 .filter(version -> !version.isUnspecified())
-                .findFirst().orElse(JkVersion.UNSPECIFIED);
+                .findFirst();
     }
 
 

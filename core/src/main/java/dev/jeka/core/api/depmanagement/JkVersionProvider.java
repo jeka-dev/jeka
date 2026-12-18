@@ -90,11 +90,15 @@ public final class JkVersionProvider {
     }
 
     /**
-     * Returns the version to use for the specified module, or <code>null</code> if this object provides none.
+     * Returns the version to use for the specified module, or an empty optional if this object provides none.
      * Wildcard entries are looked up when no exact entry matches. BOMs are not looked up until resolved
      * (see {@link #withResolvedBoms(JkRepoSet)}).
      */
-    public JkVersion getVersionOf(JkModuleId moduleId) {
+    public Optional<JkVersion> findVersionOf(JkModuleId moduleId) {
+        return Optional.ofNullable(versionOfOrNull(moduleId));
+    }
+
+    private JkVersion versionOfOrNull(JkModuleId moduleId) {
         JkVersion result = this.map.get(moduleId);
         if (result != null) {
             return result;
@@ -112,20 +116,20 @@ public final class JkVersionProvider {
     }
 
     /**
-     * Same as {@link #getVersionOf(JkModuleId)} but returns {@link JkVersion#UNSPECIFIED} instead of
-     * <code>null</code>.
+     * Same as {@link #findVersionOf(JkModuleId)} but returns {@link JkVersion#UNSPECIFIED} when this object
+     * provides no version.
      */
     public JkVersion getVersionOfOrUnspecified(JkModuleId moduleId) {
-        return Optional.ofNullable(getVersionOf(moduleId)).orElse(JkVersion.UNSPECIFIED);
+        return findVersionOf(moduleId).orElse(JkVersion.UNSPECIFIED);
     }
 
     /**
-     * Returns the version to use for the specified module, or <code>null</code> if this object provides none.
+     * Returns the version to use for the specified module, or an empty optional if this object provides none.
      *
      * @param moduleId The module, as <i>group:name</i>.
      */
-    public JkVersion getVersionOf(String moduleId) {
-        return getVersionOf(JkModuleId.of(moduleId));
+    public Optional<JkVersion> findVersionOf(String moduleId) {
+        return findVersionOf(JkModuleId.of(moduleId));
     }
 
     /**
@@ -138,7 +142,7 @@ public final class JkVersionProvider {
         }
         JkCoordinateDependency coordinateDependency = (JkCoordinateDependency) dependency;
         JkCoordinate coordinate = coordinateDependency.getCoordinate();
-        JkVersion providedVersion = this.getVersionOf(coordinate.getModuleId());
+        JkVersion providedVersion = this.versionOfOrNull(coordinate.getModuleId());
         if (coordinate.getVersion().isUnspecified() && providedVersion != null) {
             return coordinateDependency.withVersion(providedVersion);
         }

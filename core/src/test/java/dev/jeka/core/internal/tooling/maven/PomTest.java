@@ -40,7 +40,7 @@ class PomTest {
         Pom effectivePom = pom.toEffectivePom(repos);
         System.out.println( DomDocument.of(pom.toDocument()).toXml() );
         assertEquals(JkVersion.of("6.1.3"), effectivePom.toVersionProvider(repos)
-                .getVersionOf("org.springframework:spring-core"));
+                .findVersionOf("org.springframework:spring-core").orElse(null));
     }
 
 
@@ -56,8 +56,8 @@ class PomTest {
         Pom pom = Pom.ofEffectivePom(JkCoordinate.of(group + ":p1:1.0@pom"), repos);
         JkVersionProvider versionProvider = pom.toVersionProvider(repos);
 
-        assertEquals(JkVersion.of("2.0.17"), versionProvider.getVersionOf("org.slf4j:slf4j-api"));
-        assertEquals(JkVersion.of("33.0.0-jre"), versionProvider.getVersionOf("com.google.guava:guava"));
+        assertEquals(JkVersion.of("2.0.17"), versionProvider.findVersionOf("org.slf4j:slf4j-api").orElse(null));
+        assertEquals(JkVersion.of("33.0.0-jre"), versionProvider.findVersionOf("com.google.guava:guava").orElse(null));
         JkPathTree.of(repoDir).deleteRoot();
     }
 
@@ -74,8 +74,8 @@ class PomTest {
         JkVersionProvider versionProvider = Pom.ofEffectivePom(JkCoordinate.of(group + ":bom:1.0@pom"), repos)
                 .toVersionProvider(repos);
 
-        assertNull(versionProvider.getVersionOf("org.apache.httpcomponents.client5:httpclient5"));
-        assertEquals(JkVersion.of("1.0"), versionProvider.getVersionOf(group + ":bundle"));
+        assertNull(versionProvider.findVersionOf("org.apache.httpcomponents.client5:httpclient5").orElse(null));
+        assertEquals(JkVersion.of("1.0"), versionProvider.findVersionOf(group + ":bundle").orElse(null));
         JkPathTree.of(repoDir).deleteRoot();
     }
 
@@ -98,8 +98,8 @@ class PomTest {
         JkVersionProvider versionProvider = Pom.ofEffectivePom(JkCoordinate.of(group + ":bom:1.0@pom"), repos)
                 .toVersionProvider(repos);
 
-        assertEquals(JkVersion.of("2.0.17"), versionProvider.getVersionOf("org.slf4j:slf4j-api"));
-        assertEquals(JkVersion.of("31.0-jre"), versionProvider.getVersionOf("com.google.guava:guava"));
+        assertEquals(JkVersion.of("2.0.17"), versionProvider.findVersionOf("org.slf4j:slf4j-api").orElse(null));
+        assertEquals(JkVersion.of("31.0-jre"), versionProvider.findVersionOf("com.google.guava:guava").orElse(null));
         JkPathTree.of(repoDir).deleteRoot();
     }
 
