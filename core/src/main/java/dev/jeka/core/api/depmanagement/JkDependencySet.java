@@ -339,24 +339,6 @@ public class JkDependencySet {
     }
 
     /**
-     * Returns a copy of this object where the coordinate dependencies having <code>formerTransitivity</code> get
-     * <code>newTransitivity</code> instead.
-     */
-    public JkDependencySet withGlobalTransitivityReplacement(JkTransitivity formerTransitivity, JkTransitivity newTransitivity) {
-        final List<JkDependency> list = new LinkedList<>();
-        for (JkDependency dep : this.entries) {
-            if (dep instanceof JkCoordinateDependency) {
-                JkCoordinateDependency coordinateDependency = (JkCoordinateDependency) dep;
-                if (Objects.equals(coordinateDependency.getTransitivity(), formerTransitivity)) {
-                    dep = coordinateDependency.withTransitivity(newTransitivity);
-                }
-            }
-            list.add(dep);
-        }
-        return new JkDependencySet(list, this.globalExclusions, this.versionProvider);
-    }
-
-    /**
      * Returns a copy of this object where the dependency on the specified module gets the specified transitivity.
      *
      * @param moduleId The module, as <i>group:name</i>.
@@ -368,29 +350,6 @@ public class JkDependencySet {
                 JkCoordinateDependency coordinateDependency = (JkCoordinateDependency) dep;
                 if (JkModuleId.of(moduleId).equals(coordinateDependency.getCoordinate().getModuleId())) {
                     dep = coordinateDependency.withTransitivity(newTransitivity);
-                }
-            }
-            list.add(dep);
-        }
-        return new JkDependencySet(list, this.globalExclusions, this.versionProvider);
-    }
-
-    /**
-     * Returns a copy of this object where the dependency on the specified module excludes the specified modules
-     * from its transitive dependencies.
-     *
-     * @param moduleId The module whose dependency gets the exclusions, as <i>group:name</i>.
-     * @param excludedModules The modules to exclude from its transitive dependencies.
-     */
-    public JkDependencySet withLocalExclusionsOn(@JkDepSuggest String moduleId,
-                                                 @JkDepSuggest String ... excludedModules) {
-
-        final List<JkDependency> list = new LinkedList<>();
-        for (JkDependency dep : this.entries) {
-            if (dep instanceof JkCoordinateDependency) {
-                JkCoordinateDependency coordinateDependency = (JkCoordinateDependency) dep;
-                if (JkModuleId.of(moduleId).equals(coordinateDependency.getCoordinate().getModuleId())) {
-                    dep = ((JkCoordinateDependency) dep).andExclusions(excludedModules);
                 }
             }
             list.add(dep);
@@ -582,31 +541,6 @@ public class JkDependencySet {
     }
 
     /**
-     * Returns <code>true</code> if this object contains a dependency on a module
-     * with a dynamic version. It can be either a dynamic version as
-     * "1.3.+", "[1.0, 2.0[", ... or a Maven snapshot version (as
-     * "1.0-SNAPSHOT").
-     */
-    public boolean hasDynamicVersions() {
-        return moduleDeps().anyMatch(dep -> dep.getCoordinate().getVersion().isDynamic());
-    }
-
-    /**
-     * Returns <code>true</code> if this object contains a dependency on a module
-     * with a dynamic version that is resolvable (Maven snapshot
-     * versions are dynamic but not resolvable). It only stands for dynamic
-     * versions as "1.3.+", "[1.0, 2.0[", ... When resolving, such
-     * versions are replaced by fixed ones.
-     */
-    public boolean hasDynamicAndResolvableVersions() {
-        return moduleDeps().anyMatch(dep -> dep.getCoordinate().getVersion().isDynamicAndResolvable());
-    }
-
-
-
-
-
-    /**
      * Returns the merge of this set with the specified one, which also tells the dependencies missing on each side.
      */
     public JkDependencySetMerge merge(JkDependencySet other) {
@@ -705,25 +639,6 @@ public class JkDependencySet {
         return entries.stream()
                 .map(versionProvider::applyTo)
                 .collect(Collectors.toList());
-    }
-
-    /**
-     * Returns the {@link JkCoordinateDependency}s of this set, with versions taken from the version provider when
-     * they don't specify one.
-     */
-    public List<JkCoordinateDependency> getVersionResolvedCoordinateDependencies() {
-        return getVersionedDependencies().stream()
-                .filter(JkCoordinateDependency.class::isInstance)
-                .map(JkCoordinateDependency.class::cast)
-                .collect(Collectors.toList());
-    }
-
-    /**
-     * Returns a copy of this object holding only the {@link JkCoordinateDependency}s.
-     */
-    public JkDependencySet withModuleDependenciesOnly() {
-        final List<JkDependency> result = moduleDeps().collect(Collectors.toList());
-        return new JkDependencySet(result, globalExclusions, versionProvider);
     }
 
     /**

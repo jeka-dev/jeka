@@ -85,6 +85,8 @@ release: use the public API instead.
 | `JkDependencySet.withIdeProjectDir(Path)`, `getIdePathDirs()`, `minusModuleDependenciesHavingIdeProjectDir()` | None (`withIdeProjectDir` stays on each dependency) | IDE generation details, unused. |
 | `JkQualifiedDependencySet.computeIdeDependencies(...)` | None: internal (`internal.depmanagement.IdeDependencies`); `JkIdeSupport` computes them | Same. |
 | `JkCoordinate.cachePath()`, `cacheFileName()` | None: internal (`internal.depmanagement.CoordinateCache`) | Layout of the local cache. |
+| `JkDependencySet.withGlobalTransitivityReplacement`, `hasDynamicVersions`, `hasDynamicAndResolvableVersions`, `getVersionResolvedCoordinateDependencies`, `withModuleDependenciesOnly` | None | Unused. |
+| `JkDependencySet.withLocalExclusionsOn(moduleId, excluded...)` | Declare the exclusions on the dependency: `and(JkCoordinateDependency.of(...).andExclusions(...))` | Same. |
 
 ### Classes moved to `dev.jeka.core.internal`
 
