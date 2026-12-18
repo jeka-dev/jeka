@@ -171,7 +171,7 @@ public class JkCentralPortalPublisher {
         String url = STATUS_URL + "?id=" + deploymentId;
 
         JkHttpResponse response = JkHttpRequest.of(url, "POST")
-                .useCaches(false)
+                .customize(connection -> connection.setUseCaches(false))
                 .addHeader("Authorization", authorizationHeader())
                 .execute();
 

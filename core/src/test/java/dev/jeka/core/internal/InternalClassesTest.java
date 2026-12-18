@@ -3,7 +3,7 @@ package dev.jeka.core.internal;
 import com.sun.net.httpserver.HttpServer;
 import dev.jeka.core.internal.crypto.gpg.GpgVerifier;
 import dev.jeka.core.internal.file.UrlFileProxy;
-import dev.jeka.core.internal.j2e.J2eWarArchiver;
+import dev.jeka.core.internal.war.WarArchiver;
 import dev.jeka.core.api.file.JkZipTree;
 import dev.jeka.core.internal.function.StreamDecorator;
 import dev.jeka.core.internal.marshalling.xml.DomDocument;
@@ -187,7 +187,7 @@ class InternalClassesTest {
         Files.writeString(statics.resolve("style.css"), "css");
         Path lib = Files.writeString(dir.resolve("lib.jar"), "jar");
 
-        J2eWarArchiver archiver = J2eWarArchiver.of()
+        WarArchiver archiver = WarArchiver.of()
                 .setClassDir(dir.resolve("classes"))
                 .setWebappDir(webapp)
                 .setExtraStaticResourceDir(statics)

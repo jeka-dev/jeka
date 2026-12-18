@@ -34,10 +34,7 @@ public class JkHttpResponse {
     private final Map<String, List<String>> headers;
     private final String body;
 
-    /**
-     * Creates a response with the specified status code, headers and body.
-     */
-    public JkHttpResponse(int statusCode, Map<String, List<String>> headers, String body) {
+    private JkHttpResponse(int statusCode, Map<String, List<String>> headers, String body) {
         this.statusCode = statusCode;
         this.headers = headers;
         this.body = body;
@@ -47,7 +44,7 @@ public class JkHttpResponse {
      * Sends the request of the specified connection if not already done, and reads its response.
      * For error status codes, the body is read from the error stream.
      */
-    public static JkHttpResponse get(HttpURLConnection connection) {
+    public static JkHttpResponse of(HttpURLConnection connection) {
         try {
             int code = connection.getResponseCode();
             String body = readResponseBody(connection);

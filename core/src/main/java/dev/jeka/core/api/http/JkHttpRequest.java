@@ -90,9 +90,11 @@ public class JkHttpRequest {
     public static JkHttpRequest ofMultipart(String url) {
         return of(url, "POST")
                 .addHeader("Content-Type", "multipart/form-data; boundary=" + MultipartPart.MULTIPART_BOUNDARY)
-                .useCaches(false)
-                .setDoInput(true)
-                .setDoOutput(true);
+                .customize(connection -> {
+                    connection.setUseCaches(false);
+                    connection.setDoInput(true);
+                    connection.setDoOutput(true);
+                });
     }
 
     /**
@@ -217,18 +219,6 @@ public class JkHttpRequest {
     }
 
     /**
-     * Configures whether the underlying {@link HttpURLConnection} should use caches.
-     *
-     * @param useCaches a boolean indicating whether caching is enabled for this connection.
-     *                  If {@code true}, the connection is allowed to use cached responses.
-     * @return this {@code JkHttpRequest} instance, allowing for method chaining.
-     */
-    public JkHttpRequest useCaches(boolean useCaches) {
-        connection.setUseCaches(useCaches);
-        return this;
-    }
-
-    /**
      * Sets the read timeout for the HTTP request.
      * The read timeout is the amount of time, in milliseconds,
      * to wait for a response from the server after the request has been sent.
@@ -258,24 +248,6 @@ public class JkHttpRequest {
     }
 
     /**
-     * Sets whether the connection is used to read the response.
-     * @see HttpURLConnection#setDoInput(boolean)
-     */
-    public JkHttpRequest setDoInput(boolean doInput) {
-        connection.setDoInput(doInput);
-        return this;
-    }
-
-    /**
-     * Sets whether the connection is used to write a request body.
-     * @see HttpURLConnection#setDoOutput(boolean)
-     */
-    public JkHttpRequest setDoOutput(boolean doOutput) {
-        connection.setDoOutput(doOutput);
-        return this;
-    }
-
-    /**
      * Applies a customizer function to the underlying {@link HttpURLConnection}.
      * This allows for direct customization of the {@link HttpURLConnection} instance
      * associated with this {@code JkHttpRequest}.
@@ -299,7 +271,7 @@ public class JkHttpRequest {
     public JkHttpResponse execute() {
         JkLog.debug("%s %s", connection.getRequestMethod(), connection.getURL());
         writeMultipartParts();
-        JkHttpResponse response = JkHttpResponse.get(connection);
+        JkHttpResponse response = JkHttpResponse.of(connection);
         connection.disconnect();
         return response;
     }

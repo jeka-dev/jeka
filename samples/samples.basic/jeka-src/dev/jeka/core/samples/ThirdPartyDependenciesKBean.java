@@ -3,7 +3,7 @@ package dev.jeka.core.samples;
 import dev.jeka.core.tool.JkLauncher;
 import com.google.common.base.MoreObjects;
 import dev.jeka.core.api.depmanagement.JkPopularLibs;
-import dev.jeka.core.api.j2e.JkJ2eWarProjectAdapter;
+import dev.jeka.core.api.war.JkWarProjectAdapter;
 import dev.jeka.core.api.java.JkJavaVersion;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.tool.*;
@@ -56,7 +56,7 @@ public class ThirdPartyDependenciesKBean extends KBean {
                 .and("javax.servlet:javax.servlet-api:4.0.1"));
         project.flatFacade.dependencies.runtime
                 .remove("javax.servlet:javax.servlet-api");
-        JkJ2eWarProjectAdapter.of().configure(project);
+        JkWarProjectAdapter.of().configure(project);
     }
 
     public static void main(String[] args) {
