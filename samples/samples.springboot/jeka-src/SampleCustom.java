@@ -73,7 +73,7 @@ public class SampleCustom extends KBean {
     }
 
     public static void main(String[] args) {
-        JkInit.kbean(SampleCustom.class, args).projectKBean.info();
+        JkLauncher.kbean(SampleCustom.class, args).projectKBean.info();
     }
 
 }

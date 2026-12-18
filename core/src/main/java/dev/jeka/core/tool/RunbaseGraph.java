@@ -144,11 +144,19 @@ class RunbaseGraph {
         return Collections.emptyList();
     }
 
-    private Node getNode(String baseDirRelPath) {
+    Optional<JkRunbase> findRunbase(String baseDirRelPath) {
+        return findNode(baseDirRelPath).map(Node::getRunbase);
+    }
+
+    private Optional<Node> findNode(String baseDirRelPath) {
         return Node.ALL.stream()
                 .filter(node -> root.runbase.getBaseDir().resolve(baseDirRelPath).normalize()
                         .equals(node.runbase.getBaseDir()))
-                .findFirst()
+                .findFirst();
+    }
+
+    private Node getNode(String baseDirRelPath) {
+        return findNode(baseDirRelPath)
                 .orElseThrow(() -> new JkException("No runbase '%s' found among %s.",
                         root.runbase.getBaseDir().resolve(baseDirRelPath).normalize(), childBaseDirs()));
     }

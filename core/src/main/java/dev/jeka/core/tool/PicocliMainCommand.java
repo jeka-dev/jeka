@@ -82,7 +82,7 @@ import java.util.stream.Collectors;
         usageHelpWidth = 100,
         commandListHeading = "%nStandard KBeans (always available):%n"
 )
-public class PicocliMainCommand {
+class PicocliMainCommand {
 
     @Option(names = { "-c", "--clean"},
             description = "Delete jeka-output directory prior running.")

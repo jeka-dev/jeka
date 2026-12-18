@@ -88,7 +88,7 @@ class Junit5Custom extends KBean {
     }
 
     public static void main(String[] args) {
-        JkInit.kbean(Junit5Custom.class, args).cleanPack();
+        JkLauncher.kbean(Junit5Custom.class, args).cleanPack();
     }
 
 }

@@ -55,11 +55,11 @@ class Engines {
      * To call before a build creates its engine. It releases the build previously run in this JVM:
      * otherwise, each base directory built keeps its engine, runbase, KBeans and classloader forever.
      *
-     * Nothing is closed: the runbase returned by Main.run (JkInit) stays usable by the caller holding it,
+     * Nothing is closed: the runbase returned by Main.run (JkLauncher) stays usable by the caller holding it,
      * and its classes are unloaded by the GC once the caller drops it.
      *
      * The previous build is kept when the new one has the same base directory and the same arguments (the engine
-     * and the runbase are reused, as JkInit callers may expect), and when it is still running (a build running
+     * and the runbase are reused, as JkLauncher callers may expect), and when it is still running (a build running
      * another one). Otherwise, the cached runbase would run the commands of the previous build.
      */
     static void startRun(Path masterBaseDir, String... args) {

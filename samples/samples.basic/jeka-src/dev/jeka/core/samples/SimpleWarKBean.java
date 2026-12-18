@@ -6,7 +6,7 @@ import dev.jeka.core.api.j2e.JkJ2eWarProjectAdapter;
 import dev.jeka.core.api.java.JkJavaProcess;
 import dev.jeka.core.api.java.JkJavaVersion;
 import dev.jeka.core.api.project.JkProject;
-import dev.jeka.core.tool.JkInit;
+import dev.jeka.core.tool.JkLauncher;
 import dev.jeka.core.tool.JkInject;
 import dev.jeka.core.tool.JkPostInit;
 import dev.jeka.core.tool.KBean;
@@ -67,7 +67,7 @@ public class SimpleWarKBean extends KBean {
     }
 
     public static void main(String[] args) {
-	    JkInit.kbean(SimpleWarKBean.class, args, "-LS=DEBUG").cleanPackRun();
+	    JkLauncher.kbean(SimpleWarKBean.class, args, "-LS=DEBUG").cleanPackRun();
     }
 
 }

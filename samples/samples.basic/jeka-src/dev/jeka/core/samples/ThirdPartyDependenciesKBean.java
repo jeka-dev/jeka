@@ -1,5 +1,6 @@
 package dev.jeka.core.samples;
 
+import dev.jeka.core.tool.JkLauncher;
 import com.google.common.base.MoreObjects;
 import dev.jeka.core.api.depmanagement.JkPopularLibs;
 import dev.jeka.core.api.j2e.JkJ2eWarProjectAdapter;
@@ -59,7 +60,7 @@ public class ThirdPartyDependenciesKBean extends KBean {
     }
 
     public static void main(String[] args) {
-        JkInit.kbean(ThirdPartyDependenciesKBean.class, args).cleanPack();
+        JkLauncher.kbean(ThirdPartyDependenciesKBean.class, args).cleanPack();
     }
 
 }

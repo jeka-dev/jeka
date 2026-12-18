@@ -107,6 +107,16 @@ class MainExecReleaseTest {
         assertSame(Thread.currentThread().getContextClassLoader(), scriptClassloader(runbase));
         assertEquals(1, runbase.getChildRunbases().size());
         assertEquals("child", runbase.getChildRunbases().get(0).getBaseDir().getFileName().toString());
+
+        // Lookups return an Optional
+        JkRunbase child = runbase.findChildRunbase("child").orElseThrow();
+        assertEquals("child", child.getRelativeBaseDirName());
+        assertTrue(runbase.findChildRunbase("missing").isEmpty());
+        assertSame(child, runbase.findRunbase("child").orElseThrow());
+        assertSame(runbase, child.findRunbase("..").orElseThrow());
+        assertTrue(child.findRunbase("missing").isEmpty());
+        KBean bean = runbase.getBeans().get(0);
+        assertEquals(bean.getBaseDir().resolve("x.txt"), bean.resolve("x.txt"));
     }
 
     // --inspect logs the properties, the classpath and the KBean initializations before running
@@ -131,15 +141,15 @@ class MainExecReleaseTest {
                 System.setProperty("jeka.current.basedir", initialProp);
             }
         }
-        JkInit.release();
+        JkLauncher.release();
     }
 
     @Test
     void jkInitRunbase_returnsTheRunbase() throws Exception {
         Path baseDir = createScriptBase("from-jkinit");
-        JkRunbase runbase = JkInit.runbase(baseDir, false, "hello", "--quiet");
+        JkRunbase runbase = JkLauncher.runbase(baseDir, false, "hello", "--quiet");
         assertEquals(baseDir, runbase.getBaseDir());
-        JkInit.release();
+        JkLauncher.release();
     }
 
     // The deprecated public entry points still work
@@ -155,7 +165,7 @@ class MainExecReleaseTest {
     void release_lastBuild_isCollected() throws Exception {
         WeakReference<ClassLoader> classloader = runScript(createScriptBase("base"));
 
-        JkInit.release();
+        JkLauncher.release();
 
         assertTrue(areCollected(List.of(classloader)), "The classloader of the released build is still reachable.");
         assertSame(initialClassloader, Thread.currentThread().getContextClassLoader());
@@ -167,10 +177,10 @@ class MainExecReleaseTest {
         java.net.URLClassLoader classloader = (java.net.URLClassLoader) scriptClassloader(runbase);
         assertNotNull(classloader.findResource("Script.class"));
 
-        JkInit.release();
+        JkLauncher.release();
 
         assertNull(classloader.findResource("Script.class"), "The classloader of the released build is open.");
-        JkInit.release();  // nothing kept: does nothing
+        JkLauncher.release();  // nothing kept: does nothing
     }
 
     @Test
