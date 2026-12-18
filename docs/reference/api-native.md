@@ -15,7 +15,7 @@ It also provides helpful methods to add resources to the native executable.
 
 ```java title="Example"
 nativeKBean.createNativeCompilation(project.asBuildable())
-    .setIncludesAllResources(true)
+    .setIncludeAllResources(true)
     .make(Paths.get("jeka-output/my-app"));
 ```
 This code performs the following actions:

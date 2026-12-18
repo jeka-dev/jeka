@@ -51,7 +51,7 @@ class JkDockerBuildIT {
 
         // render
         System.out.println("----------- raw docker file");
-        System.out.println(dockerBuild.dockerfileTemplate.render(dockerBuild));
+        System.out.println(dockerBuild.dockerfileTemplate.render());
         System.out.println("----------- resolved docker file");
         System.out.println(dockerBuild.renderDockerfile());
 
@@ -120,7 +120,7 @@ class JkDockerBuildIT {
         dockerBuild.setBaseImage(baseImage);
         String imageName = "jk-test-simplenonroot-" + baseImage.replace(':', '-');
         System.out.println("----------- raw docker file");
-        System.out.println(dockerBuild.dockerfileTemplate.render(dockerBuild));
+        System.out.println(dockerBuild.dockerfileTemplate.render());
         System.out.println("----------- raw docker file");
         System.out.println(dockerBuild.renderDockerfile());
         Path contextDir = PathUtils.createTempDirectory("jk-docker-ctx");

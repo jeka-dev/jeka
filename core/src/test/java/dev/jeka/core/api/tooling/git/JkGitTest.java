@@ -53,7 +53,7 @@ class JkGitTest {
         String hash = version.replace("-SNAPSHOT", "");
         assertTrue(hash.length() >= 4 && expected.startsWith(hash), version);
         assertEquals(version, JkVersionFromGit.of(dir, "").getVersion().getValue());
-        assertEquals(version, detachedGit.getVersionFromCommitMessage("Release:"));
+        assertEquals(version, detachedGit.getVersionFromCommitMessage("Release:").getValue());
 
         // Tag
         git(dir, "tag 1.2.3");
@@ -132,7 +132,7 @@ class JkGitTest {
         git(dir, "checkout -q -b feat/slash");
 
         assertEquals("feat-slash-SNAPSHOT", JkGit.of(dir).getVersionFromTag().getValue());
-        assertEquals("feat-slash-SNAPSHOT", JkGit.of(dir).getVersionFromCommitMessage("Release:"));
+        assertEquals("feat-slash-SNAPSHOT", JkGit.of(dir).getVersionFromCommitMessage("Release:").getValue());
     }
 
     private static void initRepoWithOneCommit(Path dir) throws Exception {

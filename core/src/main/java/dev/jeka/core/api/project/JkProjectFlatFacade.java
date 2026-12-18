@@ -207,7 +207,7 @@ public class JkProjectFlatFacade {
      */
     public JkProjectFlatFacade setVersionFromGitTagCommitMessage(String suffixKeyword) {
         return setVersionSupplier(() -> JkGit.of(getProject().getBaseDir())
-                .getVersionFromCommitMessage(suffixKeyword));
+                .getVersionFromCommitMessage(suffixKeyword).getValue());
     }
 
     /**

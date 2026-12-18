@@ -16,7 +16,9 @@
 
 package dev.jeka.core.tool.builtins.tooling.git;
 
+import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.tooling.git.JkGit;
+import dev.jeka.core.internal.system.Prompt;
 import dev.jeka.core.api.tooling.git.JkVersionFromGit;
 import dev.jeka.core.tool.JkDoc;
 import dev.jeka.core.tool.JkDocUrl;
@@ -34,7 +36,19 @@ public final class GitKBean extends KBean {
     @JkDoc("Performs a dirty check first, puts a tag at the HEAD and pushes it to the remote repo." +
             " The user will be prompted to enter the tag name.")
     public void tagRemote() {
-        git.tagRemote();
+        JkLog.info("Existing tags on origin :");
+        git.copy().setLogWithJekaDecorator(true).execCmd("ls-remote", "--tag", "--sort=creatordate", "origin");
+        if (git.isWorkspaceDirty()) {
+            JkLog.info("Git workspace is dirty. Please clean your Git workspace and retry");
+            return;
+        }
+        if (!git.isSyncWithRemote()) {
+            JkLog.info("The current tracking branch is not aligned with the remote. Please update/push and retry.");
+            return;
+        }
+        JkLog.info("You are about to tag commit : " + git.getCurrentCommit());
+        final String newTag = Prompt.ask("Enter new tag : ");
+        git.copy().setLogCommand(true).tagAndPush(newTag);
     }
 
     @JkDoc("Displays last git tag in current branch")

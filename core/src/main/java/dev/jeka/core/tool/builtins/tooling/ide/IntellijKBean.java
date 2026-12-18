@@ -305,7 +305,7 @@ public final class IntellijKBean extends KBean {
 
     // IML containing both jeka-src and project (or IdeSupport)
     private void generateSingleIml(Path imlPath, SdkResolver resolver) {
-        JkIntellijIml iml = imlGenerator().computeIml(true, true);
+        JkIntellijIml iml = imlGenerator().computeModuleIml(true, true);
         iml.component.setSdk(resolver.computeImlJdk(imlPath, false));  // reads the SDK of the existing iml
         imlCustomizers.accept(iml);
         JkPathFile.of(imlPath)
@@ -318,13 +318,13 @@ public final class IntellijKBean extends KBean {
     private void generateJekaSrcOnlyIml(Path imlFile, SdkResolver resolver, boolean applyCustomizers) {
         JkIntellijImlGenerator imlGenerator = imlGenerator()
                 .setIdeSupport((JkIdeSupport) null);
-        JkIntellijIml iml = imlGenerator.computeIml(true, false);
-        iml.setIsModuleBaseJekaSrc(true);
+        JkIntellijIml iml = imlGenerator.computeModuleIml(true, false);
+        iml.setForJekaSrc(true);
         iml.component.setSdk(resolver.computeImlJdk(imlFile, false));
 
         // If we use $MODULE_DIR$ instead, jeka methods cannot be run in the ide
-        iml.component.getContent().url = "file://$PROJECT_DIR$/jeka-src";
-        iml.setIsModuleBaseJekaSrc(false);
+        iml.component.getContent().setUrl("file://$PROJECT_DIR$/jeka-src");
+        iml.setForJekaSrc(false);
         if (applyCustomizers) {
             imlCustomizers.accept(iml);
         }
@@ -345,9 +345,9 @@ public final class IntellijKBean extends KBean {
                 .setUseVarPath(useVarPath);
 
 
-        JkIntellijIml iml = imlGenerator.computeIml(false, true);
+        JkIntellijIml iml = imlGenerator.computeModuleIml(false, true);
         iml.component.setSdk(sdkResolver.computeImlJdk(imlFile, true));
-        iml.setIsModuleBaseJekaSrc(false);
+        iml.setForJekaSrc(false);
         imlCustomizers.accept(iml);
 
         JkPathFile.of(imlFile)
@@ -491,7 +491,7 @@ public final class IntellijKBean extends KBean {
             String currentJdkName = IntellijImlReader.getJdkName(imlPath);
             JkIntellijJdk currentImlJkd = currentJdkName == null ? null
                     : IntellijImlReader.INHERITED_JDK.equals(currentJdkName) ? JkIntellijJdk.ofInherited()
-                    : JkIntellijJdk.of(currentJdkName);
+                    : JkIntellijJdk.ofName(currentJdkName);
             JkLog.debug("Current iml jdk=" + currentImlJkd);
             final JkJavaVersion declaredJavaVersion = jekaModuleJavaVersion(isForProject);
             String javaDistrib = getRunbase().getProperties().getTrimmedNonBlank(JkConstants.JEKA_JAVA_DISTRIB_PROP);

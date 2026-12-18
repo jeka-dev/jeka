@@ -70,7 +70,7 @@ public final class JkIntellijIml {
      * Sets whether this iml stands for the jeka-src module of a base dir, located in its <code>.idea</code> folder.
      * Folder paths are then written relative to <code>$MODULE_DIR$/..</code>.
      */
-    public JkIntellijIml setIsModuleBaseJekaSrc(boolean isForJekaSrc) {
+    public JkIntellijIml setForJekaSrc(boolean isForJekaSrc) {
         this.isForJekaSrc = isForJekaSrc;
         return this;
     }
@@ -279,15 +279,41 @@ public final class JkIntellijIml {
             return excludeFolders;
         }
 
-        /**
-         * Pattern of the file names to exclude from the module, e.g. ".idea". Can be <code>null</code>.
-         */
-        public String excludePattern;
+        // Pattern of the file names to exclude from the module, e.g. ".idea". Can be null.
+        private String excludePattern;
+
+        // URL of the content root. Default is the module dir.
+        private String url = "file://$MODULE_DIR$";
 
         /**
-         * URL of the content root. Default is the module dir.
+         * Sets the pattern of the file names to exclude from the module, e.g. ".idea". Can be <code>null</code>.
          */
-        public String url = "file://$MODULE_DIR$";
+        public Content setExcludePattern(String excludePattern) {
+            this.excludePattern = excludePattern;
+            return this;
+        }
+
+        /**
+         * Returns the pattern of the file names to exclude from the module, or <code>null</code> if none.
+         */
+        public String getExcludePattern() {
+            return excludePattern;
+        }
+
+        /**
+         * Sets the URL of the content root, e.g. <code>file://$PROJECT_DIR$/jeka-src</code>. Default is the module dir.
+         */
+        public Content setUrl(String url) {
+            this.url = url;
+            return this;
+        }
+
+        /**
+         * Returns the URL of the content root.
+         */
+        public String getUrl() {
+            return url;
+        }
 
         /**
          * Same as {@link #addSourceFolder(Path, boolean, String)}, with a path relative to the module dir.
@@ -306,7 +332,7 @@ public final class JkIntellijIml {
         public Content addSourceFolder(Path path, boolean test, String type) {
             for (ListIterator<SourceFolder> it = sourceFolders.listIterator(); it.hasNext();) {
                 SourceFolder sourceFolder = it.next();
-                if (sourceFolder.getUrl().equals(path)) {
+                if (sourceFolder.getPath().equals(path)) {
                     it.remove();
                     it.add(SourceFolder.of(path, test, type));
                     return this;
@@ -320,7 +346,7 @@ public final class JkIntellijIml {
          * Adds an excluded folder, relative to the module dir.
          */
         public Content addExcludeFolder(String path) {
-            excludeFolders.add(new ExcludeFolder(moduleDir.resolve(path)));
+            excludeFolders.add(ExcludeFolder.of(moduleDir.resolve(path)));
             return this;
         }
 
@@ -382,7 +408,7 @@ public final class JkIntellijIml {
         /**
          * Returns the path of this folder.
          */
-        public Path getUrl() {
+        public Path getPath() {
             return path;
         }
 
@@ -417,11 +443,15 @@ public final class JkIntellijIml {
 
         private final Path path;
 
+        private ExcludeFolder(Path path) {
+            this.path = path;
+        }
+
         /**
          * Creates an excluded folder.
          */
-        public ExcludeFolder(Path path) {
-            this.path = path;
+        public static ExcludeFolder of(Path path) {
+            return new ExcludeFolder(path);
         }
 
         /**

@@ -275,7 +275,7 @@ public final class JkExternalToolApi {
                 .map(IntellijImlReader::getJdkName)
                 .filter(Objects::nonNull)
                 .map(name -> IntellijImlReader.INHERITED_JDK.equals(name)
-                        ? JkIntellijJdk.ofInherited() : JkIntellijJdk.of(name))
+                        ? JkIntellijJdk.ofInherited() : JkIntellijJdk.ofName(name))
                 .filter(JkIntellijJdk::isJekaManaged)
                 .map(intellijJdk -> new SdkInfo(
                         intellijJdk.getJdkName(),

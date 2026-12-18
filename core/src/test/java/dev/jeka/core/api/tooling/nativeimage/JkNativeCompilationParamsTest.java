@@ -42,7 +42,7 @@ class JkNativeCompilationParamsTest {
         zip(jar, "fonts/standard.flf", "com/lib/Lib.class", "META-INF/MANIFEST.MF", "META-INF/");
 
         List<String> params = compilation(dir, List.of(classDir, jar))
-                .setIncludesAllResources(true)
+                .setIncludeAllResources(true)
                 .getNativeImageParams("out", "cp");
 
         Pattern regex = Pattern.compile(includeResources(params));
@@ -61,7 +61,7 @@ class JkNativeCompilationParamsTest {
         write(dir.resolve("a dir/my file (1).txt"));
 
         String regex = includeResources(compilation(dir, List.of(dir))
-                .setIncludesAllResources(true)
+                .setIncludeAllResources(true)
                 .getNativeImageParams("out", "cp"));
 
         assertFalse(regex.contains(" "), regex);
