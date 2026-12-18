@@ -80,7 +80,7 @@ public abstract class KBean {
     /**
      * Resolves the specified relative path against the base directory.
      */
-    public final Path getBasePath(String relativePath) {
+    public final Path resolve(String relativePath) {
         return getBaseDir().resolve(relativePath);
     }
 
@@ -153,7 +153,7 @@ public abstract class KBean {
      *
      * @return This object for call chaining.
      */
-    public KBean cleanOutput() {
+    public final KBean cleanOutput() {
         Path output = getOutputDir();
         JkLog.verbose("Clean output directory %s", output.toAbsolutePath().normalize());
         if (Files.exists(output)) {

@@ -79,7 +79,7 @@ public class NodeJsKBean extends KBean {
     @JkDoc("Registers the deletion of the JS build directory as a clean action.")
     @Override
     protected void init() {
-        getRunbase().registerCLeanAction(CLEAN_ACTION, this::cleanBuildDir);
+        getRunbase().registerCleanAction(CLEAN_ACTION, this::cleanBuildDir);
     }
 
     @JkDoc("Builds the JS project by running the specified build commands. " +
@@ -170,7 +170,7 @@ public class NodeJsKBean extends KBean {
 
     private JkNodeJsProject configureProject(JkProject project) {
         JkNodeJs nodeJs = JkNodeJs.ofVersion(this.version);
-        Path baseJsDirPath = getBasePath(appDir);
+        Path baseJsDirPath = resolve(appDir);
         this.nodeJsProject = JkNodeJsProject.of(nodeJs, baseJsDirPath, buildDir)
                 .setBuildCommands(commandLines(buildCmd))
                 .setTestCommands(commandLines(testCmd));

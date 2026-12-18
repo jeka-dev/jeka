@@ -232,11 +232,11 @@ public final class JkRunbase {
      * master runbase graph.
      *
      * @param name The path of the runbase to find, relative to this runbase.
-     * @return The runbase found, or <code>null</code> if there is none.
+     * @return The runbase found, or an empty optional if there is none.
      */
-    public JkRunbase findRunbase(String name) {
+    public Optional<JkRunbase> findRunbase(String name) {
         Path masterRelativePath = this.relBaseDir().resolve(name).normalize();
-        return MASTER.getChildRunbase(masterRelativePath.toString());
+        return MASTER.runbaseGraph().findRunbase(masterRelativePath.toString());
     }
 
     /**
@@ -267,13 +267,13 @@ public final class JkRunbase {
      * This method can only be invoked on the parent runbase.
      *
      * @param name The path of the child runbase, relative to the parent base directory.
-     * @return The child runbase, or {@code null} if there is none.
+     * @return The child runbase, or an empty optional if there is none.
      * @throws IllegalStateException if invoked on another runbase than the parent one.
      */
-    public JkRunbase getChildRunbase(String name) {
+    public Optional<JkRunbase> findChildRunbase(String name) {
         AssertUtils.state(MASTER.getBaseDir().equals(this.getBaseDir()),
                 "%s", LOAD_CHILDREN_ON_PARENT_ONLY);
-        return runbaseGraph().getRunbase(name);
+        return runbaseGraph().findRunbase(name);
     }
 
     /**
@@ -365,7 +365,7 @@ public final class JkRunbase {
      * @param name The name of the action, displayed in logs.
      * @param runnable The clean action.
      */
-    public void registerCLeanAction(String name, Runnable runnable) {
+    public void registerCleanAction(String name, Runnable runnable) {
         cleanActions.append(name, runnable);
     }
 
@@ -479,7 +479,7 @@ public final class JkRunbase {
             JkLog.startTask("init-" + JkAnsi.of().fg(JkAnsi.Color.MAGENTA).a("main").reset() + "-base");
         } else {
             JkLog.startTask("init-child-runbase " +
-                    JkAnsi.of().fg(JkAnsi.Color.MAGENTA).a(toRelPathName()).reset());
+                    JkAnsi.of().fg(JkAnsi.Color.MAGENTA).a(getRelativeBaseDirName()).reset());
         }
     }
 
@@ -581,12 +581,12 @@ public final class JkRunbase {
                     ? "in parallel (" + threadCount + " threads)" : "in sequence";
             String msg = JkAnsi.of().fg(JkAnsi.Color.BLUE).a("Run child bases " + mode + ":").reset().toString();
             JkLog.info("%s %n    %s", msg, childRunbases.stream()
-                    .map(JkRunbase::toRelPathName).collect(Collectors.joining("\n    ")));
+                    .map(JkRunbase::getRelativeBaseDirName).collect(Collectors.joining("\n    ")));
             JkLog.info("    *parent base*");
             return;
         }
         List<String> allRelPaths = childRunbases.stream()
-                .map(JkRunbase::toRelPathName)
+                .map(JkRunbase::getRelativeBaseDirName)
                 .map(JkRunbase::withSlashes)
                 .collect(Collectors.toList());
 
@@ -672,10 +672,10 @@ public final class JkRunbase {
             if (clashes.isEmpty()) {
                 continue;
             }
-            String parentName = toRelPathName().isEmpty() ? "." : toRelPathName();
+            String parentName = getRelativeBaseDirName().isEmpty() ? "." : getRelativeBaseDirName();
             String message = String.format("KBean class %s is defined in the jeka-src of both '%s' and '%s': they "
                     + "share a classloader, so the one of '%s' can't be loaded, and is not run there. Rename it.",
-                    String.join(", ", clashes), parentName, child.toRelPathName(), child.toRelPathName());
+                    String.join(", ", clashes), parentName, child.getRelativeBaseDirName(), child.getRelativeBaseDirName());
             if (childSelected) {
                 throw new JkException(message);
             }
@@ -691,7 +691,7 @@ public final class JkRunbase {
         }
         for (ListIterator<JkRunbase> it = childRunbases.listIterator(); it.hasNext(); ) {
             JkRunbase childBase = it.next();
-            String relPath = withSlashes(childBase.toRelPathName());
+            String relPath = withSlashes(childBase.getRelativeBaseDirName());
             if (!childBaseFilter.equals(relPath)) {
                 JkLog.verbose("Child base filtered on %s, skip child base %s", childBaseFilter, relPath);
                 it.remove();
@@ -735,7 +735,7 @@ public final class JkRunbase {
         // Tests and some tools write to System.out and System.err directly
         try (JkLogBuffer.SystemStreamsRoute ignored = JkLogBuffer.routeSystemStreams()) {
             scheduler.run(childRunbases, runbase -> {
-                String relPath = runbase.toRelPathName();
+                String relPath = runbase.getRelativeBaseDirName();
                 JkLogBuffer logBuffer = logBuffers.get(runbase);
                 running.add(relPath);
                 logBuffer.activate();
@@ -759,7 +759,7 @@ public final class JkRunbase {
             List<JkRunbase> cancelled = scheduler.getCancelled();
             if (!cancelled.isEmpty()) {
                 JkLog.warn("Child bases not run, because another one failed: %s", cancelled.stream()
-                        .map(JkRunbase::toRelPathName).collect(Collectors.joining(", ")));
+                        .map(JkRunbase::getRelativeBaseDirName).collect(Collectors.joining(", ")));
             }
         }
     }
@@ -792,7 +792,7 @@ public final class JkRunbase {
     }
 
     private static void runChildBase(JkRunbase runbase, KBeanAction.Container childActions) {
-        String relPath = runbase.toRelPathName();
+        String relPath = runbase.getRelativeBaseDirName();
         KBeanAction.Container runChildActions = childActions.withoutAnyOfKBeanClasses(runbase.kbeansToExclude());
         if (!runChildActions.toList().isEmpty()) {
             String msgPrefix = "run-child-base " + JkAnsi.of().fg(JkAnsi.Color.MAGENTA).a(relPath).reset();
@@ -899,7 +899,7 @@ public final class JkRunbase {
     /**
      * Returns the base directory of this runbase, relative to the master base directory when possible.
      */
-    public String toRelPathName() {
+    public String getRelativeBaseDirName() {
         return PathUtils.relativizeIfPossible(MASTER.getBaseDir().toAbsolutePath().normalize(),
                 baseDir.toAbsolutePath()).toString();
     }
@@ -1088,7 +1088,7 @@ public final class JkRunbase {
                 actions.add(kbeanClass);
             } catch (ClassNotFoundException e) {
                 throw new IllegalStateException("Cannot load KBean class " + className + " from base '"
-                        + this.toRelPathName() + "'", e);
+                        + this.getRelativeBaseDirName() + "'", e);
             }
         }
         return actions;

@@ -42,7 +42,7 @@ class NormalJarKBean extends KBean {
     }
 
     public static void main(String[] args) {
-        JkInit.kbean(NormalJarKBean.class).cleanPack();
+        JkLauncher.kbean(NormalJarKBean.class).cleanPack();
     }
 
 }

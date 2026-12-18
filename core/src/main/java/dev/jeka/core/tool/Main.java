@@ -74,7 +74,7 @@ public class Main {
      * released build must not be used afterward. Does nothing if no build is kept.
      *
      * @throws IllegalStateException if called while a build is running.
-     * @deprecated Use {@link JkInit#release()}. This method will no longer be public in a future release.
+     * @deprecated Use {@link JkLauncher#release()}. This method will no longer be public in a future release.
      */
     @Deprecated
     public static void release() {
@@ -89,7 +89,7 @@ public class Main {
      * The build stays in memory (engine, runbases, KBeans, classloader) so that the returned runbase can be used,
      * until the next call on another base directory or with other arguments, or until {@link #release()}.
      *
-     * @deprecated Use {@link JkInit#runbase(boolean, String...)} or {@link JkInit#kbean(Class, String...)}.
+     * @deprecated Use {@link JkLauncher#runbase(boolean, String...)} or {@link JkLauncher#kbean(Class, String...)}.
      * This method will no longer be public in a future release.
      */
     @Deprecated
@@ -100,7 +100,7 @@ public class Main {
     /*
      * Runs JeKa in the specified base directory and returns the master runbase, kept in memory until the next run
      * or Engines.releaseAndCloseRun(). Calls System.exit(int) on failure and when only help is asked.
-     * Used by main(), JkInit and tests, in this JVM: the caller gets the live runbase, which a separate process
+     * Used by main(), JkLauncher and tests, in this JVM: the caller gets the live runbase, which a separate process
      * could not give (see JekaExec for running a build in a separate process).
      */
     static JkRunbase run(Path baseDir, String ...args) {

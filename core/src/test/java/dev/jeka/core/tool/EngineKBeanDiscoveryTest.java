@@ -92,7 +92,7 @@ class EngineKBeanDiscoveryTest {
                 "Not declared in META-INF/jeka-kbeans: " + resolution.allKbeanClassNames);
     }
 
-    // With -sk (IDE, JkInit), jeka-src is compiled by the IDE in its class dirs, which are scanned
+    // With -sk (IDE, JkLauncher), jeka-src is compiled by the IDE in its class dirs, which are scanned
     @Test
     void resolveKBeans_skipCompile_kbeanOfIdeClassDirFound() throws Exception {
         Path source = baseDir.resolve("jeka-src/IdeKBean.java");

@@ -38,7 +38,7 @@ public class JacocoSampleCustom extends KBean {
     }
 
     public static void main(String[] args) {
-        JacocoSampleCustom build = JkInit.kbean(JacocoSampleCustom.class);
+        JacocoSampleCustom build = JkLauncher.kbean(JacocoSampleCustom.class);
         JkLog.setVerbosity(JkLog.Verbosity.VERBOSE);
         build.cleanOutput();
         build.projectKBean.test();

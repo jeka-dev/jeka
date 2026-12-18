@@ -126,7 +126,7 @@ When each hook runs is explained in [KBean Lifecycle](../concepts/kbean-lifecycl
 | `load(Class)` | The KBean of this class in the runbase, initialized first if needed. |
 | `find(Class)` | The KBean of this class, as an `Optional`, if already initialized. |
 | `getBaseDir()` | The base directory of the runbase. Resolve paths against it, not the working directory. |
-| `getBasePath(String)` | A path relative to the base directory. |
+| `resolve(String)` | A path relative to the base directory. |
 | `getOutputDir()` | The `jeka-output` directory. |
 | `getRunbase()` | The `JkRunbase`: properties, other KBeans, child bases. |
 

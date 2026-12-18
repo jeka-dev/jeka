@@ -130,6 +130,19 @@ Added: `JkProjectFlatFacade.setJvmTargetVersion(int)` and `JkProjectPackaging.cr
 | Package `dev.jeka.core.api.tooling.nativ` | `dev.jeka.core.api.tooling.nativeimage` | `nativ` only dodged the `native` keyword. |
 | `JkNativeCompilation.toArgFileContent(...)` | None: internal | Command-line detail. |
 
+### KBean engine API (`dev.jeka.core.tool`)
+
+| Removed | Replacement | Why |
+|---|---|---|
+| `JkInit` | `JkLauncher` (same methods) | `JkInit` read like an annotation, next to `JkPreInit` and `JkPostInit`. |
+| `JkRunbase.findRunbase(String)` returning `JkRunbase` | Returns `Optional<JkRunbase>`, empty when there is none (it used to throw) | `find…` returns an `Optional`, as for KBeans. |
+| `JkRunbase.getChildRunbase(String)` | `JkRunbase.findChildRunbase(String)`, returning `Optional<JkRunbase>` | Same. |
+| `JkRunbase.registerCLeanAction(...)` | `JkRunbase.registerCleanAction(...)` | Typo. |
+| `JkRunbase.toRelPathName()` | `JkRunbase.getRelativeBaseDirName()` | Says what it returns. |
+| `KBean.getBasePath(String)` | `KBean.resolve(String)` | It resolves a path against the base directory. |
+| Overriding `KBean.cleanOutput()` | None: it is `final`, as the other base methods | |
+| `PicocliMainCommand` | None: package-private | Command-line plumbing. |
+
 ### Classes moved to `dev.jeka.core.internal`
 
 These classes are not part of the public API anymore. They move to `dev.jeka.core.internal`, in a sub-package named

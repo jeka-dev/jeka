@@ -25,9 +25,9 @@ import java.nio.file.Paths;
  * Entry points to run JeKa from a regular <code>main</code> method, for example to launch or debug a KBean
  * from the IDE.
  */
-public final class JkInit {
+public final class JkLauncher {
 
-    private JkInit() {
+    private JkLauncher() {
     }
 
     /**

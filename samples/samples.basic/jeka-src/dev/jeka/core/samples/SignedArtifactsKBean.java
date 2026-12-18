@@ -1,5 +1,6 @@
 package dev.jeka.core.samples;
 
+import dev.jeka.core.tool.JkLauncher;
 import dev.jeka.core.api.crypto.gpg.JkGpgSigner;
 import dev.jeka.core.api.depmanagement.JkPopularLibs;
 import dev.jeka.core.api.depmanagement.JkRepo;
@@ -96,7 +97,7 @@ class SignedArtifactsKBean extends KBean {
     }
 
     public static void main(String[] args) {
-        JkInit.kbean(SignedArtifactsKBean.class, args).cleanPackPublish();
+        JkLauncher.kbean(SignedArtifactsKBean.class, args).cleanPackPublish();
     }
    
 }
