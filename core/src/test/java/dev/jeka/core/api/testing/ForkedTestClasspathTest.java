@@ -62,7 +62,7 @@ class ForkedTestClasspathTest {
                     .collect(Collectors.toList());
             JkTestProcessor processor = JkTestProcessor.of(
                             () -> JkPathSequence.of(fixtureRoot).and(testClasspath), () -> fixtureRoot)
-                    .setForkingProcess(true)
+                    .setFork(true)
                     .setRepoSetSupplier(() -> JkRepo.ofMavenCentral().toSet());
             processor.engineBehavior.setProgressDisplayer(JkTestProcessor.JkProgressStyle.MUTE);
             JkTestSelection selection = JkTestSelection.of()

@@ -18,6 +18,8 @@ package dev.jeka.core.api.testing;
 
 import dev.jeka.core.tool.JkException;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -81,17 +83,24 @@ public final class JkTestResult implements Serializable {
     }
 
     /**
-     * Returns the start time, in milliseconds since epoch.
+     * Returns the start time.
      */
-    public long getTimeStarted() {
-        return timeStarted;
+    public Instant getTimeStarted() {
+        return Instant.ofEpochMilli(timeStarted);
     }
 
     /**
-     * Returns the end time, in milliseconds since epoch.
+     * Returns the end time.
      */
-    public long getTimeFinished() {
-        return timeFinished;
+    public Instant getTimeFinished() {
+        return Instant.ofEpochMilli(timeFinished);
+    }
+
+    /**
+     * Returns the time between the start and the end.
+     */
+    public Duration getDuration() {
+        return Duration.ofMillis(timeFinished - timeStarted);
     }
 
     /**

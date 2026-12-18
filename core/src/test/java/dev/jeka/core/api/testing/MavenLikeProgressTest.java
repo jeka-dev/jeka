@@ -34,7 +34,7 @@ class MavenLikeProgressTest {
     void fullProgress_classWithNestedClass_eachLineCountsItsOwnTests() throws Exception {
         Path testClasses = Paths.get(getClass().getProtectionDomain().getCodeSource().getLocation().toURI());
         JkTestProcessor processor = JkTestProcessor.of(() -> JkPathSequence.of(testClasses), () -> testClasses)
-                .setForkingProcess(false);
+                .setFork(false);
         processor.engineBehavior.setProgressDisplayer(JkTestProcessor.JkProgressStyle.FULL);
 
         ByteArrayOutputStream captured = new ByteArrayOutputStream();

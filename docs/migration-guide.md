@@ -89,6 +89,16 @@ release: use the public API instead.
 | `JkDependencySet.withGlobalTransitivityReplacement`, `hasDynamicVersions`, `hasDynamicAndResolvableVersions`, `getVersionResolvedCoordinateDependencies`, `withModuleDependenciesOnly` | None | Unused. |
 | `JkDependencySet.withLocalExclusionsOn(moduleId, excluded...)` | Declare the exclusions on the dependency: `and(JkCoordinateDependency.of(...).andExclusions(...))` | Same. |
 
+### Testing API (`dev.jeka.core.api.testing`)
+
+| Removed | Replacement | Why |
+|---|---|---|
+| `JkTestProcessor.setForkingProcess(boolean)` | `JkTestProcessor.setFork(boolean)`; `isFork()` reads it | `setForkingProcess(JkJavaProcess)` keeps setting the process itself: two meanings, one name. |
+| `JkTestProcessor.isEngineTestPresent()` | `JkClassLoader.ofCurrent().isDefined("org.junit.platform.engine.TestEngine")` | Internal check of the `base:` KBean. |
+| `JkTestResult.getTimeStarted()`, `getTimeFinished()` returning `long` | Return `Instant`; `getDuration()` gives the difference | Typed times. |
+
+`JkTestSelection` gets `setExcludePatterns(Collection)`, as `setIncludePatterns`.
+
 ### Classes moved to `dev.jeka.core.internal`
 
 These classes are not part of the public API anymore. They move to `dev.jeka.core.internal`, in a sub-package named

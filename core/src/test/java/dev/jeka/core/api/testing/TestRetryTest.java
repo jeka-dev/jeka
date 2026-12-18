@@ -85,7 +85,7 @@ class TestRetryTest {
         JkTestProcessor processor = JkTestProcessor.of(
                         () -> JkPathSequence.of(testClasses).and(JkClassLoader.ofCurrent().getClasspath()),
                         () -> testClasses)
-                .setForkingProcess(fork)
+                .setFork(fork)
                 .setRetryCount(retryCount)
                 .setRepoSetSupplier(() -> JkRepo.ofMavenCentral().toSet());
         processor.engineBehavior.setProgressDisplayer(JkTestProcessor.JkProgressStyle.MUTE)

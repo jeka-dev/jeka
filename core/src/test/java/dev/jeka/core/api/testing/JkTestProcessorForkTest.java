@@ -37,7 +37,7 @@ class JkTestProcessorForkTest {
                 // The fork sees only the test classpath: JUnit comes from the classpath of this JVM
                 () -> JkPathSequence.of(testClasses).and(JkClassLoader.ofCurrent().getClasspath()),
                 () -> testClasses)
-                .setForkingProcess(true)
+                .setFork(true)
                 .setToolChain(JkJavaCompilerToolChain.JkJdks.of(), JkJavaVersion.V8, null)
                 .setRepoSetSupplier(() -> JkRepo.ofMavenCentral().toSet());
         processor.engineBehavior.setProgressDisplayer(JkTestProcessor.JkProgressStyle.MUTE);

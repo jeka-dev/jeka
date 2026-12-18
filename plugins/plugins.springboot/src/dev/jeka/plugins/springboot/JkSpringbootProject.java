@@ -85,7 +85,7 @@ public final class JkSpringbootProject {
                           boolean createOriginalJar) {
 
         // run tests in forked mode
-        project.test.processor.setForkingProcess(true);
+        project.test.processor.setFork(true);
 
         project.pack.actions.replaceOrAppend(JkProjectPackaging.CREATE_JAR_ACTION, () -> {});
 

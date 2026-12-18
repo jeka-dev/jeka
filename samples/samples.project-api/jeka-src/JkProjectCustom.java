@@ -95,7 +95,7 @@ class JkProjectCustom extends KBean implements JkIdeSupportSupplier {
         // test settings
         project.test.selection.addIncludePatterns(JkTestSelection.IT_PATTERN);
         project.test.processor
-                    .setForkingProcess(true)
+                    .setFork(true)
                     // ...
                     .engineBehavior
                         //...

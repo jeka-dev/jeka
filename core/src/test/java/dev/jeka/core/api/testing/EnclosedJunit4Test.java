@@ -102,7 +102,7 @@ class EnclosedJunit4Test {
 
     private static JkTestResult run(boolean fork, String includePattern) {
         JkTestProcessor processor = JkTestProcessor.of(JkPathSequence.of(classDir).and(libs), List.of(classDir))
-                .setForkingProcess(fork)
+                .setFork(fork)
                 .setRepoSetSupplier(() -> JkRepo.ofMavenCentral().toSet());
         processor.engineBehavior.setProgressDisplayer(JkTestProcessor.JkProgressStyle.MUTE);
         JkTestResult result = processor.run(JkTestSelection.of().addIncludePatterns(includePattern));

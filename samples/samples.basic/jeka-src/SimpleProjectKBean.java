@@ -69,7 +69,7 @@ public class SimpleProjectKBean extends KBean {
         project
                 .test
                     .processor
-                        .setForkingProcess(false)
+                        .setFork(false)
                     .engineBehavior
                         .setProgressDisplayer(JkTestProcessor.JkProgressStyle.FULL);
     }

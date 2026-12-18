@@ -169,7 +169,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
             JkLog.info("No '_dev' folder found. No test to run.");
             return;
         }
-        if (!JkTestProcessor.isEngineTestPresent()) {
+        if (!JkClassLoader.ofCurrent().isDefined("org.junit.platform.engine.TestEngine")) {
             throw new JkException("No test engine class found in current classloader. " +
                     "You should add @JkDep(\"org.junit.jupiter:junit-jupiter\") dependencies " +
                     "to the classpath for testing.");
@@ -178,7 +178,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
         Supplier<JkPathSequence> classpathSupplier = this.getRunbase()::getClasspath;
         Supplier<Iterable<Path>> rootClassSupplier = () -> this.getBaseDir().resolve(JkConstants.JEKA_SRC_CLASSES_DIR);
         JkTestResult testResult = JkTestProcessor.of(classpathSupplier, rootClassSupplier)
-                .setForkingProcess(true)
+                .setFork(true)
                 .run();
         if (!testResult.getFailures().isEmpty()) {
             System.exit(1);
