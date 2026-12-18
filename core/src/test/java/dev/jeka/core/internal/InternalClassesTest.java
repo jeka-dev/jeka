@@ -1,7 +1,10 @@
 package dev.jeka.core.internal;
 
 import com.sun.net.httpserver.HttpServer;
+import dev.jeka.core.internal.crypto.gpg.GpgVerifier;
 import dev.jeka.core.internal.file.UrlFileProxy;
+import dev.jeka.core.internal.j2e.J2eWarArchiver;
+import dev.jeka.core.api.file.JkZipTree;
 import dev.jeka.core.internal.function.StreamDecorator;
 import dev.jeka.core.internal.marshalling.xml.DomDocument;
 import dev.jeka.core.internal.marshalling.xml.DomElement;
@@ -172,5 +175,44 @@ class InternalClassesTest {
         } finally {
             server.stop(0);
         }
+    }
+
+    @Test
+    void warArchiver_copiesWebappClassesLibsAndStaticResources(@TempDir Path dir) throws IOException {
+        Path classes = Files.createDirectories(dir.resolve("classes/pkg"));
+        Files.writeString(classes.resolve("A.class"), "a");
+        Path webapp = Files.createDirectories(dir.resolve("webapp"));
+        Files.writeString(webapp.resolve("index.html"), "hi");
+        Path statics = Files.createDirectories(dir.resolve("static"));
+        Files.writeString(statics.resolve("style.css"), "css");
+        Path lib = Files.writeString(dir.resolve("lib.jar"), "jar");
+
+        J2eWarArchiver archiver = J2eWarArchiver.of()
+                .setClassDir(dir.resolve("classes"))
+                .setWebappDir(webapp)
+                .setExtraStaticResourceDir(statics)
+                .setLibs(List.of(lib));
+        Path warDir = dir.resolve("war");
+        archiver.generateWarDir(warDir);
+        assertTrue(Files.exists(warDir.resolve("index.html")));
+        assertTrue(Files.exists(warDir.resolve("style.css")));
+        assertTrue(Files.exists(warDir.resolve("WEB-INF/classes/pkg/A.class")));
+        assertTrue(Files.exists(warDir.resolve("WEB-INF/lib/lib.jar")));
+
+        Path war = dir.resolve("app.war");
+        archiver.setWebappDir(dir.resolve("no-webapp")).generateWarFile(war);
+        try (JkZipTree zip = JkZipTree.of(war)) {
+            assertTrue(Files.exists(zip.get("WEB-INF/classes/pkg/A.class")));
+            assertFalse(Files.exists(zip.get("index.html")));
+        }
+    }
+
+    @Test
+    void gpgVerifier_needsAnExistingPublicRing(@TempDir Path dir) {
+        assertTrue(GpgVerifier.getDefaultGpgPublicRingPath().toString().contains("pubring.gpg"));
+        Path missing = dir.resolve("pubring.gpg");
+        GpgVerifier verifier = GpgVerifier.of(missing);
+        assertEquals(missing, verifier.getPublicRingPath());
+        assertThrows(IllegalStateException.class, () -> verifier.verify(dir.resolve("f"), dir.resolve("f.asc")));
     }
 }
