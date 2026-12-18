@@ -14,17 +14,17 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.tooling.intellij;
+package dev.jeka.core.internal.tooling.intellij;
 
 import dev.jeka.core.api.java.JkJavaVersion;
 
-class Utils {
+public final class IntellijUtils {
 
-    private Utils() {
+    private IntellijUtils() {
         // Not meant to be instantiated
     }
 
-    static JkJavaVersion guessFromJProjectJdkName(String projectJdkName) {
+    public static JkJavaVersion guessFromJProjectJdkName(String projectJdkName) {
         if (projectJdkName == null) {
             return null;
         }

@@ -1,5 +1,6 @@
 package dev.jeka.core.api.tooling.intellij;
 
+import dev.jeka.core.internal.tooling.intellij.IntellijCompilerXml;
 import dev.jeka.core.api.system.JkLocator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -17,7 +18,7 @@ class JkIntellijCompilerXmlTest {
     void processorPath_inCache_usesVariable(@TempDir Path tempDir) throws Exception {
         Files.createDirectories(tempDir.resolve(".idea"));
         Path processor = JkLocator.getJekaRepositoryCacheDir().resolve("org/example/proc.jar");
-        JkIntellijCompilerXml compilerXml = JkIntellijCompilerXml.ofProjectDir(tempDir)
+        IntellijCompilerXml compilerXml = IntellijCompilerXml.ofProjectDir(tempDir)
                 .setProcessorPath(List.of(processor))
                 .handleProcessors(true)
                 .setUseVarPath(true);

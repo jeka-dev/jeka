@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.tooling.intellij;
+package dev.jeka.core.internal.tooling.intellij;
 
 import dev.jeka.core.internal.marshalling.xml.DomDocument;
 import dev.jeka.core.internal.marshalling.xml.DomElement;
@@ -26,24 +26,29 @@ import java.util.List;
 /**
  * Reads information from an existing IntelliJ module (.iml) file.
  */
-public class JkIntellijImlReader {
+public class IntellijImlReader {
+
+    /**
+     * The JDK name returned for a module using the JDK of the project.
+     */
+    public static final String INHERITED_JDK = "<inherited>";
 
     private final DomDocument doc;
 
-    private JkIntellijImlReader(DomDocument doc) {
+    private IntellijImlReader(DomDocument doc) {
         this.doc = doc;
     }
 
     /**
-     * Returns the JDK declared in the specified .iml file, or <code>null</code> if the file does not exist,
-     * cannot be parsed, or declares no JDK.
+     * Returns the name of the JDK declared in the specified .iml file, {@link #INHERITED_JDK} if the module uses the
+     * project JDK, or <code>null</code> if the file does not exist, cannot be parsed, or declares no JDK.
      */
-    public static JkIntellijJdk getJdk(Path imlFile) {
-        JkIntellijImlReader imlReader = JkIntellijImlReader.of(imlFile);
+    public static String getJdkName(Path imlFile) {
+        IntellijImlReader imlReader = IntellijImlReader.of(imlFile);
         if (imlReader == null) {
             return null;
         }
-        return imlReader.specificJdkVersion();
+        return imlReader.specificJdkName();
 
     }
 
@@ -51,25 +56,25 @@ public class JkIntellijImlReader {
      * Creates a reader for the specified .iml file, or returns <code>null</code> if the file does not exist or
      * cannot be parsed.
      */
-    public static JkIntellijImlReader of(Path imlFile) {
+    public static IntellijImlReader of(Path imlFile) {
         if (!Files.exists(imlFile)) {
             return null;
         }
         try {
-            return new JkIntellijImlReader(DomDocument.parse(imlFile));
+            return new IntellijImlReader(DomDocument.parse(imlFile));
         } catch (RuntimeException e) {
             return null;
         }
     }
 
     /**
-     * Returns the JDK of this module: an inherited JDK if the module uses the project JDK,
+     * Returns the JDK name of this module: {@link #INHERITED_JDK} if the module uses the project JDK,
      * the declared Java SDK otherwise, or <code>null</code> if none is declared.
      */
-    public JkIntellijJdk specificJdkVersion() {
+    public String specificJdkName() {
         List<DomElement> els =doc.root().xPath("/module/component/orderEntry[@type='inheritedJdk']");
         if (!els.isEmpty()) {
-            return JkIntellijJdk.ofInherited();
+            return INHERITED_JDK;
         }
 
         els =doc.root().xPath("/module/component/orderEntry[@type='jdk' and @jdkType='JavaSDK']");
@@ -78,6 +83,6 @@ public class JkIntellijImlReader {
         }
         DomElement el = els.get(0);
         String jdkName = el.attr("jdkName");
-        return JkIntellijJdk.of(jdkName);
+        return jdkName;
     }
 }

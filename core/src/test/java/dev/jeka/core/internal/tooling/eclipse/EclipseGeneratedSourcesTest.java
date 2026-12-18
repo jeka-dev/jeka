@@ -1,4 +1,4 @@
-package dev.jeka.core.api.tooling.eclipse;
+package dev.jeka.core.internal.tooling.eclipse;
 
 import dev.jeka.core.api.project.JkIdeSupport;
 import org.junit.jupiter.api.Test;
@@ -10,7 +10,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class JkEclipseGeneratedSourcesTest {
+class EclipseGeneratedSourcesTest {
 
     @TempDir
     Path baseDir;
@@ -20,7 +20,7 @@ class JkEclipseGeneratedSourcesTest {
         // As the R classes of an Android project, not generated yet
         Path generated = baseDir.resolve("jeka-output/generated-sources/java/android-r");
         JkIdeSupport ideSupport = JkIdeSupport.of(baseDir).setGeneratedSourceDirs(List.of(generated, generated));
-        String classpath = JkEclipseClasspathGenerator.of(ideSupport).generate();
+        String classpath = EclipseClasspathGenerator.of(ideSupport).generate();
         String entry = "<classpathentry kind=\"src\" path=\"jeka-output/generated-sources/java/android-r\">";
         assertTrue(classpath.contains(entry), classpath);
         assertTrue(classpath.contains("<attribute name=\"optional\" value=\"true\"/>"), classpath);

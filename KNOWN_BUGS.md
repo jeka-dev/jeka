@@ -46,7 +46,7 @@ Bugs found but not fixed yet. Last updated on 2026-12-17; `git log -- KNOWN_BUGS
 - Known limitation: core tests fail with `test.fork=false` (`IllegalAccessError` on package-private classes). In-process, `JkTestProcessor.launch` loads tests in a child of the JeKa classloader, so core main classes come from the running JeKa: two runtime packages. Only projects on the JeKa classpath, as core, are affected; `test.fork=true` (the default) avoids it. A fix would need child-first loading, which loads JeKa twice.
 - Known limitation: **the packages of core have cyclic dependencies.** 38 packages depend on each other, directly or not. Four causes:
   `internal.utils` uses `api.file`, `api.java` and `api.system` (e.g. `ZipUtils` uses `JkProcess` and `JkLog`);
-  some `api` packages use a higher one (e.g. `JkVersionProvider` uses `api.tooling.maven`); `api` uses `tool` (`JkException`,
+  some `api` packages use a higher one (e.g. `JkVersionProvider` uses `internal.tooling.maven`); `api` uses `tool` (`JkException`,
   `JkDoc`, `JkConstants`); `tool` uses the KBeans of `tool.builtins` (`JkBeanDescription`, `JkRunbase`).
   `PackageCyclicDependencyTest` prevents new cycles, and ignores the dependencies closing these ones. Cycles involving
   `api.depmanagement.engine` are accepted, not part of this bug. The test can't see the uses of `JkConstants`: the

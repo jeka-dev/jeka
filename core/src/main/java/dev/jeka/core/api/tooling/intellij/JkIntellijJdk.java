@@ -17,6 +17,7 @@
 package dev.jeka.core.api.tooling.intellij;
 
 import dev.jeka.core.api.java.JkJavaVersion;
+import dev.jeka.core.internal.tooling.intellij.IntellijUtils;
 
 /**
  * A JDK as referenced in IntelliJ module and project files, identified by its name.
@@ -100,7 +101,7 @@ public class JkIntellijJdk {
         if (isInherited()) {
             return null;
         }
-        return Utils.guessFromJProjectJdkName(jdkName);
+        return IntellijUtils.guessFromJProjectJdkName(jdkName);
     }
 
     @Override

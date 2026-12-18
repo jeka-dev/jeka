@@ -16,6 +16,8 @@
 
 package dev.jeka.core.tool;
 
+import dev.jeka.core.internal.tooling.intellij.IntellijImlReader;
+import dev.jeka.core.internal.tooling.intellij.IntellijMiscXml;
 import dev.jeka.core.api.depmanagement.JkRepoProperties;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
@@ -243,7 +245,7 @@ public final class JkExternalToolApi {
      * @param languageLevel The language level to set.
      */
     public static void setMiscXmlWithSdk(Path projectBaseDir, String sdkName, String languageLevel) {
-        JkIntellijMiscXml miscXml = JkIntellijMiscXml.find(projectBaseDir);
+        IntellijMiscXml miscXml = IntellijMiscXml.find(projectBaseDir);
         if (miscXml != null) {
             miscXml.setJdk(sdkName, languageLevel);
         }
@@ -269,8 +271,10 @@ public final class JkExternalToolApi {
                 .filter(path -> path.toString().endsWith(".iml"))
                 .forEach(imlFiles::add);
         return imlFiles.stream()
-                .map(JkIntellijImlReader::getJdk)
+                .map(IntellijImlReader::getJdkName)
                 .filter(Objects::nonNull)
+                .map(name -> IntellijImlReader.INHERITED_JDK.equals(name)
+                        ? JkIntellijJdk.ofInherited() : JkIntellijJdk.of(name))
                 .filter(JkIntellijJdk::isJekaManaged)
                 .map(intellijJdk -> new SdkInfo(
                         intellijJdk.getJdkName(),

@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.tooling.maven;
+package dev.jeka.core.internal.tooling.maven;
 
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.internal.marshalling.xml.DomDocument;
@@ -37,7 +37,7 @@ import static dev.jeka.core.api.depmanagement.JkQualifiedDependencySet.*;
  *
  * @author Jerome Angibaud
  */
-public final class JkPom {
+public final class Pom {
 
     private static final String DEPENDENCIES = "dependencies";
     private static final String PARENT = "parent";
@@ -54,22 +54,22 @@ public final class JkPom {
 
     private final Document pomDoc;
 
-    private JkPom(Document pomDoc) {
+    private Pom(Document pomDoc) {
         super();
         this.pomDoc = pomDoc;
     }
 
     /**
-     * Creates a {@link JkPom} from a POM file, ideally an effective POM.
+     * Creates a {@link Pom} from a POM file, ideally an effective POM.
      */
-    public static JkPom of(Path file) {
+    public static Pom of(Path file) {
         final Document document = XmlUtils.documentFrom(file);
-        return new JkPom(document);
+        return new Pom(document);
     }
 
-    static JkPom of(InputStream is) {
+    static Pom of(InputStream is) {
         final Document document = DomDocument.parse(is).getW3cDocument();
-        return new JkPom(document);
+        return new Pom(document);
     }
 
     /**
@@ -79,10 +79,10 @@ public final class JkPom {
      * @param coordinate The Maven coordinate of the module.
      * @param repoSet The repositories to download the POMs from.
      */
-    public static JkPom ofEffectivePom(JkCoordinate coordinate, JkRepoSet repoSet) {
+    public static Pom ofEffectivePom(JkCoordinate coordinate, JkRepoSet repoSet) {
         JkCoordinateFileProxy.of(repoSet, coordinate).get();  // downloads the POM
         Document pomDoc = new PomResolver(repoSet).effectivePom(coordinate);
-        return new JkPom(pomDoc);
+        return new Pom(pomDoc);
     }
 
     private Element propertiesEl() {
@@ -273,7 +273,7 @@ public final class JkPom {
             return;
         }
         JkLog.debug("Resolving bom: " + pomCoordinate);
-        JkPom resolvedImportedBom = new JkPom(new PomResolver(repos).effectivePom(pomCoordinate));
+        Pom resolvedImportedBom = new Pom(new PomResolver(repos).effectivePom(pomCoordinate));
         for (JkCoordinate coordinate : resolvedImportedBom.toVersionProvider(repos, resolvedCoordinates).toList()) {
             if (managedModules.add(coordinate.getModuleId())) {
                 coordinates.add(coordinate);
@@ -346,7 +346,7 @@ public final class JkPom {
      *
      * @param repos The repositories to download the POMs from.
      */
-    public JkPom toEffectivePom(JkRepoSet repos) {
+    public Pom toEffectivePom(JkRepoSet repos) {
         JkCoordinate coordinate = getCoordinate();
         Document effectivePom;
         try {
@@ -356,7 +356,7 @@ public final class JkPom {
             effectivePom = (Document) pomDoc.cloneNode(true);
             new PomResolver(repos).resolve(effectivePom);
         }
-        return new JkPom(effectivePom);
+        return new Pom(effectivePom);
     }
 
     /**

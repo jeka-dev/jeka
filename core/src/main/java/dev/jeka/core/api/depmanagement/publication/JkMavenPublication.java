@@ -24,7 +24,7 @@ import dev.jeka.core.api.function.JkRunnables;
 import dev.jeka.core.api.project.JkBuildable;
 import dev.jeka.core.api.system.JkInfo;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.tooling.maven.JkMvn;
+import dev.jeka.core.internal.tooling.maven.Mvn;
 import dev.jeka.core.internal.utils.AssertUtils;
 import dev.jeka.core.internal.utils.StringUtils;
 
@@ -355,7 +355,7 @@ public final class JkMavenPublication {
      * post actions are not run.
      */
     public JkMavenPublication publishLocalM2() {
-        publish(JkRepo.of(JkMvn.getM2LocalRepo()).toSet());
+        publish(JkRepo.of(Mvn.getM2LocalRepo()).toSet());
         return this;
     }
 

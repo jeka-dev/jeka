@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.tooling.intellij;
+package dev.jeka.core.internal.tooling.intellij;
 
 import dev.jeka.core.internal.marshalling.xml.DomDocument;
 import dev.jeka.core.internal.marshalling.xml.DomElement;
@@ -34,7 +34,7 @@ import java.util.stream.Collectors;
  * Reads and updates the <code>.idea/modules.xml</code> file of an IntelliJ project, which lists the modules
  * (.iml files) of the project.
  */
-public class JkIntellijModulesXml {
+public class IntellijModulesXml {
 
     private static final String COMPONENT = "component";
     private static final String PROJECT_DIR_PREFIX = "$PROJECT_DIR$/";
@@ -48,7 +48,7 @@ public class JkIntellijModulesXml {
 
     private final Path modulesXmlFile;
 
-    private JkIntellijModulesXml(Path projectBaseDir) {
+    private IntellijModulesXml(Path projectBaseDir) {
         this.projectBaseDir = projectBaseDir.toAbsolutePath().normalize();
         this.modulesXmlFile = projectBaseDir.resolve(MODULES_XML_PATH);
     }
@@ -56,14 +56,14 @@ public class JkIntellijModulesXml {
     /**
      * Creates an instance for the <code>.idea/modules.xml</code> file of the specified project dir.
      */
-    public static JkIntellijModulesXml of(Path baseDir) {
-        return new JkIntellijModulesXml(baseDir);
+    public static IntellijModulesXml of(Path baseDir) {
+        return new IntellijModulesXml(baseDir);
     }
 
     /**
      * Creates an empty <code>modules.xml</code> file if it does not exist or cannot be parsed.
      */
-    public JkIntellijModulesXml createIfAbsentOrInvalid() {
+    public IntellijModulesXml createIfAbsentOrInvalid() {
         if (!Files.exists(modulesXmlFile)) {
             JkLog.verbose("Re-creating modules.xml file at " + modulesXmlFile);
             createEmpty();
@@ -78,7 +78,7 @@ public class JkIntellijModulesXml {
         return this;
     }
 
-    static JkIntellijModulesXml find(Path moduleBaseDir) {
+    public static IntellijModulesXml find(Path moduleBaseDir) {
         // Normalized: otherwise the parents of 'a/../b' would go back through 'a'
         moduleBaseDir = moduleBaseDir.toAbsolutePath().normalize();
         if (Files.exists(moduleBaseDir.resolve(MODULES_XML_PATH))) {
@@ -146,7 +146,7 @@ public class JkIntellijModulesXml {
         }
     }
 
-    String findModuleName(Path modulePath) {
+    public String findModuleName(Path modulePath) {
         return getModules().stream()
                 .filter(module -> modulePath.toAbsolutePath().normalize().equals(module.getModulePath()))
                 .map(Module::getModuleName)

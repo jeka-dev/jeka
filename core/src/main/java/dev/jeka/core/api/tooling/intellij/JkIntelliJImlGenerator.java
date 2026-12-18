@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.tooling.intellij;
 
+import dev.jeka.core.internal.tooling.intellij.IntellijModulesXml;
 import dev.jeka.core.api.depmanagement.JkCoordinateDependency;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkQualifiedDependencySet;
@@ -203,7 +204,7 @@ public final class JkIntelliJImlGenerator {
         }
         JkIntellijIml.Content content =  iml.component.getContent();
         content.addJekaStandards();
-        JkIntellijModulesXml modulesXml = JkIntellijModulesXml.find(baseDir());
+        IntellijModulesXml modulesXml = IntellijModulesXml.find(baseDir());
         if (ideSupport != null) {
             List<Path> sourcePaths = ideSupport.getProdLayout().resolveSources().getRootDirsOrZipFiles();
 
@@ -268,7 +269,7 @@ public final class JkIntelliJImlGenerator {
         if (includeJekaSrc) {
             content.addJekaStandards();
         }
-        JkIntellijModulesXml modulesXml = JkIntellijModulesXml.find(baseDir());
+        IntellijModulesXml modulesXml = IntellijModulesXml.find(baseDir());
         if (includeProject && ideSupport != null) {
             List<Path> sourcePaths = ideSupport.getProdLayout().resolveSources().getRootDirsOrZipFiles();
 
@@ -363,7 +364,7 @@ public final class JkIntelliJImlGenerator {
     }
 
     // For jeka-src, we have computed classpath from runtime
-    private List<JkIntellijIml.OrderEntry> jekaSrcOrderEntries(JkIntellijModulesXml modulesXml) {
+    private List<JkIntellijIml.OrderEntry> jekaSrcOrderEntries(IntellijModulesXml modulesXml) {
         OrderEntries orderEntries = new OrderEntries();
         jekaSrcClasspath.toList().stream()
                 .filter(path -> !excludeJekaLib || !JkLocator.getJekaJarPath().equals(path))
@@ -378,7 +379,7 @@ public final class JkIntelliJImlGenerator {
 
         private final Map<Path, JkIntellijIml.ModuleLibraryOrderEntry> cache = new HashMap<>();
 
-        void add(JkIntellijModulesXml modulesXml, Path entry, JkIntellijIml.Scope scope) {
+        void add(IntellijModulesXml modulesXml, Path entry, JkIntellijIml.Scope scope) {
             JkIntellijIml.OrderEntry orderEntry;
             if (Files.isDirectory(entry)) {
                 orderEntry = dirAsOrderEntry(modulesXml, entry, scope);
@@ -392,7 +393,7 @@ public final class JkIntelliJImlGenerator {
         }
     }
 
-    private JkIntellijIml.OrderEntry dirAsOrderEntry(JkIntellijModulesXml modulesXml, Path dir, JkIntellijIml.Scope scope) {
+    private JkIntellijIml.OrderEntry dirAsOrderEntry(IntellijModulesXml modulesXml, Path dir, JkIntellijIml.Scope scope) {
         // Null when no modules.xml is found in the dir hierarchy: the dir is then a library, not a module
         String moduleName = modulesXml == null ? null : modulesXml.findModuleName(dir);
         if (moduleName != null) {
@@ -455,7 +456,7 @@ public final class JkIntelliJImlGenerator {
         return null;
     }
 
-    private List<JkIntellijIml.OrderEntry> projectOrderEntries(JkIntellijModulesXml modulesXml, JkResolvedDependencyNode tree) {
+    private List<JkIntellijIml.OrderEntry> projectOrderEntries(IntellijModulesXml modulesXml, JkResolvedDependencyNode tree) {
         long t0 = System.currentTimeMillis();
         OrderEntries orderEntries = new OrderEntries();
         for (final JkResolvedDependencyNode node : tree.toFlattenList()) {

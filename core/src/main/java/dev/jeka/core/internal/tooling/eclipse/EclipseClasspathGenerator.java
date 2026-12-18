@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.tooling.eclipse;
+package dev.jeka.core.internal.tooling.eclipse;
 
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
@@ -46,7 +46,7 @@ import java.util.stream.Collectors;
  * Generates the content of Eclipse <code>.classpath</code> files from an IDE support (layout and dependencies),
  * plus the jeka-src dir and dependencies when present.
  */
-public final class JkEclipseClasspathGenerator {
+public final class EclipseClasspathGenerator {
 
     private static final String NEW_LINE_2_TABS = "\n\t\t";
     private static final String JAVADOC_JAR_SUFFIX = "-javadoc.jar";
@@ -88,17 +88,17 @@ public final class JkEclipseClasspathGenerator {
     private boolean usePathVariables;
 
     /**
-     * Constructs a {@link JkEclipseClasspathGenerator}.
+     * Constructs a {@link EclipseClasspathGenerator}.
      */
-    private JkEclipseClasspathGenerator(JkIdeSupport ideSupport) {
+    private EclipseClasspathGenerator(JkIdeSupport ideSupport) {
         this.ideSupport = ideSupport;
     }
 
     /**
      * Creates a generator for the project described by the specified IDE support.
      */
-    public static JkEclipseClasspathGenerator of(JkIdeSupport ideSupport) {
-        return new JkEclipseClasspathGenerator(ideSupport);
+    public static EclipseClasspathGenerator of(JkIdeSupport ideSupport) {
+        return new EclipseClasspathGenerator(ideSupport);
 
     }
 
@@ -111,7 +111,7 @@ public final class JkEclipseClasspathGenerator {
     /**
      * Sets whether the generated file links the libraries to their javadoc. Default is <code>true</code>.
      */
-    public JkEclipseClasspathGenerator setIncludeJavadoc(boolean includeJavadoc) {
+    public EclipseClasspathGenerator setIncludeJavadoc(boolean includeJavadoc) {
         this.includeJavadoc = includeJavadoc;
         return this;
     }
@@ -120,7 +120,7 @@ public final class JkEclipseClasspathGenerator {
      * Sets the exact string to use as JRE container. If not set, it is derived from the source version of the
      * IDE support.
      */
-    public JkEclipseClasspathGenerator setJreContainer(String jreContainer) {
+    public EclipseClasspathGenerator setJreContainer(String jreContainer) {
         this.jreContainer = jreContainer;
         return this;
     }
@@ -129,7 +129,7 @@ public final class JkEclipseClasspathGenerator {
      * If <code>true</code>, dependency paths use the JEKA_USER_HOME and JEKA_HOME classpath variables instead of
      * absolute paths, when possible.
      */
-    public JkEclipseClasspathGenerator setUsePathVariables(boolean usePathVariables) {
+    public EclipseClasspathGenerator setUsePathVariables(boolean usePathVariables) {
         this.usePathVariables = usePathVariables;
         return this;
     }
@@ -138,7 +138,7 @@ public final class JkEclipseClasspathGenerator {
      * Sets the projects whose jeka-src code the jeka-src code of this project depends on. They are added as
      * exported project entries.
      */
-    public JkEclipseClasspathGenerator setImportedProjects(List<Path> importedBuildProjects) {
+    public EclipseClasspathGenerator setImportedProjects(List<Path> importedBuildProjects) {
         this.importedProjects = importedBuildProjects;
         return this;
     }
@@ -146,7 +146,7 @@ public final class JkEclipseClasspathGenerator {
     /**
      * Sets the dependencies of the jeka-src code, and the resolver to resolve them.
      */
-    public JkEclipseClasspathGenerator setJekaSrcDependencies(JkDependencyResolver buildDependencyResolver,
+    public EclipseClasspathGenerator setJekaSrcDependencies(JkDependencyResolver buildDependencyResolver,
                                                               JkDependencySet buildDependencies) {
         this.defDependencyResolver = buildDependencyResolver;
         this.defDependencies = buildDependencies;
@@ -163,7 +163,7 @@ public final class JkEclipseClasspathGenerator {
      *                   If it is a module dependency, it can be a direct or transitive dependency and only group:name
      *                   is relevant.
      */
-    public JkEclipseClasspathGenerator addAttribute(JkDependency dependency, String name, String value) {
+    public EclipseClasspathGenerator addAttribute(JkDependency dependency, String name, String value) {
         this.attributes.putIfAbsent(dependency, new Properties());
         this.attributes.get(dependency).put(name, value);
         return this;
@@ -172,7 +172,7 @@ public final class JkEclipseClasspathGenerator {
     /**
      * Same as {@link #addAttribute(JkDependency, String, String)}, for several attributes at once.
      */
-    public JkEclipseClasspathGenerator addAttributes(JkDependency dependency, Properties attributes) {
+    public EclipseClasspathGenerator addAttributes(JkDependency dependency, Properties attributes) {
         this.attributes.putIfAbsent(dependency, new Properties());
         this.attributes.get(dependency).putAll(attributes);
         return this;
@@ -188,7 +188,7 @@ public final class JkEclipseClasspathGenerator {
      *                   If it is a module dependency, it can be a direct or transitive dependency and only group:name
      *                   is relevant.
      */
-    public JkEclipseClasspathGenerator addAccessRule(JkDependency dependency, String kind, String pattern) {
+    public EclipseClasspathGenerator addAccessRule(JkDependency dependency, String kind, String pattern) {
         this.accessRules.putIfAbsent(dependency, new Properties());
         this.accessRules.get(dependency).put(kind, pattern);
         return this;
@@ -197,7 +197,7 @@ public final class JkEclipseClasspathGenerator {
     /**
      * Same as {@link #addAccessRule(JkDependency, String, String)}, for several rules at once.
      */
-    public JkEclipseClasspathGenerator addAccessRules(JkDependency dependency, Properties rules) {
+    public EclipseClasspathGenerator addAccessRules(JkDependency dependency, Properties rules) {
         this.accessRules.putIfAbsent(dependency, new Properties());
         this.accessRules.get(dependency).putAll(rules);
         return this;

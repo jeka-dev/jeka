@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.depmanagement;
 
-import dev.jeka.core.api.tooling.maven.JkPom;
+import dev.jeka.core.internal.tooling.maven.Pom;
 import dev.jeka.core.internal.utils.AssertUtils;
 import dev.jeka.core.internal.utils.StringUtils;
 
@@ -333,7 +333,7 @@ public final class JkVersionProvider {
         JkVersionProvider provider = boms.stream()
                 .distinct()
                 .map(bom -> {
-                    JkPom pom = JkPom.ofEffectivePom(bom, repos);
+                    Pom pom = Pom.ofEffectivePom(bom, repos);
                     return pom.toVersionProvider(repos);
                 })
                 .reduce(this, (thisVersionProvider, otherVersionProvider)

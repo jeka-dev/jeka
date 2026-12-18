@@ -62,6 +62,9 @@ like their former one, without the `Jk` prefix. Internal classes may change in a
 | `api.system.JkAnsiConsole` | `internal.system.AnsiConsoleSupport` | `JkAnsi` |
 | `api.system.JkBusyIndicator`, `JkConsoleSpinner`, `JkPrompt` | `internal.system.BusyIndicator`, `ConsoleSpinner`, `Prompt` | |
 | `api.text.Jk2ColumnsText`, `Jk3ColumnsText` | `internal.text.TwoColumnsText`, `ThreeColumnsText` | `JkColumnText` |
+| `api.tooling.eclipse.JkEclipseClasspathGenerator`, `JkEclipseProjectGenerator` | `internal.tooling.eclipse.EclipseClasspathGenerator`, `EclipseProjectGenerator` | `eclipse:` KBean |
+| `api.tooling.intellij.JkIntellijCompilerXml`, `JkIntellijImlReader`, `JkIntellijMiscXml`, `JkIntellijModulesXml` | `internal.tooling.intellij.IntellijCompilerXml`, `IntellijImlReader`, `IntellijMiscXml`, `IntellijModulesXml` | `JkIntelliJImlGenerator`, `intellij:` KBean |
+| `api.tooling.maven.JkMavenProject`, `JkMvn`, `JkPom` | `internal.tooling.maven.MavenProject`, `Mvn`, `Pom` | `maven:` KBean, `JkMavenPublication` |
 
 `JkIntellijIml.toDoc()` is replaced by `toXml()`, returning the XML text.
 

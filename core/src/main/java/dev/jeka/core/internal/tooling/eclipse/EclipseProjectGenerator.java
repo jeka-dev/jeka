@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.tooling.eclipse;
+package dev.jeka.core.internal.tooling.eclipse;
 
 import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.internal.utils.ThrowableUtils;
@@ -37,11 +37,11 @@ import java.util.*;
 /**
  * In-memory model of an Eclipse <code>.project</code> file, able to write it.
  */
-public final class JkEclipseProjectGenerator {
+public final class EclipseProjectGenerator {
 
     private static final String NEW_LINE_2_TABS = "\n\t\t";
 
-    private static JkEclipseProjectGenerator of(Path dotProjectFile) {
+    private static EclipseProjectGenerator of(Path dotProjectFile) {
         final Document document = getDotProjectAsDom(dotProjectFile);
         return from(document);
     }
@@ -49,15 +49,15 @@ public final class JkEclipseProjectGenerator {
     /**
      * Creates a model of a project with the specified name and the Java nature.
      */
-    public static JkEclipseProjectGenerator ofJavaNature(String name) {
-        return new JkEclipseProjectGenerator(name, Set.of("org.eclipse.jdt.core.javanature"));
+    public static EclipseProjectGenerator ofJavaNature(String name) {
+        return new EclipseProjectGenerator(name, Set.of("org.eclipse.jdt.core.javanature"));
     }
 
     /**
      * Creates a model of a project with the specified name and no nature.
      */
-    public static JkEclipseProjectGenerator ofSimpleNature(String name) {
-        return new JkEclipseProjectGenerator(name, new HashSet<>());
+    public static EclipseProjectGenerator ofSimpleNature(String name) {
+        return new EclipseProjectGenerator(name, new HashSet<>());
     }
 
     static Map<String, Path> findProjectPath(Path parent) {
@@ -67,7 +67,7 @@ public final class JkEclipseProjectGenerator {
             if (!Files.exists(dotProject)) {
                 continue;
             }
-            final JkEclipseProjectGenerator project = JkEclipseProjectGenerator.of(dotProject);
+            final EclipseProjectGenerator project = EclipseProjectGenerator.of(dotProject);
             map.put(project.name, file);
         }
         return map;
@@ -141,12 +141,12 @@ public final class JkEclipseProjectGenerator {
         }
     }
 
-    private JkEclipseProjectGenerator(String name, Set<String> natures) {
+    private EclipseProjectGenerator(String name, Set<String> natures) {
         this.name = name;
         this.natures = Collections.unmodifiableSet(natures);
     }
 
-    private static JkEclipseProjectGenerator from(Document document) {
+    private static EclipseProjectGenerator from(Document document) {
         final NodeList nodeList = document.getElementsByTagName("name");
         final Node node = nodeList.item(0);
         final String name = node.getTextContent();
@@ -155,7 +155,7 @@ public final class JkEclipseProjectGenerator {
         for (int i = 0; i < natureNodes.getLength(); i++) {
             natures.add(natureNodes.item(i).getTextContent());
         }
-        return new JkEclipseProjectGenerator(name, natures);
+        return new EclipseProjectGenerator(name, natures);
     }
 
     private static Document getDotProjectAsDom(Path dotProjectFile) {

@@ -69,7 +69,7 @@ class PackageCyclicDependencyTest {
             "api.depmanagement.JkComputedDependency -> api.java",
             "api.depmanagement.JkCoordinateFileProxy -> api.depmanagement.resolution",
             "api.depmanagement.JkRepoSet -> api.depmanagement.resolution",
-            "api.depmanagement.JkVersionProvider -> api.tooling.maven",
+            "api.depmanagement.JkVersionProvider -> internal.tooling.maven",
             "api.tooling.git.JkVersionFromGit -> api.project",
 
             // 'api' should not depend on 'tool'

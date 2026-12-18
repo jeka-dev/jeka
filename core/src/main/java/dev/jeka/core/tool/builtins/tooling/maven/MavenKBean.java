@@ -27,8 +27,8 @@ import dev.jeka.core.api.project.JkBuildable;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.tooling.git.JkVersionFromGit;
-import dev.jeka.core.api.tooling.maven.JkMavenProject;
-import dev.jeka.core.api.tooling.maven.JkMvn;
+import dev.jeka.core.internal.tooling.maven.MavenProject;
+import dev.jeka.core.internal.tooling.maven.Mvn;
 import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.*;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
@@ -107,16 +107,16 @@ public final class MavenKBean extends KBean {
 
     @JkDoc("Runs Maven from Jeka using arguments from 'args' field.")
     public void wrap() {
-        doWrap(JkMavenProject.of(getBaseDir()));
+        doWrap(MavenProject.of(getBaseDir()));
     }
 
     @JkDoc("Calls Maven 'clean package' (skipping tests) from Jeka, empties jeka-output, then copies the produced " +
             "artifacts there, where 'jeka -p' finds the jar to run.")
     public void wrapPackage() {
-        JkMavenProject mvnRootModule = JkMavenProject.of(getBaseDir());
-        JkMavenProject mvnAppModule = mvnRootModule;
+        MavenProject mvnRootModule = MavenProject.of(getBaseDir());
+        MavenProject mvnAppModule = mvnRootModule;
         if (!StringUtils.isBlank(appModule)) {
-            mvnAppModule = JkMavenProject.of(getBaseDir().resolve(appModule));
+            mvnAppModule = MavenProject.of(getBaseDir().resolve(appModule));
         }
         doWrap(mvnRootModule, "clean", "package", "-Dmaven.test.skip=true");
         var outputFilesTree = JkPathTree.of(mvnAppModule.getTargetDir()).andMatching("*");
@@ -135,9 +135,9 @@ public final class MavenKBean extends KBean {
                 });
     }
 
-    private void doWrap(JkMavenProject mavenProject, String... arguments) {
+    private void doWrap(MavenProject mavenProject, String... arguments) {
         String newPath =  JkJavaProcess.CURRENT_JAVA_EXEC_DIR + File.pathSeparator + System.getenv("PATH");
-        JkMvn jkMvn = mavenProject.mvn()
+        Mvn jkMvn = mavenProject.mvn()
                 .addEnv("PATH", newPath)
                 .addEnv("JAVA_HOME", JkJavaProcess.CURRENT_JAVA_HOME.toString())
                 .addEnv("GRAALVM_HOME", JkJavaProcess.CURRENT_JAVA_HOME.toString()) // might use in the case of native compiler
@@ -153,11 +153,11 @@ public final class MavenKBean extends KBean {
         System.out.println(separator.repeat(repeat));
         System.out.println("Java code snippets:");
         System.out.println(separator.repeat(repeat));
-        JkLog.info("%s", JkMavenProject.of(getBaseDir()).getDependencyAsJeKaCode(codeIndent));
+        JkLog.info("%s", MavenProject.of(getBaseDir()).getDependencyAsJeKaCode(codeIndent));
         System.out.println(separator.repeat(repeat));
         System.out.println(JkProject.PROJECT_DEPENDENCIES_FILE);
         System.out.println(separator.repeat(repeat));
-        JkLog.info("%s", JkMavenProject.of(getBaseDir()).getDependenciesAsTxt());
+        JkLog.info("%s", MavenProject.of(getBaseDir()).getDependenciesAsTxt());
     }
 
     @JkRequire

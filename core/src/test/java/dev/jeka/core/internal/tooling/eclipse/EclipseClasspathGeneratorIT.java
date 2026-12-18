@@ -1,4 +1,4 @@
-package dev.jeka.core.api.tooling.eclipse;
+package dev.jeka.core.internal.tooling.eclipse;
 
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkPopularLibs;
@@ -13,7 +13,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 
 // Test on a project structure as Base -> Core -> Desktop
-public class JkEclipseClasspathGeneratorIT {
+public class EclipseClasspathGeneratorIT {
 
     static final String ZIP_NAME = "sample-multi-scriptless.zip";
 
@@ -27,7 +27,7 @@ public class JkEclipseClasspathGeneratorIT {
             .setBaseDir(top.resolve("base"));
         baseProject.compilation.dependencies
                 .add("org.apache.httpcomponents.client5:httpclient5:5.1.3");
-        final JkEclipseClasspathGenerator baseGenerator = JkEclipseClasspathGenerator.of(baseProject.getJavaIdeSupport())
+        final EclipseClasspathGenerator baseGenerator = EclipseClasspathGenerator.of(baseProject.getJavaIdeSupport())
             .setUsePathVariables(true)
             .setJekaSrcDependencies(baseProject.dependencyResolver,
                     JkDependencySet.of().and(JkPopularLibs.GUAVA.toCoordinate("21.0").toString()));
@@ -50,8 +50,8 @@ public class JkEclipseClasspathGeneratorIT {
             .test
                 .processor
                     .setForkingProcess(true);
-        final JkEclipseClasspathGenerator coreGenerator =
-                JkEclipseClasspathGenerator.of(coreProject.getJavaIdeSupport());
+        final EclipseClasspathGenerator coreGenerator =
+                EclipseClasspathGenerator.of(coreProject.getJavaIdeSupport());
         final String coreClasspath = coreGenerator.generate();
         System.out.println("\ncore .classpath");
         System.out.println(coreClasspath);
@@ -63,8 +63,8 @@ public class JkEclipseClasspathGeneratorIT {
             .setBaseDir(top.resolve("desktop"))
             .compilation.dependencies.add(coreProject.toDependency());
         desktopProject.pack.run();
-        final JkEclipseClasspathGenerator desktopGenerator =
-                JkEclipseClasspathGenerator.of(desktopProject.getJavaIdeSupport());
+        final EclipseClasspathGenerator desktopGenerator =
+                EclipseClasspathGenerator.of(desktopProject.getJavaIdeSupport());
         final String result2 = desktopGenerator.generate();
         System.out.println("\ndesktop .classpath");
         System.out.println(result2);
@@ -88,8 +88,8 @@ public class JkEclipseClasspathGeneratorIT {
     }
 
     private static Path unzipToDir(String zipName) throws IOException, URISyntaxException {
-        final Path dest = Files.createTempDirectory(JkEclipseClasspathGeneratorIT.class.getName());
-        final Path zip = Paths.get(JkEclipseClasspathGeneratorIT.class.getResource(zipName).toURI());
+        final Path dest = Files.createTempDirectory(EclipseClasspathGeneratorIT.class.getName());
+        final Path zip = Paths.get(EclipseClasspathGeneratorIT.class.getResource(zipName).toURI());
         JkZipTree.of(zip).copyTo(dest);
         System.out.println("unzipped in " + dest);
         return dest;

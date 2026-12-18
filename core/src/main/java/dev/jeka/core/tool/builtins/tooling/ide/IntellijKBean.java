@@ -16,6 +16,10 @@
 
 package dev.jeka.core.tool.builtins.tooling.ide;
 
+import dev.jeka.core.internal.tooling.intellij.IntellijCompilerXml;
+import dev.jeka.core.internal.tooling.intellij.IntellijImlReader;
+import dev.jeka.core.internal.tooling.intellij.IntellijMiscXml;
+import dev.jeka.core.internal.tooling.intellij.IntellijModulesXml;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.function.JkConsumers;
@@ -108,7 +112,7 @@ public final class IntellijKBean extends KBean {
         FocusResult result = getFocusResult();
         Path regularImlPath = getImlFile();
         Path separatedJekasrcImlPath = getJekaSrcImlFile();
-        JkIntellijModulesXml modulesXml = getModulesXml();
+        IntellijModulesXml modulesXml = getModulesXml();
         if (!shouldSkipModulesXml()) {   // only for not creating modules.xml during tests
             modulesXml.createIfAbsentOrInvalid();
         }
@@ -153,7 +157,7 @@ public final class IntellijKBean extends KBean {
     }
 
     private void syncCompilerXml() {
-        var compiler = JkIntellijCompilerXml.ofProjectDir(this.getBaseDir())
+        var compiler = IntellijCompilerXml.ofProjectDir(this.getBaseDir())
                 .handleOptions(compilerOptions.syncJavacOptions)
                 .handleProcessors(compilerOptions.syncProcessorPaths)
                 .setUseVarPath(useVarPath);
@@ -439,7 +443,7 @@ public final class IntellijKBean extends KBean {
 
     // Returns the jeka version mentioned in misc.xml file (project root SDK)
     private JkJavaVersion miscXmlJavaVersion() {
-        JkIntellijMiscXml miscXml = JkIntellijMiscXml.find(getBaseDir());
+        IntellijMiscXml miscXml = IntellijMiscXml.find(getBaseDir());
         if (miscXml == null) {
             return null;
         }
@@ -455,8 +459,8 @@ public final class IntellijKBean extends KBean {
         return new SdkResolver(miscXmlJavaVersion());
     }
 
-    private JkIntellijModulesXml getModulesXml() {
-        return JkIntellijModulesXml.of(projectRootDir(getBaseDir()));
+    private IntellijModulesXml getModulesXml() {
+        return IntellijModulesXml.of(projectRootDir(getBaseDir()));
     }
 
     private Path projectRootDir(Path fromDir) {
@@ -483,7 +487,10 @@ public final class IntellijKBean extends KBean {
         }
 
         JkIntellijJdk computeImlJdk(Path imlPath, boolean isForProject) {
-            JkIntellijJdk currentImlJkd = JkIntellijImlReader.getJdk(imlPath);
+            String currentJdkName = IntellijImlReader.getJdkName(imlPath);
+            JkIntellijJdk currentImlJkd = currentJdkName == null ? null
+                    : IntellijImlReader.INHERITED_JDK.equals(currentJdkName) ? JkIntellijJdk.ofInherited()
+                    : JkIntellijJdk.of(currentJdkName);
             JkLog.debug("Current iml jdk=" + currentImlJkd);
             final JkJavaVersion declaredJavaVersion = jekaModuleJavaVersion(isForProject);
             String javaDistrib = getRunbase().getProperties().getTrimmedNonBlank(JkConstants.JEKA_JAVA_DISTRIB_PROP);

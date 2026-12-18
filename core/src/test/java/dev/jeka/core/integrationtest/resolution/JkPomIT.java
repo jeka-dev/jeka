@@ -20,7 +20,7 @@ import dev.jeka.core.api.depmanagement.JkCoordinateFileProxy;
 import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.depmanagement.JkVersionProvider;
-import dev.jeka.core.api.tooling.maven.JkPom;
+import dev.jeka.core.internal.tooling.maven.Pom;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -32,8 +32,8 @@ class JkPomIT {
         JkRepoSet repoSet = JkRepo.ofMavenCentral().toSet();
         JkCoordinateFileProxy fileProxy = JkCoordinateFileProxy.of(repoSet,
                 "org.springframework.boot:spring-boot-dependencies:3.5.3@pom");
-        JkPom pom = JkPom.of(fileProxy.get());
-        JkPom effectivePom = pom.toEffectivePom(repoSet);
+        Pom pom = Pom.of(fileProxy.get());
+        Pom effectivePom = pom.toEffectivePom(repoSet);
         JkVersionProvider versionProvider = effectivePom.toVersionProvider(repoSet);
         assertEquals("1.12.2", versionProvider.getVersionOf("org.junit.platform:junit-platform-launcher"));
     }

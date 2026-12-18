@@ -1,20 +1,20 @@
-package dev.jeka.core.api.tooling.eclipse;
+package dev.jeka.core.internal.tooling.eclipse;
 
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class JkEclipseProjectGeneratorNatureTest {
+class EclipseProjectGeneratorNatureTest {
 
     @Test
     void ofJavaNature_hasJavaNature() {
-        assertTrue(JkEclipseProjectGenerator.ofJavaNature("my-project").hasJavaNature());
+        assertTrue(EclipseProjectGenerator.ofJavaNature("my-project").hasJavaNature());
     }
 
     @Test
     void ofSimpleNature_hasNoJavaNature() {
-        assertFalse(JkEclipseProjectGenerator.ofSimpleNature("my-project").hasJavaNature());
+        assertFalse(EclipseProjectGenerator.ofSimpleNature("my-project").hasJavaNature());
     }
 
 }

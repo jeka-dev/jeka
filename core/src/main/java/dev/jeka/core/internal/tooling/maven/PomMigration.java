@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.tooling.maven;
+package dev.jeka.core.internal.tooling.maven;
 
 import dev.jeka.core.api.depmanagement.*;
 
@@ -51,13 +51,13 @@ class PomMigration {
 
     private final Path baseDir;
 
-    private final JkPom effectivePom;
+    private final Pom effectivePom;
 
     private final List<JkCoordinate> boms = new LinkedList<>();
 
     private final Map<JkModuleId, JkVersion> versions = new LinkedHashMap<>();
 
-    private PomMigration(Path baseDir, JkPom effectivePom) {
+    private PomMigration(Path baseDir, Pom effectivePom) {
         this.baseDir = baseDir;
         this.effectivePom = effectivePom;
     }
@@ -66,7 +66,7 @@ class PomMigration {
      * @param baseDir The directory containing the pom.xml file.
      * @param effectivePom The effective POM of this pom.xml file.
      */
-    static PomMigration of(Path baseDir, JkPom effectivePom) {
+    static PomMigration of(Path baseDir, Pom effectivePom) {
         PomMigration result = new PomMigration(baseDir, effectivePom);
         result.readManagedVersions(baseDir.resolve("pom.xml"));
         return result;
@@ -193,7 +193,7 @@ class PomMigration {
      * for this, as it contains the whole content of the BOMs instead of mentioning them.
      */
     private void readManagedVersions(Path pomFile) {
-        JkPom pom = JkPom.of(pomFile);
+        Pom pom = Pom.of(pomFile);
         for (JkCoordinateDependency dependency : pom.getManagedDependencies()) {
             JkCoordinate managed = dependency.getCoordinate();
             JkCoordinate coordinate = JkCoordinate.of(interpolate(managed.getModuleId().getGroup()),
@@ -229,7 +229,7 @@ class PomMigration {
                 .anyMatch(dependency -> !versions.containsKey(dependency.getCoordinate().getModuleId()));
     }
 
-    private static Path localParent(Path pomFile, JkPom pom) {
+    private static Path localParent(Path pomFile, Pom pom) {
         String relativePath = pom.getParentRelativePath();
         if (relativePath == null) {
             return null;
@@ -243,7 +243,7 @@ class PomMigration {
         }
 
         // As Maven, ignore the file if it is not the one of the parent.
-        JkPom parent = JkPom.of(result);
+        Pom parent = Pom.of(result);
         String parentGroupId = Objects.requireNonNullElse(parent.getGroupId() == null ?
                 parent.getParentGroupId() : parent.getGroupId(), "");
         boolean matches = Objects.equals(parent.getArtifactId(), pom.getParentArtifactId())

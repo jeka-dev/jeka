@@ -21,8 +21,8 @@ import dev.jeka.core.api.depmanagement.JkDependency;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.project.JkIdeSupport;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.tooling.eclipse.JkEclipseClasspathGenerator;
-import dev.jeka.core.api.tooling.eclipse.JkEclipseProjectGenerator;
+import dev.jeka.core.internal.tooling.eclipse.EclipseClasspathGenerator;
+import dev.jeka.core.internal.tooling.eclipse.EclipseProjectGenerator;
 import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.tool.*;
 
@@ -70,8 +70,8 @@ public final class EclipseKBean extends KBean {
         JkIdeSupport projectIde = IdeSupport.getProjectIde(getRunbase());
         if (projectIde != null) {
             final List<Path> importedRunProjects = new LinkedList<>();
-            final JkEclipseClasspathGenerator classpathGenerator =
-                    JkEclipseClasspathGenerator.of(projectIde);
+            final EclipseClasspathGenerator classpathGenerator =
+                    EclipseClasspathGenerator.of(projectIde);
 
             classpathGenerator.setJekaSrcDependencies(getRunbase().getDependencyResolver(), IdeSupport.classpathAsDependencySet());
             classpathGenerator.setIncludeJavadoc(this.javadoc);
@@ -86,13 +86,13 @@ public final class EclipseKBean extends KBean {
             JkLog.info(FILE_PREFIX + dotClasspath + GENERATED_SUFFIX);
 
             if (!Files.exists(dotProject)) {
-                JkEclipseProjectGenerator.ofJavaNature(getBaseDir().getFileName().toString())
+                EclipseProjectGenerator.ofJavaNature(getBaseDir().getFileName().toString())
                         .writeTo(dotProject);
                 JkLog.info(FILE_PREFIX + dotProject + GENERATED_SUFFIX);
             }
         } else {
             if (!Files.exists(dotProject)) {
-                JkEclipseProjectGenerator.ofSimpleNature(getBaseDir().getFileName().toString())
+                EclipseProjectGenerator.ofSimpleNature(getBaseDir().getFileName().toString())
                         .writeTo(dotProject);
                 JkLog.info(FILE_PREFIX + dotProject + GENERATED_SUFFIX);
             }
