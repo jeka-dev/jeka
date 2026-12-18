@@ -1,4 +1,4 @@
-package dev.jeka.core.api.java;
+package dev.jeka.core.internal.java;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -15,12 +15,12 @@ import java.util.jar.JarFile;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class JkJarWriterEntryNameTest {
+class JarWriterEntryNameTest {
 
     @Test
     void entryName_usesSlashes() {
-        assertEquals("a/b/C.class", JkJarWriter.entryName(Paths.get("a", "b", "C.class")));
-        assertEquals("C.class", JkJarWriter.entryName(Paths.get("C.class")));
+        assertEquals("a/b/C.class", JarWriter.entryName(Paths.get("a", "b", "C.class")));
+        assertEquals("C.class", JarWriter.entryName(Paths.get("C.class")));
     }
 
     @Test
@@ -30,7 +30,7 @@ class JkJarWriterEntryNameTest {
         Files.writeString(classDir.resolve("a/b/C.class"), "x");
         Path jar = tempDir.resolve("result.jar");
 
-        JkJarWriter writer = JkJarWriter.of(jar);
+        JarWriter writer = JarWriter.of(jar);
         writer.writeEntries(classDir, path -> true);
         writer.close();
 

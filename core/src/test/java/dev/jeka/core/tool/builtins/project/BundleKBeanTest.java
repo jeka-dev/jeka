@@ -1,7 +1,7 @@
 package dev.jeka.core.tool.builtins.project;
 
 import dev.jeka.core.api.java.JkJavaVersion;
-import dev.jeka.core.api.java.tools.JkJpackage;
+import dev.jeka.core.internal.java.tools.Jpackage;
 import dev.jeka.core.tool.KBeanTestLoader;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -84,7 +84,7 @@ class BundleKBeanTest {
         ProjectKBean projectKBean = bundle.getRunbase().load(ProjectKBean.class);
         projectKBean.project.jpmsModules.modulePathCustomizer.append(paths -> paths.add(modDir));
         projectKBean.project.pack.run();
-        JkJpackage jpackage = JkJpackage.of();
+        Jpackage jpackage = Jpackage.of();
 
         bundle.setProjectOptions(jpackage, projectKBean.project.artifactLocator.getMainArtifactPath());
 

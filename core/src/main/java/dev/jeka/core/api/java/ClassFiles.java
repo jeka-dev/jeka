@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.java;
 
+import dev.jeka.core.internal.java.classfile.ClassFile;
 import dev.jeka.core.api.system.JkLog;
 
 import java.io.File;
@@ -66,25 +67,25 @@ final class ClassFiles {
      * else the classes compiled for Java 25 or later having a main method that its launcher accepts (JEP 512).
      */
     static List<String> findClassesHavingMainMethod(ClassLoader classLoader) {
-        List<JkInternalClassFile> classFiles = read(ownEntries(classLoader), false).stream()
+        List<ClassFile> classFiles = read(ownEntries(classLoader), false).stream()
                 .filter(classFile -> !isInRejectedPackage(classFile.getClassName()))
                 .collect(Collectors.toList());
-        List<JkInternalClassFile> mainClasses = classFiles.stream()
-                .filter(JkInternalClassFile::hasMainMethod)
+        List<ClassFile> mainClasses = classFiles.stream()
+                .filter(ClassFile::hasMainMethod)
                 .collect(Collectors.toList());
         List<String> publicOnes = mainClasses.stream()
-                .filter(JkInternalClassFile::isPublic)
-                .map(JkInternalClassFile::getClassName)
+                .filter(ClassFile::isPublic)
+                .map(ClassFile::getClassName)
                 .collect(Collectors.toList());
         if (!publicOnes.isEmpty()) {
             return publicOnes;
         }
         if (!mainClasses.isEmpty()) {
-            return mainClasses.stream().map(JkInternalClassFile::getClassName).collect(Collectors.toList());
+            return mainClasses.stream().map(ClassFile::getClassName).collect(Collectors.toList());
         }
         return classFiles.stream()
-                .filter(JkInternalClassFile::hasJava25MainMethod)
-                .map(JkInternalClassFile::getClassName)
+                .filter(ClassFile::hasJava25MainMethod)
+                .map(ClassFile::getClassName)
                 .collect(Collectors.toList());
     }
 
@@ -94,13 +95,13 @@ final class ClassFiles {
      */
     static List<String> findClassesMatchingAnnotations(ClassLoader classLoader,
                                                        Predicate<List<String>> annotationNamePredicate) {
-        List<JkInternalClassFile> classFiles = read(ownEntries(classLoader), true);
-        Map<String, JkInternalClassFile> byInternalName = new HashMap<>();
+        List<ClassFile> classFiles = read(ownEntries(classLoader), true);
+        Map<String, ClassFile> byInternalName = new HashMap<>();
         classFiles.forEach(classFile -> byInternalName.put(classFile.getInternalName(), classFile));
         return classFiles.stream()
-                .filter(JkInternalClassFile::isPublic)
+                .filter(ClassFile::isPublic)
                 .filter(classFile -> annotationNamePredicate.test(annotationNames(classFile, byInternalName)))
-                .map(JkInternalClassFile::getClassName)
+                .map(ClassFile::getClassName)
                 .collect(Collectors.toList());
     }
 
@@ -108,14 +109,14 @@ final class ClassFiles {
      * The annotations of the class, plus those of its superclasses whose type is annotated with @Inherited. Only
      * the superclasses and annotation types found in the same entries are known.
      */
-    private static List<String> annotationNames(JkInternalClassFile classFile,
-                                                Map<String, JkInternalClassFile> byInternalName) {
+    private static List<String> annotationNames(ClassFile classFile,
+                                                Map<String, ClassFile> byInternalName) {
         List<String> result = new ArrayList<>(classFile.getAnnotationNames());
         Set<String> visited = new HashSet<>();
-        JkInternalClassFile current = byInternalName.get(classFile.getSuperInternalName());
+        ClassFile current = byInternalName.get(classFile.getSuperInternalName());
         while (current != null && visited.add(current.getInternalName())) {
             for (String annotationName : current.getAnnotationNames()) {
-                JkInternalClassFile annotationType = byInternalName.get(annotationName.replace('.', '/'));
+                ClassFile annotationType = byInternalName.get(annotationName.replace('.', '/'));
                 if (annotationType != null && annotationType.getAnnotationNames().contains(INHERITED)
                         && !result.contains(annotationName)) {
                     result.add(annotationName);
@@ -252,8 +253,8 @@ final class ClassFiles {
     }
 
     // Reads the class files of the dirs, and of the jars if asked, sorted by class name
-    private static List<JkInternalClassFile> read(List<Path> entries, boolean includeJars) {
-        Map<String, JkInternalClassFile> result = new TreeMap<>();
+    private static List<ClassFile> read(List<Path> entries, boolean includeJars) {
+        Map<String, ClassFile> result = new TreeMap<>();
         for (Path entry : entries) {
             if (Files.isDirectory(entry)) {
                 readDir(entry, result);
@@ -264,17 +265,17 @@ final class ClassFiles {
         return new ArrayList<>(result.values());
     }
 
-    private static void readDir(Path dir, Map<String, JkInternalClassFile> result) {
+    private static void readDir(Path dir, Map<String, ClassFile> result) {
         try (Stream<Path> paths = Files.walk(dir)) {
             for (Path file : paths.filter(ClassFiles::isClassFile).collect(Collectors.toList())) {
-                add(JkInternalClassFile.read(Files.readAllBytes(file)), result);
+                add(ClassFile.read(Files.readAllBytes(file)), result);
             }
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot read the class files of " + dir, e);
         }
     }
 
-    private static void readJar(Path jar, Map<String, JkInternalClassFile> result) {
+    private static void readJar(Path jar, Map<String, ClassFile> result) {
         try (ZipFile zipFile = new ZipFile(jar.toFile())) {
             Enumeration<? extends ZipEntry> entries = zipFile.entries();
             while (entries.hasMoreElements()) {
@@ -284,7 +285,7 @@ final class ClassFiles {
                     continue;
                 }
                 try (InputStream inputStream = zipFile.getInputStream(entry)) {
-                    add(JkInternalClassFile.read(inputStream.readAllBytes()), result);
+                    add(ClassFile.read(inputStream.readAllBytes()), result);
                 }
             }
         } catch (IOException e) {
@@ -299,7 +300,7 @@ final class ClassFiles {
     }
 
     // The first one found wins, as for class loading
-    private static void add(JkInternalClassFile classFile, Map<String, JkInternalClassFile> result) {
+    private static void add(ClassFile classFile, Map<String, ClassFile> result) {
         if (classFile != null && !classFile.getInternalName().endsWith("module-info")) {
             result.putIfAbsent(classFile.getClassName(), classFile);
         }

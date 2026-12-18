@@ -21,7 +21,7 @@ import dev.jeka.core.api.depmanagement.JkRepoProperties;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.java.JkClassLoader;
-import dev.jeka.core.api.java.JkInternalChildFirstClassLoader;
+import dev.jeka.core.internal.java.ChildFirstClassLoader;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.internal.utils.ReflectUtils;
 import dev.jeka.core.internal.utils.SystemUtils;
@@ -78,7 +78,7 @@ public interface SpringbootJarWriter {
         Path thisJar = thisJarPath();
         JkPathSequence classpath = JkPathSequence.of(commonsIoJar, commonsCompressJar, thisJar);
         ClassLoader parentClassloader = SpringbootJarWriter.class.getClassLoader();
-        JkInternalChildFirstClassLoader childFirstClassLoader = JkInternalChildFirstClassLoader.of(classpath,
+        ChildFirstClassLoader childFirstClassLoader = ChildFirstClassLoader.of(classpath,
                 parentClassloader);
         Class<SpringbootJarWriter> clazz = JkClassLoader.of(childFirstClassLoader).load(IMPL_CLASS);
         Object targetInstance = ReflectUtils.newInstance(clazz, Path.class, path);

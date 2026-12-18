@@ -16,7 +16,7 @@
 
 package dev.jeka.core.tool;
 
-import dev.jeka.core.api.java.JkInternalClassFile;
+import dev.jeka.core.internal.java.classfile.ClassFile;
 import dev.jeka.core.api.system.JkLog;
 
 import java.io.IOException;
@@ -42,7 +42,7 @@ final class KBeanClassScanner {
     private static final String OBJECT = "java/lang/Object";
 
     // Internal name -> header, for the classes of the scanned dirs and the superclasses read from the class loader
-    private final Map<String, JkInternalClassFile> headers = new HashMap<>();
+    private final Map<String, ClassFile> headers = new HashMap<>();
 
     // Internal name -> whether it extends KBean
     private final Map<String, Boolean> extendsKBean = new HashMap<>();
@@ -61,10 +61,10 @@ final class KBeanClassScanner {
      */
     static List<String> find(Iterable<Path> classDirs, ClassLoader superclassLoader) {
         KBeanClassScanner scanner = new KBeanClassScanner(superclassLoader);
-        List<JkInternalClassFile> candidates = new ArrayList<>();
+        List<ClassFile> candidates = new ArrayList<>();
         for (Path classDir : classDirs) {
             for (Path classFile : classFiles(classDir)) {
-                JkInternalClassFile header = readHeader(classFile);
+                ClassFile header = readHeader(classFile);
                 if (header != null) {
                     scanner.headers.putIfAbsent(header.getInternalName(), header);
                     candidates.add(header);
@@ -72,9 +72,9 @@ final class KBeanClassScanner {
             }
         }
         return candidates.stream()
-                .filter(JkInternalClassFile::isConcreteClass)
+                .filter(ClassFile::isConcreteClass)
                 .filter(header -> scanner.extendsKBean(header.getInternalName()))
-                .map(JkInternalClassFile::getClassName)
+                .map(ClassFile::getClassName)
                 .distinct()
                 .sorted()
                 .collect(Collectors.toList());
@@ -94,7 +94,7 @@ final class KBeanClassScanner {
         Set<String> visited = new HashSet<>();
         String current = className;
         while (visited.add(current)) {
-            JkInternalClassFile header = header(current);
+            ClassFile header = header(current);
             if (header == null || header.getSuperInternalName() == null) {
                 return false;
             }
@@ -114,15 +114,15 @@ final class KBeanClassScanner {
         return false;  // cycle in malformed class files
     }
 
-    private JkInternalClassFile header(String className) {
+    private ClassFile header(String className) {
         if (headers.containsKey(className)) {
             return headers.get(className);
         }
-        JkInternalClassFile result = null;
+        ClassFile result = null;
         if (superclassLoader != null) {
             try (InputStream inputStream = superclassLoader.getResourceAsStream(className + ".class")) {
                 if (inputStream != null) {
-                    result = JkInternalClassFile.readHeader(inputStream.readAllBytes());
+                    result = ClassFile.readHeader(inputStream.readAllBytes());
                 }
             } catch (IOException e) {
                 JkLog.debug("Class %s unreadable: not followed, as a missing class (%s)", className, e.getMessage());
@@ -152,9 +152,9 @@ final class KBeanClassScanner {
         }
     }
 
-    private static JkInternalClassFile readHeader(Path classFile) {
+    private static ClassFile readHeader(Path classFile) {
         try {
-            return JkInternalClassFile.readHeader(Files.readAllBytes(classFile));
+            return ClassFile.readHeader(Files.readAllBytes(classFile));
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot read " + classFile, e);
         }

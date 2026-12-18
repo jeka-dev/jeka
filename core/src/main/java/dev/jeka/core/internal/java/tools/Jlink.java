@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.java.tools;
+package dev.jeka.core.internal.java.tools;
 
 
 import dev.jeka.core.api.system.JkLog;
@@ -32,7 +32,7 @@ import java.util.function.Supplier;
 /**
  * Runs the <code>jlink</code> tool, which assembles a custom Java runtime image from a set of modules.
  */
-public final class JkJlink {
+public final class Jlink {
 
     private static final String EXEC_NAME = "jlink" + (SystemUtils.IS_WINDOWS ? ".exe" : "");
 
@@ -42,31 +42,31 @@ public final class JkJlink {
 
     private final List<Supplier<List<String>>> options =  new ArrayList<>();
 
-    private JkJlink(Path execPath) {
+    private Jlink(Path execPath) {
         this.execPath = execPath;
     }
 
     /**
      * Creates an instance running the <code>jlink</code> of the running JDK.
      */
-    public static JkJlink of() {
-        return new JkJlink(EXEC_PATH);
+    public static Jlink of() {
+        return new Jlink(EXEC_PATH);
     }
 
     /**
      * Creates an instance running the specified <code>jlink</code> executable.
      */
-    public static JkJlink of(Path execPath) {
-        return new JkJlink(execPath);
+    public static Jlink of(Path execPath) {
+        return new Jlink(execPath);
     }
 
     /**
      * Creates an instance running the <code>jlink</code> of a JDK of the specified version and distribution,
      * downloaded if needed.
      */
-    public static JkJlink ofJavaVersion(String javaVersion, String distribution) {
+    public static Jlink ofJavaVersion(String javaVersion, String distribution) {
         Path jdkPath = JkJdkCache.getJdk(distribution, javaVersion);
-        return new JkJlink(jdkPath.resolve("bin").resolve(EXEC_NAME));
+        return new Jlink(jdkPath.resolve("bin").resolve(EXEC_NAME));
     }
 
     private List<String> toOptions() {
@@ -78,8 +78,8 @@ public final class JkJlink {
     /**
      * Adds options to pass to <code>jlink</code>, typically an option name followed by its values.
      */
-    public JkJlink addOptions(String... options) {
-        this.options.add(new ArrayOpts(options));
+    public Jlink addOptions(String... options) {
+        this.options.add(new ArrayOpts(new ArrayList<>(Arrays.asList(options))));
         return this;
     }
 
@@ -106,11 +106,11 @@ public final class JkJlink {
     }
 
 
-    private record ArrayOpts(String[] opts) implements Supplier<List<String>> {
+    private record ArrayOpts(List<String> opts) implements Supplier<List<String>> {
 
         @Override
         public List<String> get() {
-            return Arrays.asList(opts);
+            return opts;
         }
     }
 }

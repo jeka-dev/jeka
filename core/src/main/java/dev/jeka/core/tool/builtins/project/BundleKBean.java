@@ -1,9 +1,9 @@
 package dev.jeka.core.tool.builtins.project;
 
 import dev.jeka.core.api.file.JkPathSequence;
-import dev.jeka.core.api.java.tools.JkJdeps;
-import dev.jeka.core.api.java.tools.JkJlink;
-import dev.jeka.core.api.java.tools.JkJpackage;
+import dev.jeka.core.internal.java.tools.Jdeps;
+import dev.jeka.core.internal.java.tools.Jlink;
+import dev.jeka.core.internal.java.tools.Jpackage;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.java.JkJdkCache;
@@ -93,7 +93,7 @@ public final class BundleKBean extends KBean {
         }
 
         JkLog.startTask("create-bundled-application");
-        JkJpackage jkJpackage = jpackage();
+        Jpackage jkJpackage = jpackage();
 
         // Set Project options
         setProjectOptions(jkJpackage, jar);
@@ -106,7 +106,7 @@ public final class BundleKBean extends KBean {
 
             // Create custom JRE
             JkLog.startTask("custom-jre");
-            JkJlink jkJlink = jlink();
+            Jlink jkJlink = jlink();
             fillJklinkOptions(jkJlink);
             jlinkOptions.forEach(jkJlink::addOptions);
             PathUtils.deleteQuietly(customJrePath(), false);
@@ -263,7 +263,7 @@ public final class BundleKBean extends KBean {
         }
     }
 
-    private void fillJklinkOptions(JkJlink jkJlink) {
+    private void fillJklinkOptions(Jlink jkJlink) {
         jlinkProjectOptions().forEach(jkJlink::addOptions);
     }
 
@@ -298,7 +298,7 @@ public final class BundleKBean extends KBean {
         if (includeRuntimeLibs) {
             jars.addAll(projectKBean.project.pack.resolveRuntimeDependenciesAsFiles());
         }
-        JkJdeps jdeps = jdeps();
+        Jdeps jdeps = jdeps();
         return jars.stream()
                 .filter(Files::isRegularFile)
                 .flatMap(jar -> jdeps.getModuleDeps(jar, modulePath).stream())
@@ -325,7 +325,7 @@ public final class BundleKBean extends KBean {
                         .toList();
     }
 
-    void setProjectOptions(JkJpackage jkPackage, Path jar) {
+    void setProjectOptions(Jpackage jkPackage, Path jar) {
         JkProject project = projectKBean.project;
 
         Path inputDir = projectKBean.getOutputDir().resolve(JPACKAGE_TEMP_DIR_NAME);
@@ -399,19 +399,19 @@ public final class BundleKBean extends KBean {
         return linux;
     }
 
-    private JkJpackage jpackage() {
-        return JkJpackage.of(jdkTool("jpackage"));
+    private Jpackage jpackage() {
+        return Jpackage.of(jdkTool("jpackage"));
     }
 
-    private JkJlink jlink() {
-        return JkJlink.of(jdkTool("jlink"));
+    private Jlink jlink() {
+        return Jlink.of(jdkTool("jlink"));
     }
 
-    private JkJdeps jdeps() {
+    private Jdeps jdeps() {
         String javaVersion = projectKBean.project.getEffectiveJavaVersion();
 
         // Analyze the classes that run on the bundled Java version
-        return JkJdeps.of(jdkTool("jdeps")).setMultiRelease(javaVersion);
+        return Jdeps.of(jdkTool("jdeps")).setMultiRelease(javaVersion);
     }
 
     private Path jdkTool(String name) {

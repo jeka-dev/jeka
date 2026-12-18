@@ -1,5 +1,6 @@
 package dev.jeka.core.api.java;
 
+import dev.jeka.core.internal.java.ChildFirstClassLoader;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -21,7 +22,7 @@ class JkInternalChildFirstClassLoaderTest {
         Path childDir = Files.createDirectories(dir.resolve("child"));
         Files.writeString(childDir.resolve("my-resource.txt"), "child");
         try (URLClassLoader parent = new URLClassLoader(new URL[] {parentDir.toUri().toURL()}, null);
-             JkInternalChildFirstClassLoader child = JkInternalChildFirstClassLoader.of(
+             ChildFirstClassLoader child = ChildFirstClassLoader.of(
                      new URL[] {childDir.toUri().toURL()}, parent)) {
 
             List<URL> resources = Collections.list(child.getResources("my-resource.txt"));

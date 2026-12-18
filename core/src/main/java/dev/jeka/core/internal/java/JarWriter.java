@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.java;
+package dev.jeka.core.internal.java;
 
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.internal.utils.PathUtils;
@@ -47,7 +47,7 @@ import java.util.zip.ZipEntry;
  * @author Andy Wilkinson
  * @author Jerome Angibaud
  */
- public class JkJarWriter {
+ public class JarWriter {
 
     private static final int BUFFER_SIZE = 32 * 1024;
 
@@ -64,7 +64,7 @@ import java.util.zip.ZipEntry;
     // Contents of the service-like files, written on close
     private final Map<String, List<byte[]>> mergedEntries = new LinkedHashMap<>();
 
-    private JkJarWriter(Path target) {
+    private JarWriter(Path target) {
         try {
             if (target.getParent() != null) {
                 PathUtils.createDirectories(target.getParent());
@@ -76,7 +76,7 @@ import java.util.zip.ZipEntry;
     }
 
     // For tests, to count the writes reaching the output
-    JkJarWriter(OutputStream output) {
+    JarWriter(OutputStream output) {
         try {
             this.jarOutput = jarOutput(output);
         } catch (IOException e) {
@@ -89,7 +89,7 @@ import java.util.zip.ZipEntry;
     }
 
     /**
-     * Creates a {@link JkJarWriter} writing to the specified file. Missing parent directories are created,
+     * Creates a {@link JarWriter} writing to the specified file. Missing parent directories are created,
      * and an existing file is replaced.
      *
      * @param target
@@ -97,8 +97,8 @@ import java.util.zip.ZipEntry;
      * @throws UncheckedIOException
      *             if the file cannot be opened
      */
-    public static JkJarWriter of(Path target) {
-        return new JkJarWriter(target);
+    public static JarWriter of(Path target) {
+        return new JarWriter(target);
     }
 
     /**

@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.project;
+package dev.jeka.core.internal.project;
 
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.system.JkLocator;
@@ -36,7 +36,7 @@ import java.util.stream.Collectors;
  * with '!' excludes a dependency from the previous one, '!!' excludes it globally. Versions declared in the
  * <i>jeka.project.deps</i> file of the parent folder are inherited.
  */
-public class JkDependenciesTxt {
+public class DependenciesTxt {
 
     /**
      * Name of the section of the compile dependencies, also included at runtime.
@@ -73,7 +73,7 @@ public class JkDependenciesTxt {
 
     private final JkVersionProvider versionProvider;
 
-    private JkDependenciesTxt(Map<String, JkDependencySet> dependencySets, JkVersionProvider versionProvider) {
+    private DependenciesTxt(Map<String, JkDependencySet> dependencySets, JkVersionProvider versionProvider) {
         this.dependencySets = dependencySets;
         this.versionProvider = versionProvider;
     }
@@ -101,7 +101,7 @@ public class JkDependenciesTxt {
                 .collect(Collectors.toList());
     }
 
-    static JkDependenciesTxt parse(Path dependenciesXmlPath, Path baseDir, Function<Path, JkProject> projectResolver,
+    public static DependenciesTxt parse(Path dependenciesXmlPath, Path baseDir, Function<Path, JkDependency> projectResolver,
                                    Map<String, String> properties) {
         Map<String, JkDependencySet> raw = parseFile(dependenciesXmlPath, baseDir, projectResolver, properties);
 
@@ -131,12 +131,12 @@ public class JkDependenciesTxt {
 
         Path parent = dependenciesXmlPath.getParent().getParent().resolve(PROJECT_DEPENDENCIES_FILE);
         if (Files.exists(parent)) {
-            JkDependenciesTxt parsedDependenciesTxt = JkDependenciesTxt.parse(parent, baseDir, projectResolver,
+            DependenciesTxt parsedDependenciesTxt = DependenciesTxt.parse(parent, baseDir, projectResolver,
                     properties);
             versionProvider = parsedDependenciesTxt.versionProvider.and(versionProvider);
         }
 
-        return new JkDependenciesTxt(raw, versionProvider);
+        return new DependenciesTxt(raw, versionProvider);
     }
 
     JkDependencySet getDependencies(String section) {
@@ -183,7 +183,7 @@ public class JkDependenciesTxt {
 
     private static Map<String, JkDependencySet> parseFile(Path dependenciesXmlPath,
                                                           Path baseDir,
-                                                          Function<Path, JkProject> projectResolver,
+                                                          Function<Path, JkDependency> projectResolver,
                                                           Map<String, String> properties) {
         Map<String, JkDependencySet> result = new LinkedHashMap<>();
         Map<String, List<String>> sectionLines = parseToStrings(dependenciesXmlPath, properties);
@@ -223,7 +223,7 @@ public class JkDependenciesTxt {
     }
 
     private static JkDependencySet apply(String line, JkDependencySet current,
-                                         Path baseDir, Function<Path, JkProject> projectResolver) {
+                                         Path baseDir, Function<Path, JkDependency> projectResolver) {
         // Should be tested first, cause the local symbol is a prefix of the global one
         if (line.startsWith(GLOBAL_EXCLUDE_SYMBOL)) {
             String coordinate = line.substring(GLOBAL_EXCLUDE_SYMBOL.length()).trim();
@@ -237,7 +237,7 @@ public class JkDependenciesTxt {
         }
     }
 
-    private static JkDependency translate(String line, Path baseDir, Function<Path, JkProject> projectResolver) {
+    private static JkDependency translate(String line, Path baseDir, Function<Path, JkDependency> projectResolver) {
         String[] tokens = line.trim().split("\\s+");
         if (tokens.length > 1 && JkDependency.isCoordinate(tokens[0])) {
             for (int i = 1; i < tokens.length; i++) {
@@ -258,9 +258,9 @@ public class JkDependenciesTxt {
         }
         file = baseDir.resolve(file).toAbsolutePath().normalize();
         if (JkLocator.isJekaProject(file)) {
-            JkProject project = projectResolver.apply(file);
-            if (project != null) {
-                return project.toDependency();
+            JkDependency projectDependency = projectResolver.apply(file);
+            if (projectDependency != null) {
+                return projectDependency;
             }
         }
         return JkFileSystemDependency.of(file);

@@ -18,7 +18,7 @@ package dev.jeka.core.internal.marshalling.json;
 
 import dev.jeka.core.api.depmanagement.JkCoordinateFileProxy;
 import dev.jeka.core.api.java.JkClassLoader;
-import dev.jeka.core.api.java.JkInternalChildFirstClassLoader;
+import dev.jeka.core.internal.java.ChildFirstClassLoader;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.internal.utils.ReflectUtils;
 
@@ -78,7 +78,7 @@ public interface Json {
             JkCoordinateFileProxy gsonJar = JkCoordinateFileProxy.ofStandardRepos(properties,
                     "com.google.code.gson:gson:2.13.1");
             ClassLoader parentClassloader = Json.class.getClassLoader();
-            JkInternalChildFirstClassLoader childFirstClassLoader = JkInternalChildFirstClassLoader.of(gsonJar.get(),
+            ChildFirstClassLoader childFirstClassLoader = ChildFirstClassLoader.of(gsonJar.get(),
                     parentClassloader);
             Class<?> clazz = JkClassLoader.of(childFirstClassLoader).load(implClass);
             CACHED_INSTANCE = ReflectUtils.invokeStaticMethod(clazz, "of");

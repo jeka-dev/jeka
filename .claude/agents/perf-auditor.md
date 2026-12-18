@@ -48,11 +48,11 @@ unless the caller asks.
 
 1. **Startup** (highest priority). Time spent in the shell script (JDK lookup, distrib check), JVM start, `Main`,
    command-line parsing (picocli), `jeka-src` compilation and its up-to-date check (`EngineCompilationUpdateTracker`),
-   class file reading (`KBeanClassScanner`, `JkInternalClassFile`), KBean resolution and reflection (`BeanUtils`,
+   class file reading (`KBeanClassScanner`, `ClassFile`), KBean resolution and reflection (`BeanUtils`,
    `JkBeanDescription`, `PicocliHelp`), properties loading (`PropertiesHandler`, `JkRunbase`), dependency resolution of
    `jeka-src` when nothing changed. Look for work done on every run that could be skipped, cached or done lazily.
 2. **Memory leaks.** Class loaders (`JkUrlClassLoader`, `JkClassLoader`, `AppendableClassloader`,
-   `JkInternalChildFirstClassLoader`, `JkInternalEmbeddedClassloader`) never closed, or kept by a static field, a
+   `ChildFirstClassLoader`, `EmbeddedClassloader`) never closed, or kept by a static field, a
    `ThreadLocal`, a shutdown hook or a thread; static caches with no bound (e.g. `PomResolver.RESOLVED_POMS`,
    `PomLoader` caches, `RepoClient.CACHE_LOCKS`); `Files.walk`, `Files.list`, `Files.lines`, `DirectoryStream`, zip file
    systems, `JarFile` and streams not closed; threads (process output gobblers, executors) that are never stopped;

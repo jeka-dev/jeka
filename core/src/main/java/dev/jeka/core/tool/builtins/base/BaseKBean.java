@@ -16,6 +16,7 @@
 
 package dev.jeka.core.tool.builtins.base;
 
+import dev.jeka.core.internal.java.JarPacker;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactLocator;
 import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
@@ -489,7 +490,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
 
     private void fatJar(Path jarPath) {
         JkLog.startTask("create-fat-jar");
-        JkJarPacker.of(getAppClasses())
+        JarPacker.of(getAppClasses())
                 .withManifest(getManifest())
                 .makeFatJar(jarPath, getAppLibs(), JkPathMatcher.of());
         JkLog.info("Jar created at : " + jarPath);
@@ -499,7 +500,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
 
     private void regularJar(Path jarPath) {
         JkLog.startTask("create-bin-jar");
-        JkJarPacker.of(getAppClasses())
+        JarPacker.of(getAppClasses())
                 .withManifest(getManifest())
                 .makeJar(jarPath);
         JkLog.info("Jar created at : " + jarPath);
@@ -513,7 +514,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
         regularJar(mainJar);
         Iterable<Path> classpath = getAppClasspath();
         JkRepoSet repos = getRunbase().getDependencyResolver().getRepos();
-        JkJarPacker.makeShadeJar(repos, mainJar, classpath, jarPath);
+        JarPacker.makeShadeJar(repos, mainJar, classpath, jarPath);
         PathUtils.deleteIfExists(mainJar);
         JkLog.info("Shade jar created at: " + jarPath);
         JkLog.endTask();

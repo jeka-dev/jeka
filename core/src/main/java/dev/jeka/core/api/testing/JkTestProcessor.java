@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.testing;
 
+import dev.jeka.core.internal.java.EmbeddedClassloader;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.function.JkRunnables;
@@ -631,7 +632,7 @@ public final class JkTestProcessor {
     private static List<String> callbackClasspath(List<Path> forkClasspath) {
         Set<Path> excluded = new HashSet<>();
         forkClasspath.forEach(path -> excluded.add(path.toAbsolutePath().normalize()));
-        JkInternalEmbeddedClassloader.embeddedLibs()
+        EmbeddedClassloader.embeddedLibs()
                 .forEach(path -> excluded.add(path.toAbsolutePath().normalize()));
         return JkClassLoader.ofCurrent().getClasspath().withoutDuplicates().toList().stream()
                 .filter(path -> !excluded.contains(path.toAbsolutePath().normalize()))

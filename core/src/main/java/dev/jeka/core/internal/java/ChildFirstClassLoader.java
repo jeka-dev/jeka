@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.java;
+package dev.jeka.core.internal.java;
 
 import dev.jeka.core.api.file.JkPathSequence;
 
@@ -34,11 +34,11 @@ import java.util.Map;
  * A class loader looking up classes in the system class loader first, then in its own URLs,
  * and in its parent last. This lets the libraries it holds win over different versions present in the parent.
  */
-public class JkInternalChildFirstClassLoader extends URLClassLoader {
+public class ChildFirstClassLoader extends URLClassLoader {
 
     private final ClassLoader sysClzLoader;
 
-    private JkInternalChildFirstClassLoader(URL[] urls, ClassLoader parent) {
+    private ChildFirstClassLoader(URL[] urls, ClassLoader parent) {
         super(urls, parent);
         sysClzLoader = getSystemClassLoader();
     }
@@ -46,29 +46,29 @@ public class JkInternalChildFirstClassLoader extends URLClassLoader {
     /**
      * Creates a class loader on the specified URLs, with the specified parent.
      */
-    public static JkInternalChildFirstClassLoader of(URL[] urls, ClassLoader parent) {
-        return new JkInternalChildFirstClassLoader(urls, parent);
+    public static ChildFirstClassLoader of(URL[] urls, ClassLoader parent) {
+        return new ChildFirstClassLoader(urls, parent);
     }
 
     /**
      * Creates a class loader on the specified paths, plus the libraries embedded in JeKa, with the specified parent.
      */
-    public static JkInternalChildFirstClassLoader of(Iterable<Path> paths, ClassLoader parent) {
+    public static ChildFirstClassLoader of(Iterable<Path> paths, ClassLoader parent) {
         URL[] urls = JkPathSequence.of(paths)
-                .and(JkInternalEmbeddedClassloader.embeddedLibs())
+                .and(EmbeddedClassloader.embeddedLibs())
                 .toUrls();
-        return new JkInternalChildFirstClassLoader(urls, parent);
+        return new ChildFirstClassLoader(urls, parent);
     }
 
     /**
      * Creates a class loader on the specified paths, plus the libraries embedded in JeKa, whose parent is the
      * current thread context class loader.
      */
-    public static JkInternalChildFirstClassLoader of(Iterable<Path> paths) {
+    public static ChildFirstClassLoader of(Iterable<Path> paths) {
         URL[] urls = JkPathSequence.of(paths)
-                .and(JkInternalEmbeddedClassloader.embeddedLibs())
+                .and(EmbeddedClassloader.embeddedLibs())
                 .toUrls();
-        return new JkInternalChildFirstClassLoader(urls, Thread.currentThread().getContextClassLoader());
+        return new ChildFirstClassLoader(urls, Thread.currentThread().getContextClassLoader());
     }
 
     @Override

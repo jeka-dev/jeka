@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.java;
+package dev.jeka.core.internal.java.classfile;
 
 import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
@@ -27,7 +27,7 @@ import java.util.List;
  * What JeKa reads from a class file without loading it: access flags, name, superclass and, unless only the header
  * is read, the methods and the class-level annotations. Not part of the public API: it may change without notice.
  */
-public final class JkInternalClassFile {
+public final class ClassFile {
 
     /** Access flag of public classes and methods. */
     public static final int ACC_PUBLIC = 0x0001;
@@ -66,7 +66,7 @@ public final class JkInternalClassFile {
 
     private final List<String> annotationNames;
 
-    private JkInternalClassFile(String internalName, String superInternalName, int accessFlags, int majorVersion,
+    private ClassFile(String internalName, String superInternalName, int accessFlags, int majorVersion,
                                 List<Method> methods, List<String> annotationNames) {
         this.internalName = internalName;
         this.superInternalName = superInternalName;
@@ -80,7 +80,7 @@ public final class JkInternalClassFile {
      * Reads the access flags, the name and the superclass of the specified class file bytes. Methods and
      * annotations are not read. Returns <code>null</code> if the bytes are not a readable class file.
      */
-    public static JkInternalClassFile readHeader(byte[] bytes) {
+    public static ClassFile readHeader(byte[] bytes) {
         return read(bytes, false);
     }
 
@@ -88,7 +88,7 @@ public final class JkInternalClassFile {
      * Reads the specified class file bytes, methods and class-level annotations included. Returns <code>null</code>
      * if the bytes are not a readable class file.
      */
-    public static JkInternalClassFile read(byte[] bytes) {
+    public static ClassFile read(byte[] bytes) {
         return read(bytes, true);
     }
 
@@ -230,7 +230,7 @@ public final class JkInternalClassFile {
         }
     }
 
-    private static JkInternalClassFile read(byte[] bytes, boolean full) {
+    private static ClassFile read(byte[] bytes, boolean full) {
         try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(bytes))) {
             if (in.readInt() != MAGIC) {
                 return null;
@@ -249,14 +249,14 @@ public final class JkInternalClassFile {
                 return null;
             }
             if (!full) {
-                return new JkInternalClassFile(name, superName, accessFlags, majorVersion, Collections.emptyList(),
+                return new ClassFile(name, superName, accessFlags, majorVersion, Collections.emptyList(),
                         Collections.emptyList());
             }
             in.skipBytes(2 * in.readUnsignedShort());  // interfaces
             readMembers(in, constantPool);  // fields
             List<Method> methods = readMembers(in, constantPool);
             List<String> annotationNames = readClassAnnotationNames(in, constantPool);
-            return new JkInternalClassFile(name, superName, accessFlags, majorVersion,
+            return new ClassFile(name, superName, accessFlags, majorVersion,
                     Collections.unmodifiableList(methods), Collections.unmodifiableList(annotationNames));
         } catch (IOException | RuntimeException e) {
             return null;  // truncated or malformed

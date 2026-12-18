@@ -20,7 +20,7 @@ import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.depmanagement.JkCoordinateFileProxy;
 import dev.jeka.core.api.java.JkClassLoader;
-import dev.jeka.core.api.java.JkInternalChildFirstClassLoader;
+import dev.jeka.core.internal.java.ChildFirstClassLoader;
 import dev.jeka.core.internal.utils.ReflectUtils;
 import dev.jeka.core.internal.utils.SystemUtils;
 
@@ -85,7 +85,7 @@ public interface AnsiConsoleSupport {
             JkCoordinateFileProxy jansiJar = JkCoordinateFileProxy.ofStandardRepos(properties,
                     "org.jline:jansi:3.30.4");
             ClassLoader parentClassloader = AnsiConsoleSupport.class.getClassLoader();
-            JkInternalChildFirstClassLoader childFirstClassLoader = JkInternalChildFirstClassLoader.of(jansiJar.get(),
+            ChildFirstClassLoader childFirstClassLoader = ChildFirstClassLoader.of(jansiJar.get(),
                     parentClassloader);
             Class<?> clazz = JkClassLoader.of(childFirstClassLoader).load(implClass);
             CACHED_INSTANCE = ReflectUtils.invokeStaticMethod(clazz, "of");

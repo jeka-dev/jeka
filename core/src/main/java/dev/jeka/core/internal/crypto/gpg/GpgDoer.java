@@ -19,7 +19,7 @@ package dev.jeka.core.internal.crypto.gpg;
 import dev.jeka.core.api.depmanagement.JkCoordinateFileProxy;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.java.JkClassLoader;
-import dev.jeka.core.api.java.JkInternalChildFirstClassLoader;
+import dev.jeka.core.internal.java.ChildFirstClassLoader;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.internal.utils.ReflectUtils;
 
@@ -95,7 +95,7 @@ public interface GpgDoer {
 
             JkPathSequence paths = JkPathSequence.of(bcProviderJar.get(), bcUtilJar.get(), bcOpenPgpApiJar.get());
 
-            ClassLoader classLoader = JkInternalChildFirstClassLoader.of(paths, GpgDoer.class.getClassLoader());
+            ClassLoader classLoader = ChildFirstClassLoader.of(paths, GpgDoer.class.getClassLoader());
             clazz = JkClassLoader.of(classLoader).load(implClass);
             CACHED_INSTANCE = ReflectUtils.invokeStaticMethod(clazz, "of");
             return CACHED_INSTANCE;

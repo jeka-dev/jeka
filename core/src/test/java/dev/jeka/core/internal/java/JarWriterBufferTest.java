@@ -1,4 +1,4 @@
-package dev.jeka.core.api.java;
+package dev.jeka.core.internal.java;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * The jar is written through a buffer: without it, each header field and each deflated chunk of each entry
  * is a write system call.
  */
-class JkJarWriterBufferTest {
+class JarWriterBufferTest {
 
     private static final int ENTRY_COUNT = 300;
 
@@ -63,7 +63,7 @@ class JkJarWriterBufferTest {
         manifest.getMainAttributes().put(Attributes.Name.MAIN_CLASS, "app.D0");
         CountingOutputStream output = new CountingOutputStream();
 
-        JkJarWriter writer = new JkJarWriter(output);
+        JarWriter writer = new JarWriter(output);
         writer.writeManifest(manifest);
         writer.writeEntries(classDir, path -> true);
         try (JarFile jarFile = new JarFile(sourceJar.toFile())) {

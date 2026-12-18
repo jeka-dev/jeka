@@ -14,8 +14,9 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.java;
+package dev.jeka.core.internal.java;
 
+import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.internal.utils.*;
 
@@ -36,11 +37,11 @@ import java.util.stream.Collectors;
  * A class loader holding the libraries embedded in the JeKa jar (such as Bouncy Castle or Gson), which are extracted
  * to the JeKa cache on first use.
  */
-public class JkInternalEmbeddedClassloader {
+public class EmbeddedClassloader {
 
     private final ClassLoader classLoader;
 
-    private JkInternalEmbeddedClassloader(ClassLoader classLoader) {
+    private EmbeddedClassloader(ClassLoader classLoader) {
         this.classLoader = classLoader;
     }
 
@@ -53,21 +54,21 @@ public class JkInternalEmbeddedClassloader {
         PathUtils.createDirectories(URL_CACHE_DIR);
     }
 
-    private static JkInternalEmbeddedClassloader of(ClassLoader classLoader) {
-        return new JkInternalEmbeddedClassloader(classLoader);
+    private static EmbeddedClassloader of(ClassLoader classLoader) {
+        return new EmbeddedClassloader(classLoader);
     }
 
     /**
      * Creates a class loader on the embedded libraries plus the specified entries.
      */
-    public static JkInternalEmbeddedClassloader ofMainEmbeddedLibs(Path ... extraEntries) {
+    public static EmbeddedClassloader ofMainEmbeddedLibs(Path ... extraEntries) {
         return ofMainEmbeddedLibs(Arrays.asList(extraEntries));
     }
 
     /**
      * Creates a class loader on the embedded libraries plus the specified entries.
      */
-    public static JkInternalEmbeddedClassloader ofMainEmbeddedLibs(List<Path> extraEntries) {
+    public static EmbeddedClassloader ofMainEmbeddedLibs(List<Path> extraEntries) {
         List<Path> pathList = embeddedLibs();
         pathList.addAll(extraEntries);
         List<URL> urlList = pathList.stream()
@@ -85,7 +86,7 @@ public class JkInternalEmbeddedClassloader {
     public static List<Path> embeddedLibs() {
         SystemUtils.disableUnsafeWarning();  // Avoids illegal reflective access warnings of embedded libraries
         List<Path> pathList = new LinkedList<>();
-        URL embeddedNameUrl =  JkInternalEmbeddedClassloader.class.getClassLoader()
+        URL embeddedNameUrl =  EmbeddedClassloader.class.getClassLoader()
                 .getResource("META-INF/jeka-embedded-name");
         if (embeddedNameUrl != null) {
             String jarName = IOUtils.read(embeddedNameUrl);
@@ -99,7 +100,7 @@ public class JkInternalEmbeddedClassloader {
      * Extracts the specified class path resource to the cache dir, if not already done, and returns its path.
      */
     public static Path getEmbeddedLibAsPath(String resourcePath) {
-        URL url =  JkInternalEmbeddedClassloader.class.getClassLoader().getResource(resourcePath);
+        URL url =  EmbeddedClassloader.class.getClassLoader().getResource(resourcePath);
         final String name = resourcePath.contains("/") ? StringUtils.substringBeforeLast(resourcePath, "/")
                 : resourcePath;
         Path result = URL_CACHE_DIR.resolve(name);
@@ -177,10 +178,10 @@ public class JkInternalEmbeddedClassloader {
     }
 
     private static ClassLoader targetClassloader() {
-        if (JkClassLoader.ofCurrent().isDefined(JkInternalEmbeddedClassloader.class.getName())) {
+        if (JkClassLoader.ofCurrent().isDefined(EmbeddedClassloader.class.getName())) {
             return JkClassLoader.ofCurrent().get();
         }
-        return JkInternalEmbeddedClassloader.class.getClassLoader();
+        return EmbeddedClassloader.class.getClassLoader();
     }
 
 }

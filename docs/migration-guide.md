@@ -58,7 +58,11 @@ like their former one, without the `Jk` prefix. Internal classes may change in a
 | `api.function.JkStreamDecorator` | `internal.function.StreamDecorator` | `JkPathTree.stream()` |
 | `api.j2e.JkJ2eWarArchiver` | `internal.j2e.J2eWarArchiver` | `JkJ2eWarProjectAdapter` |
 | `api.marshalling.json.JkJson` | `internal.marshalling.json.Json` | |
+| `api.java.JkInternalChildFirstClassLoader`, `JkInternalEmbeddedClassloader`, `JkInternalJarShader`, `JkJarPacker`, `JkJarWriter` | `internal.java.ChildFirstClassLoader`, `EmbeddedClassloader`, `JarShader`, `JarPacker`, `JarWriter` | `project: pack`, `JkProjectPackaging` |
+| `api.java.JkInternalClassFile` | `internal.java.classfile.ClassFile` | `JkClassLoader.findClassesHavingMainMethod()` |
+| `api.java.tools.JkJdeps`, `JkJlink`, `JkJpackage` | `internal.java.tools.Jdeps`, `Jlink`, `Jpackage` | `bundle:` KBean |
 | `api.marshalling.xml.JkDomDocument`, `JkDomElement`, `JkDomXPath` | `internal.marshalling.xml.DomDocument`, `DomElement`, `DomXPath` | |
+| `api.project.JkDependenciesTxt` | `internal.project.DependenciesTxt` | `jeka.project.deps` file, `JkProject` |
 | `api.system.JkAnsiConsole` | `internal.system.AnsiConsoleSupport` | `JkAnsi` |
 | `api.system.JkBusyIndicator`, `JkConsoleSpinner`, `JkPrompt` | `internal.system.BusyIndicator`, `ConsoleSpinner`, `Prompt` | |
 | `api.text.Jk2ColumnsText`, `Jk3ColumnsText` | `internal.text.TwoColumnsText`, `ThreeColumnsText` | `JkColumnText` |
