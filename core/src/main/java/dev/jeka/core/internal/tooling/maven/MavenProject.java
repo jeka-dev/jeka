@@ -182,7 +182,7 @@ public class MavenProject {
             final String scope = Pom.toScope(items[4]);
             JkCoordinate coordinate = JkCoordinate.of(items[0], items[1], items[3]);
             if (!"jar".equals(classifier)) {
-                coordinate = coordinate.withClassifiers(classifier);
+                coordinate = coordinate.withClassifier(classifier);
             }
             JkCoordinateDependency dependency = JkCoordinateDependency.of(coordinate);
             return JkQualifiedDependency.of(scope, dependency);

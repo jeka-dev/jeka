@@ -22,7 +22,8 @@ class JkNexusReposRunner {
 
     public static void main(String ... args) {
         JkLog.setDecorator(JkLog.Style.INDENT);
-        JkRepo repo = JkRepo.ofMavenOssrhDeployRelease("djeang", System.getenv("jiraPwd"), null);
+        JkRepo repo = JkRepo.of(JkRepo.MAVEN_OSSRH_DEPLOY_RELEASE)
+                .setCredentials("djeang", System.getenv("jiraPwd"), "Sonatype Nexus Repository Manager");
         JkNexusRepos.ofRepo(repo).closeAndRelease();
     }
 

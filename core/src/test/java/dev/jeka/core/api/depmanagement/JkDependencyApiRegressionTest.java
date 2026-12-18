@@ -48,7 +48,7 @@ class JkDependencyApiRegressionTest {
         JkDependencySet result = JkDependencySet.of().and("org.acme:a:1.0")
                 .and(JkDependencySet.Hint.first(), other);
         assertEquals(1, result.getGlobalExclusions().size());
-        assertEquals("2.0", result.getVersionProvider().getVersionOf("org.acme:b"));
+        assertEquals(JkVersion.of("2.0"), result.getVersionProvider().getVersionOf("org.acme:b"));
     }
 
     @Test

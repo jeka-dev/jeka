@@ -1,5 +1,6 @@
 package dev.jeka.core.api.project;
 
+import dev.jeka.core.api.depmanagement.JkVersion;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.JkDependencySet.Hint;
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
@@ -93,7 +94,7 @@ class JkProjectTest {
                         .addVersionProvider(versionProvider)
                         .add("javax.servlet:javax.servlet-api");
         JkDependencySet testDeps = project.test.compilation.dependencies.get();
-        assertEquals("4.0.1",
+        assertEquals(JkVersion.of("4.0.1"),
                 testDeps.getVersionProvider().getVersionOf("javax.servlet:javax.servlet-api"));
     }
 

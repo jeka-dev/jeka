@@ -154,7 +154,7 @@ public final class JkCoordinate {
             return isAtPom ? result.withClassifierAndType(null, "pom") : result;
         }
         if (separatorCount == 3 && strings.length == 4) {
-            return of(jkModuleId, JkVersion.of(strings[3])).withClassifiers(blankToNull(strings[2]));
+            return of(jkModuleId, JkVersion.of(strings[3])).withClassifier(blankToNull(strings[2]));
         }
         if (separatorCount != 4) {
             return null;
@@ -230,15 +230,6 @@ public final class JkCoordinate {
             return this;
         }
         return withVersion(JkVersion.of(version));
-    }
-
-    /**
-     * Returns a copy of this coordinate with the specified classifiers and no type.
-     *
-     * @see #withClassifierAndType(String, String)
-     */
-    public JkCoordinate withClassifiers(String classifier) {
-        return withClassifierAndType(classifier, null);
     }
 
     /**
@@ -402,33 +393,6 @@ public final class JkCoordinate {
         result = 31 * result + version.hashCode();
         result = 31 * result + artifactSpecification.hashCode();
         return result;
-    }
-
-    /**
-     * Returns the location of this artifact in the cache of the dependency engine, which follows the Maven
-     * repository layout: <i>[repository cache]/group/as/path/name/version/name-version[-classifier].type</i>
-     * (see {@link JkLocator#getJekaRepositoryCacheDir()}).
-     */
-    public Path cachePath() {
-        return JkLocator.getJekaRepositoryCacheDir()
-                .resolve(this.moduleId.getGroup().replace('.', '/'))
-                .resolve(this.moduleId.getName())
-                .resolve(this.version.getValue())
-                .resolve(cacheFileName());
-    }
-
-    /**
-     * Returns the file name of this artifact in the cache of the dependency engine, as
-     * <i>name-version[-classifier].type</i>.
-     */
-    public String cacheFileName() {
-        String moduleName = this.moduleId.getName();
-        JkCoordinate.JkArtifactSpecification artSpec = this.getArtifactSpecification().equals(JkArtifactSpecification.MAIN) ?
-                JkArtifactSpecification.of("", "jar")
-                : this.artifactSpecification;
-        String type = StringUtils.isBlank(artSpec.getType()) ? "jar" : artSpec.getType();
-        String classifierElement = StringUtils.isBlank(artSpec.getClassifier()) ? "" : "-" + artSpec.getClassifier();
-        return moduleName + "-" + this.getVersion() + classifierElement + "." + type;
     }
 
     /**

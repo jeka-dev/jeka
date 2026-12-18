@@ -336,7 +336,7 @@ public final class JkIntelliJImlGenerator {
 
     private static JkDependencySet collectSourceDeps(JkResolveResult resolveResult) {
         List<JkCoordinateDependency> deps = resolveResult.getDependencyTree().getDescendantModuleCoordinates().stream()
-                .map(jkCoordinate -> jkCoordinate.withClassifiers("sources"))
+                .map(jkCoordinate -> jkCoordinate.withClassifier("sources"))
                 .map(JkCoordinateDependency::of)
                 .collect(Collectors.toList());
         return JkDependencySet.of(deps);

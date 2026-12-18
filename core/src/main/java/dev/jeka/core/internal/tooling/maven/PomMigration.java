@@ -16,6 +16,7 @@
 
 package dev.jeka.core.internal.tooling.maven;
 
+import dev.jeka.core.internal.depmanagement.DependencyTexts;
 import dev.jeka.core.api.depmanagement.*;
 
 import java.nio.file.Files;
@@ -79,7 +80,7 @@ class PomMigration {
             boms.forEach(bom -> managed.add(JkCoordinateDependency.of(bom)));
             versions.forEach((moduleId, version) -> managed.add(JkCoordinateDependency.of(
                     JkCoordinate.of(moduleId, version))));
-            sb.append("[version]\n").append(JkDependencySet.toTxt(managed, false)).append("\n\n");
+            sb.append("[version]\n").append(DependencyTexts.toTxt(managed, false)).append("\n\n");
         }
         sb.append("[compile]\n").append(txt(COMPILE_SCOPE));
         sb.append("\n\n[compile-only]\n").append(txt(PROVIDED_SCOPE));
@@ -104,7 +105,7 @@ class PomMigration {
         systemPaths().forEach(path -> sb.append(indent).append(".add(").append(javaPath(path)).append(")\n"));
 
         sb.append("Runtime:\n").append(javaCode(indentCount, RUNTIME_SCOPE));
-        sb.append(JkDependencySet.toJavaCode(indentCount, dependencies(dep -> true, PROVIDED_SCOPE), false));
+        sb.append(DependencyTexts.toJavaCode(indentCount, dependencies(dep -> true, PROVIDED_SCOPE), false));
         systemPaths().forEach(path -> sb.append(indent).append(".remove(").append(javaPath(path)).append(")\n"));
 
         sb.append("Test:\n").append(javaCode(indentCount, TEST_SCOPE));
@@ -112,12 +113,12 @@ class PomMigration {
     }
 
     private String txt(String scope) {
-        return JkDependencySet.toTxt(dependencies(dep -> !dep.isBom(), scope), false)
+        return DependencyTexts.toTxt(dependencies(dep -> !dep.isBom(), scope), false)
                 + pomTypeComments("# ", scope);
     }
 
     private String javaCode(int indentCount, String ...scopes) {
-        return JkDependencySet.toJavaCode(indentCount, dependencies(dep -> !dep.isBom(), scopes), true)
+        return DependencyTexts.toJavaCode(indentCount, dependencies(dep -> !dep.isBom(), scopes), true)
                 + pomTypeComments(" ".repeat(indentCount) + "// ", scopes);
     }
 

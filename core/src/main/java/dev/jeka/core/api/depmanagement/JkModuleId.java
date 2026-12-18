@@ -92,7 +92,7 @@ public final class JkModuleId implements Comparator<JkModuleId>, Serializable {
     /**
      * Returns the group and name of this module as '[group].[name]', or only the name if both are equal.
      */
-    public String getDotNotation() {
+    public String toDotNotation() {
         if (group.equals(name)) {
             return name;
         }

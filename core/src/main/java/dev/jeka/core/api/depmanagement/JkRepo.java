@@ -48,32 +48,6 @@ public final class JkRepo {
 
     private static final String LOCAL_NAME = "local";
 
-    private static final Predicate<JkVersion> SNAPSHOT_ONLY = new Predicate<JkVersion>() {
-
-        @Override
-        public boolean test(JkVersion jkVersion) {
-            return jkVersion.isSnapshot();
-        }
-
-        @Override
-        public String toString() {
-            return "Snapshot Only";
-        }
-    };
-
-    private static final Predicate<JkVersion> NO_SNAPSHOT = new Predicate<JkVersion>() {
-
-        @Override
-        public boolean test(JkVersion jkVersion) {
-            return !jkVersion.isSnapshot();
-        }
-
-        @Override
-        public String toString() {
-            return "No Snapshot";
-        }
-    };
-
     /**
      * URL of the Maven central repository.
      */
@@ -207,42 +181,6 @@ public final class JkRepo {
     }
 
     /**
-     * Creates an OSSRH repository for downloading artifacts and for deploying snapshots. Only snapshot versions
-     * are published on it.
-     */
-    public static JkRepo ofMavenOssrhDownloadAndDeploySnapshot(String jiraId, String jiraPassword) {
-        JkRepo repo = of(MAVEN_OSSRH_DOWNLOAD_AND_DEPLOY_SNAPSHOT)
-                .setCredentials(JkRepoCredentials.of(jiraId, jiraPassword, "Sonatype Nexus Repository Manager"));
-        repo.publishConfig
-                    .setUniqueSnapshot(false)
-                    .setVersionFilter(SNAPSHOT_ONLY);
-        return repo;
-    }
-
-    /**
-     * Creates an OSSRH repository for deploying released artifacts. Only non-snapshot versions are published on it,
-     * and they must be signed with the specified signer.
-     */
-    public static JkRepo ofMavenOssrhDeployRelease(String jiraId, String jiraPassword,
-                                                   JkFileSigner signer) {
-        JkRepo repo =  of(MAVEN_OSSRH_DEPLOY_RELEASE)
-                .setCredentials(jiraId, jiraPassword, "Sonatype Nexus Repository Manager");
-        repo.publishConfig
-                .setSignatureRequired(true)
-                .setVersionFilter(NO_SNAPSHOT)
-                .setSigner(signer)
-                .setChecksumAlgos("md5", "sha1");
-        return repo;
-    }
-
-    /**
-     * Creates an OSSRH repository for downloading both snapshot and released artifacts.
-     */
-    public static JkRepo ofMavenOssrhPublicDownload() {
-        return of(MAVEN_OSSRH_PUBLIC_DOWNLOAD_RELEASE_AND_SNAPSHOT);
-    }
-
-    /**
      * Creates a Maven repository for publishing locally, in the <code>maven-publish-dir</code> folder of the JeKa
      * user home (<code>[USER HOME]/.jeka</code> by default).
      */
@@ -353,13 +291,6 @@ public final class JkRepo {
     public JkRepo setHttpHeaders(Map<String, String> headers) {
         this.httpHeaders = new HashMap<>(headers);
         return this;
-    }
-
-    /**
-     * Same as {@link #getHttpHeaders()}.
-     */
-    public Map<String, String> getHeaders() {
-        return Collections.unmodifiableMap(this.httpHeaders);
     }
 
     /**

@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.project;
 
+import dev.jeka.core.internal.depmanagement.IdeDependencies;
 import dev.jeka.core.internal.project.DependenciesTxt;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactLocator;
@@ -581,7 +582,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
      */
     @Override
     public JkIdeSupport getJavaIdeSupport() {
-        JkQualifiedDependencySet qualifiedDependencies = JkQualifiedDependencySet.computeIdeDependencies(
+        JkQualifiedDependencySet qualifiedDependencies = IdeDependencies.compute(
                 compilation.dependencies.get(),
                 pack.runtimeDependencies.get(),
                 test.compilation.dependencies.get(),
@@ -838,7 +839,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     private JkArtifactLocator artifactLocator() {
         return JkArtifactLocator.of(
                 () -> baseDir.resolve(outputDir),
-                () -> moduleId != null ? moduleId.getDotNotation()
+                () -> moduleId != null ? moduleId.toDotNotation()
                         : baseDir.toAbsolutePath().getFileName().toString(),
                 () -> pack.getMainArtifactExt()  // not a method reference: pack is not yet set here
         );

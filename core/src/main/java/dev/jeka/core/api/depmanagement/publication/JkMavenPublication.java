@@ -410,7 +410,7 @@ public final class JkMavenPublication {
                                                                   JkCoordinate.ConflictStrategy strategy) {
         compileDeps = compileDeps.replaceLocalProjectDependenciesByCoordinates();
         runtimeDeps = runtimeDeps.replaceLocalProjectDependenciesByCoordinates();
-        JkDependencySet mergeResult = runtimeDeps.merge(compileDeps).getResult().normalised(strategy);
+        JkDependencySet mergeResult = runtimeDeps.merge(compileDeps).getResult().normalized(strategy);
         Map<JkCoordinate, JkDependency> result = new LinkedHashMap<>();
         for (JkCoordinateDependency coordinateDependency : mergeResult.getCoordinateDependencies()) {
             if (runtimeDeps.getMatching(coordinateDependency) == null) {

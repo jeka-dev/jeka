@@ -37,6 +37,7 @@ import dev.jeka.core.tool.builtins.tooling.git.JkGitVersioning;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.util.function.Predicate;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -50,6 +51,33 @@ import java.util.stream.Collectors;
         """)
 @JkDocUrl("https://jeka-dev.github.io/jeka/reference/kbeans-maven/")
 public final class MavenKBean extends KBean {
+
+    private static final Predicate<JkVersion> SNAPSHOT_ONLY = new Predicate<JkVersion>() {
+
+        @Override
+        public boolean test(JkVersion jkVersion) {
+            return jkVersion.isSnapshot();
+        }
+
+        @Override
+        public String toString() {
+            return "Snapshot Only";
+        }
+    };
+
+    private static final Predicate<JkVersion> NO_SNAPSHOT = new Predicate<JkVersion>() {
+
+        @Override
+        public boolean test(JkVersion jkVersion) {
+            return !jkVersion.isSnapshot();
+        }
+
+        @Override
+        public String toString() {
+            return "No Snapshot";
+        }
+    };
+
 
     /**
      * Predefined repositories that can be used as publication target, in place of those declared in properties.
@@ -206,8 +234,21 @@ public final class MavenKBean extends KBean {
     public JkRepoSet createStandardOssrhRepos() {
         JkRepoProperties repoProperties = JkRepoProperties.of(this.getRunbase().getProperties());
         JkGpgSigner signer = JkGpgSigner.ofProperties(this.getRunbase().getProperties());
-        return JkRepoSet.ofOssrhSnapshotAndRelease(repoProperties.getPublishUsername(),
-                    repoProperties.getPublishPassword(), signer);
+        String username = repoProperties.getPublishUsername();
+        String password = repoProperties.getPublishPassword();
+        JkRepo snapshotRepo = JkRepo.of(JkRepo.MAVEN_OSSRH_DOWNLOAD_AND_DEPLOY_SNAPSHOT)
+                .setCredentials(username, password, "Sonatype Nexus Repository Manager");
+        snapshotRepo.publishConfig
+                .setUniqueSnapshot(false)
+                .setVersionFilter(SNAPSHOT_ONLY);
+        JkRepo releaseRepo = JkRepo.of(JkRepo.MAVEN_OSSRH_DEPLOY_RELEASE)
+                .setCredentials(username, password, "Sonatype Nexus Repository Manager");
+        releaseRepo.publishConfig
+                .setSignatureRequired(true)
+                .setVersionFilter(NO_SNAPSHOT)
+                .setSigner(signer)
+                .setChecksumAlgos("md5", "sha1");
+        return JkRepoSet.of(snapshotRepo, releaseRepo);
     }
 
     private void configureForBom(JkMavenPublication bomPublication) {

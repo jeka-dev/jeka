@@ -33,7 +33,8 @@ class CoordinateSearchTest {
         JkLog.setDecorator(JkLog.Style.INDENT);
         JkLog.Verbosity verbosity = JkLog.getVerbosity();
         JkLog.setVerbosity(JkLog.Verbosity.VERBOSE);
-        JkRepo repo = JkRepo.ofMavenOssrhDownloadAndDeploySnapshot("djeang", System.getenv("jiraPwd"));
+        JkRepo repo = JkRepo.of(JkRepo.MAVEN_OSSRH_DOWNLOAD_AND_DEPLOY_SNAPSHOT)
+                .setCredentials("djeang", System.getenv("jiraPwd"), "Sonatype Nexus Repository Manager");
         List<String> result = CoordinateSearch.of(repo)
                 .setGroupOrNameCriteria("guav")
                 .search();

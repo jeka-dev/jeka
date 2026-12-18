@@ -101,28 +101,6 @@ public final class JkRepoSet {
     }
 
     /**
-     * Creates a {@link JkRepoSet} for publishing snapshots and releases on
-     * <a href="http://central.sonatype.org/">OSSRH</a>.
-     */
-    public static JkRepoSet ofOssrhSnapshotAndRelease(String userName, String password, JkFileSigner signer) {
-        return of(JkRepo.ofMavenOssrhDownloadAndDeploySnapshot(userName, password),
-                JkRepo.ofMavenOssrhDeployRelease(userName, password, signer));
-    }
-
-    /**
-     * Returns the repository of this set having the specified url.
-     * Returns <code>null</code> if no such repository found.
-     */
-    public JkRepo getRepoConfigHavingUrl(String url) {
-        for (final JkRepo config : this.repos) {
-            if (url.equals(config.getUrl().toExternalForm())) {
-                return config;
-            }
-        }
-        return null;
-    }
-
-    /**
      * Returns the repositories of this set.
      */
     public List<JkRepo> getRepos() {
