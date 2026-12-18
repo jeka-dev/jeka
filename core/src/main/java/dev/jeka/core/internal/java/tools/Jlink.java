@@ -79,7 +79,7 @@ public final class Jlink {
      * Adds options to pass to <code>jlink</code>, typically an option name followed by its values.
      */
     public Jlink addOptions(String... options) {
-        this.options.add(new ArrayOpts(options));
+        this.options.add(new ArrayOpts(new ArrayList<>(Arrays.asList(options))));
         return this;
     }
 
@@ -106,11 +106,11 @@ public final class Jlink {
     }
 
 
-    private record ArrayOpts(String[] opts) implements Supplier<List<String>> {
+    private record ArrayOpts(List<String> opts) implements Supplier<List<String>> {
 
         @Override
         public List<String> get() {
-            return Arrays.asList(opts);
+            return opts;
         }
     }
 }
