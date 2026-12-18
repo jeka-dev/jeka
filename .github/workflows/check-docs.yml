@@ -5,6 +5,7 @@ name: Check Docs
 
 on:
   push:
+    branches: [master, '0.12']
     paths: ['docs/**', 'mkdocs.yml', 'llms.txt', '.github/llms/**', 'core/src/main/java/dev/jeka/core/tool/official-plugins.properties', '.github/workflows/check-docs.yml', '.github/workflows/requirements.txt']
   pull_request:
     paths: ['docs/**', 'mkdocs.yml', 'llms.txt', '.github/llms/**', 'core/src/main/java/dev/jeka/core/tool/official-plugins.properties', '.github/workflows/check-docs.yml', '.github/workflows/requirements.txt']
