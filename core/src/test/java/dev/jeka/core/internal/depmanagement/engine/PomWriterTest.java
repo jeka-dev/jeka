@@ -52,9 +52,10 @@ class PomWriterTest {
     @Test
     void pom_exclusions() throws Exception {
         assertPom("exclusions", JkDependencySet.of()
-                .and("com.google.guava:guava:33.3.1-jre", JkTransitivity.COMPILE)
-                .withLocalExclusionsOn("com.google.guava:guava", "com.google.code.findbugs:jsr305",
-                        "org.checkerframework:checker-qual"), publication -> {});
+                .and(JkCoordinateDependency.of("com.google.guava:guava:33.3.1-jre")
+                        .withTransitivity(JkTransitivity.COMPILE)
+                        .andExclusions("com.google.code.findbugs:jsr305", "org.checkerframework:checker-qual")),
+                publication -> {});
     }
 
     @Test
