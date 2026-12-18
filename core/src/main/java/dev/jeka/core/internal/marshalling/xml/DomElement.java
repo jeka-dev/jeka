@@ -311,6 +311,9 @@ public final class DomElement {
      */
     public DomElement make() {
         if (!exist()) {
+            if (proxyElement == null) {
+                throw new IllegalStateException("This element wraps no element and can't be created.");
+            }
             this.w3cElement = proxyElement.create().w3cElement;
             this.proxyElement = null;
         }
