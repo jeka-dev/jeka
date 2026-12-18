@@ -15,7 +15,7 @@
  */
 
 import dev.jeka.core.api.depmanagement.JkVersion;
-import dev.jeka.core.api.http.JkHttpRequest;
+import dev.jeka.core.internal.http.HttpRequest;
 import dev.jeka.core.internal.marshalling.json.Json;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.tooling.git.JkGit;
@@ -72,7 +72,7 @@ class SdkmanPublisher {
         boolean found = false;
         while(retry) {
             JkLog.info("Checking presence of %s ...", url);
-            found = !JkHttpRequest.of(url, "HEAD").execute().isError();
+            found = !HttpRequest.of(url, "HEAD").execute().isError();
             if (found) {
                 JkLog.info("Found!");
                 retry = false;
@@ -105,7 +105,7 @@ class SdkmanPublisher {
     private static void request(String method, String sdkmanUrl, String candidateUrl, String version) {
         JkLog.info("Posting Jeka %s to %s...", version, sdkmanUrl);
         String body = Json.of().toJson(new Body(version, candidateUrl));
-        JkHttpRequest.of(sdkmanUrl, method)
+        HttpRequest.of(sdkmanUrl, method)
                 .addHeader("Consumer-Key", System.getenv(CONSUMER_KEY_ENV_VAR))
                 .addHeader("Consumer-Token", System.getenv(TOKEN_ENV_VAR))
                 .addHeader("Content-Type", "application/json")

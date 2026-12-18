@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.http;
+package dev.jeka.core.internal.http;
 
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.PathUtils;
@@ -39,55 +39,55 @@ import java.util.function.Consumer;
  * It configures headers, body, timeouts and redirects, and supports multipart file uploads.
  * An instance stands for a single request.
  */
-public class JkHttpRequest {
+public class HttpRequest {
 
     private final HttpURLConnection connection;
 
     private final List<MultipartPart> multipartParts = new ArrayList<>();
 
-    private JkHttpRequest(HttpURLConnection connection) {
+    private HttpRequest(HttpURLConnection connection) {
         this.connection = connection;
     }
 
     /**
-     * Creates an instance of {@code JkHttpRequest} configured with the specified URL and HTTP method.
+     * Creates an instance of {@code HttpRequest} configured with the specified URL and HTTP method.
      *
      * @param url    the URL for the HTTP request.
      * @param method the HTTP method to be used for the request (e.g., "GET", "POST").
-     * @return a new {@code JkHttpRequest} object representing the HTTP request.
+     * @return a new {@code HttpRequest} object representing the HTTP request.
      * @throws UncheckedIOException if an I/O error occurs while creating the connection.
      */
-    public static JkHttpRequest of(String url, String method) {
+    public static HttpRequest of(String url, String method) {
         try {
             URL urlConn = new URL(url);
             HttpURLConnection conn = (HttpURLConnection) urlConn.openConnection();
             conn.setRequestMethod(method.toUpperCase());
-            return new JkHttpRequest(conn);
+            return new HttpRequest(conn);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
     }
 
     /**
-     * Creates an instance of {@code JkHttpRequest} configured with the specified URL
+     * Creates an instance of {@code HttpRequest} configured with the specified URL
      * and defaults to the "GET" HTTP method.
      *
      * @param url the URL for the HTTP request.
-     * @return a new {@code JkHttpRequest} object representing the HTTP request.
+     * @return a new {@code HttpRequest} object representing the HTTP request.
      * @throws UncheckedIOException if an I/O error occurs while creating the connection.
      */
-    public static JkHttpRequest of(String url) {
+    public static HttpRequest of(String url) {
         return of(url, "GET");
     }
 
     /**
-     * Creates an instance of {@code JkHttpRequest} configured for a multipart/form-data POST request.
+     * Creates an instance of {@code HttpRequest} configured for a multipart/form-data POST request.
      *
      * @param url the URL for the HTTP request.
-     * @return a new {@code JkHttpRequest} object configured for multipart/form-data handling.
+     * @return a new {@code HttpRequest} object configured for multipart/form-data handling.
      * @throws UncheckedIOException if an I/O error occurs while creating the connection.
      */
-    public static JkHttpRequest ofMultipart(String url) {
+    public static HttpRequest ofMultipart(String url) {
         return of(url, "POST")
                 .addHeader("Content-Type", "multipart/form-data; boundary=" + MultipartPart.MULTIPART_BOUNDARY)
                 .customize(connection -> {
@@ -98,14 +98,14 @@ public class JkHttpRequest {
     }
 
     /**
-     * Sets the HTTP request method for this {@code JkHttpRequest}.
+     * Sets the HTTP request method for this {@code HttpRequest}.
      *
      * @param method the HTTP method to be used for the request (e.g., "GET", "POST").
      *               The provided method will be converted to upper case.
-     * @return this {@code JkHttpRequest} instance, allowing for method chaining.
+     * @return this {@code HttpRequest} instance, allowing for method chaining.
      * @throws UncheckedIOException if the specified method is invalid or an I/O error occurs.
      */
-    public JkHttpRequest setRequestMethod(String method) {
+    public HttpRequest setRequestMethod(String method) {
         try {
             connection.setRequestMethod(method.toUpperCase());
         } catch (ProtocolException e) {
@@ -119,9 +119,9 @@ public class JkHttpRequest {
      *
      * @param name  the name of the header to be added.
      * @param value the value of the header to be added.
-     * @return this {@code JkHttpRequest} instance, allowing for method chaining.
+     * @return this {@code HttpRequest} instance, allowing for method chaining.
      */
-    public JkHttpRequest addHeader(String name, String value) {
+    public HttpRequest addHeader(String name, String value) {
         connection.setRequestProperty(name, value);
         return this;
     }
@@ -129,7 +129,7 @@ public class JkHttpRequest {
     /**
      * Adds the specified headers to the HTTP request.
      */
-    public JkHttpRequest addHeaders(Map<String, String> headers) {
+    public HttpRequest addHeaders(Map<String, String> headers) {
         headers.forEach(this::addHeader);
         return this;
     }
@@ -141,9 +141,9 @@ public class JkHttpRequest {
      * @param part the {@link MultipartPart} to be added to the HTTP request. The part
      *             must contain the necessary field name, file name, and file content to
      *             be included in the multipart request body.
-     * @return this {@code JkHttpRequest} instance, allowing for method chaining.
+     * @return this {@code HttpRequest} instance, allowing for method chaining.
      */
-    public JkHttpRequest addMultipartPart(MultipartPart part) {
+    public HttpRequest addMultipartPart(MultipartPart part) {
         multipartParts.add(part);
         return this;
     }
@@ -174,9 +174,9 @@ public class JkHttpRequest {
      * @param fieldName the field name for the file in the multipart request.
      * @param fileName  the name of the file to be sent in the multipart request.
      * @param file      the {@link Path} representing the file to be added.
-     * @return this {@code JkHttpRequest} instance, allowing for method chaining.
+     * @return this {@code HttpRequest} instance, allowing for method chaining.
      */
-    public JkHttpRequest addMultipartFile(String fieldName, String fileName, Path file) {
+    public HttpRequest addMultipartFile(String fieldName, String fileName, Path file) {
         return addMultipartPart(MultipartPart.ofFile(fieldName, fileName, file));
     }
 
@@ -187,25 +187,25 @@ public class JkHttpRequest {
      *
      * @param fieldName the field name for the file in the multipart request.
      * @param file      the {@link Path} representing the file to be added.
-     * @return this {@code JkHttpRequest} instance, allowing for method chaining.
+     * @return this {@code HttpRequest} instance, allowing for method chaining.
      */
-    public JkHttpRequest addMultipartFile(String fieldName, Path file) {
+    public HttpRequest addMultipartFile(String fieldName, Path file) {
         return addMultipartFile(fieldName, file.getFileName().toString(), file);
     }
 
     /**
-     * Sets the body content for this {@code JkHttpRequest}. The provided body is written to the
+     * Sets the body content for this {@code HttpRequest}. The provided body is written to the
      * output stream of the underlying {@link HttpURLConnection}.
      * The method enables output mode on the connection and ensures the body content is sent
      * in the request.
      *
      * @param body the content to be used as the request body. It is encoded
      *             using the platform's default charset.
-     * @return this {@code JkHttpRequest} instance, allowing for method chaining.
+     * @return this {@code HttpRequest} instance, allowing for method chaining.
      * @throws UncheckedIOException if an I/O error occurs while writing the body content to
      *                              the output stream.
      */
-    public JkHttpRequest setBody(String body) {
+    public HttpRequest setBody(String body) {
         connection.setDoOutput(true);
         try {
             OutputStream os = connection.getOutputStream();
@@ -224,9 +224,9 @@ public class JkHttpRequest {
      * to wait for a response from the server after the request has been sent.
      *
      * @param readTimeout the timeout value in milliseconds. A value of 0 means no timeout.
-     * @return this {@code JkHttpRequest} instance, allowing for method chaining.
+     * @return this {@code HttpRequest} instance, allowing for method chaining.
      */
-    public JkHttpRequest setReadTimeout(int readTimeout) {
+    public HttpRequest setReadTimeout(int readTimeout) {
         connection.setReadTimeout(readTimeout);
         return this;
     }
@@ -234,7 +234,7 @@ public class JkHttpRequest {
     /**
      * Sets whether HTTP redirects (3xx) are followed automatically.
      */
-    public JkHttpRequest setFollowRedirect(boolean followRedirect) {
+    public HttpRequest setFollowRedirect(boolean followRedirect) {
         connection.setInstanceFollowRedirects(followRedirect);
         return this;
     }
@@ -242,7 +242,7 @@ public class JkHttpRequest {
     /**
      * Sets the timeout, in milliseconds, for opening the connection. A value of 0 means no timeout.
      */
-    public JkHttpRequest setConnectionTimeout(int connectionTimeout) {
+    public HttpRequest setConnectionTimeout(int connectionTimeout) {
         connection.setConnectTimeout(connectionTimeout);
         return this;
     }
@@ -250,14 +250,14 @@ public class JkHttpRequest {
     /**
      * Applies a customizer function to the underlying {@link HttpURLConnection}.
      * This allows for direct customization of the {@link HttpURLConnection} instance
-     * associated with this {@code JkHttpRequest}.
+     * associated with this {@code HttpRequest}.
      *
      * @param customizer a {@link Consumer} that accepts the {@link HttpURLConnection} to be customized.
      *                   The provided consumer can perform operations such as setting headers,
      *                   configuring connection properties, or manipulating the connection.
-     * @return this {@code JkHttpRequest} instance, allowing for method chaining.
+     * @return this {@code HttpRequest} instance, allowing for method chaining.
      */
-    public JkHttpRequest customize(Consumer<HttpURLConnection> customizer) {
+    public HttpRequest customize(Consumer<HttpURLConnection> customizer) {
         customizer.accept(connection);
         return this;
     }
@@ -268,10 +268,10 @@ public class JkHttpRequest {
      *
      * @return the status code, headers and body of the response received from the server.
      */
-    public JkHttpResponse execute() {
+    public HttpResponse execute() {
         JkLog.debug("%s %s", connection.getRequestMethod(), connection.getURL());
         writeMultipartParts();
-        JkHttpResponse response = JkHttpResponse.of(connection);
+        HttpResponse response = HttpResponse.of(connection);
         connection.disconnect();
         return response;
     }
@@ -300,7 +300,7 @@ public class JkHttpRequest {
         if (statusCode > HttpURLConnection.HTTP_BAD_REQUEST) {
             JkLog.debug("HTTP response status code for %s: %d", connection.getURL(), statusCode);
             try {
-                JkLog.debug("HTTP response status msg: %s", JkHttpResponse.readResponseBody(connection), statusCode);
+                JkLog.debug("HTTP response status msg: %s", HttpResponse.readResponseBody(connection), statusCode);
             } catch (IOException e) {
                 JkLog.debug("HTTP response status msg not available");
             }

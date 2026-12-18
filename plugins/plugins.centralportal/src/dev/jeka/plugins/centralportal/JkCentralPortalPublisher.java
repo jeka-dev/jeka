@@ -18,8 +18,8 @@ package dev.jeka.plugins.centralportal;
 
 import dev.jeka.core.internal.marshalling.json.Json;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.http.JkHttpResponse;
-import dev.jeka.core.api.http.JkHttpRequest;
+import dev.jeka.core.internal.http.HttpResponse;
+import dev.jeka.core.internal.http.HttpRequest;
 import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.io.IOException;
@@ -170,7 +170,7 @@ public class JkCentralPortalPublisher {
     private StatusResponse doGetStatus(String deploymentId) throws IOException {
         String url = STATUS_URL + "?id=" + deploymentId;
 
-        JkHttpResponse response = JkHttpRequest.of(url, "POST")
+        HttpResponse response = HttpRequest.of(url, "POST")
                 .customize(connection -> connection.setUseCaches(false))
                 .addHeader("Authorization", authorizationHeader())
                 .execute();
@@ -191,7 +191,7 @@ public class JkCentralPortalPublisher {
 
         String url = UPLOAD_URL + (automatic ? "?publishingType=AUTOMATIC" : "");
 
-        JkHttpResponse response = JkHttpRequest.ofMultipart(url)
+        HttpResponse response = HttpRequest.ofMultipart(url)
                 .addHeader("Authorization", authorizationHeader())
                 .addMultipartFile("bundle", bundle)
                 .execute();

@@ -20,8 +20,8 @@ import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
 import dev.jeka.core.api.depmanagement.resolution.JkResolveResult;
 import dev.jeka.core.api.file.JkPathSequence;
-import dev.jeka.core.api.http.JkHttpRequest;
-import dev.jeka.core.api.http.JkHttpResponse;
+import dev.jeka.core.internal.http.HttpRequest;
+import dev.jeka.core.internal.http.HttpResponse;
 import dev.jeka.core.api.java.JkJavaProcess;
 import dev.jeka.core.api.java.JkJavaVersion;
 import dev.jeka.core.api.project.JkCompileLayout;
@@ -273,9 +273,9 @@ public final class JkSonarqube {
         JkLog.debug("Extracted taskId=%s from sonarqube report.", taskId);
         boolean pending = true;
         JkLog.debug("Querying for analysisId %s.", taskUrl);
-        JkHttpResponse response = null;
+        HttpResponse response = null;
         while (pending) {
-            response = JkHttpRequest.of(taskUrl).addHeaders(headers).execute();
+            response = HttpRequest.of(taskUrl).addHeaders(headers).execute();
             response.assertNoError();
             String status = extractJsonValue(response.getBody(), "status");
             pending = "PENDING".equals(status) || "IN_PROGRESS".equals(status);
@@ -290,7 +290,7 @@ public final class JkSonarqube {
 
         // Query for quality gate
         String gatUrl = host + "api/qualitygates/project_status?analysisId=" + analysisId;
-        JkHttpResponse gateResponse = JkHttpRequest.of(gatUrl).addHeaders(headers).execute();
+        HttpResponse gateResponse = HttpRequest.of(gatUrl).addHeaders(headers).execute();
         gateResponse.assertNoError();
         String status = extractJsonValue(gateResponse.getBody(), "status");
         boolean result = !status.equals("ERROR");

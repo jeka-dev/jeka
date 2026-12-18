@@ -17,8 +17,8 @@
 package dev.jeka.core.api.depmanagement;
 
 import dev.jeka.core.api.crypto.JkFileSigner;
-import dev.jeka.core.api.http.JkHttpRequest;
-import dev.jeka.core.api.http.JkHttpResponse;
+import dev.jeka.core.internal.http.HttpRequest;
+import dev.jeka.core.internal.http.HttpResponse;
 import dev.jeka.core.internal.marshalling.xml.DomDocument;
 import dev.jeka.core.internal.marshalling.xml.DomElement;
 import dev.jeka.core.api.system.JkLocator;
@@ -301,7 +301,7 @@ public final class JkRepo {
         JkModuleId jkModuleId = JkModuleId.of(moduleId);
         String path = jkModuleId.getGroup().replace('.', '/') + "/" + jkModuleId.getName() + "/maven-metadata.xml";
         String fullPath = url.toString() + "/" + path;
-        JkHttpResponse response = JkHttpRequest.of(fullPath)
+        HttpResponse response = HttpRequest.of(fullPath)
                 .customize(this::customizeUrlConnection)
                 .execute();
         int status = response.getStatusCode();

@@ -16,7 +16,7 @@
 
 package dev.jeka.core.internal.file;
 
-import dev.jeka.core.api.http.JkHttpRequest;
+import dev.jeka.core.internal.http.HttpRequest;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.IOUtils;
@@ -78,7 +78,7 @@ public class UrlFileProxy {
             return file;
         }
         JkLog.info("Download " + url + " to " + file);
-        JkHttpRequest.of(url.toString())
+        HttpRequest.of(url.toString())
                 .customize(urlConnectionCustomizer)
                 .downloadFile(file);
         return file;

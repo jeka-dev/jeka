@@ -18,8 +18,8 @@ package dev.jeka.core.api.java;
 
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathTree;
-import dev.jeka.core.api.http.JkHttpRequest;
-import dev.jeka.core.api.http.JkHttpResponse;
+import dev.jeka.core.internal.http.HttpRequest;
+import dev.jeka.core.internal.http.HttpResponse;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.JdkUtils;
@@ -80,7 +80,7 @@ public final class JkJdkCache {
         String tempBaseName = "jeka-jdk-download-" + distrib + "-" + majorVersion;
         Path tempArchive = PathUtils.createTempFile(tempBaseName, ext);
         PathUtils.deleteIfExists(tempArchive);
-        JkHttpRequest.of(url).downloadFile(tempArchive);
+        HttpRequest.of(url).downloadFile(tempArchive);
         if (jdkPackage != null) {
             assertChecksum(tempArchive, jdkPackage, url);
         }
@@ -123,7 +123,7 @@ public final class JkJdkCache {
     // Visible for testing
     static JdkPackage findPackage(String packagesUrl, String packageInfoEndpoint) {
         try {
-            JkHttpResponse packages = JkHttpRequest.of(packagesUrl)
+            HttpResponse packages = HttpRequest.of(packagesUrl)
                     .setConnectionTimeout(30_000).setReadTimeout(30_000).execute();
             if (packages.isError()) {
                 return null;
@@ -132,7 +132,7 @@ public final class JkJdkCache {
             if (id == null || !id.matches("[0-9a-f]+")) {
                 return null;
             }
-            JkHttpResponse info = JkHttpRequest.of(packageInfoEndpoint + id)
+            HttpResponse info = HttpRequest.of(packageInfoEndpoint + id)
                     .setConnectionTimeout(30_000).setReadTimeout(30_000).execute();
             return info.isError() ? null : parsePackageInfo(info.getBody(), JkJdkCache::readChecksumFile);
         } catch (RuntimeException e) {
@@ -182,7 +182,7 @@ public final class JkJdkCache {
 
     // Returns the content of the checksum file, or null if it can't be read
     private static String readChecksumFile(String url) {
-        JkHttpResponse response = JkHttpRequest.of(url)
+        HttpResponse response = HttpRequest.of(url)
                 .setConnectionTimeout(30_000).setReadTimeout(30_000).execute();
         if (response.isError()) {
             return null;

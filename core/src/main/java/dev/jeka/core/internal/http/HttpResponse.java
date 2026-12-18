@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.http;
+package dev.jeka.core.internal.http;
 
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.AssertUtils;
@@ -26,15 +26,15 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The response of an HTTP request executed by {@link JkHttpRequest#execute()}: status code, headers and body.
+ * The response of an HTTP request executed by {@link HttpRequest#execute()}: status code, headers and body.
  */
-public class JkHttpResponse {
+public class HttpResponse {
 
     private final int statusCode;
     private final Map<String, List<String>> headers;
     private final String body;
 
-    private JkHttpResponse(int statusCode, Map<String, List<String>> headers, String body) {
+    private HttpResponse(int statusCode, Map<String, List<String>> headers, String body) {
         this.statusCode = statusCode;
         this.headers = headers;
         this.body = body;
@@ -44,12 +44,12 @@ public class JkHttpResponse {
      * Sends the request of the specified connection if not already done, and reads its response.
      * For error status codes, the body is read from the error stream.
      */
-    public static JkHttpResponse of(HttpURLConnection connection) {
+    public static HttpResponse of(HttpURLConnection connection) {
         try {
             int code = connection.getResponseCode();
             String body = readResponseBody(connection);
             Map<String, List<String>> responseHeaders = getResponseHeaders(connection);
-            return new JkHttpResponse(code, responseHeaders, body);
+            return new HttpResponse(code, responseHeaders, body);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -86,7 +86,7 @@ public class JkHttpResponse {
     /**
      * Throws an {@link IllegalStateException} if the status code is an error (400 or more).
      */
-    public JkHttpResponse assertNoError() {
+    public HttpResponse assertNoError() {
         AssertUtils.state(!isError(), "Returned HTTP status code was not OK : %s", this.statusCode);
         return this;
     }
