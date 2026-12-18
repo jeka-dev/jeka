@@ -18,7 +18,7 @@ package dev.jeka.core.api.tooling.docker;
 
 import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
-import dev.jeka.core.api.tooling.nativ.JkNativeCompilation;
+import dev.jeka.core.api.tooling.nativeimage.JkNativeCompilation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

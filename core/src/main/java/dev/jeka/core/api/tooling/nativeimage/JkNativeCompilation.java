@@ -14,8 +14,9 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.tooling.nativ;
+package dev.jeka.core.api.tooling.nativeimage;
 
+import dev.jeka.core.internal.tooling.nativeimage.NativeImageArgFile;
 import dev.jeka.core.api.java.JkJdkCache;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.file.JkAbstractPathTree;
@@ -354,22 +355,11 @@ public class JkNativeCompilation {
         }
         Path argFile = PathUtils.createTempFile("jeka-native-image-cp", ".txt");
         try {
-            JkPathFile.of(argFile).write(toArgFileContent(params));
+            JkPathFile.of(argFile).write(NativeImageArgFile.content(params));
             return process.addParams("@" + argFile).exec();
         } finally {
             PathUtils.deleteIfExistsSafely(argFile);
         }
-    }
-
-    /**
-     * Returns the specified native-image arguments as the content of an argument file, to pass as <code>@file</code>.
-     * Each argument is quoted: in an argument file, whitespaces separate arguments and '#' starts a comment,
-     * outside quotes. In quotes, '\' is an escape character.
-     */
-    public static String toArgFileContent(List<String> args) {
-        return args.stream()
-                .map(arg -> "\"" + arg.replace("\\", "\\\\").replace("\"", "\\\"") + "\"")
-                .collect(Collectors.joining(" "));
     }
 
     /*

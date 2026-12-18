@@ -195,7 +195,7 @@ class AppManager {
         Path repoDir = repoDir(appName);
         JkGit git = JkGit.of(repoDir);
         String remoteUrl = git.getRemoteUrl();
-        return git.getRemoteTagAsStrings(remoteUrl);
+        return git.getRemoteTagNames(remoteUrl);
     }
 
     TagBucket getRemoteTagBucketFromGitUrl(String remoteUrl) {

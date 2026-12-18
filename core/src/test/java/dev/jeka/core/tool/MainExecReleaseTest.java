@@ -216,12 +216,12 @@ class MainExecReleaseTest {
         // Another base of the same repository
         git(repo, "tag 1.0");
         assertEquals("1.0", projectVersion(Main.run(baseB, "project:", "info", "--quiet")));
-        assertEquals("1.0", JkVersionFromGit.ofShared(baseB, "").getVersion());
+        assertEquals("1.0", JkVersionFromGit.ofShared(baseB, "").getVersion().getValue());
 
         // The same base again: the Git state is read again
         git(repo, "commit -q --allow-empty -m second");
         Main.run(baseB, "hello", "--quiet");
-        assertEquals("main-SNAPSHOT", JkVersionFromGit.ofShared(baseB, "").getVersion());
+        assertEquals("main-SNAPSHOT", JkVersionFromGit.ofShared(baseB, "").getVersion().getValue());
     }
 
     @Test

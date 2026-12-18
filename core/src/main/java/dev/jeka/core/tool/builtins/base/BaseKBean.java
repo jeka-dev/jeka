@@ -127,7 +127,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
             setModuleId(this.moduleId);
         }
         if (gitVersioning.enable) {
-            JkVersionFromGit.handleVersioning(this, gitVersioning.tagPrefix);
+            JkVersionFromGit.ofShared(asBuildable().getBaseDir(), gitVersioning.tagPrefix).handleVersioning(this);
         }
         setMainArtifactJarType(jarType);
     }

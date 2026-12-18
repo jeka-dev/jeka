@@ -210,10 +210,10 @@ public final class SpringbootKBean extends KBean {
         return new String[0];
     }
 
-    private Integer[] exposedPortAsArray() {
+    private int[] exposedPortAsArray() {
         return Arrays.stream(exposedPorts.split(" "))
-                .map(Integer::valueOf)
-                .toArray(Integer[]::new);
+                .mapToInt(Integer::parseInt)
+                .toArray();
     }
 
 }

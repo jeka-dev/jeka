@@ -4,7 +4,7 @@ description: "Native API of the Build Library: JkNativeCompilation, native execu
 
 # Native API
 
-The **Native API** offers a [`JkNativeCompilation` class](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/api/tooling/nativ/JkNativeCompilation.java) that creates an executable file from compiled classes or JARs. 
+The **Native API** offers a [`JkNativeCompilation` class](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/api/tooling/nativeimage/JkNativeCompilation.java) that creates an executable file from compiled classes or JARs. 
 
 An easy way to get an instance is to call `NativeKBean#createNativeCompilation`, passing the project as a `JkBuildable`. 
 This prepares everything for native compilation, applying the settings of the [Native KBean](kbeans-native.md). 

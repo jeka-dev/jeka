@@ -111,9 +111,9 @@ public class JkVersionFromGit  {
      *
      * @throws IllegalStateException if there is no Git repository or no commit yet.
      */
-    public String getVersion() {
+    public JkVersion getVersion() {
         if (cachedVersion != null) {
-            return cachedVersion;
+            return JkVersion.of(cachedVersion);
         }
         GitState state = state(baseDir);
         headCommit(state, baseDir);  // fails if there is no commit
@@ -125,14 +125,7 @@ public class JkVersionFromGit  {
             cachedVersion =  state.versionFromTag(versionTagPrefix);
         }
         JkLog.verbose("Version inferred from Git : %s", cachedVersion);
-        return cachedVersion;
-    }
-
-    /**
-     * Same as {@link #getVersion()}, but returns a {@link JkVersion}.
-     */
-    public JkVersion getVersionAsJkVersion() {
-        return JkVersion.of(getVersion());
+        return JkVersion.of(cachedVersion);
     }
 
     /**
@@ -142,7 +135,7 @@ public class JkVersionFromGit  {
     public void handleVersioning(JkBuildable.Supplier buildableSupplier) {
         JkBuildable buildable = buildableSupplier.asBuildable();
         if (buildable.getVersion().isUnspecified()) {
-            buildable.setVersionSupplier(this::getVersionAsJkVersion);
+            buildable.setVersionSupplier(this::getVersion);
         }
         GitState state = state(buildable.getBaseDir());
         String headCommit = headCommit(state, buildable.getBaseDir());
@@ -156,15 +149,6 @@ public class JkVersionFromGit  {
         });
     }
 
-    /**
-     * Same as {@link #handleVersioning(JkBuildable.Supplier)}, on an instance created with
-     * {@link #ofShared(Path, String)} for the base dir of the buildable.
-     */
-    public static void handleVersioning(JkBuildable.Supplier buildableSupplier, String prefix) {
-        JkVersionFromGit.ofShared(buildableSupplier.asBuildable().getBaseDir(), prefix)
-                .handleVersioning(buildableSupplier);
-
-    }
 
     // The shared state is not kept: it is replaced when the repository may have changed.
     private GitState state(Path dir) {

@@ -298,9 +298,9 @@ public class JkDockerBuild {
     /**
      * Sets the ports exposed by the container, replacing the previous ones.
      */
-    public final JkDockerBuild setExposedPorts(Integer ...ports) {
+    public final JkDockerBuild setExposedPorts(int... ports) {
         this.exposedPorts.clear();
-        this.exposedPorts.addAll(Arrays.asList(ports));
+        Arrays.stream(ports).forEach(this.exposedPorts::add);
         return this;
     }
 

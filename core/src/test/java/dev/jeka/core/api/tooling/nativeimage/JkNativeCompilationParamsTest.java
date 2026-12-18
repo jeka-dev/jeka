@@ -1,4 +1,4 @@
-package dev.jeka.core.api.tooling.nativ;
+package dev.jeka.core.api.tooling.nativeimage;
 
 import dev.jeka.core.api.java.JkJavaProcess;
 import dev.jeka.core.api.system.JkProcResult;

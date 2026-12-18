@@ -1,4 +1,4 @@
-package dev.jeka.core.api.tooling.nativ;
+package dev.jeka.core.api.tooling.nativeimage;
 
 import org.junit.jupiter.api.Test;
 

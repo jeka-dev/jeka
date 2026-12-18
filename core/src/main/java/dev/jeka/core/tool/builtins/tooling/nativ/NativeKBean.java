@@ -21,7 +21,7 @@ import dev.jeka.core.api.depmanagement.JkDepSuggest;
 import dev.jeka.core.api.depmanagement.resolution.JkResolveResult;
 import dev.jeka.core.api.project.JkBuildable;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.tooling.nativ.JkNativeCompilation;
+import dev.jeka.core.api.tooling.nativeimage.JkNativeCompilation;
 import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.*;
 

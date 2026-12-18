@@ -161,7 +161,7 @@ public final class MavenKBean extends KBean {
             }
             if (pub.gitVersioning.enable) {
                 publication.setVersionSupplier(
-                        JkVersionFromGit.ofShared(this.getBaseDir(), pub.gitVersioning.tagPrefix)::getVersionAsJkVersion);
+                        JkVersionFromGit.ofShared(this.getBaseDir(), pub.gitVersioning.tagPrefix)::getVersion);
             }
 
             this.pub.metadata.applyTo(publication);

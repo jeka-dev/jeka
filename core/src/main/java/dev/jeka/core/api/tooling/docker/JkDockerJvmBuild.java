@@ -246,7 +246,7 @@ public class JkDockerJvmBuild extends JkDockerBuild {
      * Sets the Maven repositories used for downloading agent jars. Initial value is
      * Maven Central, replaced by the repositories of the buildable when {@link #adaptTo(JkBuildable)} is invoked.
      */
-    public final JkDockerBuild setDownloadMavenRepos(JkRepoSet repos) {
+    public final JkDockerJvmBuild setDownloadMavenRepos(JkRepoSet repos) {
         this.repos = repos;
         return this;
     }

@@ -16,8 +16,9 @@
 
 package dev.jeka.core.api.tooling.docker;
 
+import dev.jeka.core.internal.tooling.nativeimage.NativeImageArgFile;
 import dev.jeka.core.api.file.JkPathFile;
-import dev.jeka.core.api.tooling.nativ.JkNativeCompilation;
+import dev.jeka.core.api.tooling.nativeimage.JkNativeCompilation;
 import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.internal.utils.SystemUtils;
 
@@ -145,7 +146,7 @@ public class JkDockerNativeBuild extends JkDockerBuild {
                     .collect(Collectors.toList());
         }
         Path argFile = PathUtils.createTempFile("jeka-native-image-arg-file-", ".txt");
-        String argsAsString = JkNativeCompilation.toArgFileContent(nativeImageArgs);
+        String argsAsString = NativeImageArgFile.content(nativeImageArgs);
         for (Path metadatarepoPath : nativeCompilation.getAotMetadataRepoPaths()) {
             String targetPath = targetBase + "/root/metadata-repo/" + metadatarepoPath.getParent().getFileName() + "/"
                     + metadatarepoPath.getFileName();

@@ -112,6 +112,24 @@ release: use the public API instead.
 Added: `JkProjectFlatFacade.setJvmTargetVersion(int)` and `JkProjectPackaging.createShadeJar()` (conventional location, as
 `createFatJar()`).
 
+### Tooling API (`dev.jeka.core.api.tooling`)
+
+| Removed | Replacement | Why |
+|---|---|---|
+| `JkGit.diiff(...)` | `JkGit.diff(...)` | Typo. |
+| `JkGit.getVersionFromTag()` / `getVersionFromTag(prefix)` returning `String`, `JkGit.getJkVersionFromTag()` | `getVersionFromTag()` / `getVersionFromTag(prefix)` return `JkVersion` (call `getValue()` for the text) | One accessor per version, typed. |
+| `JkVersionFromGit.getVersion()` returning `String`, `getVersionAsJkVersion()` | `getVersion()` returns `JkVersion` | Same. |
+| Static `JkVersionFromGit.handleVersioning(buildable, prefix)` | `JkVersionFromGit.ofShared(baseDir, prefix).handleVersioning(buildable)` | Same method, static and instance. |
+| `JkGit.getRemoteTagAsStrings(url)` | `JkGit.getRemoteTagNames(url)` | Clearer next to `getRemoteTags(url)`. |
+| `JkGit.tagRemote()` returning `void` | Returns the `JkGit`, as `tag()` | Chaining. |
+| `JkDockerBuild.setExposedPorts(Integer...)` | `setExposedPorts(int...)` | Primitive type. |
+| `JkDockerJvmBuild.setDownloadMavenRepos(...)` returning `JkDockerBuild` | Returns `JkDockerJvmBuild` | Chaining with the JVM build setters. |
+| `JkDockerAppTester.getDockerBuild()` returning an unchecked `<T extends JkDockerBuild> T` | Returns `JkDockerBuild`: cast it if needed | No unchecked cast. |
+| `JkIntelliJImlGenerator` | `JkIntellijImlGenerator` | Same casing as `JkIntellijIml` and `JkIntellijJdk`. |
+| `JkIntelliJImlGenerator.computeIml2(includeJekaSrc, includeProject)` | `JkIntellijImlGenerator.computeIml(includeJekaSrc, includeProject)` | An overload, not a numbered name. |
+| Package `dev.jeka.core.api.tooling.nativ` | `dev.jeka.core.api.tooling.nativeimage` | `nativ` only dodged the `native` keyword. |
+| `JkNativeCompilation.toArgFileContent(...)` | None: internal | Command-line detail. |
+
 ### Classes moved to `dev.jeka.core.internal`
 
 These classes are not part of the public API anymore. They move to `dev.jeka.core.internal`, in a sub-package named

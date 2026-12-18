@@ -48,21 +48,21 @@ class JkGitTest {
         String expected = detachedGit.getCurrentCommit();
 
         // No tag
-        String version = detachedGit.getVersionFromTag();
+        String version = detachedGit.getVersionFromTag().getValue();
         assertTrue(version.endsWith("-SNAPSHOT"));
         String hash = version.replace("-SNAPSHOT", "");
         assertTrue(hash.length() >= 4 && expected.startsWith(hash), version);
-        assertEquals(version, JkVersionFromGit.of(dir, "").getVersion());
+        assertEquals(version, JkVersionFromGit.of(dir, "").getVersion().getValue());
         assertEquals(version, detachedGit.getVersionFromCommitMessage("Release:"));
 
         // Tag
         git(dir, "tag 1.2.3");
-        assertEquals("1.2.3", detachedGit.getVersionFromTag());
-        assertEquals("1.2.3", JkVersionFromGit.of(dir, "").getVersion());
+        assertEquals("1.2.3", detachedGit.getVersionFromTag().getValue());
+        assertEquals("1.2.3", JkVersionFromGit.of(dir, "").getVersion().getValue());
 
         // Dirty
         Files.write(file, "b".getBytes());
-        assertEquals(version, JkVersionFromGit.of(dir, "").getVersion());
+        assertEquals(version, JkVersionFromGit.of(dir, "").getVersion().getValue());
 
         // No branch in manifest
         JkProject project = JkProject.of().setBaseDir(dir);
@@ -89,7 +89,7 @@ class JkGitTest {
 
         List<JkGit.Tag> tags = JkGit.of().getRemoteTags(repoUrl);
 
-        assertEquals(List.of("1.0.0", "1.1.0"), JkGit.of().getRemoteTagAsStrings(repoUrl));
+        assertEquals(List.of("1.0.0", "1.1.0"), JkGit.of().getRemoteTagNames(repoUrl));
         tags.forEach(tag -> assertEquals(commit, tag.getCommitHash(), tag.getName()));
         assertEquals(commit, JkGit.of().getRemoteTagCommit(repoUrl, "1.1.0"));
         assertEquals(commit, JkGit.of().getRemoteTagCommit(repoUrl, "1.0.0"));
@@ -119,11 +119,11 @@ class JkGitTest {
         JkGit detachedGit = JkGit.of(dir);
 
         // A tag without the prefix does not give the version
-        assertTrue(detachedGit.getVersionFromTag("v").endsWith("-SNAPSHOT"));
+        assertTrue(detachedGit.getVersionFromTag("v").getValue().endsWith("-SNAPSHOT"));
 
         git(dir, "tag v1.0");
-        assertEquals("1.0", detachedGit.getVersionFromTag("v"));
-        assertEquals("1.0", JkVersionFromGit.of(dir, "v").getVersion());
+        assertEquals("1.0", detachedGit.getVersionFromTag("v").getValue());
+        assertEquals("1.0", JkVersionFromGit.of(dir, "v").getVersion().getValue());
     }
 
     @Test
@@ -131,7 +131,7 @@ class JkGitTest {
         initRepoWithOneCommit(dir);
         git(dir, "checkout -q -b feat/slash");
 
-        assertEquals("feat-slash-SNAPSHOT", JkGit.of(dir).getVersionFromTag());
+        assertEquals("feat-slash-SNAPSHOT", JkGit.of(dir).getVersionFromTag().getValue());
         assertEquals("feat-slash-SNAPSHOT", JkGit.of(dir).getVersionFromCommitMessage("Release:"));
     }
 
@@ -148,7 +148,7 @@ class JkGitTest {
     @Test
     void version_noCommit_explicitError(@TempDir Path dir) throws Exception {
         git(dir, "init -q");
-        Exception e = assertThrows(IllegalStateException.class, () -> JkVersionFromGit.of(dir, "").getVersion());
+        Exception e = assertThrows(IllegalStateException.class, () -> JkVersionFromGit.of(dir, "").getVersion().getValue());
         assertTrue(e.getMessage().contains("at least one commit"), e.getMessage());
     }
 
@@ -192,7 +192,7 @@ class JkGitTest {
 
     @Test
     void diff() {
-       JkGit.FileList fileList = git.diiff("22453db1627c559c2c3549a1c54793697366332c",
+       JkGit.FileList fileList = git.diff("22453db1627c559c2c3549a1c54793697366332c",
                 "250f6702d7bf9ac1b12881f5e6384393f2b76cdc");
        Assertions.assertEquals(1, fileList.get().size());
        fileList.get().forEach(System.out::println);

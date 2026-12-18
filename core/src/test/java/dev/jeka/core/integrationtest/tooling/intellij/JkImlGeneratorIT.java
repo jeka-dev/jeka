@@ -5,7 +5,7 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.file.JkZipTree;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.internal.tooling.eclipse.EclipseClasspathGeneratorIT;
-import dev.jeka.core.api.tooling.intellij.JkIntelliJImlGenerator;
+import dev.jeka.core.api.tooling.intellij.JkIntellijImlGenerator;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -31,7 +31,7 @@ class JkImlGeneratorIT {
             .setBaseDir(base);
         baseProject.compilation.dependencies
             .add(JkPopularLibs.APACHE_HTTP_CLIENT.toCoordinate("4.5.6"));
-        final JkIntelliJImlGenerator baseGenerator = JkIntelliJImlGenerator.of()
+        final JkIntellijImlGenerator baseGenerator = JkIntellijImlGenerator.of()
                 .setIdeSupport(baseProject.getJavaIdeSupport());
         final String result0 = baseGenerator.computeIml().toXml();
         System.out.println("\nbase .classpath");
@@ -53,7 +53,7 @@ class JkImlGeneratorIT {
                 .test
                     .processor
                         .setFork(true);
-        final JkIntelliJImlGenerator coreGenerator = JkIntelliJImlGenerator.of()
+        final JkIntellijImlGenerator coreGenerator = JkIntellijImlGenerator.of()
                 .setIdeSupport(coreProject.getJavaIdeSupport());
         final String result1 = coreGenerator.computeIml().toXml();
         System.out.println("\ncore .classpath");
@@ -66,7 +66,7 @@ class JkImlGeneratorIT {
             .apply(this::configureEmptyTestCompileLayout)
             .setBaseDir(desktop);
         desktopProject.compilation.dependencies.add(coreProject.toDependency());
-        final JkIntelliJImlGenerator desktopGenerator = JkIntelliJImlGenerator.of()
+        final JkIntellijImlGenerator desktopGenerator = JkIntellijImlGenerator.of()
                 .setIdeSupport(desktopProject.getJavaIdeSupport());
         final String result2 = desktopGenerator.computeIml().toXml();
         System.out.println("\ndesktop .classpath");
