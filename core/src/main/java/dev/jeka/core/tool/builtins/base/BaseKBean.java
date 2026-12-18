@@ -16,7 +16,9 @@
 
 package dev.jeka.core.tool.builtins.base;
 
+import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.internal.java.JarPacker;
+import dev.jeka.core.internal.java.JarShader;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactLocator;
 import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
@@ -481,8 +483,8 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     }
 
     private String findMainClass() {
-        JkUrlClassLoader ucl = JkUrlClassLoader.of(getBaseDir().resolve(JkConstants.JEKA_SRC_CLASSES_DIR));
-        return ucl.toJkClassLoader().findClassesHavingMainMethod().stream()
+        JkClassLoader classLoader = JkClassLoader.of(getBaseDir().resolve(JkConstants.JEKA_SRC_CLASSES_DIR));
+        return classLoader.findClassesHavingMainMethod().stream()
                 .filter(candidate -> !candidate.startsWith("_"))
                 .findFirst()
                 .orElse("dev.jeka.core.tool.Main");
@@ -514,7 +516,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
         regularJar(mainJar);
         Iterable<Path> classpath = getAppClasspath();
         JkRepoSet repos = getRunbase().getDependencyResolver().getRepos();
-        JarPacker.makeShadeJar(repos, mainJar, classpath, jarPath);
+        JarShader.of(repos).makeShadeJar(mainJar, classpath, jarPath);
         PathUtils.deleteIfExists(mainJar);
         JkLog.info("Shade jar created at: " + jarPath);
         JkLog.endTask();

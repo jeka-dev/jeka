@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.testing;
 
+import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.internal.java.EmbeddedClassloader;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.file.JkPathSequence;
@@ -493,8 +494,7 @@ public final class JkTestProcessor {
         result = addIfNeeded(result, classloader, "org.junit.platform.commons.logging.LoggerFactory",
                 JUNIT_PLATFORM_COMMON_MODULE);
 
-        JkUrlClassLoader ucl = JkUrlClassLoader.of(result, classloader.get());
-        ucl.toJkClassLoader().load(ENGINE_SERVICE);
+        JkClassLoader.of(result, classloader.get()).load(ENGINE_SERVICE);
         return result.toList();
     }
 

@@ -24,7 +24,6 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.internal.java.classfile.ClassFile;
 import dev.jeka.core.api.java.JkManifest;
-import dev.jeka.core.api.java.JkUrlClassLoader;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.AssertUtils;
 import dev.jeka.core.internal.utils.PathUtils;
@@ -70,8 +69,7 @@ public class JkSpringbootJars {
      * launcher can't invoke the instance main methods that Java 25 allows.
      */
     public static String findMainClassName(Path classDir) {
-        JkClassLoader classLoader = JkUrlClassLoader.of(classDir, ClassLoader.getSystemClassLoader().getParent())
-                .toJkClassLoader();
+        JkClassLoader classLoader = JkClassLoader.of(classDir, ClassLoader.getSystemClassLoader().getParent());
         List<String> mainClasses = classLoader.findClassesHavingMainMethod();
         List<String> classWithSpringbootAppAnnotation = classLoader.findClassesMatchingAnnotations(
                 annotationNames -> annotationNames.contains(SPRINGBOOT_APPLICATION_ANNOTATION_NAME));

@@ -66,7 +66,7 @@ class JkJarPackerManifestTest {
         JkManifest.of().addMainAttribute("Implementation-Version", "0").writeToStandardLocation(classDir);
         packer("1").makeJar(jar);
         assertEquals("1", versionInJar());
-        assertEquals("0", JkManifest.of().loadFromFile(classDir.resolve(JkManifest.STANDARD_LOCATION))
+        assertEquals("0", JkManifest.ofFile(classDir.resolve(JkManifest.STANDARD_LOCATION))
                 .getMainAttribute("Implementation-Version"));
     }
 

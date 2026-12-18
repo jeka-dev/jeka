@@ -16,10 +16,10 @@
 
 package dev.jeka.core.tool.builtins.tooling.ide;
 
+import dev.jeka.core.internal.utils.SystemUtils;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.java.JkClassLoader;
-import dev.jeka.core.api.java.JkUrlClassLoader;
 import dev.jeka.core.api.project.JkIdeSupport;
 import dev.jeka.core.api.project.JkIdeSupportSupplier;
 import dev.jeka.core.api.system.JkLog;
@@ -58,8 +58,8 @@ final class IdeSupport {
     static JkDependencySet classpathAsDependencySet() {
         JkClassLoader classLoader = JkClassLoader.ofCurrent();
         final JkPathSequence classpath;
-        if (classLoader.get() instanceof URLClassLoader) {
-            classpath = JkUrlClassLoader.ofCurrent().getDirectClasspath();
+        if (classLoader.get() instanceof URLClassLoader urlClassLoader) {
+            classpath = JkPathSequence.of(SystemUtils.classloaderEntries(urlClassLoader));
         } else {
             classpath = JkPathSequence.ofSysPropClassPath();
         }

@@ -29,9 +29,9 @@ import dev.jeka.core.api.function.JkConsumers;
 import dev.jeka.core.api.function.JkRunnables;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.internal.java.JarPacker;
+import dev.jeka.core.internal.java.JarShader;
 import dev.jeka.core.api.java.JkJavadocProcessor;
 import dev.jeka.core.api.java.JkManifest;
-import dev.jeka.core.api.java.JkUrlClassLoader;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.AssertUtils;
 import dev.jeka.core.internal.utils.PathUtils;
@@ -376,7 +376,7 @@ public class JkProjectPackaging {
         createBinJarQuiet(mainJar);
         Iterable<Path> classpath = resolveRuntimeDependenciesAsFiles();
         JkRepoSet repos = project.dependencyResolver.getRepos();
-        JarPacker.makeShadeJar(repos, mainJar, classpath, target);
+        JarShader.of(repos).makeShadeJar(mainJar, classpath, target);
         PathUtils.deleteIfExists(mainJar);
         JkLog.info("Shade jar created at: " + friendlyPath(target));
     }
@@ -600,9 +600,9 @@ public class JkProjectPackaging {
     }
 
     private String findMainClass() {
-        JkUrlClassLoader ucl = JkUrlClassLoader.of(project.compilation.layout.resolveClassDir(),
+        JkClassLoader classLoader = JkClassLoader.of(project.compilation.layout.resolveClassDir(),
                 ClassLoader.getSystemClassLoader());
-        return ucl.toJkClassLoader().findClassesHavingMainMethod().stream()
+        return classLoader.findClassesHavingMainMethod().stream()
                 .findFirst().orElse(null);
     }
 

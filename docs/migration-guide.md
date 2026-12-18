@@ -58,6 +58,15 @@ release: use the public API instead.
 | `JkPathTree.withMatcher(JkPathMatcher)` | `withMatcher(PathMatcher)` (a `JkPathMatcher` is a `PathMatcher`) | Same signature as `JkPathTreeSet`. |
 | `importFiles(Iterable<Path>, StandardCopyOption...)` | `importFiles(Iterable<Path>, CopyOption...)` | Same options as the other copy methods. |
 
+### Java API (`dev.jeka.core.api.java`)
+
+| Removed | Replacement | Why |
+|---|---|---|
+| `JkUrlClassLoader.of(paths)`, `of(paths, parent)` | `JkClassLoader.of(paths)`, `JkClassLoader.of(paths, parent)` | One wrapper for class loaders. |
+| `JkUrlClassLoader.toJkClassLoader()`, `get()` | The `JkClassLoader` itself, `JkClassLoader.get()` | Same. |
+| `JkManifest.of().loadFromFile(path)`, `loadFromJar(jar)`, `loadFromClass(clazz)`, `loadFromInputStream(in)` | `JkManifest.ofFile(path)`, `ofJar(jar)`, `ofClass(clazz)`, `ofInputStream(in)` | They read like factories: they are factories now. |
+| `JkManifest.asTrimedString()` | `JkManifest.asTrimmedString()` | Typo. |
+
 ### Classes moved to `dev.jeka.core.internal`
 
 These classes are not part of the public API anymore. They move to `dev.jeka.core.internal`, in a sub-package named
