@@ -1,4 +1,4 @@
-package dev.jeka.core.api.http;
+package dev.jeka.core.internal.http;
 
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-class JkHttpRequestMultipartTest {
+class HttpRequestMultipartTest {
 
     @Test
     void twoParts_areBothSent(@TempDir Path dir) throws Exception {
@@ -34,7 +34,7 @@ class JkHttpRequestMultipartTest {
         server.start();
         try {
             String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/upload";
-            JkHttpResponse response = JkHttpRequest.ofMultipart(url)
+            HttpResponse response = HttpRequest.ofMultipart(url)
                     .addMultipartFile("first", file1)
                     .addMultipartFile("second", file2)
                     .execute();

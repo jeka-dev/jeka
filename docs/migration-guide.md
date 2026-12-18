@@ -152,14 +152,12 @@ Added: `JkProjectFlatFacade.setJvmTargetVersion(int)` and `JkProjectPackaging.cr
 The parameters of `JkGpgSigner.ofSecretRing(Path, String)` and `ofDefaultGnuPg(String, String)` are renamed
 `passphrase`, as everywhere else: no change in calls.
 
-### Function, HTTP, WAR and scaffold APIs
+### Function, WAR and scaffold APIs
 
 | Removed | Replacement | Why |
 |---|---|---|
 | `JkConsumers.append(JkConsumers)` (raw type) | `append(JkConsumers<T>)` | Typed. |
 | `JkRunnables.fillWith(...)` returning `void` | Returns the `JkRunnables` | Chaining. |
-| `JkHttpRequest.setDoInput`, `setDoOutput`, `useCaches` | `customize(connection -> connection.setUseCaches(false))`, and so on | `HttpURLConnection` details. |
-| `new JkHttpResponse(...)`, `JkHttpResponse.get(HttpURLConnection)` | `JkHttpResponse.of(HttpURLConnection)` | One factory. |
 | Package `dev.jeka.core.api.j2e`, `JkJ2eWarProjectAdapter` | Package `dev.jeka.core.api.war`, `JkWarProjectAdapter` | Names what it builds; J2EE is now Jakarta EE. |
 | `JkJ2eWarProjectAdapter.setWebappPath(String)`, `setExtraStaticResourcePath(Path)` | `JkWarProjectAdapter.setWebappDir(Path)` (relative to the base dir), `setExtraStaticResourceDir(Path)` | `Path` and `…Dir`, as elsewhere. |
 | `JkScaffold.createShellScripts(Path)` | None: internal | Used by the `setup` KBean only. |
@@ -195,6 +193,7 @@ A lookup that may find nothing is named `find…` and returns an `Optional`, as 
 
 | Removed | Replacement | Why |
 |---|---|---|
+| Package `dev.jeka.core.api.http` (`JkHttpRequest`, `JkHttpResponse`) | None: internal (`internal.http.HttpRequest`, `HttpResponse`); use the JDK `java.net.http.HttpClient` in build code | Used only by JeKa itself. |
 | Packages `dev.jeka.core.api.*.embedded` | `dev.jeka.core.internal.*.embedded` (`JkJsonImpl` → `JsonImpl`, `JkAnsiConsoleImpl` → `AnsiConsoleImpl`) | Implementations loaded by JeKa, not API. |
 | Package `dev.jeka.core.tool.builtins.tooling.nativ` | `dev.jeka.core.tool.builtins.tooling.nativeimage` (the `native:` KBean name is unchanged) | Same name as `api.tooling.nativeimage`. |
 | `jeka-output/j2e-war` (exploded WAR) | `jeka-output/exploded-war` | `j2e` is gone. |
@@ -220,9 +219,9 @@ like their former one, without the `Jk` prefix. Internal classes may change in a
 |---|---|---|
 | `api.crypto.gpg.JkGpgVerifier` | `internal.crypto.gpg.GpgVerifier` | |
 | `api.crypto.gpg.JkInternalGpgDoer` | `internal.crypto.gpg.GpgDoer` | `JkGpgSigner` |
-| `api.file.JkUrlFileProxy` | `internal.file.UrlFileProxy` | `JkHttpRequest` |
+| `api.file.JkUrlFileProxy` | `internal.file.UrlFileProxy` | `java.net.http.HttpClient` |
 | `api.function.JkStreamDecorator` | `internal.function.StreamDecorator` | `JkPathTree.stream()` |
-| `api.j2e.JkJ2eWarArchiver` | `internal.j2e.J2eWarArchiver` | `JkJ2eWarProjectAdapter` |
+| `api.j2e.JkJ2eWarArchiver` | `internal.war.WarArchiver` | `JkWarProjectAdapter` |
 | `api.marshalling.json.JkJson` | `internal.marshalling.json.Json` | |
 | `api.java.JkInternalChildFirstClassLoader`, `JkInternalEmbeddedClassloader`, `JkInternalJarShader`, `JkJarPacker`, `JkJarWriter` | `internal.java.ChildFirstClassLoader`, `EmbeddedClassloader`, `JarShader`, `JarPacker`, `JarWriter` | `project: pack`, `JkProjectPackaging` |
 | `api.java.JkInternalClassFile` | `internal.java.classfile.ClassFile` | `JkClassLoader.findClassesHavingMainMethod()` |
@@ -297,7 +296,7 @@ JeKa stops with a message naming the replacement when it finds one of these:
 | `JkPathSequence.getEntry(int)` | `JkPathSequence.getElement(int)` |
 | `JkPathTree.getRelativeFiles()`, `JkZipTree.getRelativeFiles()` | `stream().excludeDirectories().relativizeFromRoot()` |
 | `JkUtilsIterable.listOf(T...)` | `List.of(...)` or `Arrays.asList(...)` |
-| `JkUtilsNet.sendHttpRequest(...)`, `JkUtilsNet.downloadFile(...)`, `JkUtilsNet.BasicHttpResponse` | `JkHttpRequest`, `JkHttpResponse` |
+| `JkUtilsNet.sendHttpRequest(...)`, `JkUtilsNet.downloadFile(...)`, `JkUtilsNet.BasicHttpResponse` | `java.net.http.HttpClient` |
 | `JkResolutionParameters.JkConflictResolver.LATEST_VERSION` | `JkResolutionParameters.JkConflictResolver.DEFAULT` |
 | `IntellijKBean.configureIml(...)` | `IntellijKBean.customizeIml(...)` |
 
