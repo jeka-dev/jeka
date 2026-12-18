@@ -17,7 +17,7 @@
 package dev.jeka.plugins.kotlin;
 
 import dev.jeka.core.api.java.JkJavaVersion;
-import dev.jeka.core.api.marshalling.xml.JkDomDocument;
+import dev.jeka.core.internal.marshalling.xml.DomDocument;
 
 import javax.print.Doc;
 import java.nio.file.Path;
@@ -32,8 +32,8 @@ class IntelliJKotlincXml {
 
     JkJavaVersion jvmVersion;
 
-    JkDomDocument toDoc() {
-        return JkDomDocument.of("project").root().attr("version", "4")
+    DomDocument toDoc() {
+        return DomDocument.of("project").root().attr("version", "4")
                 .add("component").attr("name", "Kotlin2JsCompilerArguments")
                     .add("option").attr("name", "moduleKind").attr("value", "plain").__.__
                 .add("component").attr("name", "Kotlin2JvmCompilerArguments")

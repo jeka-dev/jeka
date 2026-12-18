@@ -28,7 +28,7 @@ import dev.jeka.core.api.kotlin.JkKotlinJvmCompileSpec;
 import dev.jeka.core.api.kotlin.JkKotlinModules;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.project.JkProjectCompilation;
-import dev.jeka.core.api.system.JkConsoleSpinner;
+import dev.jeka.core.internal.system.ConsoleSpinner;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.AssertUtils;
 
@@ -229,7 +229,7 @@ public class JkKotlinJvm {
 
         JkLog.verbose("Kotlin sources: %s", sources);
         AtomicBoolean success = new AtomicBoolean(false);
-        JkConsoleSpinner.of("Compiling Kotlin sources")
+        ConsoleSpinner.of("Compiling Kotlin sources")
                 .setAlternativeMassage("Compiling Kotlin sources. It may take a while...")
                 .run(() -> success.set(this.compileKotlin(targetVersion, compilation, sources, targetClassDir)));
         if (success.get()) {

@@ -17,7 +17,7 @@
 package dev.jeka.core.api.tooling.maven;
 
 import dev.jeka.core.api.depmanagement.*;
-import dev.jeka.core.api.marshalling.xml.JkDomDocument;
+import dev.jeka.core.internal.marshalling.xml.DomDocument;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.IterableUtils;
 import dev.jeka.core.internal.utils.XmlUtils;
@@ -68,7 +68,7 @@ public final class JkPom {
     }
 
     static JkPom of(InputStream is) {
-        final Document document = JkDomDocument.parse(is).getW3cDocument();
+        final Document document = DomDocument.parse(is).getW3cDocument();
         return new JkPom(document);
     }
 

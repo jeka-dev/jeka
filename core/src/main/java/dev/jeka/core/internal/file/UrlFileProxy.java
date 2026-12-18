@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.file;
+package dev.jeka.core.internal.file;
 
 import dev.jeka.core.api.http.JkHttpRequest;
 import dev.jeka.core.api.system.JkLocator;
@@ -32,7 +32,7 @@ import java.util.function.Consumer;
  * A local file standing for the content of a URL. The content is downloaded on first access,
  * then read from the local file.
  */
-public class JkUrlFileProxy {
+public class UrlFileProxy {
 
     private final URL url;
 
@@ -40,7 +40,7 @@ public class JkUrlFileProxy {
 
     private Consumer<HttpURLConnection> urlConnectionCustomizer = urlConnection -> {};
 
-    private JkUrlFileProxy(URL url, Path file) {
+    private UrlFileProxy(URL url, Path file) {
         this.url = url;
         this.file = file;
     }
@@ -48,14 +48,14 @@ public class JkUrlFileProxy {
     /**
      * Creates a proxy downloading the specified URL to the specified file.
      */
-    public static JkUrlFileProxy of(String url, Path path) {
-        return new JkUrlFileProxy(IOUtils.toUrl(url), path);
+    public static UrlFileProxy of(String url, Path path) {
+        return new UrlFileProxy(IOUtils.toUrl(url), path);
     }
 
     /**
      * Sets a customizer applied to the HTTP connection before downloading, e.g. to add headers.
      */
-    public JkUrlFileProxy setUrlConnectionCustomizer(Consumer<HttpURLConnection> urlConnectionCustomizer) {
+    public UrlFileProxy setUrlConnectionCustomizer(Consumer<HttpURLConnection> urlConnectionCustomizer) {
         this.urlConnectionCustomizer = urlConnectionCustomizer;
         return this;
     }
@@ -64,7 +64,7 @@ public class JkUrlFileProxy {
      * Creates a proxy downloading the specified URL to the JeKa cache dir for URL contents, in a file named after
      * the last segment of the URL.
      */
-    public static JkUrlFileProxy of(String url) {
+    public static UrlFileProxy of(String url) {
         String filename = StringUtils.substringAfterLast(url, "/");
         Path file = JkLocator.getCachedUrlContentDir().resolve(filename);
         return of(url, file);

@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.crypto.gpg;
 
+import dev.jeka.core.internal.crypto.gpg.GpgDoer;
 import dev.jeka.core.api.crypto.JkSigner;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
@@ -43,8 +44,8 @@ public final class JkGpgSigner implements JkSigner {
 
     private static final Path USER_HOME = Paths.get(System.getProperty("user.home"));
 
-    private static final JkInternalGpgDoer INTERNAL_GPG_DOER =
-            JkInternalGpgDoer.of(JkProperties.ofStandardProperties());
+    private static final GpgDoer INTERNAL_GPG_DOER =
+            GpgDoer.of(JkProperties.ofStandardProperties());
 
     private final Path secretRingPath;  // if the key is contained in a file
 

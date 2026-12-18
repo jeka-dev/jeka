@@ -14,8 +14,9 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.system;
+package dev.jeka.core.internal.system;
 
+import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.io.PrintStream;
@@ -24,11 +25,11 @@ import java.io.PrintStream;
  * Displays a spinning character after a message, in a background thread, to show that a task is running.
  * Only one indicator can run at a time. Nothing is displayed when there is no console or animations are disabled.
  */
-public class JkBusyIndicator {
+public class BusyIndicator {
 
     private static final long WAIT_TIME = 50L;
 
-    private static JkBusyIndicator instance;
+    private static BusyIndicator instance;
 
     private final String text;
 
@@ -38,7 +39,7 @@ public class JkBusyIndicator {
 
     private final PrintStream printStream;
 
-    private JkBusyIndicator(String text, PrintStream printStream) {
+    private BusyIndicator(String text, PrintStream printStream) {
         this.text = text;
         this.printStream = printStream;
     }
@@ -56,7 +57,7 @@ public class JkBusyIndicator {
             throw new IllegalStateException("A running instance of Busy Indicator is already running. " +
                     "Stop it prior starting a new one.");
         }
-        instance = new JkBusyIndicator(message, printStream);
+        instance = new BusyIndicator(message, printStream);
         instance.printStream.print(instance.text + " ");
         instance.printStream.flush();
         instance.thread = new Thread(instance::round);

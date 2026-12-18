@@ -16,11 +16,13 @@
 
 package dev.jeka.core.api.system;
 
+import dev.jeka.core.internal.system.AnsiConsoleSupport;
+
 /**
  * Builds strings containing ANSI escape sequences (colors, attributes, cursor moves).<p>
  * All JeKa code that emits ANSI sequences must go through this class. It has no dependency: it
  * writes the standard escape sequences itself. On Windows, the console is set up to interpret them
- * by {@link JkAnsiConsole}.<p>
+ * by {@link AnsiConsoleSupport}.<p>
  * When ANSI is disabled (see {@link #setEnabled(boolean)}, turned off by <code>--no-ansi</code>),
  * only the text is kept: no escape sequence is written.
  */

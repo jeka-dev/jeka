@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.marshalling.xml;
+package dev.jeka.core.internal.marshalling.xml;
 
 import dev.jeka.core.internal.utils.XmlUtils;
 import org.w3c.dom.DOMConfiguration;
@@ -42,25 +42,25 @@ import java.util.function.Consumer;
  *
  * @author Jerome Angibaud
  */
-public final class JkDomDocument {
+public final class DomDocument {
 
     private final Document w3cDocument;
 
-    private JkDomDocument(Document w3cDocument) {
+    private DomDocument(Document w3cDocument) {
         this.w3cDocument = w3cDocument;
     }
 
     /**
-     * Creates a {@link JkDomDocument} wrapping the specified w3c document.
+     * Creates a {@link DomDocument} wrapping the specified w3c document.
      */
-    public static JkDomDocument of(Document w3cDocument) {
-        return new JkDomDocument(w3cDocument);
+    public static DomDocument of(Document w3cDocument) {
+        return new DomDocument(w3cDocument);
     }
 
     /**
      * Creates a document with a root element of the specified name.
      */
-    public static JkDomDocument of(String rootName) {
+    public static DomDocument of(String rootName) {
         DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
         final DocumentBuilder builder;
         try {
@@ -71,14 +71,14 @@ public final class JkDomDocument {
         Document doc = builder.newDocument();
         Element element = doc.createElement(rootName);
         doc.appendChild(element);
-        return new JkDomDocument(doc);
+        return new DomDocument(doc);
     }
 
     /**
-     * Creates a {@link JkDomDocument} by parsing the content of the specified input stream with the specified
+     * Creates a {@link DomDocument} by parsing the content of the specified input stream with the specified
      * document builder.
      */
-    public static JkDomDocument parse(InputStream inputStream, DocumentBuilder documentBuilder) {
+    public static DomDocument parse(InputStream inputStream, DocumentBuilder documentBuilder) {
         Document doc;
         try {
             doc = documentBuilder.parse(inputStream);
@@ -87,7 +87,7 @@ public final class JkDomDocument {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        return new JkDomDocument(doc);
+        return new DomDocument(doc);
     }
 
 
@@ -95,21 +95,21 @@ public final class JkDomDocument {
      * Same as {@link #parse(InputStream, DocumentBuilder)} but using a secure default {@link DocumentBuilder}
      * (external entities disabled).
      */
-    public static JkDomDocument parse(InputStream inputStream) {
+    public static DomDocument parse(InputStream inputStream) {
         return parse(inputStream, XmlUtils.secureDocumentBuilder());
     }
 
     /**
-     * Creates a {@link JkDomDocument} by parsing the specified XML string.
+     * Creates a {@link DomDocument} by parsing the specified XML string.
      */
-    public static JkDomDocument parse(String xml) {
+    public static DomDocument parse(String xml) {
         return parse(new ByteArrayInputStream(xml.getBytes(StandardCharsets.UTF_8)));
     }
 
     /**
-     * Creates a {@link JkDomDocument} from the specified xml file.
+     * Creates a {@link DomDocument} from the specified xml file.
      */
-    public static JkDomDocument parse(Path file) {
+    public static DomDocument parse(Path file) {
         try (InputStream is = Files.newInputStream(file)) {
             return parse(is);
         } catch (IOException e) {
@@ -127,9 +127,9 @@ public final class JkDomDocument {
     /**
      * Returns the root element of this document.
      */
-    public JkDomElement root() {
+    public DomElement root() {
         Element root = w3cDocument.getDocumentElement();
-        return JkDomElement.of(null, root);
+        return DomElement.of(null, root);
     }
 
     /**

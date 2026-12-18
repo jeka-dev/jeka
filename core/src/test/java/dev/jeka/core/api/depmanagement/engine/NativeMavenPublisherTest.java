@@ -17,7 +17,7 @@
 package dev.jeka.core.api.depmanagement.engine;
 
 import dev.jeka.core.api.crypto.gpg.JkGpgSigner;
-import dev.jeka.core.api.crypto.gpg.JkGpgVerifier;
+import dev.jeka.core.internal.crypto.gpg.GpgVerifier;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactId;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactLocator;
@@ -152,7 +152,7 @@ class NativeMavenPublisherTest {
                 .setSignatureRequired(true);
         publication("1.0", repo).publish();
 
-        JkGpgVerifier verifier = JkGpgVerifier.of(gpgFile("pubring.gpg"));
+        GpgVerifier verifier = GpgVerifier.of(gpgFile("pubring.gpg"));
         try (Stream<Path> files = Files.walk(repoDir)) {
             java.util.List<Path> published = files.filter(Files::isRegularFile)
                     .filter(file -> !file.toString().matches(".*\\.(md5|sha1|asc)$"))

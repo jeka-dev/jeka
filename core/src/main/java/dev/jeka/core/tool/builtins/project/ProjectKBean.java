@@ -23,7 +23,7 @@ import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.java.JkJavaCompilerToolChain;
 import dev.jeka.core.api.java.JkJavaProcess;
 import dev.jeka.core.api.java.JkJavaVersion;
-import dev.jeka.core.api.marshalling.xml.JkDomDocument;
+import dev.jeka.core.internal.marshalling.xml.DomDocument;
 import dev.jeka.core.api.project.*;
 import dev.jeka.core.api.project.scaffold.JkProjectScaffold;
 import dev.jeka.core.api.scaffold.JkScaffold;
@@ -178,7 +178,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     @JkDoc("Displays resolved dependency trees as xml, on console.")
     public void depTreeAsXml() {
         Document document = project.getDependenciesAsXml();
-        String xml = JkDomDocument.of(document).toXml();
+        String xml = DomDocument.of(document).toXml();
         if (outputFile == null) {
            JkLog.info(xml);
         } else {

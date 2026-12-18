@@ -16,8 +16,8 @@
 
 package dev.jeka.core.api.tooling.intellij;
 
-import dev.jeka.core.api.marshalling.xml.JkDomDocument;
-import dev.jeka.core.api.marshalling.xml.JkDomElement;
+import dev.jeka.core.internal.marshalling.xml.DomDocument;
+import dev.jeka.core.internal.marshalling.xml.DomElement;
 import dev.jeka.core.internal.utils.AssertUtils;
 import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.internal.utils.StringUtils;
@@ -227,7 +227,7 @@ public final class JkIntellijIml {
             return this;
         }
 
-        void append(JkDomElement parent, PathUrlResolver pathUrlResolver) {
+        void append(DomElement parent, PathUrlResolver pathUrlResolver) {
             parent.add("component")
                 .attr("name", "NewModuleRootManager")
                 .attr("inherit-compileRunner-output", "false")
@@ -245,9 +245,9 @@ public final class JkIntellijIml {
                             .distinct().forEach(orderEntry -> orderEntry.append(el, pathUrlResolver)));
         }
 
-        private void addSdkEntry(JkDomElement parentEl) {
+        private void addSdkEntry(DomElement parentEl) {
             JkIntellijJdk intellijJdk = Optional.ofNullable(sdk).orElse(JkIntellijJdk.ofInherited());
-            JkDomElement el = parentEl.add(ORDER_ENTRY);
+            DomElement el = parentEl.add(ORDER_ENTRY);
             if (intellijJdk.isInherited()) {
                 el.attr("type", "inheritedJdk");
             } else {
@@ -336,8 +336,8 @@ public final class JkIntellijIml {
                     .addExcludeFolder(".idea/output");
         }
 
-        void append(JkDomElement parent, PathUrlResolver pathUrlResolver) {
-            JkDomElement el = parent.add("content").attr("url", url);
+        void append(DomElement parent, PathUrlResolver pathUrlResolver) {
+            DomElement el = parent.add("content").attr("url", url);
             sourceFolders.forEach(sourceFolder -> sourceFolder.append(el, pathUrlResolver));
             excludeFolders.forEach(excludeFolder -> excludeFolder.append(el, pathUrlResolver));
             if (!StringUtils.isBlank(excludePattern)) {
@@ -400,8 +400,8 @@ public final class JkIntellijIml {
             return type;
         }
 
-        void append(JkDomElement parent, PathUrlResolver pathUrlResolver) {
-            JkDomElement el = parent.add("sourceFolder")
+        void append(DomElement parent, PathUrlResolver pathUrlResolver) {
+            DomElement el = parent.add("sourceFolder")
                     .attr("url", pathUrlResolver.ideaPath(true, path))
                     .attr("type", type);
             if (isTest) {
@@ -431,14 +431,14 @@ public final class JkIntellijIml {
             return path;
         }
 
-        void append(JkDomElement parent, PathUrlResolver pathUrlResolver) {
+        void append(DomElement parent, PathUrlResolver pathUrlResolver) {
             parent.add("excludeFolder").attr("url", pathUrlResolver.ideaPath(true, path));
         }
     }
 
-    interface OrderEntry {
+    abstract static class OrderEntry {
 
-        default void enrichAttribute(JkDomElement el, Scope scope, boolean exported) {
+        void enrichAttribute(DomElement el, Scope scope, boolean exported) {
             if (scope != null) {
                 el.attr("scope", scope.name());
             }
@@ -447,13 +447,13 @@ public final class JkIntellijIml {
             }
         }
 
-        void append(JkDomElement parent, PathUrlResolver pathUrlResolver);
+        abstract void append(DomElement parent, PathUrlResolver pathUrlResolver);
     }
 
     /**
      * A dependency on a library (jar or folder) private to the module.
      */
-    public static class ModuleLibraryOrderEntry implements OrderEntry {
+    public static class ModuleLibraryOrderEntry extends OrderEntry {
 
         private Path classes;
 
@@ -570,9 +570,10 @@ public final class JkIntellijIml {
         /**
          * Adds the XML element of this entry to the specified parent.
          */
-        public void append(JkDomElement parent, PathUrlResolver pathUrlResolver) {
+        @Override
+        void append(DomElement parent, PathUrlResolver pathUrlResolver) {
             assertValid();
-            JkDomElement el = parent.add(ORDER_ENTRY);
+            DomElement el = parent.add(ORDER_ENTRY);
             enrichAttribute(el, scope, exported);
             el.attr("type", "module-library");
             el.add("library")
@@ -606,7 +607,7 @@ public final class JkIntellijIml {
     /**
      * A dependency on another IntelliJ module.
      */
-    public static class ModuleOrderEntry implements OrderEntry {
+    public static class ModuleOrderEntry extends OrderEntry {
 
         private String moduleName;
 
@@ -672,8 +673,9 @@ public final class JkIntellijIml {
         /**
          * Adds the XML element of this entry to the specified parent.
          */
-        public void append(JkDomElement parent, PathUrlResolver pathUrlResolver) {
-            JkDomElement el = parent.add(ORDER_ENTRY)
+        @Override
+        void append(DomElement parent, PathUrlResolver pathUrlResolver) {
+            DomElement el = parent.add(ORDER_ENTRY)
                     .attr("type", "module")
                     .attr("module-name", moduleName);
             enrichAttribute(el, scope, exported);
@@ -696,10 +698,14 @@ public final class JkIntellijIml {
     }
 
     /**
-     * Returns the XML document of this iml.
+     * Returns the XML content of this iml.
      */
-    public JkDomDocument toDoc() {
-        JkDomDocument doc = JkDomDocument.of("module");
+    public String toXml() {
+        return toDoc().toXml();
+    }
+
+    DomDocument toDoc() {
+        DomDocument doc = DomDocument.of("module");
         doc.root().attr("type", "JAVA_MODULE").attr("version", "4")
                 .apply(el -> component.append(el, this.pathUrlResolver));
         return doc;

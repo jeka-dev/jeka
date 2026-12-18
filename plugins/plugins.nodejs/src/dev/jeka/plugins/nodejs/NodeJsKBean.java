@@ -19,7 +19,7 @@ package dev.jeka.plugins.nodejs;
 import dev.jeka.core.api.depmanagement.JkDepSuggest;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.text.Jk2ColumnsText;
+import dev.jeka.core.internal.text.TwoColumnsText;
 import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.*;
@@ -117,7 +117,7 @@ public class NodeJsKBean extends KBean {
     @JkDoc("Displays configuration info.")
     public void info() {
         String version = this.nodeJsProject == null ? this.version : nodeJsProject.getNodeJs().getVersion();
-        Jk2ColumnsText text =Jk2ColumnsText.of(18, 80)
+        TwoColumnsText text =TwoColumnsText.of(18, 80)
                 .add("NodeJs Version", version);
         if (nodeJsProject != null) {
             text    .add("Build Commands", String.join(", ", nodeJsProject.getBuildCommands()))

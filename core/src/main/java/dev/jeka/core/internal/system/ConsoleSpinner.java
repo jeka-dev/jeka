@@ -14,8 +14,10 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.system;
+package dev.jeka.core.internal.system;
 
+import dev.jeka.core.api.system.JkLog;
+import dev.jeka.core.api.system.JkMemoryBufferLogDecorator;
 import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.io.Console;
@@ -27,13 +29,13 @@ import java.io.PrintStream;
  * The spinner is not shown when there is no console, when the log is verbose or animations are disabled: the
  * task then runs normally, after logging the alternative message, if any.
  */
-public class JkConsoleSpinner {
+public class ConsoleSpinner {
 
     private final String message;
 
     private String alternativeMassage;
 
-    private JkConsoleSpinner(String message, String alternativeMassage) {
+    private ConsoleSpinner(String message, String alternativeMassage) {
         this.message = message;
         this.alternativeMassage = alternativeMassage;
     }
@@ -41,14 +43,14 @@ public class JkConsoleSpinner {
     /**
      * Creates a spinner displaying the specified message.
      */
-    public static JkConsoleSpinner of(String message) {
-        return new JkConsoleSpinner(message, null);
+    public static ConsoleSpinner of(String message) {
+        return new ConsoleSpinner(message, null);
     }
 
     /**
      * Sets the message logged instead of the spinner, when the spinner can not be displayed.
      */
-    public JkConsoleSpinner setAlternativeMassage(String alternativeMassage) {
+    public ConsoleSpinner setAlternativeMassage(String alternativeMassage) {
         this.alternativeMassage = alternativeMassage;
         return this;
     }
@@ -68,14 +70,14 @@ public class JkConsoleSpinner {
         }
         PrintStream printStream = JkLog.getErrPrintStream();
         JkMemoryBufferLogDecorator.activateOnJkLog();
-        JkBusyIndicator.start(printStream, message);
+        BusyIndicator.start(printStream, message);
         try {
             runnable.run();
         } catch (Throwable t) {
             JkMemoryBufferLogDecorator.flush();
             throw t;
         } finally {
-            JkBusyIndicator.stop();
+            BusyIndicator.stop();
             JkMemoryBufferLogDecorator.inactivateOnJkLog();
         }
     }

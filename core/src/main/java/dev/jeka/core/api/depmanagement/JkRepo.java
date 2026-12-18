@@ -19,8 +19,8 @@ package dev.jeka.core.api.depmanagement;
 import dev.jeka.core.api.crypto.JkFileSigner;
 import dev.jeka.core.api.http.JkHttpRequest;
 import dev.jeka.core.api.http.JkHttpResponse;
-import dev.jeka.core.api.marshalling.xml.JkDomDocument;
-import dev.jeka.core.api.marshalling.xml.JkDomElement;
+import dev.jeka.core.internal.marshalling.xml.DomDocument;
+import dev.jeka.core.internal.marshalling.xml.DomElement;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.AssertUtils;
@@ -401,9 +401,9 @@ public final class JkRepo {
             JkLog.warn("Cannot list the versions of %s: HTTP %s from %s.", moduleId, status, fullPath);
             return Collections.emptyList();
         }
-        JkDomDocument domDocument = JkDomDocument.parse(response.getBody());
+        DomDocument domDocument = DomDocument.parse(response.getBody());
         List<String> result = domDocument.root().get("versioning").children("version").stream()
-                .map(JkDomElement::text)
+                .map(DomElement::text)
                 .collect(Collectors.toCollection(LinkedList::new));
         Collections.reverse(result);
         return result;

@@ -17,7 +17,7 @@
 package dev.jeka.core.api.tooling.maven;
 
 import dev.jeka.core.api.depmanagement.*;
-import dev.jeka.core.api.marshalling.xml.JkDomDocument;
+import dev.jeka.core.internal.marshalling.xml.DomDocument;
 import dev.jeka.core.internal.utils.XmlUtils;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -71,7 +71,7 @@ class PomResolver {
             return resolvedPom;
         }
         Path pomFile = JkCoordinateFileProxy.of(repos, coordinate.withClassifierAndType("", "pom")).get();
-        Document document = JkDomDocument.parse(pomFile).getW3cDocument();
+        Document document = DomDocument.parse(pomFile).getW3cDocument();
         resolve(document);
         if (!coordinate.getVersion().isSnapshot()) {
             RESOLVED_POMS.put(coordinate, document);
@@ -110,13 +110,13 @@ class PomResolver {
         // Resolve parent pom
         JkCoordinateFileProxy coordinateFileProxy = JkCoordinateFileProxy.of(repos, parentCoordinate.withType("pom"));
         try {
-            return JkDomDocument.parse(coordinateFileProxy.get()).getW3cDocument();
+            return DomDocument.parse(coordinateFileProxy.get()).getW3cDocument();
         } catch (IllegalStateException e) {
             try {
-                return JkDomDocument.parse(coordinateFileProxy.get()).getW3cDocument();
+                return DomDocument.parse(coordinateFileProxy.get()).getW3cDocument();
             } catch (IllegalStateException e2) {
                 throw new IllegalStateException("Cannot find parent " + parentCoordinate + " of pom\n"
-                        + JkDomDocument.of(pom).toXml(), e);
+                        + DomDocument.of(pom).toXml(), e);
             }
         }
     }

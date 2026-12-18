@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.crypto.gpg;
+package dev.jeka.core.internal.crypto.gpg;
 
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.internal.utils.AssertUtils;
@@ -29,25 +29,25 @@ import java.nio.file.Paths;
  *
  * @author Jerome Angibaud
  */
-public final class JkGpgVerifier {
+public final class GpgVerifier {
 
     private static final Path USER_HOME = Paths.get(System.getProperty("user.home"));
 
-    private static final JkInternalGpgDoer INTERNAL_GPG_DOER =
-            JkInternalGpgDoer.of(JkProperties.ofStandardProperties());
+    private static final GpgDoer INTERNAL_GPG_DOER =
+            GpgDoer.of(JkProperties.ofStandardProperties());
 
     private final Path publicRingPath;
 
-    private JkGpgVerifier(Path publicRingPath) {
+    private GpgVerifier(Path publicRingPath) {
         super();
         this.publicRingPath = publicRingPath;
     }
 
     /**
-     * Creates a {@link JkGpgVerifier} using the specified public ring.
+     * Creates a {@link GpgVerifier} using the specified public ring.
      */
-    public static JkGpgVerifier of(Path pubRing) {
-        return new JkGpgVerifier(pubRing);
+    public static GpgVerifier of(Path pubRing) {
+        return new GpgVerifier(pubRing);
     }
 
     /**

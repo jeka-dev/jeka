@@ -16,6 +16,9 @@
 
 package dev.jeka.core.tool;
 
+import dev.jeka.core.internal.system.ConsoleSpinner;
+import dev.jeka.core.internal.system.BusyIndicator;
+import dev.jeka.core.internal.system.AnsiConsoleSupport;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.depmanagement.JkRepoProperties;
@@ -24,7 +27,7 @@ import dev.jeka.core.api.depmanagement.resolution.JkInternalDependencyResolver;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.system.*;
-import dev.jeka.core.api.text.Jk2ColumnsText;
+import dev.jeka.core.internal.text.TwoColumnsText;
 import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.internal.utils.SystemUtils;
@@ -111,7 +114,7 @@ public class Main {
 
         CmdLineArgs cmdArgs = new CmdLineArgs(args);
 
-        // Must run before anything can resolve a dependency (e.g. JkAnsiConsole fetching Jansi on Windows), so that
+        // Must run before anything can resolve a dependency (e.g. AnsiConsoleSupport fetching Jansi on Windows), so that
         // the dependency engine settings (offline mode, update policy) apply to it.
         applyDependencyEngineSettings(baseDir, cmdArgs);
 
@@ -123,9 +126,9 @@ public class Main {
         // Need to setup a default log decorator to display verbose messages when installing Jansi
         JkLog.setDecorator(JkLog.Style.INDENT);
 
-        // Install Jansi emulator for Windows. JkAnsiConsole does nothing on other platforms.
+        // Install Jansi emulator for Windows. AnsiConsoleSupport does nothing on other platforms.
         if (SystemUtils.IS_WINDOWS) {
-            JkAnsiConsole.of().systemInstall();
+            AnsiConsoleSupport.of().systemInstall();
         }
 
         exitIfCodeGiven(helpOrVersionExitCode(cmdArgs));
@@ -138,7 +141,7 @@ public class Main {
             interpolatedArgs = cmdArgs.interpolated(props).withoutShellArgs();
         } catch (RuntimeException e) {  // properties may be invalid
             handleGenericThrowable(e);
-            JkAnsiConsole.of().systemUninstall();
+            AnsiConsoleSupport.of().systemUninstall();
             System.exit(1);
             throw e;  // never reached, needed by the compiler
         }
@@ -222,7 +225,7 @@ public class Main {
             handleGenericThrowable(t);
             System.exit(1);
         } finally {
-            JkAnsiConsole.of().systemUninstall();
+            AnsiConsoleSupport.of().systemUninstall();
         }
         Engines.endRun();
         return engine.getRunbase();
@@ -250,7 +253,7 @@ public class Main {
     // Exits the JVM with the specified code, if any
     private static void exitIfCodeGiven(Integer exitCode) {
         if (exitCode != null) {
-            JkAnsiConsole.of().systemUninstall();
+            AnsiConsoleSupport.of().systemUninstall();
             System.exit(exitCode);
         }
     }
@@ -273,7 +276,7 @@ public class Main {
 
         // Using rocket emoji cause issue because it is caused on 2 chars, but when
         // erasing line, there is one excessive back-delete.
-        JkConsoleSpinner.of("Booting JeKa...").run(engine::resolveKBeans);
+        ConsoleSpinner.of("Booting JeKa...").run(engine::resolveKBeans);
         if (LogSettings.INSTANCE.inspect) {
             logRuntimeInfoBase(engine, props);
         }
@@ -318,7 +321,7 @@ public class Main {
     }
 
     private static void printParameterError(CommandLine.ParameterException e) {
-        JkBusyIndicator.stop();
+        BusyIndicator.stop();
         String errorTxt = JkAnsi.of().fg(JkAnsi.Color.RED).a("ERROR: ").reset().toString();
         CommandLine commandLine = e.getCommandLine();
         commandLine.getErr().println(errorTxt + e.getMessage());
@@ -340,7 +343,7 @@ public class Main {
     }
 
     static void displayRuntimeInfo(Path baseDir, String[] cmdLine) {
-        Jk2ColumnsText txt = Jk2ColumnsText.of(18, 150);
+        TwoColumnsText txt = TwoColumnsText.of(18, 150);
         txt.add("Working Directory", System.getProperty("user.dir"));
         txt.add("Base Directory", baseDir);
         txt.add("Command Line",  String.join(" ", Arrays.asList(cmdLine)));
@@ -503,7 +506,7 @@ public class Main {
     }
 
     private static void logRuntimeInfoBase(Engine engine, JkProperties props) {
-        JkLog.info(Jk2ColumnsText.of(18, 150)
+        JkLog.info(TwoColumnsText.of(18, 150)
                 .add("Default KBean", engine.resolveKBeans().defaultKbeanClassName)
                 .toString());
         JkLog.info("Properties         :");
@@ -530,7 +533,7 @@ public class Main {
     }
 
     private static void handleGenericThrowable(Throwable t) {
-        JkBusyIndicator.stop();
+        BusyIndicator.stop();
         JkLog.restoreToInitialState();
         String txt = CommandLine.Help.Ansi.AUTO.string("@|red ERROR: |@" + errorMessage(t));
         System.err.println(txt);

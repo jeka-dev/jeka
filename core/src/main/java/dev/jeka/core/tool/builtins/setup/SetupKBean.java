@@ -21,7 +21,7 @@ import dev.jeka.core.api.scaffold.JkScaffold;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.api.system.JkPrompt;
+import dev.jeka.core.internal.system.Prompt;
 import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.internal.utils.SystemUtils;
 import dev.jeka.core.tool.JkDoc;
@@ -103,7 +103,7 @@ public class SetupKBean extends KBean {
             "'jeka.jdk.<version>=<path>'.\n" +
             "Without interactive terminal, it lists them and writes nothing unless 'select' or 'all' is given.")
     public void importJdks() {
-        Function<String, String> prompt = SystemUtils.CONSOLE == null ? null : JkPrompt::ask;
+        Function<String, String> prompt = SystemUtils.CONSOLE == null ? null : Prompt::ask;
         List<Path> extraDirs = new ArrayList<>();
         String extraDir = dir;
         if (StringUtils.isBlank(extraDir) && prompt != null && selection() == null) {
@@ -140,7 +140,7 @@ public class SetupKBean extends KBean {
             JkLog.info("No Maven settings found at %s.", files.get(0));
             return;
         }
-        Function<String, String> prompt = SystemUtils.CONSOLE == null ? null : JkPrompt::ask;
+        Function<String, String> prompt = SystemUtils.CONSOLE == null ? null : Prompt::ask;
         MavenSettingsImport.run(MavenSettings.read(existing), existing, GLOBAL_PROP_FILE.path, selection(), prompt,
                 Clipboard::copy, SystemUtils.IS_WINDOWS);
     }

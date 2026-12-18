@@ -45,6 +45,26 @@ release: use the public API instead.
 | `JkUtilsJdk.getJdk(distrib, majorVersion)` | `JkJdkCache.getJdk(distrib, majorVersion)` (`dev.jeka.core.api.java`) | The only `JkUtilsJdk` method plugins need: it stays public. |
 | Other `JkUtils*` methods | The JDK, or a public `Jk*` class doing the same | Same. |
 
+### Classes moved to `dev.jeka.core.internal`
+
+These classes are not part of the public API anymore. They move to `dev.jeka.core.internal`, in a sub-package named
+like their former one, without the `Jk` prefix. Internal classes may change in any release.
+
+| Moved class | New internal class | Public replacement |
+|---|---|---|
+| `api.crypto.gpg.JkGpgVerifier` | `internal.crypto.gpg.GpgVerifier` | |
+| `api.crypto.gpg.JkInternalGpgDoer` | `internal.crypto.gpg.GpgDoer` | `JkGpgSigner` |
+| `api.file.JkUrlFileProxy` | `internal.file.UrlFileProxy` | `JkHttpRequest` |
+| `api.function.JkStreamDecorator` | `internal.function.StreamDecorator` | `JkPathTree.stream()` |
+| `api.j2e.JkJ2eWarArchiver` | `internal.j2e.J2eWarArchiver` | `JkJ2eWarProjectAdapter` |
+| `api.marshalling.json.JkJson` | `internal.marshalling.json.Json` | |
+| `api.marshalling.xml.JkDomDocument`, `JkDomElement`, `JkDomXPath` | `internal.marshalling.xml.DomDocument`, `DomElement`, `DomXPath` | |
+| `api.system.JkAnsiConsole` | `internal.system.AnsiConsoleSupport` | `JkAnsi` |
+| `api.system.JkBusyIndicator`, `JkConsoleSpinner`, `JkPrompt` | `internal.system.BusyIndicator`, `ConsoleSpinner`, `Prompt` | |
+| `api.text.Jk2ColumnsText`, `Jk3ColumnsText` | `internal.text.TwoColumnsText`, `ThreeColumnsText` | `JkColumnText` |
+
+`JkIntellijIml.toDoc()` is replaced by `toXml()`, returning the XML text.
+
 ## Removed Deprecated Elements (after JeKa 0.11.74)
 
 The API, properties, commands and annotations deprecated in previous versions have been removed. A build still using

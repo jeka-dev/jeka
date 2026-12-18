@@ -16,8 +16,8 @@
 
 package dev.jeka.core.api.tooling.intellij;
 
-import dev.jeka.core.api.marshalling.xml.JkDomDocument;
-import dev.jeka.core.api.marshalling.xml.JkDomElement;
+import dev.jeka.core.internal.marshalling.xml.DomDocument;
+import dev.jeka.core.internal.marshalling.xml.DomElement;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -28,9 +28,9 @@ import java.util.List;
  */
 public class JkIntellijImlReader {
 
-    private final JkDomDocument doc;
+    private final DomDocument doc;
 
-    private JkIntellijImlReader(JkDomDocument doc) {
+    private JkIntellijImlReader(DomDocument doc) {
         this.doc = doc;
     }
 
@@ -56,7 +56,7 @@ public class JkIntellijImlReader {
             return null;
         }
         try {
-            return new JkIntellijImlReader(JkDomDocument.parse(imlFile));
+            return new JkIntellijImlReader(DomDocument.parse(imlFile));
         } catch (RuntimeException e) {
             return null;
         }
@@ -67,7 +67,7 @@ public class JkIntellijImlReader {
      * the declared Java SDK otherwise, or <code>null</code> if none is declared.
      */
     public JkIntellijJdk specificJdkVersion() {
-        List<JkDomElement> els =doc.root().xPath("/module/component/orderEntry[@type='inheritedJdk']");
+        List<DomElement> els =doc.root().xPath("/module/component/orderEntry[@type='inheritedJdk']");
         if (!els.isEmpty()) {
             return JkIntellijJdk.ofInherited();
         }
@@ -76,7 +76,7 @@ public class JkIntellijImlReader {
         if (els.isEmpty()) {
             return null;
         }
-        JkDomElement el = els.get(0);
+        DomElement el = els.get(0);
         String jdkName = el.attr("jdkName");
         return JkIntellijJdk.of(jdkName);
     }

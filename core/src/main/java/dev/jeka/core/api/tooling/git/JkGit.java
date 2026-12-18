@@ -20,7 +20,7 @@ import dev.jeka.core.api.depmanagement.JkVersion;
 import dev.jeka.core.api.system.JkAbstractProcess;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcResult;
-import dev.jeka.core.api.system.JkPrompt;
+import dev.jeka.core.internal.system.Prompt;
 import dev.jeka.core.internal.utils.AssertUtils;
 import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.JkException;
@@ -438,7 +438,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
             return;
         }
         JkLog.info("You are about to tag commit : " + this.getCurrentCommit());
-        final String newTag = JkPrompt.ask("Enter new tag : ");
+        final String newTag = Prompt.ask("Enter new tag : ");
         this.setLogCommand(true).tagAndPush(newTag);
     }
 

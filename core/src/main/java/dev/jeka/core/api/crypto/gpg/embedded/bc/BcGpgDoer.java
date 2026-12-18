@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.crypto.gpg.embedded.bc;
 
-import dev.jeka.core.api.crypto.gpg.JkInternalGpgDoer;
+import dev.jeka.core.internal.crypto.gpg.GpgDoer;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.internal.utils.ThrowableUtils;
@@ -38,10 +38,10 @@ import java.util.LinkedList;
 import java.util.List;
 
 /**
- * {@link JkInternalGpgDoer} implementation based on Bouncy Castle. Loaded by reflection, in a class loader
+ * {@link GpgDoer} implementation based on Bouncy Castle. Loaded by reflection, in a class loader
  * holding the Bouncy Castle jars.
  */
-final class BcGpgDoer implements JkInternalGpgDoer {
+final class BcGpgDoer implements GpgDoer {
 
     private static final int HASH_ALGO = HashAlgorithmTags.SHA1;
 

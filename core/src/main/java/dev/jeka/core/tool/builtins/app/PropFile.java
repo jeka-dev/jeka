@@ -18,7 +18,7 @@ package dev.jeka.core.tool.builtins.app;
 
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.system.JkPrompt;
+import dev.jeka.core.internal.system.Prompt;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.internal.utils.StringUtils;
@@ -87,7 +87,7 @@ class PropFile {
             String existingValue = properties.getProperty(propKey);
             JkLog.warn("Property %s=%s already exists in %s.", propKey, existingValue, path.getFileName());
             String answer =
-                    JkPrompt.ask("Do you want to update ? [y/N]");
+                    Prompt.ask("Do you want to update ? [y/N]");
             if (!"y".equalsIgnoreCase(answer)) {
                 JkLog.info("Property %s not updated.", propKey);
                 return;

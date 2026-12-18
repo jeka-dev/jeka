@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.j2e;
 
+import dev.jeka.core.internal.j2e.J2eWarArchiver;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactId;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.project.JkProject;
@@ -101,7 +102,7 @@ public class JkJ2eWarProjectAdapter {
     private static void generateWar(JkProject project, Path targetFile, Path webappPath, Path extraStaticResourcePath,
                                     boolean generateDir) {
 
-        JkJ2eWarArchiver archiver = JkJ2eWarArchiver.of()
+        J2eWarArchiver archiver = J2eWarArchiver.of()
                 .setClassDir(project.compilation.layout.resolveClassDir())
                 .setExtraStaticResourceDir(extraStaticResourcePath)
                 .setLibs(project.pack.resolveRuntimeDependenciesAsFiles())

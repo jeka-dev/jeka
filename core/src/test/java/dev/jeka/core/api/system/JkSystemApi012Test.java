@@ -1,5 +1,6 @@
 package dev.jeka.core.api.system;
 
+import dev.jeka.core.internal.system.BusyIndicator;
 import dev.jeka.core.api.java.JkJavaProcess;
 import dev.jeka.core.internal.utils.SystemUtils;
 import org.junit.jupiter.api.Assumptions;
@@ -174,8 +175,8 @@ class JkSystemApi012Test {
             java.io.PrintStream printStream = new java.io.PrintStream(out, true);
             JkProgressLine.start(printStream, () -> "progress");
             JkProgressLine.stop();
-            JkBusyIndicator.start(printStream, "busy");
-            JkBusyIndicator.stop();
+            BusyIndicator.start(printStream, "busy");
+            BusyIndicator.stop();
         } finally {
             JkLog.setAcceptAnimation(initial);
         }

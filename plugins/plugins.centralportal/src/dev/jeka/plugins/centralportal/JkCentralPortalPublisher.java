@@ -16,7 +16,7 @@
 
 package dev.jeka.plugins.centralportal;
 
-import dev.jeka.core.api.marshalling.json.JkJson;
+import dev.jeka.core.internal.marshalling.json.Json;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.http.JkHttpResponse;
 import dev.jeka.core.api.http.JkHttpRequest;
@@ -182,7 +182,7 @@ public class JkCentralPortalPublisher {
         }
 
         // Read the response
-        StatusResponse statusResponse = JkJson.of().parse(response.getBody(), StatusResponse.class);
+        StatusResponse statusResponse = Json.of().parse(response.getBody(), StatusResponse.class);
         JkLog.verbose("Deployment status for %s: %s ", deploymentId, statusResponse.deploymentState);
         return statusResponse;
     }
@@ -233,7 +233,7 @@ public class JkCentralPortalPublisher {
 
         @Override
         public String toString() {
-            return JkJson.of().toJson(this);
+            return Json.of().toJson(this);
         }
 
         /**

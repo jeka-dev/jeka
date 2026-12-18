@@ -19,7 +19,7 @@ class ImlGeneratorTest {
                             .withLocalExclusions("org.junit.vintage:junit-vintage-engine")
                 );
         JkIntelliJImlGenerator imlGenerator = JkIntelliJImlGenerator.of().setIdeSupport(project.getJavaIdeSupport());
-        String xml = imlGenerator.computeIml().toDoc().toXml();
+        String xml = imlGenerator.computeIml().toXml();
         System.out.println(xml);
     }
 

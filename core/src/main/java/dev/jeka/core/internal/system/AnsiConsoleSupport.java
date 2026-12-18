@@ -14,8 +14,10 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.system;
+package dev.jeka.core.internal.system;
 
+import dev.jeka.core.api.system.JkAnsi;
+import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.depmanagement.JkCoordinateFileProxy;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.java.JkInternalChildFirstClassLoader;
@@ -28,12 +30,12 @@ import dev.jeka.core.internal.utils.SystemUtils;
  * at the first call of {@link #of()}. Elsewhere, terminals interpret ANSI natively: nothing is resolved
  * nor loaded, and the methods do nothing.
  */
-public interface JkAnsiConsole {
+public interface AnsiConsoleSupport {
 
     /**
      * Returns the console setup for the current platform: a Jansi-based one on Windows, a no-op one elsewhere.
      */
-    static JkAnsiConsole of() {
+    static AnsiConsoleSupport of() {
         if (!SystemUtils.IS_WINDOWS) {
             return Cache.NO_OP;
         }
@@ -51,7 +53,7 @@ public interface JkAnsiConsole {
     void systemUninstall();
 
     /**
-     * Holds the single instance of {@link JkAnsiConsole}. Not part of the public API.
+     * Holds the single instance of {@link AnsiConsoleSupport}. Not part of the public API.
      */
     class Cache {
 
@@ -59,7 +61,7 @@ public interface JkAnsiConsole {
             // Not meant to be instantiated
         }
 
-        private static final JkAnsiConsole NO_OP = new JkAnsiConsole() {
+        private static final AnsiConsoleSupport NO_OP = new AnsiConsoleSupport() {
 
             @Override
             public void systemInstall() {
@@ -72,9 +74,9 @@ public interface JkAnsiConsole {
             }
         };
 
-        private static JkAnsiConsole CACHED_INSTANCE;
+        private static AnsiConsoleSupport CACHED_INSTANCE;
 
-        private static synchronized JkAnsiConsole get(JkProperties properties) {
+        private static synchronized AnsiConsoleSupport get(JkProperties properties) {
             if (CACHED_INSTANCE != null) {
                 return CACHED_INSTANCE;
             }
@@ -82,7 +84,7 @@ public interface JkAnsiConsole {
 
             JkCoordinateFileProxy jansiJar = JkCoordinateFileProxy.ofStandardRepos(properties,
                     "org.jline:jansi:3.30.4");
-            ClassLoader parentClassloader = JkAnsiConsole.class.getClassLoader();
+            ClassLoader parentClassloader = AnsiConsoleSupport.class.getClassLoader();
             JkInternalChildFirstClassLoader childFirstClassLoader = JkInternalChildFirstClassLoader.of(jansiJar.get(),
                     parentClassloader);
             Class<?> clazz = JkClassLoader.of(childFirstClassLoader).load(implClass);

@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.file;
 
-import dev.jeka.core.api.function.JkStreamDecorator;
+import dev.jeka.core.internal.function.StreamDecorator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.internal.utils.SystemUtils;
@@ -127,7 +127,7 @@ public class JkAbstractPathTree<T extends JkAbstractPathTree> {
     /**
      * A decorator of <code>Stream&lt;Path&gt;</code> providing operations specific to path trees.
      */
-    public class JkPathTreeStream extends JkStreamDecorator<Path> {
+    public class JkPathTreeStream extends StreamDecorator<Path> {
 
         private JkPathTreeStream(Stream<Path> stream) {
             super(stream);

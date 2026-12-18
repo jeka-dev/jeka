@@ -1,5 +1,6 @@
 package dev.jeka.core.api.j2e;
 
+import dev.jeka.core.internal.j2e.J2eWarArchiver;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.file.JkZipTree;
 import org.junit.jupiter.api.Assertions;
@@ -20,7 +21,7 @@ class JkJ2eWarArchiverTest {
         Path deleted = Files.writeString(classDir.resolve("Deleted.class"), "");
         Files.writeString(classDir.resolve("Kept.class"), "");
         Path war = base.resolve("app.war");
-        JkJ2eWarArchiver archiver = JkJ2eWarArchiver.of()
+        J2eWarArchiver archiver = J2eWarArchiver.of()
                 .setClassDir(classDir)
                 .setLibs(Collections.emptyList());
         archiver.generateWarFile(war);
@@ -42,7 +43,7 @@ class JkJ2eWarArchiverTest {
         Path lib = Files.write(base.resolve("lib.jar"), new byte[] {0});
         Path warDir = base.resolve("war");
 
-        JkJ2eWarArchiver.of().setClassDir(classDir).setLibs(List.of(lib)).generateWarDir(warDir);
+        J2eWarArchiver.of().setClassDir(classDir).setLibs(List.of(lib)).generateWarDir(warDir);
 
         Assertions.assertTrue(Files.exists(warDir.resolve("WEB-INF/lib/lib.jar")));
         Assertions.assertFalse(Files.exists(warDir.resolve("lib")));

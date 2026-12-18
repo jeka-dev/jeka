@@ -24,7 +24,7 @@ import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.file.JkZipTree;
 import dev.jeka.core.api.java.JkJavaProcess;
-import dev.jeka.core.api.marshalling.json.JkJson;
+import dev.jeka.core.internal.marshalling.json.Json;
 import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcResult;
@@ -486,7 +486,7 @@ public class JkNativeCompilation {
             return null;
         }
         try {
-            List<Object> entries = JkJson.of().parse(JkPathFile.of(indexFile).readAsString(), List.class);
+            List<Object> entries = Json.of().parse(JkPathFile.of(indexFile).readAsString(), List.class);
             return entries.stream()
                     .filter(Map.class::isInstance)
                     .map(entry -> IndexEntry.of((Map<String, Object>) entry))

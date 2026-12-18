@@ -16,9 +16,9 @@
 
 package dev.jeka.core.api.depmanagement;
 
-import dev.jeka.core.api.marshalling.xml.JkDomDocument;
-import dev.jeka.core.api.marshalling.xml.JkDomElement;
-import dev.jeka.core.api.marshalling.xml.JkDomXPath;
+import dev.jeka.core.internal.marshalling.xml.DomDocument;
+import dev.jeka.core.internal.marshalling.xml.DomElement;
+import dev.jeka.core.internal.marshalling.xml.DomXPath;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.NetUtils;
 import dev.jeka.core.internal.utils.StringUtils;
@@ -183,7 +183,7 @@ public class JkCoordinateSearch {
         NetUtils.assertResponseOk(con, null);
         try (BufferedReader in = new BufferedReader(new InputStreamReader(con.getInputStream()))) {
             Document domDoc = XmlUtils.documentFrom(in);
-            JkDomDocument doc = JkDomDocument.of(domDoc);
+            DomDocument doc = DomDocument.of(domDoc);
             return toResult(doc);
         }
     }
@@ -239,7 +239,7 @@ public class JkCoordinateSearch {
         return separatorCount >=2;
     }
 
-    private List<String> toResult(JkDomDocument domDocument) {
+    private List<String> toResult(DomDocument domDocument) {
         String rootName = domDocument.root().getW3cElement().getTagName();
         if ("searchNGResponse".equals(rootName)) {
             return toResultFromLuceneSearch(domDocument);
@@ -253,7 +253,7 @@ public class JkCoordinateSearch {
     }
 
     // see https://central.sonatype.org/search/rest-api-guide/
-    private static List<String> toResultFromOrgMavenSearch(JkDomDocument domDocument, boolean showVersion) {
+    private static List<String> toResultFromOrgMavenSearch(DomDocument domDocument, boolean showVersion) {
         List<String> result = domDocument.root().xPath(orgMavenSearchCentralIds()).stream()
                 .map(el -> {
                     String base = el.text();
@@ -271,8 +271,8 @@ public class JkCoordinateSearch {
         return result;
     }
 
-    static List<String> toResultFromLuceneSearch(JkDomDocument domDocument) {
-        JkDomElement dataEl = domDocument.root().child("data");
+    static List<String> toResultFromLuceneSearch(DomDocument domDocument) {
+        DomElement dataEl = domDocument.root().child("data");
         if (dataEl == null) {
             return new LinkedList<>();
         }
@@ -285,7 +285,7 @@ public class JkCoordinateSearch {
 
     private static XPathExpression orgMavenSearchSpellSuggest() {
         if (orgMavenSearchSpellSuggestionXpath == null) {
-            orgMavenSearchSpellSuggestionXpath = JkDomXPath.compile(
+            orgMavenSearchSpellSuggestionXpath = DomXPath.compile(
                     "/response/lst[@name='spellcheck']/lst[@name='suggestions']/lst/arr[@name='suggestion']/str");
         }
         return orgMavenSearchSpellSuggestionXpath;
@@ -293,7 +293,7 @@ public class JkCoordinateSearch {
 
     private static XPathExpression orgMavenSearchCentralIds() {
         if (orgMmavenSearchIdsXpath == null) {
-            orgMmavenSearchIdsXpath = JkDomXPath.compile("/response/result[@name='response']/doc/str[@name='id']");
+            orgMmavenSearchIdsXpath = DomXPath.compile("/response/result[@name='response']/doc/str[@name='id']");
         }
         return orgMmavenSearchIdsXpath;
     }

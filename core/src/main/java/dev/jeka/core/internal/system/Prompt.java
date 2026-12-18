@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.system;
+package dev.jeka.core.internal.system;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -24,7 +24,7 @@ import java.io.InputStreamReader;
 /**
  * Asks questions to the user on the console.
  */
-public final class JkPrompt {
+public final class Prompt {
 
     // A reader buffers more than one line: it is kept as long as System.in is the same stream, so that
     // the next questions get the next lines when the answers are piped.
@@ -32,7 +32,7 @@ public final class JkPrompt {
 
     private static BufferedReader reader;
 
-    private JkPrompt() {
+    private Prompt() {
     }
 
     /**
