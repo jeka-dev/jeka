@@ -5,7 +5,13 @@
 
 name: Java Build and Publish
 
-on: [push, pull_request]
+# Pushes on other branches run through their pull request only: one build per change, to stay below the
+# rate limits of Maven Central.
+on:
+  push:
+    branches: [master, '0.12']
+    tags: ['**']
+  pull_request:
 
 jobs:
   build:
