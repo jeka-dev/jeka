@@ -15,7 +15,7 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-class JarPackerShadeTest {
+class JarShaderMakeShadeJarTest {
 
     @TempDir
     Path dir;
@@ -23,7 +23,7 @@ class JarPackerShadeTest {
     @Test
     void shade_success_replacesExistingJar() throws IOException {
         Path output = staleJar();
-        JarPacker.makeShadeJar((main, extras, out) -> write(out, "shaded"), dir.resolve("main.jar"),
+        ((JarShader) (main, extras, out) -> write(out, "shaded")).makeShadeJar(dir.resolve("main.jar"),
                 Collections.emptyList(), output);
         assertEquals(List.of("shaded.jar"), fileNames(output.getParent()));
         assertEquals("shaded", new String(Files.readAllBytes(output)));
@@ -32,7 +32,7 @@ class JarPackerShadeTest {
     @Test
     void shade_success_createsParentDir() throws IOException {
         Path output = dir.resolve("new-dir/shaded.jar");
-        JarPacker.makeShadeJar((main, extras, out) -> write(out, "shaded"), dir.resolve("main.jar"),
+        ((JarShader) (main, extras, out) -> write(out, "shaded")).makeShadeJar(dir.resolve("main.jar"),
                 Collections.emptyList(), output);
         assertEquals(List.of("shaded.jar"), fileNames(output.getParent()));
     }
@@ -40,10 +40,12 @@ class JarPackerShadeTest {
     @Test
     void shade_failure_leavesNeitherPartialNorStaleJar() throws IOException {
         Path output = staleJar();
-        assertThrows(IllegalStateException.class, () -> JarPacker.makeShadeJar((main, extras, out) -> {
+        JarShader failing = (main, extras, out) -> {
             write(out, "partial");
             throw new IllegalStateException("shade failure");
-        }, dir.resolve("main.jar"), Collections.emptyList(), output));
+        };
+        assertThrows(IllegalStateException.class,
+                () -> failing.makeShadeJar(dir.resolve("main.jar"), Collections.emptyList(), output));
         assertEquals(List.of(), fileNames(output.getParent()));
     }
 

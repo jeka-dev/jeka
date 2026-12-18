@@ -125,7 +125,7 @@ public final class JkJekaVersionRanges {
         String classPath = classUrl.toString();
         String manifestUrl = classPath.substring(0, classPath.lastIndexOf('!') + 1) + "/" + JkManifest.STANDARD_LOCATION;
         try (InputStream inputStream = new URL(manifestUrl).openStream()) {
-            return JkManifest.of().loadFromInputStream(inputStream);
+            return JkManifest.ofInputStream(inputStream);
         } catch (IOException e) {
             return null;  // jar without manifest
         }

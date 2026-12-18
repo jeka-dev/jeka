@@ -51,7 +51,7 @@ unless the caller asks.
    class file reading (`KBeanClassScanner`, `ClassFile`), KBean resolution and reflection (`BeanUtils`,
    `JkBeanDescription`, `PicocliHelp`), properties loading (`PropertiesHandler`, `JkRunbase`), dependency resolution of
    `jeka-src` when nothing changed. Look for work done on every run that could be skipped, cached or done lazily.
-2. **Memory leaks.** Class loaders (`JkUrlClassLoader`, `JkClassLoader`, `AppendableClassloader`,
+2. **Memory leaks.** Class loaders (`JkClassLoader`, `AppendableClassloader`,
    `ChildFirstClassLoader`, `EmbeddedClassloader`) never closed, or kept by a static field, a
    `ThreadLocal`, a shutdown hook or a thread; static caches with no bound (e.g. `PomResolver.RESOLVED_POMS`,
    `PomLoader` caches, `RepoClient.CACHE_LOCKS`); `Files.walk`, `Files.list`, `Files.lines`, `DirectoryStream`, zip file

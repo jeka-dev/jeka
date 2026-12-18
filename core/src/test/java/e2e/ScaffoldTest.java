@@ -136,7 +136,7 @@ class ScaffoldTest {
 
     private static void assertCompatibilityRangeInManifest(Path jar) {
         Assertions.assertTrue(Files.exists(jar), "No jar found at " + jar);
-        JkManifest manifest = JkManifest.of().loadFromJar(jar);
+        JkManifest manifest = JkManifest.ofJar(jar);
         Assertions.assertNotNull(manifest.getMainAttribute(
                 JkJekaVersionRanges.MANIFEST_LOWEST_JEKA_COMPATIBLE_VERSION_ENTRY),
                 "Manifest lacks the lowest compatible JeKa version.");

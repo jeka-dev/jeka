@@ -17,6 +17,8 @@
 package dev.jeka.core.api.java;
 
 import dev.jeka.core.internal.java.JarPacker;
+import java.io.UncheckedIOException;
+import dev.jeka.core.internal.java.JarWriter;
 import dev.jeka.core.api.file.JkPathMatcher;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -69,7 +71,7 @@ class JkJarPackerFatJarTest {
                 "META-INF/LICENSE", "license 2");
         Path fatJar = tempDir.resolve("fat.jar");
 
-        JarPacker.makeFatJar(Arrays.asList(jar1, dir, jar2), fatJar);
+        makeFatJar(Arrays.asList(jar1, dir, jar2), fatJar);
 
         try (JarFile jarFile = new JarFile(fatJar.toFile())) {
             assertEquals(Arrays.asList("com.example.A", "com.example.B"), lines(jarFile, SERVICE));
@@ -98,7 +100,7 @@ class JkJarPackerFatJarTest {
         Path jar = jar("lib.jar", SERVICE, content);
         Path fatJar = tempDir.resolve("fat.jar");
 
-        JarPacker.makeFatJar(Arrays.asList(jar), fatJar);
+        makeFatJar(Arrays.asList(jar), fatJar);
 
         try (JarFile jarFile = new JarFile(fatJar.toFile())) {
             assertEquals(content, content(jarFile, SERVICE));
@@ -164,6 +166,23 @@ class JkJarPackerFatJarTest {
                 .map(String::trim)
                 .filter(line -> !line.isEmpty() && !line.startsWith("#"))
                 .collect(Collectors.toList());
+    }
+
+    // Merges the content of the specified jars and class dirs, as the fat jars of the packer do
+    private static void makeFatJar(Iterable<Path> jarOrDirs, Path outputJar) {
+        JarWriter jarWriter = JarWriter.of(outputJar);
+        for (Path entry : jarOrDirs) {
+            if (Files.isDirectory(entry)) {
+                jarWriter.writeEntries(entry, JarPacker.EXCLUDE_SIGNATURE_MATCHER);
+            } else {
+                try (JarFile jarFile = new JarFile(entry.toFile())) {
+                    jarWriter.writeEntries(jarFile);
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            }
+        }
+        jarWriter.close();
     }
 
 }

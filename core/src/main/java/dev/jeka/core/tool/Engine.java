@@ -16,6 +16,7 @@
 
 package dev.jeka.core.tool;
 
+import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.depmanagement.JkDependency;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
@@ -26,7 +27,6 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.file.JkPathTreeSet;
 import dev.jeka.core.api.java.JkJavaCompileSpec;
 import dev.jeka.core.api.java.JkJavaCompilerToolChain;
-import dev.jeka.core.api.java.JkUrlClassLoader;
 import dev.jeka.core.api.kotlin.JkKotlinCompiler;
 import dev.jeka.core.api.kotlin.JkKotlinJvmCompileSpec;
 import dev.jeka.core.api.system.JkLocator;
@@ -491,7 +491,7 @@ class Engine {
                 && !BehaviorSettings.INSTANCE.skipCompile) {
 
             // Only used for reading superclasses: closed afterward, to not keep files open
-            try (URLClassLoader runClassloader = JkUrlClassLoader.of(classpathSetupResult.runClasspath,
+            try (URLClassLoader runClassloader = (URLClassLoader) JkClassLoader.of(classpathSetupResult.runClasspath,
                     ClassLoader.getPlatformClassLoader()).get()) {
                 jekaSrcKBeans = KBeanClassScanner.find(Collections.singletonList(jekaSrcClassDir), runClassloader);
             } catch (IOException e) {
@@ -509,7 +509,7 @@ class Engine {
 
             // jeka-src is not compiled by JeKa but probably by the IDE, in class dirs of the parent classloaders:
             // these dirs are scanned, as jeka-src-classes is. Jars of the IDE classpath declare their KBeans.
-            try (URLClassLoader depClassloader = JkUrlClassLoader.of(kbeanClasspath).get()) {
+            try (URLClassLoader depClassloader = (URLClassLoader) JkClassLoader.of(kbeanClasspath).get()) {
                 ideKBeans = KBeanClassScanner.find(classDirs(depClassloader), depClassloader);
                 declaringEntries.addAll(KBeanDeclarations.entriesHavingDeclaration(depClassloader));
             } catch (IOException e) {

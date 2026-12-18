@@ -116,49 +116,47 @@ public final class JkManifest{
     }
 
     /**
-     * Reads the manifest file at the specified path, and sets it as the underlying manifest.
+     * Creates a {@link JkManifest} read from the manifest file at the specified path.
      */
-    public JkManifest loadFromFile(Path file) {
-        this.manifest = read(file);
-        return this;
+    public static JkManifest ofFile(Path file) {
+        return of().set(read(file));
     }
 
     /**
-     * Reads the manifest of the specified jar, and sets it as the underlying manifest.
+     * Creates a {@link JkManifest} read from the manifest of the specified jar.
      *
      * @throws IllegalArgumentException if the jar has no manifest.
      */
-    public JkManifest loadFromJar(Path jar) {
+    public static JkManifest ofJar(Path jar) {
         try (JkZipTree jarTree = JkZipTree.of(jar)) {
             Path manifestFile = jarTree.get(STANDARD_LOCATION);
             if (!Files.exists(manifestFile)) {
                 throw new IllegalArgumentException("File " + jar + " does not contains " + STANDARD_LOCATION + " entry.");
             }
-            loadFromFile(manifestFile);
+            return ofFile(manifestFile);
         }
-        return this;
     }
 
     /**
-     * Reads the manifest from the specified input stream, and sets it as the underlying manifest.
+     * Creates a {@link JkManifest} read from the specified input stream.
      */
-    public JkManifest loadFromInputStream(InputStream inputStream) {
-        return this.set(read(inputStream));
+    public static JkManifest ofInputStream(InputStream inputStream) {
+        return of().set(read(inputStream));
     }
 
     /**
-     * Reads the manifest of the jar the specified class belongs to, and sets it as the underlying manifest.
+     * Creates a {@link JkManifest} read from the manifest of the jar the specified class belongs to.
      * If the class is not in a jar, the first manifest found by the class loader of the class is used.
      */
-    public JkManifest loadFromClass(Class<?> clazz) {
+    public static JkManifest ofClass(Class<?> clazz) {
         String className = clazz.getSimpleName() + ".class";
         String classPath = clazz.getResource(className).toString();
         if (!classPath.startsWith("jar")) {
-            return loadFromInputStream(clazz.getClassLoader().getResourceAsStream(STANDARD_LOCATION));
+            return ofInputStream(clazz.getClassLoader().getResourceAsStream(STANDARD_LOCATION));
         }
         String manifestPath = classPath.substring(0, classPath.lastIndexOf("!") + 1) + "/" + STANDARD_LOCATION;
         try {
-            return loadFromInputStream(new URL(manifestPath).openStream());
+            return ofInputStream(new URL(manifestPath).openStream());
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -311,7 +309,7 @@ public final class JkManifest{
     /**
      * Same as {@link #asString()}, without the trailing empty line.
      */
-    public String asTrimedString() {
+    public String asTrimmedString() {
         String manifestText = asString();
         int lastBr = manifestText.lastIndexOf("\n");
         if (lastBr != -1) {

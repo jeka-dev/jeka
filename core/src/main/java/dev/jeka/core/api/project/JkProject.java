@@ -499,7 +499,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         String manifest;
         try {
             declaredMainClassName = pack.getMainClass();
-            manifest = pack.getManifest().asTrimedString();
+            manifest = pack.getManifest().asTrimmedString();
         } catch (IllegalStateException e) {
             declaredMainClassName = "Cannot compute cause: " + e.getMessage();
             manifest = declaredMainClassName;

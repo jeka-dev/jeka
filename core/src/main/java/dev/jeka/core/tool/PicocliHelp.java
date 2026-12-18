@@ -18,7 +18,6 @@ package dev.jeka.core.tool;
 
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.java.JkClassLoader;
-import dev.jeka.core.api.java.JkUrlClassLoader;
 import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkInfo;
 import dev.jeka.core.api.system.JkLog;
@@ -60,7 +59,7 @@ class PicocliHelp {
      * Otherwise, a static initializer mixing classes of both would fail.
      */
     static ClassLoader helpClassLoader(Iterable<java.nio.file.Path> classpath) {
-        return JkUrlClassLoader.of(classpath, Thread.currentThread().getContextClassLoader()).get();
+        return JkClassLoader.of(classpath, Thread.currentThread().getContextClassLoader()).get();
     }
 
     static void printVersionHelp(PrintStream printStream) {

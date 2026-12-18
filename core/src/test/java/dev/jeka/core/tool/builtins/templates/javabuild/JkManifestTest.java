@@ -18,7 +18,7 @@ class JkManifestTest {
         final JkManifest manifest = JkManifest.of().addMainAttribute(Name.MAIN_CLASS,
                 mainClassName);
         manifest.writeTo(file);
-        final String readMainClass = JkManifest.of().loadFromFile(file)
+        final String readMainClass = JkManifest.ofFile(file)
                 .getManifest().getMainAttributes().get(Name.MAIN_CLASS).toString();
         Assertions.assertEquals(mainClassName, readMainClass);
     }

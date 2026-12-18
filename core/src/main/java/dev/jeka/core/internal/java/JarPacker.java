@@ -17,12 +17,9 @@
 package dev.jeka.core.internal.java;
 
 import dev.jeka.core.api.java.JkManifest;
-import dev.jeka.core.api.depmanagement.JkRepoProperties;
-import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.file.JkPathMatcher;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.file.JkPathTreeSet;
-import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.internal.utils.AssertUtils;
 import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.internal.utils.ZipUtils;
@@ -32,10 +29,8 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.PathMatcher;
-import java.nio.file.StandardCopyOption;
 import java.util.jar.JarFile;
 import java.util.jar.Manifest;
-import java.util.HashSet;
 
 /**
  * Creates jar files: regular jars from class trees, fat jars merging the content of dependencies,
@@ -228,66 +223,11 @@ public final class JarPacker {
         if (resourceManifest == null) {
             return manifest;
         }
-        JkManifest result = JkManifest.of().loadFromFile(resourceManifest);
+        JkManifest result = JkManifest.ofFile(resourceManifest);
         if (manifest != null && !manifest.isEmpty()) {
             result.merge(manifest.getManifest());
         }
         return result;
-    }
-
-    /**
-     * Creates a fat jar merging the content of the specified jars and class dirs. Signature files of class dirs
-     * are excluded.
-     */
-    public static void makeFatJar(Iterable<Path> jarOrDirs, Path outputJar) {
-        JarWriter jarWriter = JarWriter.of(outputJar);
-        for (Path entry : jarOrDirs) {
-            if (Files.isDirectory(entry)) {
-                jarWriter.writeEntries(entry, EXCLUDE_SIGNATURE_MATCHER);
-            } else {
-                try (JarFile jarFile = ZipUtils.jarFile(entry)) {
-                    jarWriter.writeEntries(jarFile);
-                } catch (IOException e) {
-                    throw new UncheckedIOException(e);
-                }
-            }
-        }
-        jarWriter.close();
-    }
-
-    /**
-     * Creates a shaded jar: the original jar plus the content of the extra jars, whose packages are relocated
-     * so that they can not conflict with other versions on the classpath. The shading tool is downloaded from the
-     * repositories defined in the standard properties.
-     */
-    public static void makeShadeJar(Path originalJar, Iterable<Path> extraJars, Path outputJar) {
-        JkRepoSet repos = JkRepoProperties.of(JkProperties.ofStandardProperties()).getDownloadRepos();
-        makeShadeJar(repos, originalJar, extraJars, outputJar);
-    }
-
-    /**
-     * Same as {@link #makeShadeJar(Path, Iterable, Path)}, downloading the shading tool from the specified repos.
-     */
-    public static void makeShadeJar(JkRepoSet repos, Path originalJar, Iterable<Path> extraJars, Path outputJar) {
-        makeShadeJar(JarShader.of(repos), originalJar, extraJars, outputJar);
-    }
-
-    // non-private for testing
-    static void makeShadeJar(JarShader jarShader, Path originalJar, Iterable<Path> extraJars, Path outputJar) {
-
-        // Write in a temp file first, so that a failure leaves neither a partial nor a stale jar at the final location
-        PathUtils.deleteIfExists(outputJar);
-        // Not created by createTempFile(), which would restrict the jar permissions to the owner
-        PathUtils.createDirectories(outputJar.toAbsolutePath().getParent());
-        Path tempJar = outputJar.resolveSibling(outputJar.getFileName() + ".tmp");
-        try {
-            jarShader.shade(originalJar,
-                            new HashSet<>(PathUtils.disambiguate(extraJars)),
-                            tempJar);
-            PathUtils.move(tempJar, outputJar, StandardCopyOption.REPLACE_EXISTING);
-        } finally {
-            PathUtils.deleteIfExistsSafely(tempJar);
-        }
     }
 
 }

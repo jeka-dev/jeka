@@ -27,7 +27,9 @@ import dev.jeka.core.internal.utils.ReflectUtils;
 import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -45,6 +47,23 @@ public interface JarShader {
      * relocated.
      */
     void shade(Path mainJar, Set<Path> extraJars, Path outputJar);
+
+    /**
+     * Same as {@link #shade(Path, Set, Path)}, writing in a temporary file first, so that a failure leaves neither a
+     * partial nor a stale jar at the output location. Creates the parent directory of the output jar if needed.
+     */
+    default void makeShadeJar(Path mainJar, Iterable<Path> extraJars, Path outputJar) {
+        PathUtils.deleteIfExists(outputJar);
+        // Not created by createTempFile(), which would restrict the jar permissions to the owner
+        PathUtils.createDirectories(outputJar.toAbsolutePath().getParent());
+        Path tempJar = outputJar.resolveSibling(outputJar.getFileName() + ".tmp");
+        try {
+            shade(mainJar, new HashSet<>(PathUtils.disambiguate(extraJars)), tempJar);
+            PathUtils.move(tempJar, outputJar, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            PathUtils.deleteIfExistsSafely(tempJar);
+        }
+    }
 
     /**
      * Returns a shader whose ASM dependency is resolved from the specified repositories. Instances are cached.
