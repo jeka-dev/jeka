@@ -10,8 +10,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 class JkGpgSignerFactoryTest {
 
     @Test
-    void ofStandardProject_withoutLocalRing_createsSigner(@TempDir Path tempDir) {
-        assertNotNull(JkGpgSigner.ofStandardProject(tempDir));
+    void ofSecretRingAndDefaultGnuPg_createSigners(@TempDir Path tempDir) {
+        assertNotNull(JkGpgSigner.ofSecretRing(tempDir.resolve("secring.gpg"), "passphrase"));
+        assertNotNull(JkGpgSigner.ofDefaultGnuPg("passphrase", ""));
     }
 
     // Without key, the signer is created anyway, and fails only when signing

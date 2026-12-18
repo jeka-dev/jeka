@@ -143,6 +143,15 @@ Added: `JkProjectFlatFacade.setJvmTargetVersion(int)` and `JkProjectPackaging.cr
 | Overriding `KBean.cleanOutput()` | None: it is `final`, as the other base methods | |
 | `PicocliMainCommand` | None: package-private | Command-line plumbing. |
 
+### Crypto API (`dev.jeka.core.api.crypto`)
+
+| Removed | Replacement | Why |
+|---|---|---|
+| `JkGpgSigner.ofStandardProject(Path)` | `JkGpgSigner.ofSecretRing(path, passphrase)`, or `ofStandardProperties()` for an armored key | Third variant of reading the configuration; unused. |
+
+The parameters of `JkGpgSigner.ofSecretRing(Path, String)` and `ofDefaultGnuPg(String, String)` are renamed
+`passphrase`, as everywhere else: no change in calls.
+
 ### Classes moved to `dev.jeka.core.internal`
 
 These classes are not part of the public API anymore. They move to `dev.jeka.core.internal`, in a sub-package named
