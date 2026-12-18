@@ -16,7 +16,7 @@ class JkDependencySetTest {
                 .and("my.group:module")
                 .and("other:other")
                 .normalized(JkCoordinate.ConflictStrategy.TAKE_HIGHEST);
-        Assertions.assertEquals("2.8", dependencySet.get("my.group:module").getCoordinate().getVersion().toString());
+        Assertions.assertEquals("2.8", dependencySet.findByModuleId("my.group:module").orElse(null).getCoordinate().getVersion().toString());
     }
 
     @Test
@@ -48,12 +48,12 @@ class JkDependencySetTest {
                 .withVersionProvider(JkVersionProvider.of("com.example:y", "3.0"))
                 .mergeLocalProjectExportedDependencies();
 
-        JkCoordinateDependency x = (JkCoordinateDependency) merged.get("com.example:x");
+        JkCoordinateDependency x = (JkCoordinateDependency) merged.findByModuleId("com.example:x").orElse(null);
         Assertions.assertTrue(x.isExported());
         Assertions.assertEquals("2.0", x.getCoordinate().getVersion().getValue());  // greatest of lib1 and lib2
-        JkCoordinateDependency y = (JkCoordinateDependency) merged.get("com.example:y");
+        JkCoordinateDependency y = (JkCoordinateDependency) merged.findByModuleId("com.example:y").orElse(null);
         Assertions.assertEquals("3.0", y.getCoordinate().getVersion().getValue());  // version provider of the consumer
-        JkCoordinateDependency z = (JkCoordinateDependency) merged.get("com.example:z");
+        JkCoordinateDependency z = (JkCoordinateDependency) merged.findByModuleId("com.example:z").orElse(null);
         Assertions.assertFalse(z.isExported());  // declared by the consumer
         Assertions.assertEquals("0.9", z.getCoordinate().getVersion().getValue());
         Assertions.assertEquals(1, merged.getEntries().stream()

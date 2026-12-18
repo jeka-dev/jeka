@@ -288,7 +288,7 @@ public class JkDependencySet {
     public JkDependencySet minus(List<JkDependency> dependencies) {
         List<JkDependency> result = new LinkedList<>(this.getEntries());
         for (JkDependency dependency : dependencies) {
-            JkDependency matchingDependency = this.getMatching(dependency);
+            JkDependency matchingDependency = this.findMatchingOrNull(dependency);
             if (matchingDependency != null) {
                 result.remove(matchingDependency);
             }
@@ -334,7 +334,7 @@ public class JkDependencySet {
      * @param moduleId The module to move, as <i>group:name</i>.
      */
     public JkDependencySet withMoving(@JkDepSuggest String moduleId, Hint hint) {
-        JkDependency dependency = getMatching(JkCoordinateDependency.of(moduleId));
+        JkDependency dependency = findMatchingOrNull(JkCoordinateDependency.of(moduleId));
         return minus(dependency).and(hint, dependency);
     }
 
@@ -403,7 +403,7 @@ public class JkDependencySet {
                         exportedDependencies.mergeLocalProjectExportedDependencies();
                 mergedVersionProvider = recursiveExportedDependencies.versionProvider.and(mergedVersionProvider);
                 for (JkDependency exportedDependency : recursiveExportedDependencies.entries) {
-                    JkDependency matchedDependency = getMatching(exportedDependency);
+                    JkDependency matchedDependency = findMatchingOrNull(exportedDependency);
                     if (matchedDependency == null) {
                         addExported(result, exported(exportedDependency));
                     }
@@ -421,8 +421,9 @@ public class JkDependencySet {
             return dependency;
         }
         JkCoordinateDependency result = coordinateDependency.withExported(true);
-        JkVersion providedVersion = versionProvider.getVersionOf(result.getCoordinate().getModuleId());
-        return providedVersion == null ? result : result.withVersion(providedVersion);
+        return versionProvider.findVersionOf(result.getCoordinate().getModuleId())
+                .map(result::withVersion)
+                .orElse(result);
     }
 
     // Of a module exported by several local projects, keeps the greatest version, at the place of the first one
@@ -506,11 +507,15 @@ public class JkDependencySet {
     }
 
     /**
-     * Returns the dependency declared on the specified module, or <code>null</code> if this object has none.
+     * Returns the dependency declared on the specified module, or an empty optional if this object has none.
      *
      * @param moduleId The module, as <i>group:name</i>.
      */
-    public JkCoordinateDependency get(@JkDepSuggest String moduleId) {
+    public Optional<JkCoordinateDependency> findByModuleId(@JkDepSuggest String moduleId) {
+        return Optional.ofNullable(findByModuleIdOrNull(moduleId));
+    }
+
+    private JkCoordinateDependency findByModuleIdOrNull(@JkDepSuggest String moduleId) {
         return moduleDeps()
                 .filter(dep -> dep.getCoordinate().getModuleId().toString().equals(moduleId))
                 .findFirst().orElse(null);
@@ -518,9 +523,13 @@ public class JkDependencySet {
 
     /**
      * Returns the first dependency of this set matching the specified one (see
-     * {@link JkDependency#matches(JkDependency)}), or <code>null</code> if none does.
+     * {@link JkDependency#matches(JkDependency)}), or an empty optional if none does.
      */
-    public <T extends JkDependency> T getMatching(T dependency) {
+    public <T extends JkDependency> Optional<T> findMatching(T dependency) {
+        return Optional.ofNullable(findMatchingOrNull(dependency));
+    }
+
+    private <T extends JkDependency> T findMatchingOrNull(T dependency) {
         return (T) this.entries.stream()
                 .filter(dep -> dep.matches(dependency))
                 .findFirst().orElse(null);

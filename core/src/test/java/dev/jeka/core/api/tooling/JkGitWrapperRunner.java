@@ -10,7 +10,7 @@ class JkGitWrapperRunner {
     public static void main(String[] args) {
         JkLog.setDecorator(JkLog.Style.INDENT);
         JkGit git = dev.jeka.core.api.tooling.git.JkGit.of(Paths.get(""));
-        System.out.println(git.getCurrentBranch());
+        System.out.println(git.findCurrentBranch().orElse(null));
         //git.exec("rev-parse --abbrev-ref HEAD");
         System.out.println(git.isWorkspaceDirty());
         System.out.println(git.getCurrentCommit());

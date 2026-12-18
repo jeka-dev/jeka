@@ -46,7 +46,7 @@ class JavaProjectBuildIT {
         mavenPublication.publishLocal();
         System.out.println(project.getInfo());
         Assertions.assertEquals(JkTransitivity.COMPILE, mavenPublication.getDependencies()
-                .get("com.google.guava:guava").getTransitivity());
+                .findByModuleId("com.google.guava:guava").orElse(null).getTransitivity());
     }
 
 }

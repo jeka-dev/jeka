@@ -101,7 +101,7 @@ final class GitState {
      */
     synchronized String branch() {
         if (!branchRead) {
-            branch = git.getCurrentBranch();
+            branch = git.findCurrentBranch().orElse(null);
             branchRead = true;
         }
         return branch;

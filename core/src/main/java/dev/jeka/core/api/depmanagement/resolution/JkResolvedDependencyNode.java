@@ -217,9 +217,13 @@ public class JkResolvedDependencyNode {
     }
 
     /**
-     * Returns the first child of this node standing for the specified module, or <code>null</code> if none.
+     * Returns the first child of this node standing for the specified module, or an empty optional if none.
      */
-    public JkResolvedDependencyNode getChild(JkModuleId jkModuleId) {
+    public Optional<JkResolvedDependencyNode> findChild(JkModuleId jkModuleId) {
+        return Optional.ofNullable(findChildOrNull(jkModuleId));
+    }
+
+    private JkResolvedDependencyNode findChildOrNull(JkModuleId jkModuleId) {
         for (final JkResolvedDependencyNode node : children) {
             if (node.isModuleNode() && node.getModuleId().equals(jkModuleId)) {
 
@@ -271,9 +275,13 @@ public class JkResolvedDependencyNode {
 
     /**
      * Returns the first node, among this one and its descendants (depth first), standing for the specified module.
-     * Returns <code>null</code> if none.
+     * Returns an empty optional if none.
      */
-    public JkResolvedDependencyNode getFirst(JkModuleId jkModuleId) {
+    public Optional<JkResolvedDependencyNode> findFirst(JkModuleId jkModuleId) {
+        return Optional.ofNullable(findFirstOrNull(jkModuleId));
+    }
+
+    private JkResolvedDependencyNode findFirstOrNull(JkModuleId jkModuleId) {
         if (this.isModuleNode() && jkModuleId.equals(this.getModuleId())) {
             return this;
         }

@@ -738,13 +738,13 @@ class NativeDependencyResolverTest {
     }
 
     private String versionOf(JkResolveResult result, String artifactId) {
-        JkResolvedDependencyNode node = result.getDependencyTree().getFirst(JkModuleId.of(g, artifactId));
+        JkResolvedDependencyNode node = result.getDependencyTree().findFirst(JkModuleId.of(g, artifactId)).orElse(null);
         assertNotNull(node, artifactId + " not found in " + result.getDependencyTree().toStringTree());
         return node.getModuleInfo().getResolvedVersion().getValue();
     }
 
     private String confOf(JkResolveResult result, String artifactId) {
-        JkResolvedDependencyNode node = result.getDependencyTree().getFirst(JkModuleId.of(g, artifactId));
+        JkResolvedDependencyNode node = result.getDependencyTree().findFirst(JkModuleId.of(g, artifactId)).orElse(null);
         return node.getModuleInfo().getRootConfigurations().iterator().next();
     }
 

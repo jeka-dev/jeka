@@ -526,7 +526,7 @@ public final class JkTestProcessor {
     private JkPathSequence addIfNeeded(JkPathSequence classpath, JkClassLoader classloader,
                                        String className, String moduleName) {
         JkPathSequence result = classpath;
-        if (!classloader.isDefined(className) && result.findEntryContainingClass(className) == null) {
+        if (!classloader.isDefined(className) && result.findEntryContainingClass(className).isEmpty()) {
             String platformVersion = guessPlatformVersion(classpath);
             JkLog.verbose("%s from %s not found in classpath: version %s will be appended to the classpath",
                     className, moduleName, platformVersion);

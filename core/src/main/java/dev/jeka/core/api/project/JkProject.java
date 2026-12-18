@@ -636,7 +636,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
 
        // As in Maven, compile-only dependencies are not transitive
        List<JkDependency> compileOnlyDependencies = compileDependencies.getEntries().stream()
-               .filter(dependency -> runtimeDependencies.getMatching(dependency) == null)
+               .filter(dependency -> runtimeDependencies.findMatching(dependency).isEmpty())
                .collect(Collectors.toList());
        JkDependencySet exportedDependencies = compileDependencies.merge(runtimeDependencies).getResult()
                .minus(compileOnlyDependencies);

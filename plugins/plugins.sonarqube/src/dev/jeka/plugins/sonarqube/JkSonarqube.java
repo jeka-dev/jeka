@@ -595,7 +595,7 @@ public final class JkSonarqube {
             versions.forEach(name -> sb.append(name + "\n"));
             throw new IllegalStateException(sb.toString());
         }
-        JkVersion effectiveVersion = resolveResult.getVersionOf(coordinate.getModuleId());  // Get effective version if specified one is '+'
+        JkVersion effectiveVersion = resolveResult.findVersionOf(coordinate.getModuleId()).orElse(null);  // Get effective version if specified one is '+'
         JkLog.verbose("Use sonar scanner %s", effectiveVersion);
         return resolveResult.getFiles().toList().get(0);
     }

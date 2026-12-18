@@ -73,7 +73,7 @@ class PublishedDependenciesTest {
         JkDependencySet published = JkMavenPublication.computeMavenPublishDependencies(compile, runtime,
                 ConflictStrategy.FAIL);
         assertEquals(1, published.getEntries().size());
-        assertEquals(JkTransitivity.COMPILE, published.get(GSON).getTransitivity());
+        assertEquals(JkTransitivity.COMPILE, published.findByModuleId(GSON).orElse(null).getTransitivity());
     }
 
     @Test
@@ -90,7 +90,7 @@ class PublishedDependenciesTest {
         JkDependencySet deps = JkDependencySet.of().and(GSON + ":2.11.0").withLocalExclusions("a:b");
         JkDependencySet published = JkMavenPublication.computeMavenPublishDependencies(deps, deps,
                 ConflictStrategy.FAIL);
-        assertEquals(1, published.get(GSON).getExclusions().size());
+        assertEquals(1, published.findByModuleId(GSON).orElse(null).getExclusions().size());
     }
 
     private static Map<String, JkTransitivity> mavenScopes(JkProject project) {

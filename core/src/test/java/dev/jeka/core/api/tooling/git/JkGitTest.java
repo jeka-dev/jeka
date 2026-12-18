@@ -91,8 +91,8 @@ class JkGitTest {
 
         assertEquals(List.of("1.0.0", "1.1.0"), JkGit.of().getRemoteTagNames(repoUrl));
         tags.forEach(tag -> assertEquals(commit, tag.getCommitHash(), tag.getName()));
-        assertEquals(commit, JkGit.of().getRemoteTagCommit(repoUrl, "1.1.0"));
-        assertEquals(commit, JkGit.of().getRemoteTagCommit(repoUrl, "1.0.0"));
+        assertEquals(commit, JkGit.of().findRemoteTagCommit(repoUrl, "1.1.0").orElse(null));
+        assertEquals(commit, JkGit.of().findRemoteTagCommit(repoUrl, "1.0.0").orElse(null));
     }
 
     @Test
@@ -106,9 +106,9 @@ class JkGitTest {
         git(dir, "commit -q -m first");
         JkGit jkGit = JkGit.of(dir);
 
-        assertNull(jkGit.getLatestTag());
+        assertNull(jkGit.findLatestTag().orElse(null));
         git(dir, "tag 1.0");
-        assertEquals("1.0", jkGit.getLatestTag());
+        assertEquals("1.0", jkGit.findLatestTag().orElse(null));
     }
 
     @Test
@@ -166,7 +166,7 @@ class JkGitTest {
 
     @Test
     void getCurrentBranch() {
-        System.out.printf("--%s--%n", git.getCurrentBranch());
+        System.out.printf("--%s--%n", git.findCurrentBranch().orElse(null));
     }
 
     @Test
@@ -215,14 +215,14 @@ class JkGitTest {
 
         // Test with null tag
         String jekaRepo = "https://github.com/jeka-dev/jeka.git";
-        String currentCommit = JkGit.of().getRemoteTagCommit(jekaRepo, null);
+        String currentCommit = JkGit.of().findRemoteTagCommit(jekaRepo, null).orElse(null);
         assertFalse(currentCommit.contains(" "));
         assertFalse(currentCommit.contains("\t"));
         assertFalse(currentCommit.contains("HEAD"));
 
         // test with existing tag
         System.out.println();
-        currentCommit = JkGit.of().getRemoteTagCommit(jekaRepo, "0.11.11");
+        currentCommit = JkGit.of().findRemoteTagCommit(jekaRepo, "0.11.11").orElse(null);
         assertFalse(currentCommit.contains(" "));
         assertFalse(currentCommit.contains("\t"));
         assertFalse(currentCommit.contains("HEAD"));
@@ -248,7 +248,7 @@ class JkGitTest {
 
     @Test
     void testGetRemoteTagCommit() {
-        String branch = JkGit.of().getRemoteDefaultBranch("https://github.com/jeka-dev/jeka");
+        String branch = JkGit.of().findRemoteDefaultBranch("https://github.com/jeka-dev/jeka").orElse(null);
         assertNotNull(branch);
         System.out.println(branch);
     }

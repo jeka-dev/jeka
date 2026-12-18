@@ -68,7 +68,7 @@ public final class SystemUtils {
      */
     public static final Console CONSOLE = terminalConsole();
 
-    private static final Class UNSAFE_CLASS = JkClassLoader.ofCurrent().loadIfExist("sun.misc.Unsafe");
+    private static final Class UNSAFE_CLASS = JkClassLoader.ofCurrent().findClass("sun.misc.Unsafe").orElse(null);
 
     // From JDK 22, System.console() returns a console even when the standard streams are redirected
     private static Console terminalConsole() {

@@ -25,7 +25,7 @@ The tool offers many useful methods for executing standard DevOps commands like 
 ```java title="Convenient method calls"
 List<String> tagNames = git.getTagsOnCurrentCommit();
 String commit         = git.getCurrentCommit();
-String messageToken   = git.extractSuffixFromLastCommitMessage("release:");
+Optional<String> messageToken = git.findSuffixInLastCommitMessage("release:");
 ```
 
 ## [`JkVersionFromGit` class](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/api/tooling/git/JkVersionFromGit.java)

@@ -19,7 +19,6 @@ package dev.jeka.plugins.nexus;
 import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.internal.utils.AssertUtils;
 import dev.jeka.core.internal.utils.NetUtils;
 import dev.jeka.core.internal.utils.SystemUtils;
 import dev.jeka.core.internal.utils.XmlUtils;
@@ -106,8 +105,8 @@ public class JkNexusRepos {
      * @throws IllegalArgumentException if the publication has no remote repository.
      */
     public static JkNexusRepos ofPublishRepo(JkMavenPublication mavenPublication) {
-        JkRepo repo = mavenPublication.findFirstNonLocalRepo();
-        AssertUtils.argument(repo != null, "%s", "No remote publish repo found on mavenPublication " + mavenPublication);
+        JkRepo repo = mavenPublication.findFirstNonLocalRepo().orElseThrow(() -> new IllegalArgumentException(
+                "No remote publish repo found on mavenPublication " + mavenPublication));
         return JkNexusRepos.ofRepo(repo);
     }
 

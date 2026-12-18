@@ -122,9 +122,13 @@ public class JkRepoProperties {
     /**
      * Returns the repository having the specified name, as defined by the <code>jeka.repos.[name]</code>,
      * <code>jeka.repos.[name].username</code>, <code>jeka.repos.[name].password</code> and
-     * <code>jeka.repos.[name].realm</code> properties. Returns <code>null</code> if no such repository is defined.
+     * <code>jeka.repos.[name].realm</code> properties. Returns an empty optional if no such repository is defined.
      */
-    public JkRepo getRepoByName(String name) {
+    public Optional<JkRepo> findRepoByName(String name) {
+        return Optional.ofNullable(findRepoByNameOrNull(name));
+    }
+
+    private JkRepo findRepoByNameOrNull(String name) {
         if (MAVEN_CENTRAL_ALIAS.equals(name)) {
             return JkRepo.ofMavenCentral();
         }
@@ -194,7 +198,7 @@ public class JkRepoProperties {
             throw new IllegalArgumentException("Property " + repoNameProperty + " refers to the Ivy repository '"
                     + nameOrUrl + "'. Ivy repositories are no longer supported: only Maven ones can be used.");
         }
-        JkRepo repo = getRepoByName(nameOrUrl);
+        JkRepo repo = findRepoByNameOrNull(nameOrUrl);
         if (repo == null) {
             throw new IllegalArgumentException("Property " + repoNameProperty + " refers to repository '"
                     + nameOrUrl + "', which is not defined. Define it with jeka.repos." + nameOrUrl

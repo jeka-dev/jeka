@@ -117,7 +117,8 @@ class AppManager {
         Path repoDir = repoDir(appName);
         JkGit git = JkGit.of(repoDir);
         JkLog.startTask("update-git-repo");
-        String branch = git.getCurrentBranch();
+        String branch = git.findCurrentBranch()
+                .orElseThrow(() -> new IllegalStateException("Cannot update " + repoDir + ": no current branch."));
         git.execCmd("fetch", "origin", branch);
         git.execCmd("merge", "--ff-only", "origin/" + branch);
 
@@ -181,7 +182,7 @@ class AppManager {
             JkLog.warn("Failed to get info from remote repo %s.", remoteRepoUrl);
             status = "?";
         }
-        String tagValue = optionalTag.map(GitTag::toString).orElse("<" + git.getCurrentBranch() + ">");
+        String tagValue = optionalTag.map(GitTag::toString).orElse("<" + git.findCurrentBranch().orElse(null) + ">");
         RepoAndTag repoAndTag = new RepoAndTag(remoteRepoUrl, tagValue);
         return AppInfo.of(appName, repoAndTag, isNative, status);
     }
@@ -244,7 +245,7 @@ class AppManager {
     }
 
     String getRemoteDefaultBranch(String remoteUrl) {
-        return JkGit.of().getRemoteDefaultBranch(remoteUrl);
+        return JkGit.of().findRemoteDefaultBranch(remoteUrl).orElse(null);
     }
 
     List<AppVersion> getAppVersionsForRepo(String repoUrl) {
@@ -256,7 +257,7 @@ class AppManager {
             if (git.isOnGitRepo()) {
                 String remoteRepoUrl = git.getRemoteUrl();
                 if (Objects.equals(remoteRepoUrl, repoUrl)) {
-                    String tag = getTag(repoDir).map(GitTag::toString).orElse("<" + git.getCurrentBranch() + ">");
+                    String tag = getTag(repoDir).map(GitTag::toString).orElse("<" + git.findCurrentBranch().orElse(null) + ">");
                     boolean isNative = isNative(appName);
                     result.add(new AppVersion(appName, tag, isNative));
                 }
@@ -276,7 +277,7 @@ class AppManager {
         JkGit git = JkGit.of(repoDir);
         String remoteRepo = git.getRemoteUrl();
         String tagValue =  Optional.ofNullable(gitTag).map(GitTag::toString).orElse(null);
-        String remoteTagCommit = git.getRemoteTagCommit(remoteRepo, tagValue);
+        String remoteTagCommit = git.findRemoteTagCommit(remoteRepo, tagValue).orElse(null);
         if (gitTag != null && remoteTagCommit == null) {
             JkLog.warn("Found tag %s on current commit of repo %s no longer exist in remote repo %s.",
                     gitTag, repoDir, remoteRepo);
