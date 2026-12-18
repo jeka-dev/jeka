@@ -72,6 +72,7 @@ release: use the public API instead.
 | Removed | Replacement | Why |
 |---|---|---|
 | `JkRepo.ofMavenOssrhDownloadAndDeploySnapshot`, `ofMavenOssrhDeployRelease`, `ofMavenOssrhPublicDownload`, `JkRepoSet.ofOssrhSnapshotAndRelease` | The [`centralportal` plugin](https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.centralportal/README.md) to publish to Maven Central; `JkRepo.of(url)` for another Nexus | Sonatype OSSRH was shut down in 2025. |
+| `@maven.pub.predefinedRepo=OSSRH`, `MavenKBean.createStandardOssrhRepos()`, `JkRepo.MAVEN_OSSRH_*` URLs | The [`centralportal` plugin](https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.centralportal/README.md) | Same: these repositories no longer exist. |
 | `JkRepo.getHeaders()` | `JkRepo.getHttpHeaders()` | Duplicate. |
 | `JkCoordinate.withClassifiers(String)` | `JkCoordinate.withClassifier(String)` | Duplicate. |
 | `JkRepoSet.getRepoConfigHavingUrl(String)` | Iterate `JkRepoSet.getRepos()` | Unused leftover. |

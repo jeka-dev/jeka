@@ -53,26 +53,6 @@ public final class JkRepo {
      */
     public static final String MAVEN_CENTRAL_URL = "https://repo.maven.apache.org/maven2";
 
-    /**
-     * URL of the OSSRH repository for both deploying snapshot and download artifacts.
-     */
-    public static final String MAVEN_OSSRH_DOWNLOAD_AND_DEPLOY_SNAPSHOT = "https://oss.sonatype.org/content/repositories/snapshots/";
-
-    /**
-     * URL for the OSSRH repository for downloading released artifacts.
-     */
-    public static final String MAVEN_OSSRH_DOWNLOAD_RELEASE = "https://oss.sonatype.org/content/repositories/releases/";
-
-    /**
-     * URL of the OSSRH repository for deploying released artifacts.
-     */
-    public static final String MAVEN_OSSRH_DEPLOY_RELEASE = "https://oss.sonatype.org/service/local/staging/deploy/maven2/";
-
-    /**
-     * URL of the OSSRH repository for downloading both snapshot and released artifacts.
-     */
-    public static final String MAVEN_OSSRH_PUBLIC_DOWNLOAD_RELEASE_AND_SNAPSHOT = "https://oss.sonatype.org/content/groups/public/";
-
     // Ivy repositories, declared with this prefix, are no longer supported
     private static final String IVY_PREFIX = "ivy:";
 
