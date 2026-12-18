@@ -1,5 +1,6 @@
 package dev.jeka.core.api.depmanagement.publication;
 
+import dev.jeka.core.internal.depmanagement.engine.ArtifactPublisher;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactId;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactLocator;
 import org.junit.jupiter.api.Test;
@@ -18,7 +19,7 @@ class JkArtifactPublisherTest {
 
     @Test
     void makeMissingArtifacts_mainJarMissing_suggestsToPack() {
-        JkArtifactPublisher publisher = JkArtifactPublisher.of(JkArtifactLocator.of(outputDir, "my-lib"))
+        ArtifactPublisher publisher = ArtifactPublisher.of(JkArtifactLocator.of(outputDir, "my-lib"))
                 .putArtifact(JkArtifactId.MAIN_JAR_ARTIFACT_ID, null)
                 .putArtifact(JkArtifactId.SOURCES_ARTIFACT_ID, path -> {});
 

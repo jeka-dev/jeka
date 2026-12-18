@@ -64,6 +64,10 @@ like their former one, without the `Jk` prefix. Internal classes may change in a
 | `api.text.Jk2ColumnsText`, `Jk3ColumnsText` | `internal.text.TwoColumnsText`, `ThreeColumnsText` | `JkColumnText` |
 | `api.tooling.eclipse.JkEclipseClasspathGenerator`, `JkEclipseProjectGenerator` | `internal.tooling.eclipse.EclipseClasspathGenerator`, `EclipseProjectGenerator` | `eclipse:` KBean |
 | `api.tooling.intellij.JkIntellijCompilerXml`, `JkIntellijImlReader`, `JkIntellijMiscXml`, `JkIntellijModulesXml` | `internal.tooling.intellij.IntellijCompilerXml`, `IntellijImlReader`, `IntellijMiscXml`, `IntellijModulesXml` | `JkIntelliJImlGenerator`, `intellij:` KBean |
+| `api.depmanagement.JkCoordinateSearch` | `internal.depmanagement.CoordinateSearch` | |
+| `api.depmanagement.engine.*` | `internal.depmanagement.engine.*` | `JkDependencyResolver`, `JkMavenPublication` |
+| `api.depmanagement.publication.JkArtifactPublisher`, `JkInternalPublisher`, `JkMavenMetadata`, `JkPomTemplateGenerator` | `internal.depmanagement.engine.ArtifactPublisher`, `Publisher`, `MavenMetadata`, `PomTemplateGenerator` | `JkMavenPublication` |
+| `api.depmanagement.resolution.JkInternalDependencyResolver` | `internal.depmanagement.engine.DependencyResolver` | `JkDependencyResolver` |
 | `api.tooling.maven.JkMavenProject`, `JkMvn`, `JkPom` | `internal.tooling.maven.MavenProject`, `Mvn`, `Pom` | `maven:` KBean, `JkMavenPublication` |
 
 `JkIntellijIml.toDoc()` is replaced by `toXml()`, returning the XML text.

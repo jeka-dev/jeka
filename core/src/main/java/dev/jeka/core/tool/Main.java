@@ -23,7 +23,7 @@ import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.depmanagement.JkRepoProperties;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
-import dev.jeka.core.api.depmanagement.resolution.JkInternalDependencyResolver;
+import dev.jeka.core.internal.depmanagement.engine.DependencyResolver;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.system.*;
@@ -366,9 +366,9 @@ public class Main {
     }
 
     private static final List<String> DEPENDENCY_ENGINE_PROPERTIES = List.of(
-            JkInternalDependencyResolver.ENGINE_PROPERTY,
-            JkInternalDependencyResolver.OFFLINE_PROPERTY,
-            JkInternalDependencyResolver.UPDATE_POLICY_PROPERTY);
+            DependencyResolver.ENGINE_PROPERTY,
+            DependencyResolver.OFFLINE_PROPERTY,
+            DependencyResolver.UPDATE_POLICY_PROPERTY);
 
     /*
      * Copies the dependency engine settings to system properties, so they apply to the whole run.

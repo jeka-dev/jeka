@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.depmanagement.resolution;
 
+import dev.jeka.core.internal.depmanagement.engine.DependencyResolver;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathSequence;
@@ -350,7 +351,7 @@ public final class JkDependencyResolver  {
         }
 
         // Actually resolve dependencies
-        JkInternalDependencyResolver internalDepResolver = JkInternalDependencyResolver.of(effectiveRepos());
+        DependencyResolver internalDepResolver = DependencyResolver.of(effectiveRepos());
         JkResolveResult resolveResult;
         if (hasModule) {
             AssertUtils.state(!effectiveRepos().getRepos().isEmpty(), "%s", "Cannot resolve module dependency cause no " +
@@ -494,14 +495,14 @@ public final class JkDependencyResolver  {
      * Returns the group ids present in the repositories, sorted alphabetically.
      */
     public List<String> searchGroups() {
-        return JkInternalDependencyResolver.of(effectiveRepos()).searchGroups();
+        return DependencyResolver.of(effectiveRepos()).searchGroups();
     }
 
     /**
      * Returns the coordinates matching the specified criteria.
      */
     public List<String> search(String groupCriteria, String moduleNameCriteria, String versionCriteria) {
-        return JkInternalDependencyResolver.of(effectiveRepos()).search(groupCriteria, moduleNameCriteria, versionCriteria);
+        return DependencyResolver.of(effectiveRepos()).search(groupCriteria, moduleNameCriteria, versionCriteria);
     }
 
     @Override
@@ -514,7 +515,7 @@ public final class JkDependencyResolver  {
 
     // With 'jeka.dep.updatePolicy=always' (as 'mvn -U'), snapshots and dynamic versions must be checked again
     private static boolean isUpdatePolicyAlways() {
-        String policy = JkProperties.ofStandardProperties().get(JkInternalDependencyResolver.UPDATE_POLICY_PROPERTY);
+        String policy = JkProperties.ofStandardProperties().get(DependencyResolver.UPDATE_POLICY_PROPERTY);
         return policy != null && policy.trim().equalsIgnoreCase("always");
     }
 

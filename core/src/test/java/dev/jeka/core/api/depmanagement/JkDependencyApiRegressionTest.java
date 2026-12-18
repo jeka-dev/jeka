@@ -1,6 +1,6 @@
 package dev.jeka.core.api.depmanagement;
 
-import dev.jeka.core.api.depmanagement.publication.JkMavenMetadata;
+import dev.jeka.core.internal.depmanagement.engine.MavenMetadata;
 import dev.jeka.core.api.depmanagement.publication.JkPomMetadata;
 import dev.jeka.core.api.system.JkProperties;
 import org.junit.jupiter.api.Test;
@@ -113,7 +113,7 @@ class JkDependencyApiRegressionTest {
 
     @Test
     void mavenMetadata_sortsVersionsAsVersions() {
-        JkMavenMetadata metadata = JkMavenMetadata.of(JkModuleId.of("org.acme:a"));
+        MavenMetadata metadata = MavenMetadata.of(JkModuleId.of("org.acme:a"));
         metadata.addVersion("1.10", "20260101000000");
         metadata.addVersion("1.9", "20260101000000");
         ByteArrayOutputStream out = new ByteArrayOutputStream();

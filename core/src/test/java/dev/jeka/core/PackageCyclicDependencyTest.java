@@ -50,7 +50,7 @@ class PackageCyclicDependencyTest {
 
     // Any cycle involving 'engine' is accepted, so this package is left out of the analysis. E.g. 'resolution' creates
     // the native resolver of 'engine', which implements the interfaces and returns the results of 'resolution'.
-    private static final String ACCEPTED_CYCLE_PACKAGE = ROOT + "api.depmanagement.engine";
+    private static final String ACCEPTED_CYCLE_PACKAGE = ROOT + "internal.depmanagement.engine";
 
     // Dependencies, from a class to a package, that close the cycles existing when this test was written: see
     // KNOWN_BUGS.md. Remove the entries of the dependencies you break. Don't add any: change the code instead.
@@ -67,8 +67,6 @@ class PackageCyclicDependencyTest {
 
             // Between other 'api' packages
             "api.depmanagement.JkComputedDependency -> api.java",
-            "api.depmanagement.JkCoordinateFileProxy -> api.depmanagement.resolution",
-            "api.depmanagement.JkRepoSet -> api.depmanagement.resolution",
             "api.depmanagement.JkVersionProvider -> internal.tooling.maven",
             "api.tooling.git.JkVersionFromGit -> api.project",
 

@@ -17,7 +17,7 @@
 package dev.jeka.core.api.depmanagement;
 
 import dev.jeka.core.api.crypto.JkFileSigner;
-import dev.jeka.core.api.depmanagement.resolution.JkInternalDependencyResolver;
+import dev.jeka.core.internal.depmanagement.engine.DependencyResolver;
 import dev.jeka.core.internal.utils.IterableUtils;
 
 import java.io.File;
@@ -37,7 +37,7 @@ import java.util.stream.Collectors;
 public final class JkRepoSet {
 
     // Cached resolver
-    private JkInternalDependencyResolver internalDependencyResolver;
+    private DependencyResolver internalDependencyResolver;
 
     private final List<JkRepo> repos;
 
@@ -164,7 +164,7 @@ public final class JkRepoSet {
      * <code>null</code> if it cannot be resolved. Transitive dependencies are not fetched.
      */
     public Path get(JkCoordinate coordinate) {
-        final JkInternalDependencyResolver depResolver = getInternalDependencyResolver();
+        final DependencyResolver depResolver = getInternalDependencyResolver();
         final File file = depResolver.get(coordinate);
         if (file == null) {
             return null;
@@ -221,9 +221,9 @@ public final class JkRepoSet {
         return Collections.emptyList();
     }
 
-    private JkInternalDependencyResolver getInternalDependencyResolver() {
+    private DependencyResolver getInternalDependencyResolver() {
         if (internalDependencyResolver == null) {
-            internalDependencyResolver = JkInternalDependencyResolver.of(this);
+            internalDependencyResolver = DependencyResolver.of(this);
         }
         return internalDependencyResolver;
     }

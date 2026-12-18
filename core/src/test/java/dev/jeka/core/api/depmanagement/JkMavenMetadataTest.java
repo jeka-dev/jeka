@@ -1,6 +1,6 @@
 package dev.jeka.core.api.depmanagement;
 
-import dev.jeka.core.api.depmanagement.publication.JkMavenMetadata;
+import dev.jeka.core.internal.depmanagement.engine.MavenMetadata;
 import org.junit.jupiter.api.Test;
 
 
@@ -17,14 +17,14 @@ class JkMavenMetadataTest {
 
     @Test
    void testupdateSnapshot() throws UnsupportedEncodingException {
-        final JkMavenMetadata mavenMetadata = JkMavenMetadata.of(JkCoordinate.of("dev.jeka:core:0.1-SNAPSHOT"), "11111111.222222");
+        final MavenMetadata mavenMetadata = MavenMetadata.of(JkCoordinate.of("dev.jeka:core:0.1-SNAPSHOT"), "11111111.222222");
         mavenMetadata.updateSnapshot("20151023145532");
         mavenMetadata.addSnapshotVersion("jar", "source");
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
         mavenMetadata.output(outputStream);
         final String string = outputStream.toString("UTF-8");
         final ByteArrayInputStream inputStream = new ByteArrayInputStream(string.getBytes());
-        final JkMavenMetadata readData = JkMavenMetadata.of(inputStream);
+        final MavenMetadata readData = MavenMetadata.of(inputStream);
         outputStream = new ByteArrayOutputStream();
         readData.output(outputStream);
         final String string2 = outputStream.toString("UTF-8");
@@ -35,7 +35,7 @@ class JkMavenMetadataTest {
 
     @Test
     void snapshotVersion_writtenWithMavenExtensionElement() {
-        JkMavenMetadata metadata = JkMavenMetadata.of(JkCoordinate.of("dev.jeka:core:0.1-SNAPSHOT"),
+        MavenMetadata metadata = MavenMetadata.of(JkCoordinate.of("dev.jeka:core:0.1-SNAPSHOT"),
                 "20151023.145532");
         metadata.updateSnapshot("20151023.145532");
         metadata.addSnapshotVersion("jar", "sources");
@@ -55,13 +55,13 @@ class JkMavenMetadataTest {
                 + "<value>0.1-20151023.145532-1</value></snapshotVersion></snapshotVersions>"
                 + "<lastUpdate>20151023145532</lastUpdate></versioning></metadata>";
 
-        JkMavenMetadata metadata = JkMavenMetadata.of(new ByteArrayInputStream(legacy.getBytes(
+        MavenMetadata metadata = MavenMetadata.of(new ByteArrayInputStream(legacy.getBytes(
                 java.nio.charset.StandardCharsets.UTF_8)));
 
         assertTrue(output(metadata).contains("<extension>jar</extension>"), output(metadata));
     }
 
-    private static String output(JkMavenMetadata metadata) {
+    private static String output(MavenMetadata metadata) {
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
         metadata.output(outputStream);
         return outputStream.toString(java.nio.charset.StandardCharsets.UTF_8);
@@ -69,13 +69,13 @@ class JkMavenMetadataTest {
 
     @Test
     void testAddRelease() throws UnsupportedEncodingException {
-        final JkMavenMetadata mavenMetadata = JkMavenMetadata.of(JkModuleId.of("dev.jeka", "core"));
+        final MavenMetadata mavenMetadata = MavenMetadata.of(JkModuleId.of("dev.jeka", "core"));
         mavenMetadata.addVersion("1.3.2", "20151023145532");
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
         mavenMetadata.output(outputStream);
         final String string = outputStream.toString("UTF-8");
         final ByteArrayInputStream inputStream = new ByteArrayInputStream(string.getBytes());
-        final JkMavenMetadata readData = JkMavenMetadata.of(inputStream);
+        final MavenMetadata readData = MavenMetadata.of(inputStream);
         outputStream = new ByteArrayOutputStream();
         readData.output(outputStream);
         final String string2 = outputStream.toString("UTF-8");
@@ -85,13 +85,13 @@ class JkMavenMetadataTest {
 
     @Test
     void testAddSnapshot() throws UnsupportedEncodingException {
-        final JkMavenMetadata mavenMetadata = JkMavenMetadata.of(JkModuleId.of("dev.jeka", "core"));
+        final MavenMetadata mavenMetadata = MavenMetadata.of(JkModuleId.of("dev.jeka", "core"));
         mavenMetadata.addVersion("1.3.2-SNAPSHOT", "20151023145532");
         ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
         mavenMetadata.output(outputStream);
         final String string = outputStream.toString("UTF-8");
         final ByteArrayInputStream inputStream = new ByteArrayInputStream(string.getBytes());
-        final JkMavenMetadata readData = JkMavenMetadata.of(inputStream);
+        final MavenMetadata readData = MavenMetadata.of(inputStream);
         outputStream = new ByteArrayOutputStream();
         readData.output(outputStream);
         final String string2 = outputStream.toString("UTF-8");
