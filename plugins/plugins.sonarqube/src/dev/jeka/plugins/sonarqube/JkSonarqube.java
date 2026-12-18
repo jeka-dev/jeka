@@ -488,8 +488,8 @@ public final class JkSonarqube {
                         project.getOutputDir().toAbsolutePath().resolve("jacoco/jacoco.xml").toString())
                 .setDefaultPathProperty(JAVA_LIBRARIES, libs);
 
-        if (Files.exists(testLayout.getClassDirPath())) {
-            this.setDefaultPathProperty(JAVA_TEST_BINARIES, testLayout.getClassDirPath());
+        if (Files.exists(testLayout.resolveClassDir())) {
+            this.setDefaultPathProperty(JAVA_TEST_BINARIES, testLayout.resolveClassDir());
         }
         if (provideTestLibs) {
             JkDependencySet deps = project.test.compilation.dependencies.get();

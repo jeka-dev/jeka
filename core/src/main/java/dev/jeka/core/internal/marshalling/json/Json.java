@@ -70,7 +70,7 @@ public interface Json {
             if (CACHED_INSTANCE != null) {
                 return CACHED_INSTANCE;
             }
-            String implClass = "dev.jeka.core.api.marshalling.json.embedded.gson.JkJsonImpl";
+            String implClass = "dev.jeka.core.internal.marshalling.json.embedded.gson.JsonImpl";
 
             // Another version of Gson may be present on the classpath.
             // For this library version we need to create a dedicated classloader

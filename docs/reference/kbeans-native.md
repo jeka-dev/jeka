@@ -6,7 +6,7 @@ description: "The native KBean: compiles a project or base-mode code to a native
 
 <!-- header-autogen-doc -->
 
-[`NativeKBean`](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/builtins/tooling/nativ/NativeKBean.java) enables native compilation for the [`project`](kbeans-project.md) and [`base` KBeans](kbeans-base.md).
+[`NativeKBean`](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/builtins/tooling/nativeimage/NativeKBean.java) enables native compilation for the [`project`](kbeans-project.md) and [`base` KBeans](kbeans-base.md).
 
 **Key Features**
 
@@ -71,7 +71,7 @@ You can also configure the `NativeKBean` programmatically:
 import dev.jeka.core.api.tooling.nativeimage.JkNativeCompilation;
 import dev.jeka.core.tool.JkPostInit;
 import dev.jeka.core.tool.KBean;
-import dev.jeka.core.tool.builtins.tooling.nativ.NativeKBean;
+import dev.jeka.core.tool.builtins.tooling.nativeimage.NativeKBean;
 
 public class Build extends KBean {
 

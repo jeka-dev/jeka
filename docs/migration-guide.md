@@ -191,6 +191,19 @@ A lookup that may find nothing is named `find…` and returns an `Optional`, as 
 | `JkPathSequence.findEntryContainingClass(className)` returning `null` | Returns an `Optional` |
 | `JkQualifiedDependencySet.findExplicitDeclaredVersion(moduleId)` returning an unspecified version | Returns an empty `Optional` |
 
+### API review: other changes
+
+| Removed | Replacement | Why |
+|---|---|---|
+| Packages `dev.jeka.core.api.*.embedded` | `dev.jeka.core.internal.*.embedded` (`JkJsonImpl` → `JsonImpl`, `JkAnsiConsoleImpl` → `AnsiConsoleImpl`) | Implementations loaded by JeKa, not API. |
+| Package `dev.jeka.core.tool.builtins.tooling.nativ` | `dev.jeka.core.tool.builtins.tooling.nativeimage` (the `native:` KBean name is unchanged) | Same name as `api.tooling.nativeimage`. |
+| `jeka-output/j2e-war` (exploded WAR) | `jeka-output/exploded-war` | `j2e` is gone. |
+| `JkCompileLayout.addResource(...)` | `addResources(...)` | Same name as `addSources(...)`. |
+| `JkCompileLayout.getClassDirPath()` | `resolveClassDir()` | Duplicate. |
+| `JkProject.fullBuildTask()` | `fullBuild()` | Duplicate, unused. |
+| `JkResourceProcessor.addInterpolation(String...)` | `addInterpolator(Map)`, or `addInterpolator("**", key1, value1, ...)` | Duplicate. |
+| `JkPathTree.copyTo(...)` returning the number of copied files | Returns the tree, as `JkPathTreeSet.copyTo(...)` | Chaining, one behavior. |
+
 ### Classes moved to `dev.jeka.core.internal`
 
 These classes are not part of the public API anymore. They move to `dev.jeka.core.internal`, in a sub-package named

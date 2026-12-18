@@ -66,7 +66,7 @@ public class JkWarProjectAdapter {
 
 
     /**
-     * Sets whether the exploded WAR directory is also generated, in <code>[output dir]/j2e-war</code>.
+     * Sets whether the exploded WAR directory is also generated, in <code>[output dir]/exploded-war</code>.
      */
     public JkWarProjectAdapter setGenerateExploded(boolean generateExploded) {
         this.generateExploded = generateExploded;
@@ -109,7 +109,7 @@ public class JkWarProjectAdapter {
                 .setWebappDir(webappPath);
         project.compilation.runIfNeeded();
         if (generateDir) {
-            Path dirPath = project.getOutputDir().resolve("j2e-war");
+            Path dirPath = project.getOutputDir().resolve("exploded-war");
 
             // Files of a previous run must not stay in the war
             JkPathTree.of(dirPath).deleteContent();

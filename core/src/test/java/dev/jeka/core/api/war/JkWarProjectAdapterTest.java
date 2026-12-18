@@ -45,7 +45,7 @@ class JkWarProjectAdapterTest {
         JkProject project = JkProject.of().setBaseDir(base);   // a new project, as for a second 'jeka' run
         JkWarProjectAdapter.of().setGenerateExploded(true).generateWar(project, war);
 
-        Path explodedDir = project.getOutputDir().resolve("j2e-war");
+        Path explodedDir = project.getOutputDir().resolve("exploded-war");
         Assertions.assertTrue(Files.exists(explodedDir.resolve("WEB-INF/classes/app/App.class")));
         Assertions.assertFalse(Files.exists(explodedDir.resolve("WEB-INF/classes/app/Deleted.class")));
         try (JkZipTree zipTree = JkZipTree.of(war)) {

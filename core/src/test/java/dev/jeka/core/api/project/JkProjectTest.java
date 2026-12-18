@@ -278,7 +278,7 @@ class JkProjectTest {
                     .add(JkPopularLibs.APACHE_HTTP_CLIENT.toCoordinate("4.5.14"));
         baseProject.compilation.layout
                 .clearSources().addSources("src")
-                .clearResources().addResource("res")
+                .clearResources().addResources("res")
                 .setMixResourcesAndSources();
         baseProject.pack.run();
 

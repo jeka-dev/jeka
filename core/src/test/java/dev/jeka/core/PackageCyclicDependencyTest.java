@@ -86,7 +86,7 @@ class PackageCyclicDependencyTest {
             "tool.JkBeanDescription -> tool.builtins.tooling.git",
             "tool.JkBeanDescription -> tool.builtins.tooling.ide",
             "tool.JkBeanDescription -> tool.builtins.tooling.maven",
-            "tool.JkBeanDescription -> tool.builtins.tooling.nativ",
+            "tool.JkBeanDescription -> tool.builtins.tooling.nativeimage",
             "tool.JkRunbase -> tool.builtins.base",
             "tool.JkRunbase -> tool.builtins.project"
     );

@@ -28,7 +28,7 @@ import dev.jeka.core.tool.*;
 import dev.jeka.core.tool.builtins.base.BaseKBean;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 import dev.jeka.core.tool.builtins.tooling.docker.DockerKBean;
-import dev.jeka.core.tool.builtins.tooling.nativ.NativeKBean;
+import dev.jeka.core.tool.builtins.tooling.nativeimage.NativeKBean;
 
 import javax.swing.*;
 import java.nio.file.Path;

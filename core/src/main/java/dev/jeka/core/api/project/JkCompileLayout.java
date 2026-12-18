@@ -33,6 +33,10 @@ import java.util.stream.Collectors;
 /**
  * Folder layout of a compilation: source and resource folders, relative to a base folder, and generated
  * source, generated resource and class folders, relative to an output folder.
+ * <p>
+ * Paths follow one convention in the project API: a <code>String</code> is a path relative to the base or output
+ * folder, as each method says; a {@link Path} may be absolute, and a relative one is resolved against the
+ * working directory. The <code>resolve…</code> methods return the folders resolved against their base.
  */
 public class JkCompileLayout {
 
@@ -234,23 +238,23 @@ public class JkCompileLayout {
     /**
      * Adds a resource folder.
      */
-    public JkCompileLayout addResource(JkPathTree resource) {
+    public JkCompileLayout addResources(JkPathTree resource) {
         return setResources(resources.and(resource));
     }
 
     /**
      * Adds a resource folder, ignoring the Java source and javadoc files it may contain.
      */
-    public JkCompileLayout addResource(Path path) {
-        return addResource(JkPathTree.of(path).andMatcher(JAVA_RESOURCE_MATCHER));
+    public JkCompileLayout addResources(Path path) {
+        return addResources(JkPathTree.of(path).andMatcher(JAVA_RESOURCE_MATCHER));
     }
 
     /**
      * Adds a resource folder, relative to the base folder, ignoring the Java source and javadoc files it may
      * contain.
      */
-    public JkCompileLayout addResource(String relativeDir) {
-        return addResource(Paths.get(relativeDir));
+    public JkCompileLayout addResources(String relativeDir) {
+        return addResources(Paths.get(relativeDir));
     }
 
     /**
@@ -390,13 +394,6 @@ public class JkCompileLayout {
      */
     public String getClassDir() {
         return classDir;
-    }
-
-    /**
-     * Returns the class folder, resolved against the output folder.
-     */
-    public Path getClassDirPath() {
-        return getOutputDir().resolve(classDir);
     }
 
     /**

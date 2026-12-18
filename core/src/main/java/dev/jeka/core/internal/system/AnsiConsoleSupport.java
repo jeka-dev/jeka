@@ -80,7 +80,7 @@ public interface AnsiConsoleSupport {
             if (CACHED_INSTANCE != null) {
                 return CACHED_INSTANCE;
             }
-            String implClass = "dev.jeka.core.api.system.embedded.jansi.JkAnsiConsoleImpl";
+            String implClass = "dev.jeka.core.internal.system.embedded.jansi.AnsiConsoleImpl";
 
             JkCoordinateFileProxy jansiJar = JkCoordinateFileProxy.ofStandardRepos(properties,
                     "org.jline:jansi:3.30.4");

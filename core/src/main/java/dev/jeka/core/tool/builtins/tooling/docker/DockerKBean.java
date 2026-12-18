@@ -30,7 +30,7 @@ import dev.jeka.core.api.tooling.docker.JkDockerNativeBuild;
 import dev.jeka.core.api.tooling.nativeimage.JkNativeCompilation;
 import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.*;
-import dev.jeka.core.tool.builtins.tooling.nativ.NativeKBean;
+import dev.jeka.core.tool.builtins.tooling.nativeimage.NativeKBean;
 
 import java.nio.file.Path;
 import java.util.function.Consumer;

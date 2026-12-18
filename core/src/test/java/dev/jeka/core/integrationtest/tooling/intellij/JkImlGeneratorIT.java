@@ -48,7 +48,7 @@ class JkImlGeneratorIT {
                     .compilation
                         .layout
                             .clearSources().addSources("test")
-                            .clearResources().addResource("res-test");
+                            .clearResources().addResources("res-test");
         coreProject
                 .test
                     .processor
@@ -81,7 +81,7 @@ class JkImlGeneratorIT {
                 .compilation
                     .layout
                         .clearSources().addSources("src")
-                        .clearResources().addResource("res");
+                        .clearResources().addResources("res");
     }
 
     private void configureEmptyTestCompileLayout(JkProject javaProject) {

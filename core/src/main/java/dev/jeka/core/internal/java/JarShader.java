@@ -87,7 +87,7 @@ public interface JarShader {
         // Keyed by the resolved classpath: the repositories may differ from one call to another
         private static final Map<List<Path>, JarShader> INSTANCES = new ConcurrentHashMap<>();
 
-        private static final String IMPL_CLASS = "dev.jeka.core.api.java.embedded.shade.AsmJarShader";
+        private static final String IMPL_CLASS = "dev.jeka.core.internal.java.embedded.shade.AsmJarShader";
 
         private static JarShader get(JkRepoSet repos) {
             JkDependencyResolver dependencyResolver = JkDependencyResolver
@@ -113,7 +113,7 @@ public interface JarShader {
      */
     class ShaderClassLoader extends URLClassLoader {
 
-        private static final String EMBEDDED_PACKAGE = "dev.jeka.core.api.java.embedded.";
+        private static final String EMBEDDED_PACKAGE = "dev.jeka.core.internal.java.embedded.";
 
         private ShaderClassLoader(URL[] urls, ClassLoader parent) {
             super(urls, parent);

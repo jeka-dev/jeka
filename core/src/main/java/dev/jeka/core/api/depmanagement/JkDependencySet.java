@@ -448,7 +448,7 @@ public class JkDependencySet {
     /**
      * Returns a copy of this object using the specified version provider to override
      * versions of transitive dependencies. The current version provider is replaced
-     * by the specified one, not merged with it.
+     * by the specified one, not merged with it: use {@link #andVersionProvider(JkVersionProvider)} to merge.
      */
     public JkDependencySet withVersionProvider(JkVersionProvider versionProvider) {
         return new JkDependencySet(this.entries, this.getGlobalExclusions(), versionProvider);
@@ -478,7 +478,8 @@ public class JkDependencySet {
 
     /**
      * Returns a copy of this object where the specified version provider is merged into the current one
-     * (see {@link JkVersionProvider#and(JkVersionProvider)}).
+     * (see {@link JkVersionProvider#and(JkVersionProvider)}). Use {@link #withVersionProvider(JkVersionProvider)}
+     * to replace it.
      */
     public JkDependencySet andVersionProvider(JkVersionProvider versionProvider) {
         return new JkDependencySet(this.entries, this.getGlobalExclusions(), this.versionProvider.and(versionProvider));

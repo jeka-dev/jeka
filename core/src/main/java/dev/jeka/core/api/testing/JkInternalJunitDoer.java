@@ -30,7 +30,7 @@ public interface JkInternalJunitDoer {
      * Returns an instance loaded in a class loader made of the embedded libraries plus the specified extra paths.
      */
     static JkInternalJunitDoer instance(List<Path> extraPaths) {
-        String implClass = "dev.jeka.core.api.testing.embedded.junitplatform.JunitPlatformDoer";
+        String implClass = "dev.jeka.core.internal.testing.embedded.junitplatform.JunitPlatformDoer";
 
         return EmbeddedClassloader.ofMainEmbeddedLibs(extraPaths)
                 .createCrossClassloaderProxy(JkInternalJunitDoer.class, implClass, "of");

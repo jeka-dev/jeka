@@ -530,8 +530,8 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         if (layout.mixSourcesAndResources) {
             project.flatFacade.setMixResourcesAndSources();
         }
-        splitDirs(layout.extraResources).forEach(project.compilation.layout::addResource);
-        splitDirs(layout.extraTestResources).forEach(project.test.compilation.layout::addResource);
+        splitDirs(layout.extraResources).forEach(project.compilation.layout::addResources);
+        splitDirs(layout.extraTestResources).forEach(project.test.compilation.layout::addResources);
         String javaDistrib = getRunbase().getProperties().get(JkConstants.JEKA_JAVA_DISTRIB_PROP);
         configureCompilerToolChain(javaDistrib);
         configurePack();
