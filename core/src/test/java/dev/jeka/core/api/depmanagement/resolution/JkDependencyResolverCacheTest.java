@@ -22,6 +22,7 @@ import dev.jeka.core.api.depmanagement.JkFileSystemDependency;
 import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkInfo;
+import dev.jeka.core.api.system.JkInfoTestAccess;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -222,11 +223,11 @@ class JkDependencyResolverCacheTest {
     void resolveFiles_fileSystemCacheOtherJekaVersion_resolvesAgain() throws IOException {
         String initialVersion = JkInfo.getJekaVersion();
         try {
-            JkInfo.setVersion("0.11.82");
+            JkInfoTestAccess.setVersion("0.11.82");
             assertEquals(2, cacheFileCount(JkResolutionParameters.of(), JkResolutionParameters.of(),
-                    () -> JkInfo.setVersion("0.11.83")));
+                    () -> JkInfoTestAccess.setVersion("0.11.83")));
         } finally {
-            JkInfo.setVersion(initialVersion);
+            JkInfoTestAccess.setVersion(initialVersion);
         }
     }
 

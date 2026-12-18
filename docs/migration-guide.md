@@ -75,6 +75,7 @@ like their former one, without the `Jk` prefix. Internal classes may change in a
 | `api.tooling.maven.JkMavenProject`, `JkMvn`, `JkPom` | `internal.tooling.maven.MavenProject`, `Mvn`, `Pom` | `maven:` KBean, `JkMavenPublication` |
 
 `JkIntellijIml.toDoc()` is replaced by `toXml()`, returning the XML text.
+`JkInfo.setVersion` is removed from the public API: the version is the one of the running JeKa.
 
 ## Removed Deprecated Elements (after JeKa 0.11.74)
 
