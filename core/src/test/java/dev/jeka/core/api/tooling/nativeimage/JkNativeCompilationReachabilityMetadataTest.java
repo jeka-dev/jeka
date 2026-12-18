@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.tooling.nativ;
+package dev.jeka.core.api.tooling.nativeimage;
 
 import dev.jeka.core.api.depmanagement.JkCoordinate;
 import dev.jeka.core.api.depmanagement.JkModuleId;

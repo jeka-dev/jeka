@@ -7,7 +7,7 @@ import dev.jeka.core.api.project.JkCompileLayout;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.tooling.intellij.JkIntellijIml;
-import dev.jeka.core.api.tooling.intellij.JkIntelliJImlGenerator;
+import dev.jeka.core.api.tooling.intellij.JkIntellijImlGenerator;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -21,7 +21,7 @@ class JkImlGeneratorTest {
 
     @Test
     void withoutJavaProject() {
-        JkIntelliJImlGenerator imlGenerator = JkIntelliJImlGenerator.of()
+        JkIntellijImlGenerator imlGenerator = JkIntellijImlGenerator.of()
                 .setJekaSrcClasspath(JkPathSequence.ofSysPropClassPath())
                 .setBaseDir(Paths.get(""));
         JkIntellijIml iml = imlGenerator.computeIml();
@@ -32,7 +32,7 @@ class JkImlGeneratorTest {
     public void withJavaProject() {
         JkProject project = JkProject.of();
         project.compilation.dependencies.modify(deps -> dependencies());
-        JkIntelliJImlGenerator imlGenerator = JkIntelliJImlGenerator.of()
+        JkIntellijImlGenerator imlGenerator = JkIntellijImlGenerator.of()
                 .setIdeSupport(project.getJavaIdeSupport())
                 .setJekaSrcClasspath(JkPathSequence.of(JkLocator.getJekaJarPath()));
         JkIntellijIml iml = imlGenerator.computeIml();
@@ -46,7 +46,7 @@ class JkImlGeneratorTest {
     void withJavaProjectSimpleLayout() {
         JkProject project = JkProject.of();
         project.compilation.dependencies.modify(deps -> dependencies());
-        JkIntelliJImlGenerator imlGenerator = JkIntelliJImlGenerator.of()
+        JkIntellijImlGenerator imlGenerator = JkIntellijImlGenerator.of()
                 .setIdeSupport(project.getJavaIdeSupport())
                 .setJekaSrcClasspath(JkPathSequence.of(JkLocator.getJekaJarPath()));
         project.flatFacade.setLayoutStyle(JkCompileLayout.Style.SIMPLE);

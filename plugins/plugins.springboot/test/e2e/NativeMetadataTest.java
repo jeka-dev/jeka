@@ -21,7 +21,7 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcHandler;
 import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.api.tooling.nativ.JkNativeCompilation;
+import dev.jeka.core.api.tooling.nativeimage.JkNativeCompilation;
 import dev.jeka.core.internal.utils.NetUtils;
 import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.internal.utils.SystemUtils;

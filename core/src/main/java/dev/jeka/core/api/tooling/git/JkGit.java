@@ -307,9 +307,9 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
      * <p>
      * If <code>prefix</code> is empty, any tag matches.
      */
-    public String getVersionFromTag(String prefix) {
-        return versionFromTag(prefix, getTagsOnCurrentCommit(), getCurrentBranch(), this::isWorkspaceDirty,
-                this::getShortCommit);
+    public JkVersion getVersionFromTag(String prefix) {
+        return JkVersion.of(versionFromTag(prefix, getTagsOnCurrentCommit(), getCurrentBranch(), this::isWorkspaceDirty,
+                this::getShortCommit));
     }
 
     // The values are passed, so that they can come from this object or from a GitState
@@ -357,15 +357,8 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
     /**
      * Same as {@link #getVersionFromTag(String)}, without tag prefix.
      */
-    public String getVersionFromTag() {
+    public JkVersion getVersionFromTag() {
         return getVersionFromTag("");
-    }
-
-    /**
-     * Same as {@link #getVersionFromTag()}, but returns a {@link JkVersion}.
-     */
-    public JkVersion getJkVersionFromTag() {
-        return JkVersion.of(getVersionFromTag());
     }
 
     /**
@@ -426,20 +419,21 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
      * <li> Tags the current commit with the new tag and pushes the tag to origin.</li>
      * </ul>
      */
-    public void tagRemote() {
+    public JkGit tagRemote() {
         JkLog.info("Existing tags on origin :");
         this.copy().setLogWithJekaDecorator(true).addParams(LS_REMOTE, "--tag", "--sort=creatordate", ORIGIN).execAndCheck();
         if (this.isWorkspaceDirty()) {
             JkLog.info("Git workspace is dirty. Please clean your Git workspace and retry");
-            return;
+            return this;
         }
         if (!this.isSyncWithRemote()) {
             JkLog.info("The current tracking branch is not aligned with the remote. Please update/push and retry.");
-            return;
+            return this;
         }
         JkLog.info("You are about to tag commit : " + this.getCurrentCommit());
         final String newTag = Prompt.ask("Enter new tag : ");
         this.setLogCommand(true).tagAndPush(newTag);
+        return this;
     }
 
     /**
@@ -448,7 +442,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
      * @param commitFrom The starting commit of the diff.
      * @param commitTo The ending commit of the diff. It can be <i>HEAD</i>.
      */
-    public FileList diiff(String commitFrom, String commitTo) {
+    public FileList diff(String commitFrom, String commitTo) {
         List<String> rawResults = copy()
                 .addParams("--no-pager", "diff", "--name-only", commitFrom, commitTo)
                 .setCollectStdout(true)
@@ -487,7 +481,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
     /**
      * Returns the names of the tags of a remote Git repository.
      */
-    public List<String> getRemoteTagAsStrings(String repoUrl) {
+    public List<String> getRemoteTagNames(String repoUrl) {
         return getRemoteTags(repoUrl).stream().map(Tag::getName).collect(Collectors.toList());
     }
 

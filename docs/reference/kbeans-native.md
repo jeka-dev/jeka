@@ -68,7 +68,7 @@ Configure the KBean through `jeka.properties` or programmatically in your KBean 
 You can also configure the `NativeKBean` programmatically:
 
 ```java
-import dev.jeka.core.api.tooling.nativ.JkNativeCompilation;
+import dev.jeka.core.api.tooling.nativeimage.JkNativeCompilation;
 import dev.jeka.core.tool.JkPostInit;
 import dev.jeka.core.tool.KBean;
 import dev.jeka.core.tool.builtins.tooling.nativ.NativeKBean;

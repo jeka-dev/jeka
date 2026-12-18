@@ -70,7 +70,7 @@ public final class GitKBean extends KBean {
      * Returns the version inferred from Git, without tag prefix (see {@link JkVersionFromGit#getVersion()}).
      */
     public String version() {
-        return gerVersionFromGit().getVersion();
+        return gerVersionFromGit().getVersion().getValue();
     }
 
     /**

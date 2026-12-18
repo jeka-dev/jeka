@@ -16,6 +16,7 @@
 
 package dev.jeka.core.tool.builtins.tooling.ide;
 
+import dev.jeka.core.api.tooling.intellij.JkIntellijImlGenerator;
 import dev.jeka.core.internal.tooling.intellij.IntellijCompilerXml;
 import dev.jeka.core.internal.tooling.intellij.IntellijImlReader;
 import dev.jeka.core.internal.tooling.intellij.IntellijMiscXml;
@@ -254,8 +255,8 @@ public final class IntellijKBean extends KBean {
         return customizeIml(iml -> iml.component.setModuleAttributes(moduleName, scope, exported));
     }
 
-    private JkIntelliJImlGenerator imlGenerator() {
-        JkIntelliJImlGenerator imlGenerator = JkIntelliJImlGenerator.of();
+    private JkIntellijImlGenerator imlGenerator() {
+        JkIntellijImlGenerator imlGenerator = JkIntellijImlGenerator.of();
         imlGenerator
                 .setBaseDir(this.getBaseDir())
                 .setJekaSrcClasspath(this.getRunbase().getClasspath())
@@ -304,7 +305,7 @@ public final class IntellijKBean extends KBean {
 
     // IML containing both jeka-src and project (or IdeSupport)
     private void generateSingleIml(Path imlPath, SdkResolver resolver) {
-        JkIntellijIml iml = imlGenerator().computeIml2(true, true);
+        JkIntellijIml iml = imlGenerator().computeIml(true, true);
         iml.component.setSdk(resolver.computeImlJdk(imlPath, false));  // reads the SDK of the existing iml
         imlCustomizers.accept(iml);
         JkPathFile.of(imlPath)
@@ -315,9 +316,9 @@ public final class IntellijKBean extends KBean {
     }
 
     private void generateJekaSrcOnlyIml(Path imlFile, SdkResolver resolver, boolean applyCustomizers) {
-        JkIntelliJImlGenerator imlGenerator = imlGenerator()
+        JkIntellijImlGenerator imlGenerator = imlGenerator()
                 .setIdeSupport((JkIdeSupport) null);
-        JkIntellijIml iml = imlGenerator.computeIml2(true, false);
+        JkIntellijIml iml = imlGenerator.computeIml(true, false);
         iml.setIsModuleBaseJekaSrc(true);
         iml.component.setSdk(resolver.computeImlJdk(imlFile, false));
 
@@ -335,7 +336,7 @@ public final class IntellijKBean extends KBean {
     }
 
     private void generateProjectOnlyIml(Path imlFile, SdkResolver sdkResolver) {
-        JkIntelliJImlGenerator imlGenerator = JkIntelliJImlGenerator.of();
+        JkIntellijImlGenerator imlGenerator = JkIntellijImlGenerator.of();
         imlGenerator
                 .setBaseDir(this.getBaseDir())
                 .setIdeSupport(() -> IdeSupport.getProjectIde(getRunbase()))
@@ -344,7 +345,7 @@ public final class IntellijKBean extends KBean {
                 .setUseVarPath(useVarPath);
 
 
-        JkIntellijIml iml = imlGenerator.computeIml2(false, true);
+        JkIntellijIml iml = imlGenerator.computeIml(false, true);
         iml.component.setSdk(sdkResolver.computeImlJdk(imlFile, true));
         iml.setIsModuleBaseJekaSrc(false);
         imlCustomizers.accept(iml);

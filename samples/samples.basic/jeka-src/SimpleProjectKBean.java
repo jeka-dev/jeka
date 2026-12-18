@@ -20,7 +20,7 @@ import dev.jeka.core.api.depmanagement.resolution.JkResolutionParameters;
 import dev.jeka.core.api.java.JkJavaVersion;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.testing.JkTestProcessor;
-import dev.jeka.core.api.tooling.intellij.JkIntelliJImlGenerator;
+import dev.jeka.core.api.tooling.intellij.JkIntellijImlGenerator;
 import dev.jeka.core.internal.utils.AssertUtils;
 import dev.jeka.core.tool.*;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
@@ -107,7 +107,7 @@ public class SimpleProjectKBean extends KBean {
     // For debugging purpose
     public void printIml() {
         ProjectKBean projectKBean = load(ProjectKBean.class);
-        JkIntelliJImlGenerator imlGenerator = JkIntelliJImlGenerator.of().setIdeSupport(projectKBean::getJavaIdeSupport);
+        JkIntellijImlGenerator imlGenerator = JkIntellijImlGenerator.of().setIdeSupport(projectKBean::getJavaIdeSupport);
         String iml = imlGenerator.computeIml().toXml();
         System.out.println(iml);
     }

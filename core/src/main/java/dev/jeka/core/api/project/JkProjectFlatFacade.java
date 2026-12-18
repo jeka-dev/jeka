@@ -197,7 +197,7 @@ public class JkProjectFlatFacade {
      * @see JkGit#getVersionFromTag()
      */
     public JkProjectFlatFacade setVersionFromGitTag() {
-        return setVersionSupplier(() -> JkGit.of(getProject().getBaseDir()).getVersionFromTag());
+        return setVersionSupplier(() -> JkGit.of(getProject().getBaseDir()).getVersionFromTag().getValue());
     }
 
     /**

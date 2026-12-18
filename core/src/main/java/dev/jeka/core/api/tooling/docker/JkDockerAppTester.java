@@ -180,7 +180,7 @@ public class JkDockerAppTester extends JkApplicationTester {
     /**
      * Returns the Docker build used to create the image.
      */
-    public <T extends JkDockerBuild> T getDockerBuild() {
-        return (T) dockerBuild;
+    public JkDockerBuild getDockerBuild() {
+        return dockerBuild;
     }
 }

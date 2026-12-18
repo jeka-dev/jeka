@@ -502,7 +502,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         if (!StringUtils.isBlank(version)) {
             project.setVersion(version);
         } else if (gitVersioning.enable) {
-            JkVersionFromGit.handleVersioning(project, gitVersioning.tagPrefix);
+            JkVersionFromGit.ofShared(project.getBaseDir(), gitVersioning.tagPrefix).handleVersioning(project);
         }
         if (!StringUtils.isBlank(moduleId)) {
             project.setModuleId(moduleId);

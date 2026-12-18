@@ -16,6 +16,7 @@
 
 package dev.jeka.core.tool;
 
+import dev.jeka.core.api.tooling.intellij.JkIntellijImlGenerator;
 import dev.jeka.core.internal.tooling.intellij.IntellijImlReader;
 import dev.jeka.core.internal.tooling.intellij.IntellijMiscXml;
 import dev.jeka.core.api.depmanagement.JkRepoProperties;
@@ -130,7 +131,7 @@ public final class JkExternalToolApi {
      * Returns the path of the IntelliJ iml file for the specified module directory.
      */
     public static Path getImlFile(Path moduleDir) {
-        return JkIntelliJImlGenerator.getImlFilePath(moduleDir);
+        return JkIntellijImlGenerator.getImlFilePath(moduleDir);
     }
 
 
