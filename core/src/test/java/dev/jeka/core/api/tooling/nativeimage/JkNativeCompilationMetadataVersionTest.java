@@ -116,8 +116,8 @@ class JkNativeCompilationMetadataVersionTest {
     }
 
     @Test
-    void readIndex_noIndexFile_returnsNull() {
-        assertNull(JkNativeCompilation.readIndex(moduleDir));
+    void readIndex_noIndexFile_returnsEmpty() {
+        assertTrue(JkNativeCompilation.readIndex(moduleDir).isEmpty());
     }
 
     private List<JkNativeCompilation.IndexEntry> index(String json) throws IOException {

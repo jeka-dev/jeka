@@ -141,9 +141,10 @@ class JkIndentLogDecoratorTest {
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             JkIndentLogDecorator.MarginStream marginStream =
                     new JkIndentLogDecorator.MarginStream(new PrintStream(bytes), () -> width);
-            PrintStream out = new PrintStream(marginStream, true, StandardCharsets.UTF_8);
-            out.print("\n" + text);  // Starts a line, so that the margin is printed
-            out.flush();
+            try (PrintStream out = new PrintStream(marginStream, true, StandardCharsets.UTF_8)) {
+                out.print("\n" + text);  // Starts a line, so that the margin is printed
+                out.flush();
+            }
             JkLog.endTask();
             return bytes.toString(StandardCharsets.UTF_8).substring(1);
         } finally {

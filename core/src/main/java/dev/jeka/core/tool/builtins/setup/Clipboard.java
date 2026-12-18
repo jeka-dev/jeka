@@ -47,7 +47,7 @@ final class Clipboard {
             try {
                 Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(text), null);
                 return true;
-            } catch (RuntimeException | Error e) {
+            } catch (RuntimeException | LinkageError | java.awt.AWTError e) {  // no display or no native AWT
                 JkLog.verbose("AWT clipboard not available: %s", e.getMessage());
             }
         }

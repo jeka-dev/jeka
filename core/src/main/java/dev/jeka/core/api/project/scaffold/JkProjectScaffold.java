@@ -108,7 +108,7 @@ public final class JkProjectScaffold extends JkScaffold {
 
     // The repositories of the project come from the properties of its base, jeka.local.properties included
     private JkProjectScaffold(JkProject project) {
-        super(project.getBaseDir(), () -> project.dependencyResolver.getRepos());
+        super(project.getBaseDir(), project.dependencyResolver::getRepos);
         this.project = project;
     }
 

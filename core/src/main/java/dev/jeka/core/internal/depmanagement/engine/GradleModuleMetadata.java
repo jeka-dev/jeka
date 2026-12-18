@@ -37,6 +37,16 @@ final class GradleModuleMetadata {
 
     private static final String CATEGORY_ATTRIBUTE = "org.gradle.category";
 
+    private static final String VARIANTS = "variants";
+
+    private static final String AVAILABLE_AT = "available-at";
+
+    private static final String GROUP = "group";
+
+    private static final String MODULE = "module";
+
+    private static final String VERSION = "version";
+
     private GradleModuleMetadata() {
     }
 
@@ -55,12 +65,12 @@ final class GradleModuleMetadata {
     static Content read(String json, List<String> platforms) {
         Object root = new JsonParser(json).parse();
         Set<String> all = new LinkedHashSet<>();
-        if (root instanceof Map<?, ?> rootMap && rootMap.get("variants") instanceof List<?> variants) {
+        if (root instanceof Map<?, ?> rootMap && rootMap.get(VARIANTS) instanceof List<?> variants) {
             for (Object variant : variants) {
                 if (variant instanceof Map<?, ?> variantMap
-                        && variantMap.get("available-at") instanceof Map<?, ?> availableAt
-                        && availableAt.get("group") instanceof String group
-                        && availableAt.get("module") instanceof String module) {
+                        && variantMap.get(AVAILABLE_AT) instanceof Map<?, ?> availableAt
+                        && availableAt.get(GROUP) instanceof String group
+                        && availableAt.get(MODULE) instanceof String module) {
                     all.add(group + ":" + module);
                 }
             }
@@ -80,9 +90,9 @@ final class GradleModuleMetadata {
         if (root instanceof Map<?, ?> rootMap
                 && rootMap.get("component") instanceof Map<?, ?> component
                 && component.get("url") instanceof String
-                && component.get("group") instanceof String group
-                && component.get("module") instanceof String module
-                && component.get("version") instanceof String version
+                && component.get(GROUP) instanceof String group
+                && component.get(MODULE) instanceof String module
+                && component.get(VERSION) instanceof String version
                 && !version.isBlank()) {
             constraints.putIfAbsent(group + ":" + module, version.trim());
         }
@@ -95,14 +105,34 @@ final class GradleModuleMetadata {
      */
     private static Map<String, String> constraints(Object root) {
         Map<String, String> result = new LinkedHashMap<>();
-        if (!(root instanceof Map<?, ?> rootMap) || !(rootMap.get("variants") instanceof List<?> variants)) {
+        Map<?, ?> best = runtimeLibraryVariant(root);
+        if (best == null || !(best.get("dependencyConstraints") instanceof List<?> constraints)) {
             return result;
+        }
+        for (Object constraint : constraints) {
+            if (constraint instanceof Map<?, ?> constraintMap
+                    && constraintMap.get(GROUP) instanceof String group
+                    && constraintMap.get(MODULE) instanceof String module
+                    && constraintMap.get(VERSION) instanceof Map<?, ?> version) {
+                String required = requiredVersion(version);
+                if (required != null && !required.isBlank()) {
+                    result.put(group + ":" + module, required.trim());
+                }
+            }
+        }
+        return result;
+    }
+
+    // The best runtime library variant held by this module (not 'available-at' another one), or null
+    private static Map<?, ?> runtimeLibraryVariant(Object root) {
+        if (!(root instanceof Map<?, ?> rootMap) || !(rootMap.get(VARIANTS) instanceof List<?> variants)) {
+            return null;
         }
         Map<?, ?> best = null;
         int bestScore = -1;
         for (Object variant : variants) {
             if (variant instanceof Map<?, ?> variantMap
-                    && !(variantMap.get("available-at") instanceof Map<?, ?>)
+                    && !(variantMap.get(AVAILABLE_AT) instanceof Map<?, ?>)
                     && variantMap.get("attributes") instanceof Map<?, ?> attributes
                     && "java-runtime".equals(attributes.get(USAGE_ATTRIBUTE))
                     && isLibrary(attributes)) {
@@ -113,22 +143,14 @@ final class GradleModuleMetadata {
                 }
             }
         }
-        if (best == null || !(best.get("dependencyConstraints") instanceof List<?> constraints)) {
-            return result;
+        return best;
+    }
+
+    private static String requiredVersion(Map<?, ?> version) {
+        if (version.get("strictly") instanceof String strictly) {
+            return strictly;
         }
-        for (Object constraint : constraints) {
-            if (constraint instanceof Map<?, ?> constraintMap
-                    && constraintMap.get("group") instanceof String group
-                    && constraintMap.get("module") instanceof String module
-                    && constraintMap.get("version") instanceof Map<?, ?> version) {
-                String required = version.get("strictly") instanceof String strictly ? strictly
-                        : version.get("requires") instanceof String requires ? requires : null;
-                if (required != null && !required.isBlank()) {
-                    result.put(group + ":" + module, required.trim());
-                }
-            }
-        }
-        return result;
+        return version.get("requires") instanceof String requires ? requires : null;
     }
 
     // The sources and javadoc variants also have the 'java-runtime' usage
@@ -146,36 +168,41 @@ final class GradleModuleMetadata {
     }
 
     private static ArtifactRef platformModule(Object root, List<String> platforms) {
-        if (!(root instanceof Map<?, ?> rootMap) || !(rootMap.get("variants") instanceof List<?> variants)) {
+        if (!(root instanceof Map<?, ?> rootMap) || !(rootMap.get(VARIANTS) instanceof List<?> variants)) {
             return null;
         }
         for (String platform : platforms) {
-            Map<?, ?> best = null;
-            int bestScore = -1;
-            for (Object variant : variants) {
-                if (!(variant instanceof Map<?, ?> variantMap)
-                        || !(variantMap.get("available-at") instanceof Map<?, ?>)
-                        || !(variantMap.get("attributes") instanceof Map<?, ?> attributes)
-                        || !platform.equals(attributes.get(PLATFORM_ATTRIBUTE))) {
-                    continue;
-                }
-                int score = score(variantMap, attributes);
-                if (score > bestScore) {
-                    best = variantMap;
-                    bestScore = score;
-                }
-            }
+            Map<?, ?> best = platformVariant(variants, platform);
             if (best != null) {
-                Map<?, ?> availableAt = (Map<?, ?>) best.get("available-at");
-                Object group = availableAt.get("group");
-                Object module = availableAt.get("module");
-                Object version = availableAt.get("version");
+                Map<?, ?> availableAt = (Map<?, ?>) best.get(AVAILABLE_AT);
+                Object group = availableAt.get(GROUP);
+                Object module = availableAt.get(MODULE);
+                Object version = availableAt.get(VERSION);
                 if (group instanceof String && module instanceof String && version instanceof String) {
                     return ArtifactRef.pom((String) group, (String) module, (String) version);
                 }
             }
         }
         return null;
+    }
+
+    // The best variant of the specified platform, held by another module ('available-at'), or null
+    private static Map<?, ?> platformVariant(List<?> variants, String platform) {
+        Map<?, ?> best = null;
+        int bestScore = -1;
+        for (Object variant : variants) {
+            if (variant instanceof Map<?, ?> variantMap
+                    && variantMap.get(AVAILABLE_AT) instanceof Map<?, ?>
+                    && variantMap.get("attributes") instanceof Map<?, ?> attributes
+                    && platform.equals(attributes.get(PLATFORM_ATTRIBUTE))) {
+                int score = score(variantMap, attributes);
+                if (score > bestScore) {
+                    best = variantMap;
+                    bestScore = score;
+                }
+            }
+        }
+        return best;
     }
 
     // Runtime variants first, and release ones before debug ones for Android
@@ -291,29 +318,29 @@ final class GradleModuleMetadata {
                 }
                 if (c != '\\') {
                     sb.append(c);
-                    continue;
-                }
-                if (pos >= text.length()) {
-                    break;
-                }
-                char escaped = text.charAt(pos++);
-                switch (escaped) {
-                    case 'b' -> sb.append('\b');
-                    case 'f' -> sb.append('\f');
-                    case 'n' -> sb.append('\n');
-                    case 'r' -> sb.append('\r');
-                    case 't' -> sb.append('\t');
-                    case 'u' -> {
-                        if (pos + 4 > text.length()) {
-                            throw error("Invalid unicode escape");
-                        }
-                        sb.append((char) Integer.parseInt(text.substring(pos, pos + 4), 16));
-                        pos += 4;
-                    }
-                    default -> sb.append(escaped);
+                } else if (pos < text.length()) {
+                    appendEscaped(sb, text.charAt(pos++));
                 }
             }
             throw error("Unterminated string");
+        }
+
+        private void appendEscaped(StringBuilder sb, char escaped) {
+            switch (escaped) {
+                case 'b' -> sb.append('\b');
+                case 'f' -> sb.append('\f');
+                case 'n' -> sb.append('\n');
+                case 'r' -> sb.append('\r');
+                case 't' -> sb.append('\t');
+                case 'u' -> {
+                    if (pos + 4 > text.length()) {
+                        throw error("Invalid unicode escape");
+                    }
+                    sb.append((char) Integer.parseInt(text.substring(pos, pos + 4), 16));
+                    pos += 4;
+                }
+                default -> sb.append(escaped);
+            }
         }
 
         private String number() {

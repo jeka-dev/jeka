@@ -61,7 +61,7 @@ public final class JkProperties {
      * they usually carry credentials.
      */
     public static final Predicate<String> SENSITIVE_KEY_PATTERN = key -> {
-        if (key.toLowerCase().matches("jeka\\.repos\\..+\\.headers\\..+")) {
+        if (isRepoHeaderKey(key.toLowerCase())) {
             return true;
         }
         String normalized = key.toLowerCase().replace("-", "").replace("_", "").replace(".", "");
@@ -76,6 +76,17 @@ public final class JkProperties {
                 || normalized.endsWith("signkey")
                 || normalized.endsWith("authorization");
     };
+
+    // jeka.repos.[name].headers.[header], with a non-empty name and header
+    private static boolean isRepoHeaderKey(String key) {
+        String prefix = "jeka.repos.";
+        String headers = ".headers.";
+        if (!key.startsWith(prefix)) {
+            return false;
+        }
+        int index = key.indexOf(headers, prefix.length() + 1);
+        return index >= 0 && index + headers.length() < key.length();
+    }
 
     private static final JkProperties ENVIRONMENT_VARIABLES = loadEnvironmentVariables();
 
@@ -557,10 +568,10 @@ public final class JkProperties {
 
     // Also true for the copies of ENVIRONMENT_VARIABLES made by withFallback()
     private boolean isEnvironment() {
-        return ENV_VARS_NAME == source;  // source is set using constant
+        return ENV_VARS_NAME.equals(source);
     }
 
     private boolean isSystem() {
-        return SYS_PROPS_NAME == source || ENV_VARS_NAME == source;  // source is set using constant
+        return SYS_PROPS_NAME.equals(source) || ENV_VARS_NAME.equals(source);
     }
 }

@@ -67,23 +67,15 @@ class CmdLineArgs {
 
     private List<String> partition(boolean options) {
         List<String> result = new LinkedList<>();
+        boolean optionValue = false;  // true for the separate value of the previous option
         for (int i = 0; i < args.length; i++) {
             String arg = args[i];
-            if (!arg.startsWith("-")) {
-                if (!options) {
-                    result.add(arg);
-                }
-                continue;
-            }
-            if (options) {
+            boolean isOption = arg.startsWith("-") && !optionValue;
+            boolean inOptions = isOption || optionValue;
+            if (inOptions == options) {
                 result.add(arg);
             }
-            if (i + 1 < args.length && isSeparateOptionValue(arg, args[i + 1])) {
-                i++;
-                if (options) {
-                    result.add(args[i]);
-                }
-            }
+            optionValue = isOption && i + 1 < args.length && isSeparateOptionValue(arg, args[i + 1]);
         }
         return result;
     }

@@ -145,7 +145,7 @@ public final class JkLogBuffer {
      * @return An {@link AutoCloseable} restoring the replaced streams.
      */
     public static SystemStreamsRoute routeSystemStreams() {
-        SystemStreamsRoute route = new SystemStreamsRoute(System.out, System.err);
+        SystemStreamsRoute route = new SystemStreamsRoute(System.out, System.err);  // NOSONAR: routes the console streams
         System.setOut(route.routingOut);
         System.setErr(route.routingErr);
         return route;

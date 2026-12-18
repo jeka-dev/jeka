@@ -31,13 +31,15 @@ public final class GitKBean extends KBean {
     /**
      * The Git client, working on the base directory.
      */
+    private static final String ORIGIN = "origin";
+
     public final JkGit git = JkGit.of(getBaseDir());
 
     @JkDoc("Performs a dirty check first, puts a tag at the HEAD and pushes it to the remote repo." +
             " The user will be prompted to enter the tag name.")
     public void tagRemote() {
         JkLog.info("Existing tags on origin :");
-        git.copy().setLogWithJekaDecorator(true).execCmd("ls-remote", "--tag", "--sort=creatordate", "origin");
+        git.copy().setLogWithJekaDecorator(true).execCmd("ls-remote", "--tag", "--sort=creatordate", ORIGIN);
         if (git.isWorkspaceDirty()) {
             JkLog.info("Git workspace is dirty. Please clean your Git workspace and retry");
             return;
@@ -74,11 +76,11 @@ public final class GitKBean extends KBean {
                 .getStdoutAsMultiline().stream()
                     .anyMatch(line -> line.equals(tagName));
         if (found) {
-            git.execCmd("push", "origin", "--delete", tagName);
+            git.execCmd("push", ORIGIN, "--delete", tagName);
             git.copy().execCmd("tag", "-d", tagName);
         }
         git.execCmd("tag", "-f", tagName);
-        git.execCmd("push", "origin", tagName, "-f");
+        git.execCmd("push", ORIGIN, tagName, "-f");
     }
 
     /**

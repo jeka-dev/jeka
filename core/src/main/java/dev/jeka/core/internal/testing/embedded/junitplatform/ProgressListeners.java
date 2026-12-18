@@ -147,10 +147,8 @@ class ProgressListeners {
 
         @Override
         public void executionSkipped(TestIdentifier testIdentifier, String reason) {
-            if (testIdentifier.getType().isTest()) {
-                if (!running.isEmpty()) {
-                    running.peek().skipped++;
-                }
+            if (testIdentifier.getType().isTest() && !running.isEmpty()) {
+                running.peek().skipped++;
             }
             if (isClassContainer(testIdentifier)) {
                 System.out.println(className(testIdentifier) + ": skipped");
@@ -392,9 +390,9 @@ class ProgressListeners {
     static class Silencer {
 
         // The streams in use when the listener is created, restored after each silence
-        private final PrintStream standardOutputStream = System.out;
+        private final PrintStream standardOutputStream = System.out;  // NOSONAR: the console, silenced and restored
 
-        private final PrintStream standardErrStream = System.err;
+        private final PrintStream standardErrStream = System.err;  // NOSONAR: idem
 
         static final Silencer NO_OP = new NoOp();
 

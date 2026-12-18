@@ -17,7 +17,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
-import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -129,7 +129,7 @@ class MavenSettingsImportTest {
         // 'me' is the username of servers on several hosts: named after the first server id
         assertEquals("${COMPANY_NEXUS_USERNAME}", props.get("jeka.repos.company-nexus.username"));
         assertEquals("${COMPANY_NEXUS_USERNAME}", props.get("jeka.repos.from-env.username"));
-        // ${env.X} kept as ${X}
+        // An environment variable reference stays a reference to the same variable
         assertEquals("${MY_PWD}", props.get("jeka.repos.from-env.password"));
         // Encrypted: a variable, flagged
         assertEquals("${PLUGINS_EXAMPLE_PASSWORD}", props.get("jeka.repos.encrypted.password"));
@@ -253,7 +253,7 @@ class MavenSettingsImportTest {
         return MavenSettings.read(List.of(user, global, dir.resolve("missing.xml")));
     }
 
-    private static Function<String, String> prompt(Deque<String> answers) {
+    private static UnaryOperator<String> prompt(Deque<String> answers) {
         return question -> answers.poll();
     }
 

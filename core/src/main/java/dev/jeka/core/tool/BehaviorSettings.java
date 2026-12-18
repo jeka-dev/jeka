@@ -52,19 +52,7 @@ class BehaviorSettings {
                      String childBase,
                      boolean strict,
                      boolean adminMode) {
-        this(defaultKbeanName, cleanWork, cleanOutput, forceMode, skipCompile, childBase, strict, adminMode, false);
-    }
-
-    BehaviorSettings(String defaultKbeanName,
-                     boolean cleanWork,
-                     boolean cleanOutput,
-                     boolean forceMode,
-                     boolean skipCompile,
-                     String childBase,
-                     boolean strict,
-                     boolean adminMode,
-                     boolean parallel) {
-        this.parallel = parallel;
+        this.parallel = false;
         this.defaultKbeanName = Optional.ofNullable(defaultKbeanName);
         this.cleanWork = cleanWork;
         this.cleanOutput = cleanOutput;
@@ -75,21 +63,31 @@ class BehaviorSettings {
         this.adminMode = adminMode;
     }
 
+    private BehaviorSettings(BehaviorSettings other, boolean forceMode, boolean parallel) {
+        this.parallel = parallel;
+        this.defaultKbeanName = other.defaultKbeanName;
+        this.cleanWork = other.cleanWork;
+        this.cleanOutput = other.cleanOutput;
+        this.forceMode = forceMode;
+        this.skipCompile = other.skipCompile;
+        this.childBase = other.childBase;
+        this.strict = other.strict;
+        this.adminMode = other.adminMode;
+    }
+
+    /**
+     * Returns a copy of these settings, running the child bases in parallel or not ('--parallel').
+     */
+    BehaviorSettings withParallel(boolean parallel) {
+        return new BehaviorSettings(this, this.forceMode, parallel);
+    }
+
     static BehaviorSettings ofDefault() {
         return new BehaviorSettings(null, false, false, false, false, null, false, false);
     }
 
     static void setForceMode() {
-        INSTANCE = new BehaviorSettings(
-                INSTANCE.defaultKbeanName.orElse(null),
-                INSTANCE.cleanWork,
-                INSTANCE.cleanOutput,
-                true,
-                INSTANCE.skipCompile,
-                INSTANCE.childBase,
-                INSTANCE.strict,
-                INSTANCE.adminMode,
-                INSTANCE.parallel);
+        INSTANCE = new BehaviorSettings(INSTANCE, true, INSTANCE.parallel);
     }
 
     static void setAdminMode() {

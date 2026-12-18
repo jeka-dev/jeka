@@ -510,7 +510,7 @@ public class Main {
         if (isUndefinedReference(t)) {
 
             // A configuration error: --inspect would fail the same way, and it's not a bug
-            System.err.println(undefinedReferenceHint(errorMessage(t)));
+            System.err.println(undefinedReferenceHint(errorMessage(t)));  // NOSONAR: the error report goes to stderr
         } else {
             String suggestTxt = CommandLine.Help.Ansi.AUTO.string("You can investigate using @|yellow --verbose|@, " +
                     "@|yellow --debug|@, @|yellow --stacktrace|@, @|yellow --doc|@ , @|yellow --inspect|@ " +
@@ -539,8 +539,8 @@ public class Main {
     static boolean isUndefinedReference(Throwable t) {
         for (Throwable current = t; current != null; current = current.getCause()) {
             String message = current.getMessage();
-            if (current instanceof IllegalArgumentException && message != null
-                    && message.matches("(?s)Property '.*' references '\\$\\{.*\\}' which is not defined.*")) {
+            if (current instanceof IllegalArgumentException && message != null && message.startsWith("Property '")
+                    && message.contains("' references '${") && message.contains("}' which is not defined")) {
                 return true;
             }
         }
