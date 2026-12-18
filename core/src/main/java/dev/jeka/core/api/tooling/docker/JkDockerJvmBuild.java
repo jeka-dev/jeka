@@ -320,7 +320,7 @@ public class JkDockerJvmBuild extends JkDockerBuild {
         // -- Add classpath.txt layer
         Path classpathTxt =buildContextDir.resolve("classpath.txt");
         String classpathTxtContent = createClasspathArgs(sanitizedLibs);
-        JkPathFile.of(classpathTxt).deleteIfExist().write(classpathTxtContent);
+        JkPathFile.of(classpathTxt).deleteIfExists().write(classpathTxtContent);
 
 
         // -- add resource layer

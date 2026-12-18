@@ -90,7 +90,7 @@ class KBeanResolution {
 
     private static List<String> localKBean(Path baseDir, List<String> allKbeans) {
         Path jekaSrcClassDir = baseDir.resolve(JkConstants.JEKA_SRC_CLASSES_DIR);
-        List<String> localKbeanClassNames = JkPathTree.of(jekaSrcClassDir).streamBreathFirst()
+        List<String> localKbeanClassNames = JkPathTree.of(jekaSrcClassDir).streamBreadthFirst()
                 .excludeDirectories()
                 .relativizeFromRoot()
                 .filter(path -> path.getFileName().toString().endsWith(".class"))
@@ -102,7 +102,7 @@ class KBeanResolution {
         // On IDE, .jeka-work/jeka-src-classes may be not present, so we have to look in jeka-src
         Path jekaSrcDir = baseDir.resolve(JkConstants.JEKA_SRC_DIR);
         if (localKbeanClassNames.isEmpty()) {
-            localKbeanClassNames = JkPathTree.of(jekaSrcDir).streamBreathFirst()
+            localKbeanClassNames = JkPathTree.of(jekaSrcDir).streamBreadthFirst()
                     .excludeDirectories()
                     .relativizeFromRoot()
                     .filter(path -> path.getFileName().toString().endsWith(".java"))

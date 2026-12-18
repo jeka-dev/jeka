@@ -90,7 +90,7 @@ public final class JkJdkCache {
         } else {
             ZipUtils.expandTarGz(tempArchive, expandDir);
         }
-        Path jdkHome = JkPathTree.of(expandDir).streamBreathFirst()
+        Path jdkHome = JkPathTree.of(expandDir).streamBreadthFirst()
                 .filter(path -> "bin".equals(path.getFileName().toString()))
                 .findFirst().get().getParent();
         PathUtils.createDirectories(jdkDir);
@@ -105,7 +105,7 @@ public final class JkJdkCache {
     // Visible for testing
     static void assertChecksum(Path file, JdkPackage jdkPackage, String url) {
         String algorithm = "sha1".equals(jdkPackage.checksumType) ? "SHA-1" : "SHA-256";
-        String actual = JkPathFile.of(file).getChecksum(algorithm).toLowerCase(Locale.ROOT);
+        String actual = JkPathFile.of(file).checksum(algorithm).toLowerCase(Locale.ROOT);
         if (!actual.equals(jdkPackage.checksum)) {
             PathUtils.deleteIfExists(file);
             throw new IllegalStateException("Checksum mismatch for " + url + ": expected " + algorithm + " "

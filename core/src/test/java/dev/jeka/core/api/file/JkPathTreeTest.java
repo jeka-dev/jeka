@@ -273,8 +273,8 @@ class JkPathTreeTest {
                 .getResource("samplefolder/subfolder/sample.txt");
         final Path sampleFolder = Paths.get(sampleFileUrl.toURI()).getParent().getParent();
         JkPathTree pathTree = JkPathTree.of(sampleFolder);
-        pathTree.streamBreathFirst().forEach(System.out::println);
-        List<Path> paths = pathTree.streamBreathFirst().collect(Collectors.toList());
+        pathTree.streamBreadthFirst().forEach(System.out::println);
+        List<Path> paths = pathTree.streamBreadthFirst().collect(Collectors.toList());
         assertTrue(
                 paths.get(3).startsWith(paths.get(1))
                 || paths.get(3).startsWith(paths.get(2))
@@ -393,13 +393,13 @@ class JkPathTreeTest {
         UnixOperatingSystemMXBean unixOs = (UnixOperatingSystemMXBean) os;
         Path root = writeTree(tempDir.resolve("tree"), "a.txt", "a", "d1/b.txt", "b", "d1/d2/c.txt", "c",
                 "d1/d3/d.txt", "d", "d4/d5/d6/e.txt", "e");   // 7 directories, 5 files
-        assertEquals(12, JkPathTree.of(root).streamBreathFirst().count());   // warm up, and check the traversal
+        assertEquals(12, JkPathTree.of(root).streamBreadthFirst().count());   // warm up, and check the traversal
         int calls = 200;
 
         long before = unixOs.getOpenFileDescriptorCount();
         for (int i = 0; i < calls; i++) {
-            JkPathTree.of(root).streamBreathFirst().count();
-            JkPathTree.of(root).streamBreathFirst().findFirst();   // partly consumed
+            JkPathTree.of(root).streamBreadthFirst().count();
+            JkPathTree.of(root).streamBreadthFirst().findFirst();   // partly consumed
         }
         long leaked = unixOs.getOpenFileDescriptorCount() - before;
 

@@ -65,7 +65,7 @@ class ShellRemoteTest  {
 
         // Delete cached distrib to force reloading
         Path cachedJdk = JkLocator.getCacheDir().resolve("jdks").resolve(distro + "-" + javaVersion);
-        JkPathTree.of(cachedJdk).createIfNotExist().deleteRoot();
+        JkPathTree.of(cachedJdk).createIfNotExists().deleteRoot();
 
         String output = prepareJeka("-ru %s ok", GIT_URL)
                 .addEnv("jeka.java.version", javaVersion)

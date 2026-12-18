@@ -130,7 +130,7 @@ class JunitPlatformDoer implements JkInternalJunitDoer {
             }
         } finally {
             if (unitReportDir != null) {
-                JkPathTree.of(unitReportDir).deleteRootIfExist();
+                JkPathTree.of(unitReportDir).deleteRootIfExists();
             }
         }
         return result;

@@ -139,7 +139,7 @@ public class JkProjectPackaging {
 
     private final List<JarPostProcessor> jarPostProcessors = new ArrayList<>();
 
-    private JkPathTreeSet fatJarExtraContent = JkPathTreeSet.ofEmpty();
+    private JkPathTreeSet fatJarExtraContent = JkPathTreeSet.of();
 
     private final PathMatcher fatJarFilter = JkPathMatcher.of(); // take all
 
@@ -640,7 +640,7 @@ public class JkProjectPackaging {
         }
         String line = String.join("\n", options);
         Path file = project.getOutputDir().resolve("run.jvmoptions");
-        JkPathFile.of(file).deleteIfExist().write(line);
+        JkPathFile.of(file).deleteIfExists().write(line);
     }
 
 }

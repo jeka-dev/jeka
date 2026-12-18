@@ -208,7 +208,7 @@ final class JdkImport {
             JkLog.info("Nothing changed in %s.", propFile);
             return changes;
         }
-        JkPathFile.of(propFile).createIfNotExist();
+        JkPathFile.of(propFile).createIfNotExists();
         PropFile file = new PropFile(propFile);
         StringBuilder summary = new StringBuilder("Written in " + propFile + ":\n");
         for (Change change : changes) {

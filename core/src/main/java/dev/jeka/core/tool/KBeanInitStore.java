@@ -73,7 +73,7 @@ class KBeanInitStore {
         properties.put("involved", String.join(",", involvedKBeanClassNames));
         Path storeFile = storeFile(baseDir);
         if (!Files.exists(storeFile)) {    // the store file may not exist when scaffolding projects
-            JkPathFile.of(storeFile).createIfNotExist();
+            JkPathFile.of(storeFile).createIfNotExists();
         }
         try (OutputStream out = Files.newOutputStream(storeFile)) {
             properties.store(out, "KBean init store");

@@ -116,7 +116,7 @@ public class IntellijCompilerXml {
      * Writes the file, replacing the existing one.
      */
     public void updateFile() {
-        JkPathFile.of(filePath).deleteIfExist();
+        JkPathFile.of(filePath).deleteIfExists();
         toXml().save(filePath);
     }
 

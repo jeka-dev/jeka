@@ -333,7 +333,7 @@ public final class JkPathSequence implements Iterable<Path>, Serializable {
      * {@link #readFrom(Path)}.
      */
     public void writeTo(Path path) {
-        JkPathFile.of(path).createIfNotExist().write(toPath(), StandardOpenOption.TRUNCATE_EXISTING);
+        JkPathFile.of(path).createIfNotExists().write(toPath(), StandardOpenOption.TRUNCATE_EXISTING);
     }
 
     @Override

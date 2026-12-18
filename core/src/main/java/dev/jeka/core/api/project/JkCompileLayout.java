@@ -220,7 +220,7 @@ public class JkCompileLayout {
      * Removes all source folders.
      */
     public JkCompileLayout emptySources() {
-        return setSources(JkPathTreeSet.ofEmpty());
+        return setSources(JkPathTreeSet.of());
     }
 
     /**
@@ -257,7 +257,7 @@ public class JkCompileLayout {
      * Removes all resource folders.
      */
     public JkCompileLayout setEmptyResources() {
-        return setResources(JkPathTreeSet.ofEmpty());
+        return setResources(JkPathTreeSet.of());
     }
 
     /**

@@ -73,11 +73,11 @@ class EngineCompilationUpdateTracker {
 
     void updateJekaSrcHash() {
         String hash = hashString();
-        flagFile().deleteIfExist().createIfNotExist().write(hash.getBytes(StandardCharsets.UTF_8));
+        flagFile().deleteIfExists().createIfNotExists().write(hash.getBytes(StandardCharsets.UTF_8));
     }
 
     void deleteCompileFlag() {
-        flagFile().deleteIfExist();
+        flagFile().deleteIfExists();
     }
 
     void updateKotlinLibs(JkPathSequence pathSequence) {

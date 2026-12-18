@@ -44,7 +44,7 @@ public interface JkSigner extends JkFileSigner {
      */
     @Override
     default void sign(Path fileToSgn, Path targetSignatureFile) {
-        JkPathFile.of(targetSignatureFile).deleteIfExist().createIfNotExist();
+        JkPathFile.of(targetSignatureFile).deleteIfExists().createIfNotExists();
         try(InputStream is = IOUtils.inputStream(fileToSgn.toFile());
             OutputStream os = IOUtils.outputStream(targetSignatureFile.toFile(), false)) {
             sign(is, os);

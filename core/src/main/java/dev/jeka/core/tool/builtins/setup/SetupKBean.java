@@ -70,7 +70,7 @@ public class SetupKBean extends KBean {
 
     @JkDoc("Edits the global.properties file.")
     public void editGlobalProps() throws IOException {
-        JkPathFile.of(GLOBAL_PROP_FILE.path).createIfNotExist();
+        JkPathFile.of(GLOBAL_PROP_FILE.path).createIfNotExists();
         if (!GraphicsEnvironment.isHeadless()) {
             if (SystemUtils.IS_WINDOWS) {
                 JkProcess.of("notepad", GLOBAL_PROP_FILE.path.toString()).exec();

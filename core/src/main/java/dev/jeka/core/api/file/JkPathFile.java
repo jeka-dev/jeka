@@ -105,7 +105,7 @@ public final class JkPathFile {
     /**
      * Creates an empty file at this location, with its missing parent directories, if no file exists there yet.
      */
-    public JkPathFile createIfNotExist() {
+    public JkPathFile createIfNotExists() {
         if (!Files.exists(path)) {
             if (path.getParent() != null) {
                 PathUtils.createDirectories(path.getParent());
@@ -129,7 +129,7 @@ public final class JkPathFile {
      * @return This file (not the copy).
      */
     public JkPathFile copyReplacingTokens(Path to, Map<String, String> tokens, Charset charset) {
-        JkPathFile.of(to).createIfNotExist();
+        JkPathFile.of(to).createIfNotExists();
         if (tokens.isEmpty()) {
             PathUtils.copy(path, to, StandardCopyOption.REPLACE_EXISTING);
             return this;
@@ -176,7 +176,7 @@ public final class JkPathFile {
      * The file is created if it does not exist.
      */
     public JkPathFile fetchContentFrom(URL url) {
-        createIfNotExist();
+        createIfNotExists();
         IOUtils.copyUrlToFile(url, this.path);
         return this;
     }
@@ -199,7 +199,7 @@ public final class JkPathFile {
     /**
      * Deletes this file if it exists.
      */
-    public JkPathFile deleteIfExist() {
+    public JkPathFile deleteIfExists() {
         if (exists()) {
             PathUtils.deleteFile(this.path);
         }
@@ -212,7 +212,7 @@ public final class JkPathFile {
      * @param algorithm Hashing algorithm, such as MD5 or SHA-256.
      * @throws IllegalStateException if the file does not exist.
      */
-    public String getChecksum(String algorithm) {
+    public String checksum(String algorithm) {
         assertExist();
         try (final InputStream is = Files.newInputStream(path)) {
             final MessageDigest md = MessageDigest.getInstance(algorithm);
@@ -268,8 +268,8 @@ public final class JkPathFile {
         assertExist();
         for (String algorithm : algorithms) {
             final String fileName = this.path.getFileName().toString() + "." + algorithm.toLowerCase();
-            JkPathFile.of(path.resolveSibling(fileName)).deleteIfExist().write(
-                    this.getChecksum(algorithm).getBytes(StandardCharsets.US_ASCII));
+            JkPathFile.of(path.resolveSibling(fileName)).deleteIfExists().write(
+                    this.checksum(algorithm).getBytes(StandardCharsets.US_ASCII));
         }
         return this;
     }

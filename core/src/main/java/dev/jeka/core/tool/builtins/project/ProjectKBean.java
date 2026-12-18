@@ -182,7 +182,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         if (outputFile == null) {
            JkLog.info(xml);
         } else {
-            JkPathFile.of(outputFile).createIfNotExist().write(xml);
+            JkPathFile.of(outputFile).createIfNotExists().write(xml);
         }
     }
 

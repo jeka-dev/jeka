@@ -137,7 +137,7 @@ class ShellDistribRepoTest {
             Assertions.assertEquals(2, requestCount.get(), output);
         } finally {
             server.stop(0);
-            JkPathTree.of(distribCacheDir).deleteRootIfExist();
+            JkPathTree.of(distribCacheDir).deleteRootIfExists();
             JkPathTree.of(baseDir).deleteRoot();
         }
     }
@@ -194,7 +194,7 @@ class ShellDistribRepoTest {
             }
         } finally {
             server.stop(0);
-            JkPathTree.of(distribCacheDir).deleteRootIfExist();
+            JkPathTree.of(distribCacheDir).deleteRootIfExists();
             JkPathTree.of(baseDir).deleteRoot();
         }
     }
@@ -255,7 +255,7 @@ class ShellDistribRepoTest {
             Assertions.assertEquals(0, result.getExitCode(), output);
         } finally {
             server.stop(0);
-            JkPathTree.of(distribCacheDir).deleteRootIfExist();
+            JkPathTree.of(distribCacheDir).deleteRootIfExists();
             JkPathTree.of(baseDir).deleteRoot();
         }
     }
@@ -317,7 +317,7 @@ class ShellDistribRepoTest {
             Assertions.assertEquals(0, result.getExitCode(), output);
         } finally {
             server.stop(0);
-            JkPathTree.of(distribCacheDir).deleteRootIfExist();
+            JkPathTree.of(distribCacheDir).deleteRootIfExists();
             JkPathTree.of(baseDir).deleteRoot();
         }
     }
@@ -396,7 +396,7 @@ class ShellDistribRepoTest {
             Assertions.assertTrue(Files.exists(distribCacheDir.resolve("bin/dev.jeka.jeka-core.jar")), output);
         } finally {
             server.stop(0);
-            JkPathTree.of(distribCacheDir).deleteRootIfExist();
+            JkPathTree.of(distribCacheDir).deleteRootIfExists();
             JkPathTree.of(baseDir).deleteRoot();
         }
     }
