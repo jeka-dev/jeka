@@ -277,8 +277,8 @@ class JkProjectTest {
         baseProject.flatFacade.dependencies.compile
                     .add(JkPopularLibs.APACHE_HTTP_CLIENT.toCoordinate("4.5.14"));
         baseProject.compilation.layout
-                .emptySources().addSources("src")
-                .setEmptyResources().addResource("res")
+                .clearSources().addSources("src")
+                .clearResources().addResource("res")
                 .setMixResourcesAndSources();
         baseProject.pack.run();
 
@@ -396,14 +396,6 @@ class JkProjectTest {
     }
 
     @Test
-    void getDependenciesAsXml_listsCompileRuntimeAndTestScopes(@TempDir Path baseDir) {
-        JkProject project = JkProject.of().setBaseDir(baseDir);
-        org.w3c.dom.Element root = project.getDependenciesAsXml().getDocumentElement();
-        assertEquals("dependencies", root.getTagName());
-        assertEquals(3, root.getChildNodes().getLength());
-    }
-
-    @Test
     void displayDependencyTree_eachScope_ok(@TempDir Path baseDir) {
         JkProject project = JkProject.of().setBaseDir(baseDir);
         for (String scope : List.of("compile", "runtime", "test", "processor")) {
@@ -411,4 +403,53 @@ class JkProjectTest {
         }
     }
 
+    @Test
+    void ideSupportCustomizer_appliesEachCustomizer(@TempDir Path baseDir) {
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        List<String> calls = new ArrayList<>();
+        project.ideSupportCustomizer.append(ideSupport -> calls.add("first"));
+        project.ideSupportCustomizer.append(ideSupport -> calls.add("second"));
+        assertNotNull(project.getJavaIdeSupport());
+        assertEquals(List.of("first", "second"), calls);
+    }
+
+    @Test
+    void setSkipJavaCompilation_isReversible(@TempDir Path baseDir) {
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        assertTrue(!project.compilation.isSkipJavaCompilation());
+        project.compilation.setSkipJavaCompilation(true);
+        assertTrue(project.compilation.isSkipJavaCompilation());
+        project.compilation.setSkipJavaCompilation(false);
+        assertTrue(!project.compilation.isSkipJavaCompilation());
+    }
+
+    @Test
+    void setSkipJavaCompilation_compilesNothing(@TempDir Path baseDir) throws IOException {
+        Path src = baseDir.resolve("src/main/java/foo");
+        Files.createDirectories(src);
+        Files.writeString(src.resolve("Foo.java"), "package foo; public class Foo {}");
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        project.compilation.setSkipJavaCompilation(true);
+        project.compilation.run();
+        assertTrue(!Files.exists(project.compilation.layout.resolveClassDir().resolve("foo/Foo.class")));
+    }
+
+    @Test
+    void flatFacade_setJvmTargetVersionFromInt(@TempDir Path baseDir) {
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        project.flatFacade.setJvmTargetVersion(17);
+        assertEquals(JkJavaVersion.V17, project.getJvmTargetVersion());
+        project.flatFacade.setBaseDir(baseDir.resolve("other").toString());
+        assertEquals(baseDir.resolve("other").toAbsolutePath().normalize(),
+                project.getBaseDir().toAbsolutePath().normalize());
+    }
+
+    @Test
+    void compileLayout_clearSourcesAndResources(@TempDir Path baseDir) {
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        JkCompileLayout layout = project.compilation.layout;
+        layout.clearSources().clearResources();
+        assertTrue(layout.getSources().toList().isEmpty());
+        assertTrue(layout.getResources().toList().isEmpty());
+    }
 }

@@ -73,6 +73,8 @@ public class JkProjectCompilation {
      */
     public final JkRunnables compileActions;
 
+    private boolean skipJavaCompilation;
+
     /**
      * Actions run after compilation. Empty by default.
      */
@@ -299,10 +301,19 @@ public class JkProjectCompilation {
     }
 
     /**
-     * Removes the Java compilation action, for projects without Java sources.
+     * Sets whether the Java compilation action is skipped, for projects without Java sources.
+     * The action stays in {@link #compileActions} and does nothing while skipped.
      */
-    public void skipJavaCompilation() {
-        this.compileActions.remove(JAVA_SOURCES_COMPILE_ACTION);
+    public JkProjectCompilation setSkipJavaCompilation(boolean skip) {
+        this.skipJavaCompilation = skip;
+        return this;
+    }
+
+    /**
+     * Returns <code>true</code> if the Java compilation action is skipped.
+     */
+    public boolean isSkipJavaCompilation() {
+        return skipJavaCompilation;
     }
 
 
@@ -404,6 +415,10 @@ public class JkProjectCompilation {
     }
 
     private void compileJava() {
+        if (skipJavaCompilation) {
+            JkLog.verbose("Java compilation skipped.");
+            return;
+        }
         PathUtils.createDirectories(getGeneratedSourcesForAnnoProcessors());
         JkJavaVersion javaVersion = project.getJvmTargetVersion() == null ? JkJavaVersion.ofCurrent()
                 : project.getJvmTargetVersion();

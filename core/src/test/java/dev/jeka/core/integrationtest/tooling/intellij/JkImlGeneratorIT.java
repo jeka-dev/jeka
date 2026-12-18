@@ -47,8 +47,8 @@ class JkImlGeneratorIT {
                 .test
                     .compilation
                         .layout
-                            .emptySources().addSources("test")
-                            .setEmptyResources().addResource("res-test");
+                            .clearSources().addSources("test")
+                            .clearResources().addResource("res-test");
         coreProject
                 .test
                     .processor
@@ -80,8 +80,8 @@ class JkImlGeneratorIT {
         javaProject
                 .compilation
                     .layout
-                        .emptySources().addSources("src")
-                        .setEmptyResources().addResource("res");
+                        .clearSources().addSources("src")
+                        .clearResources().addResource("res");
     }
 
     private void configureEmptyTestCompileLayout(JkProject javaProject) {
@@ -89,8 +89,8 @@ class JkImlGeneratorIT {
                 .test
                     .compilation
                         .layout
-                            .emptySources()
-                            .setEmptyResources();
+                            .clearSources()
+                            .clearResources();
     }
 
     private static Path unzipToDir(String zipName) throws IOException, URISyntaxException {

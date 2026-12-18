@@ -177,7 +177,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
 
     @JkDoc("Displays resolved dependency trees as xml, on console.")
     public void depTreeAsXml() {
-        Document document = project.getDependenciesAsXml();
+        Document document = DependencyTreesXml.of(project);
         String xml = DomDocument.of(document).toXml();
         if (outputFile == null) {
            JkLog.info(xml);

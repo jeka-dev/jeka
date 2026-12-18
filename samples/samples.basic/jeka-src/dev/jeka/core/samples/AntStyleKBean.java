@@ -120,11 +120,11 @@ public class AntStyleKBean extends KBean implements JkIdeSupportSupplier {
         JkIdeSupport result = JkIdeSupport.of(getBaseDir());
         result
             .getProdLayout()
-                .emptySources()
+                .clearSources()
                 .addSources(src);
         result
             .getTestLayout()
-                .emptySources()
+                .clearSources()
                 .addSources(test);
         result
             .setDependencies(prodDependencies, prodDependencies, testDependencies)

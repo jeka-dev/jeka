@@ -54,7 +54,7 @@ project
 ├─ e2eTest
 │  └─ methods : add(), run()
 ├─ flatFacade
-└─ methods : clean(), fullBuild(), toDependency(), asBuildable(), getInfo(), displayDependencyTree(), getDependenciesAsXml()
+└─ methods : clean(), fullBuild(), toDependency(), asBuildable(), getInfo(), displayDependencyTree()
 ```
 See a detailed example [here](https://github.com/jeka-dev/jeka/blob/master/samples/samples.project-api/jeka-src/JkProjectCustom.java).
 

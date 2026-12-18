@@ -44,8 +44,8 @@ public class EclipseClasspathGeneratorIT {
             .test
                 .compilation
                     .layout
-                        .emptySources().addSources("test")
-                        .setEmptyResources().addResource("res-test");
+                        .clearSources().addSources("test")
+                        .clearResources().addResource("res-test");
         coreProject
             .test
                 .processor
@@ -74,8 +74,8 @@ public class EclipseClasspathGeneratorIT {
         javaProject
                 .compilation
                     .layout
-                        .emptySources().addSources("src")
-                        .setEmptyResources().addResource("res");
+                        .clearSources().addSources("src")
+                        .clearResources().addResource("res");
     }
 
     private void configureTestCompileLayout(JkProject javaProject) {
@@ -83,8 +83,8 @@ public class EclipseClasspathGeneratorIT {
                 .test
                     .compilation
                         .layout
-                            .emptySources()
-                            .setEmptyResources();
+                            .clearSources()
+                            .clearResources();
     }
 
     private static Path unzipToDir(String zipName) throws IOException, URISyntaxException {

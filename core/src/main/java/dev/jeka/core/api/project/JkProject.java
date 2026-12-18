@@ -39,11 +39,7 @@ import dev.jeka.core.api.java.JkJdkCache;
 import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.tool.JkConstants;
 import dev.jeka.core.tool.JkException;
-import org.w3c.dom.Document;
-import org.w3c.dom.Element;
 
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.parsers.ParserConfigurationException;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -108,7 +104,7 @@ import java.util.stream.Collectors;
  * +- e2eTest
  * |  +- methods : add(), run()
  * +- flatFacade
- * +- methods : clean(), fullBuild(), toDependency(), asBuildable(), getInfo(), displayDependencyTree(), getDependenciesAsXml()
+ * +- methods : clean(), fullBuild(), toDependency(), asBuildable(), getInfo(), displayDependencyTree()
  * </code></pre>
  */
 public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Supplier {
@@ -193,9 +189,10 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     public final JkRunnableContainer qualityCheck = new JkRunnableContainer("check-quality");
 
     /**
-     * Function to modify the {@link JkIdeSupport} used for configuring IDEs.
+     * Customizers of the {@link JkIdeSupport} used for configuring IDEs. Append to it: each customizer adds to the
+     * changes of the previous ones.
      */
-    public Function<JkIdeSupport, JkIdeSupport> ideSupportModifier = x -> x;
+    public final JkConsumers<JkIdeSupport> ideSupportCustomizer = JkConsumers.of();
 
     /**
      * Defines extra actions to execute when {@link JkProject#clean()} is invoked.
@@ -578,7 +575,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     }
 
     /**
-     * Returns the IDE support of this project, modified by {@link #ideSupportModifier}.
+     * Returns the IDE support of this project, customized by {@link #ideSupportCustomizer}.
      */
     @Override
     public JkIdeSupport getJavaIdeSupport() {
@@ -596,7 +593,8 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
             .setDependencyResolver(dependencyResolver)
             .setCompilerOptions(compilation.getExtraJavaCompilerOptions())
             .setProcessorPath(compilation.resolveProcessorPathAsFiles());
-        return ideSupportModifier.apply(ideSupport);
+        ideSupportCustomizer.accept(ideSupport);
+        return ideSupport;
     }
 
     /**
@@ -661,25 +659,6 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     public JkProject setIncludeTextAndLocalDependencies(boolean includeTextAndLocalDependencies) {
         this.includeTextAndLocalDependencies = includeTextAndLocalDependencies;
         return this;
-    }
-
-    /**
-     * Returns an XML document containing the dependency trees of this project.
-     * Mainly intended for 3rd party tools.
-     */
-    public Document getDependenciesAsXml()  {
-        Document document;
-        try {
-            document = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
-        } catch (ParserConfigurationException e) {
-            throw new RuntimeException(e);
-        }
-        Element root = document.createElement("dependencies");
-        document.appendChild(root);
-        root.appendChild(xmlDeps(document, COMPILE_SCOPE, compilation.dependencies.get()));
-        root.appendChild(xmlDeps(document, RUNTIME_SCOPE, pack.runtimeDependencies.get()));
-        root.appendChild(xmlDeps(document, "test", test.compilation.dependencies.get()));
-        return document;
     }
 
     /**
@@ -810,14 +789,6 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
             return "";
         }
         return " [from " + PathUtils.relativizeIfPossible(workingDir, absoluteBaseDir) + "]";
-    }
-
-    private Element xmlDeps(Document document, String purpose, JkDependencySet deps) {
-        JkResolveResult resolveResult = dependencyResolver.resolve(purpose, deps);
-        JkResolvedDependencyNode tree = resolveResult.getDependencyTree();
-        Element element = tree.toDomElement(document, true);
-        element.setAttribute("purpose", purpose);
-        return element;
     }
 
     private void displayDependencyTree(String purpose, JkDependencySet deps) {
