@@ -33,7 +33,7 @@ public final class AssertUtils {
      */
     public static void argument(boolean condition, String message, Object... args) {
         if (!condition) {
-            throw new IllegalArgumentException(String.format(message, args));
+            throw new IllegalArgumentException(String.format(message, args));  // NOSONAR: intended
         }
     }
 
@@ -45,7 +45,7 @@ public final class AssertUtils {
      */
     public static void state(boolean condition, String message, Object... args) {
         if (!condition) {
-            throw new IllegalStateException(String.format(message, args));
+            throw new IllegalStateException(String.format(message, args));  // NOSONAR: intended
         }
     }
 

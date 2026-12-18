@@ -105,7 +105,7 @@ public final class ReflectUtils {
             msg.append(String.format("Can not set object of type %s on field %s", valueType, field));
 
             // Classloader issue: same class name but coming from distinct classloader
-            if(fieldType.getName().equals(valueType.getName())) {
+            if(fieldType.getName().equals(valueType.getName())) {  // NOSONAR: detects distinct loaders
                 ClassLoader fieldClassLoader = fieldType.getClassLoader();
                 ClassLoader valueClassLoader = valueType.getClassLoader();
                 msg.append("\nTry to assign a value of compatible type but coming from distinct classloader\n");
