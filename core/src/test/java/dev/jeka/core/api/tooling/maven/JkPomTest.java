@@ -21,7 +21,7 @@ import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.depmanagement.JkVersionProvider;
 import dev.jeka.core.api.file.JkPathTree;
-import dev.jeka.core.api.marshalling.xml.JkDomDocument;
+import dev.jeka.core.internal.marshalling.xml.DomDocument;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -37,7 +37,7 @@ class JkPomTest {
         JkRepoSet repos = JkRepoSet.of();
         JkPom pom = JkPom.of(JkPomTest.class.getResourceAsStream("pom-sample.xml"));
         JkPom effectivePom = pom.toEffectivePom(repos);
-        System.out.println( JkDomDocument.of(pom.toDocument()).toXml() );
+        System.out.println( DomDocument.of(pom.toDocument()).toXml() );
         assertEquals("6.1.3", effectivePom.toVersionProvider(repos)
                 .getVersionOf("org.springframework:spring-core"));
     }

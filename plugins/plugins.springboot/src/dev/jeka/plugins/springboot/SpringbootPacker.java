@@ -25,7 +25,6 @@ import dev.jeka.core.api.java.JkManifest;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.IOUtils;
 import dev.jeka.core.internal.utils.StringUtils;
-import dev.jeka.plugins.springboot.SpringbootJarWriter;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;

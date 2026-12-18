@@ -1,5 +1,6 @@
 package dev.jeka.core.api.system;
 
+import dev.jeka.core.internal.system.Prompt;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
@@ -16,9 +17,9 @@ class JkPromptTest {
         InputStream originalIn = System.in;
         System.setIn(new ByteArrayInputStream("first\nsecond\n".getBytes()));
         try {
-            assertEquals("first", JkPrompt.ask("1? "));
-            assertEquals("second", JkPrompt.ask("2? "));
-            assertNull(JkPrompt.ask("3? "));
+            assertEquals("first", Prompt.ask("1? "));
+            assertEquals("second", Prompt.ask("2? "));
+            assertNull(Prompt.ask("3? "));
         } finally {
             System.setIn(originalIn);
         }

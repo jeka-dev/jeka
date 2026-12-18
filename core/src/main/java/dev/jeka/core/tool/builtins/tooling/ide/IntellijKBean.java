@@ -306,7 +306,7 @@ public final class IntellijKBean extends KBean {
         JkPathFile.of(imlPath)
                 .deleteIfExist()
                 .createIfNotExist()
-                .write(iml.toDoc().toXml().getBytes(StandardCharsets.UTF_8));
+                .write(iml.toXml().getBytes(StandardCharsets.UTF_8));
         JkLog.info(IML_GENERATED_AT + PathUtils.relativizeFromWorkingDir(imlPath.toAbsolutePath()).normalize());
     }
 
@@ -326,7 +326,7 @@ public final class IntellijKBean extends KBean {
         JkPathFile.of(imlFile)
                 .deleteIfExist()
                 .createIfNotExist()
-                .write(iml.toDoc().toXml().getBytes(StandardCharsets.UTF_8));
+                .write(iml.toXml().getBytes(StandardCharsets.UTF_8));
         JkLog.info(IML_GENERATED_AT + PathUtils.relativizeFromWorkingDir(imlFile).normalize());
     }
 
@@ -348,7 +348,7 @@ public final class IntellijKBean extends KBean {
         JkPathFile.of(imlFile)
                 .deleteIfExist()
                 .createIfNotExist()
-                .write(iml.toDoc().toXml().getBytes(StandardCharsets.UTF_8));
+                .write(iml.toXml().getBytes(StandardCharsets.UTF_8));
         JkLog.info(IML_GENERATED_AT + PathUtils.relativizeFromWorkingDir(imlFile).normalize());
     }
 

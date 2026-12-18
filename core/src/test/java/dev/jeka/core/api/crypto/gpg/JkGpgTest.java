@@ -1,5 +1,6 @@
 package dev.jeka.core.api.crypto.gpg;
 
+import dev.jeka.core.internal.crypto.gpg.GpgVerifier;
 import dev.jeka.core.api.system.JkProperties;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -25,7 +26,7 @@ class JkGpgTest {
         final Path sampleFile = sampleFileCopy();
         Path signature = pgp.sign(sampleFile);
         Assertions.assertTrue(Files.exists(signature));
-        Assertions.assertTrue(JkGpgVerifier.of(resource("pubring.gpg")).verify(sampleFile, signature));
+        Assertions.assertTrue(GpgVerifier.of(resource("pubring.gpg")).verify(sampleFile, signature));
     }
 
     @Test

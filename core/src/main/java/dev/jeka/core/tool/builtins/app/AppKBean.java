@@ -16,6 +16,8 @@
 
 package dev.jeka.core.tool.builtins.app;
 
+import dev.jeka.core.internal.system.Prompt;
+import dev.jeka.core.internal.system.BusyIndicator;
 import dev.jeka.core.api.system.*;
 import dev.jeka.core.api.text.JkColumnText;
 import dev.jeka.core.api.tooling.git.JkGit;
@@ -118,11 +120,11 @@ public class AppKBean extends KBean {
         }
 
         // Ask for tag/version
-        JkBusyIndicator.start(JkLog.getOutPrintStream(), "Fetching info from Git");
+        BusyIndicator.start(JkLog.getOutPrintStream(), "Fetching info from Git");
         String branch = appManager.getRemoteDefaultBranch(remoteUrl);
         JkLog.debug("Use default branch: %s", JkAnsi.colorize(JkAnsi.Color.MAGENTA, branch));
         TagBucket tagBucket = appManager.getRemoteTagBucketFromGitUrl(remoteUrl);
-        JkBusyIndicator.stop();
+        BusyIndicator.stop();
 
         boolean allowed = checkSecurityFlow(remoteUrl);
         if (!allowed) {
@@ -358,7 +360,7 @@ public class AppKBean extends KBean {
                 .addColumn(4, 8)       // native
                 .setSeparator(JkAnsi.colorize(JkAnsi.Color.YELLOW, COLUMN_SEPARATOR));
 
-        JkBusyIndicator.start(JkLog.getOutPrintStream(),"Querying Git repos...");
+        BusyIndicator.start(JkLog.getOutPrintStream(),"Querying Git repos...");
         text.add(  // Can't use ansi color in table, cause ansi chars  will be truncated.
                 "APP NAME",
                 "REPO",
@@ -373,7 +375,7 @@ public class AppKBean extends KBean {
             String appTag = appInfo.isRepoMissing ? "" : appInfo.repoAndTag.tag;
             text.add(appName, repoUrl, appTag, update, appInfo.isNative ? "native" : "jvm");
         }
-        JkBusyIndicator.stop();
+        BusyIndicator.stop();
         JkLog.info(JkAnsi.colorize(JkAnsi.Color.MAGENTA, "Installed apps:"));
         JkLog.info(text.toString());
         String msg = " Bundled applications are not listed here since they are installed outside of JeKa's management.";
@@ -549,9 +551,9 @@ public class AppKBean extends KBean {
         return new String[] {remoteUrl, fragment};
     }
 
-    // JkPrompt returns null when the input is closed, as when no terminal is attached. Non-private for testing.
+    // Prompt returns null when the input is closed, as when no terminal is attached. Non-private for testing.
     static String ask(String prompt, Object... items) {
-        String response = JkPrompt.ask(prompt, items);
+        String response = Prompt.ask(prompt, items);
         if (response == null) {
             System.out.println();
             throw new JkException("No answer can be read: the 'app' commands need an interactive terminal.");

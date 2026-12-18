@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.function;
+package dev.jeka.core.internal.function;
 
 import java.util.Comparator;
 import java.util.Iterator;
@@ -29,14 +29,14 @@ import java.util.stream.*;
  *
  * @param <T> the type of the stream elements
  */
-public abstract class JkStreamDecorator<T> implements Stream<T> {
+public abstract class StreamDecorator<T> implements Stream<T> {
 
     private final Stream<T> stream;
 
     /**
      * Creates a decorator delegating to the specified stream.
      */
-    protected JkStreamDecorator(Stream<T> stream) {
+    protected StreamDecorator(Stream<T> stream) {
         this.stream = stream;
     }
 

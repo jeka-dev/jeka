@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.system.embedded.jansi;
 
-import dev.jeka.core.api.system.JkAnsiConsole;
+import dev.jeka.core.internal.system.AnsiConsoleSupport;
 import org.jline.jansi.AnsiConsole;
 import org.jline.terminal.Terminal;
 import org.jline.terminal.TerminalBuilder;
@@ -25,9 +25,9 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 
 /**
- * Jansi-based implementation of {@link JkAnsiConsole}.
+ * Jansi-based implementation of {@link AnsiConsoleSupport}.
  */
-class JkAnsiConsoleImpl implements JkAnsiConsole {
+class JkAnsiConsoleImpl implements AnsiConsoleSupport {
 
     static JkAnsiConsoleImpl of() {
         return new JkAnsiConsoleImpl();

@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.marshalling.xml;
+package dev.jeka.core.internal.marshalling.xml;
 
 import javax.xml.xpath.XPathExpression;
 import javax.xml.xpath.XPathExpressionException;
@@ -24,9 +24,9 @@ import javax.xml.xpath.XPathFactory;
  * Utility class to compile {@link XPathExpression}s without checked exceptions.<p>
  * Borrowed from <a href="https://github.com/djeang/vincer-dom">VincerDom</a>.
  */
-public final class JkDomXPath {
+public final class DomXPath {
 
-    private JkDomXPath() {
+    private DomXPath() {
     }
 
     /**

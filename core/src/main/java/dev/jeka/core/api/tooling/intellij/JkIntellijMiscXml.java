@@ -17,8 +17,8 @@
 package dev.jeka.core.api.tooling.intellij;
 
 import dev.jeka.core.api.java.JkJavaVersion;
-import dev.jeka.core.api.marshalling.xml.JkDomDocument;
-import dev.jeka.core.api.marshalling.xml.JkDomElement;
+import dev.jeka.core.internal.marshalling.xml.DomDocument;
+import dev.jeka.core.internal.marshalling.xml.DomElement;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.StringUtils;
 
@@ -82,7 +82,7 @@ public class JkIntellijMiscXml {
      * @param languageLevel The language level, e.g. "JDK_21".
      */
     public void setJdk(String jdkName, String languageLevel) {
-        JkDomDocument xmlDoc = JkDomDocument.parse(miscXmlPath);
+        DomDocument xmlDoc = DomDocument.parse(miscXmlPath);
         xmlDoc.root().children("component").stream()
                 .filter(el -> PROJECT_ROOT_MANAGER.equals(el.attr("name")))
                 .findFirst()
@@ -100,14 +100,14 @@ public class JkIntellijMiscXml {
      * level. Returns <code>null</code> if the file cannot be parsed or the version cannot be guessed.
      */
     public JkJavaVersion guessProjectJavaVersion() {
-        JkDomDocument xmlDoc;
+        DomDocument xmlDoc;
         try {
-            xmlDoc = JkDomDocument.parse(miscXmlPath);
+            xmlDoc = DomDocument.parse(miscXmlPath);
         } catch (RuntimeException e) {
             return null;
         }
 
-        JkDomElement el = xmlDoc.root().xPath("/project/component[@name='ProjectRootManager']").stream()
+        DomElement el = xmlDoc.root().xPath("/project/component[@name='ProjectRootManager']").stream()
                 .findFirst().orElse(null);
 
         if (el == null) {

@@ -27,7 +27,7 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.function.JkConsumers;
 import dev.jeka.core.api.function.JkRunnables;
 import dev.jeka.core.api.java.*;
-import dev.jeka.core.api.marshalling.xml.JkDomDocument;
+import dev.jeka.core.internal.marshalling.xml.DomDocument;
 import dev.jeka.core.api.project.JkBuildable;
 import dev.jeka.core.api.project.JkProjectPackaging;
 import dev.jeka.core.api.system.JkLog;
@@ -237,7 +237,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
         document.appendChild(root);
         root.appendChild(xmlDeps(document, "exported", getRunbase().getExportedDependencies()));
         root.appendChild(xmlDeps(document, "full", getRunbase().getFullDependencies()));
-        String xml = JkDomDocument.of(document).toXml();
+        String xml = DomDocument.of(document).toXml();
         if (outputFile == null) {
             JkLog.info(xml);
         } else {

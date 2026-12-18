@@ -17,12 +17,12 @@
 package dev.jeka.core.api.marshalling.json.embedded.gson;
 
 import com.google.gson.Gson;
-import dev.jeka.core.api.marshalling.json.JkJson;
+import dev.jeka.core.internal.marshalling.json.Json;
 
 /**
- * Gson-based implementation of {@link JkJson}.
+ * Gson-based implementation of {@link Json}.
  */
-class JkJsonImpl implements JkJson {
+class JkJsonImpl implements Json {
 
     private JkJsonImpl() {
     }

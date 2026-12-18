@@ -16,7 +16,7 @@
 
 import dev.jeka.core.api.depmanagement.JkVersion;
 import dev.jeka.core.api.http.JkHttpRequest;
-import dev.jeka.core.api.marshalling.json.JkJson;
+import dev.jeka.core.internal.marshalling.json.Json;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.tooling.git.JkGit;
 import dev.jeka.core.internal.utils.StringUtils;
@@ -104,7 +104,7 @@ class SdkmanPublisher {
 
     private static void request(String method, String sdkmanUrl, String candidateUrl, String version) {
         JkLog.info("Posting Jeka %s to %s...", version, sdkmanUrl);
-        String body = JkJson.of().toJson(new Body(version, candidateUrl));
+        String body = Json.of().toJson(new Body(version, candidateUrl));
         JkHttpRequest.of(sdkmanUrl, method)
                 .addHeader("Consumer-Key", System.getenv(CONSUMER_KEY_ENV_VAR))
                 .addHeader("Consumer-Token", System.getenv(TOKEN_ENV_VAR))

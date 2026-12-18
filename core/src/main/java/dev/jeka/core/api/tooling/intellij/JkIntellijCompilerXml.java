@@ -17,8 +17,8 @@
 package dev.jeka.core.api.tooling.intellij;
 
 import dev.jeka.core.api.file.JkPathFile;
-import dev.jeka.core.api.marshalling.xml.JkDomDocument;
-import dev.jeka.core.api.marshalling.xml.JkDomElement;
+import dev.jeka.core.internal.marshalling.xml.DomDocument;
+import dev.jeka.core.internal.marshalling.xml.DomElement;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 
@@ -127,8 +127,8 @@ public class JkIntellijCompilerXml {
         return !processorPath.isEmpty() || hasJavacOptions();
     }
 
-    private JkDomDocument toXml() {
-        var doc = JkDomDocument.of("project");
+    private DomDocument toXml() {
+        var doc = DomDocument.of("project");
         doc.root().attr("version", "4");
         if (!this.processorPath.isEmpty() && handleProcessors) {
             var profileEl = doc.root()
@@ -143,7 +143,7 @@ public class JkIntellijCompilerXml {
         return doc;
     }
 
-    private void fillProcessorEl(JkDomElement profileEl) {
+    private void fillProcessorEl(DomElement profileEl) {
         var processorPathEl = profileEl.add("processorPath").attr("useClasspath", "false");
         // IntelliJ writes the paths of its files with '/' on every OS
         String cachePath = JkLocator.getCacheDir().toString().replace('\\', '/');
@@ -160,7 +160,7 @@ public class JkIntellijCompilerXml {
         }
     }
 
-    private void fillJavacSettings(JkDomElement parent) {
+    private void fillJavacSettings(DomElement parent) {
         var optionEl =
                 parent.add("component").attr("name", "JavacSettings")
                             .add("option").attr("name", "ADDITIONAL_OPTIONS_OVERRIDE");

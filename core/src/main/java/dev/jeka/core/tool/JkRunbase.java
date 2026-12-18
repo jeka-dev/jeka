@@ -27,7 +27,7 @@ import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkLogBuffer;
 import dev.jeka.core.api.system.JkProgressLine;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.text.Jk2ColumnsText;
+import dev.jeka.core.internal.text.TwoColumnsText;
 import dev.jeka.core.internal.utils.*;
 import dev.jeka.core.tool.builtins.base.BaseKBean;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
@@ -504,7 +504,7 @@ public final class JkRunbase {
         List<KBean> preInitializedKBeans = preInitializer.getPreInitializedKbeans();
         if (!preInitializedKBeans.isEmpty()) {
             JkLog.info("KBeans pre-initialisation:");
-            final Jk2ColumnsText preInitializeText = Jk2ColumnsText.of(18, 120);
+            final TwoColumnsText preInitializeText = TwoColumnsText.of(18, 120);
             for (KBean kbean : preInitializedKBeans) {
                 preInitializer.getInitializerNamesFor(kbean.getClass()).forEach(name -> {
                     String kbeanName = KBean.name(kbean.getClass());
@@ -529,7 +529,7 @@ public final class JkRunbase {
         if (inspect) {
             JkLog.info("KBeans post-initialisation:");
         }
-        Jk2ColumnsText postInitializeText = Jk2ColumnsText.of(18, 120);
+        TwoColumnsText postInitializeText = TwoColumnsText.of(18, 120);
         for (Class<? extends KBean> beanClass : classesToInit) {
             KBean kbean = beans.get(beanClass.getName());
             List<String> initializerNames = postInitializer.apply(kbean);

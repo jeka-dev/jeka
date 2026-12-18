@@ -1,7 +1,7 @@
 package dev.jeka.core.api.depmanagement;
 
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactId;
-import dev.jeka.core.api.marshalling.xml.JkDomDocument;
+import dev.jeka.core.internal.marshalling.xml.DomDocument;
 import dev.jeka.core.internal.utils.IOUtils;
 import dev.jeka.core.internal.utils.IterableUtils;
 import org.junit.jupiter.api.Test;
@@ -53,7 +53,7 @@ class JkCoordinateCachePathTest {
 
     @Test
     void domElement_toString_showsThePath() {
-        JkDomDocument doc = JkDomDocument.parse("<root><child/></root>");
+        DomDocument doc = DomDocument.parse("<root><child/></root>");
         assertEquals("root", doc.root().toString());
         assertEquals("root/child", doc.root().get("child").toString());
     }

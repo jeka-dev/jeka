@@ -108,7 +108,7 @@ public class SimpleProjectKBean extends KBean {
     public void printIml() {
         ProjectKBean projectKBean = load(ProjectKBean.class);
         JkIntelliJImlGenerator imlGenerator = JkIntelliJImlGenerator.of().setIdeSupport(projectKBean::getJavaIdeSupport);
-        String iml = imlGenerator.computeIml().toDoc().toXml();
+        String iml = imlGenerator.computeIml().toXml();
         System.out.println(iml);
     }
 

@@ -33,7 +33,7 @@ class JkImlGeneratorIT {
             .add(JkPopularLibs.APACHE_HTTP_CLIENT.toCoordinate("4.5.6"));
         final JkIntelliJImlGenerator baseGenerator = JkIntelliJImlGenerator.of()
                 .setIdeSupport(baseProject.getJavaIdeSupport());
-        final String result0 = baseGenerator.computeIml().toDoc().toXml();
+        final String result0 = baseGenerator.computeIml().toXml();
         System.out.println("\nbase .classpath");
         System.out.println(result0);
 
@@ -55,7 +55,7 @@ class JkImlGeneratorIT {
                         .setForkingProcess(true);
         final JkIntelliJImlGenerator coreGenerator = JkIntelliJImlGenerator.of()
                 .setIdeSupport(coreProject.getJavaIdeSupport());
-        final String result1 = coreGenerator.computeIml().toDoc().toXml();
+        final String result1 = coreGenerator.computeIml().toXml();
         System.out.println("\ncore .classpath");
         System.out.println(result1);
 
@@ -68,7 +68,7 @@ class JkImlGeneratorIT {
         desktopProject.compilation.dependencies.add(coreProject.toDependency());
         final JkIntelliJImlGenerator desktopGenerator = JkIntelliJImlGenerator.of()
                 .setIdeSupport(desktopProject.getJavaIdeSupport());
-        final String result2 = desktopGenerator.computeIml().toDoc().toXml();
+        final String result2 = desktopGenerator.computeIml().toXml();
         System.out.println("\ndesktop .classpath");
         System.out.println(result2);
 

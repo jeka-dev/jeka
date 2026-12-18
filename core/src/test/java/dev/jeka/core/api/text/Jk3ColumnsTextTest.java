@@ -1,5 +1,6 @@
 package dev.jeka.core.api.text;
 
+import dev.jeka.core.internal.text.ThreeColumnsText;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -11,7 +12,7 @@ class Jk3ColumnsTextTest {
 
     @Test
     void toString_longRightValue_wrapsAlignedOnTheRightColumn() {
-        Jk3ColumnsText text = Jk3ColumnsText.of(6, 0, 20).add("key", "aaa bbb ccc ddd eee fff");
+        ThreeColumnsText text = ThreeColumnsText.of(6, 0, 20).add("key", "aaa bbb ccc ddd eee fff");
 
         List<String> lines = text.toString().lines().skip(1).toList();
 
@@ -25,7 +26,7 @@ class Jk3ColumnsTextTest {
 
     @Test
     void toString_leftLongerThanItsColumn_putsRightValueOnNextLines() {
-        Jk3ColumnsText text = Jk3ColumnsText.of(3, 0, 20).add("longKey", "value");
+        ThreeColumnsText text = ThreeColumnsText.of(3, 0, 20).add("longKey", "value");
 
         List<String> lines = text.toString().lines().skip(1).toList();
 

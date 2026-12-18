@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.crypto.gpg;
+package dev.jeka.core.internal.crypto.gpg;
 
 import dev.jeka.core.api.depmanagement.JkCoordinateFileProxy;
 import dev.jeka.core.api.file.JkPathSequence;
@@ -31,7 +31,7 @@ import java.nio.file.Path;
  * Not part of the public API: performs GnuPG operations, using a Bouncy Castle based implementation.
  * Bouncy Castle is downloaded on first use, if not already on the classpath.
  */
-public interface JkInternalGpgDoer {
+public interface GpgDoer {
 
     /**
      * Returns <code>true</code> if the signature file is a valid signature of the specified file, according to
@@ -60,7 +60,7 @@ public interface JkInternalGpgDoer {
      * Returns the implementation, downloading Bouncy Castle from the repositories defined in the specified
      * properties if needed. The instance is cached.
      */
-    static JkInternalGpgDoer of(JkProperties properties) {
+    static GpgDoer of(JkProperties properties) {
         return Cache.get(properties);
     }
 
@@ -72,14 +72,14 @@ public interface JkInternalGpgDoer {
         private Cache() {
         }
 
-        private static JkInternalGpgDoer CACHED_INSTANCE;
+        private static GpgDoer CACHED_INSTANCE;
 
-        private static JkInternalGpgDoer get(JkProperties properties) {
+        private static GpgDoer get(JkProperties properties) {
             if (CACHED_INSTANCE != null) {
                 return CACHED_INSTANCE;
             }
             String implClass = "dev.jeka.core.api.crypto.gpg.embedded.bc.BcGpgDoer";
-            Class<JkInternalGpgDoer> clazz = JkClassLoader.ofCurrent().loadIfExist(implClass);
+            Class<GpgDoer> clazz = JkClassLoader.ofCurrent().loadIfExist(implClass);
             if (clazz != null) {
                 return ReflectUtils.invokeStaticMethod(clazz, "of");
             }
@@ -95,7 +95,7 @@ public interface JkInternalGpgDoer {
 
             JkPathSequence paths = JkPathSequence.of(bcProviderJar.get(), bcUtilJar.get(), bcOpenPgpApiJar.get());
 
-            ClassLoader classLoader = JkInternalChildFirstClassLoader.of(paths, JkInternalGpgDoer.class.getClassLoader());
+            ClassLoader classLoader = JkInternalChildFirstClassLoader.of(paths, GpgDoer.class.getClassLoader());
             clazz = JkClassLoader.of(classLoader).load(implClass);
             CACHED_INSTANCE = ReflectUtils.invokeStaticMethod(clazz, "of");
             return CACHED_INSTANCE;

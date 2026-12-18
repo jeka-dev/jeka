@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.marshalling.json;
+package dev.jeka.core.internal.marshalling.json;
 
 import dev.jeka.core.api.depmanagement.JkCoordinateFileProxy;
 import dev.jeka.core.api.java.JkClassLoader;
@@ -27,13 +27,13 @@ import dev.jeka.core.internal.utils.ReflectUtils;
  * The implementation relies on Gson, resolved and loaded in a dedicated class loader at the first call of
  * {@link #of()}, so it does not conflict with another Gson version of the classpath.
  */
-public interface JkJson {
+public interface Json {
 
     /**
-     * Returns the shared {@link JkJson} instance.
+     * Returns the shared {@link Json} instance.
      */
-    static JkJson of() {
-        return JkJson.Cache.get(JkProperties.ofStandardProperties());
+    static Json of() {
+        return Json.Cache.get(JkProperties.ofStandardProperties());
     }
 
     /**
@@ -56,7 +56,7 @@ public interface JkJson {
     String toJson(Object value);
 
     /**
-     * Holds the single instance of {@link JkJson}. Not part of the public API.
+     * Holds the single instance of {@link Json}. Not part of the public API.
      */
     class Cache {
 
@@ -64,9 +64,9 @@ public interface JkJson {
             // Not meant to be instantiated
         }
 
-        private static JkJson CACHED_INSTANCE;
+        private static Json CACHED_INSTANCE;
 
-        private static JkJson get(JkProperties properties) {
+        private static Json get(JkProperties properties) {
             if (CACHED_INSTANCE != null) {
                 return CACHED_INSTANCE;
             }
@@ -77,7 +77,7 @@ public interface JkJson {
             // with child-first strategy.
             JkCoordinateFileProxy gsonJar = JkCoordinateFileProxy.ofStandardRepos(properties,
                     "com.google.code.gson:gson:2.13.1");
-            ClassLoader parentClassloader = JkJson.class.getClassLoader();
+            ClassLoader parentClassloader = Json.class.getClassLoader();
             JkInternalChildFirstClassLoader childFirstClassLoader = JkInternalChildFirstClassLoader.of(gsonJar.get(),
                     parentClassloader);
             Class<?> clazz = JkClassLoader.of(childFirstClassLoader).load(implClass);

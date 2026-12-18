@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.j2e;
+package dev.jeka.core.internal.j2e;
 
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathTree;
@@ -29,7 +29,7 @@ import java.util.List;
  * Creates a WAR archive, or its exploded directory, from compiled classes, a webapp directory
  * and library jars.
  */
-public class JkJ2eWarArchiver {
+public class J2eWarArchiver {
 
     private Path classDir;
 
@@ -39,21 +39,21 @@ public class JkJ2eWarArchiver {
 
     private Path extraStaticResourceDir;
 
-    private JkJ2eWarArchiver() {
+    private J2eWarArchiver() {
     }
 
     /**
      * Creates an unconfigured archiver.
      */
-    public static JkJ2eWarArchiver of() {
-        return new JkJ2eWarArchiver();
+    public static J2eWarArchiver of() {
+        return new J2eWarArchiver();
     }
 
 
     /**
      * Sets the directory of the compiled classes, copied to <code>WEB-INF/classes</code>. Mandatory.
      */
-    public JkJ2eWarArchiver setClassDir(Path classDir) {
+    public J2eWarArchiver setClassDir(Path classDir) {
         this.classDir = classDir;
         return this;
     }
@@ -61,7 +61,7 @@ public class JkJ2eWarArchiver {
     /**
      * Sets the webapp directory, whose content is copied to the root of the archive. Optional.
      */
-    public JkJ2eWarArchiver setWebappDir(Path webappDir) {
+    public J2eWarArchiver setWebappDir(Path webappDir) {
         this.webappDir = webappDir;
         return this;
     }
@@ -69,7 +69,7 @@ public class JkJ2eWarArchiver {
     /**
      * Sets the library jars to include in the archive. Mandatory.
      */
-    public JkJ2eWarArchiver setLibs(List<Path> libs) {
+    public J2eWarArchiver setLibs(List<Path> libs) {
         this.libs = libs;
         return this;
     }
@@ -77,7 +77,7 @@ public class JkJ2eWarArchiver {
     /**
      * Sets an extra directory of static resources, whose content is copied to the root of the archive. Optional.
      */
-    public JkJ2eWarArchiver setExtraStaticResourceDir(Path extraStaticResourceDir) {
+    public J2eWarArchiver setExtraStaticResourceDir(Path extraStaticResourceDir) {
         this.extraStaticResourceDir = extraStaticResourceDir;
         return this;
     }

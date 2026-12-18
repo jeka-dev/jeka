@@ -14,24 +14,25 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.api.text;
+package dev.jeka.core.internal.text;
 
 import dev.jeka.core.internal.utils.StringUtils;
 
 import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Formats text into two columns separated by a delimiter. The right column is wrapped to fit a maximum
- * line size.
+ * Formats text into columns: a left column of a given size, then a right column wrapped to fit a
+ * maximum line size. The middle column is not rendered yet.
  */
-public class Jk2ColumnsText {
+public class ThreeColumnsText {
 
     private final int leftSize;
+
+    private final int middleSize;
 
     private final int maxSize;
 
@@ -39,44 +40,44 @@ public class Jk2ColumnsText {
 
     private boolean adjustLeft;
 
-    private String marginLeft = "";
-
     /**
      * The rows added to this text.
      */
     public final List<Row> rows = new LinkedList<>();
 
-    private Jk2ColumnsText(int leftSize, int maxSize, String delimiter) {
+    private ThreeColumnsText(int leftSize, int middleSize, int maxSize, String delimiter) {
         this.leftSize = leftSize;
+        this.middleSize = middleSize;
         this.maxSize = maxSize;
         this.delimiter = delimiter;
     }
 
     /**
-     * Creates a <code>Jk2ColumnsText</code> with the specified parameters.
+     * Creates a <code>ThreeColumnsText</code> with the specified parameters.
      *
      * @param leftSize the size of the left column
      * @param maxSize the maximum size of each line
+     * @param middleSize the size of the middle column
      * @param delimiter the delimiter separating the columns
      */
-    public static Jk2ColumnsText of(int leftSize, int maxSize, String delimiter) {
-        return new Jk2ColumnsText(leftSize, maxSize, delimiter);
+    public static ThreeColumnsText of(int leftSize, int maxSize, int middleSize, String delimiter) {
+        return new ThreeColumnsText(leftSize, middleSize, maxSize, delimiter);
     }
 
     /**
-     * Creates a <code>Jk2ColumnsText</code> with the specified sizes and " : " as delimiter.
+     * Creates a <code>ThreeColumnsText</code> with the specified sizes and " : " as delimiter.
      *
-     * @see #of(int, int, String)
+     * @see #of(int, int, int, String)
      */
-    public static Jk2ColumnsText of(int leftSize, int maxSize) {
-        return new Jk2ColumnsText(leftSize, maxSize, " : ");
+    public static ThreeColumnsText of(int leftSize, int middleSize, int maxSize) {
+        return new ThreeColumnsText(leftSize, middleSize, maxSize, " : ");
     }
 
     /**
      * Adds a row with the specified left and right values.
      */
-    public Jk2ColumnsText add(String left, Object right) {
-        rows.add(new Row(left, Objects.toString(right)));
+    public ThreeColumnsText add(String left, String right) {
+        rows.add(new Row(left, right));
         return this;
     }
 
@@ -86,16 +87,8 @@ public class Jk2ColumnsText {
      * <p>
      * Initial value is <code>false</code>.
      */
-    public Jk2ColumnsText setAdjustLeft(boolean adjustLeft) {
+    public ThreeColumnsText setAdjustLeft(boolean adjustLeft) {
         this.adjustLeft = adjustLeft;
-        return this;
-    }
-
-    /**
-     * Sets the string prefixing each line of the result.
-     */
-    public Jk2ColumnsText setMarginLeft(String marginLeft) {
-        this.marginLeft = marginLeft;
         return this;
     }
 
@@ -103,15 +96,10 @@ public class Jk2ColumnsText {
     public String toString() {
         int effectiveLeftSize = adjustLeft ? Integer.min(largestOkLeft(), leftSize)
                 : leftSize;
-        String result = rows.stream()
+        return rows.stream()
                 .map(row -> row.format(effectiveLeftSize, maxSize, delimiter))
                 .flatMap(List::stream)
-                .map(line -> marginLeft + line)
-                .reduce("", (init, line) -> init + line + "\n");
-        if (result.isEmpty()) {
-            return "";
-        }
-        return result.substring(0, result.length()-1); // remove last '\n'
+                .reduce("", (init, line) -> init + "\n" + line);
     }
 
     private int largestOkLeft() {
@@ -121,7 +109,11 @@ public class Jk2ColumnsText {
                 .max(Integer::compare).orElse(1000);
     }
 
+
+
     private static class Row {
+
+        String separator = " : " ;
 
         final String left;
 
@@ -156,6 +148,7 @@ public class Jk2ColumnsText {
             return Arrays.stream(StringUtils.wrapStringCharacterWise(original, size).split("\n"));
         }
     }
+
 
 
 }

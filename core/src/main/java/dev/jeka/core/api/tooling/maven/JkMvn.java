@@ -16,8 +16,8 @@
 
 package dev.jeka.core.api.tooling.maven;
 
-import dev.jeka.core.api.marshalling.xml.JkDomDocument;
-import dev.jeka.core.api.marshalling.xml.JkDomElement;
+import dev.jeka.core.internal.marshalling.xml.DomDocument;
+import dev.jeka.core.internal.marshalling.xml.DomElement;
 import dev.jeka.core.api.system.JkAbstractProcess;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
@@ -114,7 +114,7 @@ public final class JkMvn extends JkAbstractProcess<JkMvn> {
             return null;
         }
         try {
-            JkDomElement localRepositoryEl = JkDomDocument.parse(settingsFile).root().child("localRepository");
+            DomElement localRepositoryEl = DomDocument.parse(settingsFile).root().child("localRepository");
             return localRepositoryEl == null ? null : localRepositoryEl.text();
         } catch (RuntimeException e) {
             JkLog.warn("Cannot read %s: %s. Use the default local repository.", settingsFile, e.getMessage());
@@ -125,12 +125,12 @@ public final class JkMvn extends JkAbstractProcess<JkMvn> {
     /**
      * Returns the XML document of the user Maven settings file, or <code>null</code> if the file does not exist.
      */
-    public static JkDomDocument settingsXmlDoc() {
+    public static DomDocument settingsXmlDoc() {
         Path file = USER_M2_DIR.resolve("settings.xml");
         if (!Files.exists(file)) {
             return null;
         }
-        return JkDomDocument.parse(file);
+        return DomDocument.parse(file);
     }
 
     @Override

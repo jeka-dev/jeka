@@ -25,7 +25,7 @@ class JkImlGeneratorTest {
                 .setJekaSrcClasspath(JkPathSequence.ofSysPropClassPath())
                 .setBaseDir(Paths.get(""));
         JkIntellijIml iml = imlGenerator.computeIml();
-        iml.toDoc().print(System.out);
+        System.out.println(iml.toXml());
     }
 
     @Test
@@ -36,7 +36,7 @@ class JkImlGeneratorTest {
                 .setIdeSupport(project.getJavaIdeSupport())
                 .setJekaSrcClasspath(JkPathSequence.of(JkLocator.getJekaJarPath()));
         JkIntellijIml iml = imlGenerator.computeIml();
-        iml.toDoc().print(System.out);
+        System.out.println(iml.toXml());
         List<JkIntellijIml.SourceFolder> sourceFolders = iml.component.getContent().getSourceFolders();
         JkIntellijIml.SourceFolder test = sourceFolders.get(3);
         Assertions.assertNull(test.getType());
@@ -51,7 +51,7 @@ class JkImlGeneratorTest {
                 .setJekaSrcClasspath(JkPathSequence.of(JkLocator.getJekaJarPath()));
         project.flatFacade.setLayoutStyle(JkCompileLayout.Style.SIMPLE);
         JkIntellijIml iml = imlGenerator.computeIml();
-        iml.toDoc().print(System.out);
+        System.out.println(iml.toXml());
         List<JkIntellijIml.SourceFolder> sourceFolders = iml.component.getContent().getSourceFolders();
         Assertions.assertEquals(5, sourceFolders.size());
     }

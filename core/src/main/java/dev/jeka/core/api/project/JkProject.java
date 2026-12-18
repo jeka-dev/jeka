@@ -31,7 +31,7 @@ import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.testing.JkTestProcessor;
 import dev.jeka.core.api.testing.JkTestSelection;
-import dev.jeka.core.api.text.Jk2ColumnsText;
+import dev.jeka.core.internal.text.TwoColumnsText;
 import dev.jeka.core.internal.utils.AssertUtils;
 import dev.jeka.core.api.java.JkJdkCache;
 import dev.jeka.core.internal.utils.PathUtils;
@@ -504,7 +504,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
             manifest = declaredMainClassName;
         }
 
-        Jk2ColumnsText columnsText = Jk2ColumnsText.of(30, 200).setAdjustLeft(true)
+        TwoColumnsText columnsText = TwoColumnsText.of(30, 200).setAdjustLeft(true)
                 .add("ModuleId", moduleId != null ? moduleId : "UNSPECIFIED")
                 .add("Version", version != null ? version : "UNSPECIFIED (defaulted to " + getVersion() + ")")
                 .add("Java Version", jvmTargetVersion == null ? "UNSPECIFIED (inherit from JeKa: " + JkJavaVersion.ofCurrent() + ")" : jvmTargetVersion  )

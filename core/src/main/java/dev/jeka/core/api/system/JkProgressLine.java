@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.system;
 
+import dev.jeka.core.internal.system.BusyIndicator;
 import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.io.PrintStream;
@@ -24,7 +25,7 @@ import java.util.function.Supplier;
 /**
  * Displays a status line, refreshed in a background thread, at the bottom of the console, below the blocks written
  * by {@link JkLogBuffer#flush()}: the line is erased before a block is written, and displayed again after.
- * As {@link JkBusyIndicator}, it shows a spinning character, and displays nothing when there is no console or
+ * As {@link BusyIndicator}, it shows a spinning character, and displays nothing when there is no console or
  * animations are disabled. Only one line can run at a time.
  */
 public final class JkProgressLine {

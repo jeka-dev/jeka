@@ -16,8 +16,8 @@
 
 package dev.jeka.core.api.tooling.intellij;
 
-import dev.jeka.core.api.marshalling.xml.JkDomDocument;
-import dev.jeka.core.api.marshalling.xml.JkDomElement;
+import dev.jeka.core.internal.marshalling.xml.DomDocument;
+import dev.jeka.core.internal.marshalling.xml.DomElement;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.internal.utils.StringUtils;
@@ -69,7 +69,7 @@ public class JkIntellijModulesXml {
             createEmpty();
         } else {
             try {
-                JkDomDocument.parse(modulesXmlFile);
+                DomDocument.parse(modulesXmlFile);
             } catch (RuntimeException e) {
                 JkLog.warn("%s not readable. Recreate it from scratch.", modulesXmlFile);
                 createEmpty();
@@ -111,8 +111,8 @@ public class JkIntellijModulesXml {
         if (!present) {
             Path moduleXmlPath = projectBaseDir.resolve(MODULES_XML_PATH);
             PathUtils.createFileSafely(moduleXmlPath);
-            JkDomDocument doc = JkDomDocument.parse(projectBaseDir.resolve(MODULES_XML_PATH));
-            JkDomElement modulesEl = doc.root().get(COMPONENT).get(MODULES);
+            DomDocument doc = DomDocument.parse(projectBaseDir.resolve(MODULES_XML_PATH));
+            DomElement modulesEl = doc.root().get(COMPONENT).get(MODULES);
             Element element = doc.getW3cDocument().createElement(MODULE);
             element.setAttribute(FILEPATH, PROJECT_DIR_PREFIX + moduleRelPath);
             element.setAttribute("fileurl", "file://$PROJECT_DIR$/" + moduleRelPath);
@@ -137,10 +137,10 @@ public class JkIntellijModulesXml {
                 .anyMatch(module -> module.filePath.equals(PROJECT_DIR_PREFIX + relPath));
         if (present) {
             Path moduleXmlPath = projectBaseDir.resolve(MODULES_XML_PATH);
-            JkDomDocument doc = JkDomDocument.parse(projectBaseDir.resolve(MODULES_XML_PATH));
+            DomDocument doc = DomDocument.parse(projectBaseDir.resolve(MODULES_XML_PATH));
             doc.root().get(COMPONENT).get(MODULES).children(MODULE).stream()
                             .filter(child -> child.attr(FILEPATH).equals(PROJECT_DIR_PREFIX + relPath))
-                            .forEach(JkDomElement::remove);
+                            .forEach(DomElement::remove);
             PathUtils.deleteQuietly(moduleXmlPath, true);
             doc.save(moduleXmlPath);
         }
@@ -154,7 +154,7 @@ public class JkIntellijModulesXml {
     }
 
     private void createEmpty() {
-        JkDomDocument domDocument = JkDomDocument.of("project");
+        DomDocument domDocument = DomDocument.of("project");
         domDocument.root().make().attr("version", "4")
                 .get(COMPONENT).make().attr("name", "ProjectModuleManager")
                     .get(MODULES).make();
@@ -197,9 +197,9 @@ public class JkIntellijModulesXml {
             JkLog.warn("Modules xml file does not exist: " + modulesXmlPath);
             return Collections.emptyList();
         }
-        JkDomDocument doc;
+        DomDocument doc;
         try {
-            doc = JkDomDocument.parse(modulesXmlPath);
+            doc = DomDocument.parse(modulesXmlPath);
         }  catch (RuntimeException e) {
             JkLog.warn("Modules xml file is not valid, return empty.");
             return Collections.emptyList();

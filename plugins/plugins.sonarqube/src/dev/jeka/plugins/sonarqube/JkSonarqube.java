@@ -26,7 +26,7 @@ import dev.jeka.core.api.java.JkJavaProcess;
 import dev.jeka.core.api.java.JkJavaVersion;
 import dev.jeka.core.api.project.JkCompileLayout;
 import dev.jeka.core.api.project.JkProject;
-import dev.jeka.core.api.system.JkConsoleSpinner;
+import dev.jeka.core.internal.system.ConsoleSpinner;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcResult;
 import dev.jeka.core.api.system.JkProperties;
@@ -238,7 +238,7 @@ public final class JkSonarqube {
                         "or disable this ping check with `-D@sonarqube.pingServer=false`", hostUrl);
             }
         }
-        JkConsoleSpinner.of("Running Sonarqube").run(this::runOrFail);
+        ConsoleSpinner.of("Running Sonarqube").run(this::runOrFail);
         JkLog.info("SonarQube analysis available at %s/dashboard?id=%s",
                 this.getHostUrl(), this.getProperty(JkSonarqube.PROJECT_KEY) );
         JkLog.endTask();
