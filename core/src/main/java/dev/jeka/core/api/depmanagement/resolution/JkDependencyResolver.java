@@ -256,7 +256,7 @@ public final class JkDependencyResolver  {
      * @throws IllegalStateException if a module is declared with distinct versions.
      */
     public JkResolveResult resolve(String purpose, JkDependencySet dependencies, JkResolutionParameters params) {
-        JkDependencySet normalizedDeps = dependencies.normalised(JkCoordinate.ConflictStrategy.FAIL);
+        JkDependencySet normalizedDeps = dependencies.normalized(JkCoordinate.ConflictStrategy.FAIL);
         JkDependencySet mergedDeps = normalizedDeps.mergeLocalProjectExportedDependencies();
         return resolve(purpose, JkQualifiedDependencySet.of(mergedDeps), params);
     }
@@ -455,7 +455,7 @@ public final class JkDependencyResolver  {
             return Collections.emptyList();
         }
         return resolveFiles(purpose, JkQualifiedDependencySet.of(
-                dependencies.normalised(JkCoordinate.ConflictStrategy.FAIL)
+                dependencies.normalized(JkCoordinate.ConflictStrategy.FAIL)
                         .mergeLocalProjectExportedDependencies()), params);
     }
 
@@ -567,7 +567,7 @@ public final class JkDependencyResolver  {
                 if (spec.getClassifier() == null && "pom".equals(spec.getType())) {
                     JkVersionProvider versionProvider = result.getVersionProvider().andBom(coordinate);
                     result = result.withVersionProvider(versionProvider);
-                    result = result.remove(qualifiedDependency);
+                    result = result.minus(qualifiedDependency);
                 }
             }
         }

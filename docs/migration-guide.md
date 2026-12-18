@@ -67,6 +67,25 @@ release: use the public API instead.
 | `JkManifest.of().loadFromFile(path)`, `loadFromJar(jar)`, `loadFromClass(clazz)`, `loadFromInputStream(in)` | `JkManifest.ofFile(path)`, `ofJar(jar)`, `ofClass(clazz)`, `ofInputStream(in)` | They read like factories: they are factories now. |
 | `JkManifest.asTrimedString()` | `JkManifest.asTrimmedString()` | Typo. |
 
+### Dependency management API (`dev.jeka.core.api.depmanagement`)
+
+| Removed | Replacement | Why |
+|---|---|---|
+| `JkRepo.ofMavenOssrhDownloadAndDeploySnapshot`, `ofMavenOssrhDeployRelease`, `ofMavenOssrhPublicDownload`, `JkRepoSet.ofOssrhSnapshotAndRelease` | The [`centralportal` plugin](https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.centralportal/README.md) to publish to Maven Central; `JkRepo.of(url)` for another Nexus | Sonatype OSSRH was shut down in 2025. |
+| `JkRepo.getHeaders()` | `JkRepo.getHttpHeaders()` | Duplicate. |
+| `JkCoordinate.withClassifiers(String)` | `JkCoordinate.withClassifier(String)` | Duplicate. |
+| `JkRepoSet.getRepoConfigHavingUrl(String)` | Iterate `JkRepoSet.getRepos()` | Unused leftover. |
+| `JkVersionProvider.getVersionOf(String)` returning `String` | Returns `JkVersion` (call `getValue()` for the text) | Same type as `getVersionOf(JkModuleId)`. |
+| `JkVersionProvider.version(JkDependency)` | `JkVersionProvider.applyTo(JkDependency)` | Clearer name. |
+| `JkQualifiedDependencySet.remove(...)` | `JkQualifiedDependencySet.minus(...)` | `and` / `minus` for immutable sets, as `JkDependencySet`. |
+| `JkModuleId.getDotNotation()` | `JkModuleId.toDotNotation()` | Same prefix as `toColonNotation()`. |
+| `JkQualifiedDependencySet.findByCoordinateGroupId(String)` | `findByModuleId(String)` | It takes a module id (`group:name`). |
+| `JkDependencySet.normalised(...)` | `JkDependencySet.normalized(...)` | US spelling, as the rest of the API. |
+| `JkDependencySet.toJavaCode(...)`, `toTxt(...)` | None: internal (`internal.depmanagement.DependencyTexts`) | Scaffolding helpers. |
+| `JkDependencySet.withIdeProjectDir(Path)`, `getIdePathDirs()`, `minusModuleDependenciesHavingIdeProjectDir()` | None (`withIdeProjectDir` stays on each dependency) | IDE generation details, unused. |
+| `JkQualifiedDependencySet.computeIdeDependencies(...)` | None: internal (`internal.depmanagement.IdeDependencies`); `JkIdeSupport` computes them | Same. |
+| `JkCoordinate.cachePath()`, `cacheFileName()` | None: internal (`internal.depmanagement.CoordinateCache`) | Layout of the local cache. |
+
 ### Classes moved to `dev.jeka.core.internal`
 
 These classes are not part of the public API anymore. They move to `dev.jeka.core.internal`, in a sub-package named

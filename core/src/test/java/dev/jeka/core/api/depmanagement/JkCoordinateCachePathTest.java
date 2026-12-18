@@ -1,5 +1,6 @@
 package dev.jeka.core.api.depmanagement;
 
+import dev.jeka.core.internal.depmanagement.CoordinateCache;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactId;
 import dev.jeka.core.internal.marshalling.xml.DomDocument;
 import dev.jeka.core.internal.utils.IOUtils;
@@ -20,16 +21,16 @@ class JkCoordinateCachePathTest {
     @Test
     void cachePath_mainArtifact_isAJar() {
         JkCoordinate coordinate = JkCoordinate.of("org.example:lib:1.0");
-        Path path = coordinate.cachePath();
+        Path path = CoordinateCache.path(coordinate);
         assertTrue(path.endsWith(Path.of("org", "example", "lib", "1.0", "lib-1.0.jar")), path.toString());
-        assertEquals("lib-1.0.jar", coordinate.cacheFileName());
+        assertEquals("lib-1.0.jar", CoordinateCache.fileName(coordinate));
     }
 
     @Test
     void cachePath_classifiedArtifact() {
         JkCoordinate coordinate = JkCoordinate.of("org.example:lib:sources:jar:1.0");
-        assertTrue(coordinate.cacheFileName().contains("sources"), coordinate.cacheFileName());
-        assertTrue(coordinate.cachePath().toString().contains("sources"), coordinate.cachePath().toString());
+        assertTrue(CoordinateCache.fileName(coordinate).contains("sources"), CoordinateCache.fileName(coordinate));
+        assertTrue(CoordinateCache.path(coordinate).toString().contains("sources"), CoordinateCache.path(coordinate).toString());
     }
 
     @Test

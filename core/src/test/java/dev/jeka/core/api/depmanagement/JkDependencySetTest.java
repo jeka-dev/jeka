@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 class JkDependencySetTest {
 
     @Test
-    void normalised_takeHighest_ok() {
+    void normalized_takeHighest_ok() {
         JkDependencySet dependencySet = JkDependencySet.of()
                 .and("my.group:module:2.0")
                     .withLocalExclusions("a_transitive:dependency")
@@ -15,7 +15,7 @@ class JkDependencySetTest {
                 .andFiles("./foo.jar")
                 .and("my.group:module")
                 .and("other:other")
-                .normalised(JkCoordinate.ConflictStrategy.TAKE_HIGHEST);
+                .normalized(JkCoordinate.ConflictStrategy.TAKE_HIGHEST);
         Assertions.assertEquals("2.8", dependencySet.get("my.group:module").getCoordinate().getVersion().toString());
     }
 

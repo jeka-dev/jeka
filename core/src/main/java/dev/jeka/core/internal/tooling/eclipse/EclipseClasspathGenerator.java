@@ -478,10 +478,10 @@ public final class EclipseClasspathGenerator {
     private void writeModuleEntry(XMLStreamWriter writer, JkCoordinate coordinate, Iterable<Path> files,
                                   JkRepoSet repos, Set<String> paths, Properties attributeProps,
                                   Properties accessRuleProps) throws XMLStreamException {
-        final Path source = repos.get(coordinate.withClassifiers("sources"));
+        final Path source = repos.get(coordinate.withClassifier("sources"));
         Path javadoc = null;
         if (source == null || !Files.exists(source) || this.includeJavadoc) {
-            javadoc = repos.get(coordinate.withClassifiers("javadoc"));
+            javadoc = repos.get(coordinate.withClassifier("javadoc"));
         }
         if (javadoc != null) {
             attributeProps.put("javadoc_location", javadocAttributeValue(javadoc));

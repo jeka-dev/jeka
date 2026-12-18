@@ -555,7 +555,7 @@ public class JkProjectPackaging {
             return cachedJkResolveResult;
         }
         cachedJkResolveResult = project.dependencyResolver.resolve("runtime", runtimeDependencies.get()
-                .normalised(project.getDuplicateConflictStrategy()));
+                .normalized(project.getDuplicateConflictStrategy()));
         return cachedJkResolveResult;
     }
 
@@ -623,7 +623,7 @@ public class JkProjectPackaging {
     private boolean createJavadocFiles() {
         JkProjectCompilation compilation = project.compilation;
         Iterable<Path> classpath = project.dependencyResolver
-                .resolve("compilation (Javadoc)", compilation.dependencies.get().normalised(project.getDuplicateConflictStrategy())).getFiles();
+                .resolve("compilation (Javadoc)", compilation.dependencies.get().normalized(project.getDuplicateConflictStrategy())).getFiles();
         JkPathTreeSet sources = compilation.layout.resolveSources();
         if (!sources.containFiles()) {
             return false;

@@ -462,7 +462,7 @@ public final class JkSonarqube {
             jkModuleId = JkModuleId.of(baseDirName, baseDirName);
         }
         final String version = project.getVersion().getValue();
-        final String fullName = jkModuleId.getDotNotation();
+        final String fullName = jkModuleId.toDotNotation();
         final String name = jkModuleId.getName();
         this
                 .setProperties(sonarSystemProperties())

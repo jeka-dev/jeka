@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.tooling.docker;
 
+import dev.jeka.core.internal.depmanagement.CoordinateCache;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathMatcher;
@@ -418,7 +419,7 @@ public class JkDockerJvmBuild extends JkDockerBuild {
             if (path != null) {
                 return path;
             }
-            return coordinate.cachePath();
+            return CoordinateCache.path(coordinate);
         }
 
         Path getOrFetch() {

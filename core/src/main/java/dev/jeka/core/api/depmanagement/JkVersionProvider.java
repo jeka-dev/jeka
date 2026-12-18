@@ -124,19 +124,15 @@ public final class JkVersionProvider {
      *
      * @param moduleId The module, as <i>group:name</i>.
      */
-    public String getVersionOf(String moduleId) {
-        JkVersion version = getVersionOf(JkModuleId.of(moduleId));
-        if (version == null) {
-            return null;
-        }
-        return version.getValue();
+    public JkVersion getVersionOf(String moduleId) {
+        return getVersionOf(JkModuleId.of(moduleId));
     }
 
     /**
      * Returns the specified dependency with the version provided by this object if it is a coordinate dependency
      * without version. Returns the dependency unchanged otherwise.
      */
-    public JkDependency version(JkDependency dependency) {
+    public JkDependency applyTo(JkDependency dependency) {
         if (! (dependency instanceof JkCoordinateDependency)) {
             return dependency;
         }

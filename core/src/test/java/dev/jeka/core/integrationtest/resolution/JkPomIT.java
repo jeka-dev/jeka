@@ -16,6 +16,7 @@
 
 package dev.jeka.core.integrationtest.resolution;
 
+import dev.jeka.core.api.depmanagement.JkVersion;
 import dev.jeka.core.api.depmanagement.JkCoordinateFileProxy;
 import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
@@ -35,6 +36,6 @@ class JkPomIT {
         Pom pom = Pom.of(fileProxy.get());
         Pom effectivePom = pom.toEffectivePom(repoSet);
         JkVersionProvider versionProvider = effectivePom.toVersionProvider(repoSet);
-        assertEquals("1.12.2", versionProvider.getVersionOf("org.junit.platform:junit-platform-launcher"));
+        assertEquals(JkVersion.of("1.12.2"), versionProvider.getVersionOf("org.junit.platform:junit-platform-launcher"));
     }
 }

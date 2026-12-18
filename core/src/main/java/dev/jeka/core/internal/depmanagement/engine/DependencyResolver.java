@@ -40,7 +40,7 @@ public interface DependencyResolver {
                                     JkDependencySet deps,
                                     JkResolutionParameters parameters) {
 
-        List<JkDependency> depList = deps.normalised(JkCoordinate.ConflictStrategy.FAIL)
+        List<JkDependency> depList = deps.normalized(JkCoordinate.ConflictStrategy.FAIL)
                 .getVersionedDependencies();
         return resolve(coordinate, JkQualifiedDependencySet.ofDependencies(depList)
                         .withGlobalExclusions(deps.getGlobalExclusions()), parameters);

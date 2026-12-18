@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.project;
 
+import dev.jeka.core.internal.depmanagement.IdeDependencies;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkQualifiedDependencySet;
 import dev.jeka.core.api.depmanagement.JkRepo;
@@ -150,7 +151,7 @@ public class JkIdeSupport {
             JkDependencySet allCompileDeps,
             JkDependencySet allRuntimeDeps,
             JkDependencySet allTestDeps) {
-        return setDependencies(JkQualifiedDependencySet.computeIdeDependencies(allCompileDeps, allRuntimeDeps, allTestDeps));
+        return setDependencies(IdeDependencies.compute(allCompileDeps, allRuntimeDeps, allTestDeps));
     }
 
     /**

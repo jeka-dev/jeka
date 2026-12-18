@@ -1,5 +1,6 @@
 package dev.jeka.core.api.depmanagement;
 
+import dev.jeka.core.internal.depmanagement.DependencyTexts;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Paths;
@@ -22,8 +23,8 @@ class JkJavaCodeAndExclusionsTest {
                 JkCoordinateDependency.of("org.example:lib:1.0"),
                 JkFileSystemDependency.of(List.of(Paths.get("libs/foo.jar"))));
 
-        String add = JkDependencySet.toJavaCode(2, dependencies, true);
-        String remove = JkDependencySet.toJavaCode(2, dependencies, false);
+        String add = DependencyTexts.toJavaCode(2, dependencies, true);
+        String remove = DependencyTexts.toJavaCode(2, dependencies, false);
 
         assertEquals(1, add.lines().count(), add);
         assertEquals("  ", add.substring(0, 2));
