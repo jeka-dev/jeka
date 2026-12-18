@@ -44,7 +44,7 @@ public final class JkInfo {
 
     /**
      * Returns the version of the running JeKa, as read from the <i>Implementation-Version</i> entry of the
-     * JeKa manifest, unless already set with {@link #setVersion(String)}.
+     * JeKa manifest.
      */
     public static String getJekaVersion() {
         if (StringUtils.isBlank(version)) {
@@ -68,10 +68,8 @@ public final class JkInfo {
         return version;
     }
 
-    /**
-     * Sets the JeKa version, overriding the one read from the manifest.
-     */
-    public static void setVersion(String version) {
+    // Overrides the version read from the manifest. Package-private: for tests only, through JkInfoTestAccess.
+    static void setVersion(String version) {
         JkInfo.version = version;
     }
 
