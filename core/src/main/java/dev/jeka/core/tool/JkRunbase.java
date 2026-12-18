@@ -174,16 +174,30 @@ public final class JkRunbase {
     /**
      * Returns the KBean of the exact specified class, if it is present in this runbase. A KBean involved in
      * the command line or activated in properties is loaded if it is not yet.
+     * <p>
+     * While the runbase is initializing (e.g. from a KBean <code>init()</code> method), only the KBeans already
+     * loaded are returned: configure other KBeans from {@link JkPostInit} methods instead.
      */
     public <T extends KBean> Optional<T> find(Class<T> beanClass) {
-
-        // A KBean of the command line or activated in properties may not be loaded yet if this is called while
-        // the runbase is initializing (deprecated, see load()): it is loaded now. Once initialized, they all are.
-        if (cmdLineActions.findInvolvedKBeanClasses().contains(beanClass) ||
-                this.kbeansActivatedInProps.contains(beanClass)) {
+        T loaded = (T) beans.get(beanClass.getName());
+        if (!initialized) {
+            if (loaded == null && isInvolved(beanClass)) {
+                JkLog.warn("KBean %s is not loaded yet in runbase %s: find() returns only the KBeans already "
+                        + "loaded while the runbase is initializing.", beanClass.getName(), baseDir);
+                JkLog.warn("Please, update your code to use @JkPostInit methods for KBean configuration.");
+            }
+            return Optional.ofNullable(loaded);
+        }
+        // Once initialized, the KBeans of the command line and those activated in properties are all loaded
+        if (loaded == null && isInvolved(beanClass)) {
             return Optional.of(load(beanClass));
         }
-        return (Optional<T>) Optional.ofNullable(beans.get(beanClass.getName()));
+        return Optional.ofNullable(loaded);
+    }
+
+    private boolean isInvolved(Class<? extends KBean> beanClass) {
+        return cmdLineActions.findInvolvedKBeanClasses().contains(beanClass) ||
+                this.kbeansActivatedInProps.contains(beanClass);
     }
 
     /**
