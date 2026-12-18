@@ -196,7 +196,7 @@ public final class JkIntellijImlGenerator {
         JkIdeSupport ideSupport = ideSupport();
         Path dir = ideSupport == null ? baseDir() : ideSupport.getProdLayout().getBaseDir();
         JkIntellijIml iml = JkIntellijIml.of().setModuleDir(dir);
-        iml.setIsModuleBaseJekaSrc(isForJekaSrc);
+        iml.setForJekaSrc(isForJekaSrc);
 
         JkLog.verbose("Compute iml jeka-src classpath:%n%s", jekaSrcClasspath.toPathMultiLine("  "));
         if (this.useVarPath) {
@@ -245,7 +245,7 @@ public final class JkIntellijImlGenerator {
             }
         }
         if (isForJekaSrc) {
-            content.excludePattern =".idea";
+            content.setExcludePattern(".idea");
         }
         iml.component.getOrderEntries().addAll(jekaSrcOrderEntries(modulesXml));
         imlConfigurer.accept(iml);
@@ -259,7 +259,7 @@ public final class JkIntellijImlGenerator {
      * @param includeJekaSrc Whether the JeKa standard folders and the jeka-src classpath are included.
      * @param includeProject Whether the folders and dependencies of the IDE support are included.
      */
-    public JkIntellijIml computeIml(boolean includeJekaSrc, boolean includeProject) {
+    public JkIntellijIml computeModuleIml(boolean includeJekaSrc, boolean includeProject) {
         JkIdeSupport ideSupport = ideSupport();
         JkIntellijIml iml = JkIntellijIml.of().setModuleDir(baseDir());
 

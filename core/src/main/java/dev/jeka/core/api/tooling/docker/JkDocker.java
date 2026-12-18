@@ -17,15 +17,11 @@
 package dev.jeka.core.api.tooling.docker;
 
 import dev.jeka.core.api.system.JkAbstractProcess;
-import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.system.JkProcResult;
 import dev.jeka.core.internal.utils.AssertUtils;
 import dev.jeka.core.internal.utils.StringUtils;
 
 import java.io.UncheckedIOException;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -166,45 +162,6 @@ public class JkDocker extends JkAbstractProcess<JkDocker> {
                 .collect(Collectors.toList());
         imageNames.forEach(this::removeImage);
         return imageNames;
-    }
-
-    /**
-     * Prepares a process running JeKa in a Docker container, without running it.
-     * This can be useful to create native executables runnable in a container.
-     * <p>
-     * The latest <i>jekadev/jeka</i> image is used to run <i>jeka</i>.<br/>
-     * The container mounts the specified working dir on <i>/workdir</i>, and the <i>cache4c</i> dir of the
-     * JeKa user home (e.g. <i>$HOME/.jeka/cache4c</i>) on <i>/cache</i>.<br/>
-     * You can force a specific version of JeKa by adding <code>-Djeka.version=xxx</code> to <code>jekaCommandArgs</code>.
-     *
-     * @param workingDir The dir to run JeKa in.
-     * @param jekaCommandArgs The arguments to pass to JeKa.
-     */
-    public JkAbstractProcess<?> prepareExecJekaInDocker(Path workingDir, String... jekaCommandArgs) {
-        JkDocker process =  copy().addParams("run" ,
-                "-v", JkLocator.getCacheDir().getParent().resolve("cache4c").normalize() + ":/cache",
-                "-v", workingDir.toAbsolutePath() + ":/workdir",
-                "-t",
-                "jekadev/jeka"
-                );
-        process.addParams(jekaCommandArgs);
-        return process;
-    }
-
-    /**
-     * Same as {@link #prepareExecJekaInDocker(Path, String...)}, for the working dir.
-     */
-    public JkAbstractProcess<?> prepareExecJekaInDocker(String... jekaCommandArgs) {
-        return prepareExecJekaInDocker(Paths.get(""), jekaCommandArgs);
-    }
-
-    /**
-     * Runs JeKa in a Docker container, in the working dir.
-     *
-     * @see JkDocker#prepareExecJekaInDocker(Path, String...)
-     */
-    public JkProcResult execJekaInDocker(String... jekaCommandArgs) {
-        return prepareExecJekaInDocker(Paths.get(""), jekaCommandArgs).exec();
     }
 
 }

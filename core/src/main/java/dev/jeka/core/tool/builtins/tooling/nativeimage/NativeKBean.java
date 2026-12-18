@@ -182,7 +182,7 @@ public class NativeKBean extends KBean {
         if (this.includeMainClassArg) {
             nativeCompilation.setMainClass(buildable.getMainClass());
         }
-        nativeCompilation.setIncludesAllResources(this.includeAllResources);
+        nativeCompilation.setIncludeAllResources(this.includeAllResources);
         nativeCompilation.setStaticLinkage(staticLink);
         configureReachabilityMetadata(nativeCompilation, buildable, depsAsCoordinates);
         return nativeCompilation;

@@ -60,16 +60,9 @@ public class JkIntellijJdk {
      */
     public static JkIntellijJdk ofJekaJdk(String distrib, JkJavaVersion jdkVersion) {
         if (distrib == null) {
-            return of(JEKA_PREFIX + jdkVersion);
+            return ofName(JEKA_PREFIX + jdkVersion);
         }
-        return of(JEKA_PREFIX + distrib + "-" + jdkVersion);
-    }
-
-    /**
-     * Creates a JDK with the specified name.
-     */
-    public static JkIntellijJdk of(String jdkName) {
-        return new JkIntellijJdk(jdkName);
+        return ofName(JEKA_PREFIX + distrib + "-" + jdkVersion);
     }
 
     /**

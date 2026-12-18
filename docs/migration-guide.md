@@ -121,12 +121,11 @@ Added: `JkProjectFlatFacade.setJvmTargetVersion(int)` and `JkProjectPackaging.cr
 | `JkVersionFromGit.getVersion()` returning `String`, `getVersionAsJkVersion()` | `getVersion()` returns `JkVersion` | Same. |
 | Static `JkVersionFromGit.handleVersioning(buildable, prefix)` | `JkVersionFromGit.ofShared(baseDir, prefix).handleVersioning(buildable)` | Same method, static and instance. |
 | `JkGit.getRemoteTagAsStrings(url)` | `JkGit.getRemoteTagNames(url)` | Clearer next to `getRemoteTags(url)`. |
-| `JkGit.tagRemote()` returning `void` | Returns the `JkGit`, as `tag()` | Chaining. |
 | `JkDockerBuild.setExposedPorts(Integer...)` | `setExposedPorts(int...)` | Primitive type. |
 | `JkDockerJvmBuild.setDownloadMavenRepos(...)` returning `JkDockerBuild` | Returns `JkDockerJvmBuild` | Chaining with the JVM build setters. |
 | `JkDockerAppTester.getDockerBuild()` returning an unchecked `<T extends JkDockerBuild> T` | Returns `JkDockerBuild`: cast it if needed | No unchecked cast. |
 | `JkIntelliJImlGenerator` | `JkIntellijImlGenerator` | Same casing as `JkIntellijIml` and `JkIntellijJdk`. |
-| `JkIntelliJImlGenerator.computeIml2(includeJekaSrc, includeProject)` | `JkIntellijImlGenerator.computeIml(includeJekaSrc, includeProject)` | An overload, not a numbered name. |
+| `JkIntelliJImlGenerator.computeIml2(includeJekaSrc, includeProject)` | `JkIntellijImlGenerator.computeModuleIml(includeJekaSrc, includeProject)` | Not a numbered name. |
 | Package `dev.jeka.core.api.tooling.nativ` | `dev.jeka.core.api.tooling.nativeimage` | `nativ` only dodged the `native` keyword. |
 | `JkNativeCompilation.toArgFileContent(...)` | None: internal | Command-line detail. |
 
@@ -209,6 +208,24 @@ A lookup that may find nothing is named `find…` and returns an `Optional`, as 
 |---|---|
 | `Main.exec(...)`, `Main.release()` (deprecated) | `JkLauncher.runbase(...)`, `JkLauncher.kbean(...)`, `JkLauncher.release()` |
 | `JkRunbase.find(Class)` loading a KBean of the command line or of the properties while the runbase initializes | `find()` returns only the KBeans already loaded at that time, with a warning: move the code from `init()` to a `@JkPostInit` method |
+
+### Tooling API review
+
+| Removed | Replacement | Why |
+|---|---|---|
+| `JkGit.getVersionFromCommitMessage(prefix)` returning `String` | Returns `JkVersion` | Same type as `getVersionFromTag()`. |
+| Static `JkGit.exec(Object...)` | `JkGit.of().execCmd(...)` | Duplicate of the instance methods. |
+| `JkGit.tagRemote()` | `jeka git: tagRemote` | It prompts the user: a command, not API. |
+| `JkGit.Tag.ofGitCmdlineResult(...)` | None: package-private | Parsing detail. |
+| `JkDocker.prepareExecJekaInDocker(...)`, `execJekaInDocker(...)` | `JkDocker.of().addParams("run", ...).exec()` | Unused. |
+| `DockerfileTemplate.render(JkDockerBuild)` | `render()` | The parameter was not used. |
+| `JkIntellijJdk.of(String)` | `JkIntellijJdk.ofName(String)` | Duplicate. |
+| `JkIntellijIml.setIsModuleBaseJekaSrc(boolean)` | `setForJekaSrc(boolean)` | Clearer name. |
+| `JkIntellijIml.Content.excludePattern`, `url` fields | `setExcludePattern(...)`, `setUrl(...)` and getters | No public mutable fields. |
+| `JkIntellijIml.SourceFolder.getUrl()` | `getPath()` | It returns a `Path`, as `ExcludeFolder.getPath()`. |
+| `new JkIntellijIml.ExcludeFolder(path)` | `ExcludeFolder.of(path)` | Factory, as `SourceFolder.of(...)`. |
+| `JkIntellijImlGenerator.computeIml(includeJekaSrc, includeProject)` | `computeModuleIml(includeJekaSrc, includeProject)` | Not mistaken for `computeIml(isForJekaSrc)`. |
+| `JkNativeCompilation.setIncludesAllResources(boolean)` | `setIncludeAllResources(boolean)` | Grammar. |
 
 ### Classes moved to `dev.jeka.core.internal`
 

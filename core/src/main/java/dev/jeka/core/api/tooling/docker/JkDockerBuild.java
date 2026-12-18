@@ -100,7 +100,7 @@ import java.time.format.DateTimeFormatter;
  *
  * <h2>Intermediate Steps</h2>
  * <p>
- * Intermediate steps such as {@link DockerfileTemplate#render(JkDockerBuild)},
+ * Intermediate steps such as {@link DockerfileTemplate#render()},
  * {@link #renderDockerfile()}, or {@link #generateContextDir(Path)} can be used
  * to check the configuration of the Docker build.
  * </p>
@@ -352,7 +352,7 @@ public class JkDockerBuild {
      * statement if ports are exposed.
      */
     public String renderDockerfile() {
-        String dockerfileContent = dockerfileTemplate.render(this);
+        String dockerfileContent = dockerfileTemplate.render();
         dockerfileContent = interpolate(dockerfileContent, true);
 
         // Adds exposed ports to the end of the Dockerfile.
@@ -431,7 +431,7 @@ public class JkDockerBuild {
         sb.append(rule).append("\n");
         sb.append("Dockerfile Template:\n");
         sb.append(rule).append("\n");
-        sb.append(dockerfileTemplate.render(this)).append("\n");
+        sb.append(dockerfileTemplate.render()).append("\n");
 
         sb.append(rule).append("\n");
         sb.append("Dockerfile :\n");
@@ -702,10 +702,8 @@ public class JkDockerBuild {
 
         /**
          * Renders the Dockerfile template, with tokens still present.
-         *
-         * @param jkDockerBuild Not used.
          */
-        public String render(JkDockerBuild jkDockerBuild) {
+        public String render() {
             return buildSteps.stream()
                     .filter(step -> !optionalCopies.containsKey(step) || Files.exists(optionalCopies.get(step)))
                     .collect(Collectors.joining("\n"));

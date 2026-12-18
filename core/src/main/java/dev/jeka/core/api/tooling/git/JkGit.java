@@ -20,7 +20,6 @@ import dev.jeka.core.api.depmanagement.JkVersion;
 import dev.jeka.core.api.system.JkAbstractProcess;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcResult;
-import dev.jeka.core.internal.system.Prompt;
 import dev.jeka.core.internal.utils.AssertUtils;
 import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.JkException;
@@ -86,15 +85,6 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
      */
     public static JkGit of() {
         return of("");
-    }
-
-    /**
-     * Executes <code>git</code> with the specified arguments in the current working dir. Each argument is
-     * converted with {@link Object#toString()}.
-     */
-    public static void exec(Object ...args) {
-        String[] commands = Arrays.stream(args).map(Object::toString).toArray(String[]::new);
-        JkGit.of().execCmd(commands);
     }
 
     /**
@@ -282,21 +272,21 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
      * Returns a version inferred from the last commit message.
      * <p>
      * If the title of the commit message contains a word starting with the specified prefix keyword, the
-     * rest of this word is returned (see {@link #findSuffixInLastCommitMessageOrNull(String)}).
+     * rest of this word is returned (see {@link #findSuffixInLastCommitMessage(String)}).
      * <p>
      * Otherwise, a version formatted as [branch]-SNAPSHOT is returned, or
      * [short commit hash]-SNAPSHOT if there is no current branch (detached HEAD).
      */
-    public String getVersionFromCommitMessage(String prefixKeyword) {
+    public JkVersion getVersionFromCommitMessage(String prefixKeyword) {
         String afterSuffix = findSuffixInLastCommitMessageOrNull(prefixKeyword);
         if (afterSuffix != null) {
-            return afterSuffix;
+            return JkVersion.of(afterSuffix);
         }
         try {
-            return getSnapshotVersion();
+            return JkVersion.of(getSnapshotVersion());
         } catch (IllegalStateException e) {
             JkLog.warn(e.getMessage());
-            return JkVersion.UNSPECIFIED.getValue();
+            return JkVersion.UNSPECIFIED;
         }
     }
 
@@ -416,36 +406,6 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
         }
         List<String> tags = result.getStdoutAsMultiline();
         return tags.isEmpty() ? null : tags.getFirst();
-    }
-
-    /**
-     * Interactively tags the current commit and pushes the tag to the "origin" remote.
-     * <p>
-     * This method performs the following steps:
-     * <ul>
-     * <li> Prints the existing tags on origin.</li>
-     * <li> Checks if the Git workspace is dirty. If it is, it prints a message and returns.</li>
-     * <li> Checks if the current branch is aligned with its upstream branch. If it is not, it prints a message
-     *      and returns.</li>
-     * <li> Prompts the user to enter a new tag.</li>
-     * <li> Tags the current commit with the new tag and pushes the tag to origin.</li>
-     * </ul>
-     */
-    public JkGit tagRemote() {
-        JkLog.info("Existing tags on origin :");
-        this.copy().setLogWithJekaDecorator(true).addParams(LS_REMOTE, "--tag", "--sort=creatordate", ORIGIN).execAndCheck();
-        if (this.isWorkspaceDirty()) {
-            JkLog.info("Git workspace is dirty. Please clean your Git workspace and retry");
-            return this;
-        }
-        if (!this.isSyncWithRemote()) {
-            JkLog.info("The current tracking branch is not aligned with the remote. Please update/push and retry.");
-            return this;
-        }
-        JkLog.info("You are about to tag commit : " + this.getCurrentCommit());
-        final String newTag = Prompt.ask("Enter new tag : ");
-        this.setLogCommand(true).tagAndPush(newTag);
-        return this;
     }
 
     /**
@@ -663,7 +623,7 @@ public final class JkGit extends JkAbstractProcess<JkGit> {
          * Creates a tag from a line printed by <code>git ls-remote</code>, as
          * "&lt;hash&gt; refs/tags/&lt;name&gt;".
          */
-        public static Tag ofGitCmdlineResult(String rawNResult) {
+        static Tag ofGitCmdlineResult(String rawNResult) {
             String withoutTab = rawNResult.replace("\t", " ").trim();
             String commit = StringUtils.substringBeforeFirst(withoutTab, " ");
             String rawTag = StringUtils.substringAfterLast(withoutTab, " ");

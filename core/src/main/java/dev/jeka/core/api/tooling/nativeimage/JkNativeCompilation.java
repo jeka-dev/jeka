@@ -195,7 +195,7 @@ public class JkNativeCompilation {
      * Sets whether all the resources of the classpath are included in the executable. Default is
      * <code>false</code>.
      */
-    public JkNativeCompilation setIncludesAllResources(boolean includesAllResources) {
+    public JkNativeCompilation setIncludeAllResources(boolean includesAllResources) {
         this.includesAllResources = includesAllResources;
         return this;
     }
