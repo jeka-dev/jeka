@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.testing;
 
-import dev.jeka.core.tool.JkException;
+import dev.jeka.core.api.system.JkException;
 
 import java.time.Duration;
 import java.time.Instant;

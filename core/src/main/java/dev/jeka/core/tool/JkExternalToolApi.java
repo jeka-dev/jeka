@@ -108,11 +108,11 @@ public final class JkExternalToolApi {
      * a <code>libs</code> folder, or a <code>jeka</code> or <code>jeka.ps1</code> script.
      */
     public static boolean isJekaProject(Path candidate) {
-        Path jekaSrc = candidate.resolve(JkConstants.JEKA_SRC_DIR);
+        Path jekaSrc = candidate.resolve(JkLocator.JEKA_SRC_DIR);
         if (Files.isDirectory(jekaSrc)) {
             return true;
         }
-        if (Files.isRegularFile(candidate.resolve(JkConstants.PROPERTIES_FILE))) {
+        if (Files.isRegularFile(candidate.resolve(JkLocator.PROPERTIES_FILE))) {
             return true;
         }
         if (Files.isRegularFile(candidate.resolve(JkProject.PROJECT_DEPENDENCIES_FILE))) {
@@ -189,14 +189,14 @@ public final class JkExternalToolApi {
      * Returns the path of the file caching the KBean class names of the specified base directory.
      */
     public static Path getKBeanClassnameCacheFile(Path baseDir) {
-        return baseDir.resolve(JkConstants.JEKA_WORK_PATH).resolve(JkConstants.KBEAN_CLASS_NAMES_CACHE_FILE);
+        return baseDir.resolve(JkLocator.JEKA_WORK_PATH).resolve(JkConstants.KBEAN_CLASS_NAMES_CACHE_FILE);
     }
 
     /**
      * Returns the path of the file caching the KBean classpath of the specified base directory.
      */
     public static Path getKBeanClasspathCacheFile(Path baseDir) {
-        return baseDir.resolve(JkConstants.JEKA_WORK_PATH).resolve(JkConstants.KBEAN_CLASSPATH_CACHE_FILE);
+        return baseDir.resolve(JkLocator.JEKA_WORK_PATH).resolve(JkConstants.KBEAN_CLASSPATH_CACHE_FILE);
     }
 
     /**
@@ -527,7 +527,7 @@ public final class JkExternalToolApi {
         }
 
         List<String> readKbeanClasses() {
-            Path store = baseDir.resolve(JkConstants.JEKA_WORK_PATH).resolve(KBEAN_CLASSES_CACHE_FILE_NAME);
+            Path store = baseDir.resolve(JkLocator.JEKA_WORK_PATH).resolve(KBEAN_CLASSES_CACHE_FILE_NAME);
             if (!Files.exists(store)) {
                 return Collections.emptyList();
             }
@@ -535,7 +535,7 @@ public final class JkExternalToolApi {
         }
 
         private Path resolvedClasspathCache(Scope scope) {
-            return baseDir.resolve(JkConstants.JEKA_WORK_PATH).resolve(scope.prefix() + RESOLVED_CLASSPATH_FILE);
+            return baseDir.resolve(JkLocator.JEKA_WORK_PATH).resolve(scope.prefix() + RESOLVED_CLASSPATH_FILE);
         }
 
     }

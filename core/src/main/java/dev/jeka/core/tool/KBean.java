@@ -16,6 +16,7 @@
 
 package dev.jeka.core.tool;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.PathUtils;
@@ -96,7 +97,7 @@ public abstract class KBean {
      * Returns the output directory (<code>jeka-output</code>), where final and intermediate artifacts are generated.
      */
     public final Path getOutputDir() {
-        return getBaseDir().resolve(JkConstants.OUTPUT_PATH);
+        return getBaseDir().resolve(JkLocator.OUTPUT_PATH);
     }
 
     /**

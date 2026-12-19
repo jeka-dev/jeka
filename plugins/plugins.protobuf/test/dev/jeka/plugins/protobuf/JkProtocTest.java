@@ -17,7 +17,7 @@
 package dev.jeka.plugins.protobuf;
 
 import dev.jeka.core.internal.utils.SystemUtils;
-import dev.jeka.core.tool.JkException;
+import dev.jeka.core.api.system.JkException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

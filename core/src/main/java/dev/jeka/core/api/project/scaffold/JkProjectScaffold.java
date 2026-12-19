@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.project.scaffold;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.internal.java.JarPacker;
 import dev.jeka.core.api.function.JkConsumers;
@@ -26,7 +27,6 @@ import dev.jeka.core.api.system.JkInfo;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.IOUtils;
 import dev.jeka.core.internal.utils.PathUtils;
-import dev.jeka.core.tool.JkConstants;
 
 import java.io.InputStream;
 import java.nio.file.Path;
@@ -46,7 +46,7 @@ public final class JkProjectScaffold extends JkScaffold {
     /**
      * Path, relative to the project base folder, of the generated KBean class.
      */
-    public static final String BUILD_CLASS_PATH = JkConstants.JEKA_SRC_DIR + "/Custom.java";
+    public static final String BUILD_CLASS_PATH = JkLocator.JEKA_SRC_DIR + "/Custom.java";
 
     /**
      * Property written in <i>jeka.properties</i> when the simple layout style is used.
@@ -225,7 +225,7 @@ public final class JkProjectScaffold extends JkScaffold {
     }
 
     private void configureDefault() {
-        addJekaPropValue(JkConstants.KBEAN_DEFAULT_PROP + "=project");
+        addJekaPropValue("jeka.kbean.default=project");  // the default KBean of the build
         if (kind != Kind.EMPTY) {  // no Custom class to activate
             addJekaPropsContent("@custom=on\n");
         }

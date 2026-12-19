@@ -16,6 +16,7 @@
 
 package dev.jeka.plugins.springboot;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.file.JkPathTreeSet;
 import dev.jeka.core.api.java.JkJavaCompileSpec;
 import dev.jeka.core.api.project.JkBuildable;
@@ -120,7 +121,7 @@ public final class SpringbootKBean extends KBean {
         baseKBean.getBaseScaffold().addCustomizer(SpringbootScaffold::customize);
 
         baseKBean.setMainClassFinder(() -> JkSpringbootJars.findMainClassName(
-                getBaseDir().resolve(JkConstants.JEKA_SRC_CLASSES_DIR)));
+                getBaseDir().resolve(JkLocator.JEKA_SRC_CLASSES_DIR)));
 
         baseKBean.setJarMaker(path -> JkSpringbootJars.createBootJar(
                 baseKBean.getAppClasses(),

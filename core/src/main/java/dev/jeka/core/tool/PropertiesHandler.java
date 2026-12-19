@@ -83,7 +83,7 @@ class PropertiesHandler {
     static Path buildRoot(Path baseDir) {
         Path result = baseDir.toAbsolutePath().normalize();
         Path parent = result.getParent();
-        while (parent != null && Files.exists(parent.resolve(JkConstants.PROPERTIES_FILE))) {
+        while (parent != null && Files.exists(parent.resolve(JkLocator.PROPERTIES_FILE))) {
             result = parent;
             parent = result.getParent();
         }
@@ -111,14 +111,14 @@ class PropertiesHandler {
     }
 
     private static JkProperties readJekaPropertiesRecursively(Path baseDir, boolean origin, JkProperties localProps) {
-        Path file = baseDir.resolve(JkConstants.PROPERTIES_FILE);
+        Path file = baseDir.resolve(JkLocator.PROPERTIES_FILE);
         Map<String, String> rawProps = Files.exists(file) ? readRawProps(file) : new HashMap<>();
         rawProps = origin ? mergeUnderscore(rawProps) : withoutUnderscoreProps(rawProps);
 
         // Stop if parent dir has no jeka.properties file
         JkProperties parentProps = JkProperties.of();
         Path parentDir = baseDir.getParent();
-        if (parentDir != null && Files.exists(parentDir.resolve(JkConstants.PROPERTIES_FILE))) {
+        if (parentDir != null && Files.exists(parentDir.resolve(JkLocator.PROPERTIES_FILE))) {
             parentProps = readJekaPropertiesRecursively(parentDir, false, localProps);
         }
         rawProps = resolvePlus(rawProps, parentProps);  // with no parent, '+my.prop' is read as 'my.prop'

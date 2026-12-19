@@ -29,7 +29,6 @@ import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.internal.utils.AssertUtils;
 import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.internal.utils.StringUtils;
-import dev.jeka.core.tool.JkConstants;
 
 import java.lang.ref.SoftReference;
 import java.nio.charset.StandardCharsets;
@@ -74,7 +73,7 @@ public final class JkDependencyResolver  {
 
     private boolean useFileSystemCache;
 
-    private Path fileSystemCacheDir = Paths.get(JkConstants.JEKA_WORK_PATH).resolve("dep-cache");
+    private Path fileSystemCacheDir = Paths.get(JkLocator.JEKA_WORK_PATH).resolve("dep-cache");
 
 
     private JkDependencyResolver() {

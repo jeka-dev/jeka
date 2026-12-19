@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.project;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.internal.depmanagement.IdeDependencies;
 import dev.jeka.core.internal.project.DependenciesTxt;
 import dev.jeka.core.api.depmanagement.*;
@@ -37,8 +38,7 @@ import dev.jeka.core.internal.text.TwoColumnsText;
 import dev.jeka.core.internal.utils.AssertUtils;
 import dev.jeka.core.api.java.JkJdkCache;
 import dev.jeka.core.internal.utils.PathUtils;
-import dev.jeka.core.tool.JkConstants;
-import dev.jeka.core.tool.JkException;
+import dev.jeka.core.api.system.JkException;
 
 import java.net.URL;
 import java.nio.file.Files;
@@ -218,7 +218,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
 
     private Path baseDir = Paths.get("");
 
-    private String outputDir = JkConstants.OUTPUT_PATH;
+    private String outputDir = JkLocator.OUTPUT_PATH;
 
     private JkJavaVersion jvmTargetVersion;
 

@@ -21,7 +21,7 @@ import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.project.JkProjectPackaging;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.PathUtils;
-import dev.jeka.core.tool.JkException;
+import dev.jeka.core.api.system.JkException;
 
 import java.nio.file.Files;
 import java.nio.file.Path;

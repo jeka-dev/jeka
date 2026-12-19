@@ -16,6 +16,7 @@
 
 package dev.jeka.core.tool;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.depmanagement.JkDependency;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.internal.utils.PathUtils;
@@ -62,7 +63,7 @@ final class SourceParser {
     }
 
     static SourceParser of(Path baseDir) {
-        JkPathTree sources = JkPathTree.of(baseDir.resolve(JkConstants.JEKA_SRC_DIR))
+        JkPathTree sources = JkPathTree.of(baseDir.resolve(JkLocator.JEKA_SRC_DIR))
                .andMatcher(Engine.JAVA_OR_KOTLIN_SOURCE_MATCHER);
         return of(baseDir,sources);
     }
@@ -84,7 +85,7 @@ final class SourceParser {
     }
 
     private static boolean isInPrivateFolder(Path file, Path baseDir) {
-        Path jekaSrc = baseDir.resolve(JkConstants.JEKA_SRC_DIR);
+        Path jekaSrc = baseDir.resolve(JkLocator.JEKA_SRC_DIR);
         if (!file.startsWith(jekaSrc)) {  // Make testable in Junit
             return false;
         }

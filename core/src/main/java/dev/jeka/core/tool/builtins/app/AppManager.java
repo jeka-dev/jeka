@@ -22,7 +22,6 @@ import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
 import dev.jeka.core.api.tooling.git.JkGit;
 import dev.jeka.core.internal.utils.*;
-import dev.jeka.core.tool.JkConstants;
 import dev.jeka.core.tool.builtins.project.BundleKBean;
 
 import java.awt.*;
@@ -466,7 +465,7 @@ class AppManager {
     }
 
     private static boolean isBundle(Path repoDir) {
-        return Files.exists(repoDir.resolve(JkConstants.OUTPUT_PATH).resolve(BundleKBean.JPACKAGE_TEMP_DIR_NAME));
+        return Files.exists(repoDir.resolve(JkLocator.OUTPUT_PATH).resolve(BundleKBean.JPACKAGE_TEMP_DIR_NAME));
 
     }
 

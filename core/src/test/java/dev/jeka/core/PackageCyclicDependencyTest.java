@@ -70,13 +70,6 @@ class PackageCyclicDependencyTest {
             "api.depmanagement.JkVersionProvider -> internal.tooling.maven",
             "api.tooling.git.JkVersionFromGit -> api.project",
 
-            // 'api' should not depend on 'tool'
-            "api.project.JkProject -> tool",
-            "api.project.JkProjectPackaging -> tool",
-            "api.testing.JkApplicationTester -> tool",
-            "api.testing.JkTestResult -> tool",
-            "api.tooling.git.JkGit -> tool",
-
             // 'tool' should not depend on the KBeans it runs
             "tool.JkBeanDescription -> tool.builtins.app",
             "tool.JkBeanDescription -> tool.builtins.base",

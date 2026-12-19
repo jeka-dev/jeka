@@ -16,6 +16,8 @@
 
 package dev.jeka.core.tool.builtins.base;
 
+import dev.jeka.core.api.system.JkLocator;
+import dev.jeka.core.api.system.JkException;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.internal.java.JarPacker;
 import dev.jeka.core.internal.java.JarShader;
@@ -157,9 +159,9 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
             return;
         }
 
-        Path jekaSrc = getBaseDir().resolve(JkConstants.JEKA_SRC_DIR);
+        Path jekaSrc = getBaseDir().resolve(JkLocator.JEKA_SRC_DIR);
         if (!Files.isDirectory(jekaSrc)) {
-            JkLog.info("No '%s' folder found. No test to run.", JkConstants.JEKA_SRC_DIR);
+            JkLog.info("No '%s' folder found. No test to run.", JkLocator.JEKA_SRC_DIR);
             return;
         }
         boolean hasDev = PathUtils.listDirectChildren(jekaSrc).stream()
@@ -176,7 +178,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
         }
 
         Supplier<JkPathSequence> classpathSupplier = this.getRunbase()::getClasspath;
-        Supplier<Iterable<Path>> rootClassSupplier = () -> this.getBaseDir().resolve(JkConstants.JEKA_SRC_CLASSES_DIR);
+        Supplier<Iterable<Path>> rootClassSupplier = () -> this.getBaseDir().resolve(JkLocator.JEKA_SRC_CLASSES_DIR);
         JkTestResult testResult = JkTestProcessor.of(classpathSupplier, rootClassSupplier)
                 .setFork(true)
                 .run();
@@ -281,7 +283,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
      * Returns the path of the jar file created by {@link #buildJar()}, without the <code>.jar</code> extension.
      */
     public String getJarPathBaseName() {
-        return getBaseDir().resolve(JkConstants.OUTPUT_PATH).resolve(getBaseDirName()).toString();
+        return getBaseDir().resolve(JkLocator.OUTPUT_PATH).resolve(getBaseDirName()).toString();
     }
 
     /**
@@ -383,7 +385,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
      * Files and folders whose name starts with '_' or '.' are excluded.
      */
     public JkPathTree getAppClasses() {
-        return JkPathTree.of(getBaseDir().resolve(JkConstants.JEKA_SRC_CLASSES_DIR))
+        return JkPathTree.of(getBaseDir().resolve(JkLocator.JEKA_SRC_CLASSES_DIR))
                 .andMatching(false, "_*", "_*/**", ".*", "**/.*");
     }
 
@@ -434,7 +436,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
      * (those in packages starting with '_').
      */
     public JkPathTree getAppSources() {
-        return JkPathTree.of(getBaseDir().resolve(JkConstants.JEKA_SRC_DIR)).withMatcher(
+        return JkPathTree.of(getBaseDir().resolve(JkLocator.JEKA_SRC_DIR)).withMatcher(
                 JkConstants.PRIVATE_IN_DEF_MATCHER.negate());
     }
 
@@ -483,7 +485,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     }
 
     private String findMainClass() {
-        JkClassLoader classLoader = JkClassLoader.of(getBaseDir().resolve(JkConstants.JEKA_SRC_CLASSES_DIR));
+        JkClassLoader classLoader = JkClassLoader.of(getBaseDir().resolve(JkLocator.JEKA_SRC_CLASSES_DIR));
         return classLoader.findClassesHavingMainMethod().stream()
                 .filter(candidate -> !candidate.startsWith("_"))
                 .findFirst()

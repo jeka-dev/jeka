@@ -16,6 +16,7 @@
 
 package dev.jeka.core.tool;
 
+import dev.jeka.core.api.system.JkException;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.internal.utils.AssertUtils;
 import dev.jeka.core.internal.utils.ReflectUtils;

@@ -11,7 +11,7 @@ import dev.jeka.core.api.file.JkPathTreeSet;
 import dev.jeka.core.api.java.JkJavaCompileSpec;
 import dev.jeka.core.api.java.JkJavaVersion;
 import org.junit.jupiter.api.Assertions;
-import dev.jeka.core.tool.JkException;
+import dev.jeka.core.api.system.JkException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

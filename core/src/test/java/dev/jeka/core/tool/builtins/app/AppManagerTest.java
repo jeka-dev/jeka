@@ -16,9 +16,9 @@
 
 package dev.jeka.core.tool.builtins.app;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.tooling.git.JkGit;
 import dev.jeka.core.internal.utils.SystemUtils;
-import dev.jeka.core.tool.JkConstants;
 import dev.jeka.core.tool.builtins.project.BundleKBean;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
@@ -131,7 +131,7 @@ class AppManagerTest {
 
     @Test
     void guessRuntimeMode_bundleBuiltInAppRepo_isBundle() throws Exception {
-        Files.createDirectories(tempDir.resolve("git-apps/zapp").resolve(JkConstants.OUTPUT_PATH)
+        Files.createDirectories(tempDir.resolve("git-apps/zapp").resolve(JkLocator.OUTPUT_PATH)
                 .resolve(BundleKBean.JPACKAGE_TEMP_DIR_NAME));
         Assertions.assertEquals(RuntimeMode.BUNDLE, appManager.guessRuntimeMode("zapp"));
     }

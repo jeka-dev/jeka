@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.project;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkDependencySetModifier;
 import dev.jeka.core.api.file.JkPathSequence;
@@ -28,7 +29,6 @@ import dev.jeka.core.api.java.JkJavaCompilerToolChain;
 import dev.jeka.core.api.java.JkJavaVersion;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.PathUtils;
-import dev.jeka.core.tool.JkConstants;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -441,7 +441,7 @@ public class JkProjectCompilation {
     }
 
     private Path fingerprintFile() {
-        return project.getBaseDir().resolve(JkConstants.JEKA_WORK_PATH)
+        return project.getBaseDir().resolve(JkLocator.JEKA_WORK_PATH)
                 .resolve("compile-fingerprint-" + purpose() + ".txt");
     }
 
@@ -503,7 +503,7 @@ public class JkProjectCompilation {
     }
 
     private Path getGeneratedSourcesForAnnoProcessors() {
-        return project.getBaseDir().resolve(JkConstants.OUTPUT_PATH + "/" + JkCompileLayout.GENERATED_SOURCE_PATH
+        return project.getBaseDir().resolve(JkLocator.OUTPUT_PATH + "/" + JkCompileLayout.GENERATED_SOURCE_PATH
                 + "/annotation-processors");
     }
 

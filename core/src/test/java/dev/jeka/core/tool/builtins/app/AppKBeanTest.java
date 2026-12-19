@@ -1,6 +1,6 @@
 package dev.jeka.core.tool.builtins.app;
 
-import dev.jeka.core.tool.JkException;
+import dev.jeka.core.api.system.JkException;
 import dev.jeka.core.tool.KBeanTestLoader;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;

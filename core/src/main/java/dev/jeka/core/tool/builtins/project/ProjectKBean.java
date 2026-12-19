@@ -16,6 +16,7 @@
 
 package dev.jeka.core.tool.builtins.project;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.depmanagement.JkDepSuggest;
 import dev.jeka.core.api.depmanagement.JkRepoProperties;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
@@ -510,7 +511,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         if (!StringUtils.isBlank(sourceEncoding)) {
             project.setSourceEncoding(sourceEncoding);
         }
-        project.dependencyResolver.setFileSystemCacheDir(getBaseDir().resolve(JkConstants.JEKA_WORK_PATH)
+        project.dependencyResolver.setFileSystemCacheDir(getBaseDir().resolve(JkLocator.JEKA_WORK_PATH)
                 .resolve("project-dep-resolution-cache"));
         project.dependencyResolver.setUseFileSystemCache(true);
         if (!StringUtils.isBlank(javaVersion)) {

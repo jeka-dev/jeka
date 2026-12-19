@@ -28,7 +28,6 @@ import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.internal.utils.IterableUtils;
 import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.internal.utils.ThrowableUtils;
-import dev.jeka.core.tool.JkConstants;
 
 import javax.xml.stream.FactoryConfigurationError;
 import javax.xml.stream.XMLOutputFactory;
@@ -105,7 +104,7 @@ public final class EclipseClasspathGenerator {
     }
 
     private boolean hasJekaSrcDir() {
-        return Files.exists(ideSupport.getProdLayout().getBaseDir().resolve(JkConstants.JEKA_SRC_DIR));
+        return Files.exists(ideSupport.getProdLayout().getBaseDir().resolve(JkLocator.JEKA_SRC_DIR));
     }
 
     // -------------------------- setters ----------------------------
@@ -233,7 +232,7 @@ public final class EclipseClasspathGenerator {
             writer.writeCharacters("\t");
             writeClasspathEl(writer, "kind", "src",
                     "including", "**/*",
-                    "path", JkConstants.JEKA_SRC_DIR);
+                    "path", JkLocator.JEKA_SRC_DIR);
         }
         generateSrcAndTestSrc(writer);
 
