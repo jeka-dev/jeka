@@ -33,8 +33,8 @@ import dev.jeka.core.api.testing.JkTestProcessor;
 import dev.jeka.core.api.tooling.git.JkVersionFromGit;
 import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.*;
-import dev.jeka.core.tool.builtins.scaffold.JkScaffoldOptions;
-import dev.jeka.core.tool.builtins.tooling.git.JkGitVersioning;
+import dev.jeka.core.tool.builtins.scaffold.ScaffoldOptions;
+import dev.jeka.core.tool.builtins.tooling.git.GitVersioning;
 import org.w3c.dom.Document;
 
 import java.nio.file.Path;
@@ -84,12 +84,12 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
      * Options for the packaging tasks (jar creation). These options can be set from the command line.
      */
     @JkDoc
-    public final JkPackOptions pack = new JkPackOptions();
+    public final PackOptions pack = new PackOptions();
 
     /**
      * Options for running the project (<code>runJar</code> and <code>runMain</code>).
      */
-    public final JkRunOptions run = new JkRunOptions();
+    public final RunOptions run = new RunOptions();
 
     @JkDoc
     private final JkDependenciesOptions dependencies = new JkDependenciesOptions();
@@ -99,25 +99,25 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
      */
     // Made public so that extension as springboot can override default
     @JkDoc
-    public final JkTestOptions test = new JkTestOptions();
+    public final TestOptions test = new TestOptions();
 
     /**
      * Options for the <code>scaffold</code> command.
      */
-    public final JkProjectScaffoldOptions scaffold = new JkProjectScaffoldOptions();
+    public final ProjectScaffoldOptions scaffold = new ProjectScaffoldOptions();
 
     /**
      * Options for the directory layout of sources and resources.
      */
     @JkDoc
-    public final JkLayoutOptions layout = new JkLayoutOptions();
+    public final LayoutOptions layout = new LayoutOptions();
 
     /**
      * Options for the compilation.
      */
     @JkDoc
     @JkPropValue // some nested fields are prop-injectable
-    public final JkCompilationOptions compilation = new JkCompilationOptions();
+    public final CompilationOptions compilation = new CompilationOptions();
 
     @JkDoc("The output file for the xml dependency description.")
     public Path outputFile;
@@ -128,7 +128,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     /**
      * Options to infer the project version from Git. Ignored when <code>version</code> is set.
      */
-    public final JkGitVersioning gitVersioning = JkGitVersioning.of();
+    public final GitVersioning gitVersioning = GitVersioning.of();
 
     private JkProjectScaffold projectScaffold;
 
@@ -247,7 +247,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     /**
      * Standard options for packaging java projects.
      */
-    public static class JkPackOptions {
+    public static class PackOptions {
 
         @JkDoc("Type of jar to produce for the main artifact.")
         public JkProjectPackaging.JarType jarType = JkProjectPackaging.JarType.REGULAR;
@@ -278,7 +278,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     /**
      * Options for the tests.
      */
-    public static final class JkTestOptions {
+    public static final class TestOptions {
 
         @JkDoc("Space-separated string to filter the test class names to run. " +
                 "Use regex patterns like '.*', '.*Test', '.*IT', or 'ac.me.MyTest'.")
@@ -330,7 +330,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     /**
      * Options for the directory layout of sources and resources.
      */
-    public static class JkLayoutOptions {
+    public static class LayoutOptions {
 
         @JkDoc("Style of directory source structure (src/main/java or just src)")
         public JkCompileLayout.Style style = JkCompileLayout.Style.MAVEN;
@@ -355,7 +355,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     /**
      * Options for the compilation of main and test sources.
      */
-    public static class JkCompilationOptions {
+    public static class CompilationOptions {
 
         @JkDoc("If true, javac always runs in a separate process. If false, it runs in the JeKa process when the " +
                 "target Java version is the one running JeKa, and the compiler options allow it: JVM options " +
@@ -388,7 +388,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     /**
      * Options for running the project from its jar or its compiled classes.
      */
-    public class JkRunOptions {
+    public class RunOptions {
 
         @JkDoc("JVM options to use when running generated jar")
         @JkDepSuggest(versionOnly = true, hint = "-Xms512m,-Xmx2g,-Xmn128m,-Xss1m,-Xlog:gc,-XX:+UseG1GC," +
@@ -418,7 +418,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     /**
      * Options for the artifacts to publish along the main jar.
      */
-    public static class JkPublishOptions {
+    public static class PublishOptions {
 
         /** If true, javadoc is generated and packed in a jar file. */
         @JkDoc("If true, javadoc jar is added in the list of artifact to produce/publish.")
@@ -433,7 +433,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     /**
      * Options for scaffolding a project, on top of the common scaffold options.
      */
-    public class JkProjectScaffoldOptions extends JkScaffoldOptions {
+    public class ProjectScaffoldOptions extends ScaffoldOptions {
 
         @JkDoc("Generate libs sub-folders for hosting local libraries")
         private boolean generateLibsFolders = false;
