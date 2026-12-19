@@ -125,7 +125,7 @@ release, KBean reference included, is in one file: https://jeka-dev.github.io/je
 - [Examples](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/examples.md): Example repositories built with JeKa: zero-configuration builds, Git runs, pipelines, multi-module, Maven-wrapped, native and Docker.
 - [Benchmark](https://jeka-dev.github.io/benchmark-jeka-maven-gradle/)
 - [External Resources](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/external-resources.md): Articles and videos about JeKa.
-- [Upgrade Guide](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/migration-guide.md): Changes needed to upgrade JeKa: the API cleanup of 0.12, removed deprecated elements, and the move from 0.10 to 0.11.
+- [Upgrade Guide](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/migration-guide.md): Upgrade JeKa: the steps to move to 0.12 and the changes of its API cleanup, the removed deprecated elements, and the move from 0.10 to 0.11.
 
 ## Plugins
 

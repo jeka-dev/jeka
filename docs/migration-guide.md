@@ -1,5 +1,5 @@
 ---
-description: "Changes needed to upgrade JeKa: the API cleanup of 0.12, removed deprecated elements, and the move from 0.10 to 0.11."
+description: "Upgrade JeKa: the steps to move to 0.12 and the changes of its API cleanup, the removed deprecated elements, and the move from 0.10 to 0.11."
 ---
 
 # Migration Guide
@@ -9,7 +9,71 @@ This page helps you upgrade JeKa. To migrate from Maven, see [Migrate a Maven Pr
 ## From JeKa 0.11 to 0.12
 
 JeKa 0.12 cleans up its public API before 1.0: some classes and members are renamed, removed or moved to internal
-packages. A build or a plugin using them no longer compiles; the tables below give the replacement of each one.
+packages. A build or a plugin using them no longer compiles. A few KBean fields, one method and some options are renamed
+too. Start with the steps below, then read the part that matches your build.
+
+### Upgrade Steps
+
+1. Upgrade to the last 0.11 release (0.11.83) first, and fix what it reports. From a version older than 0.11.75, first
+   replace the elements of [Removed Deprecated Elements](#removed-deprecated-elements-after-jeka-01174): they are
+   gone since 0.11.75.
+2. Set the new version in `jeka.properties`:
+   ```properties title="jeka.properties"
+   jeka.version=0.12.0
+   ```
+3. Plugins released with JeKa (`dev.jeka:springboot-plugin`, `dev.jeka:jacoco-plugin`…, without version) follow the
+   JeKa version: nothing to change. For a plugin with its own version (`dev.jeka:javafx-plugin:<version>`, third-party
+   plugins), use a release built for JeKa 0.12: one built for 0.11 can fail to load if it uses a class that moved.
+4. Run your usual commands and read the warnings: a property that no longer matches a field is reported, then ignored.
+   ```text
+   WARN: Property '@nodeJs.version' does not match any field in nodeJs KBean. Execute 'jeka nodeJs: --doc' to see available fields.
+   ```
+5. If your IDE shows errors in `jeka-src`, run `jeka intellij: sync` (or `jeka eclipse: sync`) to load the new JeKa jar.
+
+### If You Use Only `jeka.properties` and the Command Line
+
+Most builds have nothing to change. Check these names in `jeka.properties`, your scripts and your CI:
+
+| Before | In 0.12 | If you don't change it |
+|---|---|---|
+| `@nodeJs.version` | `@nodeJs.nodeVersion` | Warning; the default Node.js version is used. |
+| `@openapi.helpGenerator` | `@openapi.generatorName` | Warning; the property is ignored. |
+| `@maven.pub.predefinedRepo=OSSRH` | The [`centralportal` plugin](https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.centralportal/README.md) | Warning; Sonatype OSSRH was shut down in 2025. |
+| `jeka eclipse: all` | `jeka eclipse: syncAll`, as `intellij: syncAll` | Error: `Unmatched argument at index 0: 'all'`. |
+| `--duration`, `--animations`, `--stderr` | `--log-duration`, `--log-animations`, `--log-stderr` | Still works: the former names are kept as hidden aliases. |
+| `jeka-output/j2e-war` (exploded WAR) | `jeka-output/exploded-war` | A script or `Dockerfile` reading the folder doesn't find it. |
+
+### If Your Build Has Java Code in `jeka-src`
+
+Run your usual command with `--clean`, so that `jeka-src` is compiled again. For each compile error, find the class or method in the tables of
+[API Changes by Package](#api-changes-by-package). The changes you are most likely to meet:
+
+| Before | In 0.12 |
+|---|---|
+| `JkInit.kbean(...)`, `JkInit.runbase(...)` in a `main` method | `JkLauncher.kbean(...)`, `JkLauncher.runbase(...)` |
+| `JkUtilsString`, `JkUtilsPath`, `JkUtilsSystem`… | The JDK or a public `Jk*` class (`JkPathTree`, `JkPathFile`, `JkOs`…): the `JkUtils*` classes are internal |
+| A lookup returning `null` when it finds nothing (`JkGit.getCurrentBranch()`, `JkDependencySet.get(...)`…) | A `find…` method returning an `Optional`: add `.orElse(null)` to keep the former behavior |
+| `dev.jeka.core.tool.JkException` | `dev.jeka.core.api.system.JkException` |
+| `JkConstants.OUTPUT_PATH`, `JEKA_SRC_DIR`… | `JkLocator.OUTPUT_PATH`, `JkLocator.JEKA_SRC_DIR`… |
+| `JkProcResult.hasSucceed()`, `assertSucceed()` | `isSuccess()`, `assertSuccess()` |
+| `ProjectKBean.JkPackOptions`, `JkTestOptions`… | `ProjectKBean.PackOptions`, `TestOptions`… (`jeka.properties` is unchanged) |
+
+One change doesn't show at compile time: `find(SomeKBean.class)` called from `init()` now returns only the KBeans
+already loaded at that time, and logs a warning. Move that code to a `@JkPostInit` method.
+
+### If You Maintain a Plugin
+
+Build the plugin against JeKa 0.12 and release a version for it, as step 3 says. Besides the changes above:
+
+- Classes listed in [Classes moved to `dev.jeka.core.internal`](#classes-moved-to-devjekacoreinternal) are no longer
+  public API: use the public replacement given there. Internal classes may change in any release.
+- Packages renamed: `api.tooling.nativ` → `api.tooling.nativeimage`, `api.j2e` → `api.war`; `api.http` is gone (use
+  `java.net.http.HttpClient`).
+- The API (`dev.jeka.core.api`) no longer depends on the KBean engine (`dev.jeka.core.tool`).
+
+### API Changes by Package
+
+The sections below list every change of the public API, with its replacement and the reason for it.
 
 ### Processes, properties and logs (`dev.jeka.core.api.system`)
 
