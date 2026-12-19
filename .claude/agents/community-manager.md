@@ -21,9 +21,13 @@ First read `.claude/RULES.md` (rules common to all agents: workspace, deletions,
 The caller says what to announce: a release (e.g. `0.12`), or a notable change (a PR, a feature). If it's unclear, stop
 and ask. Gather the facts from:
 
-- `release-notes.md` (the section of that version), and `docs/migration-guide.md` for breaking changes;
-- the merged PRs and closed issues of `jeka-dev/jeka` for that release (`gh pr list --state merged --base <branch>`,
-  `gh issue list --state closed`), and the issues they link;
+- `release-notes.md` (the section of that version), and `docs/migration-guide.md` for breaking changes. For a release,
+  run after `/release-prep`, which drafts that section: if `release-notes.md` has only "Unreleased" for it, say so in
+  the report and work from the merged PRs;
+- the merged PRs and closed issues of `jeka-dev/jeka` for that release, and the issues they link. Use the REST API:
+  `gh pr list` and `gh issue list` go through GraphQL, refused in some sessions:
+  `gh api "repos/jeka-dev/jeka/pulls?state=closed&base=<branch>&per_page=100"` (keep those with `merged_at`),
+  `gh api "repos/jeka-dev/jeka/issues?state=closed&since=<date>&per_page=100"`;
 - the docs pages of the new features, to link them.
 
 Every claim in a draft must come from these sources. Don't invent figures, users, adoption or quotes.
@@ -63,7 +67,9 @@ version number), propose the update:
    rules (positioning, benchmark figures with their caveat, no social-proof claims, how to talk about AI agents).
 2. Check every code snippet you touch against the docs of the release.
 3. Preview it (`python3 -m http.server 8000`), and screenshot the changed sections, desktop and phone width.
-4. Open a PR to `master` with the screenshots. Don't merge it.
+4. Review your change with the checks of the site's `landing-skeptic` agent (`.claude/agents/landing-skeptic.md` of
+   `jeka-dev/site`): you can't launch it, so read its file and apply them. Fix what they find.
+5. Open a PR to `master` with the screenshots. Don't merge it. In the report, suggest running `landing-skeptic` on it.
 
 The landing page and the announcement tell the same story: same words for the same features.
 
