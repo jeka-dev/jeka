@@ -46,7 +46,7 @@ class SamplesTest {
     @Test
     void baseapp_testPackDockerbuild_ok() {
         // Run Self-App
-        run("samples.baseapp", "-Djeka.java.version=25 base: test pack -c");
+        run("samples.baseapp", "-Djeka.java.version=25 jekasrc: test pack -c");
         if (JkDocker.of().isPresent()) {
             // A name of our own, so that the test can't replace an image of the user, and can remove it
             String imageName = "jk-test-samples-baseapp";
@@ -65,7 +65,7 @@ class SamplesTest {
 
     @Test
     void baselib_testPackPublich_ok() {
-        run("samples.baselib", "base: pack info : ok maven: publishLocal -cw -i");
+        run("samples.baselib", "jekasrc: pack info : ok maven: publishLocal -cw -i");
     }
 
     @Test

@@ -27,8 +27,8 @@ class ShellShorthandTest {
                 + "  }\n"
                 + "}\n");
         Files.writeString(baseDir.resolve("jeka.properties"),
-                "@base=on\n"
-                + "@base.mainClass=app.Main\n"
+                "@jekasrc=on\n"
+                + "@jekasrc.mainClass=app.Main\n"
                 + "jeka.cmd.hi=-p \"Hello World\" 'it is' plain\n");
 
         JkProcResult result = executor.prepareJeka(false, baseDir, "::hi")

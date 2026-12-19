@@ -180,7 +180,7 @@ class AppBuilder {
             args.add("pack.jarType=FAT");
             args.add("pack.detectMainClass=true");
         } else {
-            args.add("base:");
+            args.add("jekasrc:");
             args.add("pack");
         }
         if (runtimeMode == RuntimeMode.BUNDLE) {

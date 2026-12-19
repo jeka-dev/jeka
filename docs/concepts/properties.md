@@ -79,7 +79,7 @@ file, the variable must then be defined, or every JeKa run fails, `jeka --inspec
   applies to the root base only). Its own references can use the command line, the environment, its other values and
   `global.properties`, but not the values of the `jeka.properties` files: `${jeka.java.version}` fails there even
   when `jeka.properties` sets it. A `jeka.properties` can reference its values.
-- **Keep it out of Git**: the `.gitignore` written by `base: scaffold` and `project: scaffold` contains
+- **Keep it out of Git**: the `.gitignore` written by `jekasrc: scaffold` and `project: scaffold` contains
   `*.local.properties`.
 - The launcher script reads it too, for the properties it needs before JeKa starts (`jeka.version`,
   `jeka.java.version`...).

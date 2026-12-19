@@ -16,7 +16,7 @@ Create an empty directory, go into it, and generate a script:
 
 ```bash
 mkdir scripts && cd scripts
-jeka base: scaffold
+jeka jekasrc: scaffold
 ```
 
 JeKa creates:
@@ -321,7 +321,7 @@ See [Plugins](../reference/plugins.md).
 
 ## Next Steps
 
-- [Build in Base Mode](build-base.md): turn `jeka-src` into an application or a library, with tests and a JAR.
+- [Build in jeka-src Mode](build-jekasrc.md): turn `jeka-src` into an application or a library, with tests and a JAR.
 - [Build a Java Project](build-projects.md): a project with the layout of Maven and Gradle.
 - [Customize a Build in Java](../how-to/customize-build.md): more on KBeans configuring each other.
 - [Core Concepts](../concepts/index.md): what you just used, explained.

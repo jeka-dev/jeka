@@ -190,7 +190,7 @@ Add or update the `jeka` and `jeka.ps1` scripts in the current directory, so the
 jeka setup: updateLocalScripts
 ```
 This only copies the two scripts, without printing anything. To download and run JeKa, the scripts also need the
-version in the project's *jeka.properties* (`base: scaffold` and `project: scaffold` write it):
+version in the project's *jeka.properties* (`jekasrc: scaffold` and `project: scaffold` write it):
 ```properties title="jeka.properties"
 jeka.version=0.11.81
 ```

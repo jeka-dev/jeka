@@ -166,7 +166,7 @@ public final class JkJavadocProcessor {
     }
 
     private List<String> computePackages(JkPathTreeSet srcDirs) {
-        // andMatcher: keeps the exclusions of the source trees, as the private packages of base: jeka-src
+        // andMatcher: keeps the exclusions of the source trees, as the private packages of the jekasrc KBean: jeka-src
         srcDirs = srcDirs.andMatcher(JkJavaCompilerToolChain.JAVA_SOURCE_MATCHER);
         List<String> result = new LinkedList<>();
         for (Path relFile: srcDirs.getRelativeFiles()) {

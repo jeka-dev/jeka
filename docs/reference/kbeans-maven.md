@@ -7,7 +7,7 @@ description: "The maven KBean: publishes to Maven repositories, runs Maven build
 <!-- header-autogen-doc -->
 
 [`MavenKBean`](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/builtins/tooling/maven/MavenKBean.java) provides the ability to publish artifacts to a 
-Maven repository. The artifacts are those produced by the [`project`](kbeans-project.md) or [`base` KBeans](kbeans-base.md). 
+Maven repository. The artifacts are those produced by the [`project`](kbeans-project.md) or [`jekasrc` KBeans](kbeans-jekasrc.md). 
 It also provides convenient means to migrate from Maven projects.
 
 **Key Features:**
@@ -19,7 +19,7 @@ It also provides convenient means to migrate from Maven projects.
 
 ## Publish
 
-The `maven` KBean publishes the artifacts of the `project` or `base` KBean: `publish`, `publishLocal` and
+The `maven` KBean publishes the artifacts of the `project` or `jekasrc` KBean: `publish`, `publishLocal` and
 `publishLocalM2` (as `mvn install`). [Package and Publish](../how-to/publish.md) shows how to set the module id and
 version, publish locally, to a repository or to Maven Central, publish a BOM, and customize the published POM.
 

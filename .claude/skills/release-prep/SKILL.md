@@ -63,7 +63,7 @@ In a clone `<run>/build/jeka` of that commit, with `JEKA_USER_HOME=<run>/home` a
 
 1. `bash bootstrap.sh project: pack --clean`, then put `<run>/build/jeka/core/jeka-output/distrib/bin` first on PATH.
 2. From the repo root, with `JEKA_RUN_SLOW_TEST=true`, the full build:
-   `jeka project: test pack e2eTest base: test build: enrichMkDocs maven: publishLocal --stacktrace`.
+   `jeka project: test pack e2eTest jekasrc: test build: enrichMkDocs maven: publishLocal --stacktrace`.
    No `--clean`: the bootstrap of step 1 already built from scratch, and `--clean` would delete `core/jeka-output`, which
    holds the distrib running this build (the compilation of `core/jeka-src` then fails on missing packages).
    It runs the unit, integration and end-to-end tests of core and of every bundled plugin, and publishes the candidate

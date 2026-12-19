@@ -76,8 +76,8 @@ class ScaffoldTest {
     @Test
     void scaffold_base_ok() {
         RunChecker runChecker = new RunChecker();
-        runChecker.scaffoldCmd = scaffoldArgs("springboot: base: scaffold.jekaVersion=NO scaffold");
-        runChecker.buildCmd = withJavaVersionArgs("base: test pack");
+        runChecker.scaffoldCmd = scaffoldArgs("springboot: jekasrc: scaffold.jekaVersion=NO scaffold");
+        runChecker.buildCmd = withJavaVersionArgs("jekasrc: test pack");
         runChecker.cleanup = false;
         Path baseDir = runChecker.run();
         AssertUtils.state(!Files.exists(baseDir.resolve("src")),

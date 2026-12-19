@@ -4,7 +4,7 @@ description: "Build a Docker image of an application, compile it to a GraalVM na
 
 # Docker and Native Images
 
-These recipes work in project mode (`project` KBean) and base mode (`base` KBean). The settings are listed in the
+These recipes work in project mode (`project` KBean) and jeka-src mode (`jekasrc` KBean). The settings are listed in the
 [Docker KBean](../reference/kbeans-docker.md) and [Native KBean](../reference/kbeans-native.md) references.
 
 ## Build a Docker Image

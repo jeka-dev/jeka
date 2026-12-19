@@ -22,7 +22,7 @@ the packages:
 
 Declare each KBean of the extension in `jeka-src/META-INF/jeka-kbeans`, one fully qualified class name per line:
 JeKa doesn't scan the jars of its classpath, so a KBean not declared there is not found once the extension is used as
-a jar. A KBean can't have the name of a KBean of JeKa core (as `project` or `base`).
+a jar. A KBean can't have the name of a KBean of JeKa core (as `project` or `jekasrc`).
 
 For adding dependencies, utilize the `@JkDep` annotation. Any annotations declared under the `_dev` package will not
 be included in the transitive dependencies of the final extension.
@@ -33,12 +33,12 @@ be included in the transitive dependencies of the final extension.
 
 Execute tests
 ```shell
-jeka base: test
+jeka jekasrc: test
 ```
 
 Run tests then create jar. Run it to check a change.
 ```shell
-jeka base: build
+jeka jekasrc: build
 ```
 
 Synchronize IntelliJ, after changing `@JkDep` annotations
@@ -59,7 +59,7 @@ the minimum required JeKa version, while y indicates the iteration of the extens
 
 ## Help
 
-- `jeka base: --doc`: the methods and settings of the `base` KBean.
+- `jeka jekasrc: --doc`: the methods and settings of the `jekasrc` KBean.
 - Writing KBeans: https://jeka-dev.github.io/jeka/
 - A plugin for integrating *OpenAPI* tech: https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.openapi
 - An extension offering templates for building Springboot-ReactJS with quality metrics:

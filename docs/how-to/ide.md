@@ -47,7 +47,7 @@ its own (experimental), as when the project is also built by Maven or Gradle:
 
 See [Run or Debug a KBean from the IDE](write-kbean.md#run-or-debug-a-kbean-from-the-ide).
 
-## Sync a Build Not Made with the project or base KBean
+## Sync a Build Not Made with the project or jekasrc KBean
 
-The `project` and `base` KBeans give the sync what it needs. A KBean building code its own way can do the same:
+The `project` and `jekasrc` KBeans give the sync what it needs. A KBean building code its own way can do the same:
 implement `JkIdeSupportSupplier` and its `getJavaIdeSupport()` method, then run `jeka intellij: sync` as usual.

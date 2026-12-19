@@ -20,16 +20,16 @@ class ChildBaseOptionTest {
         Files.writeString(baseDir.resolve("mods/a/jeka.properties"), "");
 
         // Unknown child base: fails, unless --force
-        JkProcResult unknown = run(baseDir, "-cb=mods/b base: info");
+        JkProcResult unknown = run(baseDir, "-cb=mods/b jekasrc: info");
         Assertions.assertNotEquals(0, unknown.getExitCode());
         String output = unknown.getStdoutAsString() + unknown.getStderrAsString();
         Assertions.assertTrue(output.contains("No child base found at location mods/b"), output);
-        Assertions.assertEquals(0, run(baseDir, "-cb=mods/b base: info --force").getExitCode());
+        Assertions.assertEquals(0, run(baseDir, "-cb=mods/b jekasrc: info --force").getExitCode());
 
         // Declared child base, whatever the separator
-        Assertions.assertEquals(0, run(baseDir, "-cb=mods/a base: info").getExitCode());
-        Assertions.assertEquals(0, run(baseDir, "-cb=mods/a/ base: info").getExitCode());
-        Assertions.assertEquals(0, run(baseDir, "-cb=mods\\a base: info").getExitCode());
+        Assertions.assertEquals(0, run(baseDir, "-cb=mods/a jekasrc: info").getExitCode());
+        Assertions.assertEquals(0, run(baseDir, "-cb=mods/a/ jekasrc: info").getExitCode());
+        Assertions.assertEquals(0, run(baseDir, "-cb=mods\\a jekasrc: info").getExitCode());
 
         // KBean existing only in the child
         Files.createDirectories(baseDir.resolve("mods/a/jeka-src"));

@@ -45,7 +45,7 @@ import java.util.stream.Collectors;
 @JkDoc("""
         Publishes artifacts to Maven repositories and runs Maven builds.
         
-        Published artifacts are those produced by the 'project' or 'base' KBean.
+        Published artifacts are those produced by the 'project' or 'jekasrc' KBean.
         This KBean can also delegate the build to Maven, and helps migrating dependencies from a pom.xml file.
         """)
 @JkDocUrl("https://jeka-dev.github.io/jeka/reference/kbeans-maven/")

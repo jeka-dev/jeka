@@ -1946,7 +1946,7 @@ execute_program_if_requested() {
     if [ -d "$BASE_DIR/src" ]; then
       build_cmd="project: pack pack.jarType=FAT pack.detectMainClass=true -Djeka.test.skip=true --stderr"
     else
-      build_cmd="base: pack -Djeka.test.skip=true --stderr"
+      build_cmd="jekasrc: pack -Djeka.test.skip=true --stderr"
     fi
   fi
 

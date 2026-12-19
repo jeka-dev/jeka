@@ -16,7 +16,7 @@ When running or installing a remote application, JeKa clones the repository and 
 
 1. It tries to execute the command specified in the `jeka.program.build` property from the project's `jeka.properties`.
 2. If this property is missing, it runs `jeka project: pack pack.jarType=FAT pack.detectMainClass=true -Djeka.test.skip=true` (for Java projects with a `src` directory).
-3. Otherwise, it runs `jeka base: pack -Djeka.test.skip=true`.
+3. Otherwise, it runs `jeka jekasrc: pack -Djeka.test.skip=true`.
 
 For native execution (or when `runtime=NATIVE`), JeKa:
 

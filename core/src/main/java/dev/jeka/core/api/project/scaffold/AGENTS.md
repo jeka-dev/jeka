@@ -93,6 +93,6 @@ jeka docker: buildNative nativeBaseImage=gcr.io/distroless/static-debian12:nonro
 ## Help
 
 - `jeka --help`: command-line options.
-- `jeka project: --doc`: the methods and settings of the `project` KBean (same for `base:`, `docker:`...).
+- `jeka project: --doc`: the methods and settings of the `project` KBean (same for `jekasrc:`, `docker:`...).
 - `jeka --doc`: the KBeans available in this project.
 - Documentation: https://jeka-dev.github.io/jeka/

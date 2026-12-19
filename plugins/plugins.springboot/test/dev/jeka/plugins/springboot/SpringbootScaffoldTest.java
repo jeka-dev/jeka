@@ -24,8 +24,8 @@ import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.project.scaffold.JkProjectScaffold;
 import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.tool.JkConstants;
-import dev.jeka.core.tool.builtins.base.BaseKBean;
-import dev.jeka.core.tool.builtins.base.JkBaseScaffold;
+import dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean;
+import dev.jeka.core.tool.builtins.jekasrc.JkJekasrcScaffold;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -99,13 +99,13 @@ public class SpringbootScaffoldTest {
     @Test
     public void scaffoldSelf_withBuildClass_ok() throws Exception {
         Path baseDir = PathUtils.createTempDirectory("jk-test-");
-        BaseKBean.BaseScaffoldOptions options = new BaseKBean.BaseScaffoldOptions();
-        JkBaseScaffold.of(baseDir, options)
+        JekasrcKBean.JekasrcScaffoldOptions options = new JekasrcKBean.JekasrcScaffoldOptions();
+        JkJekasrcScaffold.of(baseDir, options)
                 .addCustomizer(SpringbootScaffold::customize)
                 .run();
 
         // Should not include script class defined by default
-        assertFalse(Files.exists(baseDir.resolve(JkBaseScaffold.SCRIPT_CLASS_PATH)));
+        assertFalse(Files.exists(baseDir.resolve(JkJekasrcScaffold.SCRIPT_CLASS_PATH)));
 
         // cleanup
         //Desktop.getDesktop().open(baseDir.toFile());

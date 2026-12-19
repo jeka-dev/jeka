@@ -7,7 +7,7 @@ description: "The docker KBean: builds JVM and native Docker images with a gener
 <!-- header-autogen-doc -->
 
 
-[`DockerKBean`](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/builtins/tooling/docker/DockerKBean.java) allows the creation of Docker images for both [`project`](kbeans-project.md) and [`base` KBeans](kbeans-base.md). It supports generating JVM-based images as well as minimalist Docker images containing only the native executable.
+[`DockerKBean`](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/builtins/tooling/docker/DockerKBean.java) allows the creation of Docker images for both [`project`](kbeans-project.md) and [`jekasrc` KBeans](kbeans-jekasrc.md). It supports generating JVM-based images as well as minimalist Docker images containing only the native executable.
 
 **Key Features:**
 

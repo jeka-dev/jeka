@@ -14,36 +14,36 @@ All the code is in `jeka-src/`:
   annotations on a class of this package (see `App.java`).
 - `jeka-src/_dev/`: everything not shipped in the application: build customization (`Custom.java`) and tests
   (`_dev/test`). Declare test and build dependencies with `@JkDep` annotations on a class of this package.
-- `jeka.properties`: build configuration (JeKa and Java versions, `@base.xxx` settings, plugins).
+- `jeka.properties`: build configuration (JeKa and Java versions, `@jekasrc.xxx` settings, plugins).
 - `jeka-output/`: generated files (classes, JARs, reports). Don't edit it; it is ignored by Git.
 
-`jeka.properties` sets `jeka.kbean.default=base`, so `base:` can be left out of the commands below.
+`jeka.properties` sets `jeka.kbean.default=jekasrc`, so `jekasrc:` can be left out of the commands below.
 
 ## Build commands
 
 Execute tests
 ```shell
-jeka base: test
+jeka jekasrc: test
 ```
 
 Create jar. `pack` does not run the tests
 ```shell
-jeka base: pack
+jeka jekasrc: pack
 ```
 
 Run tests then create jar
 ```shell
-jeka base: test pack
+jeka jekasrc: test pack
 ```
 
 Run tests then create jar, as `test pack`. Run it to check a change.
 ```shell
-jeka base: build
+jeka jekasrc: build
 ```
 
 Run jar
 ```shell
-jeka base: runJar programArgs="" jvmOptions=""
+jeka jekasrc: runJar programArgs="" jvmOptions=""
 ```
 
 Run jar.
@@ -54,7 +54,7 @@ jeka -p
 
 Show the dependency tree
 ```shell
-jeka base: depTree
+jeka jekasrc: depTree
 ```
 
 Synchronize IntelliJ, after changing `@JkDep` annotations
@@ -85,6 +85,6 @@ jeka docker: infoNative
 ## Help
 
 - `jeka --help`: command-line options.
-- `jeka base: --doc`: the methods and settings of the `base` KBean (same for `docker:`...).
+- `jeka jekasrc: --doc`: the methods and settings of the `jekasrc` KBean (same for `docker:`...).
 - `jeka --doc`: the KBeans available in this application.
 - Documentation: https://jeka-dev.github.io/jeka/

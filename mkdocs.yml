@@ -57,7 +57,7 @@ nav:
     - Tutorials:
         - Write and Run Java Scripts: tutorials/basics.md
         - Build a Java Project: tutorials/build-projects.md
-        - Build in Base Mode: tutorials/build-base.md
+        - Build in jeka-src Mode: tutorials/build-jekasrc.md
         - Build a Spring Boot Application: tutorials/spring-boot.md
         - Run Applications from Git: tutorials/source-runnable-apps.md
     - How-to Guides:
@@ -91,7 +91,7 @@ nav:
         - Bundled KBeans:
             - Build:
                 - project: reference/kbeans-project.md
-                - base: reference/kbeans-base.md
+                - jekasrc: reference/kbeans-jekasrc.md
                 - native: reference/kbeans-native.md
                 - bundle: reference/kbeans-bundle.md
             - DevOps:
@@ -139,6 +139,8 @@ plugins:
         faq.md: how-to/index.md
         reference/multi-modules.md: how-to/multi-module.md
         tutorials/migrate-from-maven.md: how-to/migrate-from-maven.md
+        reference/kbeans-base.md: reference/kbeans-jekasrc.md
+        tutorials/build-base.md: tutorials/build-jekasrc.md
 
 extra_css:
   - stylesheets/extra.css

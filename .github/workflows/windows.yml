@@ -94,7 +94,7 @@ jobs:
         env:
           JEKA_RUN_SLOW_TEST: true
         run: |
-          core\jeka-output\distrib\bin\jeka.bat -cp=core/libs/compile-only/jansi-3.30.4.jar base: test --stacktrace
+          core\jeka-output\distrib\bin\jeka.bat -cp=core/libs/compile-only/jansi-3.30.4.jar jekasrc: test --stacktrace
 
       - name: Unit tests of core and plugins
         if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}

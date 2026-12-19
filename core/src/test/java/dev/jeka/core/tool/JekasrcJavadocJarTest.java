@@ -4,7 +4,7 @@ import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkLocator;
-import dev.jeka.core.tool.builtins.base.BaseKBean;
+import dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * The Javadoc jar of a base project whose jeka-src uses the JeKa API, as external plugins do.
  */
-class BaseJavadocJarTest {
+class JekasrcJavadocJarTest {
 
     @TempDir
     Path baseDir;
@@ -51,7 +51,7 @@ class BaseJavadocJarTest {
     @Test
     void createJavadocJar_jekaApiAndPrivateDep_ok() throws IOException {
         Path dir = baseDir.toRealPath();
-        write(dir.resolve("jeka.properties"), "@base=on\n@base.moduleId=org.example:my-plugin\n");
+        write(dir.resolve("jeka.properties"), "@jekasrc=on\n@jekasrc.moduleId=org.example:my-plugin\n");
 
         // A private dependency: the exported classpath no longer holds the JeKa jar
         Path privateLibContent = Files.createDirectories(dir.resolve("private-lib-content"));
@@ -87,7 +87,7 @@ class BaseJavadocJarTest {
         runClassloader = new AppendableClassloader(engine.getClasspathSetupResult().runClasspath);
         Thread.currentThread().setContextClassLoader(runClassloader);
         JkRunbase runbase = engine.getOrCreateRunbase(new KBeanAction.Container(), true);
-        BaseKBean base = runbase.load(BaseKBean.class);
+        JekasrcKBean base = runbase.load(JekasrcKBean.class);
 
         Path javadocJar = dir.resolve("jeka-output/my-plugin-javadoc.jar");
         base.createJavadocJar(javadocJar);

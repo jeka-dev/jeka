@@ -32,7 +32,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * Common view on a {@link JkProject} and a <code>BaseKBean</code>, so that tools (Docker, native, Maven
+ * Common view on a {@link JkProject} and a <code>JekasrcKBean</code>, so that tools (Docker, native, Maven
  * publication...) can work on both.
  */
 public interface JkBuildable {

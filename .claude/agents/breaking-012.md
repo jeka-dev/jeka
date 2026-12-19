@@ -84,7 +84,7 @@ Stop the whole run, and report, only when:
 6. **Verify**: full build with `bash bootstrap.sh project: pack --clean` (see `RULES.md`), unit tests, and
    `PackageCyclicDependencyTest`. Then the samples of `samples/`: they are not child bases of the root build, so
    `project: pack` doesn't compile them; `SamplesTest` (`jeka-src/_dev/test`) builds and runs them, through
-   `jeka base: test` run from the repo root with the build you just made. Every sample must still compile and pass: a
+   `jeka jekasrc: test` run from the repo root with the build you just made. Every sample must still compile and pass: a
    sample that uses an API you changed is updated in the same PR, never disabled. Grep the repo for every old name to be
    sure nothing still uses it (code, docs, samples, `llms.txt`).
 7. **PR** against `0.12` (`gh pr create --base 0.12`). Title: the issue title without the prefix. Body: the issue link

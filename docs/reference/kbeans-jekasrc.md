@@ -1,12 +1,12 @@
 ---
-description: "The base KBean: builds an application or a library whose code is all in jeka-src; its methods and fields."
+description: "The jekasrc KBean: builds an application or a library whose code is all in jeka-src; its methods and fields."
 ---
 
-# Base KBean
+# Jekasrc KBean
 
 <!-- header-autogen-doc -->
 
-[`BaseKBean`](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/builtins/base/BaseKBean.java) is similar to `ProjectKBean`, but it facilitates building JVM-based code hosted entirely in the *jeka-src* folder with a simpler classpath organization.
+[`JekasrcKBean`](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/builtins/jekasrc/JekasrcKBean.java) is similar to `ProjectKBean`, but it facilitates building JVM-based code hosted entirely in the *jeka-src* folder with a simpler classpath organization.
 
 - **Single Classpath**: By default, there is a single classpath. However, if a `_dev` package exists in the code structure, its contents are excluded when creating JARs, native executables, or Docker images. Typically, build and test classes are placed in `_dev` for application builds.
 - **Dependency Declaration**: Dependencies are declared by annotating any class with the `@JkDep` annotation. Dependencies within the `_dev` package are excluded from production artifacts.
@@ -25,39 +25,39 @@ description: "The base KBean: builds an application or a library whose code is a
 
 Create an application, a JeKa plugin, or a simple script:
 ```shell
-jeka base: scaffold scaffold.kind=APP
-jeka base: scaffold scaffold.kind=PLUGIN
-jeka base: scaffold
+jeka jekasrc: scaffold scaffold.kind=APP
+jeka jekasrc: scaffold scaffold.kind=PLUGIN
+jeka jekasrc: scaffold
 ```
 
 Build and run:
 ```shell
-jeka base: build              # run tests, then create the JAR
-jeka base: pack               # create the JAR only
-jeka base: runMain            # run the application from its classes
-jeka base: runJar programArgs="arg1 arg2"
-jeka base: info               # show the main class, classpath, manifest, ...
+jeka jekasrc: build              # run tests, then create the JAR
+jeka jekasrc: pack               # create the JAR only
+jeka jekasrc: runMain            # run the application from its classes
+jeka jekasrc: runJar programArgs="arg1 arg2"
+jeka jekasrc: info               # show the main class, classpath, manifest, ...
 ```
 
 ## Configuration
 
 ```properties title="jeka.properties"
-# Make 'base:' optional on the command line (e.g. 'jeka pack')
-jeka.kbean.default=base
+# Make 'jekasrc:' optional on the command line (e.g. 'jeka pack')
+jeka.kbean.default=jekasrc
 
 # Needed for publishing
-@base.moduleId=org.example:my-app
-@base.gitVersioning.enable=true
+@jekasrc.moduleId=org.example:my-app
+@jekasrc.gitVersioning.enable=true
 
 # FAT by default
-@base.jarType=REGULAR
+@jekasrc.jarType=REGULAR
 
 # Used by runMain and runJar
-@base.jvmOptions=-Xmx256m
-@base.programArgs=arg1 arg2
+@jekasrc.jvmOptions=-Xmx256m
+@jekasrc.programArgs=arg1 arg2
 ```
 
-There is no `version` property. Use `@base.gitVersioning.enable=true` as above, or `@maven.pub.version` for publishing. 
+There is no `version` property. Use `@jekasrc.gitVersioning.enable=true` as above, or `@maven.pub.version` for publishing. 
 See [Maven KBean](kbeans-maven.md).
 
 ### Dependencies
@@ -70,16 +70,16 @@ package _dev;
 import dev.jeka.core.tool.JkDep;
 import dev.jeka.core.tool.JkPostInit;
 import dev.jeka.core.tool.KBean;
-import dev.jeka.core.tool.builtins.base.BaseKBean;
+import dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean;
 
 @JkDep("org.junit.jupiter:junit-jupiter")
 @JkDep("org.junit:junit-bom:6.1.3@pom")
 class Custom extends KBean {
 
     @JkPostInit(required = true)
-    private void postInit(BaseKBean baseKBean) {
-        baseKBean.setModuleId("org.example:my-app").setVersion("1.0.0");
-        baseKBean.packActions.append("say-done", () -> System.out.println("Packed!"));
+    private void postInit(JekasrcKBean jekasrcKBean) {
+        jekasrcKBean.setModuleId("org.example:my-app").setVersion("1.0.0");
+        jekasrcKBean.packActions.append("say-done", () -> System.out.println("Packed!"));
     }
 }
 ```
@@ -91,7 +91,7 @@ The `postInit` method customizes the build. Add `@custom=on` to *jeka.properties
 
 **Example**
 
-- [Base Application](https://github.com/jeka-dev/demo-base-application): The `BaseKBean` is set as the default KBean in `jeka.properties`. The accompanying `README.md` file details the available `base:` methods that can be invoked.
+- [Base Application](https://github.com/jeka-dev/demo-base-application): The `JekasrcKBean` is set as the default KBean in `jeka.properties`. The accompanying `README.md` file details the available `jekasrc:` methods that can be invoked.
 
 ## Summary
 

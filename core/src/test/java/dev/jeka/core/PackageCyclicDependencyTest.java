@@ -72,7 +72,7 @@ class PackageCyclicDependencyTest {
 
             // 'tool' should not depend on the KBeans it runs
             "tool.JkBeanDescription -> tool.builtins.app",
-            "tool.JkBeanDescription -> tool.builtins.base",
+            "tool.JkBeanDescription -> tool.builtins.jekasrc",
             "tool.JkBeanDescription -> tool.builtins.project",
             "tool.JkBeanDescription -> tool.builtins.setup",
             "tool.JkBeanDescription -> tool.builtins.tooling.docker",
@@ -80,7 +80,7 @@ class PackageCyclicDependencyTest {
             "tool.JkBeanDescription -> tool.builtins.tooling.ide",
             "tool.JkBeanDescription -> tool.builtins.tooling.maven",
             "tool.JkBeanDescription -> tool.builtins.tooling.nativeimage",
-            "tool.JkRunbase -> tool.builtins.base",
+            "tool.JkRunbase -> tool.builtins.jekasrc",
             "tool.JkRunbase -> tool.builtins.project"
     );
 

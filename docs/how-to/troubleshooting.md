@@ -71,7 +71,7 @@ Error: LinkageError occurred while loading main class app.App
 The cause is on the second line: class file version 69 is Java 25, 65 is Java 21.
 
 `runJar` logs a line like `start-program >java -Dhttp.nonProxyHosts=... -jar .../myapp.jar`. The `java` there is
-the `bin/java` of that JDK, not the `java` on your `PATH`: run `jeka -v base: runJar` to see its full path on the
+the `bin/java` of that JDK, not the `java` on your `PATH`: run `jeka -v jekasrc: runJar` to see its full path on the
 `command path` line. The `-D` options are the proxy settings of the JVM running JeKa, which JeKa passes on to the
 program; you didn't set them.
 
