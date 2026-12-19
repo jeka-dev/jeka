@@ -1,4 +1,4 @@
-package dev.jeka.core.tool.builtins.base;
+package dev.jeka.core.tool.builtins.jekasrc;
 
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathTree;
@@ -10,14 +10,14 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class JkBaseScaffoldTest {
+class JkJekasrcScaffoldTest {
 
     @Test
     void scaffold_app_ok() throws Exception {
         Path baseDir = PathUtils.createTempDirectory("jk-test-");
-        BaseKBean.BaseScaffoldOptions options = new BaseKBean.BaseScaffoldOptions();
-        options.kind = JkBaseScaffold.Kind.APP;
-        JkBaseScaffold selfScaffold = JkBaseScaffold.of(baseDir, options);
+        JekasrcKBean.JekasrcScaffoldOptions options = new JekasrcKBean.JekasrcScaffoldOptions();
+        options.kind = JkJekasrcScaffold.Kind.APP;
+        JkJekasrcScaffold selfScaffold = JkJekasrcScaffold.of(baseDir, options);
         selfScaffold.run();
 
         String readmeTitle = JkPathFile.of(baseDir.resolve("README.md")).readAsLines().get(0);
@@ -32,9 +32,9 @@ class JkBaseScaffoldTest {
     @Test
     public void scaffold_script_ok() throws Exception {
         Path baseDir = PathUtils.createTempDirectory("jk-test-");
-        BaseKBean.BaseScaffoldOptions options = new BaseKBean.BaseScaffoldOptions();
-        options.kind = JkBaseScaffold.Kind.JEKA_SCRIPT;
-        JkBaseScaffold selfScaffold = JkBaseScaffold.of(baseDir, options);
+        JekasrcKBean.JekasrcScaffoldOptions options = new JekasrcKBean.JekasrcScaffoldOptions();
+        options.kind = JkJekasrcScaffold.Kind.JEKA_SCRIPT;
+        JkJekasrcScaffold selfScaffold = JkJekasrcScaffold.of(baseDir, options);
         selfScaffold.run();
 
         // cleanup
@@ -44,9 +44,9 @@ class JkBaseScaffoldTest {
     @Test
     void scaffold_plugin_activatesCustomKBeanSettingCompatibilityRange() {
         Path baseDir = PathUtils.createTempDirectory("jk-test-");
-        BaseKBean.BaseScaffoldOptions options = new BaseKBean.BaseScaffoldOptions();
-        options.kind = JkBaseScaffold.Kind.PLUGIN;
-        JkBaseScaffold.of(baseDir, options).run();
+        JekasrcKBean.JekasrcScaffoldOptions options = new JekasrcKBean.JekasrcScaffoldOptions();
+        options.kind = JkJekasrcScaffold.Kind.PLUGIN;
+        JkJekasrcScaffold.of(baseDir, options).run();
 
         // Custom.java configures the module id, version and manifest: it must be activated
         String jekaProps = JkPathFile.of(baseDir.resolve("jeka.properties")).readAsString();
@@ -54,7 +54,7 @@ class JkBaseScaffoldTest {
 
         // getManifest() returns a new instance on each call: the range must go through manifestCustomizers
         String custom = JkPathFile.of(baseDir.resolve("jeka-src/_dev/Custom.java")).readAsString();
-        assertTrue(custom.contains("baseKBean.manifestCustomizers.append("), custom);
+        assertTrue(custom.contains("jekasrcKBean.manifestCustomizers.append("), custom);
 
         JkPathTree.of(baseDir).deleteRoot();
     }

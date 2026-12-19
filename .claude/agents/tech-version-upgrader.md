@@ -100,7 +100,7 @@ changing one changes user behaviour. Flag **every default version bump** in the 
 After each change, from the clone root (**never add `--clean`** after the first bootstrap — it deletes
 `core/jeka-output`, which holds the running `jeka`):
 
-1. Build the affected plugin: `jeka base: test project: test pack` from the plugin's directory, or from the clone
+1. Build the affected plugin: `jeka jekasrc: test project: test pack` from the plugin's directory, or from the clone
    root with `jeka project: test pack` if the change touches core.
 2. Run one manual check: `jeka -cp=<plugin jar> <name>: --doc`, and one sample from the plugin's `test/` directory.
 3. If a test fails because the new version changed behaviour: fix the test only if the new behaviour is correct and

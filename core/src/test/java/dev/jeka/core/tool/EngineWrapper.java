@@ -21,7 +21,7 @@ import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.internal.utils.PathUtils;
-import dev.jeka.core.tool.builtins.base.BaseKBean;
+import dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 import dev.jeka.core.tool.builtins.tooling.docker.DockerKBean;
 import dev.jeka.core.tool.builtins.tooling.git.GitKBean;
@@ -97,7 +97,7 @@ class EngineWrapper {
     private static KBeanResolution kBeanResolution(Engine engine,
                                                    Class<? extends KBean>... jekaSrcKBeanClasses) {
         List<Class<? extends KBean>> allKBeanClasses = new LinkedList<>();
-        allKBeanClasses.add(BaseKBean.class);
+        allKBeanClasses.add(JekasrcKBean.class);
         allKBeanClasses.add(ProjectKBean.class);
         allKBeanClasses.add(MavenKBean.class);
         allKBeanClasses.add(GitKBean.class);

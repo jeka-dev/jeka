@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.tool.builtins.base;
+package dev.jeka.core.tool.builtins.jekasrc;
 
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkException;
@@ -68,8 +68,9 @@ import java.util.stream.Collectors;
           - Create bootable fat jar, and create Docker images
         """
 )
-@JkDocUrl("https://jeka-dev.github.io/jeka/reference/kbeans-base/")
-public final class BaseKBean extends KBean implements JkBuildable.Supplier {
+@JkDocUrl("https://jeka-dev.github.io/jeka/reference/kbeans-jekasrc/")
+@JkFormerNames("base")
+public final class JekasrcKBean extends KBean implements JkBuildable.Supplier {
 
     /**
      * Name of the action, registered in {@link #packActions}, that creates the main jar.
@@ -97,10 +98,10 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     public GitVersioning gitVersioning = GitVersioning.of();
 
     @JkDoc
-    final BaseScaffoldOptions scaffold = new BaseScaffoldOptions();
+    final JekasrcScaffoldOptions scaffold = new JekasrcScaffoldOptions();
 
     /**
-     * Actions to execute when {@link BaseKBean#pack()} is invoked.<p>
+     * Actions to execute when {@link JekasrcKBean#pack()} is invoked.<p>
      * By default, it contains a single action, named {@link #CREATE_JAR_ACTION}, that creates the main jar.
      * Actions can be added or replaced, for example to create other artifacts or to build a Docker image.
      */
@@ -119,11 +120,11 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
 
     private Consumer<Path> jarMaker = this::fatJar;
 
-    private JkBaseScaffold baseScaffold;
+    private JkJekasrcScaffold baseScaffold;
 
     @Override
     protected void init() {
-        baseScaffold = JkBaseScaffold.of(this);
+        baseScaffold = JkJekasrcScaffold.of(this);
         packActions.append(CREATE_JAR_ACTION, this::buildJar);
         if (!StringUtils.isBlank(moduleId)) {
             setModuleId(this.moduleId);
@@ -203,7 +204,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
         this.prepareRunJar().exec();
     }
 
-    @JkDoc("Displays info about this base KBean.")
+    @JkDoc("Displays info about this jekasrc KBean.")
     public void info() {
         StringBuilder sb = new StringBuilder();
         sb.append("Module Id    : " + this.module).append("\n");
@@ -267,7 +268,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
      * Creates the main jar at {@link #getJarPath()}, using the jar maker in place
      * (see {@link #setJarMaker(Consumer)} and {@link #setMainArtifactJarType(JkProjectPackaging.JarType)}).
      */
-    public BaseKBean buildJar() {
+    public JekasrcKBean buildJar() {
         jarMaker.accept(getJarPath());
         return this;
     }
@@ -289,7 +290,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     /**
      * Sets the function that creates the main jar at the path it receives. By default, it creates a fat jar.
      */
-    public BaseKBean setJarMaker(Consumer<Path> jarMaker) {
+    public JekasrcKBean setJarMaker(Consumer<Path> jarMaker) {
         this.jarMaker = jarMaker;
         return this;
     }
@@ -297,7 +298,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     /**
      * Sets the supplier of the version of the application or library.
      */
-    public BaseKBean setVersionSupplier(Supplier<JkVersion> versionSupplier) {
+    public JekasrcKBean setVersionSupplier(Supplier<JkVersion> versionSupplier) {
         this.versionSupplier = versionSupplier;
         return this;
     }
@@ -305,7 +306,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     /**
      * Sets the version of the application or library.
      */
-    public BaseKBean setVersion(String version) {
+    public JekasrcKBean setVersion(String version) {
         this.versionSupplier = ()  -> JkVersion.of(version);
         return this;
     }
@@ -332,7 +333,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
      *
      * @param moduleId The module id formatted as <i>group:name</i>.
      */
-    public BaseKBean setModuleId(String moduleId) {
+    public JekasrcKBean setModuleId(String moduleId) {
         this.module = JkModuleId.of(moduleId);
         return this;
     }
@@ -350,7 +351,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     /**
      * Returns the scaffold used by {@link #scaffold()}. It can be configured, for example to add file entries.
      */
-    public JkBaseScaffold getBaseScaffold() {
+    public JkJekasrcScaffold getJekasrcScaffold() {
         return baseScaffold;
     }
 
@@ -358,7 +359,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
      * Sets the supplier of the main class name, used for running the application, creating the manifest
      * or building Docker images.
      */
-    public BaseKBean setMainClassFinder(Supplier<String> mainClassFinder) {
+    public JekasrcKBean setMainClassFinder(Supplier<String> mainClassFinder) {
         this.mainClassFinder = mainClassFinder;
         return this;
     }
@@ -462,7 +463,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
      *
      * @throws IllegalArgumentException if the jar type is not handled.
      */
-    public BaseKBean setMainArtifactJarType(JkProjectPackaging.JarType jarType) {
+    public JekasrcKBean setMainArtifactJarType(JkProjectPackaging.JarType jarType) {
         if (jarType == JkProjectPackaging.JarType.REGULAR) {
             jarMaker = this::regularJar;
         } else if (jarType == JkProjectPackaging.JarType.FAT) {
@@ -527,10 +528,10 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     /**
      * Options for scaffolding a base, on top of the common scaffold options.
      */
-    public static class BaseScaffoldOptions extends ScaffoldOptions {
+    public static class JekasrcScaffoldOptions extends ScaffoldOptions {
 
         @JkDoc("Kind of Jeka base to generate.")
-        public JkBaseScaffold.Kind kind = JkBaseScaffold.Kind.JEKA_SCRIPT;
+        public JkJekasrcScaffold.Kind kind = JkJekasrcScaffold.Kind.JEKA_SCRIPT;
 
     }
 
@@ -544,14 +545,14 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
 
             @Override
             public JkArtifactLocator getArtifactLocator() {
-                return JkArtifactLocator.of(BaseKBean.this.getBaseDir(),
-                        BaseKBean.this.getJarPathBaseName());
+                return JkArtifactLocator.of(JekasrcKBean.this.getBaseDir(),
+                        JekasrcKBean.this.getJarPathBaseName());
             }
 
             @Override
             public Path getClassDir() {
                 Path tempDirClass = PathUtils.createTempDirectory("jk-");
-                JkPathTree appClasses = BaseKBean.this.getAppClasses();
+                JkPathTree appClasses = JekasrcKBean.this.getAppClasses();
                 if (appClasses.exists()) {  // no class dir when the base has no jeka-src
                     appClasses.copyTo(tempDirClass);
                 }
@@ -567,32 +568,32 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
 
             @Override
             public List<Path> getRuntimeDependenciesAsFiles() {
-                return BaseKBean.this.getAppClasspath();
+                return JekasrcKBean.this.getAppClasspath();
             }
 
             @Override
             public JkVersion getVersion() {
-                return BaseKBean.this.getVersion();
+                return JekasrcKBean.this.getVersion();
             }
 
             @Override
             public JkModuleId getModuleId() {
-                return BaseKBean.this.getModuleId();
+                return JekasrcKBean.this.getModuleId();
             }
 
             @Override
             public Path getOutputDir() {
-                return BaseKBean.this.getOutputDir();
+                return JekasrcKBean.this.getOutputDir();
             }
 
             @Override
             public Path getBaseDir() {
-                return BaseKBean.this.getBaseDir();
+                return JekasrcKBean.this.getBaseDir();
             }
 
             @Override
             public String getMainClass() {
-                return BaseKBean.this.getMainClass();
+                return JekasrcKBean.this.getMainClass();
             }
 
             @Override
@@ -607,7 +608,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
 
             @Override
             public Path getMainJarPath() {
-                return BaseKBean.this.getJarPath();
+                return JekasrcKBean.this.getJarPath();
             }
 
             @Override
@@ -622,12 +623,12 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
 
             @Override
             public JkDependencySet getCompiledDependencies() {
-                return BaseKBean.this.getRunbase().getExportedDependencies();
+                return JekasrcKBean.this.getRunbase().getExportedDependencies();
             }
 
             @Override
             public JkDependencySet getRuntimesDependencies() {
-                return BaseKBean.this.getRunbase().getExportedDependencies();
+                return JekasrcKBean.this.getRunbase().getExportedDependencies();
             }
 
             @Override
@@ -637,31 +638,31 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
 
             @Override
             public void createSourceJar(Path targetFile) {
-                BaseKBean.this.createSourceJar(targetFile);
+                JekasrcKBean.this.createSourceJar(targetFile);
             }
 
             @Override
             public void createJavadocJar(Path targetFile) {
-                BaseKBean.this.createJavadocJar(targetFile);
+                JekasrcKBean.this.createJavadocJar(targetFile);
             }
 
             @Override
             public void setVersionSupplier(java.util.function.Supplier<JkVersion> versionSupplier) {
-                BaseKBean.this.setVersionSupplier(versionSupplier);
+                JekasrcKBean.this.setVersionSupplier(versionSupplier);
             }
 
             @Override
             public JkConsumers<JkManifest> getManifestCustomizers() {
-                return BaseKBean.this.manifestCustomizers;
+                return JekasrcKBean.this.manifestCustomizers;
             }
 
             @Override
             public JkJavaProcess prepareRunJar() {
-                return BaseKBean.this.prepareRunJar();
+                return JekasrcKBean.this.prepareRunJar();
             }
 
             public String toString() {
-                return BaseKBean.this.toString();
+                return JekasrcKBean.this.toString();
             }
         };
     }

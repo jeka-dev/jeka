@@ -63,11 +63,11 @@ class PicocliHelpTest {
     void printKBeanHelp_standardKBean_listsFields(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir)
             throws Exception {
         JkRunbase runbase = KBeanTestLoader.load(dir.toRealPath(),
-                dev.jeka.core.tool.builtins.base.BaseKBean.class).getRunbase();
-        List<String> kbeans = List.of(dev.jeka.core.tool.builtins.base.BaseKBean.class.getName());
+                dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean.class).getRunbase();
+        List<String> kbeans = List.of(dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean.class.getName());
         ByteArrayOutputStream out = new ByteArrayOutputStream();
 
-        assertTrue(PicocliHelp.printKBeanHelp(JkPathSequence.of(), kbeans, "base", runbase, new PrintStream(out, true)));
+        assertTrue(PicocliHelp.printKBeanHelp(JkPathSequence.of(), kbeans, "jekasrc", runbase, new PrintStream(out, true)));
         assertTrue(out.toString().contains("jarType"), out.toString());
         assertFalse(PicocliHelp.printKBeanHelp(JkPathSequence.of(), kbeans, "unknown", runbase,
                 new PrintStream(new ByteArrayOutputStream(), true)));
@@ -156,7 +156,7 @@ class PicocliHelpTest {
                 List.of(DocVariablesKBean.class.getName(), AVeryLongNameForATargetedKBean.class.getName()),
                 List.of(), DocVariablesKBean.class.getName(), true);
         JkProperties props = JkProperties.ofMap("test",
-                java.util.Map.of("jeka.cmd.packAll", "project: pack", "jeka.cmd._hidden", "base: test"));
+                java.util.Map.of("jeka.cmd.packAll", "project: pack", "jeka.cmd._hidden", "jekasrc: test"));
         ByteArrayOutputStream out = new ByteArrayOutputStream();
 
         PicocliHelp.printCmdHelp(JkPathSequence.of(), resolution, props, new PrintStream(out, true));

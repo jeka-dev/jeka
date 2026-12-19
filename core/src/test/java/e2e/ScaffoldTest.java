@@ -68,14 +68,14 @@ class ScaffoldTest {
 
     @Test
     void scaffoldBase_script_ok() {
-        jeka("base: scaffold scaffold.jekaVersion=NO");
-        jeka("hello base: info -v -Djeka.java.version=25");
+        jeka("jekasrc: scaffold scaffold.jekaVersion=NO");
+        jeka("hello jekasrc: info -v -Djeka.java.version=25");
     }
 
     @Test
     void scaffoldBase_app_ok() {
-        jeka("base: scaffold scaffold.kind=APP scaffold.jekaVersion=NO -vi");
-        jeka("base: test runMain");
+        jeka("jekasrc: scaffold scaffold.kind=APP scaffold.jekaVersion=NO -vi");
+        jeka("jekasrc: test runMain");
     }
 
     @Test
@@ -104,8 +104,8 @@ class ScaffoldTest {
 
     @Test
     void scaffoldBase_plugin_ok() {
-        jeka("base: scaffold scaffold.kind=PLUGIN scaffold.jekaVersion=NO");
-        jeka("base: test pack");
+        jeka("jekasrc: scaffold scaffold.kind=PLUGIN scaffold.jekaVersion=NO");
+        jeka("jekasrc: test pack");
         Path jar = runDir.resolve("jeka-output").resolve(runDir.getFileName() + ".jar");
         assertCompatibilityRangeInManifest(jar);
         assertKBeanDeclaredAndFound(jar, "org.example.MyPlugin", "myPlugin");

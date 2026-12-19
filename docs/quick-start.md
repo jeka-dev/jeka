@@ -20,7 +20,7 @@ Create an empty directory, go into it, and generate a script:
 
 ```bash
 mkdir hello && cd hello
-jeka base: scaffold
+jeka jekasrc: scaffold
 ```
 
 This creates `jeka.properties`, `.gitignore`, the `jeka` and `jeka.ps1` launcher scripts, a git-ignored `.jeka-work`
@@ -180,7 +180,7 @@ Hello World!
 ```
 
 Dependencies go in `jeka.project.deps`, settings in `jeka.properties`. Follow
-[Build a Java Project](tutorials/build-projects.md) to learn them, or [Build in Base Mode](tutorials/build-base.md)
+[Build a Java Project](tutorials/build-projects.md) to learn them, or [Build in jeka-src Mode](tutorials/build-jekasrc.md)
 for a lighter layout, with all the code in `jeka-src`.
 
 ## Run an Application from Git

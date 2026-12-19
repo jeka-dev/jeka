@@ -98,7 +98,7 @@ class Script extends KBean {
 }
 ```
 
-In base mode, the JARs of `jeka-boot` are production dependencies: they go into the application.
+In jeka-src mode, the JARs of `jeka-boot` are production dependencies: they go into the application.
 
 Local JARs are not written as dependencies in the published POM: consumers of a library don't get them.
 
@@ -116,7 +116,7 @@ jeka.classpath=dev.jeka:jacoco-plugin \
 ## Show the Dependency Tree
 
 ```bash
-jeka project: depTree    # or 'base: depTree' in base mode
+jeka project: depTree    # or 'jekasrc: depTree' in jeka-src mode
 ```
 
 To find why a module is there, look for it in the tree: each dependency is listed under the one that brings it.

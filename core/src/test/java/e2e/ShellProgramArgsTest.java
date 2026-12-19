@@ -26,7 +26,7 @@ class ShellProgramArgsTest {
                 + "    for (String arg : args) System.out.println(\"arg=[\" + arg + \"]\");\n"
                 + "  }\n"
                 + "}\n");
-        Files.writeString(baseDir.resolve("jeka.properties"), "@base=on\n@base.mainClass=app.Main\n");
+        Files.writeString(baseDir.resolve("jeka.properties"), "@jekasrc=on\n@jekasrc.mainClass=app.Main\n");
 
         // Builds the program
         Assertions.assertEquals(0, run(baseDir, "-p first").getExitCode());

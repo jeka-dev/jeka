@@ -19,7 +19,7 @@ package dev.jeka.core.tool;
 import dev.jeka.core.internal.utils.ReflectUtils;
 import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.builtins.app.AppKBean;
-import dev.jeka.core.tool.builtins.base.BaseKBean;
+import dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean;
 import dev.jeka.core.tool.builtins.project.BundleKBean;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 import dev.jeka.core.tool.builtins.setup.SetupKBean;
@@ -52,7 +52,7 @@ public final class JkBeanDescription {
     public static final List<Class<? extends KBean>> STANDARD_KBEAN_CLASSES = List.of(
             SetupKBean.class,
             AppKBean.class,
-            BaseKBean.class,
+            JekasrcKBean.class,
             ProjectKBean.class,
             BundleKBean.class,
             NativeKBean.class,

@@ -15,7 +15,7 @@ class AppBuilderArgsTest {
 
     @Test
     void defaultBuildArgs_script_packsBase(@TempDir Path base) {
-        assertEquals(List.of("base:", "pack"), AppBuilder.defaultBuildArgs(base, RuntimeMode.JVM));
+        assertEquals(List.of("jekasrc:", "pack"), AppBuilder.defaultBuildArgs(base, RuntimeMode.JVM));
     }
 
     @Test
@@ -33,7 +33,7 @@ class AppBuilderArgsTest {
     @Test
     void defaultBuildArgs_bundle_packsBundle(@TempDir Path base) {
         List<String> args = AppBuilder.defaultBuildArgs(base, RuntimeMode.BUNDLE);
-        assertEquals(List.of("base:", "pack", "bundle:", "pack"), args.subList(0, 4));
+        assertEquals(List.of("jekasrc:", "pack", "bundle:", "pack"), args.subList(0, 4));
         assertEquals(SystemUtils.IS_WINDOWS, args.contains("jpackage.options.windows.--type=app-image"));
         assertTrue(args.size() <= 5);
     }

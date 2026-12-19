@@ -14,7 +14,7 @@
  *  limitations under the License.
  */
 
-package dev.jeka.core.tool.builtins.base;
+package dev.jeka.core.tool.builtins.jekasrc;
 
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.depmanagement.JkRepoProperties;
@@ -37,9 +37,9 @@ import java.util.stream.Collectors;
 
 /**
  * Scaffolds a JeKa base: a script, an application or a plugin, whose code lives in <code>jeka-src</code>.
- * The kind of base to generate comes from {@link BaseKBean.BaseScaffoldOptions#kind}.
+ * The kind of base to generate comes from {@link JekasrcKBean.JekasrcScaffoldOptions#kind}.
  */
-public final class JkBaseScaffold extends JkScaffold {
+public final class JkJekasrcScaffold extends JkScaffold {
 
     /** Path, relative to the base dir, of the build class generated for apps and plugins. */
     public static final String BUILD_CLASS_PATH = JkLocator.JEKA_SRC_DIR + "/_dev/Custom.java";
@@ -77,17 +77,17 @@ public final class JkBaseScaffold extends JkScaffold {
     /**
      * The options this scaffold has been created with.
      */
-    public final BaseKBean.BaseScaffoldOptions baseScaffoldOption;
+    public final JekasrcKBean.JekasrcScaffoldOptions baseScaffoldOption;
 
-    private final JkConsumers<JkBaseScaffold> customizers = JkConsumers.of();
+    private final JkConsumers<JkJekasrcScaffold> customizers = JkConsumers.of();
 
-    private JkBaseScaffold(Path baseDir, BaseKBean.BaseScaffoldOptions scaffoldOptions) {
+    private JkJekasrcScaffold(Path baseDir, JekasrcKBean.JekasrcScaffoldOptions scaffoldOptions) {
         super(baseDir);
         this.baseScaffoldOption = scaffoldOptions;
         scaffoldOptions.applyTo(this);
     }
 
-    private JkBaseScaffold(Path baseDir, BaseKBean.BaseScaffoldOptions scaffoldOptions,
+    private JkJekasrcScaffold(Path baseDir, JekasrcKBean.JekasrcScaffoldOptions scaffoldOptions,
                            Supplier<JkRepoSet> downloadRepos) {
         super(baseDir, downloadRepos);
         this.baseScaffoldOption = scaffoldOptions;
@@ -97,7 +97,7 @@ public final class JkBaseScaffold extends JkScaffold {
     /**
      * Adds a customizer to this instance. Customizers run at the start of {@link #run()}, before files are written.
      */
-    public JkBaseScaffold addCustomizer(Consumer<JkBaseScaffold> customizer) {
+    public JkJekasrcScaffold addCustomizer(Consumer<JkJekasrcScaffold> customizer) {
         this.customizers.append(customizer);
         return this;
     }
@@ -105,24 +105,24 @@ public final class JkBaseScaffold extends JkScaffold {
     /**
      * Creates an instance initialized with the base directory and scaffold options.
      */
-    public static JkBaseScaffold of(Path baseDir, BaseKBean.BaseScaffoldOptions scaffoldOptions) {
-        return new JkBaseScaffold(baseDir, scaffoldOptions);
+    public static JkJekasrcScaffold of(Path baseDir, JekasrcKBean.JekasrcScaffoldOptions scaffoldOptions) {
+        return new JkJekasrcScaffold(baseDir, scaffoldOptions);
     }
 
     /**
-     * Creates an instance initialized with the base directory and scaffold options of the given {@link BaseKBean}.
+     * Creates an instance initialized with the base directory and scaffold options of the given {@link JekasrcKBean}.
      */
-    public static JkBaseScaffold of(BaseKBean baseKBean) {
+    public static JkJekasrcScaffold of(JekasrcKBean jekasrcKBean) {
         // The repositories of the base come from its properties, jeka.local.properties included
-        return new JkBaseScaffold(baseKBean.getBaseDir(), baseKBean.scaffold,
-                () -> JkRepoProperties.of(baseKBean.getRunbase().getProperties()).getDownloadRepos());
+        return new JkJekasrcScaffold(jekasrcKBean.getBaseDir(), jekasrcKBean.scaffold,
+                () -> JkRepoProperties.of(jekasrcKBean.getRunbase().getProperties()).getDownloadRepos());
     }
 
     /**
      * Sets whether JUnit dependencies are included in the generated build class (apps and plugins).
      * Initial value is <code>true</code>.
      */
-    public JkBaseScaffold setIncludeJunit(boolean includeJunit) {
+    public JkJekasrcScaffold setIncludeJunit(boolean includeJunit) {
         this.includeJunit = includeJunit;
         return this;
     }
@@ -159,7 +159,7 @@ public final class JkBaseScaffold extends JkScaffold {
 
     @SafeVarargs
     private final String code(String snippetName, List<String>... deps) {
-        String baseCode = readResource(JkBaseScaffold.class, snippetName);
+        String baseCode = readResource(JkJekasrcScaffold.class, snippetName);
         List<String> allDeps = IterableUtils.concatLists(deps);
         String injectCode = toJkInject(allDeps);
         return baseCode.replace("${inject}", injectCode);
@@ -167,7 +167,7 @@ public final class JkBaseScaffold extends JkScaffold {
 
     private void configureScaffold() {
         if (baseScaffoldOption.kind != Kind.JEKA_SCRIPT) {
-            this.addJekaPropValue(JkConstants.KBEAN_DEFAULT_PROP + "=base");
+            this.addJekaPropValue(JkConstants.KBEAN_DEFAULT_PROP + "=jekasrc");
         }
 
         if (baseScaffoldOption.kind == Kind.APP) {
@@ -201,9 +201,9 @@ public final class JkBaseScaffold extends JkScaffold {
 
     private void generateReadme() {
         if (this.baseScaffoldOption.kind == Kind.APP) {
-            writeAgentsAndReadme(readResource(JkBaseScaffold.class, "AGENTS.md"));
+            writeAgentsAndReadme(readResource(JkJekasrcScaffold.class, "AGENTS.md"));
         }  else if (this.baseScaffoldOption.kind == Kind.PLUGIN) {
-            writeAgentsAndReadme(readResource(JkBaseScaffold.class, "AGENTS_PLUGIN.md"));
+            writeAgentsAndReadme(readResource(JkJekasrcScaffold.class, "AGENTS_PLUGIN.md"));
         }
     }
 

@@ -135,7 +135,7 @@ When each hook runs is explained in [KBean Lifecycle](../concepts/kbean-lifecycl
 | KBean | Use |
 |---|---|
 | [`project`](kbeans-project.md) | Build a project with the Maven and Gradle layout. |
-| [`base`](kbeans-base.md) | Build an application or a library kept in `jeka-src`. |
+| [`jekasrc`](kbeans-jekasrc.md) | Build an application or a library kept in `jeka-src`. |
 | [`native`](kbeans-native.md) | Compile to a native executable with GraalVM. |
 | [`bundle`](kbeans-bundle.md) | Create self-contained applications and installers. |
 | [`docker`](kbeans-docker.md) | Build Docker images. |

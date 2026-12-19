@@ -36,6 +36,7 @@ Most builds have nothing to change. Check these names in `jeka.properties`, your
 
 | Before | In 0.12 | If you don't change it |
 |---|---|---|
+| The `base` KBean (`base: test pack`, `@base=on`, `@base.…`, `jeka.kbean.default=base`) | `jekasrc`: it builds the code of `jeka-src`; "base mode" is now "jeka-src mode" | Still works, with the warning `KBean name 'base' is deprecated: use 'jekasrc' instead.` |
 | The `nodeJs` KBean (`nodeJs: build`, `@nodeJs=on`, `@nodeJs.…`) | `nodejs`, one lowercase word as the other KBeans | Still works, with the warning `KBean name 'nodeJs' is deprecated: use 'nodejs' instead.` |
 | `@nodeJs.version` | `@nodejs.nodeVersion` | Warning; the default Node.js version is used. |
 | `@openapi.helpGenerator` | `@openapi.generatorName` | Warning; the property is ignored. |
@@ -58,6 +59,7 @@ Run your usual command with `--clean`, so that `jeka-src` is compiled again. For
 | `JkConstants.OUTPUT_PATH`, `JEKA_SRC_DIR`… | `JkLocator.OUTPUT_PATH`, `JkLocator.JEKA_SRC_DIR`… |
 | `JkProcResult.hasSucceed()`, `assertSucceed()` | `isSuccess()`, `assertSuccess()` |
 | `ProjectKBean.JkPackOptions`, `JkTestOptions`… | `ProjectKBean.PackOptions`, `TestOptions`… (`jeka.properties` is unchanged) |
+| `dev.jeka.core.tool.builtins.base.BaseKBean`, as in `load(BaseKBean.class)` | `dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean` |
 
 One change doesn't show at compile time: `find(SomeKBean.class)` called from `init()` now returns only the KBeans
 already loaded at that time, and logs a warning. Move that code to a `@JkPostInit` method.
@@ -159,7 +161,7 @@ release: use the public API instead.
 | Removed | Replacement | Why |
 |---|---|---|
 | `JkTestProcessor.setForkingProcess(boolean)` | `JkTestProcessor.setFork(boolean)`; `isFork()` reads it | `setForkingProcess(JkJavaProcess)` keeps setting the process itself: two meanings, one name. |
-| `JkTestProcessor.isEngineTestPresent()` | `JkClassLoader.ofCurrent().isDefined("org.junit.platform.engine.TestEngine")` | Internal check of the `base:` KBean. |
+| `JkTestProcessor.isEngineTestPresent()` | `JkClassLoader.ofCurrent().isDefined("org.junit.platform.engine.TestEngine")` | Internal check of the `jekasrc:` KBean. |
 | `JkTestResult.getTimeStarted()`, `getTimeFinished()` returning `long` | Return `Instant`; `getDuration()` gives the difference | Typed times. |
 
 `JkTestSelection` gets `setExcludePatterns(Collection)`, as `setIncludePatterns`.
@@ -259,11 +261,13 @@ A lookup that may find nothing is named `find…` and returns an `Optional`, as 
 |---|---|---|
 | Package `dev.jeka.core.api.http` (`JkHttpRequest`, `JkHttpResponse`) | None: internal (`internal.http.HttpRequest`, `HttpResponse`); use the JDK `java.net.http.HttpClient` in build code | Used only by JeKa itself. |
 | `@nodeJs.version` | `@nodejs.nodeVersion` | `version` read as the project version; the other tool versions are `xxxVersion`. |
+| `BaseKBean` (KBean `base`), package `dev.jeka.core.tool.builtins.base` | `JekasrcKBean` (KBean `jekasrc`), package `dev.jeka.core.tool.builtins.jekasrc`; `base` still works on the command line and in properties, with a warning | `base` was mistaken for runbase, base directory and child base; the KBean builds `jeka-src`. |
+| `JkBaseScaffold`, `BaseKBean.BaseScaffoldOptions`, `BaseKBean.getBaseScaffold()` | `JkJekasrcScaffold`, `JekasrcKBean.JekasrcScaffoldOptions`, `JekasrcKBean.getJekasrcScaffold()` | Same. |
 | `NodeJsKBean` (KBean `nodeJs`) | `NodejsKBean` (KBean `nodejs`); `nodeJs` still works, with a warning | The only KBean name in camelCase; the artifact and package are `nodejs`. |
 | `@openapi.helpGenerator` (property) | `@openapi.generatorName` | The property had the name of the `helpGenerator` command. |
 | `DockerKBean.JvmConfig` | `@docker.jvmImageName`, `jvmBaseImage`, `jvmOptions`, `jvmAgents` | Unused class duplicating these properties. |
 | `jeka eclipse: all` | `jeka eclipse: syncAll` | Same name as `intellij: syncAll`. |
-| Option classes of the KBeans with a `Jk` prefix: `ProjectKBean.JkPackOptions`, `JkTestOptions`, `JkLayoutOptions`, `JkCompilationOptions`, `JkRunOptions`, `JkProjectScaffoldOptions`, `JkPublishOptions`, `MavenKBean.JkPublicationOptions`, `JkScaffoldOptions`, `JkGitVersioning` | The same names without `Jk` (`ProjectKBean.PackOptions`, `ScaffoldOptions`, `GitVersioning`…); `jeka.properties` is unchanged | Engine classes have no `Jk` prefix, as `BaseKBean.BaseScaffoldOptions` or `BundleKBean.JlinkOptions`. |
+| Option classes of the KBeans with a `Jk` prefix: `ProjectKBean.JkPackOptions`, `JkTestOptions`, `JkLayoutOptions`, `JkCompilationOptions`, `JkRunOptions`, `JkProjectScaffoldOptions`, `JkPublishOptions`, `MavenKBean.JkPublicationOptions`, `JkScaffoldOptions`, `JkGitVersioning` | The same names without `Jk` (`ProjectKBean.PackOptions`, `ScaffoldOptions`, `GitVersioning`…); `jeka.properties` is unchanged | Engine classes have no `Jk` prefix, as `JekasrcKBean.JekasrcScaffoldOptions` or `BundleKBean.JlinkOptions`. |
 | `--duration`, `--animations`, `--stderr` | `--log-duration`, `--log-animations`, `--log-stderr` (short options `-ld` and `-la` unchanged); the former names still work, hidden from the help | All log options start with `--log-`, as `--log-style`. |
 | `dev.jeka.core.tool.JkException` | `dev.jeka.core.api.system.JkException` | The API no longer depends on the KBean engine. |
 | `JkConstants.OUTPUT_PATH`, `JEKA_WORK_PATH`, `JEKA_SRC_DIR`, `JEKA_SRC_CLASSES_DIR`, `PROPERTIES_FILE` | `JkLocator.OUTPUT_PATH`, ... (same names) | Same. The other `JkConstants` (property names) stay in `dev.jeka.core.tool`. |

@@ -51,7 +51,7 @@ Files are expected in *jeka-output*, named after the main JAR (e.g. `org.example
 
 ## Set What Is Published
 
-A publication needs a module ID and a version. Declare them on the [`project`](../reference/kbeans-project.md) or [`base`](../reference/kbeans-base.md) KBean:
+A publication needs a module ID and a version. Declare them on the [`project`](../reference/kbeans-project.md) or [`jekasrc`](../reference/kbeans-jekasrc.md) KBean:
 ```properties title="jeka.properties"
 @project.moduleId=org.example:my-lib
 @project.version=1.0.0
@@ -134,21 +134,21 @@ jeka project: pack maven: publish
 ```
 Properties prefixed with `_` apply to the parent only. The BOM lists each child with the module ID it is published with: its `@maven.pub.moduleId`, or else its `@project.moduleId`.
 
-## Publish a Library Built in Base Mode
+## Publish a Library Built in jeka-src Mode
 
-While `base` mode is often used for applications, it can also be used to build and publish libraries. To do so, you must define a `moduleId` and a `version`.
+While jeka-src mode is often used for applications, it can also be used to build and publish libraries. To do so, you must define a `moduleId` and a `version`.
 
 Add these to your `jeka.properties`:
 
 ```properties title="jeka.properties"
-@base.moduleId=org.example:my-lib
+@jekasrc.moduleId=org.example:my-lib
 @maven.pub.version=1.0.0-SNAPSHOT
 ```
 
 Create the JAR and publish it to a Maven repository. The JAR must exist, so run `pack` in the same command:
 
 ```bash
-jeka base: pack maven: publish
+jeka jekasrc: pack maven: publish
 ```
 
 Without a configured repository, the library is published in the JeKa local repository (*~/.jeka/maven-publish-dir*, or under `JEKA_USER_HOME` if set). 

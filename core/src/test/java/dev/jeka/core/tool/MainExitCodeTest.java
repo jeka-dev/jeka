@@ -51,7 +51,7 @@ class MainExitCodeTest {
     void helpOrVersionExitCode() {
         assertEquals(0, Main.helpOrVersionExitCode(new CmdLineArgs("--help")));
         assertEquals(0, Main.helpOrVersionExitCode(new CmdLineArgs("--version")));
-        assertNull(Main.helpOrVersionExitCode(new CmdLineArgs("base:", "info")));
+        assertNull(Main.helpOrVersionExitCode(new CmdLineArgs("jekasrc:", "info")));
     }
 
     @Test
@@ -60,7 +60,7 @@ class MainExitCodeTest {
         KBeanResolution resolution = engine.getKbeanResolution();
         assertEquals(0, Main.globalDocExitCode(new CmdLineArgs("--doc"), engine, resolution, props));
         assertEquals(0, Main.globalDocExitCode(new CmdLineArgs("--doc-plugins"), engine, resolution, props));
-        assertNull(Main.globalDocExitCode(new CmdLineArgs("base:", "info"), engine, resolution, props));
+        assertNull(Main.globalDocExitCode(new CmdLineArgs("jekasrc:", "info"), engine, resolution, props));
     }
 
     @Test
@@ -69,7 +69,7 @@ class MainExitCodeTest {
         assertEquals(1, Main.kbeanDocExitCode(new CmdLineArgs("nothere:", "--doc"), engine, "nothere"));
         assertEquals(0, Main.kbeanDocExitCode(new CmdLineArgs("project:", "--doc-md"), engine, null));
         assertEquals(1, Main.kbeanDocExitCode(new CmdLineArgs("nothere:", "--doc-md"), engine, null));
-        assertNull(Main.kbeanDocExitCode(new CmdLineArgs("base:", "info"), engine, null));
+        assertNull(Main.kbeanDocExitCode(new CmdLineArgs("jekasrc:", "info"), engine, null));
     }
 
 }

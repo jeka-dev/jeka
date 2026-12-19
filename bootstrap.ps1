@@ -4,7 +4,7 @@
 # with no prior JeKa or build tool installation required.
 #
 # It compiles JeKa from scratch using only the JDK, then hands off to the compiled JeKa
-# to execute the given arguments (e.g. 'project: pack', 'base: test').
+# to execute the given arguments (e.g. 'project: pack', 'jekasrc: test').
 #
 # Usage: .\bootstrap.ps1 <jeka arguments>
 # Example: .\bootstrap.ps1 project: pack --clean --inspect --stacktrace

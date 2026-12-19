@@ -95,7 +95,7 @@ class JkJavadocProcessorTest {
     void make_excludedPackage_notDocumented(@TempDir Path tempDir) throws Exception {
         Path srcDir = writeSource(tempDir, "/** An app. */ public class App { }");
 
-        // As base: excludes its private '_' packages, here a test that javadoc could not compile
+        // As jekasrc: excludes its private '_' packages, here a test that javadoc could not compile
         Path testDir = Files.createDirectories(srcDir.resolve("_dev/test"));
         Files.writeString(testDir.resolve("MyTest.java"),
                 "package _dev.test;\nimport org.junit.jupiter.api.Test;\npublic class MyTest { @Test void run() {} }\n");

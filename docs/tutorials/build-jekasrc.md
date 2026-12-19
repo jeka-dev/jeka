@@ -1,10 +1,10 @@
 ---
-description: "Learn base mode: an application with all its code in jeka-src, tested, packaged as a JAR and run, without a src/main/java layout."
+description: "Learn jeka-src mode: an application with all its code in jeka-src, tested, packaged as a JAR and run, without a src/main/java layout."
 ---
 
-# Build in Base Mode
+# Build in jeka-src Mode
 
-In this tutorial, you build an application in *base mode*: all the code, production and tests, lives in `jeka-src`,
+In this tutorial, you build an application in *jeka-src mode*: all the code, production and tests, lives in `jeka-src`,
 and dependencies are declared in the code. It sits between a script and a [Maven-like project](build-projects.md), and
 suits small applications, command-line tools and JeKa plugins. It takes about 15 minutes.
 
@@ -17,7 +17,7 @@ In an empty directory:
 
 ```bash
 mkdir mytool && cd mytool
-jeka base: scaffold scaffold.kind=APP
+jeka jekasrc: scaffold scaffold.kind=APP
 ```
 
 ```text
@@ -29,7 +29,7 @@ jeka base: scaffold scaffold.kind=APP
 │       ├── test
 │       │   └── MyTest.java
 │       └── Custom.java
-├── jeka.properties          <- JeKa and JDK versions; 'base' is the default KBean
+├── jeka.properties          <- JeKa and JDK versions; 'jekasrc' is the default KBean
 ├── jeka, jeka.ps1           <- Launcher scripts
 ├── AGENTS.md                <- Build commands and conventions, for coding agents and humans
 ├── README.md                <- Points to AGENTS.md
@@ -63,11 +63,11 @@ public class App {
 
 ## Test, Package and Run
 
-The generated `jeka.properties` makes `base` the default KBean: `jeka test` would do. This tutorial writes `base:` so
+The generated `jeka.properties` makes `jekasrc` the default KBean: `jeka test` would do. This tutorial writes `jekasrc:` so
 that commands work everywhere.
 
 ```bash
-jeka base: test
+jeka jekasrc: test
 ```
 
 ```text
@@ -75,14 +75,14 @@ jeka base: test
 ```
 
 ```bash
-jeka base: pack
+jeka jekasrc: pack
 ```
 
 `pack` creates a fat JAR, `jeka-output/mytool.jar`, named after the directory and including JFiglet. It doesn't run the
-tests: `jeka base: build` runs `test`, then `pack`.
+tests: `jeka jekasrc: build` runs `test`, then `pack`.
 
 ```bash
-jeka base: runJar
+jeka jekasrc: runJar
 ```
 
 ```text
@@ -135,7 +135,7 @@ package _dev;
 import dev.jeka.core.tool.KBean;
 import dev.jeka.core.tool.JkDep;
 import dev.jeka.core.tool.JkPostInit;
-import dev.jeka.core.tool.builtins.base.BaseKBean;
+import dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean;
 
 // Declare non-prod dependencies here (build, tests, compile-only deps)
 @JkDep("org.junit.jupiter:junit-jupiter")
@@ -144,8 +144,8 @@ import dev.jeka.core.tool.builtins.base.BaseKBean;
 class Custom extends KBean {
 
     @JkPostInit(required = true)
-    private void postInit(BaseKBean baseKBean) {
-        // configure baseKBean here
+    private void postInit(JekasrcKBean jekasrcKBean) {
+        // configure jekasrcKBean here
     }
 
 }
@@ -170,7 +170,7 @@ class GreeterTest {
 ```
 
 ```bash
-jeka base: build
+jeka jekasrc: build
 ```
 
 ```text
@@ -214,11 +214,11 @@ IntelliJ, decides what goes in the JAR.
 
 ## Next Steps
 
-`jeka base: --doc` lists the other methods of the `base` KBean, such as `info` and `depTree`. See the
-[Base KBean reference](../reference/kbeans-base.md). Then:
+`jeka jekasrc: --doc` lists the other methods of the `jekasrc` KBean, such as `info` and `depTree`. See the
+[jekasrc KBean reference](../reference/kbeans-jekasrc.md). Then:
 
 - [Docker and Native Images](../how-to/docker-native.md): `jeka docker: build`, `jeka native: compile`.
-- [Package and Publish](../how-to/publish.md#publish-a-library-built-in-base-mode): build and publish a library.
-- [Write a KBean or a Plugin](../how-to/write-kbean.md): base mode is the simplest way to develop a plugin.
+- [Package and Publish](../how-to/publish.md#publish-a-library-built-in-jeka-src-mode): build and publish a library.
+- [Write a KBean or a Plugin](../how-to/write-kbean.md): jeka-src mode is the simplest way to develop a plugin.
 - [Run Applications from Git](source-runnable-apps.md): others can run your application from its repository.
 - [Dependencies and Repositories](../how-to/dependencies.md): local JARs, BOMs.

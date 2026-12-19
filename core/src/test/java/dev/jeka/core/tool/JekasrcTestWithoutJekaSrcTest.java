@@ -2,7 +2,7 @@ package dev.jeka.core.tool;
 
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
-import dev.jeka.core.tool.builtins.base.BaseKBean;
+import dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,9 +15,9 @@ import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
 /**
- * 'base: test' in a base without a jeka-src folder has no test to run.
+ * 'jekasrc: test' in a base without a jeka-src folder has no test to run.
  */
-class BaseTestWithoutJekaSrcTest {
+class JekasrcTestWithoutJekaSrcTest {
 
     @TempDir
     Path baseDir;
@@ -42,13 +42,13 @@ class BaseTestWithoutJekaSrcTest {
     @Test
     void test_noJekaSrc_noFailure() throws IOException {
         Path dir = baseDir.toRealPath();
-        Files.writeString(dir.resolve("jeka.properties"), "@base=on\n");
+        Files.writeString(dir.resolve("jeka.properties"), "@jekasrc=on\n");
 
         Engine engine = Engine.of(true, dir, JkRepoSet.ofLocal(), JkDependencySet.of());
         engine.resolveKBeans();
         Engines.registerMaster(engine);
         JkRunbase runbase = engine.getOrCreateRunbase(new KBeanAction.Container(), true);
-        BaseKBean base = runbase.load(BaseKBean.class);
+        JekasrcKBean base = runbase.load(JekasrcKBean.class);
 
         assertDoesNotThrow(base::test);
     }

@@ -1188,7 +1188,7 @@ function Main {
       if ([System.IO.Directory]::Exists($srcDir)) {
         $buildCmd = "project: pack pack.jarType=FAT pack.detectMainClass=true -Djeka.test.skip=true --stderr"
       } else {
-        $buildCmd = "base: pack -Djeka.test.skip=true --stderr"
+        $buildCmd = "jekasrc: pack -Djeka.test.skip=true --stderr"
       }
     }
     $buildArgs = [Props]::ParseCommandLine($buildCmd)

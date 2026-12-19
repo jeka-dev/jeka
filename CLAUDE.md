@@ -28,11 +28,11 @@ export PATH="$PWD/core/jeka-output/distrib/bin:$PATH"
 # From the core/ directory
 jeka project: test pack       # compile, test, and package
 jeka project: pack            # compile and package only
-jeka base: test               # run unit tests via BaseKBean
+jeka jekasrc: test               # run unit tests via JekasrcKBean
 jeka project: test e2eTest    # run all tests including e2e
 
 # From repo root (multi-module)
-jeka project: test pack e2eTest base: test build: enrichMkDocs maven: publishLocal --clean
+jeka project: test pack e2eTest jekasrc: test build: enrichMkDocs maven: publishLocal --clean
 ```
 
 **Run a single test class:**
@@ -133,7 +133,7 @@ docs/           # Sources of the documentation site (Zensical, MkDocs format)
 
 **Built-in KBeans** (in `core/src/main/java/dev/jeka/core/tool/builtins/`):
 - `ProjectKBean` — full Java project build (compile, test, pack, publish)
-- `BaseKBean` — lightweight alternative to ProjectKBean for simpler projects/scripts
+- `JekasrcKBean` — lightweight alternative to ProjectKBean for simpler projects/scripts
 - `AppKBean` — run Java applications from source/Git
 - `DockerKBean` — build Docker images
 - `GitKBean` — Git versioning support

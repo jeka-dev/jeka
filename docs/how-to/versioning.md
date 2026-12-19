@@ -13,7 +13,7 @@ The version names the artifacts and goes into the published POM. Set it by hand,
 @project.version=1.0.0-SNAPSHOT
 ```
 
-The `base` KBean has no `version` field: use Git versioning, or `@maven.pub.version` to publish.
+The `jekasrc` KBean has no `version` field: use Git versioning, or `@maven.pub.version` to publish.
 
 ## Infer the Version from Git
 
@@ -21,7 +21,7 @@ The `base` KBean has no `version` field: use Git versioning, or `@maven.pub.vers
 @project.gitVersioning.enable=true
 ```
 
-Use `@base.gitVersioning.enable=true` in base mode. The version then depends on the commit you build:
+Use `@jekasrc.gitVersioning.enable=true` in jeka-src mode. The version then depends on the commit you build:
 
 | Git state | Version | Example |
 |---|---|---|

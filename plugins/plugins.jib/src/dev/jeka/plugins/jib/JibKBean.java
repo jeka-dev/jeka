@@ -37,7 +37,7 @@ import java.util.regex.Matcher;
 @JkDoc("""
         Builds container images of the project with Jib, without a Docker daemon nor a Dockerfile.
 
-        The image holds the runtime dependencies, resources and classes of the project (or base) in separate layers, \
+        The image holds the runtime dependencies, resources and classes of the project (or the jekasrc KBean) in separate layers, \
         and runs its main class. It can be pushed to a registry, loaded in the local Docker daemon, or written to \
         a tar file.
         """)
@@ -156,7 +156,7 @@ public class JibKBean extends KBean {
     }
 
     /**
-     * Creates a {@link JkJib} configured with the project (or base) and the properties of this KBean.
+     * Creates a {@link JkJib} configured with the project (or the jekasrc KBean) and the properties of this KBean.
      */
     public JkJib createJib() {
         JkJib jib = JkJib.of()

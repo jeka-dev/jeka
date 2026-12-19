@@ -80,10 +80,10 @@ leak is certain from the code (an unclosed resource on a path always taken).
 Build a JeKa from a clone in `<scratch>` (see `RULES.md`): the user's global `jeka` may be stale. Put its
 `core/jeka-output/distrib/bin` first on PATH and use the isolated `JEKA_USER_HOME`.
 
-- **Benchmark projects** in `<scratch>/bench`: a script with only `jeka-src`, a small Java project (`jeka base: scaffold`
+- **Benchmark projects** in `<scratch>/bench`: a script with only `jeka-src`, a small Java project (`jeka jekasrc: scaffold`
   and `jeka project: scaffold`), and JeKa's own `core/` from the clone, for a large real case. Use local files only.
 - **Startup:** warm the caches with one run, then time each command several times (at least 5) and keep the median:
-  `jeka --version`, `jeka --help`, `jeka base: info`, `jeka project: info`, a no-op build where nothing changed.
+  `jeka --version`, `jeka --help`, `jeka jekasrc: info`, `jeka project: info`, a no-op build where nothing changed.
   Use `hyperfine` if it is already installed, otherwise a loop with `/usr/bin/time`. Report the machine, JDK and JeKa
   versions with the numbers.
 - **Where the time goes:** JFR (`-XX:StartFlightRecording=filename=<scratch>/x.jfr,settings=profile`), read with

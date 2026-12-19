@@ -1,12 +1,12 @@
 ---
-description: "The native KBean: compiles a project or base-mode code to a native executable with GraalVM; its settings."
+description: "The native KBean: compiles a project or `jeka-src` code to a native executable with GraalVM; its settings."
 ---
 
 # Native KBean
 
 <!-- header-autogen-doc -->
 
-[`NativeKBean`](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/builtins/tooling/nativeimage/NativeKBean.java) enables native compilation for the [`project`](kbeans-project.md) and [`base` KBeans](kbeans-base.md).
+[`NativeKBean`](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/builtins/tooling/nativeimage/NativeKBean.java) enables native compilation for the [`project`](kbeans-project.md) and [`jekasrc` KBeans](kbeans-jekasrc.md).
 
 **Key Features**
 
@@ -17,7 +17,7 @@ description: "The native KBean: compiles a project or base-mode code to a native
 
 ## Usage
 
-The `NativeKBean` works with either [`project`](kbeans-project.md) or [`base` KBeans](kbeans-base.md) to compile your Java application into a native executable using GraalVM native-image.
+The `NativeKBean` works with either [`project`](kbeans-project.md) or [`jekasrc` KBeans](kbeans-jekasrc.md) to compile your Java application into a native executable using GraalVM native-image.
 
 ### Basic Invocation
 
@@ -139,7 +139,7 @@ repositories `1.1.18` and `1.1.20`, makes Spring Boot executables built on macOS
 ### Requirements
 
 - GraalVM is automatically downloaded if not already available
-- The [`project`](kbeans-project.md) or [`base` KBean](kbeans-base.md) must be present in your build
+- The [`project`](kbeans-project.md) or [`jekasrc` KBean](kbeans-jekasrc.md) must be present in your build
 
 See [native API](api-native.md) for low-level API details.
 

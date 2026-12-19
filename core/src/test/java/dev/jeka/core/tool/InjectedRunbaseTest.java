@@ -1,6 +1,6 @@
 package dev.jeka.core.tool;
 
-import dev.jeka.core.tool.builtins.base.BaseKBean;
+import dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -72,13 +72,13 @@ class InjectedRunbaseTest {
     @Test
     void childInjectingParent_fromParent_ok() throws IOException {
         Path dir = baseDir.toRealPath();
-        write(dir.resolve("jeka.properties"), "_jeka.child-bases=a\n@base=on\n");
+        write(dir.resolve("jeka.properties"), "_jeka.child-bases=a\n@jekasrc=on\n");
         write(dir.resolve("a/jeka.properties"), "");
         write(dir.resolve("a/jeka-src/BuildA.java"),
                 "import dev.jeka.core.tool.*;\n" +
-                "import dev.jeka.core.tool.builtins.base.BaseKBean;\n" +
+                "import dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean;\n" +
                 "class BuildA extends KBean {\n" +
-                "  @JkInject(\"..\") BaseKBean parentBase;\n" +
+                "  @JkInject(\"..\") JekasrcKBean parentBase;\n" +
                 "  public void init() { System.getProperties().put(\"injected.parent\", parentBase); }\n" +
                 "}\n");
         try {
@@ -89,7 +89,7 @@ class InjectedRunbaseTest {
                     new AppendableClassloader(engine.getClasspathSetupResult().runClasspath));
             JkRunbase runbase = engine.getOrCreateRunbase(new KBeanAction.Container(), true);
             assertEquals(1, runbase.getChildRunbases().size());
-            assertSame(runbase.find(BaseKBean.class).orElse(null), System.getProperties().get("injected.parent"));
+            assertSame(runbase.find(JekasrcKBean.class).orElse(null), System.getProperties().get("injected.parent"));
         } finally {
             System.getProperties().remove("injected.parent");
         }
@@ -124,7 +124,7 @@ class InjectedRunbaseTest {
     void injectedRunbase_invalidTarget_explicitError() throws IOException {
         Path dir = baseDir.toRealPath();
         Path child = Files.createDirectories(dir.resolve("child"));
-        KBeanTestLoader.load(dir, BaseKBean.class);  // set dir as the master runbase
+        KBeanTestLoader.load(dir, JekasrcKBean.class);  // set dir as the master runbase
         JkRunbase childRunbase = new JkRunbase(child);
 
         Exception missing = assertThrows(IllegalStateException.class,
@@ -135,7 +135,7 @@ class InjectedRunbaseTest {
         assertEquals(dir, childRunbase.getInjectedRunbase("..").getBaseDir());
 
         // The parent passes the guard
-        JkRunbase master = KBeanTestLoader.load(dir, BaseKBean.class).getRunbase();
+        JkRunbase master = KBeanTestLoader.load(dir, JekasrcKBean.class).getRunbase();
         Exception fromParent = assertThrows(IllegalStateException.class, () -> master.getInjectedRunbase("missing"));
         assertTrue(fromParent.getMessage().contains("mentions a directory that does not exist"), fromParent.getMessage());
 

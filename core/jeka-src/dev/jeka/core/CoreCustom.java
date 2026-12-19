@@ -31,7 +31,7 @@ import dev.jeka.core.internal.utils.SystemUtils;
 import dev.jeka.core.tool.JkDoc;
 import dev.jeka.core.tool.JkPostInit;
 import dev.jeka.core.tool.KBean;
-import dev.jeka.core.tool.builtins.base.BaseKBean;
+import dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 import dev.jeka.core.tool.builtins.tooling.ide.IntellijKBean;
 import dev.jeka.core.tool.builtins.tooling.maven.MavenKBean;
@@ -272,7 +272,7 @@ public class CoreCustom extends KBean {
     }
 
     public void selfTest() {
-        AssertUtils.state(!getRunbase().find(BaseKBean.class).isPresent(), "BaseKBean mistakenly present in runbase.");
+        AssertUtils.state(!getRunbase().find(JekasrcKBean.class).isPresent(), "JekasrcKBean mistakenly present in runbase.");
     }
 
 }

@@ -43,7 +43,7 @@ class PropFileInsertTest {
         Files.writeString(file, "jeka.cmd.build=project: pack\njeka.cmd.other=x\n");
 
         System.setIn(new ByteArrayInputStream("y\n".getBytes()));
-        new PropFile(file).insertProp("jeka.cmd.build", "base: test");
+        new PropFile(file).insertProp("jeka.cmd.build", "jekasrc: test");
         System.setIn(new ByteArrayInputStream("y\n".getBytes()));
         new PropFile(file).insertProp("jeka.cmd.build", "project: test");
 

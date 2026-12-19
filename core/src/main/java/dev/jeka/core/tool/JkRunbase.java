@@ -30,7 +30,7 @@ import dev.jeka.core.api.system.JkProgressLine;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.internal.text.TwoColumnsText;
 import dev.jeka.core.internal.utils.*;
-import dev.jeka.core.tool.builtins.base.BaseKBean;
+import dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 
 import java.nio.file.Files;
@@ -340,7 +340,7 @@ public final class JkRunbase {
     }
 
     /**
-     * Returns the {@link ProjectKBean} or the {@link BaseKBean} of this runbase, as a {@link JkBuildable}.<p>
+     * Returns the {@link ProjectKBean} or the {@link JekasrcKBean} of this runbase, as a {@link JkBuildable}.<p>
      * This method never returns <code>null</code>: the KBean class is chosen by {@link #getBuildableKBeanClass()},
      * and the KBean is loaded if it is not yet.
      */
@@ -352,21 +352,21 @@ public final class JkRunbase {
 
     /**
      * Returns the class of the KBean that builds this runbase: {@code ProjectKBean.class} if a
-     * <code>ProjectKBean</code> is present, otherwise {@code BaseKBean.class} if a <code>BaseKBean</code>
+     * <code>ProjectKBean</code> is present, otherwise {@code JekasrcKBean.class} if a <code>JekasrcKBean</code>
      * is present, otherwise {@code ProjectKBean.class} if the base directory has a <code>src</code> folder,
-     * otherwise {@code BaseKBean.class}. Never returns <code>null</code>.
+     * otherwise {@code JekasrcKBean.class}. Never returns <code>null</code>.
      */
     public Class<? extends KBean> getBuildableKBeanClass() {
         if (isKBeanClassPresent(ProjectKBean.class)) {
             return ProjectKBean.class;
         }
-        if (isKBeanClassPresent(BaseKBean.class)) {
-            return BaseKBean.class;
+        if (isKBeanClassPresent(JekasrcKBean.class)) {
+            return JekasrcKBean.class;
         }
         if (Files.isDirectory(this.getBaseDir().resolve("src"))) {
             return ProjectKBean.class;
         }
-        return BaseKBean.class;
+        return JekasrcKBean.class;
     }
 
 

@@ -1,6 +1,6 @@
 # KBeans provided by JeKa core: no other jar can declare a KBean having one of their names.
 dev.jeka.core.tool.builtins.app.AppKBean
-dev.jeka.core.tool.builtins.base.BaseKBean
+dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean
 dev.jeka.core.tool.builtins.project.BundleKBean
 dev.jeka.core.tool.builtins.project.ProjectKBean
 dev.jeka.core.tool.builtins.setup.SetupKBean

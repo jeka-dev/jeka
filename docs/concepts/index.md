@@ -1,5 +1,5 @@
 ---
-description: "The few concepts behind JeKa: runbases, KBeans and their methods and fields, the command line, jeka-src, project and base modes, plugins."
+description: "The few concepts behind JeKa: runbases, KBeans and their methods and fields, the command line, jeka-src, project and jeka-src modes, plugins."
 ---
 
 # Core Concepts
@@ -82,7 +82,7 @@ code goes in the `init()` method. See [KBean Lifecycle](kbean-lifecycle.md).
 KBeans come from two places:
 
 - **`jeka-src`**: the KBeans of the runbase, compiled by JeKa.
-- **The classpath**: the KBeans bundled with JeKa (`project`, `base`, `docker`, `maven`, `intellij`...) and those of
+- **The classpath**: the KBeans bundled with JeKa (`project`, `jekasrc`, `docker`, `maven`, `intellij`...) and those of
   [plugins](../reference/plugins.md).
 
 ### Default KBean
@@ -153,17 +153,17 @@ Its dependencies are declared in the code, with `@JkDep("group:name:version")` o
 property. The `dev.jeka.core.api` classes of JeKa, the [Build Library](../reference/api-intro.md), are always
 available.
 
-## Project Mode and Base Mode
+## Project Mode and jeka-src Mode
 
 JeKa builds an application or a library in two ways.
 
-| | Project mode | Base mode |
+| | Project mode | Jeka-src mode |
 |---|---|---|
-| KBean | [`project`](../reference/kbeans-project.md) | [`base`](../reference/kbeans-base.md) |
+| KBean | [`project`](../reference/kbeans-project.md) | [`jekasrc`](../reference/kbeans-jekasrc.md) |
 | Code | `src/main/java`, `src/test/java`, as Maven and Gradle | All in `jeka-src`; tests and build code in its `_dev` package |
 | Dependencies | `jeka.project.deps` file | `@JkDep` annotations |
 | Fits | Most projects, multi-module builds, Maven users | Small applications, tools and plugins, between a script and a project |
-| Tutorial | [Build a Java Project](../tutorials/build-projects.md) | [Build in Base Mode](../tutorials/build-base.md) |
+| Tutorial | [Build a Java Project](../tutorials/build-projects.md) | [Build in jeka-src Mode](../tutorials/build-jekasrc.md) |
 
 Both compile, test, package, run, and publish; both work with the `docker`, `native`, `maven` and `intellij` KBeans.
 

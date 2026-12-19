@@ -115,7 +115,7 @@ class MainTest {
         Files.writeString(baseDir.resolve("jeka.properties"), "my.ref=${my.donly}/y\n");
         try {
             Main.applyDependencyEngineSettings(baseDir,
-                    new CmdLineArgs("-Dmy.donly=D", "-D", "my.separate=a=b", "-Dmy.empty", "base:", "info"));
+                    new CmdLineArgs("-Dmy.donly=D", "-D", "my.separate=a=b", "-Dmy.empty", "jekasrc:", "info"));
 
             assertEquals("D/y", PropertiesHandler.constructRunbaseProperties(baseDir).get("my.ref"));
             assertEquals("a=b", System.getProperty("my.separate"));
