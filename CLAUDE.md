@@ -77,6 +77,8 @@ put the update in your report instead. End your report with one line: `KNOWN_BUG
   don't copy them into `KNOWN_BUGS.md`, commits, PRs or issues).
   `perf-auditor` (read-only audit of startup time, memory leaks and heavy code, with measurements; findings go to the
   git-ignored `PERF_AUDIT.md`).
+  `community-manager` (drafts release announcements for GitHub Discussions, Foojay, Show HN and short posts, and a
+  landing page PR on `jeka-dev/site`; never publishes).
   `breaking-012` (implements the `[Breaking – 0.12 only]` API cleanup issues, one at a time, with PRs to the `0.12`
   branch only, never to `master`).
 - `.claude/RULES.md`: rules common to all agents (workspace, isolated JeKa home, autonomy, merging, end of report).
