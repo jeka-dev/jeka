@@ -110,7 +110,7 @@ release: use the public API instead.
 
 | Removed | Replacement | Why |
 |---|---|---|
-| `JkUtilsPath.createDirectories(dir)`, `deleteIfExists(file)`, `deleteQuietly(...)`, `copy(...)` | `JkPathTree.of(dir).createIfNotExist()`, `JkPathTree.of(dir).deleteRoot()`, `JkPathFile.of(file).deleteIfExist()`, `JkPathFile.of(file).copyToDir(dir)` | `JkUtils*` classes are not part of the public API. |
+| `JkUtilsPath.createDirectories(dir)`, `deleteIfExists(file)`, `deleteQuietly(...)`, `copy(...)` | `JkPathTree.of(dir).createIfNotExists()`, `JkPathTree.of(dir).deleteRoot()`, `JkPathFile.of(file).deleteIfExists()`, `JkPathFile.of(file).copyToDir(dir)` | `JkUtils*` classes are not part of the public API. |
 | `JkUtilsZip.unzip(zip, dir)` | `JkZipTree.of(zip).copyTo(dir)` | Same. |
 | `JkUtilsString.isBlank(s)` | `s == null \|\| s.isBlank()` | The JDK does it. |
 | `JkUtilsString.parseCommandline(line)` | `JkProcess.ofCmdLine(...)`, `addParamsAsCmdLine(...)` | `JkUtils*` classes are not part of the public API. |

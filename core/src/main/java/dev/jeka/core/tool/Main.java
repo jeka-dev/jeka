@@ -591,8 +591,9 @@ public class Main {
                 String fieldName = StringUtils.substringAfterFirst(propName, ".");
                 Class<? extends KBean> kbeanClass = JkClassLoader.ofCurrent().load(kbeanClassName);
                 if (!JkBeanDescription.of(kbeanClass, true).isContainingField(fieldName)) {
+                    String currentName = KBean.name(kbeanClassName);  // not the former name the property may use
                     warnOrFailInStrictMode("Property '@" + propName + "' does not match any field in "
-                            + beanName + " KBean. Execute 'jeka " + beanName + ": --doc' to see available fields.");
+                            + currentName + " KBean. Execute 'jeka " + currentName + ": --doc' to see available fields.");
                 }
             }
         }
