@@ -33,6 +33,9 @@ import java.util.stream.Collectors;
  * artifacts.
  *
  * @author Jerome Angibaud
+ * <p>
+ * Immutable: a value object, whose <code>with…</code> and <code>and…</code> methods return a new instance
+ * (see {@linkplain dev.jeka.core.api the rule of the API}).
  */
 public final class JkRepoSet {
 

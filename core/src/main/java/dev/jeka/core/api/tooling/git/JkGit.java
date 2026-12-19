@@ -37,6 +37,9 @@ import java.util.stream.Collectors;
 /**
  * Process running the <code>git</code> command in a given working dir, with methods for common queries
  * (branch, commit, tags, versions) and operations (tag, push).
+ * <p>
+ * Mutable: a build-structure object, configured in place with its <code>set…</code> and <code>add…</code> methods,
+ * which return this object (see {@linkplain dev.jeka.core.api the rule of the API}).
  */
 public final class JkGit extends JkAbstractProcess<JkGit> {
 

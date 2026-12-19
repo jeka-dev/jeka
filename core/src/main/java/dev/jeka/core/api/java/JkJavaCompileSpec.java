@@ -36,6 +36,9 @@ import java.util.stream.Collectors;
  * Settings of a Java compilation: sources, output dir, classpath, source/target/release versions, encoding,
  * annotation processing, and any other option supported by the compiler. The settings are stored as
  * <code>javac</code> command-line options.
+ * <p>
+ * Mutable: a build-structure object, configured in place with its <code>set…</code> and <code>add…</code> methods,
+ * which return this object (see {@linkplain dev.jeka.core.api the rule of the API}).
  */
 public final class JkJavaCompileSpec {
 

@@ -54,6 +54,9 @@ import static dev.jeka.core.internal.utils.StringUtils.pluralize;
  * </ul>
  *
  * @author Jerome Angibaud
+ * <p>
+ * Mutable: a build-structure object, configured in place with its <code>set…</code> and <code>add…</code> methods,
+ * which return this object (see {@linkplain dev.jeka.core.api the rule of the API}).
  */
 public final class JkDependencyResolver  {
 

@@ -41,6 +41,9 @@ import java.util.jar.Manifest;
  * Wrapper around a {@link Manifest}, providing methods to read, fill, merge and write jar manifests.
  *
  * @author Jerome Angibaud
+ * <p>
+ * Mutable: a build-structure object, configured in place with its <code>set…</code> and <code>add…</code> methods,
+ * which return this object (see {@linkplain dev.jeka.core.api the rule of the API}).
  */
 public final class JkManifest{
 

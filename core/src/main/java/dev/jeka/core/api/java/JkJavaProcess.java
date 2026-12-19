@@ -35,6 +35,9 @@ import java.util.Properties;
  * running JDK is used. The proxy system properties of the running JVM are passed to the process.
  *
  * @author Jerome Angibaud
+ * <p>
+ * Mutable: a build-structure object, configured in place with its <code>set…</code> and <code>add…</code> methods,
+ * which return this object (see {@linkplain dev.jeka.core.api the rule of the API}).
  */
 public class JkJavaProcess extends JkAbstractProcess<JkJavaProcess> {
 

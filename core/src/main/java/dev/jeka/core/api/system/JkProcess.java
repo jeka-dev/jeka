@@ -30,6 +30,9 @@ import java.util.List;
 /**
  * A process to execute on the system: a command and its parameters, with configuration inherited from
  * {@link JkAbstractProcess} (working directory, environment, output collection...).
+ * <p>
+ * Mutable: a build-structure object, configured in place with its <code>set…</code> and <code>add…</code> methods,
+ * which return this object (see {@linkplain dev.jeka.core.api the rule of the API}).
  */
 public class JkProcess extends JkAbstractProcess<JkProcess> {
 

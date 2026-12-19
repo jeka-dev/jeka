@@ -29,6 +29,9 @@ import java.util.function.Supplier;
  * Path matchers generally rely on <a href="https://fossil-scm.org/home/doc/tip/www/globs.md">glob patterns</a>.
  *
  * @author Jerome Angibaud
+ * <p>
+ * Immutable: a value object, whose <code>with…</code> and <code>and…</code> methods return a new instance
+ * (see {@linkplain dev.jeka.core.api the rule of the API}).
  */
 public class JkPathTree extends JkAbstractPathTree<JkPathTree> {
 

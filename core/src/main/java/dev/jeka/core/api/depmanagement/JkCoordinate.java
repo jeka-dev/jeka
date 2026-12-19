@@ -52,6 +52,9 @@ import static dev.jeka.core.internal.utils.StringUtils.nullToEmpty;
  *   {@link JkVersionProvider}.</li>
  *   <li>The version <code>'+'</code> selects the highest available version.</li>
  * </ul>
+ * <p>
+ * Immutable: a value object, whose <code>with…</code> and <code>and…</code> methods return a new instance
+ * (see {@linkplain dev.jeka.core.api the rule of the API}).
  */
 public final class JkCoordinate {
 
