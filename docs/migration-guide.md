@@ -74,7 +74,8 @@ Two changes don't show at compile time:
 Build the plugin against JeKa 0.12 and release a version for it, as step 3 says. Besides the changes above:
 
 - Classes listed in [Classes moved to `dev.jeka.core.internal`](#classes-moved-to-devjekacoreinternal) are no longer
-  public API: use the public replacement given there. Internal classes may change in any release.
+  public API: use the public replacement given there. Internal classes may change in any release. Their packages are
+  annotated with JetBrains' `@ApiStatus.Internal`, so IntelliJ flags their use.
 - Packages renamed: `api.tooling.nativ` → `api.tooling.nativeimage`, `api.j2e` → `api.war`; `api.http` is gone (use
   `java.net.http.HttpClient`).
 - The API (`dev.jeka.core.api`) no longer depends on the KBean engine (`dev.jeka.core.tool`).
