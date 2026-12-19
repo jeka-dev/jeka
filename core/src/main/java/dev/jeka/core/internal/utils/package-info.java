@@ -17,5 +17,11 @@
 /**
  * JeKa utility classes, holding only static helper methods. They exist to avoid depending on Guava or
  * Apache Commons.
+ * <p>
+ * Internal to JeKa, not part of its public API: it may change in any release, without notice. Builds and plugins
+ * must not use it; IntelliJ flags such uses, from {@link ApiStatus.Internal}.
  */
+@ApiStatus.Internal
 package dev.jeka.core.internal.utils;
+
+import org.jetbrains.annotations.ApiStatus;
