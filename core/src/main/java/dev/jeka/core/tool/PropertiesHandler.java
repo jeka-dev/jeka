@@ -83,7 +83,7 @@ class PropertiesHandler {
     static Path buildRoot(Path baseDir) {
         Path result = baseDir.toAbsolutePath().normalize();
         Path parent = result.getParent();
-        while (parent != null && Files.exists(parent.resolve(JkLocator.PROPERTIES_FILE))) {
+        while (!isDeclaredRoot(result) && parent != null && Files.exists(parent.resolve(JkLocator.PROPERTIES_FILE))) {
             result = parent;
             parent = result.getParent();
         }
@@ -113,12 +113,13 @@ class PropertiesHandler {
     private static JkProperties readJekaPropertiesRecursively(Path baseDir, boolean origin, JkProperties localProps) {
         Path file = baseDir.resolve(JkLocator.PROPERTIES_FILE);
         Map<String, String> rawProps = Files.exists(file) ? readRawProps(file) : new HashMap<>();
+        boolean declaredRoot = isDeclaredRoot(rawProps);
         rawProps = origin ? mergeUnderscore(rawProps) : withoutUnderscoreProps(rawProps);
 
-        // Stop if parent dir has no jeka.properties file
+        // Stop if this dir is declared as a build root (jeka.root=true), or if parent dir has no jeka.properties file
         JkProperties parentProps = JkProperties.of();
         Path parentDir = baseDir.getParent();
-        if (parentDir != null && Files.exists(parentDir.resolve(JkLocator.PROPERTIES_FILE))) {
+        if (!declaredRoot && parentDir != null && Files.exists(parentDir.resolve(JkLocator.PROPERTIES_FILE))) {
             parentProps = readJekaPropertiesRecursively(parentDir, false, localProps);
         }
         rawProps = resolvePlus(rawProps, parentProps);  // with no parent, '+my.prop' is read as 'my.prop'
@@ -153,6 +154,18 @@ class PropertiesHandler {
     private static JkProperties globalProperties() {
         Path globalPropertiesFile = JkLocator.getGlobalPropertiesFile();
         return Files.exists(globalPropertiesFile) ? JkProperties.ofFile(globalPropertiesFile) : JkProperties.of();
+    }
+
+    // True if the jeka.properties file of the directory declares 'jeka.root=true'.
+    private static boolean isDeclaredRoot(Path dir) {
+        Path file = dir.resolve(JkLocator.PROPERTIES_FILE);
+        return Files.exists(file) && isDeclaredRoot(readRawProps(file));
+    }
+
+    // Read in the file itself, with or without '_': the property is never inherited.
+    private static boolean isDeclaredRoot(Map<String, String> rawProps) {
+        String value = rawProps.getOrDefault(JkConstants.JEKA_ROOT_PROP, rawProps.get("_" + JkConstants.JEKA_ROOT_PROP));
+        return value != null && "true".equalsIgnoreCase(value.trim());
     }
 
     private static Map<String, String> readRawProps(Path file) {

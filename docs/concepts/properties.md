@@ -103,6 +103,16 @@ parent
 A directory without `jeka.properties` stops the inheritance: in a deep hierarchy, put a `jeka.properties` file, even
 empty, in each intermediate directory.
 
+To stop the inheritance at a directory that has parents with `jeka.properties`, as a sample project inside a module,
+declare it as the root of its build:
+
+```properties title="jeka.properties"
+jeka.root=true
+```
+
+The directory then inherits nothing from its parents, and its own `jeka.local.properties` is the one read. Its child
+directories inherit from it, as usual.
+
 Two prefixes change how a property is inherited:
 
 | Prefix | Example | Effect |
