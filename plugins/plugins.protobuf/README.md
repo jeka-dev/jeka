@@ -84,3 +84,7 @@ which is no longer maintained:
   are deprecated: use `setProtocVersion` and `JkProtoc.DEFAULT_VERSION`.
 - A failure of protoc now fails the build with protoc's output. Before, protoc-jar could exit with 0 without
   generating anything when it had no protoc for the platform.
+
+## Example
+
+[`samples/basic`](samples/basic) is a complete project using this plugin, run by the build of JeKa (`SamplesTest`).

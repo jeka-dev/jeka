@@ -91,3 +91,7 @@ JkSonarqube.ofVersion("8.5.0.16571")
 
 We might analysis projects containing both Java and Javascript code. 
 This is possible using the programmatic configuration, as used in [this example](https://github.com/jeka-dev/demo-build-templates/blob/b0b3940068bc96a02c9f4e2e46766355466b1df4/jeka-src/dev/jeka/demo/templates/SpringBootTemplateBuild.java#L109).
+
+## Example
+
+[`samples/basic`](samples/basic) is a complete project using this plugin, run by the build of JeKa (`SamplesTest`).

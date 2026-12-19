@@ -10,7 +10,7 @@ import dev.jeka.plugins.jacoco.JkJacoco;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-@JkDep("../../plugins/plugins.jacoco/jeka-output/dev.jeka.jacoco-plugin.jar")  // For local testing
+@JkDep("../../jeka-output/dev.jeka.jacoco-plugin.jar")  // For local testing
 public class JacocoSampleCustom extends KBean {
 
     @JkInject

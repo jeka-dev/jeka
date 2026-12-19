@@ -111,3 +111,7 @@ class Custom extends KBean {
 }
 ```
 With this configuration, `@springboot=on` is not needed.
+
+## Example
+
+[`samples/basic`](samples/basic) is a complete project using this plugin, run by the build of JeKa (`SamplesTest`).
