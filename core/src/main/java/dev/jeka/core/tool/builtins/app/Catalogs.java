@@ -44,6 +44,31 @@ class Catalogs {
     }
 
 
+    /**
+     * Prints the details of the app referenced as <code>[app]@[catalog]</code>. Returns an error message, or
+     * <code>null</code> if the details were printed.
+     */
+    static String printApp(String alias) {
+        return printApp(alias, Catalogs::getCatalog);
+    }
+
+    // Non-private for testing
+    static String printApp(String alias, java.util.function.Function<String, Catalog> catalogFinder) {
+        if (StringUtils.isBlank(alias) || !alias.contains("@") || alias.contains(":")) {
+            return "Specify the app as " + JkAnsi.colorize(JkAnsi.Color.YELLOW, "repo=<app>@<catalog>") + ".";
+        }
+        String appName = StringUtils.substringBeforeFirst(alias, "@");
+        String catalogName = StringUtils.substringAfterFirst(alias, "@");
+        Catalog catalog = catalogFinder.apply(catalogName);
+        if (catalog == null) {
+            return "Catalog not found: " + JkAnsi.colorize(JkAnsi.Color.MAGENTA, catalogName);
+        }
+        if (!catalog.printApp(catalogName, appName)) {
+            return "No app " + JkAnsi.colorize(JkAnsi.Color.MAGENTA, appName) + " in catalog " + JkAnsi.colorize(JkAnsi.Color.MAGENTA, catalogName) + ".";
+        }
+        return null;
+    }
+
     static Catalog.AppInfo findApp(String alias) {
         String catalogName = StringUtils.substringAfterFirst(alias, "@");
         String appName = StringUtils.substringBeforeFirst(alias, "@");

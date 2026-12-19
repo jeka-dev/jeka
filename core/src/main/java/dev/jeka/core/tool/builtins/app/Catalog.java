@@ -20,6 +20,7 @@ import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.internal.utils.IOUtils;
 import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -63,40 +64,103 @@ class Catalog {
     }
 
     void print(String catalogName) {
-        System.out.print(text(catalogName));  // NOSONAR: command output, also shown with --quiet
+        listLines(catalogName, SystemUtils.getTerminalWidth()).forEach(System.out::println);  // NOSONAR: command output, also shown with --quiet
     }
 
-    // Non-private for testing
-    String text(String catalogName) {
-        StringBuilder sb = new StringBuilder();
+    /**
+     * Returns the compact listing of this catalog: the install and detail commands once, then one line per app with
+     * its name, type, description (cut to fit the specified width) and the extra runtimes it supports.
+     */
+    List<String> listLines(String catalogName, int width) {
+        List<String> lines = new ArrayList<>();
+        lines.add("Install: " + JkAnsi.colorize(JkAnsi.Color.YELLOW, INSTALL_REPO_CMD + "<app>@" + catalogName
+                + " [runtime=NATIVE|BUNDLE]"));
+        lines.add("Details: " + JkAnsi.colorize(JkAnsi.Color.YELLOW, "jeka app: info repo=<app>@" + catalogName));
+        lines.add("");
+        int nameWidth = apps.keySet().stream().mapToInt(String::length).max().orElse(0);
+        int typeWidth = apps.values().stream().mapToInt(info -> text(info.type).length()).max().orElse(0);
+        int runtimeWidth = apps.values().stream().mapToInt(info -> runtimes(info).length()).max().orElse(0);
         for (Map.Entry<String, AppInfo> entry : apps.entrySet()) {
-            String appName = entry.getKey();
             AppInfo appInfo = entry.getValue();
-            sb.append(JkAnsi.colorize(JkAnsi.Color.MAGENTA, appName)).append('\n');
-            sb.append("Type: ").append(appInfo.type).append('\n');
-            sb.append("Desc: ").append(appInfo.description).append('\n');
-            sb.append("Run : ").append(JkAnsi.colorize(JkAnsi.Color.YELLOW, "jeka -r " + appInfo.repo + " -p"))
-                    .append('\n');
-            int longestMsg = "Install as java cmd-line".length();
-            if (appInfo.supportsNative) {
-                longestMsg = "Install as native command-line".length();
+            String name = StringUtils.padEnd(entry.getKey(), nameWidth, ' ');
+            String type = StringUtils.padEnd(text(appInfo.type), typeWidth, ' ');
+            String runtimes = runtimes(appInfo);
+            int fixed = INDENT.length() + nameWidth + GAP.length() + typeWidth + GAP.length()
+                    + (runtimeWidth == 0 ? 0 : GAP.length() + runtimeWidth);
+            int descWidth = Math.max(MIN_DESC_WIDTH, width - fixed);
+            String desc = cut(text(appInfo.description), descWidth);
+            StringBuilder line = new StringBuilder(INDENT).append(JkAnsi.colorize(JkAnsi.Color.MAGENTA, name)).append(GAP).append(type)
+                    .append(GAP);
+            if (runtimeWidth == 0) {
+                line.append(desc);
+            } else {
+                line.append(StringUtils.padEnd(desc, descWidth, ' ')).append(GAP).append(runtimes);
             }
-            String javaMsg = StringUtils.padEnd("Install as java command-line", longestMsg, ' ');
-            sb.append(javaMsg).append(": ")
-                    .append(JkAnsi.colorize(JkAnsi.Color.YELLOW, INSTALL_REPO_CMD + appName + "@" + catalogName))
-                    .append('\n');
-            if (appInfo.supportsNative) {
-                sb.append("Install as native command-line: ").append(JkAnsi.colorize(JkAnsi.Color.YELLOW,
-                        INSTALL_REPO_CMD + appName + "@" + catalogName + " runtime=NATIVE")).append('\n');
-            }
-            if (appInfo.supportsBundle) {
-                String bundableMsg = StringUtils.padEnd("Install as desktop app:", longestMsg, ' ');
-                sb.append(bundableMsg).append(": ").append(JkAnsi.colorize(JkAnsi.Color.YELLOW,
-                        INSTALL_REPO_CMD + appName + "@" + catalogName + " runtime=BUNDLE")).append('\n');
-            }
-            sb.append('\n');
+            lines.add(line.toString().stripTrailing());
         }
-        return sb.toString();
+        return lines;
+    }
+
+    /**
+     * Prints all the details of an app of this catalog: description, repository, and the commands to run and install
+     * it. Returns false if the catalog has no app with this name.
+     */
+    boolean printApp(String catalogName, String appName) {
+        AppInfo appInfo = apps.get(appName);
+        if (appInfo == null) {
+            return false;
+        }
+        detailLines(catalogName, appName, appInfo).forEach(System.out::println);  // NOSONAR: idem
+        return true;
+    }
+
+    static List<String> detailLines(String catalogName, String appName, AppInfo appInfo) {
+        String installCmd = INSTALL_REPO_CMD + appName + "@" + catalogName;
+        List<String[]> rows = new ArrayList<>();
+        rows.add(new String[] {"Type", text(appInfo.type)});
+        rows.add(new String[] {"Description", text(appInfo.description)});
+        rows.add(new String[] {"Repository", text(appInfo.repo)});
+        rows.add(new String[] {"Run", JkAnsi.colorize(JkAnsi.Color.YELLOW, "jeka -r " + appInfo.repo + " -p")});
+        rows.add(new String[] {"Install", JkAnsi.colorize(JkAnsi.Color.YELLOW, installCmd)});
+        if (appInfo.supportsNative) {
+            rows.add(new String[] {"Install native", JkAnsi.colorize(JkAnsi.Color.YELLOW, installCmd + " runtime=NATIVE")});
+        }
+        if (appInfo.supportsBundle) {
+            rows.add(new String[] {"Install desktop app", JkAnsi.colorize(JkAnsi.Color.YELLOW, installCmd + " runtime=BUNDLE")});
+        }
+        int labelWidth = rows.stream().mapToInt(row -> row[0].length()).max().orElse(0);
+        List<String> lines = new ArrayList<>();
+        lines.add(JkAnsi.colorize(JkAnsi.Color.MAGENTA, appName));
+        rows.forEach(row -> lines.add(StringUtils.padEnd(row[0] + ":", labelWidth + 1, ' ') + " " + row[1]));
+        return lines;
+    }
+
+    private static final String INDENT = "  ";
+
+    private static final String GAP = "  ";
+
+    private static final int MIN_DESC_WIDTH = 20;
+
+    private static String runtimes(AppInfo appInfo) {
+        List<String> runtimes = new ArrayList<>();
+        if (appInfo.supportsNative) {
+            runtimes.add("native");
+        }
+        if (appInfo.supportsBundle) {
+            runtimes.add("bundle");
+        }
+        return String.join(", ", runtimes);
+    }
+
+    private static String text(String value) {
+        return value == null ? "" : value.strip();
+    }
+
+    private static String cut(String text, int width) {
+        if (text.length() <= width) {
+            return text;
+        }
+        return text.substring(0, width - 1) + "…";
     }
 
     private static Map<String, AppInfo> appEntries(JkProperties properties) {

@@ -126,12 +126,13 @@ Display applications in a specific catalog:
 jeka app: catalog name=demo
 ```
 
-This lists all applications available in the specified catalog, showing:
+This lists the applications of the catalog, one line each: name, type (CLI, SERVER, SERVER-UI, etc.), description,
+and the runtime modes available besides the JVM (NATIVE, BUNDLE). The install command is shown once, at the top.
 
-- Application name and description
-- Application type (CLI, SERVER, SERVER-UI, etc.)
-- Commands to run or install the application
-- Available runtime modes (JVM, NATIVE, BUNDLE)
+Display the details of one application, with its repository and the commands to run or install it:
+```shell
+jeka app: info repo=cowsay@demo
+```
 
 ### Installing from Catalogs
 
