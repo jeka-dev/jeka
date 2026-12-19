@@ -21,6 +21,7 @@ import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.internal.utils.StringUtils;
 
+import java.nio.file.Path;
 import java.util.List;
 
 /**
@@ -41,6 +42,16 @@ class DefaultKBeanResolver {
     static String get(boolean isMaster, JkProperties properties,
                       List<String> kbeanClassNames,
                       List<String> localKbeanClassNames) {
+        return get(isMaster, properties, kbeanClassNames, localKbeanClassNames, List.of());
+    }
+
+    /**
+     * @param classpath The classpath holding the KBean classes, read only to find a KBean by a former name.
+     */
+    static String get(boolean isMaster, JkProperties properties,
+                      List<String> kbeanClassNames,
+                      List<String> localKbeanClassNames,
+                      Iterable<Path> classpath) {
 
         String defaultKBeanName = null;
         if (isMaster) {  // The --kbean option is only taken in account for the master base.
@@ -57,9 +68,8 @@ class DefaultKBeanResolver {
             return localKbeanClassNames.stream().findFirst().orElse(null);
         }
         String finalDefaultKBeanName = defaultKBeanName;
-        String result =  kbeanClassNames.stream()
-                .filter(className -> KBean.nameMatches(className, finalDefaultKBeanName))
-                .findFirst().orElse(null);
+        String result = KBeanFormerNames.findClassName(kbeanClassNames, finalDefaultKBeanName, classpath)
+                .orElse(null);
         if (result == null) {
             throw new JkException("Specified default KBean '%s' not found among KBeans:%n %s", defaultKBeanName,
                     String.join("\n- ", kbeanClassNames));

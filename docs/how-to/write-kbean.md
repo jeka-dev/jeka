@@ -248,3 +248,29 @@ and the older ones don't work with this JeKa version and the newer ones:
 
 When a KBean of the plugin is created, JeKa reads the file (cached one day), and logs a warning if the running JeKa
 version breaks the plugin. Nothing is checked for SNAPSHOT versions.
+
+## Rename a KBean Without Breaking Its Users
+
+Rename the class, and list the former names with `@JkFormerNames`, so that the builds using them keep working:
+
+```java title="src/main/java/com/example/jeka/FooKBean.java"
+import dev.jeka.core.tool.JkFormerNames;
+import dev.jeka.core.tool.KBean;
+
+@JkFormerNames("fooTool")
+public class FooKBean extends KBean {
+    ...
+}
+```
+
+Update the class name in `META-INF/jeka-kbeans`. A former name is accepted wherever the KBean name is: on the command
+line (`jeka fooTool: run`), in properties (`@fooTool.version=2`, `@fooTool=on`) and in `jeka.kbean.default`. JeKa then
+logs a warning:
+
+```text
+WARN: KBean name 'fooTool' is deprecated: use 'foo' instead.
+```
+
+Former names don't show in `jeka --doc`, and the current name of another KBean wins over them. Keep them for a few
+releases, then remove them. Java code using the former class (`load(FooToolKBean.class)`) doesn't compile anymore:
+mention the rename in the release notes.

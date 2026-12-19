@@ -108,7 +108,8 @@ class BeanUtils {
         List<String> beanProps = new ArrayList<>();
         allProps.forEach((key, value) -> {
             String beanName = StringUtils.substringBeforeFirst(key, ".");
-            if (KBean.nameMatches(kbeanClass.getName(), beanName)) {
+            if (KBean.nameMatches(kbeanClass.getName(), beanName)
+                    || KBeanFormerNames.isFormerName(kbeanClass, beanName)) {
                 String propName = StringUtils.substringAfterFirst(key, ".");
                 beanProps.add(propName);
             }

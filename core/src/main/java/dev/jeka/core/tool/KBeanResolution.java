@@ -66,23 +66,18 @@ class KBeanResolution {
     static KBeanResolution of(boolean isMaster, JkProperties properties,
                               Path baseDir,
                               List<String> allKbeanClassNames,
-                              boolean compileSuccess) {
+                              boolean compileSuccess,
+                              Iterable<Path> runClasspath) {
 
         List<String> localKbeanClassNames = localKBean(baseDir, allKbeanClassNames);
         String defaultKBeanClassName = DefaultKBeanResolver.get(isMaster, properties,
-                allKbeanClassNames, localKbeanClassNames);
+                allKbeanClassNames, localKbeanClassNames, runClasspath);
 
         return new KBeanResolution(allKbeanClassNames, localKbeanClassNames, defaultKBeanClassName, compileSuccess);
     }
 
     Optional<String> findKbeanClassName(String kbeanName) {
-        if (StringUtils.isBlank(kbeanName)) {
-
-            return Optional.empty();
-        }
-        return this.allKbeanClassNames.stream()
-                .filter(className -> KBean.nameMatches(className, kbeanName))
-                .findFirst();
+        return KBeanFormerNames.findClassName(this.allKbeanClassNames, kbeanName, JkClassLoader.ofCurrent().get());
     }
 
     Class<? extends KBean> findDefaultBeanClass() {

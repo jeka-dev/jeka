@@ -329,7 +329,7 @@ class Engine {
         // Find all KBean class available for this
         List<String> kbeanClassNames = findKBeanClassNames();
         this.kbeanResolution = KBeanResolution.of(isMaster, this.properties, baseDir, kbeanClassNames,
-                classpathSetupResult.compileSuccess);
+                classpathSetupResult.compileSuccess, classpathSetupResult.runClasspath);
         return kbeanResolution;
     }
 
@@ -362,7 +362,8 @@ class Engine {
     }
 
     String defaultKBeanClassName(List<String> kbeanClassNames, List<String> localKbeanClassNames) {
-        return DefaultKBeanResolver.get(isMaster, this.properties, kbeanClassNames, localKbeanClassNames);
+        Iterable<Path> runClasspath = classpathSetupResult == null ? List.of() : classpathSetupResult.runClasspath;
+        return DefaultKBeanResolver.get(isMaster, this.properties, kbeanClassNames, localKbeanClassNames, runClasspath);
     }
 
     JkRunbase getRunbase() {

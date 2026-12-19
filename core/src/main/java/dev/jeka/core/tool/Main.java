@@ -582,9 +582,8 @@ public class Main {
         for (String propName : propNames) {
             String beanName = propName.contains(".") ?
                     StringUtils.substringBeforeFirst(propName, ".") : propName;
-            String kbeanClassName = allKbeanClassNames.stream()
-                    .filter(kbeanClazz -> KBean.nameMatches(kbeanClazz, beanName))
-                    .findFirst().orElse(null);
+            String kbeanClassName = KBeanFormerNames.findClassName(allKbeanClassNames, beanName,
+                    JkClassLoader.ofCurrent().get()).orElse(null);
             if (kbeanClassName == null) {
                 warnOrFailInStrictMode("Property '@" + propName + "' does not match to any KBean. " +
                         "Execute `jeka --doc' to see available KBeans.");
@@ -633,17 +632,16 @@ public class Main {
         }
         KBeanResolution kBeanResolution = engine.getKbeanResolution();
         engine.getRunbase().setKbeanResolution(kBeanResolution);
-        String kbeanClassName = kBeanResolution.allKbeanClassNames.stream()
-                .filter(clazzName -> KBean.nameMatches(clazzName, kbeanName))
-                .findFirst().orElse(null);
+        ClassLoader docClassLoader = PicocliHelp.helpClassLoader(engine.resolveClassPaths().runClasspath);
+        String kbeanClassName = KBeanFormerNames.findClassName(kBeanResolution.allKbeanClassNames, kbeanName,
+                docClassLoader).orElse(null);
         if (kbeanClassName == null) {
             System.err.printf("No KBean named '%s' found in classpath. Execute 'jeka --doc' to see available KBeans.%n",
                     kbeanName);
             return false;
 
         }
-        ClassLoader classLoader = PicocliHelp.helpClassLoader(engine.resolveClassPaths().runClasspath);
-        Class<? extends KBean> defaultKBeanClass = JkClassLoader.of(classLoader).load(kbeanClassName);
+        Class<? extends KBean> defaultKBeanClass = JkClassLoader.of(docClassLoader).load(kbeanClassName);
         String mdDoc = JkBeanDescription.of(defaultKBeanClass, false).toMdContent().toString();
         System.out.println(mdDoc);
         return true;

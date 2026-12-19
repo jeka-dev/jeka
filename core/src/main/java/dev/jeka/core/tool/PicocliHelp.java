@@ -270,13 +270,11 @@ class PicocliHelp {
                                                       List<String> kbeanClassNames,
                                                       String kbeanName,
                                                       JkRunbase runbase) {
-        String kbeanClassName = kbeanClassNames.stream()
-                .filter(clazzName -> KBean.nameMatches(clazzName, kbeanName))
-                .findFirst().orElse(null);
+        ClassLoader classLoader = helpClassLoader(classpath);
+        String kbeanClassName = KBeanFormerNames.findClassName(kbeanClassNames, kbeanName, classLoader).orElse(null);
         if (kbeanClassName == null) {
             return null;
         }
-        ClassLoader classLoader = helpClassLoader(classpath);
         Class<? extends KBean> defaultKBeanClass = JkClassLoader.of(classLoader).load(kbeanClassName);
         return JkBeanDescription.ofWithDefaultValues(defaultKBeanClass, runbase);
     }

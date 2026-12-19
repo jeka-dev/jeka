@@ -1027,6 +1027,7 @@ public final class JkRunbase {
         Map<String, JkBeanDescription.BeanField> beanFieldsByName = new HashMap<>();
         beanFields.forEach(beanField -> beanFieldsByName.putIfAbsent(beanField.name, beanField));
         List<String> acceptedNames = new LinkedList<>(KBean.acceptedNames(kbeanClass));
+        acceptedNames.addAll(KBeanFormerNames.of(kbeanClass));  // @JkFormerNames, warned in validateKBeanProps
         if (kbeanClass.getName().equals(kbeanResolution.defaultKbeanClassName)) {
             acceptedNames.add("");
         }
