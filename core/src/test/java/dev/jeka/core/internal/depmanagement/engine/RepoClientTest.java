@@ -22,6 +22,8 @@ import dev.jeka.core.api.file.JkPathTree;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -141,6 +143,7 @@ class RepoClientTest {
     // between the two processes: the system reports a deadlock (EDEADLK on macOS and Linux), though none of the
     // threads is deadlocked. The lock must still be taken, not dropped.
     @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = "Windows locks report no deadlock (EDEADLK)")
     void cacheLock_deadlockSeenBetweenProcesses_stillLocks() throws Exception {
         try (CrossedLocks crossedLocks = new CrossedLocks()) {
             Future<Boolean> waiterForB = crossedLocks.executor.submit(() ->
@@ -158,6 +161,7 @@ class RepoClientTest {
 
     // An interrupted thread stops waiting, as when interrupted in the system call: its work is about to be dropped
     @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = "Windows locks report no deadlock (EDEADLK)")
     void cacheLock_interruptedWhileWaitingAfterDeadlockSeen_stopsWaiting() throws Exception {
         try (CrossedLocks crossedLocks = new CrossedLocks()) {
             CompletableFuture<Boolean> interrupted = new CompletableFuture<>();
