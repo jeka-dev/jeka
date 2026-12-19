@@ -18,7 +18,7 @@ package _dev.test;
 
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.tooling.git.JkGit;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.tool.JkDoc;
 
 import java.io.IOException;
@@ -40,7 +40,7 @@ class Github  {
             "which describe content of all releases.")
     public void publishGhRelease() throws IOException {
         JkGit git = JkGit.of();
-        if ("master".equals(git.getCurrentBranch())) {
+        if ("master".equals(git.findCurrentBranch().orElse(null))) {
             JkLog.verbose("Current branch is not master. Don't release.");
             return;  // only publish release from master branch
         }
@@ -48,7 +48,7 @@ class Github  {
             JkLog.verbose("Git workspace is dirty. Don't release.");
             return;  // only publish release from master branch
         }
-        String releaseNumber = git.extractSuffixFromLastCommitMessage("Release:");
+        String releaseNumber = git.findSuffixInLastCommitMessage("Release:").orElse(null);
         if (releaseNumber == null) {
             JkLog.verbose("No release tag found. Don't publish.");
             return;
@@ -76,7 +76,7 @@ class Github  {
         Path releaseNoteFile = Paths.get("../release-note.md");
         StringBuilder sb = new StringBuilder();
         boolean startFound = false;
-        for (String line : JkUtilsPath.readAllLines(releaseNoteFile)) {
+        for (String line : PathUtils.readAllLines(releaseNoteFile)) {
             String versionHeader = versionHeader(line);
             if (startFound && versionHeader != null) {   // This means that is the header of the previous version. Stop here.
                 return sb.toString();

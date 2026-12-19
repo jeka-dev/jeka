@@ -24,10 +24,10 @@ import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcResult;
 import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.tool.JkException;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.api.system.JkException;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -149,12 +149,12 @@ public class JkProtoc {
      */
     public void compile(List<Path> protoFiles, String ...extraOptions) {
         List<Path> outDirs = outDirs();
-        JkUtilsAssert.state(!outDirs.isEmpty(), "No output directory has been specified.");
+        AssertUtils.state(!outDirs.isEmpty(), "No output directory has been specified.");
         if (protoFiles.isEmpty()) {
             JkLog.info("No proto file to compile.");
             return;
         }
-        outDirs.forEach(JkUtilsPath::createDirectories);
+        outDirs.forEach(PathUtils::createDirectories);
 
         // Options of protoc-jar, the former implementation, are translated
         List<String> allOptions = new LinkedList<>(protocOptions);
@@ -282,7 +282,7 @@ public class JkProtoc {
      * as <code>4.36.2</code>.
      */
     static String toMavenVersion(String version) {
-        JkUtilsAssert.argument(!JkUtilsString.isBlank(version), "The protoc version cannot be blank.");
+        AssertUtils.argument(!StringUtils.isBlank(version), "The protoc version cannot be blank.");
         String trimmed = version.trim();
         Matcher matcher = GITHUB_VERSION.matcher(trimmed);
         if (matcher.matches()) {
@@ -390,7 +390,7 @@ public class JkProtoc {
     private Optional<String> getOptionValue(String prefix) {
         return protocOptions.stream()
                 .filter(option -> option.startsWith(prefix))
-                .map(option -> JkUtilsString.substringAfterFirst(option, prefix))
+                .map(option -> StringUtils.substringAfterFirst(option, prefix))
                 .findFirst();
     }
 

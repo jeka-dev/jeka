@@ -16,10 +16,10 @@
 
 package dev.jeka.core.api.project;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.file.JkPathMatcher;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.file.JkPathTreeSet;
-import dev.jeka.core.tool.JkConstants;
 
 import java.nio.file.Path;
 import java.nio.file.PathMatcher;
@@ -33,6 +33,10 @@ import java.util.stream.Collectors;
 /**
  * Folder layout of a compilation: source and resource folders, relative to a base folder, and generated
  * source, generated resource and class folders, relative to an output folder.
+ * <p>
+ * Paths follow one convention in the project API: a <code>String</code> is a path relative to the base or output
+ * folder, as each method says; a {@link Path} may be absolute, and a relative one is resolved against the
+ * working directory. The <code>resolve…</code> methods return the folders resolved against their base.
  */
 public class JkCompileLayout {
 
@@ -88,7 +92,7 @@ public class JkCompileLayout {
 
     private JkCompileLayout() {
         baseDirSupplier = () -> Paths.get("");
-        outputDirSupplier = () -> baseDirSupplier.get().resolve(JkConstants.OUTPUT_PATH);
+        outputDirSupplier = () -> baseDirSupplier.get().resolve(JkLocator.OUTPUT_PATH);
         setSourceMavenStyle(Concern.PROD);
         setStandardOutputDirs(Concern.PROD);
     }
@@ -219,8 +223,8 @@ public class JkCompileLayout {
     /**
      * Removes all source folders.
      */
-    public JkCompileLayout emptySources() {
-        return setSources(JkPathTreeSet.ofEmpty());
+    public JkCompileLayout clearSources() {
+        return setSources(JkPathTreeSet.of());
     }
 
     /**
@@ -234,30 +238,30 @@ public class JkCompileLayout {
     /**
      * Adds a resource folder.
      */
-    public JkCompileLayout addResource(JkPathTree resource) {
+    public JkCompileLayout addResources(JkPathTree resource) {
         return setResources(resources.and(resource));
     }
 
     /**
      * Adds a resource folder, ignoring the Java source and javadoc files it may contain.
      */
-    public JkCompileLayout addResource(Path path) {
-        return addResource(JkPathTree.of(path).andMatcher(JAVA_RESOURCE_MATCHER));
+    public JkCompileLayout addResources(Path path) {
+        return addResources(JkPathTree.of(path).andMatcher(JAVA_RESOURCE_MATCHER));
     }
 
     /**
      * Adds a resource folder, relative to the base folder, ignoring the Java source and javadoc files it may
      * contain.
      */
-    public JkCompileLayout addResource(String relativeDir) {
-        return addResource(Paths.get(relativeDir));
+    public JkCompileLayout addResources(String relativeDir) {
+        return addResources(Paths.get(relativeDir));
     }
 
     /**
      * Removes all resource folders.
      */
-    public JkCompileLayout setEmptyResources() {
-        return setResources(JkPathTreeSet.ofEmpty());
+    public JkCompileLayout clearResources() {
+        return setResources(JkPathTreeSet.of());
     }
 
     /**
@@ -390,13 +394,6 @@ public class JkCompileLayout {
      */
     public String getClassDir() {
         return classDir;
-    }
-
-    /**
-     * Returns the class folder, resolved against the output folder.
-     */
-    public Path getClassDirPath() {
-        return getOutputDir().resolve(classDir);
     }
 
     /**

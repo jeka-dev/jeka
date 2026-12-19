@@ -16,7 +16,7 @@
 
 package dev.jeka.core.tool.builtins.tooling.maven;
 
-import dev.jeka.core.api.crypto.gpg.JkGpgSigner;
+import dev.jeka.core.api.system.JkException;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactId;
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
@@ -27,12 +27,12 @@ import dev.jeka.core.api.project.JkBuildable;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.tooling.git.JkVersionFromGit;
-import dev.jeka.core.api.tooling.maven.JkMavenProject;
-import dev.jeka.core.api.tooling.maven.JkMvn;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.tooling.maven.MavenProject;
+import dev.jeka.core.internal.tooling.maven.Mvn;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.*;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
-import dev.jeka.core.tool.builtins.tooling.git.JkGitVersioning;
+import dev.jeka.core.tool.builtins.tooling.git.GitVersioning;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -45,30 +45,11 @@ import java.util.stream.Collectors;
 @JkDoc("""
         Publishes artifacts to Maven repositories and runs Maven builds.
         
-        Published artifacts are those produced by the 'project' or 'base' KBean.
+        Published artifacts are those produced by the 'project' or 'jekasrc' KBean.
         This KBean can also delegate the build to Maven, and helps migrating dependencies from a pom.xml file.
         """)
 @JkDocUrl("https://jeka-dev.github.io/jeka/reference/kbeans-maven/")
 public final class MavenKBean extends KBean {
-
-    /**
-     * Predefined repositories that can be used as publication target, in place of those declared in properties.
-     */
-    public enum PredefinedRepo {
-
-        /**
-         * The OSSRH (Sonatype's Open Source Software Repository Hosting) repositories, for deploying to
-         * Maven Central. <br/>
-         * The following properties are expected, to grant publish rights:
-         * <ul>
-         *     <li><code>jeka.repos.publish.username</code>: OSSRH user name</li>
-         *     <li><code>jeka.repos.publish.password</code>: OSSRH password</li>
-         *     <li><code>jeka.gpg.secret-key</code>: ASCII-armored GPG secret key, for signing</li>
-         *     <li><code>jeka.gpg.passphrase</code>: passphrase of the GPG secret key</li>
-         * </ul>
-         */
-        OSSRH
-    }
 
     @JkDoc("Indentation size for 'migrateDeps' output.")
     public int codeIndent = 4;
@@ -81,7 +62,7 @@ public final class MavenKBean extends KBean {
     public String appModule;
 
     @JkDoc
-    private final JkPublicationOptions pub = new JkPublicationOptions();
+    private final PublicationOptions pub = new PublicationOptions();
 
     private JkMavenPublication publication;
 
@@ -107,16 +88,16 @@ public final class MavenKBean extends KBean {
 
     @JkDoc("Runs Maven from Jeka using arguments from 'args' field.")
     public void wrap() {
-        doWrap(JkMavenProject.of(getBaseDir()));
+        doWrap(MavenProject.of(getBaseDir()));
     }
 
     @JkDoc("Calls Maven 'clean package' (skipping tests) from Jeka, empties jeka-output, then copies the produced " +
             "artifacts there, where 'jeka -p' finds the jar to run.")
     public void wrapPackage() {
-        JkMavenProject mvnRootModule = JkMavenProject.of(getBaseDir());
-        JkMavenProject mvnAppModule = mvnRootModule;
-        if (!JkUtilsString.isBlank(appModule)) {
-            mvnAppModule = JkMavenProject.of(getBaseDir().resolve(appModule));
+        MavenProject mvnRootModule = MavenProject.of(getBaseDir());
+        MavenProject mvnAppModule = mvnRootModule;
+        if (!StringUtils.isBlank(appModule)) {
+            mvnAppModule = MavenProject.of(getBaseDir().resolve(appModule));
         }
         doWrap(mvnRootModule, "clean", "package", "-Dmaven.test.skip=true");
         var outputFilesTree = JkPathTree.of(mvnAppModule.getTargetDir()).andMatching("*");
@@ -135,12 +116,12 @@ public final class MavenKBean extends KBean {
                 });
     }
 
-    private void doWrap(JkMavenProject mavenProject, String... arguments) {
+    private void doWrap(MavenProject mavenProject, String... arguments) {
         String newPath =  JkJavaProcess.CURRENT_JAVA_EXEC_DIR + File.pathSeparator + System.getenv("PATH");
-        JkMvn jkMvn = mavenProject.mvn()
-                .setEnv("PATH", newPath)
-                .setEnv("JAVA_HOME", JkJavaProcess.CURRENT_JAVA_HOME.toString())
-                .setEnv("GRAALVM_HOME", JkJavaProcess.CURRENT_JAVA_HOME.toString()) // might use in the case of native compiler
+        Mvn jkMvn = mavenProject.mvn()
+                .addEnv("PATH", newPath)
+                .addEnv("JAVA_HOME", JkJavaProcess.CURRENT_JAVA_HOME.toString())
+                .addEnv("GRAALVM_HOME", JkJavaProcess.CURRENT_JAVA_HOME.toString()) // might use in the case of native compiler
                 .addParams(arguments)
                 .addParamsAsCmdLine(args);
         jkMvn.exec();
@@ -150,14 +131,14 @@ public final class MavenKBean extends KBean {
     public void migrateDeps()  {
         String separator = "_";
         int repeat = 100;
-        System.out.println(JkUtilsString.repeat(separator, repeat));
+        System.out.println(separator.repeat(repeat));
         System.out.println("Java code snippets:");
-        System.out.println(JkUtilsString.repeat(separator, repeat));
-        JkLog.info("%s", JkMavenProject.of(getBaseDir()).getDependencyAsJeKaCode(codeIndent));
-        System.out.println(JkUtilsString.repeat(separator, repeat));
+        System.out.println(separator.repeat(repeat));
+        JkLog.info("%s", MavenProject.of(getBaseDir()).getDependencyAsJeKaCode(codeIndent));
+        System.out.println(separator.repeat(repeat));
         System.out.println(JkProject.PROJECT_DEPENDENCIES_FILE);
-        System.out.println(JkUtilsString.repeat(separator, repeat));
-        JkLog.info("%s", JkMavenProject.of(getBaseDir()).getDependenciesAsTxt());
+        System.out.println(separator.repeat(repeat));
+        JkLog.info("%s", MavenProject.of(getBaseDir()).getDependenciesAsTxt());
     }
 
     @JkRequire
@@ -173,15 +154,15 @@ public final class MavenKBean extends KBean {
         if (publication == null) {
             JkBuildable buildable = this.getRunbase().getBuildable();
             publication = JkMavenPublication.of(buildable);
-            if (!JkUtilsString.isBlank(pub.moduleId)) {
+            if (!StringUtils.isBlank(pub.moduleId)) {
                 publication.setModuleId(pub.moduleId);
             }
-            if (!JkUtilsString.isBlank(pub.version)) {
+            if (!StringUtils.isBlank(pub.version)) {
                 publication.setVersion(pub.version);
             }
             if (pub.gitVersioning.enable) {
                 publication.setVersionSupplier(
-                        JkVersionFromGit.ofShared(this.getBaseDir(), pub.gitVersioning.tagPrefix)::getVersionAsJkVersion);
+                        JkVersionFromGit.ofShared(this.getBaseDir(), pub.gitVersioning.tagPrefix)::getVersion);
             }
 
             this.pub.metadata.applyTo(publication);
@@ -197,17 +178,6 @@ public final class MavenKBean extends KBean {
             }
         }
         return publication;
-    }
-
-    /**
-     * Creates the OSSRH snapshot and release repositories, with the publish credentials and the GPG signer
-     * taken from the properties (see {@link PredefinedRepo#OSSRH}).
-     */
-    public JkRepoSet createStandardOssrhRepos() {
-        JkRepoProperties repoProperties = JkRepoProperties.of(this.getRunbase().getProperties());
-        JkGpgSigner signer = JkGpgSigner.ofProperties(this.getRunbase().getProperties());
-        return JkRepoSet.ofOssrhSnapshotAndRelease(repoProperties.getPublishUsername(),
-                    repoProperties.getPublishPassword(), signer);
     }
 
     private void configureForBom(JkMavenPublication bomPublication) {
@@ -228,9 +198,6 @@ public final class MavenKBean extends KBean {
     }
 
     private JkRepoSet getPublishReposFromProps() {
-        if (pub.predefinedRepo == PredefinedRepo.OSSRH) {
-            return createStandardOssrhRepos();
-        }
         JkRepoProperties repoProperties = JkRepoProperties.of(this.getRunbase().getProperties());
         JkRepoSet result = repoProperties.getPublishRepository();
         if (result.getRepos().isEmpty()) {
@@ -306,7 +273,7 @@ public final class MavenKBean extends KBean {
     /**
      * Options for the Maven publication.
      */
-    public static class JkPublicationOptions {
+    public static class PublicationOptions {
 
         @JkDoc("Module id of the module to publish formatted as groupId:artifactId")
         public String moduleId;
@@ -324,36 +291,33 @@ public final class MavenKBean extends KBean {
         /**
          * Options to infer the published version from Git.
          */
-        public final JkGitVersioning gitVersioning = JkGitVersioning.of();
+        public final GitVersioning gitVersioning = GitVersioning.of();
 
         @JkDoc("POM metadata to publish. Mainly useful for publishing to Maven Central")
         public final JkPomMetadata metadata = new JkPomMetadata();
-
-        @JkDoc("If not null, the publication will be published on this repo")
-        public PredefinedRepo predefinedRepo;
 
         @JkDoc("Comma separated string of artifact classifiers to publish, in format [classifier] or [classifier].[extension].\n" +
                "This assumes the artifact file is present in jeka-output dir.\n" +
                 "Example: 'uber', 'doc.zip'")
         public String extraArtifacts;
 
-        private JkPublicationOptions() {
+        private PublicationOptions() {
         }
 
         private List<JkArtifactId> extraArtifacts() {
-            if (JkUtilsString.isBlank(extraArtifacts)) {
+            if (StringUtils.isBlank(extraArtifacts)) {
                 return Collections.emptyList();
             }
             return Arrays.stream(extraArtifacts.split(","))
                     .map(String::trim)
-                    .map(JkPublicationOptions::parse)
+                    .map(PublicationOptions::parse)
                     .collect(Collectors.toList());
         }
 
         private static JkArtifactId parse(String artifactId) {
             if (artifactId.contains(".")) {
-                return JkArtifactId.of(JkUtilsString.substringBeforeFirst(artifactId, "."),
-                        JkUtilsString.substringAfterFirst(artifactId, "."));
+                return JkArtifactId.of(StringUtils.substringBeforeFirst(artifactId, "."),
+                        StringUtils.substringAfterFirst(artifactId, "."));
             }
             return JkArtifactId.of(artifactId, "jar");
         }

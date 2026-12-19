@@ -52,7 +52,7 @@ Plugins released with JeKa take the version of the JeKa running them: no version
 | [`sonarqube`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.sonarqube) | `dev.jeka:sonarqube-plugin` | Static analysis and quality gate with SonarQube. |
 | [`springboot`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.springboot) | `dev.jeka:springboot-plugin` | Build Spring Boot applications (bootable jars, scaffolding). |
 | [`kotlin`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.kotlin) | `dev.jeka:kotlin-plugin` | Compile Kotlin sources in a project. |
-| [`nodeJs`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.nodejs) | `dev.jeka:nodejs-plugin` | Build and test a Node.js application inside a project. |
+| [`nodejs`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.nodejs) | `dev.jeka:nodejs-plugin` | Build and test a Node.js application inside a project. |
 | [`protobuf`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.protobuf) | `dev.jeka:protobuf-plugin` | Compile Protocol Buffers (.proto) files. |
 | [`nexus`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.nexus) | `dev.jeka:nexus-plugin` | Close and release staging repositories on Nexus (OSSRH) after publishing. |
 | [`centralportal`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.centralportal) | `dev.jeka:centralportal-plugin` | Publish to Maven Central via Central Portal. |

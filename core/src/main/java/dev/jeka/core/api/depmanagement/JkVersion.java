@@ -17,8 +17,8 @@
 package dev.jeka.core.api.depmanagement;
 
 import java.io.Serializable;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.util.Arrays;
 import java.util.Comparator;
@@ -28,6 +28,9 @@ import java.util.List;
  * A module version, as "1.0.2", "2.0-SNAPSHOT" or a dynamic version as "1.4.+". Versions are comparable.
  *
  * @author Jerome Angibaud
+ * <p>
+ * Immutable: a value object, whose <code>with…</code> and <code>and…</code> methods return a new instance
+ * (see {@linkplain dev.jeka.core.api the rule of the API}).
  */
 public final class JkVersion implements Comparable<JkVersion>, Serializable {
 
@@ -48,7 +51,7 @@ public final class JkVersion implements Comparable<JkVersion>, Serializable {
      * <code>null</code> or blank.
      */
     public static JkVersion of(String name) {
-        if (JkUtilsString.isBlank(name)) {
+        if (StringUtils.isBlank(name)) {
             return UNSPECIFIED;
         }
         return new JkVersion(name);
@@ -58,8 +61,8 @@ public final class JkVersion implements Comparable<JkVersion>, Serializable {
 
     private JkVersion(String value) {
         super();
-        JkUtilsAssert.argument(value != null, "value can't be null");
-        JkUtilsAssert.argument(!JkUtilsString.isBlank(value), "value can't ne blank");
+        AssertUtils.argument(value != null, "value can't be null");
+        AssertUtils.argument(!StringUtils.isBlank(value), "value can't ne blank");
         this.value = value;
     }
 
@@ -119,7 +122,7 @@ public final class JkVersion implements Comparable<JkVersion>, Serializable {
      * Returns <code>true</code> if every '.'-separated part of this version is made of digits only.
      */
     public boolean isDigitsOnly() {
-        return toItems().stream().allMatch(JkUtilsString::isDigits);
+        return toItems().stream().allMatch(StringUtils::isDigits);
     }
 
     /**
@@ -151,14 +154,14 @@ public final class JkVersion implements Comparable<JkVersion>, Serializable {
         if ("+".equals(value)) {
             return true;
         }
-        if (JkUtilsString.endsWithAny(value, ".+", ")", "]", "[")) {
+        if (StringUtils.endsWithAny(value, ".+", ")", "]", "[")) {
             return true;
         }
         if (value.startsWith("latest.")) {
             return true;
         }
-        return JkUtilsString.startsWithAny(value, "[", "]", "(")
-                && JkUtilsString.endsWithAny(value, ")", "]", "[");
+        return StringUtils.startsWithAny(value, "[", "]", "(")
+                && StringUtils.endsWithAny(value, ")", "]", "[");
     }
 
     /**

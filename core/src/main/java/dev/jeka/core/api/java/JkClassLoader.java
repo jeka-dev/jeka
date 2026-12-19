@@ -18,11 +18,16 @@ package dev.jeka.core.api.java;
 
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsReflect;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.ReflectUtils;
 
+import java.util.Optional;
+import java.net.MalformedURLException;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -41,8 +46,24 @@ public class JkClassLoader {
      * Returns a {@link JkClassLoader} wrapping the specified class loader.
      */
     public static JkClassLoader of(ClassLoader classLoader) {
-        JkUtilsAssert.argument(classLoader != null, "Wrapped classloader cannot be null.");
+        AssertUtils.argument(classLoader != null, "Wrapped classloader cannot be null.");
         return new JkClassLoader(classLoader);
+    }
+
+    /**
+     * Returns a {@link JkClassLoader} wrapping a new {@link URLClassLoader} on the specified paths, with the system
+     * class loader as parent.
+     */
+    public static JkClassLoader of(Iterable<Path> paths) {
+        return of(new URLClassLoader(toUrls(paths)));
+    }
+
+    /**
+     * Returns a {@link JkClassLoader} wrapping a new {@link URLClassLoader} on the specified paths, with the specified
+     * parent.
+     */
+    public static JkClassLoader of(Iterable<Path> paths, ClassLoader parent) {
+        return of(new URLClassLoader(toUrls(paths), parent));
     }
 
     /**
@@ -96,15 +117,15 @@ public class JkClassLoader {
     }
 
     /**
-     * Loads the class having the specified name, or returns <code>null</code> if
-     * this class loader can not find it.
+     * Loads the class having the specified name, or returns an empty optional if this class loader can not
+     * find it.
      */
     @SuppressWarnings("unchecked")
-    public <T> Class<T> loadIfExist(String className) {
+    public <T> Optional<Class<T>> findClass(String className) {
         try {
-            return (Class<T>) delegate.loadClass(className);
+            return Optional.of((Class<T>) delegate.loadClass(className));
         } catch (final ClassNotFoundException e) { // NOSONAR
-            return null;
+            return Optional.empty();
         }
     }
 
@@ -114,7 +135,7 @@ public class JkClassLoader {
     @SuppressWarnings("unchecked")
     public <T> T instantiate(String className) {
         final Class<?> clazz = this.load(className);
-        return (T) JkUtilsReflect.newInstance(clazz);
+        return (T) ReflectUtils.newInstance(clazz);
     }
 
     @Override
@@ -192,6 +213,19 @@ public class JkClassLoader {
             result = result + "\n" + toString(classLoader.getParent(), maxEntryCount);
         }
         return result;
+    }
+
+    private static URL[] toUrls(Iterable<Path> paths) {
+        List<Path> pathList = PathUtils.disambiguate(paths);
+        final List<URL> urls = new ArrayList<>();
+        for (final Path file : pathList) {
+            try {
+                urls.add(file.toUri().toURL());
+            } catch (final MalformedURLException e) {
+                throw new IllegalArgumentException(file + " is not convertible to URL");
+            }
+        }
+        return urls.toArray(new URL[0]);
     }
 
 }

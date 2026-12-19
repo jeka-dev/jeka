@@ -18,9 +18,9 @@ package _dev.test;
 
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -45,7 +45,7 @@ final class JekaCmdLineExecutor {
             jekaShellCmd = candidate;
         } else {
             jekaShellCmd = Paths.get("core").resolve(relPath).toAbsolutePath().normalize();
-            JkUtilsAssert.state(Files.exists(jekaShellCmd), "Cannot find Jeka shell %s", jekaShellCmd);
+            AssertUtils.state(Files.exists(jekaShellCmd), "Cannot find Jeka shell %s", jekaShellCmd);
         }
     }
 
@@ -72,7 +72,7 @@ final class JekaCmdLineExecutor {
 
     JkProcess prepareJeka(boolean useBaseDirJeka, Path baseDir, String cmdLine) {
         Path cmd = useBaseDirJeka ? baseDir.resolve(scriptName()) : jekaShellCmd;
-        boolean usePowerShell = JkUtilsSystem.IS_WINDOWS && useBaseDirJeka;
+        boolean usePowerShell = SystemUtils.IS_WINDOWS && useBaseDirJeka;
         if (usePowerShell) {
             cmd = Paths.get("powershell.exe");
         }
@@ -88,14 +88,14 @@ final class JekaCmdLineExecutor {
                 .setCollectStderr(!showOutput)
                 .setFailOnError(true)
                 .addParamsIf(!cmdLine.contains("-Djeka.java.version="), "-Djeka.java.version=" + javaVersion)
-                .addParams(JkUtilsString.parseCommandline(cmdLine))
+                .addParams(StringUtils.parseCommandline(cmdLine))
                 //.inheritJkLogOptions()
                 .addParams("--stacktrace")
 
 
                 // set explicitly jeka-core.jar to use, otherwise it may fetch a Jeka version from maven
                 // if jeka.properties contains a jeka.version prop, has it happens when scaffolding.
-                .setEnv("jeka.distrib.location", jekaShellCmd.toAbsolutePath().getParent().normalize().toString());
+                .addEnv("jeka.distrib.location", jekaShellCmd.toAbsolutePath().getParent().normalize().toString());
 
         if (usePowerShell) {
             // As jeka.bat does: without -File, PowerShell parses the arguments as PowerShell code, and splits
@@ -106,7 +106,7 @@ final class JekaCmdLineExecutor {
         // Add jacoco agent for gathering test coverage info
         if (jacocoAgentPath != null) {
             String arg = "-javaagent:" + jacocoAgentPath + "=destfile=" + jacocoReportFile + ",append=true";
-            process.setEnv("JEKA_OPTS", arg);
+            process.addEnv("JEKA_OPTS", arg);
         }
         return process;
     }
@@ -118,7 +118,7 @@ final class JekaCmdLineExecutor {
     }
 
     private static String scriptName() {
-        return JkUtilsSystem.IS_WINDOWS ? "jeka.bat" : "jeka";
+        return SystemUtils.IS_WINDOWS ? "jeka.bat" : "jeka";
     }
 
 }

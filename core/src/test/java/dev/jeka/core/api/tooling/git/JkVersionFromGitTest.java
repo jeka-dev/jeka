@@ -48,9 +48,9 @@ class JkVersionFromGitTest {
 
         // What ProjectKBean and MavenKBean do for a base, when Git versioning is on
         JkProject rootProject = JkProject.of().setBaseDir(dir);
-        JkVersionFromGit.handleVersioning(rootProject, "");
+        JkVersionFromGit.ofShared(rootProject.getBaseDir(), "").handleVersioning(rootProject);
         String rootVersion = rootProject.getVersion().getValue();
-        String rootPublishedVersion = JkVersionFromGit.ofShared(dir, "").getVersion();
+        String rootPublishedVersion = JkVersionFromGit.ofShared(dir, "").getVersion().getValue();
         rootProject.pack.getManifest();
         int afterFirstBase = commands.size();
 
@@ -59,9 +59,9 @@ class JkVersionFromGitTest {
         assertEquals(1, commands.stream().filter(command -> command.contains("diff")).count(), commands.toString());
 
         JkProject childProject = JkProject.of().setBaseDir(child);
-        JkVersionFromGit.handleVersioning(childProject, "");
+        JkVersionFromGit.ofShared(childProject.getBaseDir(), "").handleVersioning(childProject);
         String childVersion = childProject.getVersion().getValue();
-        String childPublishedVersion = JkVersionFromGit.ofShared(child, "").getVersion();
+        String childPublishedVersion = JkVersionFromGit.ofShared(child, "").getVersion().getValue();
         childProject.pack.getManifest();
 
         assertEquals(afterFirstBase, commands.size(), "A second base of the same repo starts git again: " + commands);
@@ -83,14 +83,14 @@ class JkVersionFromGitTest {
         JkProject project = JkProject.of().setBaseDir(dir);
         versionFromGit.handleVersioning(project);
         assertEquals("1.0", project.getVersion().getValue());
-        assertEquals("1.0", versionFromGit.getVersion());
+        assertEquals("1.0", versionFromGit.getVersion().getValue());
         project.pack.getManifest();
 
         assertTrue(commands.size() <= 4, "git processes: " + commands);
 
         // Another instance reads the repository again
         git(dir, "tag 2.0");
-        assertEquals("2.0", JkVersionFromGit.of(dir, "").getVersion());
+        assertEquals("2.0", JkVersionFromGit.of(dir, "").getVersion().getValue());
         assertTrue(commands.size() > 4, commands.toString());
     }
 
@@ -100,31 +100,31 @@ class JkVersionFromGitTest {
     void shared_repoChangedThroughJkGit_stateReadAgain(@TempDir Path dir) throws Exception {
         initRepoWithOneCommit(dir);
         JkGit git = JkGit.of(dir).setLogWithJekaDecorator(false);
-        assertEquals("main-SNAPSHOT", JkVersionFromGit.ofShared(dir, "").getVersion());
+        assertEquals("main-SNAPSHOT", JkVersionFromGit.ofShared(dir, "").getVersion().getValue());
         String firstCommit = manifestOf(dir, true).getMainAttribute("Git-commit");
 
         git.tag("1.0");
-        assertEquals("1.0", JkVersionFromGit.ofShared(dir, "").getVersion());
+        assertEquals("1.0", JkVersionFromGit.ofShared(dir, "").getVersion().getValue());
 
         Files.write(dir.resolve("file.txt"), "b".getBytes());
         git.execCmd("commit", "-q", "-a", "-m", "second");
-        assertEquals("main-SNAPSHOT", JkVersionFromGit.ofShared(dir, "").getVersion());
+        assertEquals("main-SNAPSHOT", JkVersionFromGit.ofShared(dir, "").getVersion().getValue());
         String secondCommit = manifestOf(dir, true).getMainAttribute("Git-commit");
         assertNotEquals(firstCommit, secondCommit);
         assertEquals(git.getCurrentCommit(), secondCommit);
 
         git.execCmd("checkout", "-q", "-b", "feat/x");
-        assertEquals("feat-x-SNAPSHOT", JkVersionFromGit.ofShared(dir, "").getVersion());
+        assertEquals("feat-x-SNAPSHOT", JkVersionFromGit.ofShared(dir, "").getVersion().getValue());
         assertEquals("feat/x", manifestOf(dir, true).getMainAttribute("Git-branch"));
     }
 
     @Test
     void shared_noCommitThenCommit_errorNotKept(@TempDir Path dir) throws Exception {
         git(dir, "init -q");
-        assertThrows(IllegalStateException.class, () -> JkVersionFromGit.ofShared(dir, "").getVersion());
+        assertThrows(IllegalStateException.class, () -> JkVersionFromGit.ofShared(dir, "").getVersion().getValue());
 
         initRepoWithOneCommit(dir);  // by other means than JkGit
-        assertEquals("main-SNAPSHOT", JkVersionFromGit.ofShared(dir, "").getVersion());
+        assertEquals("main-SNAPSHOT", JkVersionFromGit.ofShared(dir, "").getVersion().getValue());
     }
 
     // ------------------------- same results, shared or not -------------------------
@@ -142,8 +142,8 @@ class JkVersionFromGitTest {
     private void checkResultsInEachRepoState(Path dir, boolean shared) throws Exception {
         BiFunction<Path, String, String> version = (baseDir, prefix) -> {
             GitState.clearShared();   // the repository is changed below by other means than JkGit
-            return shared ? JkVersionFromGit.ofShared(baseDir, prefix).getVersion()
-                    : JkVersionFromGit.of(baseDir, prefix).getVersion();
+            return shared ? JkVersionFromGit.ofShared(baseDir, prefix).getVersion().getValue()
+                    : JkVersionFromGit.of(baseDir, prefix).getVersion().getValue();
         };
         initRepoWithOneCommit(dir);
         Path file = dir.resolve("file.txt");
@@ -210,13 +210,13 @@ class JkVersionFromGitTest {
         org.junit.jupiter.api.Assumptions.assumeFalse(JkGit.of(dir).isOnGitRepo());
         for (boolean shared : new boolean[] {false, true}) {
             Exception e = assertThrows(IllegalStateException.class,
-                    () -> (shared ? JkVersionFromGit.ofShared(dir, "") : JkVersionFromGit.of(dir, "")).getVersion());
+                    () -> (shared ? JkVersionFromGit.ofShared(dir, "") : JkVersionFromGit.of(dir, "")).getVersion().getValue());
             assertTrue(e.getMessage().contains("at least one commit"), e.getMessage());
             assertTrue(e.getMessage().contains(dir.toAbsolutePath().normalize().toString()), e.getMessage());
             JkProject project = JkProject.of().setBaseDir(dir);
             assertThrows(IllegalStateException.class, () -> {
                 if (shared) {
-                    JkVersionFromGit.handleVersioning(project, "");
+                    JkVersionFromGit.ofShared(project.getBaseDir(), "").handleVersioning(project);
                 } else {
                     JkVersionFromGit.of(dir, "").handleVersioning(project);
                 }
@@ -271,7 +271,7 @@ class JkVersionFromGitTest {
         JkProject project = JkProject.of().setBaseDir(baseDir);
         if (shared) {
             GitState.clearShared();   // the repository is changed in tests by other means than JkGit
-            JkVersionFromGit.handleVersioning(project, "");
+            JkVersionFromGit.ofShared(project.getBaseDir(), "").handleVersioning(project);
         } else {
             JkVersionFromGit.of(baseDir, "").handleVersioning(project);
         }

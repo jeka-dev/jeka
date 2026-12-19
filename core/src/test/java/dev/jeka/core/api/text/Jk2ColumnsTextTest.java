@@ -1,5 +1,6 @@
 package dev.jeka.core.api.text;
 
+import dev.jeka.core.internal.text.TwoColumnsText;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -7,7 +8,7 @@ class Jk2ColumnsTextTest {
 
     @Test
     void format() {
-       String text = Jk2ColumnsText.of(8, 30).setMarginLeft("  ")
+       String text = TwoColumnsText.of(8, 30).setMarginLeft("  ")
                .add("title 1 hjhjhjhjhjh", "description 1")
                .add("title 2", "description 2")
                .add("title 3", "blabla blabla blabla blabla blabla blabla blabla blablablabla")

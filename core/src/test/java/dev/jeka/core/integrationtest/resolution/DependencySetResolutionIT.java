@@ -154,8 +154,8 @@ public class DependencySetResolutionIT {
         // The transitive occurrence (declared as 4.3.14.RELEASE) loses the conflict, so it is not repeated
         // under spring-boot-starter-web: spring-core appears once, as the direct dependency.
         JkResolvedDependencyNode bootNode = tree.getChildren().get(0);
-        assertNull(bootNode.getFirst(springCoreModule));
-        assertEquals(directCoreVersion, tree.getResolvedVersions().getVersionOf(springCoreModule).getValue());
+        assertNull(bootNode.findFirst(springCoreModule).orElse(null));
+        assertEquals(directCoreVersion, tree.getResolvedVersions().findVersionOf(springCoreModule).orElse(null).getValue());
 
         // As the spring-core projectVersion is declared as direct dependency and the declared projectVersion is exact (not dynamic)
         // then the resolved version should the direct one.
@@ -183,7 +183,7 @@ public class DependencySetResolutionIT {
         assertTrue(fileNames.contains("annotation-jvm-1.9.1.jar"), tree.toStringTree());
         assertTrue(fileNames.stream().noneMatch(name -> name.startsWith("annotation-1.")), tree.toStringTree());
         assertEquals("1.9.1", tree.getResolvedVersions()
-                .getVersionOf(JkModuleId.of("androidx.annotation:annotation")).getValue(), tree.toStringTree());
+                .findVersionOf(JkModuleId.of("androidx.annotation:annotation")).orElse(null).getValue(), tree.toStringTree());
     }
 
     @Test
@@ -211,7 +211,7 @@ public class DependencySetResolutionIT {
         JkDependencyResolver resolver = JkDependencyResolver.of().addRepos(JkRepo.ofMavenCentral());
         JkResolvedDependencyNode tree = resolver.resolve(deps).assertNoError().getDependencyTree();
         System.out.println(tree.toStrings());
-        JkResolvedDependencyNode.JkModuleNodeInfo moduleNodeInfo = tree.getFirst(jkModuleId).getModuleInfo();
+        JkResolvedDependencyNode.JkModuleNodeInfo moduleNodeInfo = tree.findFirst(jkModuleId).orElse(null).getModuleInfo();
         assertEquals("1.4.+", moduleNodeInfo.getDeclaredVersion().getValue());
         String resolvedVersionName = moduleNodeInfo.getResolvedVersion().getValue();
         assertEquals("1.4.7.RELEASE", resolvedVersionName);
@@ -279,7 +279,7 @@ public class DependencySetResolutionIT {
 
     @Test
     void resolve_only1ModuleDependencies_ok() throws Exception {
-        JkLog.Verbosity verbosity = JkLog.verbosity();
+        JkLog.Verbosity verbosity = JkLog.getVerbosity();
         JkDependencySet dependencies = JkDependencySet.of()
                 .and(JkPopularLibs.GUAVA + ":23.0");
         JkDependencyResolver dependencyResolver = JkDependencyResolver.of().addRepos(JkRepo.ofMavenCentral());

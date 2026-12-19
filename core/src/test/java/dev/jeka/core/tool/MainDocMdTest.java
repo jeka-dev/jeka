@@ -50,7 +50,7 @@ class MainDocMdTest {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         System.setOut(new PrintStream(out, true));
 
-        assertTrue(Main.performDocMdKBean(engine, "base"));
+        assertTrue(Main.performDocMdKBean(engine, "jekasrc"));
         assertTrue(out.toString().contains("jarType"), out.toString());
         assertFalse(Main.performDocMdKBean(engine, ""));
         assertFalse(Main.performDocMdKBean(engine, "noSuchKBean"));

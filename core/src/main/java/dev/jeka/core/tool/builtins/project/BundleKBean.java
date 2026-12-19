@@ -1,15 +1,15 @@
 package dev.jeka.core.tool.builtins.project;
 
 import dev.jeka.core.api.file.JkPathSequence;
-import dev.jeka.core.api.java.tools.JkJdeps;
-import dev.jeka.core.api.java.tools.JkJlink;
-import dev.jeka.core.api.java.tools.JkJpackage;
+import dev.jeka.core.internal.java.tools.Jdeps;
+import dev.jeka.core.internal.java.tools.Jlink;
+import dev.jeka.core.internal.java.tools.Jpackage;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsJdk;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.api.java.JkJdkCache;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 import dev.jeka.core.tool.*;
 
 import java.nio.file.Files;
@@ -93,7 +93,7 @@ public final class BundleKBean extends KBean {
         }
 
         JkLog.startTask("create-bundled-application");
-        JkJpackage jkJpackage = jpackage();
+        Jpackage jkJpackage = jpackage();
 
         // Set Project options
         setProjectOptions(jkJpackage, jar);
@@ -106,10 +106,10 @@ public final class BundleKBean extends KBean {
 
             // Create custom JRE
             JkLog.startTask("custom-jre");
-            JkJlink jkJlink = jlink();
+            Jlink jkJlink = jlink();
             fillJklinkOptions(jkJlink);
             jlinkOptions.forEach(jkJlink::addOptions);
-            JkUtilsPath.deleteQuietly(customJrePath(), false);
+            PathUtils.deleteQuietly(customJrePath(), false);
             jkJlink.run();
             JkLog.endTask();
 
@@ -218,7 +218,7 @@ public final class BundleKBean extends KBean {
         }
 
         private JkMultiValue<String> getCurrentOsOptions() {
-            return selectForOs(JkUtilsSystem.IS_WINDOWS, JkUtilsSystem.IS_MACOS, windows, mac, linux);
+            return selectForOs(SystemUtils.IS_WINDOWS, SystemUtils.IS_MACOS, windows, mac, linux);
         }
 
         private String getEffectiveOption(String optionName) {
@@ -252,9 +252,9 @@ public final class BundleKBean extends KBean {
 
         private List<String[]> toOptions() {
             List<String[]> options = new LinkedList<>(toOptionArray(all));
-            if (JkUtilsSystem.IS_WINDOWS) {
+            if (SystemUtils.IS_WINDOWS) {
                 options.addAll(toOptionArray(windows));
-            } else if (JkUtilsSystem.IS_MACOS) {
+            } else if (SystemUtils.IS_MACOS) {
                 options.addAll(toOptionArray(mac));
             } else {
                 options.addAll(toOptionArray(linux));
@@ -263,7 +263,7 @@ public final class BundleKBean extends KBean {
         }
     }
 
-    private void fillJklinkOptions(JkJlink jkJlink) {
+    private void fillJklinkOptions(Jlink jkJlink) {
         jlinkProjectOptions().forEach(jkJlink::addOptions);
     }
 
@@ -298,7 +298,7 @@ public final class BundleKBean extends KBean {
         if (includeRuntimeLibs) {
             jars.addAll(projectKBean.project.pack.resolveRuntimeDependenciesAsFiles());
         }
-        JkJdeps jdeps = jdeps();
+        Jdeps jdeps = jdeps();
         return jars.stream()
                 .filter(Files::isRegularFile)
                 .flatMap(jar -> jdeps.getModuleDeps(jar, modulePath).stream())
@@ -320,12 +320,12 @@ public final class BundleKBean extends KBean {
         return multiValue.getEntries().stream()
                         .map(entry -> Stream.concat(
                                 Stream.of(entry.getKey()),
-                                Arrays.stream(JkUtilsString.parseCommandline(entry.getValue()))).toArray(String[]::new)
+                                Arrays.stream(StringUtils.parseCommandline(entry.getValue()))).toArray(String[]::new)
                         )
                         .toList();
     }
 
-    void setProjectOptions(JkJpackage jkPackage, Path jar) {
+    void setProjectOptions(Jpackage jkPackage, Path jar) {
         JkProject project = projectKBean.project;
 
         Path inputDir = projectKBean.getOutputDir().resolve(JPACKAGE_TEMP_DIR_NAME);
@@ -334,7 +334,7 @@ public final class BundleKBean extends KBean {
         String mainClass = project.pack.getOrFindMainClass();
         String mainJarFileName = project.artifactLocator.getMainArtifactPath().getFileName().toString();
 
-        String appName = JkUtilsString.substringBeforeLast(mainJarFileName, ".jar");
+        String appName = StringUtils.substringBeforeLast(mainJarFileName, ".jar");
 
         jkPackage
                 .addOptions("--input", inputDir.toString())
@@ -367,21 +367,21 @@ public final class BundleKBean extends KBean {
     }
 
     private void createInputDir(Path inputDir, Path jar) {
-        JkUtilsPath.createDirectories(inputDir);
+        PathUtils.createDirectories(inputDir);
 
         JkProject project = projectKBean.project;
 
-        JkUtilsPath.createDirectories(inputDir);
+        PathUtils.createDirectories(inputDir);
 
         // Copy main jar
-        JkUtilsPath.copy(jar, inputDir.resolve(jar.getFileName()), StandardCopyOption.REPLACE_EXISTING);
+        PathUtils.copy(jar, inputDir.resolve(jar.getFileName()), StandardCopyOption.REPLACE_EXISTING);
 
         // Copy libs
         if (includeRuntimeLibs) {
             Path libDir = inputDir.resolve("lib");
-            JkUtilsPath.createDirectories(libDir);
+            PathUtils.createDirectories(libDir);
             project.pack.resolveRuntimeDependenciesAsFiles().forEach(file ->
-                    JkUtilsPath.copy(file, libDir.resolve(file.getFileName()), StandardCopyOption.REPLACE_EXISTING));
+                    PathUtils.copy(file, libDir.resolve(file.getFileName()), StandardCopyOption.REPLACE_EXISTING));
         }
     }
 
@@ -399,35 +399,35 @@ public final class BundleKBean extends KBean {
         return linux;
     }
 
-    private JkJpackage jpackage() {
-        return JkJpackage.of(jdkTool("jpackage"));
+    private Jpackage jpackage() {
+        return Jpackage.of(jdkTool("jpackage"));
     }
 
-    private JkJlink jlink() {
-        return JkJlink.of(jdkTool("jlink"));
+    private Jlink jlink() {
+        return Jlink.of(jdkTool("jlink"));
     }
 
-    private JkJdeps jdeps() {
+    private Jdeps jdeps() {
         String javaVersion = projectKBean.project.getEffectiveJavaVersion();
 
         // Analyze the classes that run on the bundled Java version
-        return JkJdeps.of(jdkTool("jdeps")).setMultiRelease(javaVersion);
+        return Jdeps.of(jdkTool("jdeps")).setMultiRelease(javaVersion);
     }
 
     private Path jdkTool(String name) {
-        return jdkHome().resolve("bin").resolve(name + (JkUtilsSystem.IS_WINDOWS ? ".exe" : ""));
+        return jdkHome().resolve("bin").resolve(name + (SystemUtils.IS_WINDOWS ? ".exe" : ""));
     }
 
     // Non-private for testing. As for compilation, a JDK set with 'jeka.jdk.[version]' prevails.
     Path jdkHome() {
         String javaVersion = projectKBean.project.getEffectiveJavaVersion();
         String explicitHome = getRunbase().getProperties().get("jeka.jdk." + javaVersion);
-        if (!JkUtilsString.isBlank(explicitHome)) {
+        if (!StringUtils.isBlank(explicitHome)) {
             return Paths.get(explicitHome.trim());
         }
         String distribution = Optional.ofNullable(getRunbase().getProperties().get(JkConstants.JEKA_JAVA_DISTRIB_PROP))
                 .orElse("temurin");
-        return JkUtilsJdk.getJdk(distribution, javaVersion);
+        return JkJdkCache.getJdk(distribution, javaVersion);
     }
 
 

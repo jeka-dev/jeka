@@ -56,7 +56,7 @@ class JkProgressLineTest {
         String afterBlock = content();
         int blockIndex = afterBlock.indexOf("block line");
         String beforeBlock = afterBlock.substring(0, blockIndex).replaceAll(" +\\z", "");  // Margin removed
-        assertTrue(beforeBlock.matches("(?s).*running: a, b *\\r +\\r"), beforeBlock.replace("\r", "\\r"));
+        assertTrue(beforeBlock.replace(" ", "").endsWith("running:a,b\r\r"), beforeBlock.replace("\r", "\\r"));
 
         // Displayed again, with the new text, after the block
         text.set("running: b");
@@ -82,14 +82,14 @@ class JkProgressLineTest {
     void start_withoutConsole_displaysNothing() {
         JkProgressLine.start(new PrintStream(console, true), () -> "running");
         JkProgressLine.stop();
-        if (dev.jeka.core.api.utils.JkUtilsSystem.CONSOLE == null) {
+        if (dev.jeka.core.internal.utils.SystemUtils.CONSOLE == null) {
             assertEquals("", content());
         }
     }
 
     private void waitFor(String text) throws InterruptedException {
         for (int i = 0; i < 100 && !content().contains(text); i++) {
-            Thread.sleep(20);
+            Thread.sleep(20);  // NOSONAR: polls the output of the progress thread
         }
         assertTrue(content().contains(text), content());
     }

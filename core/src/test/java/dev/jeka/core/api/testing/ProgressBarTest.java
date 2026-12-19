@@ -37,7 +37,7 @@ class ProgressBarTest {
     void barProgress_methodContainers_counterStaysWithinClassContainerCount() throws Exception {
         Path testClasses = Paths.get(getClass().getProtectionDomain().getCodeSource().getLocation().toURI());
         JkTestProcessor processor = JkTestProcessor.of(() -> JkPathSequence.of(testClasses), () -> testClasses)
-                .setForkingProcess(false);
+                .setFork(false);
         processor.engineBehavior.setProgressDisplayer(JkTestProcessor.JkProgressStyle.BAR);
 
         ByteArrayOutputStream captured = new ByteArrayOutputStream();

@@ -21,7 +21,7 @@ import dev.jeka.core.api.depmanagement.JkModuleId;
 import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
 import dev.jeka.core.api.file.JkPathTree;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 
 import java.nio.file.Path;
 
@@ -62,7 +62,7 @@ public class JkCentralPortalBundler {
      * @param signer the signer used to sign the artifacts
      */
     public static JkCentralPortalBundler of(JkFileSigner signer) {
-        return new JkCentralPortalBundler(JkUtilsPath.createTempDirectory("jeka-central-portal"), signer, true);
+        return new JkCentralPortalBundler(PathUtils.createTempDirectory("jeka-central-portal"), signer, true);
     }
 
     /**
@@ -83,7 +83,7 @@ public class JkCentralPortalBundler {
         String pathString = group.replace('.', '/') + "/" + name + "/" + publication.getVersion();
         JkPathTree.of(localTempRepo).andMatching(pathString + "/*").zipTo(bundlePath);
         if (tempDir) {
-            JkUtilsPath.deleteQuietly(localTempRepo, true);
+            PathUtils.deleteQuietly(localTempRepo, true);
         }
     }
 

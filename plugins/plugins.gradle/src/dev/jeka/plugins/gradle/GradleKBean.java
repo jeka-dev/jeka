@@ -20,7 +20,7 @@ import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.java.JkJavaProcess;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.JkDoc;
 import dev.jeka.core.tool.JkDocUrl;
 import dev.jeka.core.tool.KBean;
@@ -69,7 +69,7 @@ public class GradleKBean extends KBean {
                              String... arguments) {
         JkGradleProject gradleRootModule = JkGradleProject.of(getBaseDir());
         JkGradleProject gradleAppModule = gradleRootModule;
-        if (!JkUtilsString.isBlank(appModule)) {
+        if (!StringUtils.isBlank(appModule)) {
             gradleAppModule = JkGradleProject.of(getBaseDir().resolve(appModule));
         }
         doWrap(gradleRootModule, arguments);
@@ -93,9 +93,9 @@ public class GradleKBean extends KBean {
     private void doWrap(JkGradleProject gradleProject, String... arguments) {
         String newPath = JkJavaProcess.CURRENT_JAVA_EXEC_DIR + File.pathSeparator + System.getenv("PATH");
         gradleProject.gradle()
-                .setEnv("PATH", newPath)
-                .setEnv("JAVA_HOME", JkJavaProcess.CURRENT_JAVA_HOME.toString())
-                .setEnv("GRAALVM_HOME", JkJavaProcess.CURRENT_JAVA_HOME.toString())
+                .addEnv("PATH", newPath)
+                .addEnv("JAVA_HOME", JkJavaProcess.CURRENT_JAVA_HOME.toString())
+                .addEnv("GRAALVM_HOME", JkJavaProcess.CURRENT_JAVA_HOME.toString())
                 .addParams(arguments)
                 .addParamsAsCmdLine(args)
                 .exec();

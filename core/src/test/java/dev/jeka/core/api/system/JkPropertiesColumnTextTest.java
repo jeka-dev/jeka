@@ -34,7 +34,7 @@ class JkPropertiesColumnTextTest {
         String envName = System.getenv().keySet().stream().filter(name -> name.matches("[A-Z_]+"))
                 .findFirst().orElseThrow();
         JkProperties props = JkProperties.ofMap("local.properties", Map.of("my.plain", "${" + envName + "}"))
-                .withFallback(JkProperties.ENVIRONMENT_VARIABLES);
+                .withFallback(JkProperties.ofEnvironmentVariables());
 
         String text = props.toColumnText(30, 500, false).toString();
         assertTrue(text.contains("my.plain"), text);

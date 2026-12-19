@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.depmanagement;
 
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -89,7 +89,7 @@ public interface JkDependency {
      */
     static boolean isCoordinate(String pathOrCoordinate) {
         boolean hasColon = pathOrCoordinate.contains(":");
-        boolean windowsFile = JkUtilsSystem.IS_WINDOWS &&
+        boolean windowsFile = SystemUtils.IS_WINDOWS &&
                 ( pathOrCoordinate.startsWith(":\\", 1) || pathOrCoordinate.startsWith(":/", 1) );
         return hasColon && !windowsFile;
     }

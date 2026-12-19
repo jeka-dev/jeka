@@ -3,7 +3,7 @@ package e2e;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkProcResult;
 import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.SystemUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
@@ -28,7 +28,7 @@ class ShellJavaVersionTest {
 
     @BeforeEach
     void setUp() throws IOException {
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);  // jeka.ps1 doesn't use JAVA_VERSION
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);  // jeka.ps1 doesn't use JAVA_VERSION
         dir = Files.createTempDirectory("jk-shell-java-version");
         baseDir = Files.createDirectories(dir.resolve("base"));
         Files.writeString(baseDir.resolve("jeka.properties"), """
@@ -85,7 +85,7 @@ class ShellJavaVersionTest {
                 """.formatted(fakeJdk("17")));
         JkProcResult result = JkProcess.of(executor.getJekaShellPath().toString(), "--version")
                 .setWorkingDir(oldVersionDir)
-                .setEnv("JEKA_JDK_HOME", "")
+                .addEnv("JEKA_JDK_HOME", "")
                 .setFailOnError(false)
                 .setCollectStdout(true)
                 .setCollectStderr(true)
@@ -100,8 +100,8 @@ class ShellJavaVersionTest {
     private JkProcResult runWithJavaHome(Path workingDir, Path javaHome) {
         return JkProcess.of(executor.getJekaShellPath().toString(), "--version")
                 .setWorkingDir(workingDir)
-                .setEnv("JAVA_HOME", javaHome.toString())
-                .setEnv("JEKA_JDK_HOME", "")
+                .addEnv("JAVA_HOME", javaHome.toString())
+                .addEnv("JEKA_JDK_HOME", "")
                 .setFailOnError(false)
                 .setCollectStdout(true)
                 .setCollectStderr(true)
@@ -112,8 +112,8 @@ class ShellJavaVersionTest {
         // Not with executor.prepareJeka, which passes -Djeka.java.version: the version must come from jeka.properties
         JkProcResult result = JkProcess.of(executor.getJekaShellPath().toString(), "--version")
                 .setWorkingDir(baseDir)
-                .setEnv("JAVA_VERSION", javaVersionEnvVar)
-                .setEnv("JEKA_JDK_HOME", "")  // would win over jeka.java.version
+                .addEnv("JAVA_VERSION", javaVersionEnvVar)
+                .addEnv("JEKA_JDK_HOME", "")  // would win over jeka.java.version
                 .setFailOnError(false)
                 .setCollectStdout(true)
                 .setCollectStderr(true)

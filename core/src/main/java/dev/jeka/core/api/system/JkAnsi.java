@@ -16,11 +16,13 @@
 
 package dev.jeka.core.api.system;
 
+import dev.jeka.core.internal.system.AnsiConsoleSupport;
+
 /**
  * Builds strings containing ANSI escape sequences (colors, attributes, cursor moves).<p>
  * All JeKa code that emits ANSI sequences must go through this class. It has no dependency: it
  * writes the standard escape sequences itself. On Windows, the console is set up to interpret them
- * by {@link JkAnsiConsole}.<p>
+ * by {@link AnsiConsoleSupport}.<p>
  * When ANSI is disabled (see {@link #setEnabled(boolean)}, turned off by <code>--no-ansi</code>),
  * only the text is kept: no escape sequence is written.
  */
@@ -89,48 +91,6 @@ public final class JkAnsi {
      */
     public static String colorize(Color color, String string) {
         return JkAnsi.of().fg(color).a(string).reset().toString();
-    }
-
-    /**
-     * Returns the specified text written in yellow.
-     */
-    public static String yellow(String string) {
-        return colorize(Color.YELLOW, string);
-    }
-
-    /**
-     * Returns the specified text written in magenta.
-     */
-    public static String magenta(String string) {
-        return colorize(Color.MAGENTA, string);
-    }
-
-    /**
-     * Returns the specified text written in green.
-     */
-    public static String green(String string) {
-        return colorize(Color.GREEN, string);
-    }
-
-    /**
-     * Erases the whole current line of the standard output.
-     */
-    public static void eraseAllLine() {
-        System.out.print(of().eraseLine(EraseKind.ALL));
-    }
-
-    /**
-     * Moves the cursor of the standard output up by the specified number of lines.
-     */
-    public static void moveCursorUp(int count) {
-        System.out.print(of().cursorUp(count));
-    }
-
-    /**
-     * Moves the cursor of the standard output left by the specified number of columns.
-     */
-    public static void moveCursorLeft(int count) {
-        System.out.print(of().cursorLeft(count));
     }
 
     /**

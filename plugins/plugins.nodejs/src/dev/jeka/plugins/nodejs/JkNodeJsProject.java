@@ -20,9 +20,8 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.project.JkProjectPackaging;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsTime;
-import dev.jeka.core.tool.JkException;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.api.system.JkException;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -33,6 +32,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 
 /**
  * A JavaScript application built with Node.js: a directory with build commands, test commands, and an action
@@ -118,7 +119,7 @@ public class JkNodeJsProject {
         if (!JkLog.isVerbose()) {
             JkLog.info("Building JS project with Node.js. This may take some time. Please be patient.");
             JkLog.info("Use the `--verbose` option to show progress. NodeJS build started at %s.",
-                    JkUtilsTime.now("HH:mm:ss"));
+                    LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss")));
         }
         buildCommands.forEach(nodeJs::exec);
         return this;
@@ -135,7 +136,7 @@ public class JkNodeJsProject {
         if (!JkLog.isVerbose()) {
             JkLog.info("Running JS project test with Node.js. This may take some time. Please be patient.");
             JkLog.info("Use the `--verbose` option to show progress. NodeJS tests started at %s.",
-                    JkUtilsTime.now("HH:mm:ss"));
+                    LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss")));
         }
         testCommands.forEach(nodeJs::exec);
         return this;
@@ -190,12 +191,12 @@ public class JkNodeJsProject {
         List<Path> copiedFiles = new ArrayList<>();
         Consumer<Path> action = buildDir -> {
             Path target = project.compilation.layout.resolveClassDir().resolve(relPath);
-            copiedFiles.forEach(JkUtilsPath::deleteIfExists);
+            copiedFiles.forEach(PathUtils::deleteIfExists);
             copiedFiles.clear();
             JkPathTree buildTree = JkPathTree.of(buildDir);
             buildTree.getFiles().forEach(file -> copiedFiles.add(target.resolve(buildDir.relativize(file).toString())));
             buildTree.copyTo(target, StandardCopyOption.REPLACE_EXISTING);
-            JkLog.info("%s dir copied to %s", JkUtilsPath.relativizeFromWorkingDir(buildDir), target);
+            JkLog.info("%s dir copied to %s", PathUtils.relativizeFromWorkingDir(buildDir), target);
         };
         return setPackAction(action);
     }

@@ -19,8 +19,8 @@ package dev.jeka.core.api.testing;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.file.JkPathTreeSet;
 import dev.jeka.core.api.function.JkUnaryOperator;
-import dev.jeka.core.api.utils.JkUtilsIterable;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.IterableUtils;
+import dev.jeka.core.internal.utils.PathUtils;
 import org.junit.platform.launcher.core.LauncherDiscoveryRequestBuilder;
 
 import java.io.Serializable;
@@ -110,7 +110,7 @@ public final class JkTestSelection implements Serializable {
      * class name: a class is selected if it matches at least one of them.
      */
     public JkTestSelection addIncludePatterns(Iterable<String> patterns) {
-        JkUtilsIterable.addAllWithoutDuplicate(this.includePatterns, patterns);
+        IterableUtils.addAllWithoutDuplicate(this.includePatterns, patterns);
         return this;
     }
 
@@ -152,7 +152,7 @@ public final class JkTestSelection implements Serializable {
      * class name: a class matching one of them is not selected.
      */
     public JkTestSelection addExcludePatterns(Iterable<String> patterns) {
-        JkUtilsIterable.addAllWithoutDuplicate(this.excludePatterns, patterns);
+        IterableUtils.addAllWithoutDuplicate(this.excludePatterns, patterns);
         return this;
     }
 
@@ -185,16 +185,16 @@ public final class JkTestSelection implements Serializable {
     /**
      * Adds the specified include tags or tag expressions: only the tests having one of them are selected.
      */
-    public JkTestSelection addIncludeTags(Iterable<String> patterns) {
-        JkUtilsIterable.addAllWithoutDuplicate(this.includeTags, patterns);
+    public JkTestSelection addIncludeTags(Iterable<String> tags) {
+        IterableUtils.addAllWithoutDuplicate(this.includeTags, tags);
         return this;
     }
 
     /**
      * @see #addIncludeTags(Iterable)
      */
-    public JkTestSelection addIncludeTags(String ...patterns) {
-        return addIncludeTags(Arrays.asList(patterns));
+    public JkTestSelection addIncludeTags(String ...tags) {
+        return addIncludeTags(Arrays.asList(tags));
     }
 
     /**
@@ -207,16 +207,16 @@ public final class JkTestSelection implements Serializable {
     /**
      * Adds the specified exclude tags or tag expressions: the tests having one of them are not selected.
      */
-    public JkTestSelection addExcludeTags(Iterable<String> patterns) {
-        JkUtilsIterable.addAllWithoutDuplicate(this.excludeTags, patterns);
+    public JkTestSelection addExcludeTags(Iterable<String> tags) {
+        IterableUtils.addAllWithoutDuplicate(this.excludeTags, tags);
         return this;
     }
 
     /**
      * @see #addExcludeTags(Iterable)
      */
-    public JkTestSelection addExcludeTags(String ...patterns) {
-        return addExcludeTags(Arrays.asList(patterns));
+    public JkTestSelection addExcludeTags(String ...tags) {
+        return addExcludeTags(Arrays.asList(tags));
     }
 
     /**
@@ -239,8 +239,19 @@ public final class JkTestSelection implements Serializable {
     }
 
     /**
+     * Replaces the exclude patterns with the specified ones.
+     *
+     * @see #addExcludePatterns(Iterable)
+     */
+    public JkTestSelection setExcludePatterns(Collection<String> excludePatterns) {
+        this.excludePatterns = new LinkedHashSet<>(excludePatterns);
+        return this;
+    }
+
+    /**
      * Sets a native JUnit Platform configurer to build the {@link org.junit.platform.launcher.LauncherDiscoveryRequest}
-     * passed to JUnit Platform. The configurer applies to a builder already set up with the patterns, tags and
+     * passed to JUnit Platform. It exposes the JUnit Platform API on purpose: it is the escape hatch for advanced test
+     * discovery, not covered by the patterns and tags of this selection. The configurer applies to a builder already set up with the patterns, tags and
      * test class root folders of this selection.
      * <pre>
      *     <code>
@@ -297,7 +308,7 @@ public final class JkTestSelection implements Serializable {
      * collection of paths or a single path (as <code>Path</code> implements <code>Iterable&lt;Path&gt;</code>).
      */
     JkTestSelection withTestClassRoots(Iterable<Path> paths) {
-        List<Path> pathList = JkUtilsPath.disambiguate(paths);
+        List<Path> pathList = PathUtils.disambiguate(paths);
         JkTestSelection result = copy();
         result.testClassRoots = JkPathSequence.of(pathList);
         return result;

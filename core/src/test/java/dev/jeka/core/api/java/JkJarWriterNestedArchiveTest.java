@@ -1,5 +1,6 @@
 package dev.jeka.core.api.java;
 
+import dev.jeka.core.internal.java.JarWriter;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -34,7 +35,7 @@ class JkJarWriterNestedArchiveTest {
             jar.closeEntry();
         }
         Path result = tempDir.resolve("result.jar");
-        JkJarWriter writer = JkJarWriter.of(result);
+        JarWriter writer = JarWriter.of(result);
         try (JarFile jarFile = new JarFile(sourceJar.toFile())) {
             writer.writeEntries(jarFile);
         }

@@ -46,7 +46,7 @@ class SamplesTest {
     @Test
     void baseapp_testPackDockerbuild_ok() {
         // Run Self-App
-        run("samples.baseapp", "-Djeka.java.version=25 base: test pack -c");
+        run("samples.baseapp", "-Djeka.java.version=25 jekasrc: test pack -c");
         if (JkDocker.of().isPresent()) {
             // A name of our own, so that the test can't replace an image of the user, and can remove it
             String imageName = "jk-test-samples-baseapp";
@@ -65,7 +65,7 @@ class SamplesTest {
 
     @Test
     void baselib_testPackPublich_ok() {
-        run("samples.baselib", "base: pack info : ok maven: publishLocal -cw -i");
+        run("samples.baselib", "jekasrc: pack info : ok maven: publishLocal -cw -i");
     }
 
     @Test
@@ -87,14 +87,14 @@ class SamplesTest {
 
     @Test
     void springboot_ok() {
-        run("samples.springboot",
+        runPluginSample("springboot",
                 "-c -cw project: pack runJar run.programArgs=auto-close -Djeka.java.version=25");
     }
 
     @Test
     void sonarqube_ok() {
         Path sonarqubePluginJar = fromPlugins("plugins.sonarqube/jeka-output/dev.jeka.sonarqube-plugin.jar");
-        run("samples.sonarqube", "-cw -i -v " +
+        runPluginSample("sonarqube", "-cw -i -v " +
                 "-cp=" + sonarqubePluginJar +
                 " project: info pack sonarqube: -Djeka.java.version=25");
     }
@@ -102,14 +102,14 @@ class SamplesTest {
     @Test
     void protobuf_ok() {
         Path protobufPluginJar = fromPlugins("plugins.protobuf/jeka-output/dev.jeka.protobuf-plugin.jar");
-        run("samples.protobuf", "-ivc project: test pack -cp=" + protobufPluginJar);
+        runPluginSample("protobuf", "-ivc project: test pack -cp=" + protobufPluginJar);
     }
 
     @Test
     void jib_ok() {
         fromPlugins("plugins.jib/jeka-output/dev.jeka.jib-plugin.jar");  // referenced by the sample's jeka.properties
-        run("samples.jib", "-c project: test jib: info buildToTar");
-        Path tar = Paths.get("samples/samples.jib/jeka-output/jib-image.tar");
+        runPluginSample("jib", "-c project: test jib: info buildToTar");
+        Path tar = Paths.get("plugins/plugins.jib/samples/basic/jeka-output/jib-image.tar");
         if (!Files.isRegularFile(tar)) {
             throw new IllegalStateException(tar + " not created");
         }
@@ -118,7 +118,7 @@ class SamplesTest {
     @Test
     void jacoco_ok() {
         Path jacocoPluginJar = fromPlugins("plugins.jacoco/jeka-output/dev.jeka.jacoco-plugin.jar");
-        run("samples.jacoco", "-c -la=false -cp=" + jacocoPluginJar +
+        runPluginSample("jacoco", "-c -la=false -cp=" + jacocoPluginJar +
                 " project: test pack : checkGeneratedReport");
     }
 
@@ -146,6 +146,12 @@ class SamplesTest {
     void multivalue_ok() {
         run("samples.multivalue", "script: test");
         run("samples.multivalue", "script: testCmdLine addresses.2.zip=9999");
+    }
+
+    // The samples of a plugin live in plugins/plugins.<name>/samples/basic
+    private void runPluginSample(String pluginName, String cmdLine) {
+        Path sampleBaseDir = Paths.get("plugins", "plugins." + pluginName, "samples", "basic").normalize();
+        executor.runWithDistribJekaShell(sampleBaseDir, cmdLine);
     }
 
     private void run(String sampleDir, String cmdLine) {

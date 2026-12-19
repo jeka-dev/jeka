@@ -16,6 +16,8 @@
 
 package dev.jeka.core.api.project;
 
+import dev.jeka.core.api.system.JkLocator;
+import dev.jeka.core.api.system.JkException;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.function.JkRunnables;
@@ -26,8 +28,7 @@ import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.testing.JkTestProcessor;
 import dev.jeka.core.api.testing.JkTestResult;
 import dev.jeka.core.api.testing.JkTestSelection;
-import dev.jeka.core.api.utils.JkUtilsSystem;
-import dev.jeka.core.tool.JkConstants;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -267,7 +268,7 @@ public class JkProjectTesting {
         final Path effectiveReportDir = compilation.layout.getOutputDir().resolve(this.reportDir);
         result
                 .setRepoSetSupplier(() -> project.dependencyResolver.getRepos()) // cannot use lambda cause dependencyResolver may not be present
-                .setDurationsFile(() -> project.getBaseDir().resolve(JkConstants.JEKA_WORK_PATH)
+                .setDurationsFile(() -> project.getBaseDir().resolve(JkLocator.JEKA_WORK_PATH)
                         .resolve("test-durations.properties"))
                 .engineBehavior
                     .setLegacyReportDir(effectiveReportDir)
@@ -297,10 +298,10 @@ public class JkProjectTesting {
         if (JkLog.isDebug()) {
             return JkTestProcessor.JkProgressStyle.FULL;
         }
-        if (!JkLog.isAnimationAccepted()) {
+        if (!JkLog.isAcceptAnimation()) {
             return JkTestProcessor.JkProgressStyle.STEP;
         }
-        return JkUtilsSystem.CONSOLE == null ? JkTestProcessor.JkProgressStyle.STEP :
+        return SystemUtils.CONSOLE == null ? JkTestProcessor.JkProgressStyle.STEP :
                 JkTestProcessor.JkProgressStyle.BAR;
     }
 

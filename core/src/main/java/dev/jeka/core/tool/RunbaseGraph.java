@@ -16,13 +16,14 @@
 
 package dev.jeka.core.tool;
 
-import dev.jeka.core.api.project.JkDependenciesTxt;
+import dev.jeka.core.api.system.JkException;
+import dev.jeka.core.internal.project.DependenciesTxt;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -132,7 +133,7 @@ class RunbaseGraph {
 
     static List<Path> getChildBaseProps(Path parentBaseDir, JkProperties properties) {
         String childBasesProp = properties.get(JkConstants.JEKA_CHILD_BASES_PROP);
-        if (!JkUtilsString.isBlank(childBasesProp)) {
+        if (!StringUtils.isBlank(childBasesProp)) {
             return Arrays.stream(childBasesProp.split(","))
                     .map(String::trim)
                     .filter(value -> !value.isEmpty())
@@ -144,11 +145,19 @@ class RunbaseGraph {
         return Collections.emptyList();
     }
 
-    private Node getNode(String baseDirRelPath) {
+    Optional<JkRunbase> findRunbase(String baseDirRelPath) {
+        return findNode(baseDirRelPath).map(Node::getRunbase);
+    }
+
+    private Optional<Node> findNode(String baseDirRelPath) {
         return Node.ALL.stream()
                 .filter(node -> root.runbase.getBaseDir().resolve(baseDirRelPath).normalize()
                         .equals(node.runbase.getBaseDir()))
-                .findFirst()
+                .findFirst();
+    }
+
+    private Node getNode(String baseDirRelPath) {
+        return findNode(baseDirRelPath)
                 .orElseThrow(() -> new JkException("No runbase '%s' found among %s.",
                         root.runbase.getBaseDir().resolve(baseDirRelPath).normalize(), childBaseDirs()));
     }
@@ -174,7 +183,7 @@ class RunbaseGraph {
         }
 
         private static Node createFrom(Path baseDir) {
-            JkUtilsAssert.argument(baseDir.isAbsolute(), "baseDir must be absolute");
+            AssertUtils.argument(baseDir.isAbsolute(), "baseDir must be absolute");
             JkRunbase runbase = createRunbase(baseDir);
             List<Node> injectedNodes = getInjectedPaths(null, runbase).stream()
                             .map(Node::getOrCreate)
@@ -249,7 +258,7 @@ class RunbaseGraph {
                     .map(Path::normalize)
                     .forEach(result::add);
         }
-        result.addAll(JkDependenciesTxt.getModuleDependencies(parentBaseDir));
+        result.addAll(DependenciesTxt.getModuleDependencies(parentBaseDir));
         List<Path> distinctResult = result.stream().distinct().collect(Collectors.toList());
         JkLog.debug("Found injected bases for %s: %s", runbase.getBaseDir(), distinctResult);
         return distinctResult;
@@ -257,9 +266,9 @@ class RunbaseGraph {
 
     private static List<Path> findBaseDirs(String dirPath, Path baseDir) {
         if (dirPath.endsWith("*")) {
-            String parentDirString = dirPath.equals("*") ? "" : JkUtilsString.substringBeforeLast(dirPath, "/*");
+            String parentDirString = dirPath.equals("*") ? "" : StringUtils.substringBeforeLast(dirPath, "/*");
             Path parentDir = baseDir.resolve(parentDirString);
-            return JkUtilsPath.listDirectChildren(parentDir).stream()
+            return PathUtils.listDirectChildren(parentDir).stream()
                     .filter(JkLocator::isJekaProject)
                     .collect(Collectors.toList());
         }

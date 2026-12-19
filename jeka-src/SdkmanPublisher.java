@@ -15,13 +15,13 @@
  */
 
 import dev.jeka.core.api.depmanagement.JkVersion;
-import dev.jeka.core.api.http.JkHttpRequest;
-import dev.jeka.core.api.marshalling.json.JkJson;
+import dev.jeka.core.internal.http.HttpRequest;
+import dev.jeka.core.internal.marshalling.json.Json;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.tooling.git.JkGit;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsSystem;
-import dev.jeka.core.api.utils.JkUtilsTime;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
+import dev.jeka.core.internal.utils.TimeUtils;
 
 import java.util.List;
 
@@ -72,17 +72,17 @@ class SdkmanPublisher {
         boolean found = false;
         while(retry) {
             JkLog.info("Checking presence of %s ...", url);
-            found = !JkHttpRequest.of(url, "HEAD").execute().isError();
+            found = !HttpRequest.of(url, "HEAD").execute().isError();
             if (found) {
                 JkLog.info("Found!");
                 retry = false;
             } else {
-                long duration = JkUtilsTime.durationInMillis(start);
+                long duration = TimeUtils.durationInMillis(start);
                 JkLog.verbose("Wait duration %sms.", duration);
                 retry = duration < MAX_WAIT_MS;
                 if (retry) {
                     JkLog.info("Still not present on Maven Central. Wait %ss before retrying ...", DELAY_MS/1000);
-                    JkUtilsSystem.sleep(DELAY_MS);
+                    SystemUtils.sleep(DELAY_MS);
                 }
             }
         }
@@ -104,8 +104,8 @@ class SdkmanPublisher {
 
     private static void request(String method, String sdkmanUrl, String candidateUrl, String version) {
         JkLog.info("Posting Jeka %s to %s...", version, sdkmanUrl);
-        String body = JkJson.of().toJson(new Body(version, candidateUrl));
-        JkHttpRequest.of(sdkmanUrl, method)
+        String body = Json.of().toJson(new Body(version, candidateUrl));
+        HttpRequest.of(sdkmanUrl, method)
                 .addHeader("Consumer-Key", System.getenv(CONSUMER_KEY_ENV_VAR))
                 .addHeader("Consumer-Token", System.getenv(TOKEN_ENV_VAR))
                 .addHeader("Content-Type", "application/json")

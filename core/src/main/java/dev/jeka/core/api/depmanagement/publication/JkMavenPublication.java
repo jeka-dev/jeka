@@ -16,6 +16,8 @@
 
 package dev.jeka.core.api.depmanagement.publication;
 
+import dev.jeka.core.internal.depmanagement.engine.ArtifactPublisher;
+import dev.jeka.core.internal.depmanagement.engine.Publisher;
 import dev.jeka.core.api.crypto.JkFileSigner;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactId;
@@ -24,9 +26,9 @@ import dev.jeka.core.api.function.JkRunnables;
 import dev.jeka.core.api.project.JkBuildable;
 import dev.jeka.core.api.system.JkInfo;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.tooling.maven.JkMvn;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.tooling.maven.Mvn;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.file.Path;
 import java.util.*;
@@ -43,6 +45,9 @@ import java.util.function.UnaryOperator;
  *   <li>the information describing the project, as some public repositories require,</li>
  *   <li>the target repositories.</li>
  * </ul>
+ * <p>
+ * Mutable: a build-structure object, configured in place with its <code>set…</code> and <code>add…</code> methods,
+ * which return this object (see {@linkplain dev.jeka.core.api the rule of the API}).
  */
 public final class JkMavenPublication {
 
@@ -70,7 +75,7 @@ public final class JkMavenPublication {
 
     private Supplier<JkVersion> versionSupplier = () -> JkVersion.UNSPECIFIED;
 
-    private JkArtifactPublisher artifactPublisher;
+    private ArtifactPublisher artifactPublisher;
 
     private JkRepoSet repos = JkRepoSet.ofLocal();
 
@@ -81,7 +86,7 @@ public final class JkMavenPublication {
     private JkFileSigner defaultSigner;  // Can be null. Signer used if none is defined on repos
 
     private JkMavenPublication(JkArtifactLocator artifactLocator) {
-        this.artifactPublisher = JkArtifactPublisher.of(artifactLocator);
+        this.artifactPublisher = ArtifactPublisher.of(artifactLocator);
     }
 
     /**
@@ -143,7 +148,7 @@ public final class JkMavenPublication {
      * This is typically used for scenarios such as creating and publishing Bill of Materials (BOM) files.
      */
     public JkMavenPublication setPomPublicationOnly() {
-        this.artifactPublisher = JkArtifactPublisher.of(JkArtifactLocator.VOID);
+        this.artifactPublisher = ArtifactPublisher.of(JkArtifactLocator.VOID);
         this.removeAllArtifacts();
         return this;
     }
@@ -186,7 +191,7 @@ public final class JkMavenPublication {
      * Sets the supplier providing the moduleId (group + artifactName) for this publication.
      */
     public JkMavenPublication setModuleIdSupplier(Supplier<JkModuleId> moduleIdSupplier) {
-        JkUtilsAssert.argument(moduleIdSupplier != null, " moduleId supplier can't be null.");
+        AssertUtils.argument(moduleIdSupplier != null, " moduleId supplier can't be null.");
         this.moduleIdSupplier = moduleIdSupplier;
         return this;
     }
@@ -204,7 +209,7 @@ public final class JkMavenPublication {
      * Sets the supplier providing the version of the artifacts to publish.
      */
     public JkMavenPublication setVersionSupplier(Supplier<JkVersion> versionSupplier) {
-        JkUtilsAssert.argument(versionSupplier != null, " version supplier can't be null.");
+        AssertUtils.argument(versionSupplier != null, " version supplier can't be null.");
         this.versionSupplier = versionSupplier;
         return this;
     }
@@ -214,7 +219,7 @@ public final class JkMavenPublication {
      * @see #setVersionSupplier(Supplier)
      */
     public JkMavenPublication setVersion(String version) {
-        JkUtilsAssert.argument(!JkUtilsString.isBlank(version), "Version can't be blank. Was '%s'.", version);
+        AssertUtils.argument(!StringUtils.isBlank(version), "Version can't be blank. Was '%s'.", version);
         this.versionSupplier = () -> JkVersion.of(version);
         return this;
     }
@@ -355,7 +360,7 @@ public final class JkMavenPublication {
      * post actions are not run.
      */
     public JkMavenPublication publishLocalM2() {
-        publish(JkRepo.of(JkMvn.getM2LocalRepo()).toSet());
+        publish(JkRepo.of(Mvn.getM2LocalRepo()).toSet());
         return this;
     }
 
@@ -387,9 +392,13 @@ public final class JkMavenPublication {
     }
 
     /**
-     * Returns the first publication repository that is not on the local file system, or <code>null</code> if none.
+     * Returns the first publication repository that is not on the local file system, or an empty optional if none.
      */
-    public JkRepo findFirstNonLocalRepo() {
+    public Optional<JkRepo> findFirstNonLocalRepo() {
+        return Optional.ofNullable(firstNonLocalRepoOrNull());
+    }
+
+    private JkRepo firstNonLocalRepoOrNull() {
         return this.getRepos().getRepos().stream()
                 .filter(repo1 -> !repo1.isLocal())
                 .findFirst()
@@ -408,13 +417,13 @@ public final class JkMavenPublication {
                                                                   JkCoordinate.ConflictStrategy strategy) {
         compileDeps = compileDeps.replaceLocalProjectDependenciesByCoordinates();
         runtimeDeps = runtimeDeps.replaceLocalProjectDependenciesByCoordinates();
-        JkDependencySet mergeResult = runtimeDeps.merge(compileDeps).getResult().normalised(strategy);
+        JkDependencySet mergeResult = runtimeDeps.merge(compileDeps).getResult().normalized(strategy);
         Map<JkCoordinate, JkDependency> result = new LinkedHashMap<>();
         for (JkCoordinateDependency coordinateDependency : mergeResult.getCoordinateDependencies()) {
-            if (runtimeDeps.getMatching(coordinateDependency) == null) {
+            if (runtimeDeps.findMatching(coordinateDependency).isEmpty()) {
                 continue;  // compile-only dependency
             }
-            JkTransitivity transitivity = compileDeps.getMatching(coordinateDependency) == null ?
+            JkTransitivity transitivity = compileDeps.findMatching(coordinateDependency).isEmpty() ?
                     JkTransitivity.RUNTIME : JkTransitivity.COMPILE;
 
             // The same dependency may be declared both for compile and runtime
@@ -430,8 +439,8 @@ public final class JkMavenPublication {
 
     private JkMavenPublication publish(JkRepoSet repos) {
 
-        JkUtilsAssert.state(moduleIdSupplier.get() != null, "moduleId cannot be null.");
-        JkUtilsAssert.state(versionSupplier.get() != null, "version cannot be null.");
+        AssertUtils.state(moduleIdSupplier.get() != null, "moduleId cannot be null.");
+        AssertUtils.state(versionSupplier.get() != null, "version cannot be null.");
 
         JkLog.info("Publishing %s:%s to Maven repos ...", moduleIdSupplier.get(), versionSupplier.get());
         JkRepoSet bomRepos = bomRepos(repos);
@@ -448,7 +457,7 @@ public final class JkMavenPublication {
 
         JkLog.verbose("Published repos:");
         JkLog.verbose(repos.toStringMultiline("  "));
-        JkInternalPublisher internalPublisher = JkInternalPublisher.of(repos, null);
+        Publisher internalPublisher = Publisher.of(repos, null);
         JkCoordinate coordinate = getModuleId().toCoordinate(versionSupplier.get());
         internalPublisher.publishMaven(
                 coordinate,

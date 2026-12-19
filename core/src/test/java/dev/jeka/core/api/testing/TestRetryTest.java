@@ -20,7 +20,7 @@ import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayOutputStream;
@@ -79,13 +79,13 @@ class TestRetryTest {
 
     private Run run(boolean fork, int retryCount) throws Exception {
         Path testClasses = Paths.get(getClass().getProtectionDomain().getCodeSource().getLocation().toURI());
-        Path workDir = JkUtilsPath.createTempDirectory("jeka-test-retry-");
+        Path workDir = PathUtils.createTempDirectory("jeka-test-retry-");
         Path marker = workDir.resolve("flaky-marker");
         Path reportDir = workDir.resolve("reports");
         JkTestProcessor processor = JkTestProcessor.of(
                         () -> JkPathSequence.of(testClasses).and(JkClassLoader.ofCurrent().getClasspath()),
                         () -> testClasses)
-                .setForkingProcess(fork)
+                .setFork(fork)
                 .setRetryCount(retryCount)
                 .setRepoSetSupplier(() -> JkRepo.ofMavenCentral().toSet());
         processor.engineBehavior.setProgressDisplayer(JkTestProcessor.JkProgressStyle.MUTE)
@@ -102,10 +102,9 @@ class TestRetryTest {
         JkLog.setDecorator(JkLog.Style.INDENT);
         PrintStream initialOut = JkLog.getOutPrintStream();
         PrintStream initialErr = JkLog.getErrPrintStream();
-        PrintStream stream = new PrintStream(log, true);
-        JkLog.redirect(stream, stream);
         String previous = System.setProperty(MARKER_PROP, marker.toString());
-        try {
+        try (PrintStream stream = new PrintStream(log, true)) {
+            JkLog.redirect(stream, stream);
             return new Run(processor.run(FIXTURE), log.toString(), workDir);
         } finally {
             if (previous == null) {
@@ -136,7 +135,7 @@ class TestRetryTest {
 
         @Override
         public void close() {
-            JkUtilsPath.deleteIfExistsSafely(workDir);
+            PathUtils.deleteIfExistsSafely(workDir);
         }
     }
 

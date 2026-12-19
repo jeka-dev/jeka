@@ -17,7 +17,7 @@
 package dev.jeka.core.tool.builtins.app;
 
 import dev.jeka.core.api.depmanagement.JkVersion;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 /**
  * A Git tag name, comparable as a version (a leading 'v' is ignored).
@@ -43,7 +43,7 @@ class GitTag implements Comparable<GitTag> {
         if (sanitized.isEmpty()) {
             return false;
         }
-        return JkUtilsString.isDigits(sanitized.substring(0, 1));
+        return StringUtils.isDigits(sanitized.substring(0, 1));
     }
 
     private static String sanitize(String value) {

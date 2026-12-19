@@ -19,7 +19,7 @@ package dev.jeka.core.api.kotlin;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.file.JkPathTreeSet;
 import dev.jeka.core.api.java.JkJavaVersion;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.io.File;
 import java.nio.file.Path;
@@ -63,7 +63,7 @@ public final class JkKotlinJvmCompileSpec {
 
     private final List<String> options = new LinkedList<>();
 
-    private JkPathTreeSet sources = JkPathTreeSet.ofEmpty();
+    private JkPathTreeSet sources = JkPathTreeSet.of();
 
     private JkKotlinJvmCompileSpec() {
     }
@@ -178,7 +178,7 @@ public final class JkKotlinJvmCompileSpec {
      */
     public JkKotlinJvmCompileSpec setClasspath(Iterable<Path> files) {
         String classpath = JkPathSequence.of(files).normalized().toPath();
-        if (JkUtilsSystem.IS_WINDOWS) {
+        if (SystemUtils.IS_WINDOWS) {
             classpath = '"' + classpath + '"';
         }
         return this.setOption(CLASSPATH_OPTS, classpath);

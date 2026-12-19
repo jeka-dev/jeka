@@ -1,7 +1,7 @@
 package dev.jeka.core.api.crypto.gpg;
 
+import dev.jeka.core.internal.crypto.gpg.GpgVerifier;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsIO;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.nio.file.Paths;
+import java.nio.charset.StandardCharsets;
 
 // Files are signed in a temp dir: signing a resource in place writes its signature into the test class dir.
 @SuppressWarnings("javadoc")
@@ -25,7 +26,7 @@ class JkGpgTest {
         final Path sampleFile = sampleFileCopy();
         Path signature = pgp.sign(sampleFile);
         Assertions.assertTrue(Files.exists(signature));
-        Assertions.assertTrue(JkGpgVerifier.of(resource("pubring.gpg")).verify(sampleFile, signature));
+        Assertions.assertTrue(GpgVerifier.of(resource("pubring.gpg")).verify(sampleFile, signature));
     }
 
     @Test
@@ -39,7 +40,8 @@ class JkGpgTest {
 
     @Test
     void testSignWithAsciiKey() throws Exception {
-        String asciiKey = JkUtilsIO.readAsString(this.getClass().getResourceAsStream("jeka-unit-test-key.asc"));
+        String asciiKey = new String(this.getClass().getResourceAsStream("jeka-unit-test-key.asc").readAllBytes(),
+                StandardCharsets.UTF_8);
         String passphrase = "toto";
         final JkGpgSigner pgp = JkGpgSigner.ofAsciiKey(asciiKey, passphrase);
         Path signature = pgp.sign(sampleFileCopy());
@@ -49,7 +51,8 @@ class JkGpgTest {
     // The key and passphrase may come from property files, not only from system properties and the environment
     @Test
     void testSignWithKeyFromProperties() throws Exception {
-        String asciiKey = JkUtilsIO.readAsString(this.getClass().getResourceAsStream("jeka-unit-test-key.asc"));
+        String asciiKey = new String(this.getClass().getResourceAsStream("jeka-unit-test-key.asc").readAllBytes(),
+                StandardCharsets.UTF_8);
         JkProperties properties = JkProperties.ofMap("jeka.local.properties",
                 Map.of("jeka.gpg.secret-key", asciiKey, "jeka.gpg.passphrase", "toto"));
         Path signature = JkGpgSigner.ofProperties(properties).sign(sampleFileCopy());

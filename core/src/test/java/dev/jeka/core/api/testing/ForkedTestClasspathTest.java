@@ -21,7 +21,7 @@ import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.function.JkUnaryOperator;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.platform.launcher.core.LauncherDiscoveryRequestBuilder;
 
@@ -48,9 +48,9 @@ class ForkedTestClasspathTest {
         Path testClasses = Paths.get(getClass().getProtectionDomain().getCodeSource().getLocation().toURI())
                 .toAbsolutePath().normalize();
         Path archUnitJar = JkClassLoader.ofCurrent().getClasspath()
-                .findEntryContainingClass("com.tngtech.archunit.ArchConfiguration");
-        assertNotNull(archUnitJar, "ArchUnit should be on the classpath of the core tests");
-        Path fixtureRoot = JkUtilsPath.createTempDirectory("jeka-fork-classpath-test-");
+                .findEntryContainingClass("com.tngtech.archunit.ArchConfiguration")
+                .orElseThrow(() -> new AssertionError("ArchUnit should be on the classpath of the core tests"));
+        Path fixtureRoot = PathUtils.createTempDirectory("jeka-fork-classpath-test-");
         try {
             Path fixture = fixtureRoot.resolve(FIXTURE);
             Files.createDirectories(fixture.getParent());
@@ -62,7 +62,7 @@ class ForkedTestClasspathTest {
                     .collect(Collectors.toList());
             JkTestProcessor processor = JkTestProcessor.of(
                             () -> JkPathSequence.of(fixtureRoot).and(testClasspath), () -> fixtureRoot)
-                    .setForkingProcess(true)
+                    .setFork(true)
                     .setRepoSetSupplier(() -> JkRepo.ofMavenCentral().toSet());
             processor.engineBehavior.setProgressDisplayer(JkTestProcessor.JkProgressStyle.MUTE);
             JkTestSelection selection = JkTestSelection.of()
@@ -72,10 +72,9 @@ class ForkedTestClasspathTest {
             ByteArrayOutputStream log = new ByteArrayOutputStream();
             PrintStream initialOut = JkLog.getOutPrintStream();
             PrintStream initialErr = JkLog.getErrPrintStream();
-            PrintStream stream = new PrintStream(log, true);
-            JkLog.redirect(stream, stream);
             final JkTestResult result;
-            try {
+            try (PrintStream stream = new PrintStream(log, true)) {
+                JkLog.redirect(stream, stream);
                 result = processor.run(selection);
             } finally {
                 JkLog.redirect(initialOut, initialErr);
@@ -84,7 +83,7 @@ class ForkedTestClasspathTest {
             // Run only if the discovery configurer ran in the fork
             assertEquals(1, result.getTestCount().getSucceeded(), result.getFailures() + "\n" + log);
         } finally {
-            JkUtilsPath.deleteIfExistsSafely(fixtureRoot);
+            PathUtils.deleteIfExistsSafely(fixtureRoot);
         }
     }
 

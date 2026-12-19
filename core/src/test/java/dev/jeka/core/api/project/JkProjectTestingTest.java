@@ -1,6 +1,6 @@
 package dev.jeka.core.api.project;
 
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -21,7 +21,7 @@ class JkProjectTestingTest {
         // As a module of a multi-module build, run from the root of the build
         Path moduleDir = baseDir.resolve("net/download/service");
         JkProject project = JkProject.of().setBaseDir(moduleDir);
-        project.test.processor.setForkingProcess(true);
+        project.test.processor.setFork(true);
         project.test.setDefaultWorkingDir();
         assertEquals(moduleDir.toAbsolutePath().normalize(),
                 project.test.processor.getForkingProcess().getWorkingDir());
@@ -30,7 +30,7 @@ class JkProjectTestingTest {
     @Test
     void forkedTests_keepAWorkingDirSetExplicitly() {
         JkProject project = JkProject.of().setBaseDir(baseDir.resolve("module"));
-        project.test.processor.setForkingProcess(true);
+        project.test.processor.setFork(true);
         project.test.processor.getForkingProcess().setWorkingDir(baseDir);
         project.test.setDefaultWorkingDir();
         assertEquals(baseDir, project.test.processor.getForkingProcess().getWorkingDir());
@@ -75,7 +75,7 @@ class JkProjectTestingTest {
     void run_outputCleaned_runsTheTests() throws Exception {
         writeSources();
         JkProject project = runTests();
-        JkUtilsPath.deleteQuietly(project.getOutputDir(), false);
+        PathUtils.deleteQuietly(project.getOutputDir(), false);
         runTests();
         assertEquals(2, runCount());
     }
@@ -122,7 +122,7 @@ class JkProjectTestingTest {
     private JkProject project() {
         JkProject project = JkProject.of().setBaseDir(baseDir);
         project.test.compilation.dependencies.add(jarOf(Test.class));
-        project.test.processor.setForkingProcess(false);
+        project.test.processor.setFork(false);
         return project;
     }
 

@@ -17,10 +17,10 @@
 package dev.jeka.core.api.system;
 
 import dev.jeka.core.api.text.JkColumnText;
-import dev.jeka.core.api.utils.JkUtilsIterable;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.IterableUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.io.*;
 import java.net.MalformedURLException;
@@ -61,7 +61,7 @@ public final class JkProperties {
      * they usually carry credentials.
      */
     public static final Predicate<String> SENSITIVE_KEY_PATTERN = key -> {
-        if (key.toLowerCase().matches("jeka\\.repos\\..+\\.headers\\..+")) {
+        if (isRepoHeaderKey(key.toLowerCase())) {
             return true;
         }
         String normalized = key.toLowerCase().replace("-", "").replace("_", "").replace(".", "");
@@ -77,23 +77,42 @@ public final class JkProperties {
                 || normalized.endsWith("authorization");
     };
 
-    /**
-     * Environment variables exposed as JkProperties.<p>
-     * Each environment variable is exposed with 2 names: <ul>
-     *     <li>its original name, as known by the OS (e.g. MY_ENV_VAR)</li>
-     *     <li>its lower-case, dot-separated counterpart (e.g. my.env.var)</li>
-     * </ul>
-     */
-    public static final JkProperties ENVIRONMENT_VARIABLES = ofEnvironmentVariables();
+    // jeka.repos.[name].headers.[header], with a non-empty name and header
+    private static boolean isRepoHeaderKey(String key) {
+        String prefix = "jeka.repos.";
+        String headers = ".headers.";
+        if (!key.startsWith(prefix)) {
+            return false;
+        }
+        int index = key.indexOf(headers, prefix.length() + 1);
+        return index >= 0 && index + headers.length() < key.length();
+    }
+
+    private static final JkProperties ENVIRONMENT_VARIABLES = loadEnvironmentVariables();
 
     private static final String ENV_VARS_NAME = "Environment Variables";
 
     private static final String SYS_PROPS_NAME = "System Properties";
 
+    private static final JkProperties EMPTY = JkProperties.ofMap("", Collections.emptyMap());
+
     /**
-     * Properties holding no value.
+     * Returns properties holding no value.
      */
-    public static final JkProperties EMPTY = JkProperties.ofMap("", Collections.emptyMap());
+    public static JkProperties of() {
+        return EMPTY;
+    }
+
+    /**
+     * Returns the environment variables exposed as JkProperties.<p>
+     * Each environment variable is exposed with 2 names: <ul>
+     *     <li>its original name, as known by the OS (e.g. MY_ENV_VAR)</li>
+     *     <li>its lower-case, dot-separated counterpart (e.g. my.env.var)</li>
+     * </ul>
+     */
+    public static JkProperties ofEnvironmentVariables() {
+        return ENVIRONMENT_VARIABLES;
+    }
 
     private final String source;
 
@@ -131,9 +150,9 @@ public final class JkProperties {
      * Loads properties, in the {@link Properties} format, from the stream given by the specified supplier.
      * The stream is closed afterward.
      */
-    public static JkProperties load(Supplier<InputStream> inputStreamSupplier) {
+    public static JkProperties ofInputStream(Supplier<InputStream> inputStreamSupplier) {
         try (InputStream is = inputStreamSupplier.get()) {
-            return load(is);
+            return ofInputStream(is);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -142,7 +161,7 @@ public final class JkProperties {
     /**
      * Loads properties, in the {@link Properties} format, from the specified stream. The stream is not closed.
      */
-    public static JkProperties load(InputStream inputStream) {
+    public static JkProperties ofInputStream(InputStream inputStream) {
         Properties properties = new Properties();
         try {
             properties.load(inputStream);
@@ -157,9 +176,9 @@ public final class JkProperties {
      *
      * @throws IllegalArgumentException if the URL is malformed.
      */
-    public static JkProperties loadFromUrl(String url) {
+    public static JkProperties ofUrl(String url) {
         try (InputStream is = new URL(url).openStream()){
-            return load(is);
+            return ofInputStream(is);
         } catch (MalformedURLException e) {
             throw new IllegalArgumentException("Invalid URL: " + url, e);
         } catch (IOException e) {
@@ -207,7 +226,7 @@ public final class JkProperties {
             if (propertyFile.isAbsolute() && propertyFile.startsWith(workingDir)) {
                 source = workingDir.relativize(propertyFile).toString();
             }
-            return ofMap(source, JkUtilsIterable.propertiesToMap(properties));
+            return ofMap(source, IterableUtils.propertiesToMap(properties));
         } catch (FileNotFoundException e) {
             throw new IllegalArgumentException(propertyFile + " not found");
         } catch (IOException e) {
@@ -270,7 +289,7 @@ public final class JkProperties {
      */
     public String getNonBlank(String propertyName) {
         String value  = get(propertyName);
-        return JkUtilsString.isBlank(value) ? null : value;
+        return StringUtils.isBlank(value) ? null : value;
     }
 
     /**
@@ -329,9 +348,9 @@ public final class JkProperties {
         return null;
     }
 
-    private static JkProperties ofEnvironmentVariables() {
+    private static JkProperties loadEnvironmentVariables() {
         // On Windows, env var names are case-insensitive: 'PATH' must find 'Path' in this map too.
-        Map<String, String> props = JkUtilsSystem.IS_WINDOWS
+        Map<String, String> props = SystemUtils.IS_WINDOWS
                 ? new TreeMap<>(String.CASE_INSENSITIVE_ORDER)
                 : new HashMap<>();
         for (String varName : System.getenv().keySet() ) {
@@ -352,7 +371,7 @@ public final class JkProperties {
     }
 
     private String interpolate(String propertyName, String string, Set<String> resolving) {
-        return JkUtilsString.interpolate(string, token -> {
+        return StringUtils.interpolate(string, token -> {
             String value = get(token, resolving);
             if (value == null) {
                 throw new IllegalArgumentException(String.format(
@@ -386,7 +405,7 @@ public final class JkProperties {
     public Map<String,String> getAllStartingWith(String prefix, boolean keepPrefix) {
         Map<String, String> result = new HashMap<>();
         for (String key : find(prefix)) {
-            String resultKey = keepPrefix ? key : JkUtilsString.substringAfterFirst(key, prefix);
+            String resultKey = keepPrefix ? key : StringUtils.substringAfterFirst(key, prefix);
             result.put(resultKey, get(key));
         }
         return result;
@@ -466,7 +485,7 @@ public final class JkProperties {
             }
             String definingSource = displayedSource(sourceToDisplay(key, systemLess).source);
             if (canTruncate && value != null && value.length() > valueMaxLength) {
-                value = JkUtilsString.ellipse(value, valueMaxLength-3);
+                value = StringUtils.ellipse(value, valueMaxLength-3);
             }
             if (canTruncate && key.length() > keyMaxLength) {
                 key = ellipseMiddle(key, keyMaxLength-3);
@@ -503,7 +522,7 @@ public final class JkProperties {
         }
         Path sourcePath = Paths.get(source);
         if (sourcePath.isAbsolute()) {
-            return JkUtilsPath.relativizeIfPossible(Paths.get(".").toAbsolutePath(), sourcePath).toString();
+            return PathUtils.relativizeIfPossible(Paths.get(".").toAbsolutePath(), sourcePath).toString();
         }
         return source;
     }
@@ -549,10 +568,10 @@ public final class JkProperties {
 
     // Also true for the copies of ENVIRONMENT_VARIABLES made by withFallback()
     private boolean isEnvironment() {
-        return ENV_VARS_NAME == source;  // source is set using constant
+        return ENV_VARS_NAME.equals(source);
     }
 
     private boolean isSystem() {
-        return SYS_PROPS_NAME == source || ENV_VARS_NAME == source;  // source is set using constant
+        return SYS_PROPS_NAME.equals(source) || ENV_VARS_NAME.equals(source);
     }
 }

@@ -141,7 +141,7 @@ public class JkQualifiedDependencySet {
      *
      * @param moduleId The module, as <i>group:name</i>.
      */
-    public List<JkQualifiedDependency> findByCoordinateGroupId(String moduleId) {
+    public List<JkQualifiedDependency> findByModuleId(String moduleId) {
         return this.entries.stream()
                 .filter(qDep -> qDep.getDependency() instanceof JkCoordinateDependency)
                 .filter(qDep -> qDep.getCoordinateDependency().getCoordinate().getModuleId().toColonNotation()
@@ -154,15 +154,15 @@ public class JkQualifiedDependencySet {
      * The version provider is not taken into account.
      *
      * @param moduleId the module ID for which the explicitly declared version is to be retrieved.
-     * @return the explicitly declared version of the dependency, or an unspecified version if none is found.
+     * @return the explicitly declared version of the dependency, or an empty optional if none is found.
      */
-    public JkVersion findExplicitDeclaredVersion(JkModuleId moduleId) {
+    public Optional<JkVersion> findExplicitDeclaredVersion(JkModuleId moduleId) {
         return this.entries.stream()
                 .filter(qDep -> qDep.getDependency() instanceof JkCoordinateDependency)
                 .filter(qDep -> moduleId.equals(qDep.getCoordinateDependency().getCoordinate().getModuleId()))
                 .map(qDep -> qDep.getCoordinateDependency().getCoordinate().getVersion())
                 .filter(version -> !version.isUnspecified())
-                .findFirst().orElse(JkVersion.UNSPECIFIED);
+                .findFirst();
     }
 
 
@@ -170,7 +170,7 @@ public class JkQualifiedDependencySet {
     /**
      * Returns a copy of this object without the entries on the specified dependency, whatever their qualifier.
      */
-    public JkQualifiedDependencySet remove(JkDependency dependency) {
+    public JkQualifiedDependencySet minus(JkDependency dependency) {
         List<JkQualifiedDependency> dependencies = entries.stream()
                 .filter(qDep -> !dependency.equals(qDep.getDependency()))
                 .collect(Collectors.toList());
@@ -180,7 +180,7 @@ public class JkQualifiedDependencySet {
     /**
      * Returns a copy of this object without the specified qualified dependency.
      */
-    public JkQualifiedDependencySet remove(JkQualifiedDependency dependency) {
+    public JkQualifiedDependencySet minus(JkQualifiedDependency dependency) {
         List<JkQualifiedDependency> dependencies = entries.stream()
                 .filter(qDep -> !qDep.equals(dependency))
                 .collect(Collectors.toList());
@@ -214,8 +214,8 @@ public class JkQualifiedDependencySet {
     /**
      * Returns a copy of this object without the entries on the specified coordinate dependency.
      */
-    public JkQualifiedDependencySet remove(String dep) {
-        return remove(JkCoordinateDependency.of(dep));
+    public JkQualifiedDependencySet minus(String dep) {
+        return minus(JkCoordinateDependency.of(dep));
     }
 
     /**
@@ -279,58 +279,6 @@ public class JkQualifiedDependencySet {
     public JkQualifiedDependencySet withResolvedBoms(JkRepoSet repos) {
         JkVersionProvider resolvedVersionProvider = versionProvider.withResolvedBoms(repos);
         return new JkQualifiedDependencySet(this.entries, globalExclusions, resolvedVersionProvider);
-    }
-
-    /**
-     * Computes the dependencies to declare in an IDE from the compile, runtime and test dependencies of a project.
-     * Each dependency is qualified with a Maven scope: <i>compile</i> if needed for both compiling and running,
-     * <i>provided</i> if needed only for compiling, <i>runtime</i> if needed only for running, and <i>test</i>
-     * otherwise.
-     *
-     * @param strategy How to select the version of a module declared with distinct versions.
-     */
-    public static JkQualifiedDependencySet computeIdeDependencies(
-            JkDependencySet allCompileDeps,
-            JkDependencySet allRuntimeDeps,
-            JkDependencySet allTestDeps,
-            JkCoordinate.ConflictStrategy strategy) {
-        JkDependencySetMerge prodMerge = allCompileDeps.merge(allRuntimeDeps);
-        JkDependencySetMerge testMerge = prodMerge.getResult().merge(allTestDeps);
-        List<JkQualifiedDependency> result = new LinkedList<>();
-        List<JkDependency> dependencies = testMerge.getResult()
-                .normalised(strategy)
-                //.assertNoUnspecifiedVersion()
-                .getEntries();
-        for (JkDependency dependency : dependencies) {
-            final String scope;
-            if (prodMerge.getResult().getEntries().contains(dependency)) {
-                if (prodMerge.getAbsentDependenciesFromRight().contains(dependency)) {
-                    scope = PROVIDED_SCOPE;
-                } else if (prodMerge.getAbsentDependenciesFromLeft().contains(dependency)) {
-                    scope = RUNTIME_SCOPE;
-                } else {
-                    scope = COMPILE_SCOPE;
-                }
-            } else {
-                scope = TEST_SCOPE;
-            }
-            JkDependency versionedDependency = testMerge.getResult().getVersionProvider().version(dependency);
-            result.add(JkQualifiedDependency.of(scope, versionedDependency));
-
-        }
-        return new JkQualifiedDependencySet(result, testMerge.getResult().getGlobalExclusions(),
-                testMerge.getResult().getVersionProvider());
-    }
-
-    /**
-     * Same as {@link #computeIdeDependencies(JkDependencySet, JkDependencySet, JkDependencySet, JkCoordinate.ConflictStrategy)}
-     * with the {@link JkCoordinate.ConflictStrategy#FAIL} strategy.
-     */
-    public static JkQualifiedDependencySet computeIdeDependencies(
-            JkDependencySet allCompileDeps,
-            JkDependencySet allRuntimeDeps,
-            JkDependencySet allTestDeps) {
-        return computeIdeDependencies(allCompileDeps, allRuntimeDeps, allTestDeps, JkCoordinate.ConflictStrategy.FAIL);
     }
 
     /**

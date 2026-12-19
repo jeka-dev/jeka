@@ -92,10 +92,10 @@ the editor gutter instead.
 
 ## Create a Plugin
 
-A plugin is a library: build it in base mode or project mode. Generate one with:
+A plugin is a library: build it in jeka-src mode or project mode. Generate one with:
 
 ```bash
-jeka base: scaffold scaffold.kind=PLUGIN       # or 'project: scaffold scaffold.kind=PLUGIN'
+jeka jekasrc: scaffold scaffold.kind=PLUGIN       # or 'project: scaffold scaffold.kind=PLUGIN'
 ```
 
 ```text
@@ -109,7 +109,7 @@ jeka base: scaffold scaffold.kind=PLUGIN       # or 'project: scaffold scaffold.
 └── jeka.properties
 ```
 
-The scaffolded `_dev/Custom.java` sets the module id and the version, in Java: there, `@base.moduleId` in
+The scaffolded `_dev/Custom.java` sets the module id and the version, in Java: there, `@jekasrc.moduleId` in
 `jeka.properties` would be overridden. The version, `<JeKa version>-0`, is not a SNAPSHOT: publishing it a second
 time fails.
 
@@ -130,12 +130,12 @@ To try the plugin from another project, before publishing it to a remote reposit
    ```
 2. In `jeka-src/_dev/Custom.java`, set your module id and a SNAPSHOT version:
    ```java
-   baseKBean.setModuleId("org.example:my-plugin");
-   baseKBean.setVersion("1.0.0-SNAPSHOT");
+   jekasrcKBean.setModuleId("org.example:my-plugin");
+   jekasrcKBean.setVersion("1.0.0-SNAPSHOT");
    ```
 3. Publish it in the JeKa local repository:
    ```bash
-   jeka base: pack maven: publishLocal
+   jeka jekasrc: pack maven: publishLocal
    ```
 4. In the other project, add it to the classpath. The JeKa local repository is searched by default:
    ```properties title="jeka.properties"
@@ -209,12 +209,12 @@ com.example.jeka.BarKBean
 ```
 
 Put this file in the resources of the plugin: `src/main/resources/META-INF/jeka-kbeans` for a project with a Maven
-layout, `jeka-src/META-INF/jeka-kbeans` for a plugin built with the `base` KBean. Plugins created with
-`base: scaffold scaffold.kind=PLUGIN` or `project: scaffold scaffold.kind=PLUGIN` have it already.
+layout, `jeka-src/META-INF/jeka-kbeans` for a plugin built with the `jekasrc` KBean. Plugins created with
+`jekasrc: scaffold scaffold.kind=PLUGIN` or `project: scaffold scaffold.kind=PLUGIN` have it already.
 
 - A KBean of a jar without this file is not found, even if the jar is on the JeKa classpath.
 - A plugin can't replace a KBean of JeKa core: if a jar declares a KBean having the name of a core KBean (as
-  `project`, `base` or `git`), JeKa fails and names the class and the jar.
+  `project`, `jekasrc` or `git`), JeKa fails and names the class and the jar.
 - `FAT` and `SHADE` jars keep only the `META-INF/jeka-kbeans` of the packed project: the files of its dependencies
   are dropped, so that a plugin doesn't expose the KBeans of its dependencies.
 
@@ -234,7 +234,7 @@ A plugin declares the lowest JeKa version it works with, and the URL of a file l
 it, in its manifest. The scaffolded `_dev/Custom.java` does it:
 
 ```java title="jeka-src/_dev/Custom.java"
-baseKBean.manifestCustomizers.append(
+jekasrcKBean.manifestCustomizers.append(
         JkJekaVersionRanges.manifestCustomizer(JkInfo.getJekaVersion(),
                 "https://raw.githubusercontent.com/my-org/my-plugin/master/breaking_versions.txt"));
 ```
@@ -248,3 +248,29 @@ and the older ones don't work with this JeKa version and the newer ones:
 
 When a KBean of the plugin is created, JeKa reads the file (cached one day), and logs a warning if the running JeKa
 version breaks the plugin. Nothing is checked for SNAPSHOT versions.
+
+## Rename a KBean Without Breaking Its Users
+
+Rename the class, and list the former names with `@JkFormerNames`, so that the builds using them keep working:
+
+```java title="src/main/java/com/example/jeka/FooKBean.java"
+import dev.jeka.core.tool.JkFormerNames;
+import dev.jeka.core.tool.KBean;
+
+@JkFormerNames("fooTool")
+public class FooKBean extends KBean {
+    ...
+}
+```
+
+Update the class name in `META-INF/jeka-kbeans`. A former name is accepted wherever the KBean name is: on the command
+line (`jeka fooTool: run`), in properties (`@fooTool.version=2`, `@fooTool=on`) and in `jeka.kbean.default`. JeKa then
+logs a warning:
+
+```text
+WARN: KBean name 'fooTool' is deprecated: use 'foo' instead.
+```
+
+Former names don't show in `jeka --doc`, and the current name of another KBean wins over them. Keep them for a few
+releases, then remove them. Java code using the former class (`load(FooToolKBean.class)`) doesn't compile anymore:
+mention the rename in the release notes.

@@ -3,7 +3,7 @@
 Builds container images of a JeKa project with [Jib](https://github.com/GoogleContainerTools/jib), without a Docker
 daemon nor a Dockerfile. The image can be pushed to a registry, loaded in the local Docker daemon, or written to a tar file.
 
-The image holds the runtime dependencies, resources and classes of the project (`project` or `base` KBean) in separate
+The image holds the runtime dependencies, resources and classes of the project (`project` or `jekasrc` KBean) in separate
 layers, so that a code change only rebuilds and pushes the last layer. It runs
 `java [jvmOptions] -cp /app/resources:/app/classes:/app/libs/* [mainClass]` (the project's own files first, as with the Jib Maven and Gradle plugins).
 
@@ -154,3 +154,7 @@ String digest = JkJib.of()
 `JkJib` exposes no Jib type, since Jib is relocated in the plugin jar.
 
 Source code: [JibKBean](src/dev/jeka/plugins/jib/JibKBean.java)
+
+## Example
+
+[`samples/basic`](samples/basic) is a complete project using this plugin, run by the build of JeKa (`SamplesTest`).

@@ -17,10 +17,10 @@
 package dev.jeka.core.tool.builtins.app;
 
 import dev.jeka.core.api.tooling.git.JkGit;
-import dev.jeka.core.api.utils.JkUtilsObject;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.util.Objects;
 
 /**
  * The tags of a Git repository, sorted by version naming.
@@ -68,6 +68,6 @@ class TagBucket {
      * Returns <code>true</code> if the specified tag is the highest version of this bucket.
      */
     public boolean isLatestVersion(String tag) {
-        return JkUtilsObject.equals(tag, getHighestVersion());
+        return Objects.equals(tag, getHighestVersion());
     }
 }

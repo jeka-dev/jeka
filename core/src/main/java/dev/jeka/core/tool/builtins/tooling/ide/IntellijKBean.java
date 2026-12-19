@@ -16,6 +16,11 @@
 
 package dev.jeka.core.tool.builtins.tooling.ide;
 
+import dev.jeka.core.api.tooling.intellij.JkIntellijImlGenerator;
+import dev.jeka.core.internal.tooling.intellij.IntellijCompilerXml;
+import dev.jeka.core.internal.tooling.intellij.IntellijImlReader;
+import dev.jeka.core.internal.tooling.intellij.IntellijMiscXml;
+import dev.jeka.core.internal.tooling.intellij.IntellijModulesXml;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.function.JkConsumers;
@@ -23,9 +28,9 @@ import dev.jeka.core.api.java.JkJavaVersion;
 import dev.jeka.core.api.project.JkIdeSupport;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.tooling.intellij.*;
-import dev.jeka.core.api.utils.JkUtilsJdk;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.api.java.JkJdkCache;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.*;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 
@@ -108,7 +113,7 @@ public final class IntellijKBean extends KBean {
         FocusResult result = getFocusResult();
         Path regularImlPath = getImlFile();
         Path separatedJekasrcImlPath = getJekaSrcImlFile();
-        JkIntellijModulesXml modulesXml = getModulesXml();
+        IntellijModulesXml modulesXml = getModulesXml();
         if (!shouldSkipModulesXml()) {   // only for not creating modules.xml during tests
             modulesXml.createIfAbsentOrInvalid();
         }
@@ -120,7 +125,7 @@ public final class IntellijKBean extends KBean {
                 modulesXml.addImlIfNeeded(regularImlPath);
             }
             modulesXml.removeIfNeeded(separatedJekasrcImlPath);
-            JkUtilsPath.deleteQuietly(separatedJekasrcImlPath, true);
+            PathUtils.deleteQuietly(separatedJekasrcImlPath, true);
 
             syncCompilerXml();
         } else {
@@ -139,21 +144,21 @@ public final class IntellijKBean extends KBean {
                     // Don't remove the regular .iml because it will turn in a single xxx-jeka project in intellij.
                     // For using with Maven, the user may remove it manually, from the 'project settings' menu
                     modulesXml.removeIfNeeded(regularImlPath);
-                    JkUtilsPath.deleteQuietly(regularImlPath, true);
+                    PathUtils.deleteQuietly(regularImlPath, true);
                 }
             } else  {
                 JkLog.debug("Intellij sync mode 4");
                 generateProjectOnlyIml(regularImlPath, sdkResolver);
                 modulesXml.addImlIfNeeded(regularImlPath);
                 modulesXml.removeIfNeeded(separatedJekasrcImlPath);
-                JkUtilsPath.deleteQuietly(separatedJekasrcImlPath, true);
+                PathUtils.deleteQuietly(separatedJekasrcImlPath, true);
             }
         }
         JkLog.endTask();
     }
 
     private void syncCompilerXml() {
-        var compiler = JkIntellijCompilerXml.ofProjectDir(this.getBaseDir())
+        var compiler = IntellijCompilerXml.ofProjectDir(this.getBaseDir())
                 .handleOptions(compilerOptions.syncJavacOptions)
                 .handleProcessors(compilerOptions.syncProcessorPaths)
                 .setUseVarPath(useVarPath);
@@ -250,8 +255,8 @@ public final class IntellijKBean extends KBean {
         return customizeIml(iml -> iml.component.setModuleAttributes(moduleName, scope, exported));
     }
 
-    private JkIntelliJImlGenerator imlGenerator() {
-        JkIntelliJImlGenerator imlGenerator = JkIntelliJImlGenerator.of();
+    private JkIntellijImlGenerator imlGenerator() {
+        JkIntellijImlGenerator imlGenerator = JkIntellijImlGenerator.of();
         imlGenerator
                 .setBaseDir(this.getBaseDir())
                 .setJekaSrcClasspath(this.getRunbase().getClasspath())
@@ -300,38 +305,38 @@ public final class IntellijKBean extends KBean {
 
     // IML containing both jeka-src and project (or IdeSupport)
     private void generateSingleIml(Path imlPath, SdkResolver resolver) {
-        JkIntellijIml iml = imlGenerator().computeIml2(true, true);
+        JkIntellijIml iml = imlGenerator().computeModuleIml(true, true);
         iml.component.setSdk(resolver.computeImlJdk(imlPath, false));  // reads the SDK of the existing iml
         imlCustomizers.accept(iml);
         JkPathFile.of(imlPath)
-                .deleteIfExist()
-                .createIfNotExist()
-                .write(iml.toDoc().toXml().getBytes(StandardCharsets.UTF_8));
-        JkLog.info(IML_GENERATED_AT + JkUtilsPath.relativizeFromWorkingDir(imlPath.toAbsolutePath()).normalize());
+                .deleteIfExists()
+                .createIfNotExists()
+                .write(iml.toXml().getBytes(StandardCharsets.UTF_8));
+        JkLog.info(IML_GENERATED_AT + PathUtils.relativizeFromWorkingDir(imlPath.toAbsolutePath()).normalize());
     }
 
     private void generateJekaSrcOnlyIml(Path imlFile, SdkResolver resolver, boolean applyCustomizers) {
-        JkIntelliJImlGenerator imlGenerator = imlGenerator()
+        JkIntellijImlGenerator imlGenerator = imlGenerator()
                 .setIdeSupport((JkIdeSupport) null);
-        JkIntellijIml iml = imlGenerator.computeIml2(true, false);
-        iml.setIsModuleBaseJekaSrc(true);
+        JkIntellijIml iml = imlGenerator.computeModuleIml(true, false);
+        iml.setForJekaSrc(true);
         iml.component.setSdk(resolver.computeImlJdk(imlFile, false));
 
         // If we use $MODULE_DIR$ instead, jeka methods cannot be run in the ide
-        iml.component.getContent().url = "file://$PROJECT_DIR$/jeka-src";
-        iml.setIsModuleBaseJekaSrc(false);
+        iml.component.getContent().setUrl("file://$PROJECT_DIR$/jeka-src");
+        iml.setForJekaSrc(false);
         if (applyCustomizers) {
             imlCustomizers.accept(iml);
         }
         JkPathFile.of(imlFile)
-                .deleteIfExist()
-                .createIfNotExist()
-                .write(iml.toDoc().toXml().getBytes(StandardCharsets.UTF_8));
-        JkLog.info(IML_GENERATED_AT + JkUtilsPath.relativizeFromWorkingDir(imlFile).normalize());
+                .deleteIfExists()
+                .createIfNotExists()
+                .write(iml.toXml().getBytes(StandardCharsets.UTF_8));
+        JkLog.info(IML_GENERATED_AT + PathUtils.relativizeFromWorkingDir(imlFile).normalize());
     }
 
     private void generateProjectOnlyIml(Path imlFile, SdkResolver sdkResolver) {
-        JkIntelliJImlGenerator imlGenerator = JkIntelliJImlGenerator.of();
+        JkIntellijImlGenerator imlGenerator = JkIntellijImlGenerator.of();
         imlGenerator
                 .setBaseDir(this.getBaseDir())
                 .setIdeSupport(() -> IdeSupport.getProjectIde(getRunbase()))
@@ -340,16 +345,16 @@ public final class IntellijKBean extends KBean {
                 .setUseVarPath(useVarPath);
 
 
-        JkIntellijIml iml = imlGenerator.computeIml2(false, true);
+        JkIntellijIml iml = imlGenerator.computeModuleIml(false, true);
         iml.component.setSdk(sdkResolver.computeImlJdk(imlFile, true));
-        iml.setIsModuleBaseJekaSrc(false);
+        iml.setForJekaSrc(false);
         imlCustomizers.accept(iml);
 
         JkPathFile.of(imlFile)
-                .deleteIfExist()
-                .createIfNotExist()
-                .write(iml.toDoc().toXml().getBytes(StandardCharsets.UTF_8));
-        JkLog.info(IML_GENERATED_AT + JkUtilsPath.relativizeFromWorkingDir(imlFile).normalize());
+                .deleteIfExists()
+                .createIfNotExists()
+                .write(iml.toXml().getBytes(StandardCharsets.UTF_8));
+        JkLog.info(IML_GENERATED_AT + PathUtils.relativizeFromWorkingDir(imlFile).normalize());
     }
 
     private FocusResult getFocusResult() {
@@ -429,7 +434,7 @@ public final class IntellijKBean extends KBean {
     }
 
     private static Path findRegularImlFilePath(Path baseDir) {
-        for (Path file : JkUtilsPath.listDirectChildren(baseDir)) {
+        for (Path file : PathUtils.listDirectChildren(baseDir)) {
             if (file.toString().endsWith(".iml") && !file.toString().endsWith("-jeka.iml")) {
                 return file;
             }
@@ -439,7 +444,7 @@ public final class IntellijKBean extends KBean {
 
     // Returns the jeka version mentioned in misc.xml file (project root SDK)
     private JkJavaVersion miscXmlJavaVersion() {
-        JkIntellijMiscXml miscXml = JkIntellijMiscXml.find(getBaseDir());
+        IntellijMiscXml miscXml = IntellijMiscXml.find(getBaseDir());
         if (miscXml == null) {
             return null;
         }
@@ -455,8 +460,8 @@ public final class IntellijKBean extends KBean {
         return new SdkResolver(miscXmlJavaVersion());
     }
 
-    private JkIntellijModulesXml getModulesXml() {
-        return JkIntellijModulesXml.of(projectRootDir(getBaseDir()));
+    private IntellijModulesXml getModulesXml() {
+        return IntellijModulesXml.of(projectRootDir(getBaseDir()));
     }
 
     private Path projectRootDir(Path fromDir) {
@@ -483,7 +488,10 @@ public final class IntellijKBean extends KBean {
         }
 
         JkIntellijJdk computeImlJdk(Path imlPath, boolean isForProject) {
-            JkIntellijJdk currentImlJkd = JkIntellijImlReader.getJdk(imlPath);
+            String currentJdkName = IntellijImlReader.getJdkName(imlPath);
+            JkIntellijJdk currentImlJkd = currentJdkName == null ? null
+                    : IntellijImlReader.INHERITED_JDK.equals(currentJdkName) ? JkIntellijJdk.ofInherited()
+                    : JkIntellijJdk.ofName(currentJdkName);
             JkLog.debug("Current iml jdk=" + currentImlJkd);
             final JkJavaVersion declaredJavaVersion = jekaModuleJavaVersion(isForProject);
             String javaDistrib = getRunbase().getProperties().getTrimmedNonBlank(JkConstants.JEKA_JAVA_DISTRIB_PROP);
@@ -520,11 +528,11 @@ public final class IntellijKBean extends KBean {
                 return;
             }
             String definedJdk = getRunbase().getProperties().get(JEKA_JDK_PROP_PREFIX + javaVersion);
-            if (!JkUtilsString.isBlank(definedJdk)) {
+            if (!StringUtils.isBlank(definedJdk)) {
                 return;
             }
             try {
-                JkUtilsJdk.getJdk(distrib, javaVersion.toString());
+                JkJdkCache.getJdk(distrib, javaVersion.toString());
             } catch (RuntimeException e) {
                 // The iml can still be generated: it refers to the SDK by name
                 JkLog.warn("Downloading JDK %s %s failed: %s%nDefine the SDK '%s' in IntelliJ, or set '%s' "
@@ -544,7 +552,7 @@ public final class IntellijKBean extends KBean {
                 }
             }
             String javaVersion = getRunbase().getProperties().get(JkConstants.JEKA_JAVA_VERSION_PROP);
-            if (JkUtilsString.isBlank(javaVersion)) {
+            if (StringUtils.isBlank(javaVersion)) {
                 return JkJavaVersion.ofCurrent();
             }
             return JkJavaVersion.of(javaVersion);

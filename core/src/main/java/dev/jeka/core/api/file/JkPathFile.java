@@ -17,10 +17,10 @@
 package dev.jeka.core.api.file;
 
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsIO;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsThrowable;
+import dev.jeka.core.internal.utils.IOUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.ThrowableUtils;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -46,6 +46,8 @@ import java.util.stream.Stream;
 /**
  * A path standing for a file (not a directory). This class provides methods relevant for files only:
  * reading, writing, copying, checksums, permissions...
+ * <p>
+ * Immutable: it wraps a path. Its methods act on the file system and return this object.
  */
 public final class JkPathFile {
 
@@ -90,7 +92,7 @@ public final class JkPathFile {
      * Creates a temporary file and returns it wrapped in a <code>JkPathFile</code>.
      */
     public static JkPathFile ofTemp(String prefix, String extension, FileAttribute... fileAttributes) {
-        Path tempFile = JkUtilsPath.createTempFile(prefix, extension, fileAttributes);
+        Path tempFile = PathUtils.createTempFile(prefix, extension, fileAttributes);
         return of(tempFile);
     }
 
@@ -105,10 +107,10 @@ public final class JkPathFile {
     /**
      * Creates an empty file at this location, with its missing parent directories, if no file exists there yet.
      */
-    public JkPathFile createIfNotExist() {
+    public JkPathFile createIfNotExists() {
         if (!Files.exists(path)) {
             if (path.getParent() != null) {
-                JkUtilsPath.createDirectories(path.getParent());
+                PathUtils.createDirectories(path.getParent());
             }
             try {
                 Files.createFile(path);
@@ -129,9 +131,9 @@ public final class JkPathFile {
      * @return This file (not the copy).
      */
     public JkPathFile copyReplacingTokens(Path to, Map<String, String> tokens, Charset charset) {
-        JkPathFile.of(to).createIfNotExist();
+        JkPathFile.of(to).createIfNotExists();
         if (tokens.isEmpty()) {
-            JkUtilsPath.copy(path, to, StandardCopyOption.REPLACE_EXISTING);
+            PathUtils.copy(path, to, StandardCopyOption.REPLACE_EXISTING);
             return this;
         }
         try (Stream<String> stream = Files.lines(path, charset)) {
@@ -151,9 +153,9 @@ public final class JkPathFile {
     public JkPathFile copyToDir(Path dir, CopyOption ... options) {
         Path target = dir.resolve(this.path.getFileName());
         if (!Files.exists(dir)) {
-            JkUtilsPath.createDirectories(dir);
+            PathUtils.createDirectories(dir);
         }
-        JkUtilsPath.copy(this.path, target, options);
+        PathUtils.copy(this.path, target, options);
         return this;
     }
 
@@ -176,8 +178,8 @@ public final class JkPathFile {
      * The file is created if it does not exist.
      */
     public JkPathFile fetchContentFrom(URL url) {
-        createIfNotExist();
-        JkUtilsIO.copyUrlToFile(url, this.path);
+        createIfNotExists();
+        IOUtils.copyUrlToFile(url, this.path);
         return this;
     }
 
@@ -186,7 +188,7 @@ public final class JkPathFile {
      * @see #fetchContentFrom(URL)
      */
     public JkPathFile fetchContentFrom(String urlString) {
-        return fetchContentFrom(JkUtilsIO.toUrl(urlString));
+        return fetchContentFrom(IOUtils.toUrl(urlString));
     }
 
     /**
@@ -199,9 +201,9 @@ public final class JkPathFile {
     /**
      * Deletes this file if it exists.
      */
-    public JkPathFile deleteIfExist() {
+    public JkPathFile deleteIfExists() {
         if (exists()) {
-            JkUtilsPath.deleteFile(this.path);
+            PathUtils.deleteFile(this.path);
         }
         return this;
     }
@@ -212,16 +214,16 @@ public final class JkPathFile {
      * @param algorithm Hashing algorithm, such as MD5 or SHA-256.
      * @throws IllegalStateException if the file does not exist.
      */
-    public String getChecksum(String algorithm) {
+    public String checksum(String algorithm) {
         assertExist();
         try (final InputStream is = Files.newInputStream(path)) {
             final MessageDigest md = MessageDigest.getInstance(algorithm);
             md.reset();
             updateDigest(md);
             final byte[] bytes = md.digest();
-            return JkUtilsString.toHexString(bytes);
+            return StringUtils.toHexString(bytes);
         } catch (final Exception e) {
-            throw JkUtilsThrowable.unchecked(e);
+            throw ThrowableUtils.unchecked(e);
         }
     }
 
@@ -232,9 +234,9 @@ public final class JkPathFile {
     public JkPathFile write(byte[] bytes, OpenOption ... options) {
         Path parent = path.getParent();
         if (parent != null && !Files.exists(parent)) {
-            JkUtilsPath.createDirectories(parent);
+            PathUtils.createDirectories(parent);
         }
-        JkUtilsPath.write(path, bytes, options);
+        PathUtils.write(path, bytes, options);
         return this;
     }
 
@@ -250,7 +252,7 @@ public final class JkPathFile {
      * Returns the content of this file as a string, decoded from UTF-8.
      */
     public String readAsString() {
-        return new String(JkUtilsPath.readAllBytes(path), StandardCharsets.UTF_8);
+        return new String(PathUtils.readAllBytes(path), StandardCharsets.UTF_8);
     }
 
     /**
@@ -268,8 +270,8 @@ public final class JkPathFile {
         assertExist();
         for (String algorithm : algorithms) {
             final String fileName = this.path.getFileName().toString() + "." + algorithm.toLowerCase();
-            JkPathFile.of(path.resolveSibling(fileName)).deleteIfExist().write(
-                    this.getChecksum(algorithm).getBytes(StandardCharsets.US_ASCII));
+            JkPathFile.of(path.resolveSibling(fileName)).deleteIfExists().write(
+                    this.checksum(algorithm).getBytes(StandardCharsets.US_ASCII));
         }
         return this;
     }

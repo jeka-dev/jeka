@@ -2,7 +2,7 @@ package e2e;
 
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkProcResult;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.SystemUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -61,7 +61,7 @@ class ShellProgramTest {
 
     @Test
     void program_withNativeSharedLibraries_runsNativeExecutable() throws Exception {
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         Path baseDir = Files.createTempDirectory("jk-shell-program-native");
         Files.writeString(baseDir.resolve("jeka.properties"), "");
         Path output = Files.createDirectories(baseDir.resolve("jeka-output"));

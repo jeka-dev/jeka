@@ -18,7 +18,7 @@ package dev.jeka.core.api.depmanagement;
 
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -122,9 +122,13 @@ public class JkRepoProperties {
     /**
      * Returns the repository having the specified name, as defined by the <code>jeka.repos.[name]</code>,
      * <code>jeka.repos.[name].username</code>, <code>jeka.repos.[name].password</code> and
-     * <code>jeka.repos.[name].realm</code> properties. Returns <code>null</code> if no such repository is defined.
+     * <code>jeka.repos.[name].realm</code> properties. Returns an empty optional if no such repository is defined.
      */
-    public JkRepo getRepoByName(String name) {
+    public Optional<JkRepo> findRepoByName(String name) {
+        return Optional.ofNullable(findRepoByNameOrNull(name));
+    }
+
+    private JkRepo findRepoByNameOrNull(String name) {
         if (MAVEN_CENTRAL_ALIAS.equals(name)) {
             return JkRepo.ofMavenCentral();
         }
@@ -133,7 +137,7 @@ public class JkRepoProperties {
         JkRepo result;
         if (JEKA_GITHUB_ALIAS.equals(name)) {
             result = JkRepo.ofGitHub("jeka-dev", "jeka");
-        } else if (JkUtilsString.isBlank(url)) {
+        } else if (StringUtils.isBlank(url)) {
             return null;
         } else {
             result = JkRepo.of(url);
@@ -166,7 +170,7 @@ public class JkRepoProperties {
 
     private JkRepoSet getRepos(String propertyName) {
         String nameOrUrls = properties.get(propertyName);
-        if (JkUtilsString.isBlank(nameOrUrls)) {
+        if (StringUtils.isBlank(nameOrUrls)) {
             return JkRepoSet.of();
         }
         List<JkRepo> repos = Arrays.stream(nameOrUrls.split(","))
@@ -194,7 +198,7 @@ public class JkRepoProperties {
             throw new IllegalArgumentException("Property " + repoNameProperty + " refers to the Ivy repository '"
                     + nameOrUrl + "'. Ivy repositories are no longer supported: only Maven ones can be used.");
         }
-        JkRepo repo = getRepoByName(nameOrUrl);
+        JkRepo repo = findRepoByNameOrNull(nameOrUrl);
         if (repo == null) {
             throw new IllegalArgumentException("Property " + repoNameProperty + " refers to repository '"
                     + nameOrUrl + "', which is not defined. Define it with jeka.repos." + nameOrUrl
@@ -254,7 +258,7 @@ public class JkRepoProperties {
         for (String key : properties.find(headersPropName)) {
             String value = getSecret(key);
             if (value != null) {
-                result.put(JkUtilsString.substringAfterFirst(key, headersPropName), value);
+                result.put(StringUtils.substringAfterFirst(key, headersPropName), value);
             }
         }
         return result;
@@ -284,7 +288,7 @@ public class JkRepoProperties {
     private static final Set<String> WARNED_UNRESOLVED_SECRETS = ConcurrentHashMap.newKeySet();
 
     private static boolean isUrl(String nameOrUrl) {
-        return JkUtilsString.startsWithAny(nameOrUrl, "http:", "https:", "file:");
+        return StringUtils.startsWithAny(nameOrUrl, "http:", "https:", "file:");
     }
 
 }

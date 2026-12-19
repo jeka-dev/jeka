@@ -56,21 +56,21 @@ mention the difference in the report. What they share today:
     or a **Doc fix** for doc-writer.
 
 **External plugin** (`jeka-dev/<name>-plugin`):
-- `jeka-src/dev/jeka/plugins/<name>/`: the KBean and API (the code lives in `jeka-src`, built by `base`).
+- `jeka-src/dev/jeka/plugins/<name>/`: the KBean and API (the code lives in `jeka-src`, built by `jekasrc`).
 - `jeka-src/META-INF/jeka-kbeans`: the KBeans of the plugin, one class name per line. JeKa doesn't scan jars: a KBean
   missing there is not found once the plugin is a jar (it is still found from `jeka-src` in the plugin's own repo).
 - `jeka-src/_dev/Custom.java`: test dependencies (`@JkDep`), and
   `JkJekaVersionRanges.setCompatibilityRange(manifest, "<lowest JeKa version>", "<raw URL of breaking_versions.txt>")`.
-- `jeka.properties`: `jeka.version`, `jeka.java.version`, `@base.moduleId`, `@base.gitVersioning.enable=true`, `@maven.pub.metadata.*`.
+- `jeka.properties`: `jeka.version`, `jeka.java.version`, `@jekasrc.moduleId`, `@jekasrc.gitVersioning.enable=true`, `@maven.pub.metadata.*`.
 - `breaking_versions.txt`: lines `<pluginVersion> : <jekaVersion>`, meaning that plugin versions up to `<pluginVersion>`
   don't work with JeKa `<jekaVersion>` and above. When a plugin KBean is loaded, JeKa reads it (cached one day in
   `~/.jeka/cache/plugins-compatibility`) and warns when the running JeKa is listed; it also warns when the running JeKa is
   lower than `Jeka-Lowest-Compatible-Version`. Release JeKa versions only: a SNAPSHOT JeKa or plugin is not checked.
-- Add the compatibility range with `baseKBean.manifestCustomizers.append(JkJekaVersionRanges.manifestCustomizer(...))`,
-  not `setCompatibilityRange(baseKBean.getManifest(), ...)`, which is lost: `getManifest()` returns a new manifest on
+- Add the compatibility range with `jekasrcKBean.manifestCustomizers.append(JkJekaVersionRanges.manifestCustomizer(...))`,
+  not `setCompatibilityRange(jekasrcKBean.getManifest(), ...)`, which is lost: `getManifest()` returns a new manifest on
   each call. Check the built jar's `META-INF/MANIFEST.MF`.
 - `jeka` and `jeka.ps1` scripts, a `samples/` (or `sample-*`) directory, `README.md`.
-- CI (`.github/workflows/main.yml`) runs `./jeka -cp=dev.jeka:centralportal-plugin base: pack centralportal: publish` on each
+- CI (`.github/workflows/main.yml`) runs `./jeka -cp=dev.jeka:centralportal-plugin jekasrc: pack centralportal: publish` on each
   push. Without a tag the version is a SNAPSHOT and nothing is published; **a tag publishes that version on Maven Central.**
 
 ## Workspace
@@ -103,9 +103,9 @@ Follow `.claude/RULES.md`:
    Check `jeka --doc-plugins` lists it.
 6. **Build everything it touches**:
    - internal: from the clone root, after `bash bootstrap.sh project: pack --clean`, run
-     `jeka base: test project: test pack e2eTest`, as CI does. Never add `--clean` there: it deletes
+     `jeka jekasrc: test project: test pack e2eTest`, as CI does. Never add `--clean` there: it deletes
      `core/jeka-output`, holding the `jeka` you are running, and the build then fails to compile `core/jeka-src`;
-   - external: `./jeka base: test pack`.
+   - external: `./jeka jekasrc: test pack`.
 
 ## Update external plugins to a new JeKa release
 

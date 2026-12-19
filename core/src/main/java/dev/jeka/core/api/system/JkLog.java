@@ -16,10 +16,10 @@
 
 package dev.jeka.core.api.system;
 
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsIO;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsTime;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.IOUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.TimeUtils;
 
 import java.io.PrintStream;
 import java.io.Serializable;
@@ -85,7 +85,7 @@ public final class JkLog implements Serializable {
 
     private static final NoOpDecorator NO_OP_DECORATOR = new NoOpDecorator();
 
-    private static final PrintStream NO_OP_STREAM = JkUtilsIO.nopPrintStream();
+    private static final PrintStream NO_OP_STREAM = IOUtils.nopPrintStream();
 
     static final PrintStream INITIAL_OUT = System.out;
 
@@ -212,14 +212,14 @@ public final class JkLog implements Serializable {
      * Sets the verbosity level. Initial value is {@link Verbosity#INFO}.
      */
     public static void setVerbosity(Verbosity verbosityArg) {
-        JkUtilsAssert.argument(verbosityArg != null, "Verbosity can not be set to null.");
+        AssertUtils.argument(verbosityArg != null, "Verbosity can not be set to null.");
         verbosity = verbosityArg;
     }
 
     /**
      * Returns <code>false</code> if animations, such as progress bars or spinners, must not be displayed.
      */
-    public static boolean isAnimationAccepted() {
+    public static boolean isAcceptAnimation() {
         return acceptAnimation;
     }
 
@@ -259,7 +259,7 @@ public final class JkLog implements Serializable {
      * Returns the decorated output stream, or a no-op one if the verbosity is {@link Verbosity#MUTE}.
      */
     public static PrintStream getOutPrintStream() {
-        if (Verbosity.MUTE == verbosity()) {
+        if (Verbosity.MUTE == getVerbosity()) {
             return NO_OP_STREAM;
         }
         return decorator().getOut();
@@ -269,7 +269,7 @@ public final class JkLog implements Serializable {
      * Returns the decorated error stream, or a no-op one if the verbosity is {@link Verbosity#MUTE}.
      */
     public static PrintStream getErrPrintStream() {
-        if (Verbosity.MUTE == verbosity()) {
+        if (Verbosity.MUTE == getVerbosity()) {
             return NO_OP_STREAM;
         }
         return decorator().getErr();
@@ -280,7 +280,7 @@ public final class JkLog implements Serializable {
      * {@link Verbosity#DEBUG}.
      */
     public static void debug(String message, Object ...params) {
-        if (verbosity() == Verbosity.DEBUG) {
+        if (getVerbosity() == Verbosity.DEBUG) {
             consume(JkLogEvent.ofRegular(Type.DEBUG, String.format(message, params)));
         }
     }
@@ -289,8 +289,8 @@ public final class JkLog implements Serializable {
      * Same as {@link #debug(String, Object...)}, but wraps the message to lines of the specified maximum length.
      */
     public static void debug(int maxLength, String message, Object ...params) {
-        if (verbosity() == Verbosity.DEBUG) {
-            consume(JkLogEvent.ofRegular(Type.DEBUG, JkUtilsString.wrapStringCharacterWise(
+        if (getVerbosity() == Verbosity.DEBUG) {
+            consume(JkLogEvent.ofRegular(Type.DEBUG, StringUtils.wrapStringCharacterWise(
                     String.format(message, params), maxLength)));
         }
     }
@@ -300,7 +300,7 @@ public final class JkLog implements Serializable {
      * {@link Verbosity#VERBOSE} or {@link Verbosity#DEBUG}.
      */
     public static void verbose(String message, Object ...params) {
-        if (verbosity().isVerbose()) {
+        if (getVerbosity().isVerbose()) {
             consume(JkLogEvent.ofRegular(Type.VERBOSE, String.format(message, params)));
         }
     }
@@ -330,10 +330,10 @@ public final class JkLog implements Serializable {
     }
 
     private static boolean shouldPrint(Type type) {
-        if (Verbosity.MUTE == verbosity()) {
+        if (Verbosity.MUTE == getVerbosity()) {
             return false;
         }
-        return Verbosity.WARN_AND_ERRORS != verbosity() || (type == Type.ERROR || type == Type.WARN);
+        return Verbosity.WARN_AND_ERRORS != getVerbosity() || (type == Type.ERROR || type == Type.WARN);
     }
 
     /**
@@ -381,7 +381,7 @@ public final class JkLog implements Serializable {
                         "used an 'endTask' without matching #startTaskMethod.");
 
             }
-            long durationMillis = JkUtilsTime.durationInMillis(startTime);
+            long durationMillis = TimeUtils.durationInMillis(startTime);
             String actualMessage = message.contains("%d") ? String.format(message, durationMillis) : message;
             consume(JkLogEvent.ofEndTask(Type.END_TASK, actualMessage, durationMillis));
         }
@@ -453,7 +453,7 @@ public final class JkLog implements Serializable {
 
         // This is necessary for avoiding class cast exception when run in other classloader (unit tests)
         if (event.getClass().getClassLoader() != current.getClass().getClassLoader()) {  // survive to classloader change
-            final Object evt = JkUtilsIO.cloneBySerialization(event, current.getClass().getClassLoader());
+            final Object evt = IOUtils.cloneBySerialization(event, current.getClass().getClassLoader());
             try {
                 Method handle = handleMethod(current.getClass(), evt.getClass());
                 handle.setAccessible(true);
@@ -536,7 +536,7 @@ public final class JkLog implements Serializable {
     /**
      * Returns the current verbosity level.
      */
-    public static Verbosity verbosity() {
+    public static Verbosity getVerbosity() {
         return verbosity;
     }
 
@@ -596,8 +596,7 @@ public final class JkLog implements Serializable {
          */
         JkLogDecorator copy() {
             try {
-                Constructor<? extends JkLogDecorator> constructor = getClass().getDeclaredConstructor();
-                constructor.setAccessible(true);
+                Constructor<? extends JkLogDecorator> constructor = getClass().getConstructor();
                 return constructor.newInstance();
             } catch (ReflectiveOperationException | RuntimeException e) {
                 return new JkIndentLogDecorator();
@@ -615,6 +614,11 @@ public final class JkLog implements Serializable {
     }
 
     private static class NoOpDecorator extends JkLogDecorator {
+
+        @Override
+        JkLogDecorator copy() {
+            return new NoOpDecorator();
+        }
 
         @Override
         protected void init(PrintStream out, PrintStream err) {

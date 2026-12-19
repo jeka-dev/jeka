@@ -21,7 +21,7 @@ import dev.jeka.core.api.depmanagement.JkDepSuggest;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.java.JkJavaProcess;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -72,7 +72,7 @@ public class JkOpenApiGeneratorCli {
      * --additional-properties=prependFormOrBodyParameters=true -o out -i petstore.yaml</li>
      */
     public int execCmdLine(String args) {
-        return exec(Arrays.asList(JkUtilsString.parseCommandline(args)));
+        return exec(Arrays.asList(StringUtils.parseCommandline(args)));
     }
 
     public JkOpenApiGeneratorCli setPrintOutput(boolean printOutput) {

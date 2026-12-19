@@ -16,10 +16,10 @@
 
 package dev.jeka.core.tool;
 
-import dev.jeka.core.api.utils.JkUtilsReflect;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.ReflectUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.builtins.app.AppKBean;
-import dev.jeka.core.tool.builtins.base.BaseKBean;
+import dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean;
 import dev.jeka.core.tool.builtins.project.BundleKBean;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 import dev.jeka.core.tool.builtins.setup.SetupKBean;
@@ -28,7 +28,7 @@ import dev.jeka.core.tool.builtins.tooling.git.GitKBean;
 import dev.jeka.core.tool.builtins.tooling.ide.EclipseKBean;
 import dev.jeka.core.tool.builtins.tooling.ide.IntellijKBean;
 import dev.jeka.core.tool.builtins.tooling.maven.MavenKBean;
-import dev.jeka.core.tool.builtins.tooling.nativ.NativeKBean;
+import dev.jeka.core.tool.builtins.tooling.nativeimage.NativeKBean;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -52,7 +52,7 @@ public final class JkBeanDescription {
     public static final List<Class<? extends KBean>> STANDARD_KBEAN_CLASSES = List.of(
             SetupKBean.class,
             AppKBean.class,
-            BaseKBean.class,
+            JekasrcKBean.class,
             ProjectKBean.class,
             BundleKBean.class,
             NativeKBean.class,
@@ -137,6 +137,11 @@ public final class JkBeanDescription {
      * @param includeHidden If <code>true</code>, members annotated with <code>@JkDoc(hide = true)</code> are included.
      */
     public static JkBeanDescription of(Class<? extends KBean> kbeanClass, boolean includeHidden) {
+
+        // Reading the members of a plugin KBean built for another JeKa can fail on a removed class: warn first, from
+        // the plugin's breaking_versions.txt, or the user only gets a NoClassDefFoundError (once per class).
+        JkJekaVersionRanges.checkCompatibility(kbeanClass);
+
         // The cached descriptions don't include the hidden members
         if (!includeHidden && CACHE.containsKey(kbeanClass)) {
 
@@ -169,7 +174,7 @@ public final class JkBeanDescription {
         } else {
             header = lines[0];
             if (lines.length > 1) {
-                detail = JkUtilsString.substringAfterFirst(fullDesc, "\n");
+                detail = StringUtils.substringAfterFirst(fullDesc, "\n");
             } else {
                 detail = "";
             }
@@ -204,7 +209,7 @@ public final class JkBeanDescription {
             this.preInitInfos.forEach(info -> body.append(preInitContent(info)));
         }
 
-        if (!JkUtilsString.isBlank(this.initDescription)) {
+        if (!StringUtils.isBlank(this.initDescription)) {
             body.append("\n\n");
             body.append("|KBean Initialisation  |\n");
             body.append("|--------|\n");
@@ -238,7 +243,7 @@ public final class JkBeanDescription {
     }
 
     private static String fieldContent(JkBeanDescription.BeanField beanField) {
-        String typeName = JkUtilsString.removePackagePrefix(beanField.type.getName());
+        String typeName = StringUtils.removePackagePrefix(beanField.type.getName());
         if (beanField.type.isEnum()) {
             typeName = "enum:" + typeName;
         }
@@ -304,7 +309,7 @@ public final class JkBeanDescription {
         } else {
             header = lines[0];
             if (lines.length > 1) {
-                detail = JkUtilsString.substringAfterFirst(fullDesc, "\n");
+                detail = StringUtils.substringAfterFirst(fullDesc, "\n");
             } else {
                 detail = "";
             }
@@ -343,7 +348,7 @@ public final class JkBeanDescription {
             }
             final int modifier = method.getModifiers();
             if (isVoidReturnType(method) && method.getParameterTypes().length == 0
-                    && !JkUtilsReflect.isMethodPublicIn(Object.class, method.getName())
+                    && !ReflectUtils.isMethodPublicIn(Object.class, method.getName())
                     && !Modifier.isAbstract(modifier) && !Modifier.isStatic(modifier)) {
                 result.add(method);
             }
@@ -411,17 +416,17 @@ public final class JkBeanDescription {
             return false;
         }
         return !fieldType.isAnnotationPresent(JkDoc.class) &&
-                JkUtilsReflect.getDeclaredFieldsWithAnnotation(fieldType, JkDoc.class).isEmpty();
+                ReflectUtils.getDeclaredFieldsWithAnnotation(fieldType, JkDoc.class).isEmpty();
     }
 
     private static List<Field> getPropertyFields(Class<?> clazz) {
-        return JkUtilsReflect.getDeclaredFieldsWithAnnotation(clazz,true).stream()
+        return ReflectUtils.getDeclaredFieldsWithAnnotation(clazz,true).stream()
                 .filter(KBean::isPropertyField)
                 .collect(Collectors.toList());
     }
 
     private static String getInitDescription(Class<?> clazz) {
-        Method method = JkUtilsReflect.getDeclaredMethod(clazz, "init");
+        Method method = ReflectUtils.getDeclaredMethod(clazz, "init");
         if (method == null || method.getAnnotation(JkDoc.class) == null) {
             return null;
         }
@@ -455,7 +460,7 @@ public final class JkBeanDescription {
         }
 
         static BeanMethod of(Method method) {
-            final JkDoc jkDoc = JkUtilsReflect.getInheritedAnnotation(method, JkDoc.class);
+            final JkDoc jkDoc = ReflectUtils.getInheritedAnnotation(method, JkDoc.class);
             final String descr;
             if (jkDoc != null) {
                 descr = String.join("\n", jkDoc.value());
@@ -600,23 +605,23 @@ public final class JkBeanDescription {
 
         private static Object value(Object runInstance, String optName) {
             if (!optName.contains(".")) {
-                return JkUtilsReflect.getFieldValue(runInstance, optName);
+                return ReflectUtils.getFieldValue(runInstance, optName);
             }
-            final String first = JkUtilsString.substringBeforeFirst(optName, ".");
+            final String first = StringUtils.substringBeforeFirst(optName, ".");
             final Object firstObject;
             if (runInstance instanceof JkMultiValue) {
                 JkMultiValue<?> multiValue = (JkMultiValue<?>) runInstance;
                 Class<?> multiValueType = multiValue.getType();
-                firstObject = JkUtilsReflect.newInstance(multiValueType);
+                firstObject = ReflectUtils.newInstance(multiValueType);
             } else {
-                Object candidate = JkUtilsReflect.getFieldValue(runInstance, first);
+                Object candidate = ReflectUtils.getFieldValue(runInstance, first);
                 if (candidate == null) {
-                    final Class<?> firstClass = JkUtilsReflect.getField(runInstance.getClass(), first).getType();
-                    candidate = JkUtilsReflect.newInstance(firstClass);
+                    final Class<?> firstClass = ReflectUtils.getField(runInstance.getClass(), first).getType();
+                    candidate = ReflectUtils.newInstance(firstClass);
                 }
                 firstObject = candidate;
             }
-            final String last = JkUtilsString.substringAfterFirst(optName, ".");
+            final String last = StringUtils.substringAfterFirst(optName, ".");
             return value(firstObject, last);
         }
 

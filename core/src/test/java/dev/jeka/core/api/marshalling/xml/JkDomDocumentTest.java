@@ -1,6 +1,7 @@
 package dev.jeka.core.api.marshalling.xml;
 
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.marshalling.xml.DomDocument;
+import dev.jeka.core.internal.utils.PathUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -12,7 +13,7 @@ class JkDomDocumentTest {
     @Test
     @Disabled
     void print() {
-        JkDomDocument doc = JkDomDocument.parse(JkDomDocumentTest.class.getResourceAsStream("sample.xml"));
+        DomDocument doc = DomDocument.parse(JkDomDocumentTest.class.getResourceAsStream("sample.xml"));
         doc.root()
                 .child("component")
                     .child("modules")
@@ -23,11 +24,11 @@ class JkDomDocumentTest {
 
     @Test
     void modifyAndSave() {
-        JkDomDocument doc = JkDomDocument.parse(JkDomDocumentTest.class.getResourceAsStream("sample.xml"));
-        Path temp = JkUtilsPath.createTempFile("jktest", ".xml");
+        DomDocument doc = DomDocument.parse(JkDomDocumentTest.class.getResourceAsStream("sample.xml"));
+        Path temp = PathUtils.createTempFile("jktest", ".xml");
         doc.root().child("component/version").text("2")
                         .getDoc().save(temp);
-        Assertions.assertEquals("2", JkDomDocument.parse(temp).root().child("component/version").text());
+        Assertions.assertEquals("2", DomDocument.parse(temp).root().child("component/version").text());
     }
 
 }

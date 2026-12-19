@@ -16,6 +16,7 @@
 
 package dev.jeka.core.tool;
 
+import dev.jeka.core.api.system.JkException;
 import dev.jeka.core.api.system.JkLocator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -115,7 +116,7 @@ class KBeanDeclarationsTest {
         List<String> result = KBeanDeclarations.read(Collections.singletonList(core), core);
 
         assertTrue(result.contains("dev.jeka.core.tool.builtins.project.ProjectKBean"), result.toString());
-        assertTrue(result.contains("dev.jeka.core.tool.builtins.base.BaseKBean"), result.toString());
+        assertTrue(result.contains("dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean"), result.toString());
         for (String className : result) {
             assertDoesNotThrow(() -> Class.forName(className).asSubclass(KBean.class), className);
         }

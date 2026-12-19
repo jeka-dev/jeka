@@ -18,8 +18,8 @@ package e2e;
 
 import dev.jeka.core.api.system.JkProcResult;
 import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -64,7 +64,7 @@ class GradleKBeanE2eTest {
 
     @BeforeEach
     void setUp() throws IOException {
-        assumeFalse(JkUtilsSystem.IS_WINDOWS, "The fake gradlew is a shell script");
+        assumeFalse(SystemUtils.IS_WINDOWS, "The fake gradlew is a shell script");
         Files.writeString(baseDir.resolve("build.gradle"), "");
         Files.createDirectories(baseDir.resolve("app"));
         Files.writeString(baseDir.resolve("app/build.gradle"), "");
@@ -146,9 +146,9 @@ class GradleKBeanE2eTest {
         return JkProcess.of(jekaCmd.toString())
                 .setWorkingDir(baseDir)
                 .addParams("-cp=" + pluginClasses)
-                .addParams(JkUtilsString.parseCommandline(cmdLine))
+                .addParams(StringUtils.parseCommandline(cmdLine))
                 .addParams("--stacktrace")
-                .setEnv("jeka.distrib.location", jekaCmd.getParent().toString())
+                .addEnv("jeka.distrib.location", jekaCmd.getParent().toString())
                 .setDestroyAtJvmShutdown(true)
                 .setLogCommand(false)
                 .setCollectStdout(true)

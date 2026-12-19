@@ -16,19 +16,23 @@
 
 package dev.jeka.core.tool;
 
+import dev.jeka.core.api.system.JkException;
+import dev.jeka.core.internal.system.ConsoleSpinner;
+import dev.jeka.core.internal.system.BusyIndicator;
+import dev.jeka.core.internal.system.AnsiConsoleSupport;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.depmanagement.JkRepoProperties;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
-import dev.jeka.core.api.depmanagement.resolution.JkInternalDependencyResolver;
+import dev.jeka.core.internal.depmanagement.engine.DependencyResolver;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.system.*;
-import dev.jeka.core.api.text.Jk2ColumnsText;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsSystem;
-import dev.jeka.core.api.utils.JkUtilsTime;
+import dev.jeka.core.internal.text.TwoColumnsText;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
+import dev.jeka.core.internal.utils.TimeUtils;
 import dev.jeka.core.tool.CommandLine.Model.CommandSpec;
 
 import java.nio.file.Files;
@@ -64,40 +68,10 @@ public class Main {
         run(baseDir, args);
     }
 
-    /**
-     * Releases the build run last by {@link #run(Path, String...)} in this JVM: its engine, runbases and KBeans,
-     * and closes its classloader, so its jar files are no longer open (nor locked, on Windows). Call it once the
-     * returned runbase is no longer used, e.g. in a JVM running many builds. The runbase and the KBeans of the
-     * released build must not be used afterward. Does nothing if no build is kept.
-     *
-     * @throws IllegalStateException if called while a build is running.
-     * @deprecated Use {@link JkInit#release()}. This method will no longer be public in a future release.
-     */
-    @Deprecated
-    public static void release() {
-        Engines.releaseAndCloseRun();
-    }
-
-    /**
-     * Runs JeKa in the specified base directory with the specified command-line arguments, then returns the
-     * master runbase. This method calls {@link System#exit(int)} on failure, and when the arguments only ask for
-     * help or documentation.
-     * <p>
-     * The build stays in memory (engine, runbases, KBeans, classloader) so that the returned runbase can be used,
-     * until the next call on another base directory or with other arguments, or until {@link #release()}.
-     *
-     * @deprecated Use {@link JkInit#runbase(boolean, String...)} or {@link JkInit#kbean(Class, String...)}.
-     * This method will no longer be public in a future release.
-     */
-    @Deprecated
-    public static JkRunbase exec(Path baseDir, String ...args) {
-        return run(baseDir, args);
-    }
-
     /*
      * Runs JeKa in the specified base directory and returns the master runbase, kept in memory until the next run
      * or Engines.releaseAndCloseRun(). Calls System.exit(int) on failure and when only help is asked.
-     * Used by main(), JkInit and tests, in this JVM: the caller gets the live runbase, which a separate process
+     * Used by main(), JkLauncher and tests, in this JVM: the caller gets the live runbase, which a separate process
      * could not give (see JekaExec for running a build in a separate process).
      */
     static JkRunbase run(Path baseDir, String ...args) {
@@ -105,13 +79,13 @@ public class Main {
         long startTime = System.currentTimeMillis();
 
         // Create the global.properties file if not present
-        JkUtilsPath.createFileSafely(JkLocator.getGlobalPropertiesFile());
+        PathUtils.createFileSafely(JkLocator.getGlobalPropertiesFile());
 
         setPlatformProperties();
 
         CmdLineArgs cmdArgs = new CmdLineArgs(args);
 
-        // Must run before anything can resolve a dependency (e.g. JkAnsiConsole fetching Jansi on Windows), so that
+        // Must run before anything can resolve a dependency (e.g. AnsiConsoleSupport fetching Jansi on Windows), so that
         // the dependency engine settings (offline mode, update policy) apply to it.
         applyDependencyEngineSettings(baseDir, cmdArgs);
 
@@ -123,9 +97,9 @@ public class Main {
         // Need to setup a default log decorator to display verbose messages when installing Jansi
         JkLog.setDecorator(JkLog.Style.INDENT);
 
-        // Install Jansi emulator for Windows. JkAnsiConsole does nothing on other platforms.
-        if (JkUtilsSystem.IS_WINDOWS) {
-            JkAnsiConsole.of().systemInstall();
+        // Install Jansi emulator for Windows. AnsiConsoleSupport does nothing on other platforms.
+        if (SystemUtils.IS_WINDOWS) {
+            AnsiConsoleSupport.of().systemInstall();
         }
 
         exitIfCodeGiven(helpOrVersionExitCode(cmdArgs));
@@ -138,7 +112,7 @@ public class Main {
             interpolatedArgs = cmdArgs.interpolated(props).withoutShellArgs();
         } catch (RuntimeException e) {  // properties may be invalid
             handleGenericThrowable(e);
-            JkAnsiConsole.of().systemUninstall();
+            AnsiConsoleSupport.of().systemUninstall();
             System.exit(1);
             throw e;  // never reached, needed by the compiler
         }
@@ -222,24 +196,24 @@ public class Main {
             handleGenericThrowable(t);
             System.exit(1);
         } finally {
-            JkAnsiConsole.of().systemUninstall();
+            AnsiConsoleSupport.of().systemUninstall();
         }
         Engines.endRun();
         return engine.getRunbase();
     }
 
     private static void setPlatformProperties() {
-        if (JkUtilsSystem.IS_WINDOWS) {
+        if (SystemUtils.IS_WINDOWS) {
             System.setProperty(JkConstants.JEKA_PLATFORM_OS, "windows");
             System.setProperty(MAVEN_CLASSIFIER_OS_PROP, "windows");
-        } else if (JkUtilsSystem.IS_MACOS) {
+        } else if (SystemUtils.IS_MACOS) {
             System.setProperty(JkConstants.JEKA_PLATFORM_OS, "mac");
             System.setProperty(MAVEN_CLASSIFIER_OS_PROP, "osx");
-        } else if (JkUtilsSystem.IS_LINUX) {
+        } else if (SystemUtils.IS_LINUX) {
             System.setProperty(JkConstants.JEKA_PLATFORM_OS, "linux");
             System.setProperty(MAVEN_CLASSIFIER_OS_PROP, "linux");
         }
-        JkUtilsSystem.Processor processor = JkUtilsSystem.getProcessor();
+        SystemUtils.Processor processor = SystemUtils.getProcessor();
         if (processor != null) {
             System.setProperty(JkConstants.JEKA_PLATFORM_ARCH, processor.getArch().getLabel());
             System.setProperty("maven.classifier.arch", processor.toMavenArch());
@@ -250,7 +224,7 @@ public class Main {
     // Exits the JVM with the specified code, if any
     private static void exitIfCodeGiven(Integer exitCode) {
         if (exitCode != null) {
-            JkAnsiConsole.of().systemUninstall();
+            AnsiConsoleSupport.of().systemUninstall();
             System.exit(exitCode);
         }
     }
@@ -273,7 +247,7 @@ public class Main {
 
         // Using rocket emoji cause issue because it is caused on 2 chars, but when
         // erasing line, there is one excessive back-delete.
-        JkConsoleSpinner.of("Booting JeKa...").run(engine::resolveKBeans);
+        ConsoleSpinner.of("Booting JeKa...").run(engine::resolveKBeans);
         if (LogSettings.INSTANCE.inspect) {
             logRuntimeInfoBase(engine, props);
         }
@@ -293,7 +267,7 @@ public class Main {
             return 0;
         }
         String docKbeanName = cmdArgs.kbeanDoc("--doc");
-        if (docKbeanName != null && JkUtilsString.isBlank(docKbeanName)) {
+        if (docKbeanName != null && StringUtils.isBlank(docKbeanName)) {
             PicocliHelp.printCmdHelp(
                     engine.resolveClassPaths().runClasspath,
                     kBeanResolution,
@@ -311,14 +285,14 @@ public class Main {
             return performDocKBean(engine, docKbeanName) ? 0 : 1;
         }
         String docMdKbeanName = cmdArgs.kbeanDoc("--doc-md");
-        if (!JkUtilsString.isBlank(docMdKbeanName)) {
+        if (!StringUtils.isBlank(docMdKbeanName)) {
             return performDocMdKBean(engine, docMdKbeanName) ? 0 : 1;
         }
         return null;
     }
 
     private static void printParameterError(CommandLine.ParameterException e) {
-        JkBusyIndicator.stop();
+        BusyIndicator.stop();
         String errorTxt = JkAnsi.of().fg(JkAnsi.Color.RED).a("ERROR: ").reset().toString();
         CommandLine commandLine = e.getCommandLine();
         commandLine.getErr().println(errorTxt + e.getMessage());
@@ -340,11 +314,11 @@ public class Main {
     }
 
     static void displayRuntimeInfo(Path baseDir, String[] cmdLine) {
-        Jk2ColumnsText txt = Jk2ColumnsText.of(18, 150);
+        TwoColumnsText txt = TwoColumnsText.of(18, 150);
         txt.add("Working Directory", System.getProperty("user.dir"));
         txt.add("Base Directory", baseDir);
         txt.add("Command Line",  String.join(" ", Arrays.asList(cmdLine)));
-        txt.add("Console Detected", JkUtilsSystem.CONSOLE != null);
+        txt.add("Console Detected", SystemUtils.CONSOLE != null);
         txt.add("Java Home",  System.getProperty("java.home"));
         txt.add("Java Version", System.getProperty("java.version") + ", " + System.getProperty("java.vendor"));
         txt.add("Jeka Version",  JkInfo.getJekaVersion());
@@ -363,9 +337,9 @@ public class Main {
     }
 
     private static final List<String> DEPENDENCY_ENGINE_PROPERTIES = List.of(
-            JkInternalDependencyResolver.ENGINE_PROPERTY,
-            JkInternalDependencyResolver.OFFLINE_PROPERTY,
-            JkInternalDependencyResolver.UPDATE_POLICY_PROPERTY);
+            DependencyResolver.ENGINE_PROPERTY,
+            DependencyResolver.OFFLINE_PROPERTY,
+            DependencyResolver.UPDATE_POLICY_PROPERTY);
 
     /*
      * Copies the dependency engine settings to system properties, so they apply to the whole run.
@@ -422,7 +396,7 @@ public class Main {
         if (!Files.exists(bootDir())) {
             return false;
         }
-        return JkUtilsPath.isSameFile(bootDir(), jarFolder);
+        return PathUtils.isSameFile(bootDir(), jarFolder);
     }
 
     private static Path bootDir() {
@@ -468,7 +442,7 @@ public class Main {
     }
 
     private static void displayDuration(long startTs) {
-        System.out.println("\nTotal Duration \u23F1 " + JkUtilsTime.formatMillis(System.currentTimeMillis() - startTs));
+        System.out.println("\nTotal Duration \u23F1 " + TimeUtils.formatMillis(System.currentTimeMillis() - startTs));
     }
 
     /*
@@ -503,7 +477,7 @@ public class Main {
     }
 
     private static void logRuntimeInfoBase(Engine engine, JkProperties props) {
-        JkLog.info(Jk2ColumnsText.of(18, 150)
+        JkLog.info(TwoColumnsText.of(18, 150)
                 .add("Default KBean", engine.resolveKBeans().defaultKbeanClassName)
                 .toString());
         JkLog.info("Properties         :");
@@ -530,14 +504,14 @@ public class Main {
     }
 
     private static void handleGenericThrowable(Throwable t) {
-        JkBusyIndicator.stop();
+        BusyIndicator.stop();
         JkLog.restoreToInitialState();
         String txt = CommandLine.Help.Ansi.AUTO.string("@|red ERROR: |@" + errorMessage(t));
         System.err.println(txt);
         if (isUndefinedReference(t)) {
 
             // A configuration error: --inspect would fail the same way, and it's not a bug
-            System.err.println(undefinedReferenceHint(errorMessage(t)));
+            System.err.println(undefinedReferenceHint(errorMessage(t)));  // NOSONAR: the error report goes to stderr
         } else {
             String suggestTxt = CommandLine.Help.Ansi.AUTO.string("You can investigate using @|yellow --verbose|@, " +
                     "@|yellow --debug|@, @|yellow --stacktrace|@, @|yellow --doc|@ , @|yellow --inspect|@ " +
@@ -566,8 +540,8 @@ public class Main {
     static boolean isUndefinedReference(Throwable t) {
         for (Throwable current = t; current != null; current = current.getCause()) {
             String message = current.getMessage();
-            if (current instanceof IllegalArgumentException && message != null
-                    && message.matches("(?s)Property '.*' references '\\$\\{.*\\}' which is not defined.*")) {
+            if (current instanceof IllegalArgumentException && message != null && message.startsWith("Property '")
+                    && message.contains("' references '${") && message.contains("}' which is not defined")) {
                 return true;
             }
         }
@@ -607,19 +581,19 @@ public class Main {
         Set<String> propNames = props.getAllStartingWith("@", false).keySet();
         for (String propName : propNames) {
             String beanName = propName.contains(".") ?
-                    JkUtilsString.substringBeforeFirst(propName, ".") : propName;
-            String kbeanClassName = allKbeanClassNames.stream()
-                    .filter(kbeanClazz -> KBean.nameMatches(kbeanClazz, beanName))
-                    .findFirst().orElse(null);
+                    StringUtils.substringBeforeFirst(propName, ".") : propName;
+            String kbeanClassName = KBeanFormerNames.findClassName(allKbeanClassNames, beanName,
+                    JkClassLoader.ofCurrent().get()).orElse(null);
             if (kbeanClassName == null) {
                 warnOrFailInStrictMode("Property '@" + propName + "' does not match to any KBean. " +
                         "Execute `jeka --doc' to see available KBeans.");
             } else if (propName.contains(".")) {
-                String fieldName = JkUtilsString.substringAfterFirst(propName, ".");
+                String fieldName = StringUtils.substringAfterFirst(propName, ".");
                 Class<? extends KBean> kbeanClass = JkClassLoader.ofCurrent().load(kbeanClassName);
                 if (!JkBeanDescription.of(kbeanClass, true).isContainingField(fieldName)) {
+                    String currentName = KBean.name(kbeanClassName);  // not the former name the property may use
                     warnOrFailInStrictMode("Property '@" + propName + "' does not match any field in "
-                            + beanName + " KBean. Execute 'jeka " + beanName + ": --doc' to see available fields.");
+                            + currentName + " KBean. Execute 'jeka " + currentName + ": --doc' to see available fields.");
                 }
             }
         }
@@ -645,7 +619,7 @@ public class Main {
                 System.out);
         if (!found) {
             String msg = String.format("No KBean named '%s' found in classpath. Execute `%s` to see available KBeans.",
-                    kbean, JkAnsi.yellow("jeka --doc"));
+                    kbean, JkAnsi.colorize(JkAnsi.Color.YELLOW, "jeka --doc"));
             // Don't know why but printf() does not show anything here
             System.out.println(msg);
         }
@@ -653,23 +627,22 @@ public class Main {
     }
 
     static boolean performDocMdKBean(Engine engine, String kbeanName) {
-        if (JkUtilsString.isBlank(kbeanName)) {
+        if (StringUtils.isBlank(kbeanName)) {
             System.err.println("You must specify a KBean name as in 'jeka project: --doc-md'.");
             return false;
         }
         KBeanResolution kBeanResolution = engine.getKbeanResolution();
         engine.getRunbase().setKbeanResolution(kBeanResolution);
-        String kbeanClassName = kBeanResolution.allKbeanClassNames.stream()
-                .filter(clazzName -> KBean.nameMatches(clazzName, kbeanName))
-                .findFirst().orElse(null);
+        ClassLoader docClassLoader = PicocliHelp.helpClassLoader(engine.resolveClassPaths().runClasspath);
+        String kbeanClassName = KBeanFormerNames.findClassName(kBeanResolution.allKbeanClassNames, kbeanName,
+                docClassLoader).orElse(null);
         if (kbeanClassName == null) {
             System.err.printf("No KBean named '%s' found in classpath. Execute 'jeka --doc' to see available KBeans.%n",
                     kbeanName);
             return false;
 
         }
-        ClassLoader classLoader = PicocliHelp.helpClassLoader(engine.resolveClassPaths().runClasspath);
-        Class<? extends KBean> defaultKBeanClass = JkClassLoader.of(classLoader).load(kbeanClassName);
+        Class<? extends KBean> defaultKBeanClass = JkClassLoader.of(docClassLoader).load(kbeanClassName);
         String mdDoc = JkBeanDescription.of(defaultKBeanClass, false).toMdContent().toString();
         System.out.println(mdDoc);
         return true;

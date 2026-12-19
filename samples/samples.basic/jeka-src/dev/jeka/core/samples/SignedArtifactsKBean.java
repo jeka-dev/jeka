@@ -1,5 +1,6 @@
 package dev.jeka.core.samples;
 
+import dev.jeka.core.tool.JkLauncher;
 import dev.jeka.core.api.crypto.gpg.JkGpgSigner;
 import dev.jeka.core.api.depmanagement.JkPopularLibs;
 import dev.jeka.core.api.depmanagement.JkRepo;
@@ -89,14 +90,14 @@ class SignedArtifactsKBean extends KBean {
     }
 
     public void cleanPackPublish() {
-        JkPathTree.of(dummyRepoPath).createIfNotExist().deleteRoot();  // start from an empty repo
+        JkPathTree.of(dummyRepoPath).createIfNotExists().deleteRoot();  // start from an empty repo
         projectKBean.clean();
         projectKBean.pack();
         mavenKBean.getPublication().publish();
     }
 
     public static void main(String[] args) {
-        JkInit.kbean(SignedArtifactsKBean.class, args).cleanPackPublish();
+        JkLauncher.kbean(SignedArtifactsKBean.class, args).cleanPackPublish();
     }
    
 }

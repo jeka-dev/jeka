@@ -19,8 +19,8 @@ package dev.jeka.core.tool;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -49,7 +49,7 @@ class PropertiesHandler {
 
     static JkProperties constructRunbaseProperties(Path baseDir) {
         JkProperties result = JkProperties.ofSysPropsThenEnv()
-                    .withFallback(readJekaPropertiesRecursively(JkUtilsPath.relativizeFromWorkingDir(baseDir)));
+                    .withFallback(readJekaPropertiesRecursively(PathUtils.relativizeFromWorkingDir(baseDir)));
         return result.withFallback(globalProperties());
     }
 
@@ -83,7 +83,7 @@ class PropertiesHandler {
     static Path buildRoot(Path baseDir) {
         Path result = baseDir.toAbsolutePath().normalize();
         Path parent = result.getParent();
-        while (parent != null && Files.exists(parent.resolve(JkConstants.PROPERTIES_FILE))) {
+        while (!isDeclaredRoot(result) && parent != null && Files.exists(parent.resolve(JkLocator.PROPERTIES_FILE))) {
             result = parent;
             parent = result.getParent();
         }
@@ -102,23 +102,24 @@ class PropertiesHandler {
         }
         Path file = root.resolve(JkConstants.LOCAL_PROPERTIES_FILE);
         if (!Files.exists(file)) {
-            return JkProperties.EMPTY;
+            return JkProperties.of();
         }
         Map<String, String> rawProps = readRawProps(file);
         rawProps = root.equals(baseDir) ? mergeUnderscore(rawProps) : withoutUnderscoreProps(rawProps);
-        rawProps = resolvePlus(rawProps, JkProperties.EMPTY);
-        return interpolate(file, rawProps, JkProperties.EMPTY, JkProperties.EMPTY);
+        rawProps = resolvePlus(rawProps, JkProperties.of());
+        return interpolate(file, rawProps, JkProperties.of(), JkProperties.of());
     }
 
     private static JkProperties readJekaPropertiesRecursively(Path baseDir, boolean origin, JkProperties localProps) {
-        Path file = baseDir.resolve(JkConstants.PROPERTIES_FILE);
+        Path file = baseDir.resolve(JkLocator.PROPERTIES_FILE);
         Map<String, String> rawProps = Files.exists(file) ? readRawProps(file) : new HashMap<>();
+        boolean declaredRoot = isDeclaredRoot(rawProps);
         rawProps = origin ? mergeUnderscore(rawProps) : withoutUnderscoreProps(rawProps);
 
-        // Stop if parent dir has no jeka.properties file
-        JkProperties parentProps = JkProperties.EMPTY;
+        // Stop if this dir is declared as a build root (jeka.root=true), or if parent dir has no jeka.properties file
+        JkProperties parentProps = JkProperties.of();
         Path parentDir = baseDir.getParent();
-        if (parentDir != null && Files.exists(parentDir.resolve(JkConstants.PROPERTIES_FILE))) {
+        if (!declaredRoot && parentDir != null && Files.exists(parentDir.resolve(JkLocator.PROPERTIES_FILE))) {
             parentProps = readJekaPropertiesRecursively(parentDir, false, localProps);
         }
         rawProps = resolvePlus(rawProps, parentProps);  // with no parent, '+my.prop' is read as 'my.prop'
@@ -130,7 +131,7 @@ class PropertiesHandler {
     private static JkProperties interpolate(Path file, Map<String, String> rawProps, JkProperties overrides,
                                             JkProperties parentProps) {
         if (rawProps.isEmpty()) {
-            return JkProperties.EMPTY;
+            return JkProperties.of();
         }
         String source = JkProperties.ofFile(file).getSource();
         JkProperties context = JkProperties.ofSysPropsThenEnv()
@@ -139,7 +140,7 @@ class PropertiesHandler {
                 .withFallback(parentProps)
                 .withFallback(globalProperties());
         Map<String, String> result = new HashMap<>();
-        rawProps.forEach((key, value) -> result.put(key, JkUtilsString.interpolate(value, token -> {
+        rawProps.forEach((key, value) -> result.put(key, StringUtils.interpolate(value, token -> {
             String tokenValue = context.get(token);
             if (tokenValue == null) {
                 throw new IllegalArgumentException(String.format(
@@ -152,7 +153,19 @@ class PropertiesHandler {
 
     private static JkProperties globalProperties() {
         Path globalPropertiesFile = JkLocator.getGlobalPropertiesFile();
-        return Files.exists(globalPropertiesFile) ? JkProperties.ofFile(globalPropertiesFile) : JkProperties.EMPTY;
+        return Files.exists(globalPropertiesFile) ? JkProperties.ofFile(globalPropertiesFile) : JkProperties.of();
+    }
+
+    // True if the jeka.properties file of the directory declares 'jeka.root=true'.
+    private static boolean isDeclaredRoot(Path dir) {
+        Path file = dir.resolve(JkLocator.PROPERTIES_FILE);
+        return Files.exists(file) && isDeclaredRoot(readRawProps(file));
+    }
+
+    // Read in the file itself, with or without '_': the property is never inherited.
+    private static boolean isDeclaredRoot(Map<String, String> rawProps) {
+        String value = rawProps.getOrDefault(JkConstants.JEKA_ROOT_PROP, rawProps.get("_" + JkConstants.JEKA_ROOT_PROP));
+        return value != null && "true".equalsIgnoreCase(value.trim());
     }
 
     private static Map<String, String> readRawProps(Path file) {
@@ -195,7 +208,7 @@ class PropertiesHandler {
             } else {
                 String propName = key.substring(1);
                 String parentValue = parentProps.get(propName);
-                result.put(propName, JkUtilsString.isBlank(parentValue) ? value : parentValue + " " + value);
+                result.put(propName, StringUtils.isBlank(parentValue) ? value : parentValue + " " + value);
             }
         });
         return result;

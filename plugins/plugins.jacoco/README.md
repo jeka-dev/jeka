@@ -55,3 +55,7 @@ JkJacoco.ofVersion("0.8.16")
 
 Once configured, the project runs tests with the *Jacoco* agent.  
 To run tests programmatically, use: `project.test.run()`.
+
+## Example
+
+[`samples/basic`](samples/basic) is a complete project using this plugin, run by the build of JeKa (`SamplesTest`).

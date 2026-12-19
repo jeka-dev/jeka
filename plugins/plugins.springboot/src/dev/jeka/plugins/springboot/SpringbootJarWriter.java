@@ -21,10 +21,10 @@ import dev.jeka.core.api.depmanagement.JkRepoProperties;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.java.JkClassLoader;
-import dev.jeka.core.api.java.JkInternalChildFirstClassLoader;
+import dev.jeka.core.internal.java.ChildFirstClassLoader;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsReflect;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.ReflectUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -78,11 +78,11 @@ public interface SpringbootJarWriter {
         Path thisJar = thisJarPath();
         JkPathSequence classpath = JkPathSequence.of(commonsIoJar, commonsCompressJar, thisJar);
         ClassLoader parentClassloader = SpringbootJarWriter.class.getClassLoader();
-        JkInternalChildFirstClassLoader childFirstClassLoader = JkInternalChildFirstClassLoader.of(classpath,
+        ChildFirstClassLoader childFirstClassLoader = ChildFirstClassLoader.of(classpath,
                 parentClassloader);
         Class<SpringbootJarWriter> clazz = JkClassLoader.of(childFirstClassLoader).load(IMPL_CLASS);
-        Object targetInstance = JkUtilsReflect.newInstance(clazz, Path.class, path);
-        return JkUtilsReflect.createReflectionProxy(SpringbootJarWriter.class, targetInstance);
+        Object targetInstance = ReflectUtils.newInstance(clazz, Path.class, path);
+        return ReflectUtils.createReflectionProxy(SpringbootJarWriter.class, targetInstance);
     }
 
     /**
@@ -90,7 +90,7 @@ public interface SpringbootJarWriter {
      */
     static Path thisJarPath() {
         String thisJarLoc = SpringbootJarWriter.class.getProtectionDomain().getCodeSource().getLocation().getPath();
-        String sanitizedJarLoc = JkUtilsSystem.IS_WINDOWS ? thisJarLoc.substring(1) : thisJarLoc;
+        String sanitizedJarLoc = SystemUtils.IS_WINDOWS ? thisJarLoc.substring(1) : thisJarLoc;
         return Paths.get(sanitizedJarLoc);
     }
 

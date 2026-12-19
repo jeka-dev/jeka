@@ -16,20 +16,19 @@
 
 package dev.jeka.core.api.scaffold;
 
+import dev.jeka.core.api.system.JkLocator;
+import dev.jeka.core.internal.scaffold.ShellScripts;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.java.JkJavaVersion;
 import dev.jeka.core.api.system.JkInfo;
-import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.*;
-import dev.jeka.core.tool.JkConstants;
+import dev.jeka.core.internal.utils.*;
 
 import java.io.IOException;
 import java.io.StringReader;
 import java.io.UncheckedIOException;
 import java.nio.file.*;
-import java.nio.file.attribute.PosixFilePermissions;
 import java.util.*;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
@@ -135,7 +134,7 @@ public abstract class JkScaffold {
      * Appends the specified content to the generated <i>jeka.properties</i>. Does nothing if the content is blank.
      */
     public JkScaffold addJekaPropsContent(String extraContent) {
-        if (JkUtilsString.isBlank(extraContent)) {
+        if (StringUtils.isBlank(extraContent)) {
             return this;
         }
         this.jekaPropsContent += extraContent;
@@ -238,13 +237,13 @@ public abstract class JkScaffold {
      */
     protected void run() {
         // Create 'jeka-src' dir
-        final Path jekaSrc = baseDir.resolve(JkConstants.JEKA_SRC_DIR);
+        final Path jekaSrc = baseDir.resolve(JkLocator.JEKA_SRC_DIR);
         JkLog.verbose("Create %s", jekaSrc);
 
-        JkUtilsPath.createDirectories(jekaSrc);
+        PathUtils.createDirectories(jekaSrc);
         createJekaProps();  // Create 'jeka.properties' file
         createOrUpdateGitIgnore();  // Create .gitignore
-        createShellScripts(baseDir, false);   // Shell scripts
+        ShellScripts.copy(baseDir, false);   // Shell scripts
         fileEntries.forEach(extraEntry -> extraEntry.write(baseDir));
     }
 
@@ -288,9 +287,9 @@ public abstract class JkScaffold {
         if (keepExisting(file)) {
             return false;
         }
-        // Resources read with JkUtilsIO.read lose their final newline
+        // Resources read with IOUtils.read lose their final newline
         String endedContent = content.isEmpty() || content.endsWith("\n") ? content : content + "\n";
-        JkPathFile.of(file).createIfNotExist().write(endedContent);
+        JkPathFile.of(file).createIfNotExists().write(endedContent);
         return true;
     }
 
@@ -379,49 +378,8 @@ public abstract class JkScaffold {
     /**
      * Returns the content of the specified class path resource, relative to the specified class.
      */
-    public static String readResource(Class<?> clazz, String resourceName) {
-        return JkUtilsIO.read(clazz.getResource(resourceName));
-    }
-
-    /**
-     * Copies the <i>jeka.ps1</i> and <i>jeka</i> shell scripts of the JeKa installation to the specified folder,
-     * replacing existing ones.
-     */
-    public static void createShellScripts(Path baseDir) {
-        createShellScripts(baseDir, true);
-    }
-
-    private static void createShellScripts(Path baseDir, boolean replaceExisting) {
-        createShellScripts(JkLocator.getJekaHomeDir(), baseDir, replaceExisting);
-    }
-
-    static void createShellScripts(Path jekaHomeDir, Path baseDir, boolean replaceExisting) {
-        final Path jekaBat = jekaHomeDir.resolve(JEKA_PS1);
-        if (Files.exists(jekaBat) && (replaceExisting || !keepExisting(baseDir.resolve(JEKA_PS1)))) {
-            JkLog.verbose("Create jeka.ps1 file");
-            JkUtilsPath.copy(jekaBat, baseDir.resolve(JEKA_PS1), StandardCopyOption.REPLACE_EXISTING);
-        }
-        Path jekaShell = jekaHomeDir.resolve("jeka");
-        if (Files.isDirectory(jekaShell)) {
-            JkLog.warn("%s directory is still present. Cannot create jeka shell file in base directory.", jekaShell);
-        } else if (Files.exists(jekaShell) && (replaceExisting || !keepExisting(baseDir.resolve("jeka")))) {
-            JkLog.verbose("Create jeka shell file");
-            Path baseDirJekaShell = baseDir.resolve("jeka");
-            JkUtilsPath.copy(jekaShell, baseDirJekaShell, StandardCopyOption.REPLACE_EXISTING);
-            setScriptMode(baseDirJekaShell);
-        }
-    }
-
-    // The mode Git gives to executable files, whatever the mode of the installed script
-    private static void setScriptMode(Path file) {
-        if (!file.getFileSystem().supportedFileAttributeViews().contains("posix")) {
-            return;
-        }
-        try {
-            Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rwxr-xr-x"));
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+    protected static String readResource(Class<?> clazz, String resourceName) {
+        return IOUtils.read(clazz.getResource(resourceName));
     }
 
     private void createJekaProps() {
@@ -432,22 +390,22 @@ public abstract class JkScaffold {
         } else {
             StringBuilder sb = new StringBuilder();
             String propJekaVersion = this.jekaVersion;
-            if (JkUtilsString.isBlank(propJekaVersion)) {
+            if (StringUtils.isBlank(propJekaVersion)) {
                 propJekaVersion = this.getLastJekaVersionSafely();
             }
-            if (!UNSPECIFIED_JEKA_VERSION.equals(propJekaVersion) && !JkUtilsString.isBlank(propJekaVersion)) {
+            if (!UNSPECIFIED_JEKA_VERSION.equals(propJekaVersion) && !StringUtils.isBlank(propJekaVersion)) {
                 sb.append("jeka.version=").append(propJekaVersion).append("\n");
             }
-            if (!JkUtilsString.isBlank(jekaDistribLocation)) {
+            if (!StringUtils.isBlank(jekaDistribLocation)) {
                 sb.append("jeka.distrib.location=").append(jekaDistribLocation).append("\n");
             }
 
-            if (!JkUtilsString.isBlank(this.jekaDistribRepo)) {
+            if (!StringUtils.isBlank(this.jekaDistribRepo)) {
                 sb.append("jeka.distrib.repo=").append(jekaDistribRepo).append("\n");
             }
             sb.append("jeka.java.version=").append(JkJavaVersion.LAST_LTS).append("\n");
 
-            if (!JkUtilsString.isBlank(this.jekaPropsContent)) {
+            if (!StringUtils.isBlank(this.jekaPropsContent)) {
                 String content = jekaPropsContent.replace("\\n", "\n");
                 sb.append(content).append("\n");
             }
@@ -456,7 +414,7 @@ public abstract class JkScaffold {
         }
         String interpolated = interpolateLastVersionOf(fileContent, 0, downloadRepos());
 
-        Path jekaPropsFile = baseDir.resolve(JkConstants.PROPERTIES_FILE);
+        Path jekaPropsFile = baseDir.resolve(JkLocator.PROPERTIES_FILE);
         if (!writeIfAbsent(jekaPropsFile, interpolated)) {
             completeJekaProps(jekaPropsFile, interpolated);
         }
@@ -497,7 +455,7 @@ public abstract class JkScaffold {
         if (!added.isEmpty()) {
             String prefix = existingContent.isEmpty() || existingContent.endsWith("\n") ? "" : "\n";
             file.write(prefix + String.join("\n", added) + "\n", StandardOpenOption.APPEND);
-            JkLog.info("Properties added to %s:\n%s", JkConstants.PROPERTIES_FILE, String.join("\n", added));
+            JkLog.info("Properties added to %s:\n%s", JkLocator.PROPERTIES_FILE, String.join("\n", added));
         }
     }
 
@@ -513,7 +471,7 @@ public abstract class JkScaffold {
 
     private void createOrUpdateGitIgnore() {
         JkPathFile file = JkPathFile.of(baseDir.resolve(".gitignore"));
-        file.createIfNotExist();
+        file.createIfNotExists();
         String content = file.readAsString();
         List<String> lines = file.readAsLines();
         StringBuilder missing = new StringBuilder();
@@ -547,8 +505,8 @@ public abstract class JkScaffold {
         public final String content;
 
         private JkFileEntry(Path relativePath, String content) {
-            JkUtilsAssert.argument(!relativePath.isAbsolute(), "%s should be relative.", relativePath);
-            JkUtilsAssert.argument(!relativePath.toString().isEmpty(), "Relative path %s should not be empty", relativePath);
+            AssertUtils.argument(!relativePath.isAbsolute(), "%s should be relative.", relativePath);
+            AssertUtils.argument(!relativePath.toString().isEmpty(), "Relative path %s should not be empty", relativePath);
             this.relativePath = relativePath;
             this.content = content;
         }

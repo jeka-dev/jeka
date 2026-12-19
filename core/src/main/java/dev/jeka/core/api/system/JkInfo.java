@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.system;
 
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.io.File;
 import java.net.URL;
@@ -44,10 +44,10 @@ public final class JkInfo {
 
     /**
      * Returns the version of the running JeKa, as read from the <i>Implementation-Version</i> entry of the
-     * JeKa manifest, unless already set with {@link #setVersion(String)}.
+     * JeKa manifest.
      */
     public static String getJekaVersion() {
-        if (JkUtilsString.isBlank(version)) {
+        if (StringUtils.isBlank(version)) {
             final Class<?> clazz = JkInfo.class;
             final String className = clazz.getSimpleName() + ".class";
             final String classPath = clazz.getResource(className).toString();
@@ -68,18 +68,8 @@ public final class JkInfo {
         return version;
     }
 
-    /**
-     * Returns the version explicitly set with {@link #setVersion(String)} or already read by
-     * {@link #getJekaVersion()}, without reading the manifest. It may be <code>null</code>.
-     */
-    public static String getVersion() {
-        return version;
-    }
-
-    /**
-     * Sets the JeKa version, overriding the one read from the manifest.
-     */
-    public static void setVersion(String version) {
+    // Overrides the version read from the manifest. Package-private: for tests only, through JkInfoTestAccess.
+    static void setVersion(String version) {
         JkInfo.version = version;
     }
 

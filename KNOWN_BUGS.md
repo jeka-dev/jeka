@@ -44,12 +44,12 @@ Bugs found but not fixed yet. Last updated on 2026-12-17; `git log -- KNOWN_BUGS
   `getOutputDirectoryCreator`, 6.1.3: `NoClassDefFoundError` on `DiscoveryIssueReporter`). JeKa itself would run
   core tests with a newer Jupiter, as it adds the matching Platform. Upgrade both together, or not at all.
 - Known limitation: core tests fail with `test.fork=false` (`IllegalAccessError` on package-private classes). In-process, `JkTestProcessor.launch` loads tests in a child of the JeKa classloader, so core main classes come from the running JeKa: two runtime packages. Only projects on the JeKa classpath, as core, are affected; `test.fork=true` (the default) avoids it. A fix would need child-first loading, which loads JeKa twice.
-- Known limitation: **the packages of core have cyclic dependencies.** 38 packages depend on each other, directly or not. Four causes:
-  `api.utils` uses `api.file`, `api.http`, `api.java` and `api.system` (e.g. `JkUtilsZip` uses `JkProcess` and `JkLog`);
-  some `api` packages use a higher one (e.g. `JkAnsiConsole` uses `api.depmanagement`); `api` uses `tool` (`JkException`,
-  `JkDoc`, `JkConstants`); `tool` uses the KBeans of `tool.builtins` (`JkBeanDescription`, `JkRunbase`).
+- Known limitation: **the packages of core have cyclic dependencies.** Three causes:
+  `internal.utils` uses `api.file`, `api.java` and `api.system` (e.g. `ZipUtils` uses `JkProcess` and `JkLog`);
+  some `api` packages use a higher one (e.g. `JkVersionProvider` uses `internal.tooling.maven`); `tool` uses the KBeans
+  of `tool.builtins` (`JkBeanDescription`, `JkRunbase`). `api` no longer uses `tool`: `ApiLayerTest` keeps it so.
   `PackageCyclicDependencyTest` prevents new cycles, and ignores the dependencies closing these ones. Cycles involving
-  `api.depmanagement.engine` are accepted, not part of this bug. The test can't see the uses of `JkConstants`: the
-  compiler inlines its constants. Where: the 33 entries of `KNOWN_CYCLIC_DEPENDENCIES`, in
+  `internal.depmanagement.engine` are accepted, not part of this bug. Where: the 21 entries of
+  `KNOWN_CYCLIC_DEPENDENCIES`, in
   `core/src/test/java/dev/jeka/core/PackageCyclicDependencyTest.java`; remove those fixed. Workaround: none needed, no
   effect for users. Evidence: *reproduced* (`jdeps` and ArchUnit on d2bbfa210).

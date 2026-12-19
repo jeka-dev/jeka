@@ -16,11 +16,11 @@
 
 package dev.jeka.core.api.tooling.intellij;
 
-import dev.jeka.core.api.marshalling.xml.JkDomDocument;
-import dev.jeka.core.api.marshalling.xml.JkDomElement;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.marshalling.xml.DomDocument;
+import dev.jeka.core.internal.marshalling.xml.DomElement;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -70,7 +70,7 @@ public final class JkIntellijIml {
      * Sets whether this iml stands for the jeka-src module of a base dir, located in its <code>.idea</code> folder.
      * Folder paths are then written relative to <code>$MODULE_DIR$/..</code>.
      */
-    public JkIntellijIml setIsModuleBaseJekaSrc(boolean isForJekaSrc) {
+    public JkIntellijIml setForJekaSrc(boolean isForJekaSrc) {
         this.isForJekaSrc = isForJekaSrc;
         return this;
     }
@@ -227,7 +227,7 @@ public final class JkIntellijIml {
             return this;
         }
 
-        void append(JkDomElement parent, PathUrlResolver pathUrlResolver) {
+        void append(DomElement parent, PathUrlResolver pathUrlResolver) {
             parent.add("component")
                 .attr("name", "NewModuleRootManager")
                 .attr("inherit-compileRunner-output", "false")
@@ -245,9 +245,9 @@ public final class JkIntellijIml {
                             .distinct().forEach(orderEntry -> orderEntry.append(el, pathUrlResolver)));
         }
 
-        private void addSdkEntry(JkDomElement parentEl) {
+        private void addSdkEntry(DomElement parentEl) {
             JkIntellijJdk intellijJdk = Optional.ofNullable(sdk).orElse(JkIntellijJdk.ofInherited());
-            JkDomElement el = parentEl.add(ORDER_ENTRY);
+            DomElement el = parentEl.add(ORDER_ENTRY);
             if (intellijJdk.isInherited()) {
                 el.attr("type", "inheritedJdk");
             } else {
@@ -279,15 +279,41 @@ public final class JkIntellijIml {
             return excludeFolders;
         }
 
-        /**
-         * Pattern of the file names to exclude from the module, e.g. ".idea". Can be <code>null</code>.
-         */
-        public String excludePattern;
+        // Pattern of the file names to exclude from the module, e.g. ".idea". Can be null.
+        private String excludePattern;
+
+        // URL of the content root. Default is the module dir.
+        private String url = "file://$MODULE_DIR$";
 
         /**
-         * URL of the content root. Default is the module dir.
+         * Sets the pattern of the file names to exclude from the module, e.g. ".idea". Can be <code>null</code>.
          */
-        public String url = "file://$MODULE_DIR$";
+        public Content setExcludePattern(String excludePattern) {
+            this.excludePattern = excludePattern;
+            return this;
+        }
+
+        /**
+         * Returns the pattern of the file names to exclude from the module, or <code>null</code> if none.
+         */
+        public String getExcludePattern() {
+            return excludePattern;
+        }
+
+        /**
+         * Sets the URL of the content root, e.g. <code>file://$PROJECT_DIR$/jeka-src</code>. Default is the module dir.
+         */
+        public Content setUrl(String url) {
+            this.url = url;
+            return this;
+        }
+
+        /**
+         * Returns the URL of the content root.
+         */
+        public String getUrl() {
+            return url;
+        }
 
         /**
          * Same as {@link #addSourceFolder(Path, boolean, String)}, with a path relative to the module dir.
@@ -306,7 +332,7 @@ public final class JkIntellijIml {
         public Content addSourceFolder(Path path, boolean test, String type) {
             for (ListIterator<SourceFolder> it = sourceFolders.listIterator(); it.hasNext();) {
                 SourceFolder sourceFolder = it.next();
-                if (sourceFolder.getUrl().equals(path)) {
+                if (sourceFolder.getPath().equals(path)) {
                     it.remove();
                     it.add(SourceFolder.of(path, test, type));
                     return this;
@@ -320,7 +346,7 @@ public final class JkIntellijIml {
          * Adds an excluded folder, relative to the module dir.
          */
         public Content addExcludeFolder(String path) {
-            excludeFolders.add(new ExcludeFolder(moduleDir.resolve(path)));
+            excludeFolders.add(ExcludeFolder.of(moduleDir.resolve(path)));
             return this;
         }
 
@@ -336,11 +362,11 @@ public final class JkIntellijIml {
                     .addExcludeFolder(".idea/output");
         }
 
-        void append(JkDomElement parent, PathUrlResolver pathUrlResolver) {
-            JkDomElement el = parent.add("content").attr("url", url);
+        void append(DomElement parent, PathUrlResolver pathUrlResolver) {
+            DomElement el = parent.add("content").attr("url", url);
             sourceFolders.forEach(sourceFolder -> sourceFolder.append(el, pathUrlResolver));
             excludeFolders.forEach(excludeFolder -> excludeFolder.append(el, pathUrlResolver));
-            if (!JkUtilsString.isBlank(excludePattern)) {
+            if (!StringUtils.isBlank(excludePattern)) {
                 parent.add("excludePattern").attr("pattern", excludePattern);
             }
         }
@@ -382,7 +408,7 @@ public final class JkIntellijIml {
         /**
          * Returns the path of this folder.
          */
-        public Path getUrl() {
+        public Path getPath() {
             return path;
         }
 
@@ -400,8 +426,8 @@ public final class JkIntellijIml {
             return type;
         }
 
-        void append(JkDomElement parent, PathUrlResolver pathUrlResolver) {
-            JkDomElement el = parent.add("sourceFolder")
+        void append(DomElement parent, PathUrlResolver pathUrlResolver) {
+            DomElement el = parent.add("sourceFolder")
                     .attr("url", pathUrlResolver.ideaPath(true, path))
                     .attr("type", type);
             if (isTest) {
@@ -417,11 +443,15 @@ public final class JkIntellijIml {
 
         private final Path path;
 
+        private ExcludeFolder(Path path) {
+            this.path = path;
+        }
+
         /**
          * Creates an excluded folder.
          */
-        public ExcludeFolder(Path path) {
-            this.path = path;
+        public static ExcludeFolder of(Path path) {
+            return new ExcludeFolder(path);
         }
 
         /**
@@ -431,14 +461,14 @@ public final class JkIntellijIml {
             return path;
         }
 
-        void append(JkDomElement parent, PathUrlResolver pathUrlResolver) {
+        void append(DomElement parent, PathUrlResolver pathUrlResolver) {
             parent.add("excludeFolder").attr("url", pathUrlResolver.ideaPath(true, path));
         }
     }
 
-    interface OrderEntry {
+    abstract static class OrderEntry {
 
-        default void enrichAttribute(JkDomElement el, Scope scope, boolean exported) {
+        void enrichAttribute(DomElement el, Scope scope, boolean exported) {
             if (scope != null) {
                 el.attr("scope", scope.name());
             }
@@ -447,13 +477,13 @@ public final class JkIntellijIml {
             }
         }
 
-        void append(JkDomElement parent, PathUrlResolver pathUrlResolver);
+        abstract void append(DomElement parent, PathUrlResolver pathUrlResolver);
     }
 
     /**
      * A dependency on a library (jar or folder) private to the module.
      */
-    public static class ModuleLibraryOrderEntry implements OrderEntry {
+    public static class ModuleLibraryOrderEntry extends OrderEntry {
 
         private Path classes;
 
@@ -564,15 +594,16 @@ public final class JkIntellijIml {
          * Throws an {@link IllegalStateException} if the classes of this entry are not set.
          */
         public void assertValid() {
-            JkUtilsAssert.state(classes !=  null, "classesUrl must not be null");
+            AssertUtils.state(classes !=  null, "classesUrl must not be null");
         }
 
         /**
          * Adds the XML element of this entry to the specified parent.
          */
-        public void append(JkDomElement parent, PathUrlResolver pathUrlResolver) {
+        @Override
+        void append(DomElement parent, PathUrlResolver pathUrlResolver) {
             assertValid();
-            JkDomElement el = parent.add(ORDER_ENTRY);
+            DomElement el = parent.add(ORDER_ENTRY);
             enrichAttribute(el, scope, exported);
             el.attr("type", "module-library");
             el.add("library")
@@ -606,7 +637,7 @@ public final class JkIntellijIml {
     /**
      * A dependency on another IntelliJ module.
      */
-    public static class ModuleOrderEntry implements OrderEntry {
+    public static class ModuleOrderEntry extends OrderEntry {
 
         private String moduleName;
 
@@ -672,8 +703,9 @@ public final class JkIntellijIml {
         /**
          * Adds the XML element of this entry to the specified parent.
          */
-        public void append(JkDomElement parent, PathUrlResolver pathUrlResolver) {
-            JkDomElement el = parent.add(ORDER_ENTRY)
+        @Override
+        void append(DomElement parent, PathUrlResolver pathUrlResolver) {
+            DomElement el = parent.add(ORDER_ENTRY)
                     .attr("type", "module")
                     .attr("module-name", moduleName);
             enrichAttribute(el, scope, exported);
@@ -696,10 +728,14 @@ public final class JkIntellijIml {
     }
 
     /**
-     * Returns the XML document of this iml.
+     * Returns the XML content of this iml.
      */
-    public JkDomDocument toDoc() {
-        JkDomDocument doc = JkDomDocument.of("module");
+    public String toXml() {
+        return toDoc().toXml();
+    }
+
+    DomDocument toDoc() {
+        DomDocument doc = DomDocument.of("module");
         doc.root().attr("type", "JAVA_MODULE").attr("version", "4")
                 .apply(el -> component.append(el, this.pathUrlResolver));
         return doc;
@@ -731,7 +767,7 @@ public final class JkIntellijIml {
 
         private Path substitutedVarPath(boolean takeJekaSrcInAccount, Path original) {
             if (!original.isAbsolute()) {
-                Path moduleDirRelativePath = JkUtilsPath.relativizeIfPossible(moduleDir.toAbsolutePath().normalize(),
+                Path moduleDirRelativePath = PathUtils.relativizeIfPossible(moduleDir.toAbsolutePath().normalize(),
                         original.toAbsolutePath().normalize());
                 String rootDirString = (isForJekaSrc && takeJekaSrcInAccount) ? "$MODULE_DIR$/.." : "$MODULE_DIR$";
                 return Paths.get(rootDirString).resolve(moduleDirRelativePath);

@@ -1,5 +1,6 @@
 package dev.jeka.core.api.depmanagement.publication;
 
+import dev.jeka.core.internal.depmanagement.engine.Publisher;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -20,7 +21,7 @@ class JkInternalPublisherTest {
         ClassLoader contextClassLoader = thread.getContextClassLoader();
         thread.setContextClassLoader(ClassLoader.getPlatformClassLoader());
         try {
-            assertNotNull(JkInternalPublisher.of(JkRepoSet.ofLocal(), artifactDir));
+            assertNotNull(Publisher.of(JkRepoSet.ofLocal(), artifactDir));
         } finally {
             thread.setContextClassLoader(contextClassLoader);
         }

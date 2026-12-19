@@ -18,7 +18,7 @@ package dev.jeka.plugins.jacoco;
 
 import dev.jeka.core.api.depmanagement.JkDepSuggest;
 import dev.jeka.core.api.project.JkProject;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.JkDoc;
 import dev.jeka.core.tool.JkDocUrl;
 import dev.jeka.core.tool.JkPostInit;
@@ -59,10 +59,10 @@ public class JacocoKBean extends KBean {
         JkJacoco jacoco = JkJacoco.ofVersion(project.dependencyResolver, jacocoVersion)
                 .setHtmlReport(htmlReport)
                 .setXmlReport(xmlReport);
-        if (!JkUtilsString.isBlank(classDirExcludes)) {
+        if (!StringUtils.isBlank(classDirExcludes)) {
             jacoco.setClassDirFilter(classDirExcludes);
         }
-        if (!JkUtilsString.isBlank(this.agentOptions)) {
+        if (!StringUtils.isBlank(this.agentOptions)) {
             jacoco.addAgentOptions(agentOptions.split(","));
         }
         jacoco.configureAndApplyTo(project);

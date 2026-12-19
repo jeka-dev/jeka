@@ -16,9 +16,10 @@
 
 package dev.jeka.core.tool;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -29,6 +30,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Properties;
+import java.util.Objects;
 
 /**
  * The default KBean and the KBeans initialized by the last run, stored in <code>.jeka-work/kbeans-init.txt</code>
@@ -62,17 +64,17 @@ class KBeanInitStore {
         String involvedLine = props.get("involved");
         List<String> involvedKBeanClassNames = Arrays.asList(involvedLine.split(","));
         return new KBeanInitStore(
-                JkUtilsString.emptyToNull(props.get("default")),
+                StringUtils.emptyToNull(props.get("default")),
                 involvedKBeanClassNames);
     }
 
     void store(Path baseDir) {
         Properties properties = new Properties();
-        properties.put("default", JkUtilsString.nullToEmpty(defaultKBeanClassName));
+        properties.put("default", Objects.requireNonNullElse(defaultKBeanClassName, ""));
         properties.put("involved", String.join(",", involvedKBeanClassNames));
         Path storeFile = storeFile(baseDir);
         if (!Files.exists(storeFile)) {    // the store file may not exist when scaffolding projects
-            JkPathFile.of(storeFile).createIfNotExist();
+            JkPathFile.of(storeFile).createIfNotExists();
         }
         try (OutputStream out = Files.newOutputStream(storeFile)) {
             properties.store(out, "KBean init store");
@@ -86,7 +88,7 @@ class KBeanInitStore {
     }
 
     private static Path storeFile(Path baseDir) {
-        return baseDir.resolve(JkConstants.JEKA_WORK_PATH).resolve(STORE_FILE_NAME);
+        return baseDir.resolve(JkLocator.JEKA_WORK_PATH).resolve(STORE_FILE_NAME);
     }
 
 }

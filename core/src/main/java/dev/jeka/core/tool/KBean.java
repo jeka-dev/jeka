@@ -16,10 +16,11 @@
 
 package dev.jeka.core.tool;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -80,7 +81,7 @@ public abstract class KBean {
     /**
      * Resolves the specified relative path against the base directory.
      */
-    public final Path getBasePath(String relativePath) {
+    public final Path resolve(String relativePath) {
         return getBaseDir().resolve(relativePath);
     }
 
@@ -96,7 +97,7 @@ public abstract class KBean {
      * Returns the output directory (<code>jeka-output</code>), where final and intermediate artifacts are generated.
      */
     public final Path getOutputDir() {
-        return getBaseDir().resolve(JkConstants.OUTPUT_PATH);
+        return getBaseDir().resolve(JkLocator.OUTPUT_PATH);
     }
 
     /**
@@ -131,10 +132,10 @@ public abstract class KBean {
         if (nameCandidate.equals(className)) {
             return true;
         }
-        String classSimpleName = className.contains(".") ? JkUtilsString.substringAfterLast(className, ".")
+        String classSimpleName = className.contains(".") ? StringUtils.substringAfterLast(className, ".")
                 : className;
-        String uncapitalizedClassSimpleName = JkUtilsString.uncapitalize(classSimpleName);
-        if (JkUtilsString.uncapitalize(nameCandidate).equals(uncapitalizedClassSimpleName)) {
+        String uncapitalizedClassSimpleName = StringUtils.uncapitalize(classSimpleName);
+        if (StringUtils.uncapitalize(nameCandidate).equals(uncapitalizedClassSimpleName)) {
             return true;
         }
         if (className.endsWith(JKBEAN_CLASS_SIMPLE_NAME)) {
@@ -145,7 +146,7 @@ public abstract class KBean {
 
     @Override
     public String toString() {
-        return "KBean '" + shortName() + "' [from project '" + JkUtilsPath.friendlyName(this.runbase.getBaseDir()) + "']";
+        return "KBean '" + shortName() + "' [from project '" + PathUtils.friendlyName(this.runbase.getBaseDir()) + "']";
     }
 
     /**
@@ -153,7 +154,7 @@ public abstract class KBean {
      *
      * @return This object for call chaining.
      */
-    public KBean cleanOutput() {
+    public final KBean cleanOutput() {
         Path output = getOutputDir();
         JkLog.verbose("Clean output directory %s", output.toAbsolutePath().normalize());
         if (Files.exists(output)) {
@@ -168,23 +169,23 @@ public abstract class KBean {
 
     static String name(String fullyQualifiedClassName) {
         final String className = fullyQualifiedClassName.contains(".")
-                ? JkUtilsString.substringAfterLast(fullyQualifiedClassName, ".")
+                ? StringUtils.substringAfterLast(fullyQualifiedClassName, ".")
                 : fullyQualifiedClassName;
         if (!className.endsWith(CLASS_SUFFIX) || className.equals(CLASS_SUFFIX)) {
-            return JkUtilsString.uncapitalize(className);
+            return StringUtils.uncapitalize(className);
         }
-        final String prefix = JkUtilsString.substringBeforeLast(className, CLASS_SUFFIX);
-        return JkUtilsString.uncapitalize(prefix);
+        final String prefix = StringUtils.substringBeforeLast(className, CLASS_SUFFIX);
+        return StringUtils.uncapitalize(prefix);
     }
 
     static List<String> acceptedNames(Class<? extends KBean> kbeanClass) {
         List<String> result = new LinkedList<>();
         result.add(kbeanClass.getName());
         result.add(kbeanClass.getSimpleName());
-        String uncapitalized = JkUtilsString.uncapitalize(kbeanClass.getSimpleName());
+        String uncapitalized = StringUtils.uncapitalize(kbeanClass.getSimpleName());
         result.add(uncapitalized);
         if (uncapitalized.endsWith(CLASS_SUFFIX)) {
-            result.add(JkUtilsString.substringBeforeFirst(uncapitalized, CLASS_SUFFIX));
+            result.add(StringUtils.substringBeforeFirst(uncapitalized, CLASS_SUFFIX));
         }
         return result;
     }

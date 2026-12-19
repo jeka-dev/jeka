@@ -15,7 +15,7 @@ The commands, files and properties you use every day. Each line links to the det
 | `jeka --inspect` | Shows versions, properties and classpath in use | [Command Line](reference/command-line.md) |
 | `jeka --doc-plugins` | Lists the official plugins | [Plugins](reference/plugins.md) |
 | `jeka project: scaffold` | Creates a project | [Build a Java Project](tutorials/build-projects.md) |
-| `jeka base: scaffold` | Creates a script or base-mode code | [Write and Run Java Scripts](tutorials/basics.md) |
+| `jeka jekasrc: scaffold` | Creates a script or `jeka-src` code | [Write and Run Java Scripts](tutorials/basics.md) |
 | `jeka project: build` | Full build, as `mvn verify` | [Build a Java Project](tutorials/build-projects.md#build-it) |
 | `jeka project: test` | Compiles and runs the tests | [Tests](how-to/tests.md) |
 | `jeka project: pack` | Creates the JARs, without tests | [Package and Publish](how-to/publish.md) |

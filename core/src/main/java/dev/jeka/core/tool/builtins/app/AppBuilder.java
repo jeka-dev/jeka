@@ -16,14 +16,14 @@
 
 package dev.jeka.core.tool.builtins.app;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsSystem;
-import dev.jeka.core.tool.JkConstants;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -69,7 +69,7 @@ class AppBuilder {
 
         // Find the executable or jar built artifact
         if (runtimeMode == RuntimeMode.NATIVE) {
-            return JkUtilsSystem.IS_WINDOWS ? findFirst(buildDir, ".exe") : findNativeExecutable(buildDir);
+            return SystemUtils.IS_WINDOWS ? findFirst(buildDir, ".exe") : findNativeExecutable(buildDir);
         }
         if (runtimeMode == RuntimeMode.BUNDLE) {
             return findBundle(baseDir, buildDir);
@@ -77,18 +77,18 @@ class AppBuilder {
 
         // runtimeMode = JVM: create shell/bat wrapper files
         Path jarFile = findRunnableJar(buildDir);
-        return JkUtilsSystem.IS_WINDOWS ? createBatFile(baseDir, jarFile) : createShellFile(baseDir, jarFile);
+        return SystemUtils.IS_WINDOWS ? createBatFile(baseDir, jarFile) : createShellFile(baseDir, jarFile);
     }
 
     private static Path findBundle(Path baseDir, Path buildDir) {
-        Path propertyFile= baseDir.resolve(JkConstants.PROPERTIES_FILE);
+        Path propertyFile= baseDir.resolve(JkLocator.PROPERTIES_FILE);
         String dist = JkProperties.ofFile(propertyFile).get(PROGRAM_BUNDLE_DIST_PROP);
-        if (JkUtilsSystem.IS_MACOS) {
-            Path distDir = JkUtilsString.isBlank(dist) ? buildDir : baseDir.resolve(dist);
+        if (SystemUtils.IS_MACOS) {
+            Path distDir = StringUtils.isBlank(dist) ? buildDir : baseDir.resolve(dist);
             return findFirst(distDir, ".dmg");
         }
-        if (JkUtilsSystem.IS_WINDOWS) {
-            return JkUtilsString.isBlank(dist) ? findExecutableParent(baseDir) : baseDir.resolve(dist);
+        if (SystemUtils.IS_WINDOWS) {
+            return StringUtils.isBlank(dist) ? findExecutableParent(baseDir) : baseDir.resolve(dist);
         }
         throw new IllegalStateException("Cannot manage bundle on this system (only Windows or MACOS)");
     }
@@ -96,7 +96,7 @@ class AppBuilder {
     // As the 'jeka' scripts do: skips the jars that Maven, Gradle or a publication create besides the runnable one
     // non-private for testing
     static Path findRunnableJar(Path dir) {
-        return JkUtilsPath.listDirectChildren(dir).stream()
+        return PathUtils.listDirectChildren(dir).stream()
                 .filter(Files::isRegularFile)
                 .filter(path -> isRunnableJarCandidate(path.getFileName().toString()))
                 .findFirst().orElseThrow(() ->
@@ -107,7 +107,7 @@ class AppBuilder {
     // besides the executable (e.g. libjava.dylib for AWT)
     // non-private for testing
     static Path findNativeExecutable(Path dir) {
-        return JkUtilsPath.listDirectChildren(dir).stream()
+        return PathUtils.listDirectChildren(dir).stream()
                 .filter(Files::isRegularFile)
                 .filter(Files::isExecutable)
                 .filter(path -> !path.toString().endsWith(".jar"))
@@ -119,7 +119,7 @@ class AppBuilder {
     // The shared libraries that native-image writes besides the executable, for the JDK features that need them
     // (e.g. libawt.dylib and libjava.dylib on macOS, for AWT). The executable loads them from its own directory.
     static List<Path> findSharedLibraries(Path dir) {
-        return JkUtilsPath.listDirectChildren(dir).stream()
+        return PathUtils.listDirectChildren(dir).stream()
                 .filter(Files::isRegularFile)
                 .filter(AppBuilder::isSharedLibrary)
                 .sorted()
@@ -140,7 +140,7 @@ class AppBuilder {
     }
 
     private static Path findFirst(Path dir, String ext) {
-        return JkUtilsPath.listDirectChildren(dir).stream()
+        return PathUtils.listDirectChildren(dir).stream()
                 .filter(Files::isRegularFile)
                 .filter(path -> path.toString().endsWith(ext))
                 .findFirst().orElseThrow(() ->
@@ -180,13 +180,13 @@ class AppBuilder {
             args.add("pack.jarType=FAT");
             args.add("pack.detectMainClass=true");
         } else {
-            args.add("base:");
+            args.add("jekasrc:");
             args.add("pack");
         }
         if (runtimeMode == RuntimeMode.BUNDLE) {
             args.add("bundle:");
             args.add("pack");
-            if (JkUtilsSystem.IS_WINDOWS) {
+            if (SystemUtils.IS_WINDOWS) {
 
                 // The default type requires specific installation tools present on the local machine.
                 args.add("jpackage.options.windows.--type=app-image");
@@ -196,13 +196,13 @@ class AppBuilder {
     }
 
     private static String[] buildArgs(Path base, RuntimeMode runtimeMode) {
-        Path jekaProperties = base.resolve(JkConstants.PROPERTIES_FILE);
+        Path jekaProperties = base.resolve(JkLocator.PROPERTIES_FILE);
         List<String> args = new LinkedList<>();
         if (Files.exists(jekaProperties)) {
 
             String buildCmd = chooseSpecificBuildCommand(JkProperties.ofFile(jekaProperties), runtimeMode);
-            if (!JkUtilsString.isBlank(buildCmd)) {
-                args.addAll(JkUtilsString.parseCommandlineAsList(buildCmd));
+            if (!StringUtils.isBlank(buildCmd)) {
+                args.addAll(StringUtils.parseCommandlineAsList(buildCmd));
             }
         }
         if (args.isEmpty()) {
@@ -218,25 +218,25 @@ class AppBuilder {
     private static String chooseSpecificBuildCommand(JkProperties properties, RuntimeMode runtimeMode) {
         if (runtimeMode == RuntimeMode.NATIVE) {
             String buildNative = properties.get(PROGRAM_BUILD_NATIVE_PROP);
-            if (!JkUtilsString.isBlank(buildNative)) {
+            if (!StringUtils.isBlank(buildNative)) {
                 return buildNative;
             } else {
                 String build = properties.get(PROGRAM_BUILD_PROP);
-                if (!JkUtilsString.isBlank(build)) {
+                if (!StringUtils.isBlank(build)) {
                     return build + " native: compile";
                 }
             }
         } else if (runtimeMode == RuntimeMode.BUNDLE) {
             String build = properties.get(PROGRAM_BUILD_BUNDLE_PROP);
-            if (JkUtilsString.isBlank(build)) {
+            if (StringUtils.isBlank(build)) {
                 build = properties.get(PROGRAM_BUILD_PROP);
             }
-            if (!JkUtilsString.isBlank(build)) {
+            if (!StringUtils.isBlank(build)) {
                 return build;
             }
         } else {
             String build = properties.get(PROGRAM_BUILD_PROP);
-            if (!JkUtilsString.isBlank(build)) {
+            if (!StringUtils.isBlank(build)) {
                 return build;
             }
         }
@@ -244,7 +244,7 @@ class AppBuilder {
     }
 
     private static Path findExecutableParent(Path baseDir) {
-        return JkUtilsPath.walk(baseDir)
+        return PathUtils.walk(baseDir)
                 .filter(Files::isRegularFile)
                 .filter(path -> path.toString().endsWith(".exe"))
                 .map(Path::getParent)

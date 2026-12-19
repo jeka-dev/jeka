@@ -16,19 +16,19 @@
 
 package dev.jeka.core.api.crypto.gpg;
 
+import dev.jeka.core.internal.crypto.gpg.GpgDoer;
 import dev.jeka.core.api.crypto.JkSigner;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsObject;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Objects;
 
 /**
  * Provides methods for signing data with GnuPG.
@@ -43,8 +43,8 @@ public final class JkGpgSigner implements JkSigner {
 
     private static final Path USER_HOME = Paths.get(System.getProperty("user.home"));
 
-    private static final JkInternalGpgDoer INTERNAL_GPG_DOER =
-            JkInternalGpgDoer.of(JkProperties.ofStandardProperties());
+    private static final GpgDoer INTERNAL_GPG_DOER =
+            GpgDoer.of(JkProperties.ofStandardProperties());
 
     private final Path secretRingPath;  // if the key is contained in a file
 
@@ -77,9 +77,11 @@ public final class JkGpgSigner implements JkSigner {
     /**
      * Creates a {@link JkGpgSigner} with the specified secret key ring, assuming the secret ring
      * contains a single key.
+     *
+     * @param passphrase The passphrase of the secret key.
      */
-    public static JkGpgSigner ofSecretRing(Path secRing, String password) {
-        return ofSecretRing(secRing, password, "");
+    public static JkGpgSigner ofSecretRing(Path secRing, String passphrase) {
+        return ofSecretRing(secRing, passphrase, "");
     }
 
     /**
@@ -90,28 +92,6 @@ public final class JkGpgSigner implements JkSigner {
      */
     public static JkGpgSigner ofAsciiKey(String asciiKey, String passphrase) {
         return new JkGpgSigner(null, passphrase, null, asciiKey);
-    }
-
-    /**
-     * Creates a {@link JkGpgSigner} for a standard project.
-     * <p>
-     * The secret ring is <code>[baseDir]/gpg/secring.gpg</code> if it exists, otherwise the default GnuPG
-     * secret ring (see {@link #getDefaultGpgSecretRingPath()}). The passphrase is read from the
-     * <code>jeka.gpg.passphrase</code> system property or the <code>JEKA_GPG_PASSPHRASE</code> environment variable,
-     * and defaults to empty. The secret ring is expected to contain a single key.
-     * </p>
-     *
-     * @param baseDir the base directory of the project
-     */
-    public static JkGpgSigner ofStandardProject(Path baseDir) {
-        Path localSec = baseDir.resolve("gpg/secring.gpg");
-        Path sec = JkUtilsPath.firstExisting(localSec, JkGpgSigner.getDefaultGpgSecretRingPath());
-        if (sec == null) {
-            sec = JkGpgSigner.getDefaultGpgSecretRingPath();
-        }
-        String secretKeyPassword = JkUtilsObject.firstNonNull(System.getProperty(PASSPHRASE_PROP),
-                System.getenv("JEKA_GPG_PASSPHRASE"), "");
-        return JkGpgSigner.ofSecretRing(sec, secretKeyPassword, "");
     }
 
     /**
@@ -137,30 +117,30 @@ public final class JkGpgSigner implements JkSigner {
      */
     public static JkGpgSigner ofProperties(JkProperties properties) {
         String unset = "-- unset --";
-        String asciikey = JkUtilsObject.firstNonNull(properties.get(SECRET_KEY_PROP), unset);
-        String secretKeyPassword = JkUtilsObject.firstNonNull(properties.get(PASSPHRASE_PROP), unset);
+        String asciikey = Objects.requireNonNullElse(properties.get(SECRET_KEY_PROP), unset);
+        String passphrase = Objects.requireNonNullElse(properties.get(PASSPHRASE_PROP), unset);
         if (unset.equals(asciikey)) {
             JkLog.verbose("No signing key was found in JEKA_GPG_SECRET_KEY or jeka.gpg.secret-key properties");
             JkLog.verbose("No passphrase was found in JEKA_GPG_PASSPHRASE or jeka.gpg.passphrase properties");
         }
-        return JkGpgSigner.ofAsciiKey(asciikey, secretKeyPassword);
+        return JkGpgSigner.ofAsciiKey(asciikey, passphrase);
     }
 
     /**
      * Creates a {@link JkGpgSigner} using the secret ring at the default GnuPG location.
      *
-     * @param password The passphrase of the secret key.
+     * @param passphrase The passphrase of the secret key.
      * @param keyName Can be empty if the secret ring contains a single key.
      */
-    public static JkGpgSigner ofDefaultGnuPg(String password, String keyName) {
-        return ofSecretRing(getDefaultGpgSecretRingPath(), password, keyName);
+    public static JkGpgSigner ofDefaultGnuPg(String passphrase, String keyName) {
+        return ofSecretRing(getDefaultGpgSecretRingPath(), passphrase, keyName);
     }
 
     /**
      * Returns the default path of the GnuPG secret ring file, in the user home.
      */
     public static Path getDefaultGpgSecretRingPath() {
-        if (JkUtilsSystem.IS_WINDOWS) {
+        if (SystemUtils.IS_WINDOWS) {
             return USER_HOME.resolve("AppData/Roaming/gnupg/secring.gpg");
         }
         return USER_HOME.resolve(".gnupg/secring.gpg");
@@ -176,21 +156,21 @@ public final class JkGpgSigner implements JkSigner {
     @Override
     public void sign(InputStream streamToSign, OutputStream signatureStream) {
         if (this.asciiKey != null) {
-            INTERNAL_GPG_DOER.sign(streamToSign, signatureStream, asciiKey, passwordAsCharArray());
+            INTERNAL_GPG_DOER.sign(streamToSign, signatureStream, asciiKey, passphraseAsCharArray());
             return;
         }
         assertSecretRingExist();
-        INTERNAL_GPG_DOER.sign(streamToSign, signatureStream, secretRingPath, keyName, passwordAsCharArray());
+        INTERNAL_GPG_DOER.sign(streamToSign, signatureStream, secretRingPath, keyName, passphraseAsCharArray());
     }
 
-    private char[] passwordAsCharArray() {
+    private char[] passphraseAsCharArray() {
         return passphrase == null ? new char[0] : passphrase.toCharArray();
     }
 
     private void assertSecretRingExist() {
-        JkUtilsAssert.state(secretRingPath != null, "You must supply a public ring file (as secring.gpg) " +
+        AssertUtils.state(secretRingPath != null, "%s", "You must supply a public ring file (as secring.gpg) " +
                 "to verify file signatures");
-        JkUtilsAssert.state(Files.exists(secretRingPath), "Specified public ring file %s not found.", secretRingPath);
+        AssertUtils.state(Files.exists(secretRingPath), "Specified public ring file %s not found.", secretRingPath);
     }
 
     @Override

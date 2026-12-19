@@ -21,10 +21,10 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcHandler;
 import dev.jeka.core.api.tooling.docker.JkDocker;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsNet;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.NetUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -76,11 +76,11 @@ class ScaffoldTest {
     @Test
     void scaffold_base_ok() {
         RunChecker runChecker = new RunChecker();
-        runChecker.scaffoldCmd = scaffoldArgs("springboot: base: scaffold.jekaVersion=NO scaffold");
-        runChecker.buildCmd = withJavaVersionArgs("base: test pack");
+        runChecker.scaffoldCmd = scaffoldArgs("springboot: jekasrc: scaffold.jekaVersion=NO scaffold");
+        runChecker.buildCmd = withJavaVersionArgs("jekasrc: test pack");
         runChecker.cleanup = false;
         Path baseDir = runChecker.run();
-        JkUtilsAssert.state(!Files.exists(baseDir.resolve("src")),
+        AssertUtils.state(!Files.exists(baseDir.resolve("src")),
                 "Base Springboot was scaffolded with project structure !");
         JkPathTree.of(baseDir).deleteRoot();
     }
@@ -120,7 +120,7 @@ class ScaffoldTest {
 
         Path run() {
 
-            Path path = JkUtilsPath.createTempDirectory("jeka-scaffold-test-");
+            Path path = PathUtils.createTempDirectory("jeka-scaffold-test-");
             executor.runWithDistribJekaShell(path, scaffoldCmd);
             String jekaPropsContent = JkPathFile.of(path.resolve("jeka.properties")).readAsString();
             JkLog.info(jekaPropsContent);
@@ -128,7 +128,7 @@ class ScaffoldTest {
 
             if (runCmd != null) {
                 // On Windows, a port being closed can reset the connection: isStatusOk() would throw
-                JkUtilsAssert.state(!JkUtilsNet.isAvailableAndOk(url, true), "A server is already listening to %s",
+                AssertUtils.state(!NetUtils.isAvailableAndOk(url, true), "A server is already listening to %s",
                         url);
 
                 System.out.println("======= Checking health with HTTP ================== ");
@@ -136,16 +136,16 @@ class ScaffoldTest {
 
                 // launch checker in separate process. execAsync collects only stdout: stderr is redirected to it
                 JkProcHandler handler = executor.prepareJeka(true, path, runCmd)
-                        .redirectErrorStream(true)
+                        .setRedirectErrorStream(true)
                         .setCollectStdout(true)
                         .execAsync();
 
                 // try to get a Ok response
                 try {
-                    JkUtilsNet.checkUntilOk(url, checkHttpTimeout, checkHttpSleep);
+                    NetUtils.checkUntilOk(url, checkHttpTimeout, checkHttpSleep);
                 } catch (RuntimeException e) {
                     System.out.println("======= Std out and std err ================= ");
-                    System.out.println(handler.getOutput());
+                    System.out.println(handler.getStdoutAsString());
                     throw e;
                 }
 
@@ -153,11 +153,11 @@ class ScaffoldTest {
                 handler.getProcess().descendants().forEach(ProcessHandle::destroyForcibly);
                 handler.getProcess().destroyForcibly();
                 boolean ended = handler.waitFor(2000, TimeUnit.MILLISECONDS);
-                JkUtilsAssert.state(ended, "Can't kill process");
-                for (int i = 0; i < 20 && JkUtilsNet.isAvailableAndOk(url, false); i++) {
-                    JkUtilsSystem.sleep(500);
+                AssertUtils.state(ended, "Can't kill process");
+                for (int i = 0; i < 20 && NetUtils.isAvailableAndOk(url, false); i++) {
+                    SystemUtils.sleep(500);
                 }
-                JkUtilsAssert.state(!JkUtilsNet.isAvailableAndOk(url, false), "Application still listening to %s",
+                AssertUtils.state(!NetUtils.isAvailableAndOk(url, false), "Application still listening to %s",
                         url);
 
             } else {

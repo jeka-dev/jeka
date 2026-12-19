@@ -21,9 +21,9 @@ import dev.jeka.core.api.depmanagement.JkModuleId;
 import dev.jeka.core.api.depmanagement.JkVersion;
 import dev.jeka.core.api.file.JkZipTree;
 import dev.jeka.core.api.system.JkInfo;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsThrowable;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.ThrowableUtils;
 
 import java.time.ZoneId;
 import java.io.*;
@@ -41,6 +41,9 @@ import java.util.jar.Manifest;
  * Wrapper around a {@link Manifest}, providing methods to read, fill, merge and write jar manifests.
  *
  * @author Jerome Angibaud
+ * <p>
+ * Mutable: a build-structure object, configured in place with its <code>set…</code> and <code>add…</code> methods,
+ * which return this object (see {@linkplain dev.jeka.core.api the rule of the API}).
  */
 public final class JkManifest{
 
@@ -116,49 +119,47 @@ public final class JkManifest{
     }
 
     /**
-     * Reads the manifest file at the specified path, and sets it as the underlying manifest.
+     * Creates a {@link JkManifest} read from the manifest file at the specified path.
      */
-    public JkManifest loadFromFile(Path file) {
-        this.manifest = read(file);
-        return this;
+    public static JkManifest ofFile(Path file) {
+        return of().set(read(file));
     }
 
     /**
-     * Reads the manifest of the specified jar, and sets it as the underlying manifest.
+     * Creates a {@link JkManifest} read from the manifest of the specified jar.
      *
      * @throws IllegalArgumentException if the jar has no manifest.
      */
-    public JkManifest loadFromJar(Path jar) {
+    public static JkManifest ofJar(Path jar) {
         try (JkZipTree jarTree = JkZipTree.of(jar)) {
             Path manifestFile = jarTree.get(STANDARD_LOCATION);
             if (!Files.exists(manifestFile)) {
                 throw new IllegalArgumentException("File " + jar + " does not contains " + STANDARD_LOCATION + " entry.");
             }
-            loadFromFile(manifestFile);
+            return ofFile(manifestFile);
         }
-        return this;
     }
 
     /**
-     * Reads the manifest from the specified input stream, and sets it as the underlying manifest.
+     * Creates a {@link JkManifest} read from the specified input stream.
      */
-    public JkManifest loadFromInputStream(InputStream inputStream) {
-        return this.set(read(inputStream));
+    public static JkManifest ofInputStream(InputStream inputStream) {
+        return of().set(read(inputStream));
     }
 
     /**
-     * Reads the manifest of the jar the specified class belongs to, and sets it as the underlying manifest.
+     * Creates a {@link JkManifest} read from the manifest of the jar the specified class belongs to.
      * If the class is not in a jar, the first manifest found by the class loader of the class is used.
      */
-    public JkManifest loadFromClass(Class<?> clazz) {
+    public static JkManifest ofClass(Class<?> clazz) {
         String className = clazz.getSimpleName() + ".class";
         String classPath = clazz.getResource(className).toString();
         if (!classPath.startsWith("jar")) {
-            return loadFromInputStream(clazz.getClassLoader().getResourceAsStream(STANDARD_LOCATION));
+            return ofInputStream(clazz.getClassLoader().getResourceAsStream(STANDARD_LOCATION));
         }
         String manifestPath = classPath.substring(0, classPath.lastIndexOf("!") + 1) + "/" + STANDARD_LOCATION;
         try {
-            return loadFromInputStream(new URL(manifestPath).openStream());
+            return ofInputStream(new URL(manifestPath).openStream());
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -263,14 +264,14 @@ public final class JkManifest{
     }
 
     private static Manifest read(Path file) {
-        JkUtilsAssert.argument(Files.exists(file), file.normalize() + " not found.");
-        JkUtilsAssert.argument(Files.isRegularFile(file), file.normalize() + " is directory : need file.");
+        AssertUtils.argument(Files.exists(file), "%s", file.normalize() + " not found.");
+        AssertUtils.argument(Files.isRegularFile(file), "%s", file.normalize() + " is directory : need file.");
         final Manifest manifest = new Manifest();
         try (InputStream is = Files.newInputStream(file)){
             manifest.read(is);
             return manifest;
         } catch (final IOException e) {
-            throw JkUtilsThrowable.unchecked(e);
+            throw ThrowableUtils.unchecked(e);
         }
     }
 
@@ -280,7 +281,7 @@ public final class JkManifest{
             manifest.read(inputStream);
             return manifest;
         } catch (final IOException e) {
-            throw JkUtilsThrowable.unchecked(e);
+            throw ThrowableUtils.unchecked(e);
         }
     }
 
@@ -288,7 +289,7 @@ public final class JkManifest{
      * Writes this manifest to the specified file, creating it if needed.
      */
     public void writeTo(Path file) {
-        JkUtilsPath.createFileSafely(file);
+        PathUtils.createFileSafely(file);
         try (OutputStream outputStream = Files.newOutputStream(file)) {
             manifest.write(outputStream);
         } catch (final IOException e) {
@@ -311,7 +312,7 @@ public final class JkManifest{
     /**
      * Same as {@link #asString()}, without the trailing empty line.
      */
-    public String asTrimedString() {
+    public String asTrimmedString() {
         String manifestText = asString();
         int lastBr = manifestText.lastIndexOf("\n");
         if (lastBr != -1) {

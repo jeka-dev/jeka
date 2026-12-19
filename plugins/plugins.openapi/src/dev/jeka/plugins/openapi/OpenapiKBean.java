@@ -20,7 +20,7 @@ import dev.jeka.core.api.depmanagement.JkDepSuggest;
 import dev.jeka.core.api.depmanagement.JkRepoProperties;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.*;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 
@@ -39,9 +39,9 @@ public class OpenapiKBean extends KBean {
     @JkDepSuggest(versionOnly = true, hint = "org.openapitools:openapi-generator:")
     public String cliVersion = JkOpenApiGeneratorCli.DEFAULT_CLI_VERSION;
 
-    @JkDoc("The generator pass in parameter to the 'helpGenerator()' method.")
+    @JkDoc("The generator whose options 'helpGenerator' displays.")
     @JkSuggest({"java", "spring", "java-micronaut", "java-spring", "jaxrs", "java-vertx"})
-    public String helpGenerator = "java";
+    public String generatorName = "java";
 
     @JkDoc("If true, the specified cmdLine will be run to generate sources at compile time")
     public boolean configureProject = true;
@@ -72,12 +72,12 @@ public class OpenapiKBean extends KBean {
 
     @JkDoc("Displays config-help for spring server")
     public void helpGenerator() {
-        String msg = "Generator: " + this.helpGenerator;
-        System.out.println(JkUtilsString.repeat("_", msg.length()));
-        System.out.println("Generator: " + this.helpGenerator);
-        System.out.print(JkUtilsString.repeat("_", msg.length()));
+        String msg = "Generator: " + this.generatorName;
+        System.out.println("_".repeat(msg.length()));
+        System.out.println("Generator: " + this.generatorName);
+        System.out.print("_".repeat(msg.length()));
 
-        exec("config-help -g " + this.helpGenerator, true);
+        exec("config-help -g " + this.generatorName, true);
     }
 
     @JkDoc("Runs all defined generators")
@@ -250,15 +250,15 @@ public class OpenapiKBean extends KBean {
 
         private List<String> toArgs() {
             List<String> args = new LinkedList<>();
-            if (!JkUtilsString.isBlank(this.inputSpec)) {
+            if (!StringUtils.isBlank(this.inputSpec)) {
                 args.add("--input-spec");
                 args.add(this.inputSpec);
             }
-            if (!JkUtilsString.isBlank(this.generatorName)) {
+            if (!StringUtils.isBlank(this.generatorName)) {
                 args.add("--generator-name");
                 args.add(this.generatorName);
             }
-            if (!JkUtilsString.isBlank(this.generationPackage)) {
+            if (!StringUtils.isBlank(this.generationPackage)) {
                 args.add("--api-package");
                 args.add(this.generationPackage);
                 args.add("--invoker-package");
@@ -270,7 +270,7 @@ public class OpenapiKBean extends KBean {
                 args.add("--global-property");
                 args.add("modelTests=false,apiTests=false");
             }
-            if (this.outputDir != null && !JkUtilsString.isBlank(this.outputDir.toString())) {
+            if (this.outputDir != null && !StringUtils.isBlank(this.outputDir.toString())) {
                 args.add("--output");
                 args.add(this.outputDir.toString());
             }
@@ -305,7 +305,7 @@ public class OpenapiKBean extends KBean {
             List<String> items = new LinkedList<>();
             for (String key : multiValue.getKeys()) {
                 String value = multiValue.get(key);
-                if (JkUtilsString.isBlank(value)) {
+                if (StringUtils.isBlank(value)) {
                     items.add(key);
                 } else {
                     items.add(key + "=" + value);

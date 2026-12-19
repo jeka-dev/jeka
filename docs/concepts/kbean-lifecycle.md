@@ -29,8 +29,8 @@ initialized: only the `@JkPreInit` and `@JkPostInit` methods it declares for oth
 other KBeans declare for it still apply.
 
 In this example, initializing `Custom` (as default KBean, or with `@custom=on`) also initializes `maven`, and the
-KBean that builds the runbase, returned by `getBuildableKBeanClass()`: `project` or `base` if the command line, an
-`@<kbean>=on` property or an initialized KBean already involves one of them, otherwise `project` when the runbase has a `src` folder, `base` when not.
+KBean that builds the runbase, returned by `getBuildableKBeanClass()`: `project` or `jekasrc` if the command line, an
+`@<kbean>=on` property or an initialized KBean already involves one of them, otherwise `project` when the runbase has a `src` folder, `jekasrc` when not.
 
 ```java title="jeka-src/Custom.java"
 import dev.jeka.core.tool.JkPostInit;

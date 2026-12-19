@@ -17,7 +17,7 @@
 package dev.jeka.plugins.gradle;
 
 import dev.jeka.core.api.system.JkAbstractProcess;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -65,7 +65,7 @@ public final class JkGradle extends JkAbstractProcess<JkGradle> {
 
     // The wrapper if present, otherwise the 'gradle' of the PATH
     static String gradleCmd(Path workingDir) {
-        if (JkUtilsSystem.IS_WINDOWS) {
+        if (SystemUtils.IS_WINDOWS) {
             return Files.exists(workingDir.resolve("gradlew.bat")) ? "gradlew.bat" : "gradle";
         }
         return Files.exists(workingDir.resolve("gradlew")) ? "./gradlew" : "gradle";

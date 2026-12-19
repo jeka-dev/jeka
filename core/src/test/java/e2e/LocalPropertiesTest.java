@@ -3,7 +3,7 @@ package e2e;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkProcResult;
 import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.SystemUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
@@ -58,7 +58,7 @@ class LocalPropertiesTest {
 
     @Test
     void shell_rootLocalPropertiesWinOverJekaProperties() throws IOException {
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);  // the fake JDKs are shell scripts
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);  // the fake JDKs are shell scripts
         Path root = Files.createDirectories(dir.resolve("root"));
         Files.writeString(root.resolve("jeka.properties"), """
                 jeka.java.version=21
@@ -97,7 +97,7 @@ class LocalPropertiesTest {
         // Not with executor.prepareJeka, which passes -Djeka.java.version
         JkProcResult result = JkProcess.of(executor.getJekaShellPath().toString(), "--version")
                 .setWorkingDir(baseDir)
-                .setEnv("JEKA_JDK_HOME", "")  // would win over jeka.java.version
+                .addEnv("JEKA_JDK_HOME", "")  // would win over jeka.java.version
                 .setFailOnError(false)
                 .setCollectStdout(true)
                 .setCollectStderr(true)

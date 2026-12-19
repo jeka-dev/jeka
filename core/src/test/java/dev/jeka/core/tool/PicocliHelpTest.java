@@ -63,11 +63,11 @@ class PicocliHelpTest {
     void printKBeanHelp_standardKBean_listsFields(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir)
             throws Exception {
         JkRunbase runbase = KBeanTestLoader.load(dir.toRealPath(),
-                dev.jeka.core.tool.builtins.base.BaseKBean.class).getRunbase();
-        List<String> kbeans = List.of(dev.jeka.core.tool.builtins.base.BaseKBean.class.getName());
+                dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean.class).getRunbase();
+        List<String> kbeans = List.of(dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean.class.getName());
         ByteArrayOutputStream out = new ByteArrayOutputStream();
 
-        assertTrue(PicocliHelp.printKBeanHelp(JkPathSequence.of(), kbeans, "base", runbase, new PrintStream(out, true)));
+        assertTrue(PicocliHelp.printKBeanHelp(JkPathSequence.of(), kbeans, "jekasrc", runbase, new PrintStream(out, true)));
         assertTrue(out.toString().contains("jarType"), out.toString());
         assertFalse(PicocliHelp.printKBeanHelp(JkPathSequence.of(), kbeans, "unknown", runbase,
                 new PrintStream(new ByteArrayOutputStream(), true)));
@@ -143,11 +143,30 @@ class PicocliHelpTest {
                 DocVariablesKBean.class.getName(), true);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
 
-        PicocliHelp.printCmdHelp(JkPathSequence.of(), resolution, JkProperties.EMPTY, new PrintStream(out, true));
+        PicocliHelp.printCmdHelp(JkPathSequence.of(), resolution, JkProperties.of(), new PrintStream(out, true));
 
         String help = out.toString().replaceAll("\u001B\\[[;\\d]*m", "");
         assertTrue(help.contains("Description  : Class doc with ${class.var}"), help);
         assertTrue(help.contains("Standard KBeans"), help);
+    }
+
+    @Test
+    void printCmdHelp_otherKBeansAndShorthands_listedInTheirSections() {
+        KBeanResolution resolution = new KBeanResolution(
+                List.of(DocVariablesKBean.class.getName(), AVeryLongNameForATargetedKBean.class.getName()),
+                List.of(), DocVariablesKBean.class.getName(), true);
+        JkProperties props = JkProperties.ofMap("test",
+                java.util.Map.of("jeka.cmd.packAll", "project: pack", "jeka.cmd._hidden", "jekasrc: test"));
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+        PicocliHelp.printCmdHelp(JkPathSequence.of(), resolution, props, new PrintStream(out, true));
+
+        String help = out.toString().replaceAll("\u001B\\[[;\\d]*m", "");
+        assertTrue(help.contains("Other KBeans"), help);
+        assertTrue(help.contains("AVeryLongNameForATargeted:"), help);
+        assertTrue(help.contains("Shorthands"), help);
+        assertTrue(help.contains("::packAll"), help);
+        assertFalse(help.contains("::_hidden"), help);
     }
 
     @Test
@@ -156,7 +175,7 @@ class PicocliHelpTest {
                 DocVariablesKBean.class.getName(), true);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
 
-        PicocliHelp.printCmdHelp(JkPathSequence.of(), resolution, JkProperties.EMPTY, new PrintStream(out, true));
+        PicocliHelp.printCmdHelp(JkPathSequence.of(), resolution, JkProperties.of(), new PrintStream(out, true));
 
         // A line wrapped inside an ANSI code leaves an ESC char that is not part of a whole code
         String help = out.toString().replaceAll("\u001B\\[[;\\d]*m", "");
@@ -184,6 +203,16 @@ class PicocliHelpTest {
         private static void preInit(AVeryLongNameForATargetedKBean kbean) {
             // Only its presence in the help is tested
         }
+    }
+
+    @Test
+    void mainHelp_optionsWithShortNamesOfAnyLength_aligned() {
+        String help = PicocliCommands.mainCommandLine().getUsageMessage(CommandLine.Help.Ansi.OFF);
+
+        assertTrue(help.contains("\n  -c, --clean "), help);
+        assertTrue(help.contains("\n  -cw, --clean-work "), help);
+        assertTrue(help.contains("\n  -cp, --classpath="), help);
+        assertTrue(help.contains("\n  --strict "), help);
     }
 
 }

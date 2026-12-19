@@ -16,14 +16,14 @@
             <module filepath="$PROJECT_DIR$/samples/samples.baselib/samples.baselib.iml" fileurl="file://$PROJECT_DIR$/samples/samples.baselib/samples.baselib.iml"/>
             <module filepath="$PROJECT_DIR$/samples/samples.basic/.idea/samples.basic.iml" fileurl="file://$PROJECT_DIR$/samples/samples.basic/.idea/samples.basic.iml"/>
             <module filepath="$PROJECT_DIR$/samples/samples.dependers/.idea/samples.dependers.iml" fileurl="file://$PROJECT_DIR$/samples/samples.dependers/.idea/samples.dependers.iml"/>
-            <module filepath="$PROJECT_DIR$/samples/samples.jacoco/.idea/samples.jacoco.iml" fileurl="file://$PROJECT_DIR$/samples/samples.jacoco/.idea/samples.jacoco.iml"/>
+            <module filepath="$PROJECT_DIR$/plugins/plugins.jacoco/samples/basic/.idea/samples.jacoco.iml" fileurl="file://$PROJECT_DIR$/plugins/plugins.jacoco/samples/basic/.idea/samples.jacoco.iml"/>
             <module filepath="$PROJECT_DIR$/samples/samples.junit5/.idea/samples.junit5.iml" fileurl="file://$PROJECT_DIR$/samples/samples.junit5/.idea/samples.junit5.iml"/>
             <module filepath="$PROJECT_DIR$/samples/samples.multivalue/.idea/samples.multivalue.iml" fileurl="file://$PROJECT_DIR$/samples/samples.multivalue/.idea/samples.multivalue.iml"/>
             <module filepath="$PROJECT_DIR$/samples/samples.project-api/.idea/samples.project-api.iml" fileurl="file://$PROJECT_DIR$/samples/samples.project-api/.idea/samples.project-api.iml"/>
             <module filepath="$PROJECT_DIR$/samples/samples.project-app/.idea/samples.project-app.iml" fileurl="file://$PROJECT_DIR$/samples/samples.project-app/.idea/samples.project-app.iml"/>
             <module filepath="$PROJECT_DIR$/samples/samples.project-flat-facade-api/.idea/samples.project-flat-facade-api.iml" fileurl="file://$PROJECT_DIR$/samples/samples.project-flat-facade-api/.idea/samples.project-flat-facade-api.iml"/>
-            <module filepath="$PROJECT_DIR$/samples/samples.sonarqube/.idea/samples.sonarqube.iml" fileurl="file://$PROJECT_DIR$/samples/samples.sonarqube/.idea/samples.sonarqube.iml"/>
-            <module filepath="$PROJECT_DIR$/samples/samples.springboot/samples.springboot.iml" fileurl="file://$PROJECT_DIR$/samples/samples.springboot/samples.springboot.iml"/>
+            <module filepath="$PROJECT_DIR$/plugins/plugins.sonarqube/samples/basic/.idea/samples.sonarqube.iml" fileurl="file://$PROJECT_DIR$/plugins/plugins.sonarqube/samples/basic/.idea/samples.sonarqube.iml"/>
+            <module filepath="$PROJECT_DIR$/plugins/plugins.springboot/samples/basic/samples.springboot.iml" fileurl="file://$PROJECT_DIR$/plugins/plugins.springboot/samples/basic/samples.springboot.iml"/>
             <module filepath="$PROJECT_DIR$/plugins/plugins.jib/.idea/plugins.jib.iml" fileurl="file://$PROJECT_DIR$/plugins/plugins.jib/.idea/plugins.jib.iml"/>
             <module filepath="$PROJECT_DIR$/plugins/plugins.osgi/.idea/plugins.osgi.iml" fileurl="file://$PROJECT_DIR$/plugins/plugins.osgi/.idea/plugins.osgi.iml"/>
             <module filepath="$PROJECT_DIR$/plugins/plugins.openapi/.idea/plugins.openapi.iml" fileurl="file://$PROJECT_DIR$/plugins/plugins.openapi/.idea/plugins.openapi.iml"/>

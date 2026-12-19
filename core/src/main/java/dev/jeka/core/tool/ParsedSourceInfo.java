@@ -21,7 +21,7 @@ import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkFileDependency;
 import dev.jeka.core.api.depmanagement.JkFileSystemDependency;
 import dev.jeka.core.api.system.JkLocator;
-import dev.jeka.core.api.utils.JkUtilsIterable;
+import dev.jeka.core.internal.utils.IterableUtils;
 
 import java.nio.file.Path;
 import java.util.LinkedList;
@@ -62,7 +62,7 @@ final class ParsedSourceInfo {
         }
         return new ParsedSourceInfo(
                 this.dependencies.and(other.dependencies),
-                JkUtilsIterable.concatLists(this.compileOptions, other.compileOptions),
+                IterableUtils.concatLists(this.compileOptions, other.compileOptions),
                 this.exportedDependencies.and(other.exportedDependencies));
     }
 
@@ -112,7 +112,7 @@ final class ParsedSourceInfo {
             JkFileSystemDependency fsDep = (JkFileSystemDependency) dependency;
             Path depPath = fsDep.getFiles().get(0).normalize();
             if (JkLocator.isJekaProject(depPath)) {
-                return JkFileSystemDependency.of(depPath.resolve(JkConstants.JEKA_SRC_CLASSES_DIR));
+                return JkFileSystemDependency.of(depPath.resolve(JkLocator.JEKA_SRC_CLASSES_DIR));
             }
         }
         return dependency;

@@ -21,10 +21,9 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.function.JkConsumers;
 import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsObject;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsTime;
+import dev.jeka.core.internal.utils.ObjectUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -33,6 +32,8 @@ import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 
 /**
  * Defines and builds Docker images.
@@ -99,7 +100,7 @@ import java.util.stream.Collectors;
  *
  * <h2>Intermediate Steps</h2>
  * <p>
- * Intermediate steps such as {@link DockerfileTemplate#render(JkDockerBuild)},
+ * Intermediate steps such as {@link DockerfileTemplate#render()},
  * {@link #renderDockerfile()}, or {@link #generateContextDir(Path)} can be used
  * to check the configuration of the Docker build.
  * </p>
@@ -109,6 +110,9 @@ import java.util.stream.Collectors;
  * This class can be extended to provide a specific default template and additional
  * convenience methods.
  * </p>
+ * <p>
+ * Mutable: a build-structure object, configured in place with its <code>set…</code> and <code>add…</code> methods,
+ * which return this object (see {@linkplain dev.jeka.core.api the rule of the API}).
  */
 public class JkDockerBuild {
 
@@ -297,9 +301,9 @@ public class JkDockerBuild {
     /**
      * Sets the ports exposed by the container, replacing the previous ones.
      */
-    public final JkDockerBuild setExposedPorts(Integer ...ports) {
+    public final JkDockerBuild setExposedPorts(int... ports) {
         this.exposedPorts.clear();
-        this.exposedPorts.addAll(Arrays.asList(ports));
+        Arrays.stream(ports).forEach(this.exposedPorts::add);
         return this;
     }
 
@@ -351,7 +355,7 @@ public class JkDockerBuild {
      * statement if ports are exposed.
      */
     public String renderDockerfile() {
-        String dockerfileContent = dockerfileTemplate.render(this);
+        String dockerfileContent = dockerfileTemplate.render();
         dockerfileContent = interpolate(dockerfileContent, true);
 
         // Adds exposed ports to the end of the Dockerfile.
@@ -376,8 +380,8 @@ public class JkDockerBuild {
         if (!JkLog.isVerbose()) {
             JkLog.info("Some Docker images, especially native ones, can take a long time to build. Please be patient.");
             JkLog.info("Use the `%s` option to show progress during the build. Build started at %s.",
-                    JkAnsi.yellow("--verbose"),
-                    JkUtilsTime.now("HH:mm:ss"));
+                    JkAnsi.colorize(JkAnsi.Color.YELLOW, "--verbose"),
+                    LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss")));
         }
         JkDocker.of()
                 .assertPresent()
@@ -391,7 +395,7 @@ public class JkDockerBuild {
         String portMapping = getPortMappingArgs();
         JkLog.info("Build context dir generated in: file://" + buildContextDir.toAbsolutePath());
         String command = String.format("docker run --rm %s%s", portMapping, imageName);
-        JkLog.info("Run docker image with: " + JkAnsi.yellow(command));
+        JkLog.info("Run docker image with: " + JkAnsi.colorize(JkAnsi.Color.YELLOW, command));
     }
 
     /**
@@ -400,7 +404,7 @@ public class JkDockerBuild {
      * @return The path of the created context directory.
      */
     public Path buildImageInTemp(String imageName) {
-        Path contextDir = JkUtilsPath.createTempDirectory("jeka-docker-build-context");
+        Path contextDir = PathUtils.createTempDirectory("jeka-docker-build-context");
         JkLog.verbose("Using context dir %s for building Docker image %s" , contextDir, imageName);
         buildImage(contextDir, imageName);
         return contextDir;
@@ -430,7 +434,7 @@ public class JkDockerBuild {
         sb.append(rule).append("\n");
         sb.append("Dockerfile Template:\n");
         sb.append(rule).append("\n");
-        sb.append(dockerfileTemplate.render(this)).append("\n");
+        sb.append(dockerfileTemplate.render()).append("\n");
 
         sb.append(rule).append("\n");
         sb.append("Dockerfile :\n");
@@ -482,10 +486,10 @@ public class JkDockerBuild {
         String result = dockerFileCandidate;
         for (Map.Entry<String, Supplier<Object>> entry : tokenResolvers.entrySet()) {
             String token = decorateToken(entry.getKey());
-            String value = JkUtilsObject.toString(entry.getValue().get());
+            String value = ObjectUtils.toString(entry.getValue().get());
             result = result.replace(token, value);
         }
-        int tokenCount = JkUtilsString.countOccurrence(result, '{');
+        int tokenCount = StringUtils.countOccurrence(result, '{');
         if (tokenCount == 0 || !goRecursive) {
             return result;
         }
@@ -508,7 +512,7 @@ public class JkDockerBuild {
     }
 
     private String inferAddUserTemplate() {
-        if (!JkUtilsString.isBlank(addUserStatement)) {
+        if (!StringUtils.isBlank(addUserStatement)) {
             return addUserStatement;
         }
         return containUserAdd(baseImage) ? AddUserStatement.USER_ADD.statement : AddUserStatement.ADD_USER.statement;
@@ -541,11 +545,11 @@ public class JkDockerBuild {
             return;  // optional file missing: its COPY step is not rendered
         }
         Path insideContextPath = buildContextDir.resolve(relativeInsidePath);
-        JkUtilsPath.createDirectories(insideContextPath.getParent());
+        PathUtils.createDirectories(insideContextPath.getParent());
         if (Files.isDirectory(ousideContextPath)) {
             JkPathTree.of(ousideContextPath).copyTo(insideContextPath, StandardCopyOption.REPLACE_EXISTING);
         } else {
-            JkUtilsPath.copy(ousideContextPath, insideContextPath, StandardCopyOption.REPLACE_EXISTING);
+            PathUtils.copy(ousideContextPath, insideContextPath, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 
@@ -701,10 +705,8 @@ public class JkDockerBuild {
 
         /**
          * Renders the Dockerfile template, with tokens still present.
-         *
-         * @param jkDockerBuild Not used.
          */
-        public String render(JkDockerBuild jkDockerBuild) {
+        public String render() {
             return buildSteps.stream()
                     .filter(step -> !optionalCopies.containsKey(step) || Files.exists(optionalCopies.get(step)))
                     .collect(Collectors.joining("\n"));

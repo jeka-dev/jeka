@@ -1,0 +1,17 @@
+package _dev;
+
+import dev.jeka.core.tool.KBean;
+import dev.jeka.core.tool.JkDep;
+import dev.jeka.core.tool.JkPostInit;
+import dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean;
+
+// Declare non-prod dependencies here (build, tests, compile-only deps)
+${inject}
+class Custom extends KBean {
+
+    @JkPostInit(required = true)
+    private void postInit(JekasrcKBean jekasrcKBean) {
+        // configure jekasrcKBean here
+    }
+
+}

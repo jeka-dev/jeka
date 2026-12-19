@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.file;
 
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 
 import java.io.Closeable;
 import java.nio.file.Files;
@@ -30,7 +30,7 @@ import java.util.function.Supplier;
  */
 public class JkZipTree extends JkAbstractPathTree<JkZipTree> implements Closeable {
 
-    private JkZipTree(JkUtilsPath.JkZipRoot zipRoot, JkPathMatcher pathMatcher) {
+    private JkZipTree(PathUtils.ZipRoot zipRoot, JkPathMatcher pathMatcher) {
         super(zipRoot, pathMatcher);
     }
 
@@ -39,12 +39,12 @@ public class JkZipTree extends JkAbstractPathTree<JkZipTree> implements Closeabl
      * Close this resource when finished with it.
      */
     public static JkZipTree of(Path zipFile) {
-        return new JkZipTree(JkUtilsPath.zipRoot(zipFile), JkPathMatcher.ACCEPT_ALL);
+        return new JkZipTree(PathUtils.zipRoot(zipFile), JkPathMatcher.ACCEPT_ALL);
     }
 
     @Override
     protected JkZipTree newInstance(Supplier<Path> supplier, JkPathMatcher pathMatcher) {
-        return new JkZipTree((JkUtilsPath.JkZipRoot) supplier, pathMatcher);
+        return new JkZipTree((PathUtils.ZipRoot) supplier, pathMatcher);
     }
 
     @Override
@@ -53,13 +53,13 @@ public class JkZipTree extends JkAbstractPathTree<JkZipTree> implements Closeabl
     }
 
     @Override
-    public JkZipTree createIfNotExist() {
-        JkUtilsPath.JkZipRoot zipRoot = zipRoot();
+    public JkZipTree createIfNotExists() {
+        PathUtils.ZipRoot zipRoot = zipRoot();
         if (!Files.exists(zipRoot.getZipFile())) {
-            JkUtilsPath.createDirectories(zipRoot.get().getParent());
+            PathUtils.createDirectories(zipRoot.get().getParent());
         }
         if (!Files.exists(zipRoot.get())) {
-            JkUtilsPath.createDirectories(zipRoot.get());
+            PathUtils.createDirectories(zipRoot.get());
         }
         return this;
     }
@@ -69,8 +69,8 @@ public class JkZipTree extends JkAbstractPathTree<JkZipTree> implements Closeabl
         zipRoot().close();
     }
 
-    private JkUtilsPath.JkZipRoot zipRoot() {
-        return  (JkUtilsPath.JkZipRoot) this.rootSupplier;
+    private PathUtils.ZipRoot zipRoot() {
+        return  (PathUtils.ZipRoot) this.rootSupplier;
     }
 
 }

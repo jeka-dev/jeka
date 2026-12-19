@@ -17,13 +17,14 @@
 package dev.jeka.core.tool.builtins.tooling.ide;
 
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.depmanagement.JkDependency;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.project.JkIdeSupport;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.tooling.eclipse.JkEclipseClasspathGenerator;
-import dev.jeka.core.api.tooling.eclipse.JkEclipseProjectGenerator;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.tooling.eclipse.EclipseClasspathGenerator;
+import dev.jeka.core.internal.tooling.eclipse.EclipseProjectGenerator;
+import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.tool.*;
 
 import java.nio.charset.StandardCharsets;
@@ -70,8 +71,8 @@ public final class EclipseKBean extends KBean {
         JkIdeSupport projectIde = IdeSupport.getProjectIde(getRunbase());
         if (projectIde != null) {
             final List<Path> importedRunProjects = new LinkedList<>();
-            final JkEclipseClasspathGenerator classpathGenerator =
-                    JkEclipseClasspathGenerator.of(projectIde);
+            final EclipseClasspathGenerator classpathGenerator =
+                    EclipseClasspathGenerator.of(projectIde);
 
             classpathGenerator.setJekaSrcDependencies(getRunbase().getDependencyResolver(), IdeSupport.classpathAsDependencySet());
             classpathGenerator.setIncludeJavadoc(this.javadoc);
@@ -82,17 +83,17 @@ public final class EclipseKBean extends KBean {
             this.accessRules.forEach(classpathGenerator::addAccessRules);
             final String result = classpathGenerator.generate();
             final Path dotClasspath = getBaseDir().resolve(".classpath");
-            JkUtilsPath.write(dotClasspath, result.getBytes(StandardCharsets.UTF_8));
+            PathUtils.write(dotClasspath, result.getBytes(StandardCharsets.UTF_8));
             JkLog.info(FILE_PREFIX + dotClasspath + GENERATED_SUFFIX);
 
             if (!Files.exists(dotProject)) {
-                JkEclipseProjectGenerator.ofJavaNature(getBaseDir().getFileName().toString())
+                EclipseProjectGenerator.ofJavaNature(getBaseDir().getFileName().toString())
                         .writeTo(dotProject);
                 JkLog.info(FILE_PREFIX + dotProject + GENERATED_SUFFIX);
             }
         } else {
             if (!Files.exists(dotProject)) {
-                JkEclipseProjectGenerator.ofSimpleNature(getBaseDir().getFileName().toString())
+                EclipseProjectGenerator.ofSimpleNature(getBaseDir().getFileName().toString())
                         .writeTo(dotProject);
                 JkLog.info(FILE_PREFIX + dotProject + GENERATED_SUFFIX);
             }
@@ -100,10 +101,10 @@ public final class EclipseKBean extends KBean {
     }
 
     @JkDoc("Generates Eclipse files (.project and .classpath) on all sub-folders of the current directory. Only sub-folders having a jeka-src directory are taken in account. See 'sync'.")
-    public void all() {
+    public void syncAll() {
         final List<Path> projectFolders = JkPathTree.of(getBaseDir())
-                .andMatching(true,"**/" + JkConstants.JEKA_SRC_DIR, JkConstants.JEKA_SRC_DIR)
-                .andMatching(false,"**/" + JkConstants.OUTPUT_PATH + "/**")
+                .andMatching(true,"**/" + JkLocator.JEKA_SRC_DIR, JkLocator.JEKA_SRC_DIR)
+                .andMatching(false,"**/" + JkLocator.OUTPUT_PATH + "/**")
                 .stream()
                 .filter(Files::isDirectory)
                 .map(path -> path.toAbsolutePath().normalize().getParent())

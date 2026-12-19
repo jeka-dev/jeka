@@ -138,7 +138,7 @@ To get a KBean only when a command needs it, call `load(Class)`. It initializes 
 
 ```java
 import dev.jeka.core.tool.JkDoc;
-import dev.jeka.core.tool.builtins.tooling.nativ.NativeKBean;
+import dev.jeka.core.tool.builtins.tooling.nativeimage.NativeKBean;
 
 @JkDoc("Compiles application to native executable")
 public void createNativeExec() {

@@ -1,5 +1,6 @@
 package dev.jeka.core.api.java.tools;
 
+import dev.jeka.core.internal.java.tools.Jdeps;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.java.JkJavaVersion;
 import org.junit.jupiter.api.Test;
@@ -35,8 +36,8 @@ class JkJdepsTest {
             put(out, "META-INF/versions/" + version + "/A.class", versionedClass);
         }
 
-        List<String> versionedDeps = JkJdeps.of().setMultiRelease(version).getModuleDeps(jar, JkPathSequence.of());
-        List<String> baseDeps = JkJdeps.of().getModuleDeps(jar, JkPathSequence.of());
+        List<String> versionedDeps = Jdeps.of().setMultiRelease(version).getModuleDeps(jar, JkPathSequence.of());
+        List<String> baseDeps = Jdeps.of().getModuleDeps(jar, JkPathSequence.of());
 
         assertTrue(versionedDeps.contains("java.net.http"), versionedDeps.toString());
         assertFalse(baseDeps.contains("java.net.http"), baseDeps.toString());

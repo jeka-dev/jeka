@@ -13,7 +13,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
-import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -162,7 +162,7 @@ class JdkImportTest {
 
     // ------------------------------- Helpers
 
-    private static Function<String, String> prompt(Deque<String> answers) {
+    private static UnaryOperator<String> prompt(Deque<String> answers) {
         return question -> answers.poll();
     }
 

@@ -50,51 +50,37 @@ class PackageCyclicDependencyTest {
 
     // Any cycle involving 'engine' is accepted, so this package is left out of the analysis. E.g. 'resolution' creates
     // the native resolver of 'engine', which implements the interfaces and returns the results of 'resolution'.
-    private static final String ACCEPTED_CYCLE_PACKAGE = ROOT + "api.depmanagement.engine";
+    private static final String ACCEPTED_CYCLE_PACKAGE = ROOT + "internal.depmanagement.engine";
 
     // Dependencies, from a class to a package, that close the cycles existing when this test was written: see
     // KNOWN_BUGS.md. Remove the entries of the dependencies you break. Don't add any: change the code instead.
     private static final Set<String> KNOWN_CYCLIC_DEPENDENCIES = Set.of(
 
-            // 'api.utils' should not depend on other packages
-            "api.utils.JkUtilsJdk -> api.file",
-            "api.utils.JkUtilsJdk -> api.http",
-            "api.utils.JkUtilsJdk -> api.system",
-            "api.utils.JkUtilsNet -> api.system",
-            "api.utils.JkUtilsPath -> api.system",
-            "api.utils.JkUtilsReflect -> api.java",
-            "api.utils.JkUtilsSystem -> api.file",
-            "api.utils.JkUtilsSystem -> api.java",
-            "api.utils.JkUtilsZip -> api.file",
-            "api.utils.JkUtilsZip -> api.system",
+            // 'internal.utils' should not depend on other packages
+            "internal.utils.NetUtils -> api.system",
+            "internal.utils.PathUtils -> api.system",
+            "internal.utils.ReflectUtils -> api.java",
+            "internal.utils.SystemUtils -> api.file",
+            "internal.utils.SystemUtils -> api.java",
+            "internal.utils.ZipUtils -> api.file",
+            "internal.utils.ZipUtils -> api.system",
 
             // Between other 'api' packages
             "api.depmanagement.JkComputedDependency -> api.java",
-            "api.depmanagement.JkCoordinateFileProxy -> api.depmanagement.resolution",
-            "api.depmanagement.JkRepoSet -> api.depmanagement.resolution",
-            "api.depmanagement.JkVersionProvider -> api.tooling.maven",
-            "api.system.JkAnsiConsole -> api.depmanagement",
-            "api.system.JkAnsiConsole -> api.java",
+            "api.depmanagement.JkVersionProvider -> internal.tooling.maven",
             "api.tooling.git.JkVersionFromGit -> api.project",
-
-            // 'api' should not depend on 'tool'
-            "api.project.JkProject -> tool",
-            "api.project.JkProjectPackaging -> tool",
-            "api.testing.JkApplicationTester -> tool",
-            "api.testing.JkTestResult -> tool",
-            "api.tooling.git.JkGit -> tool",
 
             // 'tool' should not depend on the KBeans it runs
             "tool.JkBeanDescription -> tool.builtins.app",
-            "tool.JkBeanDescription -> tool.builtins.base",
+            "tool.JkBeanDescription -> tool.builtins.jekasrc",
             "tool.JkBeanDescription -> tool.builtins.project",
             "tool.JkBeanDescription -> tool.builtins.setup",
             "tool.JkBeanDescription -> tool.builtins.tooling.docker",
             "tool.JkBeanDescription -> tool.builtins.tooling.git",
             "tool.JkBeanDescription -> tool.builtins.tooling.ide",
             "tool.JkBeanDescription -> tool.builtins.tooling.maven",
-            "tool.JkBeanDescription -> tool.builtins.tooling.nativ",
-            "tool.JkRunbase -> tool.builtins.base",
+            "tool.JkBeanDescription -> tool.builtins.tooling.nativeimage",
+            "tool.JkRunbase -> tool.builtins.jekasrc",
             "tool.JkRunbase -> tool.builtins.project"
     );
 
@@ -106,7 +92,7 @@ class PackageCyclicDependencyTest {
         classes = new ClassFileImporter().importPath(mainClasses);
 
         // This test once analyzed the wrong classes, and passed without checking anything
-        assertFalse(classes.that(inPackage(ROOT + "api.utils")).isEmpty(), "No JeKa class found in " + mainClasses);
+        assertFalse(classes.that(inPackage(ROOT + "internal.utils")).isEmpty(), "No JeKa class found in " + mainClasses);
     }
 
     @Test

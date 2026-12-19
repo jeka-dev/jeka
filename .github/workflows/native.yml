@@ -43,7 +43,7 @@ jobs:
           else
             while IFS= read -r file; do
               [ -z "$file" ] && continue
-              if echo "$file" | grep -Eq '^core/src/main/java/dev/jeka/core/api/tooling/nativ/|^core/src/main/java/dev/jeka/core/tool/builtins/tooling/nativ/|^plugins/plugins\.springboot/(src|test)/|^\.github/workflows/native\.yml$'; then
+              if echo "$file" | grep -Eq '^core/src/main/java/dev/jeka/core/api/tooling/nativeimage/|^core/src/main/java/dev/jeka/core/tool/builtins/tooling/nativeimage/|^plugins/plugins\.springboot/(src|test)/|^\.github/workflows/native\.yml$'; then
                 reason="$file changed"; break
               fi
             done < <(git diff --name-only "$BASE" "$HEAD")

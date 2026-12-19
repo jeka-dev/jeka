@@ -801,6 +801,26 @@ get_prop_value_from_file() {
 #   $1 : the path of the property file
 #   $2 : the property name
 #######################################
+#######################################
+# Tells if the jeka.properties file of a directory declares 'jeka.root=true': the directory inherits nothing from the
+# jeka.properties of its parents, and is the root of its build. Keeps FILE_PROP_VALUE unchanged.
+# Arguments:
+#   $1 : the directory
+#######################################
+is_declared_root() {
+  local saved="$FILE_PROP_VALUE"
+  local value
+  compute_FILE_PROP_VALUE "$1/jeka.properties" "jeka.root"
+  value="$FILE_PROP_VALUE"
+  if [ -z "$value" ]; then
+    compute_FILE_PROP_VALUE "$1/jeka.properties" "_jeka.root"
+    value="$FILE_PROP_VALUE"
+  fi
+  FILE_PROP_VALUE="$saved"
+  value="${value%"${value##*[![:space:]]}"}"
+  [ "$value" = "true" ] || [ "$value" = "TRUE" ] || [ "$value" = "True" ]
+}
+
 compute_FILE_PROP_VALUE() {
     local file=$1
     local key=$2
@@ -934,7 +954,7 @@ compute_PROP_VALUE() {
   # Then in the jeka.local.properties of the build root
   if [ "$3" != "nolocal" ]; then
     local root_dir="$base_dir"
-    while [ -f "$root_dir/../jeka.properties" ]; do
+    while ! is_declared_root "$root_dir" && [ -f "$root_dir/../jeka.properties" ]; do
       root_dir="$root_dir/.."
     done
     compute_FILE_PROP_VALUE "$root_dir/jeka.local.properties" "$prop_name"
@@ -947,7 +967,7 @@ compute_PROP_VALUE() {
   compute_FILE_PROP_VALUE "$base_dir/jeka.properties" "$prop_name"
   if [ -z "$FILE_PROP_VALUE" ]; then
     local parent_dir="$base_dir/.."
-    if [ -f "$parent_dir/jeka.properties" ]; then
+    if ! is_declared_root "$base_dir" && [ -f "$parent_dir/jeka.properties" ]; then
       compute_PROP_VALUE "$parent_dir" "$prop_name" "nolocal"
       return 0
     fi
@@ -1106,7 +1126,7 @@ get_java_version_from_props() {
 }
 
 #######################################
-# Splits a line in words, as the JeKa engine does (JkUtilsString.parseCommandline): spaces separate words,
+# Splits a line in words, as the JeKa engine does (StringUtils.parseCommandline): spaces separate words,
 # unless they are in single or double quotes, which are removed. Nothing else is interpreted.
 # Globals:
 #   SPLIT_WORDS (write)
@@ -1946,7 +1966,7 @@ execute_program_if_requested() {
     if [ -d "$BASE_DIR/src" ]; then
       build_cmd="project: pack pack.jarType=FAT pack.detectMainClass=true -Djeka.test.skip=true --stderr"
     else
-      build_cmd="base: pack -Djeka.test.skip=true --stderr"
+      build_cmd="jekasrc: pack -Djeka.test.skip=true --stderr"
     fi
   fi
 

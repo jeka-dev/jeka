@@ -17,11 +17,11 @@
 package e2e;
 
 import dev.jeka.core.api.file.JkPathFile;
-import dev.jeka.core.api.java.JkJarPacker;
+import dev.jeka.core.internal.java.JarPacker;
 import dev.jeka.core.api.java.JkManifest;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.tool.JkJekaVersionRanges;
 import dev.jeka.core.tool.builtins.tooling.ide.IntellijKBean;
 import org.junit.jupiter.api.*;
@@ -57,7 +57,7 @@ class ScaffoldTest {
 
     @AfterEach
     public void afterEach() {
-        JkUtilsPath.deleteIfExistsSafely(runDir);
+        PathUtils.deleteIfExistsSafely(runDir);
     }
 
     @Test
@@ -68,14 +68,14 @@ class ScaffoldTest {
 
     @Test
     void scaffoldBase_script_ok() {
-        jeka("base: scaffold scaffold.jekaVersion=NO");
-        jeka("hello base: info -v -Djeka.java.version=25");
+        jeka("jekasrc: scaffold scaffold.jekaVersion=NO");
+        jeka("hello jekasrc: info -v -Djeka.java.version=25");
     }
 
     @Test
     void scaffoldBase_app_ok() {
-        jeka("base: scaffold scaffold.kind=APP scaffold.jekaVersion=NO -vi");
-        jeka("base: test runMain");
+        jeka("jekasrc: scaffold scaffold.kind=APP scaffold.jekaVersion=NO -vi");
+        jeka("jekasrc: test runMain");
     }
 
     @Test
@@ -104,8 +104,8 @@ class ScaffoldTest {
 
     @Test
     void scaffoldBase_plugin_ok() {
-        jeka("base: scaffold scaffold.kind=PLUGIN scaffold.jekaVersion=NO");
-        jeka("base: test pack");
+        jeka("jekasrc: scaffold scaffold.kind=PLUGIN scaffold.jekaVersion=NO");
+        jeka("jekasrc: test pack");
         Path jar = runDir.resolve("jeka-output").resolve(runDir.getFileName() + ".jar");
         assertCompatibilityRangeInManifest(jar);
         assertKBeanDeclaredAndFound(jar, "org.example.MyPlugin", "myPlugin");
@@ -136,7 +136,7 @@ class ScaffoldTest {
 
     private static void assertCompatibilityRangeInManifest(Path jar) {
         Assertions.assertTrue(Files.exists(jar), "No jar found at " + jar);
-        JkManifest manifest = JkManifest.of().loadFromJar(jar);
+        JkManifest manifest = JkManifest.ofJar(jar);
         Assertions.assertNotNull(manifest.getMainAttribute(
                 JkJekaVersionRanges.MANIFEST_LOWEST_JEKA_COMPATIBLE_VERSION_ENTRY),
                 "Manifest lacks the lowest compatible JeKa version.");
@@ -148,7 +148,7 @@ class ScaffoldTest {
     // The jar declares its KBean in META-INF/jeka-kbeans, so that JeKa finds it when the jar is on its classpath
     private void assertKBeanDeclaredAndFound(Path jar, String kbeanClassName, String kbeanName) {
         try (JarFile jarFile = new JarFile(jar.toFile())) {
-            JarEntry entry = jarFile.getJarEntry(JkJarPacker.KBEAN_DECLARATION_ENTRY);
+            JarEntry entry = jarFile.getJarEntry(JarPacker.KBEAN_DECLARATION_ENTRY);
             Assertions.assertNotNull(entry, "No KBean declaration in " + jar);
             String declaration = new String(jarFile.getInputStream(entry).readAllBytes(), StandardCharsets.UTF_8);
             Assertions.assertTrue(declaration.lines().anyMatch(kbeanClassName::equals), declaration);
@@ -157,7 +157,7 @@ class ScaffoldTest {
         }
         Path userDir = newTempDir();
         executor.runWithDistribJekaShell(userDir, "-cp=" + jar.toAbsolutePath() + " " + kbeanName + ": --doc");
-        JkUtilsPath.deleteIfExistsSafely(userDir);
+        PathUtils.deleteIfExistsSafely(userDir);
     }
 
     private void jeka(String cmdLine) {
@@ -165,7 +165,7 @@ class ScaffoldTest {
     }
 
     private static Path newTempDir() {
-        return JkUtilsPath.createTempDirectory("jeka-scaffold-test-");
+        return PathUtils.createTempDirectory("jeka-scaffold-test-");
     }
 
 }

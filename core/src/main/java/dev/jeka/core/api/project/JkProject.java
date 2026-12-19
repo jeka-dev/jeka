@@ -16,6 +16,9 @@
 
 package dev.jeka.core.api.project;
 
+import dev.jeka.core.api.system.JkLocator;
+import dev.jeka.core.internal.depmanagement.IdeDependencies;
+import dev.jeka.core.internal.project.DependenciesTxt;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactLocator;
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
@@ -31,18 +34,12 @@ import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.testing.JkTestProcessor;
 import dev.jeka.core.api.testing.JkTestSelection;
-import dev.jeka.core.api.text.Jk2ColumnsText;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsJdk;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.tool.JkConstants;
-import dev.jeka.core.tool.JkException;
-import org.w3c.dom.Document;
-import org.w3c.dom.Element;
+import dev.jeka.core.internal.text.TwoColumnsText;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.api.java.JkJdkCache;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.api.system.JkException;
 
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.parsers.ParserConfigurationException;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -107,8 +104,11 @@ import java.util.stream.Collectors;
  * +- e2eTest
  * |  +- methods : add(), run()
  * +- flatFacade
- * +- methods : clean(), fullBuild(), toDependency(), asBuildable(), getInfo(), displayDependencyTree(), getDependenciesAsXml()
+ * +- methods : clean(), fullBuild(), toDependency(), asBuildable(), getInfo(), displayDependencyTree()
  * </code></pre>
+ * <p>
+ * Mutable: a build-structure object, configured in place with its <code>set…</code> and <code>add…</code> methods,
+ * which return this object (see {@linkplain dev.jeka.core.api the rule of the API}).
  */
 public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Supplier {
 
@@ -134,7 +134,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     /**
      * Name of the file, in the base folder, declaring the project dependencies.
      *
-     * @see JkDependenciesTxt
+     * @see DependenciesTxt
      */
     public static final String PROJECT_DEPENDENCIES_FILE = "jeka.project.deps";
 
@@ -192,9 +192,10 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     public final JkRunnableContainer qualityCheck = new JkRunnableContainer("check-quality");
 
     /**
-     * Function to modify the {@link JkIdeSupport} used for configuring IDEs.
+     * Customizers of the {@link JkIdeSupport} used for configuring IDEs. Append to it: each customizer adds to the
+     * changes of the previous ones.
      */
-    public Function<JkIdeSupport, JkIdeSupport> ideSupportModifier = x -> x;
+    public final JkConsumers<JkIdeSupport> ideSupportCustomizer = JkConsumers.of();
 
     /**
      * Defines extra actions to execute when {@link JkProject#clean()} is invoked.
@@ -220,7 +221,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
 
     private Path baseDir = Paths.get("");
 
-    private String outputDir = JkConstants.OUTPUT_PATH;
+    private String outputDir = JkLocator.OUTPUT_PATH;
 
     private JkJavaVersion jvmTargetVersion;
 
@@ -300,7 +301,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
      * @see #getBaseDir()
      */
     public JkProject setBaseDir(Path baseDir) {
-        this.baseDir = JkUtilsPath.relativizeFromWorkingDir(baseDir);
+        this.baseDir = PathUtils.relativizeFromWorkingDir(baseDir);
         return this;
     }
     
@@ -378,7 +379,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
      */
     public JkJavaProcess prepareRunMain() {
         String mainClass = pack.getMainClass();
-        JkUtilsAssert.state(mainClass != null, "No main class defined or found on this project.");
+        AssertUtils.state(mainClass != null, "No main class defined or found on this project.");
         Path classDir = compilation.layout.resolveClassDir();
         if (!JkPathTree.of(classDir).containFiles()) {
             compilation.run();
@@ -407,7 +408,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         if (explicitHome != null) {
             return explicitHome;
         }
-        return JkUtilsJdk.getJdk(compilerToolChain.getJavaDistrib(), jvmTargetVersion.toString());
+        return JkJdkCache.getJdk(compilerToolChain.getJavaDistrib(), jvmTargetVersion.toString());
     }
 
     /**
@@ -477,15 +478,6 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     }
 
     /**
-     * Same as {@link #fullBuild()}, logged as a task.
-     */
-    public void fullBuildTask() {
-        JkLog.startTask("full-build: " + this.baseDir);
-        fullBuild();
-        JkLog.endTask();
-    }
-
-    /**
      * Returns a human-readable text describing the settings of this project (source locations, file count,
      * declared dependencies...).
      */
@@ -499,13 +491,13 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         String manifest;
         try {
             declaredMainClassName = pack.getMainClass();
-            manifest = pack.getManifest().asTrimedString();
+            manifest = pack.getManifest().asTrimmedString();
         } catch (IllegalStateException e) {
             declaredMainClassName = "Cannot compute cause: " + e.getMessage();
             manifest = declaredMainClassName;
         }
 
-        Jk2ColumnsText columnsText = Jk2ColumnsText.of(30, 200).setAdjustLeft(true)
+        TwoColumnsText columnsText = TwoColumnsText.of(30, 200).setAdjustLeft(true)
                 .add("ModuleId", moduleId != null ? moduleId : "UNSPECIFIED")
                 .add("Version", version != null ? version : "UNSPECIFIED (defaulted to " + getVersion() + ")")
                 .add("Java Version", jvmTargetVersion == null ? "UNSPECIFIED (inherit from JeKa: " + JkJavaVersion.ofCurrent() + ")" : jvmTargetVersion  )
@@ -577,11 +569,11 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     }
 
     /**
-     * Returns the IDE support of this project, modified by {@link #ideSupportModifier}.
+     * Returns the IDE support of this project, customized by {@link #ideSupportCustomizer}.
      */
     @Override
     public JkIdeSupport getJavaIdeSupport() {
-        JkQualifiedDependencySet qualifiedDependencies = JkQualifiedDependencySet.computeIdeDependencies(
+        JkQualifiedDependencySet qualifiedDependencies = IdeDependencies.compute(
                 compilation.dependencies.get(),
                 pack.runtimeDependencies.get(),
                 test.compilation.dependencies.get(),
@@ -595,7 +587,8 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
             .setDependencyResolver(dependencyResolver)
             .setCompilerOptions(compilation.getExtraJavaCompilerOptions())
             .setProcessorPath(compilation.resolveProcessorPathAsFiles());
-        return ideSupportModifier.apply(ideSupport);
+        ideSupportCustomizer.accept(ideSupport);
+        return ideSupport;
     }
 
     /**
@@ -637,7 +630,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
 
        // As in Maven, compile-only dependencies are not transitive
        List<JkDependency> compileOnlyDependencies = compileDependencies.getEntries().stream()
-               .filter(dependency -> runtimeDependencies.getMatching(dependency) == null)
+               .filter(dependency -> runtimeDependencies.findMatching(dependency).isEmpty())
                .collect(Collectors.toList());
        JkDependencySet exportedDependencies = compileDependencies.merge(runtimeDependencies).getResult()
                .minus(compileOnlyDependencies);
@@ -660,25 +653,6 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     public JkProject setIncludeTextAndLocalDependencies(boolean includeTextAndLocalDependencies) {
         this.includeTextAndLocalDependencies = includeTextAndLocalDependencies;
         return this;
-    }
-
-    /**
-     * Returns an XML document containing the dependency trees of this project.
-     * Mainly intended for 3rd party tools.
-     */
-    public Document getDependenciesAsXml()  {
-        Document document;
-        try {
-            document = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument();
-        } catch (ParserConfigurationException e) {
-            throw new RuntimeException(e);
-        }
-        Element root = document.createElement("dependencies");
-        document.appendChild(root);
-        root.appendChild(xmlDeps(document, COMPILE_SCOPE, compilation.dependencies.get()));
-        root.appendChild(xmlDeps(document, RUNTIME_SCOPE, pack.runtimeDependencies.get()));
-        root.appendChild(xmlDeps(document, "test", test.compilation.dependencies.get()));
-        return document;
     }
 
     /**
@@ -808,15 +782,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         if (workingDir.equals(absoluteBaseDir)) {
             return "";
         }
-        return " [from " + JkUtilsPath.relativizeIfPossible(workingDir, absoluteBaseDir) + "]";
-    }
-
-    private Element xmlDeps(Document document, String purpose, JkDependencySet deps) {
-        JkResolveResult resolveResult = dependencyResolver.resolve(purpose, deps);
-        JkResolvedDependencyNode tree = resolveResult.getDependencyTree();
-        Element element = tree.toDomElement(document, true);
-        element.setAttribute("purpose", purpose);
-        return element;
+        return " [from " + PathUtils.relativizeIfPossible(workingDir, absoluteBaseDir) + "]";
     }
 
     private void displayDependencyTree(String purpose, JkDependencySet deps) {
@@ -830,7 +796,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         JkLog.info("");
         String msg = "Classpath for " + purpose + " : ";
         JkLog.info(msg);
-        JkLog.info(JkUtilsString.repeat("-", msg.length()));
+        JkLog.info("-".repeat(msg.length()));
         resolveResult.getFiles().toList().forEach(path -> JkLog.info(path.getFileName().toString()));
         System.out.println();
     }
@@ -838,9 +804,9 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     private JkArtifactLocator artifactLocator() {
         return JkArtifactLocator.of(
                 () -> baseDir.resolve(outputDir),
-                () -> moduleId != null ? moduleId.getDotNotation()
+                () -> moduleId != null ? moduleId.toDotNotation()
                         : baseDir.toAbsolutePath().getFileName().toString(),
-                () -> pack.getMainArtifactExt()  // not a method reference: pack is not yet set here
+                () -> pack.getMainArtifactExt()  // NOSONAR: not a method reference, pack is not yet set here
         );
     }
 

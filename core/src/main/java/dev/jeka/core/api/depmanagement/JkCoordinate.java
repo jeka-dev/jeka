@@ -17,8 +17,8 @@
 package dev.jeka.core.api.depmanagement;
 
 import dev.jeka.core.api.system.JkLocator;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -26,8 +26,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-import static dev.jeka.core.api.utils.JkUtilsString.blankToNull;
-import static dev.jeka.core.api.utils.JkUtilsString.nullToEmpty;
+import static dev.jeka.core.internal.utils.StringUtils.blankToNull;
+import static dev.jeka.core.internal.utils.StringUtils.nullToEmpty;
 
 /**
  * Identifies one or more binary artifacts of a module: a module id, a version and an artifact specification
@@ -52,6 +52,9 @@ import static dev.jeka.core.api.utils.JkUtilsString.nullToEmpty;
  *   {@link JkVersionProvider}.</li>
  *   <li>The version <code>'+'</code> selects the highest available version.</li>
  * </ul>
+ * <p>
+ * Immutable: a value object, whose <code>with…</code> and <code>and…</code> methods return a new instance
+ * (see {@linkplain dev.jeka.core.api the rule of the API}).
  */
 public final class JkCoordinate {
 
@@ -74,9 +77,9 @@ public final class JkCoordinate {
 
     private JkCoordinate(JkModuleId moduleId, JkVersion version,
                          JkArtifactSpecification artifactSpecification) {
-        JkUtilsAssert.argument(moduleId != null, "module cannot be null.");
-        JkUtilsAssert.argument(version != null, version + " version cannot be null.");
-        JkUtilsAssert.argument(artifactSpecification != null, moduleId + " artifactSpecification cannot be null.");
+        AssertUtils.argument(moduleId != null, "module cannot be null.");
+        AssertUtils.argument(version != null, "%s", version + " version cannot be null.");
+        AssertUtils.argument(artifactSpecification != null, "%s", moduleId + " artifactSpecification cannot be null.");
         this.moduleId = moduleId;
         this.version = version;
         this.artifactSpecification = artifactSpecification;
@@ -126,11 +129,11 @@ public final class JkCoordinate {
         String formattedCoordinate = String.format(coordinate, tokens);
         boolean isAtPom = formattedCoordinate.endsWith(AT_POM);
         if (isAtPom) {
-            formattedCoordinate = JkUtilsString.substringBeforeLast(formattedCoordinate, AT_POM);
+            formattedCoordinate = StringUtils.substringBeforeLast(formattedCoordinate, AT_POM);
         }
         final String[] strings = formattedCoordinate.split( ":");
-        JkUtilsAssert.argument(isCoordinateDescription(formattedCoordinate), ERROR_MESSAGE, formattedCoordinate);
-        int separatorCount = JkUtilsString.countOccurrence(formattedCoordinate, ':');
+        AssertUtils.argument(isCoordinateDescription(formattedCoordinate), ERROR_MESSAGE, formattedCoordinate);
+        int separatorCount = StringUtils.countOccurrence(formattedCoordinate, ':');
         JkCoordinate result;
         try {
             result = ofParts(strings, separatorCount, isAtPom);
@@ -154,7 +157,7 @@ public final class JkCoordinate {
             return isAtPom ? result.withClassifierAndType(null, "pom") : result;
         }
         if (separatorCount == 3 && strings.length == 4) {
-            return of(jkModuleId, JkVersion.of(strings[3])).withClassifiers(blankToNull(strings[2]));
+            return of(jkModuleId, JkVersion.of(strings[3])).withClassifier(blankToNull(strings[2]));
         }
         if (separatorCount != 4) {
             return null;
@@ -230,15 +233,6 @@ public final class JkCoordinate {
             return this;
         }
         return withVersion(JkVersion.of(version));
-    }
-
-    /**
-     * Returns a copy of this coordinate with the specified classifiers and no type.
-     *
-     * @see #withClassifierAndType(String, String)
-     */
-    public JkCoordinate withClassifiers(String classifier) {
-        return withClassifierAndType(classifier, null);
     }
 
     /**
@@ -326,8 +320,8 @@ public final class JkCoordinate {
          * @param type The artifact type (e.g. <i>jar</i>, <i>pom</i>), or <code>null</code> for the default one.
          */
         public static JkArtifactSpecification of(String classifier, String type) {
-            return new JkArtifactSpecification(JkUtilsString.blankToNull(classifier),
-                    JkUtilsString.blankToNull(type));
+            return new JkArtifactSpecification(StringUtils.blankToNull(classifier),
+                    StringUtils.blankToNull(type));
         }
 
         /**
@@ -341,7 +335,7 @@ public final class JkCoordinate {
          * Returns the list of classifiers. An empty string stands for the default classifier.
          */
         public List<String> getClassifiers() {
-            return Arrays.asList(JkUtilsString.nullToEmpty(classifier).split(",")).stream()
+            return Arrays.asList(Objects.requireNonNullElse(classifier, "").split(",")).stream()
                     .map(String::trim)
                     .collect(Collectors.toList());
         }
@@ -357,7 +351,7 @@ public final class JkCoordinate {
          * Returns a copy of this specification with the specified classifier added.
          */
         public JkArtifactSpecification withAdditionalClassifier(String classifier) {
-            String newClassifier = JkUtilsString.nullToEmpty(this.classifier) + "," + classifier.trim();
+            String newClassifier = Objects.requireNonNullElse(this.classifier, "") + "," + classifier.trim();
             return JkArtifactSpecification.of(newClassifier, type);
         }
 
@@ -402,33 +396,6 @@ public final class JkCoordinate {
         result = 31 * result + version.hashCode();
         result = 31 * result + artifactSpecification.hashCode();
         return result;
-    }
-
-    /**
-     * Returns the location of this artifact in the cache of the dependency engine, which follows the Maven
-     * repository layout: <i>[repository cache]/group/as/path/name/version/name-version[-classifier].type</i>
-     * (see {@link JkLocator#getJekaRepositoryCache()}).
-     */
-    public Path cachePath() {
-        return JkLocator.getJekaRepositoryCache()
-                .resolve(this.moduleId.getGroup().replace('.', '/'))
-                .resolve(this.moduleId.getName())
-                .resolve(this.version.getValue())
-                .resolve(cacheFileName());
-    }
-
-    /**
-     * Returns the file name of this artifact in the cache of the dependency engine, as
-     * <i>name-version[-classifier].type</i>.
-     */
-    public String cacheFileName() {
-        String moduleName = this.moduleId.getName();
-        JkCoordinate.JkArtifactSpecification artSpec = this.getArtifactSpecification().equals(JkArtifactSpecification.MAIN) ?
-                JkArtifactSpecification.of("", "jar")
-                : this.artifactSpecification;
-        String type = JkUtilsString.isBlank(artSpec.getType()) ? "jar" : artSpec.getType();
-        String classifierElement = JkUtilsString.isBlank(artSpec.getClassifier()) ? "" : "-" + artSpec.getClassifier();
-        return moduleName + "-" + this.getVersion() + classifierElement + "." + type;
     }
 
     /**

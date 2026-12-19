@@ -22,9 +22,9 @@ import dev.jeka.core.api.file.JkZipTree;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.io.File;
 import java.io.IOException;
@@ -129,8 +129,8 @@ public class JkNodeJs {
      * @throws IllegalStateException if the command fails.
      */
     public JkNodeJs npm(String commandLine, Object... items) {
-        String cmd = JkUtilsSystem.IS_WINDOWS ? "npm.cmd" : "bin/npm";
-        String[] params = JkUtilsString.parseCommandline(String.format(commandLine, items));
+        String cmd = SystemUtils.IS_WINDOWS ? "npm.cmd" : "bin/npm";
+        String[] params = StringUtils.parseCommandline(String.format(commandLine, items));
         createProcess(cmd).addParams(params).exec();
         return this;
     }
@@ -143,8 +143,8 @@ public class JkNodeJs {
      * @throws IllegalStateException if the command fails.
      */
     public JkNodeJs npx(String commandLine, Object... items) {
-        String cmd = JkUtilsSystem.IS_WINDOWS ? "npx.cmd" : "bin/npx";
-        String[] params = JkUtilsString.parseCommandline(String.format(commandLine, items));
+        String cmd = SystemUtils.IS_WINDOWS ? "npx.cmd" : "bin/npx";
+        String[] params = StringUtils.parseCommandline(String.format(commandLine, items));
         createProcess(cmd).addParams(params).exec();
         return this;
     }
@@ -155,8 +155,8 @@ public class JkNodeJs {
      * @throws IllegalArgumentException if the command line starts with neither 'npm' nor 'npx'.
      */
     public JkNodeJs exec(String commandLine) {
-        String command = JkUtilsString.substringBeforeFirst(commandLine," ").trim();
-        String args = JkUtilsString.substringAfterFirst(commandLine," ").trim();
+        String command = StringUtils.substringBeforeFirst(commandLine," ").trim();
+        String args = StringUtils.substringAfterFirst(commandLine," ").trim();
         if ("npm".equals(command)) {
             return npm(args);
         } else if ("npx".equals(command)) {
@@ -188,32 +188,32 @@ public class JkNodeJs {
                 .setLogCommand(JkLog.isDebug())
                 .setInheritIO(false)
                 .setLogWithJekaDecorator(showOutput || JkLog.isVerbose())
-                .setEnv("PATH", pathVar);
+                .addEnv("PATH", pathVar);
     }
 
     private static boolean isBinaryPresent(Path installDir) {
-        if (JkUtilsSystem.IS_WINDOWS) {
+        if (SystemUtils.IS_WINDOWS) {
             return Files.exists(installDir.resolve("npm.cmd"));
         }
         return Files.exists(installDir.resolve("bin/npm"));
     }
 
     private static void download(String version) {
-        JkPathFile tempZip = JkPathFile.of(JkUtilsPath.createTempFile("nodejs-downloded", ""));
+        JkPathFile tempZip = JkPathFile.of(PathUtils.createTempFile("nodejs-downloded", ""));
         String url = constructDownloadUrl(version);
         JkLog.verbose("Downloading %s...", url);
         tempZip.fetchContentFrom(constructDownloadUrl(version));
         Path distribPath = getDistribPath(version);
         JkLog.verbose("unpack %s to %s", url, distribPath);
-        if (JkUtilsSystem.IS_WINDOWS) {
+        if (SystemUtils.IS_WINDOWS) {
             try (JkZipTree zipTree = JkZipTree.of(tempZip.get())) {
                 zipTree.goTo(nodeArchiveFolderName(version)).copyTo(distribPath, StandardCopyOption.REPLACE_EXISTING);
             } finally {
-                JkUtilsPath.deleteFile(tempZip.get());
+                PathUtils.deleteFile(tempZip.get());
             }
         } else {
             Path distribParent = distribPath.getParent();
-            JkUtilsPath.createDirectories(distribParent);
+            PathUtils.createDirectories(distribParent);
             JkProcess.of("tar", "-xf", tempZip.toString(), "-C", distribParent.toString())
                     .setLogCommand(true)
                     .run();
@@ -223,13 +223,13 @@ public class JkNodeJs {
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
-            JkUtilsPath.deleteFile(tempZip.get());
+            PathUtils.deleteFile(tempZip.get());
         }
     }
 
     private static String constructDownloadUrl(String version) {
         String baseUrl = DOWNLOAD_BASE_URL + "v" + version + "/" + nodeArchiveFolderName(version);
-        if (JkUtilsSystem.IS_WINDOWS) {
+        if (SystemUtils.IS_WINDOWS) {
             return baseUrl + ".zip";
         }
         return baseUrl + ".tar.gz";
@@ -237,17 +237,17 @@ public class JkNodeJs {
 
     private static String nodeArchiveFolderName(String version) {
         String baseName = "node-v" + version + "-";
-        if (JkUtilsSystem.IS_WINDOWS) {
+        if (SystemUtils.IS_WINDOWS) {
             baseName = baseName + "win-";
-            String arch = JkUtilsSystem.getProcessor().is64Bit() ? "x64" : "x86";
+            String arch = SystemUtils.getProcessor().is64Bit() ? "x64" : "x86";
             return baseName + arch;
-        } else if (JkUtilsSystem.IS_MACOS) {
+        } else if (SystemUtils.IS_MACOS) {
             baseName = baseName + "darwin-";
-            String arch = JkUtilsSystem.getProcessor().isAarch64() ? "arm64" : "x64";
+            String arch = SystemUtils.getProcessor().isAarch64() ? "arm64" : "x64";
             return baseName + arch;
-        } else if (JkUtilsSystem.IS_LINUX) {
+        } else if (SystemUtils.IS_LINUX) {
             baseName = baseName + "linux-";
-            String arch = JkUtilsSystem.getProcessor().isAarch64() ? "arm64" : "x64";
+            String arch = SystemUtils.getProcessor().isAarch64() ? "arm64" : "x64";
             return baseName + arch;
         } else {
             throw new IllegalStateException("Unknown operating system " + System.getProperty("os.name"));

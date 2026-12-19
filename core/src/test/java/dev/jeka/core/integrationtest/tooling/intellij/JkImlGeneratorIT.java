@@ -4,8 +4,8 @@ import dev.jeka.core.api.depmanagement.JkPopularLibs;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.file.JkZipTree;
 import dev.jeka.core.api.project.JkProject;
-import dev.jeka.core.api.tooling.eclipse.JkEclipseClasspathGeneratorIT;
-import dev.jeka.core.api.tooling.intellij.JkIntelliJImlGenerator;
+import dev.jeka.core.internal.tooling.eclipse.EclipseClasspathGeneratorIT;
+import dev.jeka.core.api.tooling.intellij.JkIntellijImlGenerator;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -31,9 +31,9 @@ class JkImlGeneratorIT {
             .setBaseDir(base);
         baseProject.compilation.dependencies
             .add(JkPopularLibs.APACHE_HTTP_CLIENT.toCoordinate("4.5.6"));
-        final JkIntelliJImlGenerator baseGenerator = JkIntelliJImlGenerator.of()
+        final JkIntellijImlGenerator baseGenerator = JkIntellijImlGenerator.of()
                 .setIdeSupport(baseProject.getJavaIdeSupport());
-        final String result0 = baseGenerator.computeIml().toDoc().toXml();
+        final String result0 = baseGenerator.computeIml().toXml();
         System.out.println("\nbase .classpath");
         System.out.println(result0);
 
@@ -47,15 +47,15 @@ class JkImlGeneratorIT {
                 .test
                     .compilation
                         .layout
-                            .emptySources().addSources("test")
-                            .setEmptyResources().addResource("res-test");
+                            .clearSources().addSources("test")
+                            .clearResources().addResources("res-test");
         coreProject
                 .test
                     .processor
-                        .setForkingProcess(true);
-        final JkIntelliJImlGenerator coreGenerator = JkIntelliJImlGenerator.of()
+                        .setFork(true);
+        final JkIntellijImlGenerator coreGenerator = JkIntellijImlGenerator.of()
                 .setIdeSupport(coreProject.getJavaIdeSupport());
-        final String result1 = coreGenerator.computeIml().toDoc().toXml();
+        final String result1 = coreGenerator.computeIml().toXml();
         System.out.println("\ncore .classpath");
         System.out.println(result1);
 
@@ -66,9 +66,9 @@ class JkImlGeneratorIT {
             .apply(this::configureEmptyTestCompileLayout)
             .setBaseDir(desktop);
         desktopProject.compilation.dependencies.add(coreProject.toDependency());
-        final JkIntelliJImlGenerator desktopGenerator = JkIntelliJImlGenerator.of()
+        final JkIntellijImlGenerator desktopGenerator = JkIntellijImlGenerator.of()
                 .setIdeSupport(desktopProject.getJavaIdeSupport());
-        final String result2 = desktopGenerator.computeIml().toDoc().toXml();
+        final String result2 = desktopGenerator.computeIml().toXml();
         System.out.println("\ndesktop .classpath");
         System.out.println(result2);
 
@@ -80,8 +80,8 @@ class JkImlGeneratorIT {
         javaProject
                 .compilation
                     .layout
-                        .emptySources().addSources("src")
-                        .setEmptyResources().addResource("res");
+                        .clearSources().addSources("src")
+                        .clearResources().addResources("res");
     }
 
     private void configureEmptyTestCompileLayout(JkProject javaProject) {
@@ -89,13 +89,13 @@ class JkImlGeneratorIT {
                 .test
                     .compilation
                         .layout
-                            .emptySources()
-                            .setEmptyResources();
+                            .clearSources()
+                            .clearResources();
     }
 
     private static Path unzipToDir(String zipName) throws IOException, URISyntaxException {
-        final Path dest = Files.createTempDirectory(JkEclipseClasspathGeneratorIT.class.getName());
-        final Path zip = Paths.get(JkEclipseClasspathGeneratorIT.class.getResource(zipName).toURI());
+        final Path dest = Files.createTempDirectory(EclipseClasspathGeneratorIT.class.getName());
+        final Path zip = Paths.get(EclipseClasspathGeneratorIT.class.getResource(zipName).toURI());
         JkZipTree.of(zip).copyTo(dest);
         System.out.println("unzipped in " + dest);
         return dest;

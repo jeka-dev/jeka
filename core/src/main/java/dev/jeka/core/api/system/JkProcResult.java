@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.system;
 
-import dev.jeka.core.api.utils.JkUtilsAssert;
+import dev.jeka.core.internal.utils.AssertUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
@@ -53,15 +53,15 @@ public class JkProcResult {
     /**
      * Returns <code>true</code> if the process succeeded, meaning its exit code is <code>0</code>.
      */
-    public boolean hasSucceed() {
+    public boolean isSuccess() {
         return exitCode == 0;
     }
 
     /**
      * Throws an {@link IllegalStateException} if the process failed, meaning its exit code is not <code>0</code>.
      */
-    public void assertSucceed() {
-        JkUtilsAssert.state(hasSucceed(), "Process failed. Exit code : %s ", exitCode);
+    public void assertSuccess() {
+        AssertUtils.state(isSuccess(), "Process failed. Exit code : %s ", exitCode);
     }
 
     /**
@@ -70,7 +70,7 @@ public class JkProcResult {
      * @throws IllegalStateException if the standard output is not collected.
      */
     public byte[] getStdout() {
-        JkUtilsAssert.state(hasCollectedStdout(), NO_COLLECT_MSG, "std out", "Stdout");
+        AssertUtils.state(hasCollectedStdout(), NO_COLLECT_MSG, "std out", "Stdout");
         return collectedStdout;
     }
 
@@ -80,7 +80,7 @@ public class JkProcResult {
      * @throws IllegalStateException if the error output is not collected.
      */
     public byte[] getStderr() {
-        JkUtilsAssert.state(hasCollectedStderr(), NO_COLLECT_MSG, "std err", "Stderr");
+        AssertUtils.state(hasCollectedStderr(), NO_COLLECT_MSG, "std err", "Stderr");
         return collectedStderr;
     }
 
@@ -108,7 +108,7 @@ public class JkProcResult {
      * @throws IllegalStateException if the standard output is not collected.
      */
     public String getStdoutAsString() {
-        JkUtilsAssert.state(hasCollectedStdout(), NO_COLLECT_MSG, "std out", "Stdout");
+        AssertUtils.state(hasCollectedStdout(), NO_COLLECT_MSG, "std out", "Stdout");
         return new String(collectedStdout, StandardCharsets.UTF_8);
     }
 
@@ -127,7 +127,7 @@ public class JkProcResult {
      * @throws IllegalStateException if the error output is not collected.
      */
     public String getStderrAsString() {
-        JkUtilsAssert.state(hasCollectedStderr(), NO_COLLECT_MSG, "std err", "Stderr");
+        AssertUtils.state(hasCollectedStderr(), NO_COLLECT_MSG, "std err", "Stderr");
 
         return new String(collectedStderr, StandardCharsets.UTF_8);
     }

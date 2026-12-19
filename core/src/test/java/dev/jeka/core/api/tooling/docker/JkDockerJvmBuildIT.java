@@ -19,7 +19,7 @@ package dev.jeka.core.api.tooling.docker;
 import dev.jeka.core.api.depmanagement.JkTransitivity;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
@@ -44,7 +44,7 @@ public class JkDockerJvmBuildIT {
         System.out.println(dockerJvmBuild.renderInfo());
 
         // now run the image
-        Path contextDir =JkUtilsPath.createTempDirectory("jk-test");
+        Path contextDir =PathUtils.createTempDirectory("jk-test");
         System.out.println(contextDir);
         try {
             dockerJvmBuild.buildImage(contextDir, imageName);

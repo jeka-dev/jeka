@@ -1,6 +1,6 @@
 package dev.jeka.core.api.project;
 
-import dev.jeka.core.api.utils.JkUtilsIO;
+import dev.jeka.core.internal.utils.IOUtils;
 import org.junit.jupiter.api.Test;
 
 import java.net.URL;
@@ -25,7 +25,7 @@ class LocalAndTxtDependenciesTest {
 
     @Test
     void testFromDescription()  {
-        URL url = LocalAndTxtDependenciesTest.class.getResource(JkDependenciesTxt.PROJECT_DEPENDENCIES_FILE);
+        URL url = LocalAndTxtDependenciesTest.class.getResource(JkProject.PROJECT_DEPENDENCIES_FILE);
         LocalAndTxtDependencies commonDeps = LocalAndTxtDependencies.ofTextDescription(url, null, null, new HashMap<>());
         assertEquals(4, commonDeps.getCompile().getEntries().size());
         assertEquals(6, commonDeps.getRuntime().getEntries().size());
@@ -36,15 +36,15 @@ class LocalAndTxtDependenciesTest {
 
     @Test
     void legacyFormat_isDetected() {
-        URL url = LocalAndTxtDependenciesTest.class.getResource(JkDependenciesTxt.PROJECT_DEPENDENCIES_FILE);
-        String content = JkUtilsIO.read(url);
+        URL url = LocalAndTxtDependenciesTest.class.getResource(JkProject.PROJECT_DEPENDENCIES_FILE);
+        String content = IOUtils.read(url);
         assertTrue(LocalAndTxtDependencies.isLegacyFormat(content));
     }
 
     @Test
     void newFormat_isDetected() {
         URL url = LocalAndTxtDependenciesTest.class.getResource("jeka.project.deps-ini");
-        String content = JkUtilsIO.read(url);
+        String content = IOUtils.read(url);
         assertFalse(LocalAndTxtDependencies.isLegacyFormat(content));
     }
 

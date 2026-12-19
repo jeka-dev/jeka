@@ -49,15 +49,15 @@ class CmdLineArgsTest {
     @Test
     void optionValue_afterSpace_staysWithOption() {
         CmdLineArgs args = new CmdLineArgs("-ls", "DEBUG", "-kb", "project", "--child-base", "core",
-                "-cp", "dev.jeka:foo", "-v", "base:", "info");
+                "-cp", "dev.jeka:foo", "-v", "jekasrc:", "info");
         assertEquals(Arrays.asList("-ls", "DEBUG", "-kb", "project", "--child-base", "core", "-cp", "dev.jeka:foo", "-v"),
                 Arrays.asList(args.withOptionsOnly().get()));
-        assertEquals(Arrays.asList("base:", "info"), Arrays.asList(args.withoutOptions().get()));
+        assertEquals(Arrays.asList("jekasrc:", "info"), Arrays.asList(args.withoutOptions().get()));
 
         // '=' form, unchanged
-        CmdLineArgs eqArgs = new CmdLineArgs("-ls=DEBUG", "base:", "info");
+        CmdLineArgs eqArgs = new CmdLineArgs("-ls=DEBUG", "jekasrc:", "info");
         assertEquals(Arrays.asList("-ls=DEBUG"), Arrays.asList(eqArgs.withOptionsOnly().get()));
-        assertEquals(Arrays.asList("base:", "info"), Arrays.asList(eqArgs.withoutOptions().get()));
+        assertEquals(Arrays.asList("jekasrc:", "info"), Arrays.asList(eqArgs.withoutOptions().get()));
 
         // Boolean options don't take the next argument
         assertEquals(Arrays.asList("info"), Arrays.asList(new CmdLineArgs("-v", "info").withoutOptions().get()));
@@ -77,9 +77,9 @@ class CmdLineArgsTest {
     @Test
     void optionValue_missing_leftToPicocli() {
         // A KBean reference or another option is not taken as the value
-        CmdLineArgs args = new CmdLineArgs("-ls", "base:", "info");
+        CmdLineArgs args = new CmdLineArgs("-ls", "jekasrc:", "info");
         assertEquals(Arrays.asList("-ls"), Arrays.asList(args.withOptionsOnly().get()));
-        assertEquals(Arrays.asList("base:", "info"), Arrays.asList(args.withoutOptions().get()));
+        assertEquals(Arrays.asList("jekasrc:", "info"), Arrays.asList(args.withoutOptions().get()));
         assertEquals(Arrays.asList("-ls", "-v"), Arrays.asList(new CmdLineArgs("-ls", "-v").withOptionsOnly().get()));
     }
 
@@ -87,7 +87,7 @@ class CmdLineArgsTest {
     void optionValue_afterSpace_parsedByPicocli() {
         PicocliMainCommand mainCommand = new PicocliMainCommand();
         new CommandLine(mainCommand).parseArgs(
-                new CmdLineArgs("-ls", "DEBUG", "base:", "info").withOptionsOnly().get());
+                new CmdLineArgs("-ls", "DEBUG", "jekasrc:", "info").withOptionsOnly().get());
         assertEquals(dev.jeka.core.api.system.JkLog.Style.DEBUG, mainCommand.logSettings().style);
     }
 

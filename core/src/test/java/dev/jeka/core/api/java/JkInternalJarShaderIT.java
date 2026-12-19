@@ -1,5 +1,6 @@
 package dev.jeka.core.api.java;
 
+import dev.jeka.core.internal.java.JarShader;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
@@ -42,7 +43,7 @@ class JkInternalJarShaderIT {
                 .resolveFiles("test", JkDependencySet.of().and(JACKSON_CORE)).get(0);
         Path outputJar = dir.resolve("shaded.jar");
 
-        JkInternalJarShader.of(JkRepo.ofMavenCentral().toSet())
+        JarShader.of(JkRepo.ofMavenCentral().toSet())
                 .shade(mainJar, Collections.singleton(jacksonJar), outputJar);
 
         try (JarFile jarFile = new JarFile(outputJar.toFile())) {

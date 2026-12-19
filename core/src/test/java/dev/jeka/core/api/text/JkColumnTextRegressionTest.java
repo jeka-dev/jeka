@@ -1,5 +1,6 @@
 package dev.jeka.core.api.text;
 
+import dev.jeka.core.internal.text.ThreeColumnsText;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -18,9 +19,9 @@ class JkColumnTextRegressionTest {
     @Test
     void threeColumnsText_of_keepsSizesInPlace() {
         // A max size swapped with the middle size truncates the right column to the middle size
-        String text = Jk3ColumnsText.of(5, 10, 80).add("left", "a right text longer than ten").toString();
+        String text = ThreeColumnsText.of(5, 10, 80).add("left", "a right text longer than ten").toString();
         assertTrue(text.contains("a right text longer than ten"), text);
-        String withDelimiter = Jk3ColumnsText.of(5, 80, 10, " - ").add("left", "a right text longer than ten")
+        String withDelimiter = ThreeColumnsText.of(5, 80, 10, " - ").add("left", "a right text longer than ten")
                 .toString();
         assertTrue(withDelimiter.contains("a right text longer than ten"), withDelimiter);
     }

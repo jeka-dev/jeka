@@ -136,7 +136,7 @@ class JkDockerBuildTest {
 
     private String getResult(JkDockerBuild dockerBuild) {
         String result = dockerBuild.renderDockerfile();
-        System.out.println(dockerBuild.dockerfileTemplate.render(dockerBuild));
+        System.out.println(dockerBuild.dockerfileTemplate.render());
         System.out.println("----------------------------- baseImage=" + dockerBuild.getBaseImage());
         System.out.println(result);
         System.out.println("-----------------------------");

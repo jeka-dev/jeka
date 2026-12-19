@@ -19,7 +19,7 @@ package dev.jeka.core.tool.builtins.app;
 import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.io.UncheckedIOException;
 import java.util.*;
@@ -54,24 +54,24 @@ class Catalogs {
 
     // Non-private for testing
     static String printApp(String alias, java.util.function.Function<String, Catalog> catalogFinder) {
-        if (JkUtilsString.isBlank(alias) || !alias.contains("@") || alias.contains(":")) {
-            return "Specify the app as " + JkAnsi.yellow("repo=<app>@<catalog>") + ".";
+        if (StringUtils.isBlank(alias) || !alias.contains("@") || alias.contains(":")) {
+            return "Specify the app as " + JkAnsi.colorize(JkAnsi.Color.YELLOW, "repo=<app>@<catalog>") + ".";
         }
-        String appName = JkUtilsString.substringBeforeFirst(alias, "@");
-        String catalogName = JkUtilsString.substringAfterFirst(alias, "@");
+        String appName = StringUtils.substringBeforeFirst(alias, "@");
+        String catalogName = StringUtils.substringAfterFirst(alias, "@");
         Catalog catalog = catalogFinder.apply(catalogName);
         if (catalog == null) {
-            return "Catalog not found: " + JkAnsi.magenta(catalogName);
+            return "Catalog not found: " + JkAnsi.colorize(JkAnsi.Color.MAGENTA, catalogName);
         }
         if (!catalog.printApp(catalogName, appName)) {
-            return "No app " + JkAnsi.magenta(appName) + " in catalog " + JkAnsi.magenta(catalogName) + ".";
+            return "No app " + JkAnsi.colorize(JkAnsi.Color.MAGENTA, appName) + " in catalog " + JkAnsi.colorize(JkAnsi.Color.MAGENTA, catalogName) + ".";
         }
         return null;
     }
 
     static Catalog.AppInfo findApp(String alias) {
-        String catalogName = JkUtilsString.substringAfterFirst(alias, "@");
-        String appName = JkUtilsString.substringBeforeFirst(alias, "@");
+        String catalogName = StringUtils.substringAfterFirst(alias, "@");
+        String appName = StringUtils.substringBeforeFirst(alias, "@");
         Catalog catalog = getCatalog(catalogName);
         if (catalog == null) {
             CatalogInfo catalogInfo = new CatalogInfo(catalogName, "");
@@ -82,7 +82,7 @@ class Catalogs {
         }
         Catalog.AppInfo appInfo = catalog.getAppInfo(appName);
         if (appInfo == null) {
-            JkLog.error("No app %s found in catalog %s", JkAnsi.yellow(appName), JkAnsi.yellow(catalogName));
+            JkLog.error("No app %s found in catalog %s", JkAnsi.colorize(JkAnsi.Color.YELLOW, appName), JkAnsi.colorize(JkAnsi.Color.YELLOW, catalogName));
         }
         return appInfo;
     }
@@ -90,7 +90,7 @@ class Catalogs {
     static void print() {
         System.out.println();
         getAllCatalogs().forEach((name, catalog) -> {
-            System.out.println(JkAnsi.magenta(name));
+            System.out.println(JkAnsi.colorize(JkAnsi.Color.MAGENTA, name));
             System.out.println(catalog.desc);
             System.out.println(catalog.presentableUrl());
             System.out.println();
@@ -101,7 +101,7 @@ class Catalogs {
         Map<String, CatalogInfo> result = new LinkedHashMap<>();
         CatalogInfo builtinCatalog = new CatalogInfo("jeka-dev", "");
         try {
-            JkProperties catalogProps = JkProperties.loadFromUrl(builtinCatalog.url());
+            JkProperties catalogProps = JkProperties.ofUrl(builtinCatalog.url());
             result.putAll(read(catalogProps));
         } catch (UncheckedIOException e) {
             JkLog.warn("Failed to load builtin catalogs from %s", builtinCatalog.url());
@@ -120,7 +120,7 @@ class Catalogs {
     private static Map<String, CatalogInfo> read(JkProperties properties) {
         Map<String, String> map = properties.getAllStartingWith("catalog.",false);
         List<String> catalogNames = map.keySet().stream()
-                .map(key -> JkUtilsString.substringBeforeFirst(key, "."))
+                .map(key -> StringUtils.substringBeforeFirst(key, "."))
                 .distinct()
                 .toList();
         Map<String, CatalogInfo> result = new LinkedHashMap<>();

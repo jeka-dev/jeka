@@ -20,10 +20,9 @@ import dev.jeka.core.api.file.JkPathMatcher;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsJdk;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import javax.tools.*;
 import javax.tools.JavaCompiler.CompilationTask;
@@ -191,13 +190,13 @@ public final class JkJavaCompilerToolChain {
         List<String> options = compileSpec.getOptions();
         if (outputDir == null) {
             throw new IllegalArgumentException("Output dir option (-d) has not been specified on the compiler." +
-                    " Specified options : " + JkUtilsString.readableCommandAgs("    ", options));
+                    " Specified options : " + StringUtils.readableCommandAgs("    ", options));
         }
         if (!compileSpec.getSources().andMatcher(JAVA_SOURCE_MATCHER).containFiles()) {
             JkLog.warn("No Java source files found in %s", compileSpec.getSources());
             return Status.NO_SOURCES;
         }
-        JkUtilsPath.createDirectories(outputDir);
+        PathUtils.createDirectories(outputDir);
 
         JkLog.verboseStartTask("run-compiler");
         JkLog.verbose("sources      : " + compileSpec.getSources());
@@ -205,7 +204,7 @@ public final class JkJavaCompilerToolChain {
         JkLog.verbose("source count : " + compileSpec.getSources().count(Integer.MAX_VALUE, false));
 
         JkLog.debug("with options : " );
-        JkLog.debug(JkUtilsString.readableCommandAgs("    ", compileSpec.getOptions()));
+        JkLog.debug(StringUtils.readableCommandAgs("    ", compileSpec.getOptions()));
 
         JkJavaVersion effectiveJavaVersion = Optional.ofNullable(targetVersion)
                 .orElse(compileSpec.minJavaVersion());
@@ -234,20 +233,20 @@ public final class JkJavaCompilerToolChain {
 
         if (outputDir == null) {
             throw new IllegalArgumentException("Output dir option (-s) has not been specified on the compiler." +
-                    " Specified options : " + JkUtilsString.readableCommandAgs("    ", options));
+                    " Specified options : " + StringUtils.readableCommandAgs("    ", options));
         }
         if (!spec.getSources().andMatcher(JAVA_SOURCE_MATCHER).containFiles()) {
             JkLog.warn("No Java source files found in %s", spec.getSources());
             return Status.NO_SOURCES;
         }
-        JkUtilsPath.createDirectories(outputDir);
+        PathUtils.createDirectories(outputDir);
 
         JkLog.verboseStartTask("run-compiler-annotation-processor");
         JkLog.verbose("sources      : " + spec.getSources());
         JkLog.verbose("Generated source dir    : " + spec.getGeneratedSourceOutputDir());
 
         JkLog.debug("with options : " );
-        JkLog.debug(JkUtilsString.readableCommandAgs("    ", options));
+        JkLog.debug(StringUtils.readableCommandAgs("    ", options));
 
         JkJavaVersion effectiveJavaVersion = Optional.ofNullable(targetVersion)
                 .orElse(spec.minJavaVersion());
@@ -307,7 +306,7 @@ public final class JkJavaCompilerToolChain {
 
     private ToolOrProcess guess(JkJavaVersion javaVersion, JkJavaCompileSpec compileSpec) {
         boolean preferTool = jdkHints.preferTool && !needsForkedCompiler(compileSpec.getOptions());
-        String javacFileName = JkUtilsSystem.IS_WINDOWS ? "javac.exe" : "javac";
+        String javacFileName = SystemUtils.IS_WINDOWS ? "javac.exe" : "javac";
         if (javaVersion == null) {
             return guessForCurrentJava(javacFileName, preferTool);
         }
@@ -354,7 +353,7 @@ public final class JkJavaCompilerToolChain {
     private ToolOrProcess downloadedJdk(JkJavaVersion javaVersion) {
         JkLog.verbose("Compile using JDK %s %s...", javaDistrib, javaVersion);
         try {
-            Path downloadedPath = JkUtilsJdk.getJdk(javaDistrib, javaVersion.toString());
+            Path downloadedPath = JkJdkCache.getJdk(javaDistrib, javaVersion.toString());
             return new ToolOrProcess(downloadedPath, javaVersion);
         } catch (Exception e) {
             JkLog.warn("Downloading JDK %s failed. Will use embedded compiler %s with --release %s: dependencies "
@@ -366,7 +365,7 @@ public final class JkJavaCompilerToolChain {
 
     private static boolean runOnTool(JkJavaCompileSpec compileSpec, JavaCompiler compiler, String[] toolOptions) {
         StandardJavaFileManager fileManager = compiler.getStandardFileManager(null, null, null);
-        List<File> files = JkUtilsPath.toFiles(compileSpec.getSources().andMatcher(JAVA_SOURCE_MATCHER).getFiles());
+        List<File> files = PathUtils.toFiles(compileSpec.getSources().andMatcher(JAVA_SOURCE_MATCHER).getFiles());
         Iterable<? extends JavaFileObject> javaFileObjects = fileManager.getJavaFileObjectsFromFiles(files);
         List<String> options = new LinkedList<>();
         options.addAll(Arrays.asList(toolOptions));
@@ -376,7 +375,7 @@ public final class JkJavaCompilerToolChain {
         if (JkLog.isVerbose()) {
             JkLog.verbose("Compile in-process with %s.", compiler.getClass().getName());
             if (JkLog.isVerbose()) {
-                JkLog.verbose("Compile options: %s", JkUtilsString.formatOptions(options));
+                JkLog.verbose("Compile options: %s", StringUtils.formatOptions(options));
             }
         }
         return task.call();
@@ -384,14 +383,14 @@ public final class JkJavaCompilerToolChain {
 
     private static boolean runOnProcess(JkJavaCompileSpec compileSpec, JkProcess process) {
         JkLog.verbose("Fork compile using command " + process.getParamAt(0));
-        JkLog.verbose("Compile options: " + JkUtilsString.formatOptions(compileSpec.getOptions()));
+        JkLog.verbose("Compile options: " + StringUtils.formatOptions(compileSpec.getOptions()));
         final List<String> sourcePaths = new LinkedList<>();
         List<Path> sourceFiles = compileSpec.getSources().andMatcher(JAVA_SOURCE_MATCHER).getFiles();
         sourceFiles.forEach(file -> sourcePaths.add(file.toString()));
         List<String> params = new LinkedList<>(compileSpec.getOptions());
         params.addAll(sourcePaths);
         process.setPrintDetailsOnError(!JkLog.isVerbose()); // When verbose details are already printed
-        return process.execWith(params).hasSucceed();  // the process is reused: don't add params to it
+        return process.execWith(params).isSuccess();  // the process is reused: don't add params to it
     }
 
     @SuppressWarnings("rawtypes")
@@ -494,7 +493,7 @@ public final class JkJavaCompilerToolChain {
     }
 
     private static Path findJavac(Path javaHome) {
-        String javacFileName = JkUtilsSystem.IS_WINDOWS ? "javac.exe" : "javac";
+        String javacFileName = SystemUtils.IS_WINDOWS ? "javac.exe" : "javac";
         Path javac = javaHome.resolve("bin").resolve(javacFileName);
         if (!Files.exists(javac)) {
             javac = javaHome.getParent().resolve("bin").resolve(javacFileName);
@@ -542,7 +541,7 @@ public final class JkJavaCompilerToolChain {
                 } catch (IllegalArgumentException e) {
                     javaVersion = null;  // handle JEKA_JDK_HOME (which translate to jeka.jdk.home)
                 }
-                if (javaVersion != null && !JkUtilsString.isBlank(entry.getValue())) {
+                if (javaVersion != null && !StringUtils.isBlank(entry.getValue())) {
                     map.put(javaVersion, Paths.get(entry.getValue().trim()));
                 }
             }

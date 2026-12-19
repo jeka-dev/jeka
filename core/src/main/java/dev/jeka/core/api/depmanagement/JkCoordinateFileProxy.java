@@ -17,8 +17,8 @@
 package dev.jeka.core.api.depmanagement;
 
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.depmanagement.resolution.JkInternalDependencyResolver;
-import dev.jeka.core.api.utils.JkUtilsAssert;
+import dev.jeka.core.internal.depmanagement.engine.DependencyResolver;
+import dev.jeka.core.internal.utils.AssertUtils;
 
 import java.nio.file.Path;
 
@@ -67,9 +67,9 @@ public final class JkCoordinateFileProxy {
     public Path get() {
         // The dependency engine has its own cache, using the Maven repository layout
         Path downloadPath = repoSet.get(coordinate);
-        JkUtilsAssert.state(downloadPath != null, "Dependency %s not resolved%s", coordinate,
-                JkInternalDependencyResolver.isOffline() ? ": it is not in the cache, and offline mode is on ("
-                        + JkInternalDependencyResolver.OFFLINE_PROPERTY + "=true)" : "");
+        AssertUtils.state(downloadPath != null, "Dependency %s not resolved%s", coordinate,
+                DependencyResolver.isOffline() ? ": it is not in the cache, and offline mode is on ("
+                        + DependencyResolver.OFFLINE_PROPERTY + "=true)" : "");
         return downloadPath;
     }
 

@@ -16,8 +16,8 @@
 
 package dev.jeka.core.api.system;
 
-import dev.jeka.core.api.utils.JkUtilsIO;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.IOUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -149,7 +149,7 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
      * @param tokens the arguments of the format string.
      */
     public T addParamsAsCmdLine(String cmdLine, Object ...tokens) {
-        return addParams(JkUtilsString.parseCommandline(String.format(cmdLine, tokens)));
+        return addParams(StringUtils.parseCommandline(String.format(cmdLine, tokens)));
     }
 
     /**
@@ -228,9 +228,9 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     /**
-     * Sets an environment variable of the process, in addition to those inherited from the current process.
+     * Adds an environment variable to the process, in addition to those inherited from the current process.
      */
-    public T setEnv(String name, String value) {
+    public T addEnv(String name, String value) {
         this.env.put(name, value);
         return (T) this;
     }
@@ -305,7 +305,7 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
         if (JkLog.isVerbose()) {
             addParams("-lv");
         }
-        if(!JkLog.isAnimationAccepted()) {
+        if(!JkLog.isAcceptAnimation()) {
             addParams("-lna");
         }
         return (T) this;
@@ -316,7 +316,7 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
      * <p>
      * Initial value is <code>false</code>.
      */
-    public T redirectErrorStream(boolean value) {
+    public T setRedirectErrorStream(boolean value) {
         this.redirectErrorStream = value;
         return (T) this;
     }
@@ -354,10 +354,10 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     public String toString() {
         int maxLength = 150;
         if (JkLog.isVerbose()) {
-            return JkUtilsString.readableCommandAgs("", processParams);
+            return StringUtils.readableCommandAgs("", processParams);
         }
         String shortCommand = shortenCommand();
-        return JkUtilsString.ellipse(shortCommand + " " + String.join(" ", processParams), maxLength);
+        return StringUtils.ellipse(shortCommand + " " + String.join(" ", processParams), maxLength);
     }
 
     /**
@@ -395,8 +395,8 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
 
         ByteArrayOutputStream collectOutBaos = new ByteArrayOutputStream();
         ByteArrayOutputStream collectErrBaos = new ByteArrayOutputStream();
-        final OutputStream collectStdoutStream = collectStdout ? collectOutBaos : JkUtilsIO.nopOutputStream();
-        final OutputStream collectStderrStream = collectStderr ? collectErrBaos : JkUtilsIO.nopOutputStream();
+        final OutputStream collectStdoutStream = collectStdout ? collectOutBaos : OutputStream.nullOutputStream();
+        final OutputStream collectStderrStream = collectStderr ? collectErrBaos : OutputStream.nullOutputStream();
         int exitCode = runProcess(collectStdoutStream, collectStderrStream);
         if (logCommand) {
             JkLog.endTask();
@@ -408,12 +408,11 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     /**
-     * Executes a copy of this process with the specified parameters appended, and returns this unchanged
-     * instance. Useful to run several commands sharing the same configuration.
+     * Executes a copy of this process with the specified parameters appended, and returns its result. This
+     * instance is left unchanged, so it can run several commands sharing the same configuration.
      */
-    public T execCmd(String ...commandParams) {
-        this.copy().addParams(commandParams).exec();
-        return (T) this;
+    public JkProcResult execCmd(String ...commandParams) {
+        return this.copy().addParams(commandParams).exec();
     }
 
     /**
@@ -434,9 +433,9 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
      * Same as {@link #execCmd(String...)}, with parameters given as a command line format string, split on spaces
      * as a shell does.
      */
-    public T execCmdLine(String format, String... tokens) {
+    public JkProcResult execCmdLine(String format, String... tokens) {
         String cmdLne = String.format(format, (Object[]) tokens);
-        return execCmd(JkUtilsString.parseCommandline(cmdLne));
+        return execCmd(StringUtils.parseCommandline(cmdLne));
     }
 
     /**
@@ -465,7 +464,7 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
         ByteArrayOutputStream baos = null;
         if (!inheritIO && this.collectStdout) {
             baos = new ByteArrayOutputStream();
-            JkUtilsIO.newStreamGobbler(process, process.getInputStream(), JkUtilsIO.nopOutputStream(), baos);
+            IOUtils.newStreamGobbler(process, process.getInputStream(), OutputStream.nullOutputStream(), baos);
         }
 
         return new JkProcHandler(process, baos);
@@ -534,10 +533,10 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
         boolean readStderr = !inheritIO && !redirectErrorStream && (logWithJekaDecorator || collectStderr);
         final Process process = runProcessAsync(!inheritIO && !readStdout,
                 !inheritIO && !redirectErrorStream && !readStderr);
-        JkUtilsIO.JkStreamGobbler outputStreamGobbler = readStdout
+        IOUtils.StreamGobbler outputStreamGobbler = readStdout
                 ? gobbler(process, process.getInputStream(), false, collectStdoutStream)
                 : null;
-        JkUtilsIO.JkStreamGobbler errorStreamGobbler = readStderr
+        IOUtils.StreamGobbler errorStreamGobbler = readStderr
                 ? gobbler(process, process.getErrorStream(), true, collectStderrStream)
                 : null;
 
@@ -555,15 +554,15 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
     }
 
     // Reads the stream, writing it on the JkLog decorator if logged with it, and in the collecting stream
-    private JkUtilsIO.JkStreamGobbler gobbler(Process process, java.io.InputStream stream, boolean errorStream,
+    private IOUtils.StreamGobbler gobbler(Process process, java.io.InputStream stream, boolean errorStream,
                                               OutputStream collectStream) {
         OutputStream consoleStream;
         if (!logWithJekaDecorator) {
-            consoleStream = JkUtilsIO.nopOutputStream();
+            consoleStream = OutputStream.nullOutputStream();
         } else {
             consoleStream = errorStream ? JkLog.getErrPrintStream() : JkLog.getOutPrintStream();
         }
-        return JkUtilsIO.newStreamGobbler(process, stream, consoleStream, collectStream);
+        return IOUtils.newStreamGobbler(process, stream, consoleStream, collectStream);
     }
 
     private static int waitFor(Process process) {
@@ -575,7 +574,7 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
         }
     }
 
-    private static void join(JkUtilsIO.JkStreamGobbler gobbler) {
+    private static void join(IOUtils.StreamGobbler gobbler) {
         if (gobbler != null) {
             gobbler.join();
         }
@@ -588,7 +587,7 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
             ByteArrayOutputStream collectedStdout = (ByteArrayOutputStream) collectStdoutStream;
             JkLog.error("Std out was ===============================================");
             System.out.println(JkAnsi.of().fgBright(JkAnsi.Color.BLACK));
-            JkUtilsIO.write(JkLog.getOutPrintStream(), collectedStdout.toByteArray());
+            IOUtils.write(JkLog.getOutPrintStream(), collectedStdout.toByteArray());
             System.out.println(JkAnsi.of().reset());
             if (!collectStderr) {
                 JkLog.error("===========================================================");
@@ -599,7 +598,7 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
             ByteArrayOutputStream collectedStdErr = (ByteArrayOutputStream) collectStderrStream;
             JkLog.error("Std err was ===============================================");
             System.out.println(JkAnsi.of().fgBright(JkAnsi.Color.BLACK));
-            JkUtilsIO.write(JkLog.getOutPrintStream(), collectedStdErr.toByteArray());
+            IOUtils.write(JkLog.getOutPrintStream(), collectedStdErr.toByteArray());
             System.out.println(JkAnsi.of().reset());
             JkLog.error("===========================================================");
             JkLog.getErrPrintStream().flush();
@@ -635,7 +634,7 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
             return "";
         }
         String singleLine = String.join(" ", processParams.subList(1, processParams.size()));
-        return JkUtilsString.ellipse(singleLine, maxWidth);
+        return StringUtils.ellipse(singleLine, maxWidth);
     }
 
     private String shortenCommand() {
@@ -647,7 +646,7 @@ public abstract class JkAbstractProcess<T extends JkAbstractProcess> implements 
         String workingDirName = this.workingDir == null ? "." : workingDir.toString();
         JkLog.info("working dir   : %s", workingDirName);
         String cmdPath = processParams.isEmpty() ? "" : processParams.get(0);
-        String formattedCmdArgs = JkUtilsString.formatOptions(processParams.subList(1, this.processParams.size()));
+        String formattedCmdArgs = StringUtils.formatOptions(processParams.subList(1, this.processParams.size()));
         JkLog.info("command path  : %s", cmdPath);
         JkLog.info("command args  : %s", formattedCmdArgs);
         JkLog.getOutPrintStream().flush();

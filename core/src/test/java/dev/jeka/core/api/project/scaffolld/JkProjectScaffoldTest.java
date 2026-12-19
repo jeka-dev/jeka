@@ -1,12 +1,12 @@
 package dev.jeka.core.api.project.scaffolld;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.project.JkCompileLayout;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.project.scaffold.JkProjectScaffold;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.tool.JkConstants;
+import dev.jeka.core.internal.utils.PathUtils;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
@@ -23,7 +23,7 @@ class JkProjectScaffoldTest {
     // nor from the global properties only (an alias defined in jeka.local.properties would be 'not defined')
     @Test
     void of_repositoriesNotReadAtCreation() {
-        Path baseDir = JkUtilsPath.createTempDirectory("jk-test-");
+        Path baseDir = PathUtils.createTempDirectory("jk-test-");
         JkProject project = JkProject.of().setBaseDir(baseDir);
         String key = "jeka.repos.download";
         String previous = System.getProperty(key);
@@ -42,7 +42,7 @@ class JkProjectScaffoldTest {
 
     @Test
     void scaffold_libsFolders_runtimeDirIsTheOneRead() throws Exception {
-        Path baseDir = JkUtilsPath.createTempDirectory("jk-test-");
+        Path baseDir = PathUtils.createTempDirectory("jk-test-");
         JkProject project = JkProject.of().setBaseDir(baseDir);
         JkProjectScaffold.of(project).setGenerateLibsFolders(true).run();
 
@@ -59,7 +59,7 @@ class JkProjectScaffoldTest {
 
     @Test
     void scaffold_regular_ok()  {
-        Path baseDir = JkUtilsPath.createTempDirectory("jk-test-");
+        Path baseDir = PathUtils.createTempDirectory("jk-test-");
         JkProject project = JkProject.of().setBaseDir(baseDir);
         JkProjectScaffold projectScaffold = JkProjectScaffold.of(project);
         projectScaffold.compileDeps.add("toto:titi:0.0.1");
@@ -81,12 +81,12 @@ class JkProjectScaffoldTest {
         assertTrue(JkPathFile.of(baseDir.resolve("AGENTS.md")).readAsString().contains(" pack"));
 
         // Check Build class is present
-        assertTrue(Files.exists(baseDir.resolve(JkConstants.JEKA_SRC_DIR).resolve("Custom.java")));
+        assertTrue(Files.exists(baseDir.resolve(JkLocator.JEKA_SRC_DIR).resolve("Custom.java")));
 
         // Check sample classes and application settings, in a new project
         assertTrue(Files.exists(baseDir.resolve("src/main/java/app/Main.java")));
         assertTrue(Files.exists(baseDir.resolve("src/test/java/app/MainTest.java")));
-        assertTrue(JkPathFile.of(baseDir.resolve(JkConstants.PROPERTIES_FILE)).readAsString().contains("jarType=FAT"));
+        assertTrue(JkPathFile.of(baseDir.resolve(JkLocator.PROPERTIES_FILE)).readAsString().contains("jarType=FAT"));
 
         // Check project layout
         assertTrue(Files.isDirectory(baseDir.resolve("src/main/java")));
@@ -101,7 +101,7 @@ class JkProjectScaffoldTest {
     // In an existing Maven project, no sample class, no application setting and no false statement in AGENTS.md
     @Test
     void scaffold_regularInMavenProject_noMisleadingContent() throws Exception {
-        Path baseDir = JkUtilsPath.createTempDirectory("jk-test-");
+        Path baseDir = PathUtils.createTempDirectory("jk-test-");
         Files.writeString(baseDir.resolve("pom.xml"), "<project/>");
         Path existingClass = baseDir.resolve("src/main/java/org/foo/Lib.java");
         Files.createDirectories(existingClass.getParent());
@@ -111,7 +111,7 @@ class JkProjectScaffoldTest {
 
         assertFalse(Files.exists(baseDir.resolve("src/main/java/app/Main.java")));
         assertFalse(Files.exists(baseDir.resolve("src/test/java/app/MainTest.java")));
-        String jekaContent = JkPathFile.of(baseDir.resolve(JkConstants.PROPERTIES_FILE)).readAsString();
+        String jekaContent = JkPathFile.of(baseDir.resolve(JkLocator.PROPERTIES_FILE)).readAsString();
         assertFalse(jekaContent.contains("jarType=FAT"), jekaContent);
         assertFalse(jekaContent.contains("detectMainClass"), jekaContent);
         String agents = JkPathFile.of(baseDir.resolve("AGENTS.md")).readAsString();
@@ -124,7 +124,7 @@ class JkProjectScaffoldTest {
     // Existing sources, without Maven or Gradle files, are not mixed with sample classes either
     @Test
     void scaffold_regularWithExistingSources_noSampleClass() throws Exception {
-        Path baseDir = JkUtilsPath.createTempDirectory("jk-test-");
+        Path baseDir = PathUtils.createTempDirectory("jk-test-");
         Path existingClass = baseDir.resolve("src/main/java/org/foo/Lib.java");
         Files.createDirectories(existingClass.getParent());
         Files.writeString(existingClass, "package org.foo; public class Lib {}");
@@ -141,7 +141,7 @@ class JkProjectScaffoldTest {
 
     @Test
     void scaffold_regular_javadocGenerated() {
-        Path baseDir = JkUtilsPath.createTempDirectory("jk-test-");
+        Path baseDir = PathUtils.createTempDirectory("jk-test-");
         JkProject project = JkProject.of().setBaseDir(baseDir);
         JkProjectScaffold.of(project).setKind(JkProjectScaffold.Kind.REGULAR).run();
 
@@ -155,12 +155,12 @@ class JkProjectScaffoldTest {
 
     @Test
     void scaffold_empty_noCustomKBeanActivated() {
-        Path baseDir = JkUtilsPath.createTempDirectory("jk-test-");
+        Path baseDir = PathUtils.createTempDirectory("jk-test-");
         JkProject project = JkProject.of().setBaseDir(baseDir);
         JkProjectScaffold.of(project).setKind(JkProjectScaffold.Kind.EMPTY).run();
 
-        String jekaContent = JkPathFile.of(baseDir.resolve(JkConstants.PROPERTIES_FILE)).readAsString();
-        assertFalse(Files.exists(baseDir.resolve(JkConstants.JEKA_SRC_DIR).resolve("Custom.java")));
+        String jekaContent = JkPathFile.of(baseDir.resolve(JkLocator.PROPERTIES_FILE)).readAsString();
+        assertFalse(Files.exists(baseDir.resolve(JkLocator.JEKA_SRC_DIR).resolve("Custom.java")));
         assertFalse(jekaContent.contains("@custom=on"), jekaContent);
 
         JkPathTree.of(baseDir).deleteRoot();
@@ -168,7 +168,7 @@ class JkProjectScaffoldTest {
 
     @Test
     void scaffold_withSimpleLayout_ok() throws Exception {
-        Path baseDir = JkUtilsPath.createTempDirectory("jk-test-");
+        Path baseDir = PathUtils.createTempDirectory("jk-test-");
         JkProject project = JkProject.of().setBaseDir(baseDir);
         project.flatFacade.setLayoutStyle(JkCompileLayout.Style.SIMPLE);
 
@@ -181,7 +181,7 @@ class JkProjectScaffoldTest {
         assertTrue(Files.isDirectory(baseDir.resolve("res")));
 
         // Check property is here
-        String jekaContent = JkPathFile.of(baseDir.resolve(JkConstants.PROPERTIES_FILE)).readAsString();
+        String jekaContent = JkPathFile.of(baseDir.resolve(JkLocator.PROPERTIES_FILE)).readAsString();
         assertTrue(jekaContent.contains("@project.layout.style=SIMPLE"));
 
         // cleanup

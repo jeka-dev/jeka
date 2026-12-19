@@ -28,11 +28,11 @@ export PATH="$PWD/core/jeka-output/distrib/bin:$PATH"
 # From the core/ directory
 jeka project: test pack       # compile, test, and package
 jeka project: pack            # compile and package only
-jeka base: test               # run unit tests via BaseKBean
+jeka jekasrc: test               # run unit tests via JekasrcKBean
 jeka project: test e2eTest    # run all tests including e2e
 
 # From repo root (multi-module)
-jeka project: test pack e2eTest base: test build: enrichMkDocs maven: publishLocal --clean
+jeka project: test pack e2eTest jekasrc: test build: enrichMkDocs maven: publishLocal --clean
 ```
 
 **Run a single test class:**
@@ -77,6 +77,8 @@ put the update in your report instead. End your report with one line: `KNOWN_BUG
   don't copy them into `KNOWN_BUGS.md`, commits, PRs or issues).
   `perf-auditor` (read-only audit of startup time, memory leaks and heavy code, with measurements; findings go to the
   git-ignored `PERF_AUDIT.md`).
+  `community-manager` (drafts release announcements for GitHub Discussions, Foojay, Show HN and short posts, and a
+  landing page PR on `jeka-dev/site`; never publishes).
   `breaking-012` (implements the `[Breaking – 0.12 only]` API cleanup issues, one at a time, with PRs to the `0.12`
   branch only, never to `master`).
 - `.claude/RULES.md`: rules common to all agents (workspace, isolated JeKa home, autonomy, merging, end of report).
@@ -112,7 +114,7 @@ plugins/        # Plugins released with JeKa but not bundled in core
   plugins.centralportal/
   plugins.gradle/
   plugins.jib/
-samples/        # Example projects used for illustration and integration testing
+samples/        # Example projects used for illustration and integration testing (those of a plugin: plugins/plugins.<name>/samples/)
 jeka-src/       # Root-level build KBeans: Build.java, Triage.java, MkDocsEnricher.java
 jeka.properties # Root multi-module config; child-bases: core, plugins/*
 docs/           # Sources of the documentation site (Zensical, MkDocs format)
@@ -133,7 +135,7 @@ docs/           # Sources of the documentation site (Zensical, MkDocs format)
 
 **Built-in KBeans** (in `core/src/main/java/dev/jeka/core/tool/builtins/`):
 - `ProjectKBean` — full Java project build (compile, test, pack, publish)
-- `BaseKBean` — lightweight alternative to ProjectKBean for simpler projects/scripts
+- `JekasrcKBean` — lightweight alternative to ProjectKBean for simpler projects/scripts
 - `AppKBean` — run Java applications from source/Git
 - `DockerKBean` — build Docker images
 - `GitKBean` — Git versioning support
@@ -179,7 +181,8 @@ All public API classes are prefixed with `Jk`. Key packages:
     already holds).
   - **Value objects are immutable**: `JkCoordinate`, `JkVersion`, `JkModuleId`, `JkDependencySet`, `JkPathTree`,
     `JkPathSequence`, `JkPathMatcher`… They use `with…` / `and…` / `minus…` and return a new instance.
-  - A class follows one style only: no `set…` next to `with…` on the same class.
+  - A class follows one style only: no `set…` next to `with…` on the same class. `ApiMutabilityStyleTest` checks it; the rule is
+    in the Javadoc of `dev.jeka.core.api` and in `docs/reference/api-intro.md`.
 - Avoid third-party dependencies unless critical — the core JAR is intentionally tiny (<2MB).
 - Target JDK 21; keep classes `public` only when needed.
 - Plugin KBeans extending a framework should follow the naming pattern `XxxPlugin` or `XxxKBean`.
@@ -192,7 +195,7 @@ All public API classes are prefixed with `Jk`. Key packages:
 - Slow/integration tests are gated by `JEKA_RUN_SLOW_TEST=true` env var in CI
 
 **Package cycles**: don't add cyclic dependencies between packages, except those involving
-`dev.jeka.core.api.depmanagement.engine`, which are accepted: don't report or break them. `PackageCyclicDependencyTest`
+`dev.jeka.core.internal.depmanagement.engine`, which are accepted: don't report or break them. `PackageCyclicDependencyTest`
 (ArchUnit) enforces this rule: run it when adding a dependency between packages. It ignores the cycles that already existed,
 listed in its `KNOWN_CYCLIC_DEPENDENCIES`: remove the entries you fix, never add one to make the test pass.
 

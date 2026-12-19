@@ -17,15 +17,11 @@
 package dev.jeka.core.api.tooling.docker;
 
 import dev.jeka.core.api.system.JkAbstractProcess;
-import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.system.JkProcResult;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.io.UncheckedIOException;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -62,7 +58,8 @@ public class JkDocker extends JkAbstractProcess<JkDocker> {
      * @param password The password for authentication with the registry.
      */
     public JkDocker login(String registry, String username, String password) {
-        return execCmd("login", registry, "-u", username, "-p", password);
+        execCmd("login", registry, "-u", username, "-p", password);
+        return this;
     }
 
     /**
@@ -83,7 +80,7 @@ public class JkDocker extends JkAbstractProcess<JkDocker> {
                     .setLogCommand(JkLog.isDebug())
                     .setLogWithJekaDecorator(JkLog.isDebug())
                     .setFailOnError(false)
-                    .exec().hasSucceed();
+                    .exec().isSuccess();
         } catch (UncheckedIOException e) {
             return false;
         }
@@ -95,7 +92,7 @@ public class JkDocker extends JkAbstractProcess<JkDocker> {
      * @throws IllegalStateException if the Docker daemon is not running or unresponsive.
      */
     public JkDocker assertPresent() {
-        JkUtilsAssert.state(isPresent(), "Operation halted. Docker client unresponsive. Is Docker daemon running?");
+        AssertUtils.state(isPresent(), "Operation halted. Docker client unresponsive. Is Docker daemon running?");
         return this;
     }
 
@@ -119,7 +116,7 @@ public class JkDocker extends JkAbstractProcess<JkDocker> {
      * @param imageName The image name, as "my-image" or "my-image:1.0". Without tag, "latest" is assumed.
      */
     public boolean hasLocalImage(String imageName) {
-        JkUtilsAssert.argument(!JkUtilsString.isBlank(imageName), "Image name cannot be blank.");
+        AssertUtils.argument(!StringUtils.isBlank(imageName), "Image name cannot be blank.");
         return copy().addParams("image", "inspect", "--format", "{{.Id}}", imageName)
                 .setLogCommand(JkLog.isDebug())
                 .setLogWithJekaDecorator(JkLog.isDebug())
@@ -127,7 +124,7 @@ public class JkDocker extends JkAbstractProcess<JkDocker> {
                 .setCollectStdout(true)
                 .setCollectStderr(true)
                 .setFailOnError(false)
-                .exec().hasSucceed();
+                .exec().isSuccess();
     }
 
     /**
@@ -159,51 +156,12 @@ public class JkDocker extends JkAbstractProcess<JkDocker> {
      * @return The names of the removed images.
      */
     public List<String> removeImagesStartingWith(String prefix) {
-        JkUtilsAssert.argument(!JkUtilsString.isBlank(prefix), "Image name prefix cannot be blank.");
+        AssertUtils.argument(!StringUtils.isBlank(prefix), "Image name prefix cannot be blank.");
         List<String> imageNames = getLocalImages().stream()
                 .filter(name -> name.startsWith(prefix))
                 .collect(Collectors.toList());
         imageNames.forEach(this::removeImage);
         return imageNames;
-    }
-
-    /**
-     * Prepares a process running JeKa in a Docker container, without running it.
-     * This can be useful to create native executables runnable in a container.
-     * <p>
-     * The latest <i>jekadev/jeka</i> image is used to run <i>jeka</i>.<br/>
-     * The container mounts the specified working dir on <i>/workdir</i>, and the <i>cache4c</i> dir of the
-     * JeKa user home (e.g. <i>$HOME/.jeka/cache4c</i>) on <i>/cache</i>.<br/>
-     * You can force a specific version of JeKa by adding <code>-Djeka.version=xxx</code> to <code>jekaCommandArgs</code>.
-     *
-     * @param workingDir The dir to run JeKa in.
-     * @param jekaCommandArgs The arguments to pass to JeKa.
-     */
-    public JkAbstractProcess<?> prepareExecJekaInDocker(Path workingDir, String... jekaCommandArgs) {
-        JkDocker process =  copy().addParams("run" ,
-                "-v", JkLocator.getCacheDir().getParent().resolve("cache4c").normalize() + ":/cache",
-                "-v", workingDir.toAbsolutePath() + ":/workdir",
-                "-t",
-                "jekadev/jeka"
-                );
-        process.addParams(jekaCommandArgs);
-        return process;
-    }
-
-    /**
-     * Same as {@link #prepareExecJekaInDocker(Path, String...)}, for the working dir.
-     */
-    public JkAbstractProcess<?> prepareExecJekaInDocker(String... jekaCommandArgs) {
-        return prepareExecJekaInDocker(Paths.get(""), jekaCommandArgs);
-    }
-
-    /**
-     * Runs JeKa in a Docker container, in the working dir.
-     *
-     * @see JkDocker#prepareExecJekaInDocker(Path, String...)
-     */
-    public JkProcResult execJekaInDocker(String... jekaCommandArgs) {
-        return prepareExecJekaInDocker(Paths.get(""), jekaCommandArgs).exec();
     }
 
 }

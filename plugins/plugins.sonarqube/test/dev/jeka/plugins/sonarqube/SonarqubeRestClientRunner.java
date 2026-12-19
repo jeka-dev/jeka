@@ -16,9 +16,9 @@
 
 package dev.jeka.plugins.sonarqube;
 
-import dev.jeka.core.api.http.JkHttpRequest;
-import dev.jeka.core.api.http.JkHttpResponse;
-import dev.jeka.core.api.utils.JkUtilsNet;
+import dev.jeka.core.internal.http.HttpRequest;
+import dev.jeka.core.internal.http.HttpResponse;
+import dev.jeka.core.internal.utils.NetUtils;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -32,13 +32,13 @@ public class SonarqubeRestClientRunner {
         Map<String, String> headers = new HashMap<>();
         headers.put("Authorization", "Bearer " + token);
         System.out.println(url);
-        JkHttpResponse response = JkHttpRequest.of(url).addHeaders(headers).execute();
+        HttpResponse response = HttpRequest.of(url).addHeaders(headers).execute();
         System.out.println(response.getBody());
         String analysisId = JkSonarqube.extractJsonValue(response.getBody(), "analysisId");
         System.out.println(analysisId);
 
         String gateUrl =  "http://localhost:9000/api/qualitygates/project_status?analysisId=" + analysisId;
-        response = JkHttpRequest.of(gateUrl).addHeaders(headers).execute();
+        response = HttpRequest.of(gateUrl).addHeaders(headers).execute();
         System.out.println(response.getBody());
         String status = JkSonarqube.extractJsonValue(response.getBody(), "status");
         System.out.println(status);

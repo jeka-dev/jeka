@@ -16,9 +16,9 @@
 
 package dev.jeka.core.tool.builtins.app;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.tooling.git.JkGit;
-import dev.jeka.core.api.utils.JkUtilsSystem;
-import dev.jeka.core.tool.JkConstants;
+import dev.jeka.core.internal.utils.SystemUtils;
 import dev.jeka.core.tool.builtins.project.BundleKBean;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
@@ -53,7 +53,7 @@ class AppManagerTest {
 
     @Test
     void installExecutable_native_installsSharedLibrariesWithExecutable() throws Exception {
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         Path executable = nativeBuild();
 
         appManager.installExecutable("zapp", executable, RuntimeMode.NATIVE);
@@ -75,7 +75,7 @@ class AppManagerTest {
 
     @Test
     void uninstall_native_removesLinkAndDirectory() throws Exception {
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         appManager.installExecutable("zapp", nativeBuild(), RuntimeMode.NATIVE);
         Path otherApp = Files.writeString(appDir.resolve("other"), AppBuilder.SHE_BANG + "\n");
 
@@ -91,7 +91,7 @@ class AppManagerTest {
     // Native apps installed by JeKa versions before the native app directories are a single file
     @Test
     void legacyNativeFile_isListedAsNativeAndReplacedByUpdate() throws Exception {
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         Path legacyFile = Files.write(appDir.resolve("zapp"), new byte[20 * 1024]);
 
         Assertions.assertEquals(List.of("zapp"), appManager.installedAppNames());
@@ -105,7 +105,7 @@ class AppManagerTest {
 
     @Test
     void uninstall_legacyNativeFile_removesIt() throws Exception {
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         Files.write(appDir.resolve("zapp"), new byte[20 * 1024]);
 
         Assertions.assertTrue(appManager.uninstall("zapp"));
@@ -114,7 +114,7 @@ class AppManagerTest {
 
     @Test
     void installExecutable_jvmOverNative_removesNativeDirectory() throws Exception {
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         appManager.installExecutable("zapp", nativeBuild(), RuntimeMode.NATIVE);
         Path shellFile = Files.writeString(buildDir.resolve("zapp.sh"), AppBuilder.SHE_BANG + "\njeka -p\n");
 
@@ -131,7 +131,7 @@ class AppManagerTest {
 
     @Test
     void guessRuntimeMode_bundleBuiltInAppRepo_isBundle() throws Exception {
-        Files.createDirectories(tempDir.resolve("git-apps/zapp").resolve(JkConstants.OUTPUT_PATH)
+        Files.createDirectories(tempDir.resolve("git-apps/zapp").resolve(JkLocator.OUTPUT_PATH)
                 .resolve(BundleKBean.JPACKAGE_TEMP_DIR_NAME));
         Assertions.assertEquals(RuntimeMode.BUNDLE, appManager.guessRuntimeMode("zapp"));
     }
@@ -175,7 +175,7 @@ class AppManagerTest {
     // As native-image writes it: the executable, and the shared libraries it needs, e.g. for AWT
     @Test
     void getAppVersionsForRepo_native_isListedAsNative() throws Exception {
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         appManager.installExecutable("zapp", nativeBuild(), RuntimeMode.NATIVE);
         Path repoDir = Files.createDirectories(tempDir.resolve("git-apps/zapp"));
         String repoUrl = "https://example.invalid/zapp.git";
@@ -196,7 +196,7 @@ class AppManagerTest {
 
     @Test
     void createSymbolicLink_existingFile_fails() throws Exception {
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         Path link = Files.writeString(appDir.resolve("zapp"), "existing");
 
         Assertions.assertThrows(java.io.UncheckedIOException.class,

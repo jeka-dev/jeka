@@ -45,6 +45,9 @@ import static dev.jeka.core.api.project.JkCompileLayout.Concern.TEST;
  *   <li><b>Getter Methods:</b> getXXX()
  *       <br>These methods retrieve information from the project.</li>
  * </ul>
+ * The facade takes simple types (<code>String</code>, primitives, enums): the typed model, with paths, versions and
+ * coordinates, stays in {@link JkProject} and its parts. For example, the facade takes a version supplier of
+ * <code>String</code> where {@link JkProject#setVersionSupplier(Supplier)} takes one of {@link dev.jeka.core.api.depmanagement.JkVersion}.
  */
 public class JkProjectFlatFacade {
 
@@ -66,6 +69,13 @@ public class JkProjectFlatFacade {
     public JkProjectFlatFacade setJvmTargetVersion(JkJavaVersion version) {
         project.setJvmTargetVersion(version);
         return this;
+    }
+
+    /**
+     * Sets the JVM version targeted by the compiled bytecode, as its feature number, e.g. <code>21</code>.
+     */
+    public JkProjectFlatFacade setJvmTargetVersion(int version) {
+        return setJvmTargetVersion(JkJavaVersion.of(Integer.toString(version)));
     }
 
     /**
@@ -98,16 +108,9 @@ public class JkProjectFlatFacade {
     /**
      * Sets the base folder of the project.
      */
-    public JkProjectFlatFacade setBaseDir(Path baseDir) {
-        project.setBaseDir(baseDir);
-        return this;
-    }
-
-    /**
-     * Sets the base folder of the project.
-     */
     public JkProjectFlatFacade setBaseDir(String baseDir) {
-        return setBaseDir(Paths.get(baseDir));
+        project.setBaseDir(Paths.get(baseDir));
+        return this;
     }
 
     /**
@@ -194,7 +197,7 @@ public class JkProjectFlatFacade {
      * @see JkGit#getVersionFromTag()
      */
     public JkProjectFlatFacade setVersionFromGitTag() {
-        return setVersionSupplier(() -> JkGit.of(getProject().getBaseDir()).getVersionFromTag());
+        return setVersionSupplier(() -> JkGit.of(getProject().getBaseDir()).getVersionFromTag().getValue());
     }
 
     /**
@@ -204,7 +207,7 @@ public class JkProjectFlatFacade {
      */
     public JkProjectFlatFacade setVersionFromGitTagCommitMessage(String suffixKeyword) {
         return setVersionSupplier(() -> JkGit.of(getProject().getBaseDir())
-                .getVersionFromCommitMessage(suffixKeyword));
+                .getVersionFromCommitMessage(suffixKeyword).getValue());
     }
 
     /**

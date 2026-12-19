@@ -16,6 +16,7 @@
 
 package dev.jeka.core.tool;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
 import org.junit.jupiter.api.AfterEach;
@@ -54,7 +55,7 @@ class EngineJekaSrcCompileTest {
     @Test
     void compile_renamedSource_oldClassRemoved() throws IOException {
         Path dir = baseDir.toRealPath();
-        Path classDir = dir.resolve(JkConstants.JEKA_SRC_CLASSES_DIR);
+        Path classDir = dir.resolve(JkLocator.JEKA_SRC_CLASSES_DIR);
         write(dir.resolve("jeka-src/_dev/test/OldTest.java"), "package _dev.test; class OldTest {}");
         write(dir.resolve("jeka-src/res-old.txt"), "old");
         newEngine(dir).resolveClassPaths();
@@ -83,7 +84,7 @@ class EngineJekaSrcCompileTest {
         write(dir.resolve("jeka.properties"), "");
         write(dir.resolve("jeka-src/_dev/test/SomeTest.java"), "package _dev.test; class SomeTest {}");
         newEngine(dir).resolveClassPaths();
-        Path classpathFile = dir.resolve(JkConstants.JEKA_WORK_PATH).resolve("jeka-src-classpath.txt");
+        Path classpathFile = dir.resolve(JkLocator.JEKA_WORK_PATH).resolve("jeka-src-classpath.txt");
         assertTrue(Files.exists(classpathFile));
 
         Files.delete(classpathFile);

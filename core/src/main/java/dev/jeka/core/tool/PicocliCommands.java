@@ -36,7 +36,7 @@ class PicocliCommands {
     static CommandLine mainCommandLine() {
         PicocliMainCommand mainCommand = new PicocliMainCommand();
         CommandSpec mainCommandSpec = CommandSpec.forAnnotatedObject(mainCommand);
-        return new CommandLine(mainCommandSpec);
+        return PicocliAlignedHelp.apply(new CommandLine(mainCommandSpec));
     }
 
     static CommandSpec fromKBeanDesc(JkBeanDescription beanDesc) {

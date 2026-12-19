@@ -15,7 +15,7 @@ class Build extends KBean {
     public void setPosixPermissions() {
         JkPathTree.of("../samples").andMatching("*/jeka", "**/jeka").getFiles().forEach(path -> {
             JkLog.info("Setting exec permission on git for file " + path);
-            JkGit.exec("update-index", "--chmod=+x", path);
+            JkGit.of().execCmd("update-index", "--chmod=+x", path.toString());
         });
     }
 

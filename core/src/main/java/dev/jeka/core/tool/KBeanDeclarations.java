@@ -16,7 +16,8 @@
 
 package dev.jeka.core.tool;
 
-import dev.jeka.core.api.java.JkJarPacker;
+import dev.jeka.core.api.system.JkException;
+import dev.jeka.core.internal.java.JarPacker;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -48,7 +49,7 @@ final class KBeanDeclarations {
     /**
      * Location, in a jar, of the file declaring the KBeans it provides.
      */
-    static final String LOCATION = JkJarPacker.KBEAN_DECLARATION_ENTRY;
+    static final String LOCATION = JarPacker.KBEAN_DECLARATION_ENTRY;
 
     private KBeanDeclarations() {
     }

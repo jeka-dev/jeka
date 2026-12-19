@@ -20,7 +20,7 @@ import dev.jeka.core.api.depmanagement.JkTransitivity;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -45,7 +45,7 @@ class JkDockerJvmBuildTest {
         Assertions.assertTrue(dockerJvmBuild.renderDockerfile().contains("/app/agents/"));
 
         // Test build dir is properly generated
-        Path dir = JkUtilsPath.createTempDirectory("jk-test");
+        Path dir = PathUtils.createTempDirectory("jk-test");
         dockerJvmBuild.generateContextDir(dir);
         Assertions.assertTrue(JkPathTree.of(dir.resolve("agents")).containFiles(),
                 "No files found in " + dir.resolve("agents"));

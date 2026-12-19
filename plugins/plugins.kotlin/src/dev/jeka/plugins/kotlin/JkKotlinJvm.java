@@ -28,9 +28,9 @@ import dev.jeka.core.api.kotlin.JkKotlinJvmCompileSpec;
 import dev.jeka.core.api.kotlin.JkKotlinModules;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.project.JkProjectCompilation;
-import dev.jeka.core.api.system.JkConsoleSpinner;
+import dev.jeka.core.internal.system.ConsoleSpinner;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsAssert;
+import dev.jeka.core.internal.utils.AssertUtils;
 
 
 import java.nio.file.Files;
@@ -128,7 +128,7 @@ public class JkKotlinJvm {
      * @param kotlinTestSourceDir the directory of the Kotlin test sources
      */
     public void configureProject(JkProject project, Path kotlinSourceDir, Path kotlinTestSourceDir) {
-        JkUtilsAssert.state(kotlinCompiler != null, "This JkKotlinJvm has no Kotlin compiler (created with of()): "
+        AssertUtils.state(kotlinCompiler != null, "%s", "This JkKotlinJvm has no Kotlin compiler (created with of()): "
                 + "create it with of(JkKotlinCompiler) to configure a project.");
 
         JkPathTreeSet javaSourceTree = project.compilation.layout.getSources();
@@ -229,7 +229,7 @@ public class JkKotlinJvm {
 
         JkLog.verbose("Kotlin sources: %s", sources);
         AtomicBoolean success = new AtomicBoolean(false);
-        JkConsoleSpinner.of("Compiling Kotlin sources")
+        ConsoleSpinner.of("Compiling Kotlin sources")
                 .setAlternativeMassage("Compiling Kotlin sources. It may take a while...")
                 .run(() -> success.set(this.compileKotlin(targetVersion, compilation, sources, targetClassDir)));
         if (success.get()) {

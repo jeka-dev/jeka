@@ -16,6 +16,9 @@
 
 package dev.jeka.core.api.java;
 
+import dev.jeka.core.internal.java.JarPacker;
+import java.io.UncheckedIOException;
+import dev.jeka.core.internal.java.JarWriter;
 import dev.jeka.core.api.file.JkPathMatcher;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -68,7 +71,7 @@ class JkJarPackerFatJarTest {
                 "META-INF/LICENSE", "license 2");
         Path fatJar = tempDir.resolve("fat.jar");
 
-        JkJarPacker.makeFatJar(Arrays.asList(jar1, dir, jar2), fatJar);
+        makeFatJar(Arrays.asList(jar1, dir, jar2), fatJar);
 
         try (JarFile jarFile = new JarFile(fatJar.toFile())) {
             assertEquals(Arrays.asList("com.example.A", "com.example.B"), lines(jarFile, SERVICE));
@@ -97,7 +100,7 @@ class JkJarPackerFatJarTest {
         Path jar = jar("lib.jar", SERVICE, content);
         Path fatJar = tempDir.resolve("fat.jar");
 
-        JkJarPacker.makeFatJar(Arrays.asList(jar), fatJar);
+        makeFatJar(Arrays.asList(jar), fatJar);
 
         try (JarFile jarFile = new JarFile(fatJar.toFile())) {
             assertEquals(content, content(jarFile, SERVICE));
@@ -106,7 +109,7 @@ class JkJarPackerFatJarTest {
 
     @Test
     void makeFatJar_keepsOnlyTheKBeanDeclarationOfTheClassTrees() throws IOException {
-        String declaration = JkJarPacker.KBEAN_DECLARATION_ENTRY;
+        String declaration = JarPacker.KBEAN_DECLARATION_ENTRY;
         Path classes = tempDir.resolve("plugin-classes");
         Files.createDirectories(classes.resolve("META-INF"));
         Files.writeString(classes.resolve(declaration), "com.example.PluginKBean\n");
@@ -116,7 +119,7 @@ class JkJarPackerFatJarTest {
         Files.writeString(depDir.resolve(declaration), "com.example.DirKBean\n");
         Path fatJar = tempDir.resolve("fat.jar");
 
-        JkJarPacker.of(classes).makeFatJar(fatJar, Arrays.asList(depJar, depDir), JkPathMatcher.of());
+        JarPacker.of(classes).makeFatJar(fatJar, Arrays.asList(depJar, depDir), JkPathMatcher.of());
 
         try (JarFile jarFile = new JarFile(fatJar.toFile())) {
             assertEquals(Arrays.asList("com.example.PluginKBean"), lines(jarFile, declaration));
@@ -129,13 +132,13 @@ class JkJarPackerFatJarTest {
         Path classes = tempDir.resolve("app-classes");
         Files.createDirectories(classes.resolve("com/example"));
         Files.writeString(classes.resolve("com/example/App.class"), "a");
-        Path depJar = jar("dep.jar", JkJarPacker.KBEAN_DECLARATION_ENTRY, "com.example.DepKBean\n");
+        Path depJar = jar("dep.jar", JarPacker.KBEAN_DECLARATION_ENTRY, "com.example.DepKBean\n");
         Path fatJar = tempDir.resolve("fat.jar");
 
-        JkJarPacker.of(classes).makeFatJar(fatJar, Arrays.asList(depJar), JkPathMatcher.of());
+        JarPacker.of(classes).makeFatJar(fatJar, Arrays.asList(depJar), JkPathMatcher.of());
 
         try (JarFile jarFile = new JarFile(fatJar.toFile())) {
-            assertNull(jarFile.getEntry(JkJarPacker.KBEAN_DECLARATION_ENTRY));
+            assertNull(jarFile.getEntry(JarPacker.KBEAN_DECLARATION_ENTRY));
             assertNotNull(jarFile.getEntry("com/example/App.class"));
         }
     }
@@ -163,6 +166,23 @@ class JkJarPackerFatJarTest {
                 .map(String::trim)
                 .filter(line -> !line.isEmpty() && !line.startsWith("#"))
                 .collect(Collectors.toList());
+    }
+
+    // Merges the content of the specified jars and class dirs, as the fat jars of the packer do
+    private static void makeFatJar(Iterable<Path> jarOrDirs, Path outputJar) {
+        JarWriter jarWriter = JarWriter.of(outputJar);
+        for (Path entry : jarOrDirs) {
+            if (Files.isDirectory(entry)) {
+                jarWriter.writeEntries(entry, JarPacker.EXCLUDE_SIGNATURE_MATCHER);
+            } else {
+                try (JarFile jarFile = new JarFile(entry.toFile())) {
+                    jarWriter.writeEntries(jarFile);
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            }
+        }
+        jarWriter.close();
     }
 
 }

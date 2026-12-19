@@ -16,7 +16,7 @@ class JkAnsiTest {
 
     @Test
     void colorsAndAttributes_enabled_writeStandardSequences() {
-        assertEquals(ESC + "33mfoo" + ESC + "0m", JkAnsi.yellow("foo"));
+        assertEquals(ESC + "33mfoo" + ESC + "0m", JkAnsi.colorize(JkAnsi.Color.YELLOW, "foo"));
         assertEquals(ESC + "2m" + ESC + "34mTask: " + ESC + "0m",
                 JkAnsi.of().a(JkAnsi.Attribute.INTENSITY_FAINT).fg(JkAnsi.Color.BLUE).a("Task: ").reset().toString());
         assertEquals(ESC + "90mx", JkAnsi.of().fgBright(JkAnsi.Color.BLACK).a("x").toString());
@@ -34,7 +34,7 @@ class JkAnsiTest {
     @Test
     void disabled_keepsTextOnly() {
         JkAnsi.setEnabled(false);
-        assertEquals("foo", JkAnsi.yellow("foo"));
+        assertEquals("foo", JkAnsi.colorize(JkAnsi.Color.YELLOW, "foo"));
         assertEquals("Task: ", JkAnsi.of().a(JkAnsi.Attribute.INTENSITY_FAINT).fg(JkAnsi.Color.BLUE)
                 .a("Task: ").reset().cursorUp(1).eraseLine().toString());
     }

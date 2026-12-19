@@ -126,7 +126,7 @@ When each hook runs is explained in [KBean Lifecycle](../concepts/kbean-lifecycl
 | `load(Class)` | The KBean of this class in the runbase, initialized first if needed. |
 | `find(Class)` | The KBean of this class, as an `Optional`, if already initialized. |
 | `getBaseDir()` | The base directory of the runbase. Resolve paths against it, not the working directory. |
-| `getBasePath(String)` | A path relative to the base directory. |
+| `resolve(String)` | A path relative to the base directory. |
 | `getOutputDir()` | The `jeka-output` directory. |
 | `getRunbase()` | The `JkRunbase`: properties, other KBeans, child bases. |
 
@@ -135,7 +135,7 @@ When each hook runs is explained in [KBean Lifecycle](../concepts/kbean-lifecycl
 | KBean | Use |
 |---|---|
 | [`project`](kbeans-project.md) | Build a project with the Maven and Gradle layout. |
-| [`base`](kbeans-base.md) | Build an application or a library kept in `jeka-src`. |
+| [`jekasrc`](kbeans-jekasrc.md) | Build an application or a library kept in `jeka-src`. |
 | [`native`](kbeans-native.md) | Compile to a native executable with GraalVM. |
 | [`bundle`](kbeans-bundle.md) | Create self-contained applications and installers. |
 | [`docker`](kbeans-docker.md) | Build Docker images. |

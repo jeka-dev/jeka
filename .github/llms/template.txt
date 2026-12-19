@@ -15,8 +15,8 @@ Key facts for working with JeKa:
   sets a field, `jeka.java.version=21` picks the JDK, `jeka.classpath=dev.jeka:springboot-plugin` adds plugins.
   Properties are inherited from the `jeka.properties` of parent directories.
 - **Dependencies** go in `jeka.project.deps` (projects) or in `@JkDep` annotations of `jeka-src` code (scripts and
-  base mode). Build code lives in `jeka-src/`.
-- **Two build modes:** `project` for Maven/Gradle-like projects (`src/main/java`, `src/test/java`), `base` for a
+  jeka-src mode). Build code lives in `jeka-src/`.
+- **Two build modes:** `project` for Maven/Gradle-like projects (`src/main/java`, `src/test/java`), `jekasrc` for a
   codebase kept in `jeka-src/` alone, between a script and a project.
 - **Dependency engine:** JeKa's own engine, relying on the JDK only, resolves dependencies as Maven does and
   publishes to Maven repositories. Ivy is no longer supported.

@@ -18,7 +18,7 @@ package dev.jeka.plugins.protobuf;
 
 import dev.jeka.core.api.depmanagement.JkDepSuggest;
 import dev.jeka.core.api.project.JkProject;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 /**
  * Configures a {@link JkProject} to generate Java sources from Protocol Buffers (.proto) files, and to depend on
@@ -89,10 +89,10 @@ public final class JkProtobuf {
      * Returns the protoc version used: the one set, or else the protobuf-java one, or else the default one.
      */
     String effectiveProtocVersion() {
-        if (!JkUtilsString.isBlank(protocVersion)) {
+        if (!StringUtils.isBlank(protocVersion)) {
             return protocVersion.trim();
         }
-        if (!JkUtilsString.isBlank(protobufVersion)) {
+        if (!StringUtils.isBlank(protobufVersion)) {
             return protobufVersion.trim();
         }
         return JkProtoc.DEFAULT_VERSION;
@@ -108,7 +108,7 @@ public final class JkProtobuf {
                 .setExtraProtocOptions(extraProtocOptions)
                 .setProtocVersion(effectiveProtocVersion());
         project.compilation.addSourceGenerator(sourceGenerator);
-        if (!JkUtilsString.isBlank(protobufVersion)) {
+        if (!StringUtils.isBlank(protobufVersion)) {
             project.compilation.dependencies
                     .add("com.google.protobuf:protobuf-java:" + protobufVersion);
         }

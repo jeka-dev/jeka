@@ -1,6 +1,6 @@
 package dev.jeka.core.api.tooling;
 
-import dev.jeka.core.api.tooling.maven.JkPom;
+import dev.jeka.core.internal.tooling.maven.Pom;
 import org.junit.jupiter.api.Test;
 
 import java.net.URISyntaxException;
@@ -14,7 +14,7 @@ class EffectivePomTest {
     void test() throws URISyntaxException {
         final URL url = EffectivePomTest.class.getResource("effectivepom.xml");
         final Path file = Paths.get(url.toURI());
-        final dev.jeka.core.api.tooling.maven.JkPom jkPom = JkPom.of(file);
+        final dev.jeka.core.internal.tooling.maven.Pom jkPom = Pom.of(file);
         jkPom.getDependencies();
         jkPom.getArtifactId();
         jkPom.getDependencyExclusion();

@@ -16,6 +16,9 @@
 
 package dev.jeka.core.tool;
 
+import dev.jeka.core.api.tooling.intellij.JkIntellijImlGenerator;
+import dev.jeka.core.internal.tooling.intellij.IntellijImlReader;
+import dev.jeka.core.internal.tooling.intellij.IntellijMiscXml;
 import dev.jeka.core.api.depmanagement.JkRepoProperties;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
@@ -28,10 +31,10 @@ import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.tooling.intellij.*;
-import dev.jeka.core.api.utils.JkUtilsJdk;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsXml;
+import dev.jeka.core.api.java.JkJdkCache;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.XmlUtils;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
@@ -105,11 +108,11 @@ public final class JkExternalToolApi {
      * a <code>libs</code> folder, or a <code>jeka</code> or <code>jeka.ps1</code> script.
      */
     public static boolean isJekaProject(Path candidate) {
-        Path jekaSrc = candidate.resolve(JkConstants.JEKA_SRC_DIR);
+        Path jekaSrc = candidate.resolve(JkLocator.JEKA_SRC_DIR);
         if (Files.isDirectory(jekaSrc)) {
             return true;
         }
-        if (Files.isRegularFile(candidate.resolve(JkConstants.PROPERTIES_FILE))) {
+        if (Files.isRegularFile(candidate.resolve(JkLocator.PROPERTIES_FILE))) {
             return true;
         }
         if (Files.isRegularFile(candidate.resolve(JkProject.PROJECT_DEPENDENCIES_FILE))) {
@@ -128,7 +131,7 @@ public final class JkExternalToolApi {
      * Returns the path of the IntelliJ iml file for the specified module directory.
      */
     public static Path getImlFile(Path moduleDir) {
-        return JkIntelliJImlGenerator.getImlFilePath(moduleDir);
+        return JkIntellijImlGenerator.getImlFilePath(moduleDir);
     }
 
 
@@ -186,14 +189,14 @@ public final class JkExternalToolApi {
      * Returns the path of the file caching the KBean class names of the specified base directory.
      */
     public static Path getKBeanClassnameCacheFile(Path baseDir) {
-        return baseDir.resolve(JkConstants.JEKA_WORK_PATH).resolve(JkConstants.KBEAN_CLASS_NAMES_CACHE_FILE);
+        return baseDir.resolve(JkLocator.JEKA_WORK_PATH).resolve(JkConstants.KBEAN_CLASS_NAMES_CACHE_FILE);
     }
 
     /**
      * Returns the path of the file caching the KBean classpath of the specified base directory.
      */
     public static Path getKBeanClasspathCacheFile(Path baseDir) {
-        return baseDir.resolve(JkConstants.JEKA_WORK_PATH).resolve(JkConstants.KBEAN_CLASSPATH_CACHE_FILE);
+        return baseDir.resolve(JkLocator.JEKA_WORK_PATH).resolve(JkConstants.KBEAN_CLASSPATH_CACHE_FILE);
     }
 
     /**
@@ -243,7 +246,7 @@ public final class JkExternalToolApi {
      * @param languageLevel The language level to set.
      */
     public static void setMiscXmlWithSdk(Path projectBaseDir, String sdkName, String languageLevel) {
-        JkIntellijMiscXml miscXml = JkIntellijMiscXml.find(projectBaseDir);
+        IntellijMiscXml miscXml = IntellijMiscXml.find(projectBaseDir);
         if (miscXml != null) {
             miscXml.setJdk(sdkName, languageLevel);
         }
@@ -262,15 +265,17 @@ public final class JkExternalToolApi {
      * <code>.idea</code> folder, so that the IDE plugin can add them to its SDK table.
      */
     public static List<SdkInfo> readJdkInfoFromIml(Path baseDir) {
-        List<Path> imlFiles = JkUtilsPath.listDirectChildren(baseDir).stream()
+        List<Path> imlFiles = PathUtils.listDirectChildren(baseDir).stream()
                 .filter(path -> path.toString().endsWith(".iml"))
                 .collect(Collectors.toCollection(LinkedList::new));
-        JkUtilsPath.listDirectChildren(baseDir.resolve(".idea")).stream()
+        PathUtils.listDirectChildren(baseDir.resolve(".idea")).stream()
                 .filter(path -> path.toString().endsWith(".iml"))
                 .forEach(imlFiles::add);
         return imlFiles.stream()
-                .map(JkIntellijImlReader::getJdk)
+                .map(IntellijImlReader::getJdkName)
                 .filter(Objects::nonNull)
+                .map(name -> IntellijImlReader.INHERITED_JDK.equals(name)
+                        ? JkIntellijJdk.ofInherited() : JkIntellijJdk.ofName(name))
                 .filter(JkIntellijJdk::isJekaManaged)
                 .map(intellijJdk -> new SdkInfo(
                         intellijJdk.getJdkName(),
@@ -284,7 +289,7 @@ public final class JkExternalToolApi {
      * Downloads the specified JDK into the JeKa cache, if it is not already there.
      */
     public static void installJdk(String version, String distrib) {
-        JkUtilsJdk.getJdk(distrib, version);
+        JkJdkCache.getJdk(distrib, version);
     }
 
     private static Path getJavaHome(Path baseDir, JkIntellijJdk intellijJdk) {
@@ -293,7 +298,7 @@ public final class JkExternalToolApi {
             String propName = "jeka.jdk." + intellijJdk.getJdkVersion();
             return Paths.get(properties.getTrimmedNonBlank(propName));
         }
-        String distAndVersion = JkUtilsString.substringAfterFirst(intellijJdk.getJdkName(), "jeka-");
+        String distAndVersion = StringUtils.substringAfterFirst(intellijJdk.getJdkName(), "jeka-");
         return JkLocator.getCacheDir().resolve("jdks").resolve(distAndVersion);
     }
 
@@ -330,10 +335,10 @@ public final class JkExternalToolApi {
         ParsedSourceInfo parsedSourceInfo = SourceParser.of(baseDir).parse();
         JkProperties properties = PropertiesHandler.constructRunbaseProperties(baseDir);
         JkDependencyResolver resolver = JkDependencyResolver.of(JkRepoProperties.of(properties).getDownloadRepos());
-        Document document = JkUtilsXml.createDocument();
+        Document document = XmlUtils.createDocument();
         Element root = document.createElement("dependencies");
         document.appendChild(root);
-        JkVersionProvider jekaVersionProvider = JkUtilsString.isBlank(jekaVersion)
+        JkVersionProvider jekaVersionProvider = StringUtils.isBlank(jekaVersion)
                 ? JkVersionProvider.of()
                 : JkVersionProvider.of("dev.jeka:*", jekaVersion.trim());
         root.appendChild(dependenciesElement(document, resolver, "exported",
@@ -360,7 +365,7 @@ public final class JkExternalToolApi {
                 .filter(key -> !key.contains("."))
                 .filter(key -> {
                     String propName = JkRunbase.PROP_KBEAN_PREFIX + key;
-                    String value = JkUtilsString.nullToEmpty(properties.get(propName)).trim();
+                    String value = Objects.requireNonNullElse(properties.get(propName), "").trim();
                     return !JkRunbase.PROP_KBEAN_OFF.equals(value);
                 })
                 .collect(Collectors.toList());
@@ -465,7 +470,7 @@ public final class JkExternalToolApi {
         static JdkInfo of(Path moduleDir) {
             JkProperties props = JkExternalToolApi.getProperties(moduleDir);
             String version = props.getTrimmedNonBlank(JkConstants.JEKA_JAVA_VERSION_PROP);
-            if (JkUtilsString.isBlank(version)) {
+            if (StringUtils.isBlank(version)) {
                 version = JkJavaVersion.LAST_LTS.toString();
             }
             String specificJdkPathProp = "jeka.jdk." + version.trim();
@@ -522,15 +527,15 @@ public final class JkExternalToolApi {
         }
 
         List<String> readKbeanClasses() {
-            Path store = baseDir.resolve(JkConstants.JEKA_WORK_PATH).resolve(KBEAN_CLASSES_CACHE_FILE_NAME);
+            Path store = baseDir.resolve(JkLocator.JEKA_WORK_PATH).resolve(KBEAN_CLASSES_CACHE_FILE_NAME);
             if (!Files.exists(store)) {
                 return Collections.emptyList();
             }
-            return JkUtilsPath.readAllLines(store);
+            return PathUtils.readAllLines(store);
         }
 
         private Path resolvedClasspathCache(Scope scope) {
-            return baseDir.resolve(JkConstants.JEKA_WORK_PATH).resolve(scope.prefix() + RESOLVED_CLASSPATH_FILE);
+            return baseDir.resolve(JkLocator.JEKA_WORK_PATH).resolve(scope.prefix() + RESOLVED_CLASSPATH_FILE);
         }
 
     }

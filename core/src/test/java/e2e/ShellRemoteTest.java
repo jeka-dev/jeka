@@ -65,11 +65,11 @@ class ShellRemoteTest  {
 
         // Delete cached distrib to force reloading
         Path cachedJdk = JkLocator.getCacheDir().resolve("jdks").resolve(distro + "-" + javaVersion);
-        JkPathTree.of(cachedJdk).createIfNotExist().deleteRoot();
+        JkPathTree.of(cachedJdk).createIfNotExists().deleteRoot();
 
         String output = prepareJeka("-ru %s ok", GIT_URL)
-                .setEnv("jeka.java.version", javaVersion)
-                .setEnv("jeka.java.distrib", distro)
+                .addEnv("jeka.java.version", javaVersion)
+                .addEnv("jeka.java.distrib", distro)
                 .exec().getStdoutAsString();
         Assertions.assertEquals("ok" + System.lineSeparator(), output);
     }
@@ -77,7 +77,7 @@ class ShellRemoteTest  {
     @Test
     void sampleItTest_withShorthand_displayOk() {
         String output = prepareJeka("::myShortHand")
-                .setEnv("jeka.cmd.myShortHand", "-r " + GIT_URL + " ok")
+                .addEnv("jeka.cmd.myShortHand", "-r " + GIT_URL + " ok")
                 .exec().getStdoutAsString();
         Assertions.assertEquals("ok" + System.lineSeparator(), output);
     }

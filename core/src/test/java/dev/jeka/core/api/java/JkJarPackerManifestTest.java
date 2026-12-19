@@ -1,8 +1,9 @@
 package dev.jeka.core.api.java;
 
+import dev.jeka.core.internal.java.JarPacker;
 import dev.jeka.core.api.file.JkPathMatcher;
 import dev.jeka.core.api.file.JkPathTree;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -34,8 +35,8 @@ class JkJarPackerManifestTest {
     void setUp() {
         classDir = dir.resolve("classes");
         jar = dir.resolve("out.jar");
-        JkUtilsPath.createDirectories(classDir);
-        JkUtilsPath.write(classDir.resolve("a.txt"), "a".getBytes());
+        PathUtils.createDirectories(classDir);
+        PathUtils.write(classDir.resolve("a.txt"), "a".getBytes());
     }
 
     @Test
@@ -65,7 +66,7 @@ class JkJarPackerManifestTest {
         JkManifest.of().addMainAttribute("Implementation-Version", "0").writeToStandardLocation(classDir);
         packer("1").makeJar(jar);
         assertEquals("1", versionInJar());
-        assertEquals("0", JkManifest.of().loadFromFile(classDir.resolve(JkManifest.STANDARD_LOCATION))
+        assertEquals("0", JkManifest.ofFile(classDir.resolve(JkManifest.STANDARD_LOCATION))
                 .getMainAttribute("Implementation-Version"));
     }
 
@@ -80,7 +81,7 @@ class JkJarPackerManifestTest {
     @Test
     void makeJar_withoutManifest_keepsTheOneOfClassDir() throws IOException {
         JkManifest.of().addMainAttribute("Implementation-Version", "0").writeToStandardLocation(classDir);
-        JkJarPacker.of(classDir).makeJar(jar);
+        JarPacker.of(classDir).makeJar(jar);
         assertEquals("0", versionInJar());
     }
 
@@ -112,7 +113,7 @@ class JkJarPackerManifestTest {
 
     @Test
     void makeFatJar_multiReleaseDependency_addsAttribute() throws IOException {
-        JkJarPacker packer = packer("1");
+        JarPacker packer = packer("1");
         packer.makeFatJar(jar, List.of(dependency("Multi-Release", "true")), JkPathMatcher.of());
         assertEquals("true", mainAttributeInJar("Multi-Release"));
 
@@ -123,7 +124,7 @@ class JkJarPackerManifestTest {
 
     @Test
     void makeFatJar_multiReleaseDependency_projectAttributePrevails() throws IOException {
-        JkJarPacker packer = JkJarPacker.of(classDir)
+        JarPacker packer = JarPacker.of(classDir)
                 .withManifest(JkManifest.of().addMainAttribute("Multi-Release", "false"));
         packer.makeFatJar(jar, List.of(dependency("Multi-Release", "true")), JkPathMatcher.of());
         assertEquals("false", mainAttributeInJar("Multi-Release"));
@@ -154,8 +155,8 @@ class JkJarPackerManifestTest {
         }
     }
 
-    private JkJarPacker packer(String version) {
-        return JkJarPacker.of(classDir)
+    private JarPacker packer(String version) {
+        return JarPacker.of(classDir)
                 .withManifest(JkManifest.of().addMainAttribute("Implementation-Version", version));
     }
 

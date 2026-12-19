@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.project;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkDependencySetModifier;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
@@ -28,16 +29,14 @@ import dev.jeka.core.api.file.JkPathTreeSet;
 import dev.jeka.core.api.function.JkConsumers;
 import dev.jeka.core.api.function.JkRunnables;
 import dev.jeka.core.api.java.JkClassLoader;
-import dev.jeka.core.api.java.JkJarPacker;
+import dev.jeka.core.internal.java.JarPacker;
+import dev.jeka.core.internal.java.JarShader;
 import dev.jeka.core.api.java.JkJavadocProcessor;
 import dev.jeka.core.api.java.JkManifest;
-import dev.jeka.core.api.java.JkUrlClassLoader;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.tool.JkConstants;
-import dev.jeka.core.tool.JkDoc;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -69,13 +68,16 @@ public class JkProjectPackaging {
      */
     public enum JarType {
 
-        @JkDoc("Jar containing only classes and resources of the project.")
+        /** Jar containing only classes and resources of the project. */
         REGULAR,
 
-        @JkDoc("Jar including classes and resources of dependencies. This Jar is not shaded.")
+        /** Jar including classes and resources of dependencies. This Jar is not shaded. */
         FAT,
 
-        @JkDoc("Jar including classes and resources of dependencies, by relocating packages of dependencies for avoiding classpath collisions.")
+        /**
+         * Jar including classes and resources of dependencies, by relocating packages of dependencies for avoiding
+         * classpath collisions.
+         */
         SHADE
     }
 
@@ -139,7 +141,7 @@ public class JkProjectPackaging {
 
     private final List<JarPostProcessor> jarPostProcessors = new ArrayList<>();
 
-    private JkPathTreeSet fatJarExtraContent = JkPathTreeSet.ofEmpty();
+    private JkPathTreeSet fatJarExtraContent = JkPathTreeSet.of();
 
     private final PathMatcher fatJarFilter = JkPathMatcher.of(); // take all
 
@@ -260,7 +262,7 @@ public class JkProjectPackaging {
      * {@link #setJarMaker(Consumer)}. Default is <i>jar</i>.
      */
     public JkProjectPackaging setMainArtifactExt(String mainArtifactExt) {
-        JkUtilsAssert.argument(mainArtifactExt != null && !mainArtifactExt.isBlank(),
+        AssertUtils.argument(mainArtifactExt != null && !mainArtifactExt.isBlank(),
                 "Main artifact extension cannot be blank.");
         this.mainArtifactExt = mainArtifactExt.trim();
         return this;
@@ -294,7 +296,7 @@ public class JkProjectPackaging {
             return;
         }
         Path javadocDir = getJavadocDir();
-        JkUtilsPath.deleteIfExists(target);  // zipTo() appends to an existing archive
+        PathUtils.deleteIfExists(target);  // zipTo() appends to an existing archive
         JkPathTree.of(javadocDir).zipTo(target);
     }
 
@@ -319,7 +321,7 @@ public class JkProjectPackaging {
             JkLog.warn("No sources found : skip sources jar.");
             return;
         }
-        JkUtilsPath.deleteIfExists(target);  // zipTo() appends to an existing archive
+        PathUtils.deleteIfExists(target);  // zipTo() appends to an existing archive
         compilation.layout.resolveSources().and(compilation
                 .layout.resolveGeneratedSourceDir()).zipTo(target);
     }
@@ -359,7 +361,7 @@ public class JkProjectPackaging {
     public void createFatJar(Path target) {
         project.compilation.runIfNeeded();
         List<Path> classpath = resolveRuntimeDependenciesAsFiles();
-        JkJarPacker.of(project.compilation.layout.resolveClassDir())
+        JarPacker.of(project.compilation.layout.resolveClassDir())
                 .withManifest(getManifest())
                 .withExtraFiles(getFatJarExtraContent())
                 .makeFatJar(target, classpath, this.fatJarFilter);
@@ -371,13 +373,13 @@ public class JkProjectPackaging {
      * collide with other versions of the same libraries in the classpath.
      */
     public void createShadeJar(Path target) {
-        Path mainJar = JkUtilsPath.createTempFile("jk_original-shade-", ".jar");
-        JkUtilsPath.deleteIfExists(mainJar);
+        Path mainJar = PathUtils.createTempFile("jk_original-shade-", ".jar");
+        PathUtils.deleteIfExists(mainJar);
         createBinJarQuiet(mainJar);
         Iterable<Path> classpath = resolveRuntimeDependenciesAsFiles();
         JkRepoSet repos = project.dependencyResolver.getRepos();
-        JkJarPacker.makeShadeJar(repos, mainJar, classpath, target);
-        JkUtilsPath.deleteIfExists(mainJar);
+        JarShader.of(repos).makeShadeJar(mainJar, classpath, target);
+        PathUtils.deleteIfExists(mainJar);
         JkLog.info("Shade jar created at: " + friendlyPath(target));
     }
 
@@ -387,6 +389,15 @@ public class JkProjectPackaging {
     public Path createFatJar() {
         Path path = project.artifactLocator.getArtifactPath(JkArtifactId.of("fat", "jar"));
         createFatJar(path);
+        return path;
+    }
+
+    /**
+     * Creates a shaded jar at the conventional location (classifier <i>shade</i>), and returns this location.
+     */
+    public Path createShadeJar() {
+        Path path = project.artifactLocator.getArtifactPath(JkArtifactId.of("shade", "jar"));
+        createShadeJar(path);
         return path;
     }
 
@@ -426,7 +437,7 @@ public class JkProjectPackaging {
     }
 
     private Path jarFingerprintFile() {
-        return project.getBaseDir().resolve(JkConstants.JEKA_WORK_PATH).resolve("jar-fingerprint.txt");
+        return project.getBaseDir().resolve(JkLocator.JEKA_WORK_PATH).resolve("jar-fingerprint.txt");
     }
 
     private String jarInputDigest(Path target) {
@@ -439,7 +450,7 @@ public class JkProjectPackaging {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        // The manifest of the class dir is not packed (see JkJarPacker)
+        // The manifest of the class dir is not packed (see JarPacker)
         JkPathTree classes = JkPathTree.of(project.compilation.layout.resolveClassDir())
                 .andMatcher(JkPathMatcher.of(false, JkManifest.STANDARD_LOCATION));
         CompilationFingerprint fingerprint = CompilationFingerprint.of()
@@ -476,7 +487,7 @@ public class JkProjectPackaging {
             JkLog.warn("No class dir found : skip bin jar.");
             return false;
         }
-        JkJarPacker.of(classDir)
+        JarPacker.of(classDir)
                 .withManifest(getManifest())
                 .makeJar(target);
         return true;
@@ -522,7 +533,7 @@ public class JkProjectPackaging {
      * found by the main class finder. It may be <code>null</code>, typically for libraries.
      */
     public String getMainClass() {
-        if (JkUtilsString.isBlank(mainClass) && detectMainClass) {
+        if (StringUtils.isBlank(mainClass) && detectMainClass) {
             return mainClassFinder.get();
         }
         return this.mainClass;
@@ -533,7 +544,7 @@ public class JkProjectPackaging {
      * whether detection is enabled or not.
      */
     public String getOrFindMainClass() {
-        if (!JkUtilsString.isBlank(mainClass)) {
+        if (!StringUtils.isBlank(mainClass)) {
             return mainClass;
         }
         return this.mainClassFinder.get();
@@ -555,7 +566,7 @@ public class JkProjectPackaging {
             return cachedJkResolveResult;
         }
         cachedJkResolveResult = project.dependencyResolver.resolve("runtime", runtimeDependencies.get()
-                .normalised(project.getDuplicateConflictStrategy()));
+                .normalized(project.getDuplicateConflictStrategy()));
         return cachedJkResolveResult;
     }
 
@@ -600,9 +611,9 @@ public class JkProjectPackaging {
     }
 
     private String findMainClass() {
-        JkUrlClassLoader ucl = JkUrlClassLoader.of(project.compilation.layout.resolveClassDir(),
+        JkClassLoader classLoader = JkClassLoader.of(project.compilation.layout.resolveClassDir(),
                 ClassLoader.getSystemClassLoader());
-        return ucl.toJkClassLoader().findClassesHavingMainMethod().stream()
+        return classLoader.findClassesHavingMainMethod().stream()
                 .findFirst().orElse(null);
     }
 
@@ -623,7 +634,7 @@ public class JkProjectPackaging {
     private boolean createJavadocFiles() {
         JkProjectCompilation compilation = project.compilation;
         Iterable<Path> classpath = project.dependencyResolver
-                .resolve("compilation (Javadoc)", compilation.dependencies.get().normalised(project.getDuplicateConflictStrategy())).getFiles();
+                .resolve("compilation (Javadoc)", compilation.dependencies.get().normalized(project.getDuplicateConflictStrategy())).getFiles();
         JkPathTreeSet sources = compilation.layout.resolveSources();
         if (!sources.containFiles()) {
             return false;
@@ -640,7 +651,7 @@ public class JkProjectPackaging {
         }
         String line = String.join("\n", options);
         Path file = project.getOutputDir().resolve("run.jvmoptions");
-        JkPathFile.of(file).deleteIfExist().write(line);
+        JkPathFile.of(file).deleteIfExists().write(line);
     }
 
 }

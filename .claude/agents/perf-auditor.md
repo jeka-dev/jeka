@@ -48,11 +48,11 @@ unless the caller asks.
 
 1. **Startup** (highest priority). Time spent in the shell script (JDK lookup, distrib check), JVM start, `Main`,
    command-line parsing (picocli), `jeka-src` compilation and its up-to-date check (`EngineCompilationUpdateTracker`),
-   class file reading (`KBeanClassScanner`, `JkInternalClassFile`), KBean resolution and reflection (`BeanUtils`,
+   class file reading (`KBeanClassScanner`, `ClassFile`), KBean resolution and reflection (`BeanUtils`,
    `JkBeanDescription`, `PicocliHelp`), properties loading (`PropertiesHandler`, `JkRunbase`), dependency resolution of
    `jeka-src` when nothing changed. Look for work done on every run that could be skipped, cached or done lazily.
-2. **Memory leaks.** Class loaders (`JkUrlClassLoader`, `JkClassLoader`, `AppendableClassloader`,
-   `JkInternalChildFirstClassLoader`, `JkInternalEmbeddedClassloader`) never closed, or kept by a static field, a
+2. **Memory leaks.** Class loaders (`JkClassLoader`, `AppendableClassloader`,
+   `ChildFirstClassLoader`, `EmbeddedClassloader`) never closed, or kept by a static field, a
    `ThreadLocal`, a shutdown hook or a thread; static caches with no bound (e.g. `PomResolver.RESOLVED_POMS`,
    `PomLoader` caches, `RepoClient.CACHE_LOCKS`); `Files.walk`, `Files.list`, `Files.lines`, `DirectoryStream`, zip file
    systems, `JarFile` and streams not closed; threads (process output gobblers, executors) that are never stopped;
@@ -80,10 +80,10 @@ leak is certain from the code (an unclosed resource on a path always taken).
 Build a JeKa from a clone in `<scratch>` (see `RULES.md`): the user's global `jeka` may be stale. Put its
 `core/jeka-output/distrib/bin` first on PATH and use the isolated `JEKA_USER_HOME`.
 
-- **Benchmark projects** in `<scratch>/bench`: a script with only `jeka-src`, a small Java project (`jeka base: scaffold`
+- **Benchmark projects** in `<scratch>/bench`: a script with only `jeka-src`, a small Java project (`jeka jekasrc: scaffold`
   and `jeka project: scaffold`), and JeKa's own `core/` from the clone, for a large real case. Use local files only.
 - **Startup:** warm the caches with one run, then time each command several times (at least 5) and keep the median:
-  `jeka --version`, `jeka --help`, `jeka base: info`, `jeka project: info`, a no-op build where nothing changed.
+  `jeka --version`, `jeka --help`, `jeka jekasrc: info`, `jeka project: info`, a no-op build where nothing changed.
   Use `hyperfine` if it is already installed, otherwise a loop with `/usr/bin/time`. Report the machine, JDK and JeKa
   versions with the numbers.
 - **Where the time goes:** JFR (`-XX:StartFlightRecording=filename=<scratch>/x.jfr,settings=profile`), read with

@@ -18,10 +18,10 @@ package dev.jeka.core.tool.builtins.app;
 
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.system.JkPrompt;
+import dev.jeka.core.internal.system.Prompt;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -44,7 +44,7 @@ class PropFile {
     }
 
     private void insertBeforeFirst(String prefix, String lineToInsert) {
-        List<String> lines = new LinkedList<>(JkUtilsPath.readAllLines(path));
+        List<String> lines = new LinkedList<>(PathUtils.readAllLines(path));
         int lastMatchingIndex = -1;
         int i=0;
         for (String line : lines) {
@@ -80,14 +80,14 @@ class PropFile {
     }
 
     void insertProp(String propKey, String propValue) {
-        Properties properties = JkUtilsPath.readPropertyFile(path);
+        Properties properties = PathUtils.readPropertyFile(path);
         boolean update = false;
         if (properties.containsKey(propKey)) {
             update = true;
             String existingValue = properties.getProperty(propKey);
             JkLog.warn("Property %s=%s already exists in %s.", propKey, existingValue, path.getFileName());
             String answer =
-                    JkPrompt.ask("Do you want to update ? [y/N]");
+                    Prompt.ask("Do you want to update ? [y/N]");
             if (!"y".equalsIgnoreCase(answer)) {
                 JkLog.info("Property %s not updated.", propKey);
                 return;
@@ -96,7 +96,7 @@ class PropFile {
         String line = propKey + "=" + propValue;
         // find prefix
         if (propKey.contains(".")) {
-            String prefix = JkUtilsString.substringBeforeLast(propKey, ".");
+            String prefix = StringUtils.substringBeforeLast(propKey, ".");
             insertBeforeFirst(prefix, line);
         } else {
             JkPathFile.of(path).write("\n" + line, StandardOpenOption.APPEND);
@@ -119,7 +119,7 @@ class PropFile {
         }
         List<String> items = Stream.of(fullValue.split(Pattern.quote(separator)))
                 .map(String::trim)
-                .filter(item -> ! JkUtilsString.isBlank(item))
+                .filter(item -> ! StringUtils.isBlank(item))
                 .collect(Collectors.toCollection(ArrayList::new));
         items.add(propValue);
         String finalValue = String.join(separator, items);

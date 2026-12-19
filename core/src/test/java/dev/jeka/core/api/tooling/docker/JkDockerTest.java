@@ -1,6 +1,6 @@
 package dev.jeka.core.api.tooling.docker;
 
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -73,7 +73,7 @@ class JkDockerTest {
 
     // An image with no layer, built without network
     private void buildEmptyImage(String imageName) throws IOException {
-        Path contextDir = JkUtilsPath.createTempDirectory("jk-test-docker-ctx");
+        Path contextDir = PathUtils.createTempDirectory("jk-test-docker-ctx");
         Files.write(contextDir.resolve("Dockerfile"), "FROM scratch\nLABEL dev.jeka.test=true\n".getBytes());
         JkDocker.of().addParams("build", "-q", "-t", imageName, contextDir.toString())
                 .setInheritIO(false)

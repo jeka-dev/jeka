@@ -16,6 +16,7 @@
 
 package dev.jeka.core.tool.builtins.project;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.depmanagement.JkDepSuggest;
 import dev.jeka.core.api.depmanagement.JkRepoProperties;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
@@ -23,7 +24,7 @@ import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.java.JkJavaCompilerToolChain;
 import dev.jeka.core.api.java.JkJavaProcess;
 import dev.jeka.core.api.java.JkJavaVersion;
-import dev.jeka.core.api.marshalling.xml.JkDomDocument;
+import dev.jeka.core.internal.marshalling.xml.DomDocument;
 import dev.jeka.core.api.project.*;
 import dev.jeka.core.api.project.scaffold.JkProjectScaffold;
 import dev.jeka.core.api.scaffold.JkScaffold;
@@ -31,10 +32,10 @@ import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.api.testing.JkTestProcessor;
 import dev.jeka.core.api.tooling.git.JkVersionFromGit;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.*;
-import dev.jeka.core.tool.builtins.scaffold.JkScaffoldOptions;
-import dev.jeka.core.tool.builtins.tooling.git.JkGitVersioning;
+import dev.jeka.core.tool.builtins.scaffold.ScaffoldOptions;
+import dev.jeka.core.tool.builtins.tooling.git.GitVersioning;
 import org.w3c.dom.Document;
 
 import java.nio.file.Path;
@@ -84,12 +85,12 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
      * Options for the packaging tasks (jar creation). These options can be set from the command line.
      */
     @JkDoc
-    public final JkPackOptions pack = new JkPackOptions();
+    public final PackOptions pack = new PackOptions();
 
     /**
      * Options for running the project (<code>runJar</code> and <code>runMain</code>).
      */
-    public final JkRunOptions run = new JkRunOptions();
+    public final RunOptions run = new RunOptions();
 
     @JkDoc
     private final JkDependenciesOptions dependencies = new JkDependenciesOptions();
@@ -99,25 +100,25 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
      */
     // Made public so that extension as springboot can override default
     @JkDoc
-    public final JkTestOptions test = new JkTestOptions();
+    public final TestOptions test = new TestOptions();
 
     /**
      * Options for the <code>scaffold</code> command.
      */
-    public final JkProjectScaffoldOptions scaffold = new JkProjectScaffoldOptions();
+    public final ProjectScaffoldOptions scaffold = new ProjectScaffoldOptions();
 
     /**
      * Options for the directory layout of sources and resources.
      */
     @JkDoc
-    public final JkLayoutOptions layout = new JkLayoutOptions();
+    public final LayoutOptions layout = new LayoutOptions();
 
     /**
      * Options for the compilation.
      */
     @JkDoc
     @JkPropValue // some nested fields are prop-injectable
-    public final JkCompilationOptions compilation = new JkCompilationOptions();
+    public final CompilationOptions compilation = new CompilationOptions();
 
     @JkDoc("The output file for the xml dependency description.")
     public Path outputFile;
@@ -128,7 +129,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     /**
      * Options to infer the project version from Git. Ignored when <code>version</code> is set.
      */
-    public final JkGitVersioning gitVersioning = JkGitVersioning.of();
+    public final GitVersioning gitVersioning = GitVersioning.of();
 
     private JkProjectScaffold projectScaffold;
 
@@ -177,12 +178,12 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
 
     @JkDoc("Displays resolved dependency trees as xml, on console.")
     public void depTreeAsXml() {
-        Document document = project.getDependenciesAsXml();
-        String xml = JkDomDocument.of(document).toXml();
+        Document document = DependencyTreesXml.of(project);
+        String xml = DomDocument.of(document).toXml();
         if (outputFile == null) {
            JkLog.info(xml);
         } else {
-            JkPathFile.of(outputFile).createIfNotExist().write(xml);
+            JkPathFile.of(outputFile).createIfNotExists().write(xml);
         }
     }
 
@@ -247,7 +248,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     /**
      * Standard options for packaging java projects.
      */
-    public static class JkPackOptions {
+    public static class PackOptions {
 
         @JkDoc("Type of jar to produce for the main artifact.")
         public JkProjectPackaging.JarType jarType = JkProjectPackaging.JarType.REGULAR;
@@ -278,7 +279,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     /**
      * Options for the tests.
      */
-    public static final class JkTestOptions {
+    public static final class TestOptions {
 
         @JkDoc("Space-separated string to filter the test class names to run. " +
                 "Use regex patterns like '.*', '.*Test', '.*IT', or 'ac.me.MyTest'.")
@@ -330,7 +331,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     /**
      * Options for the directory layout of sources and resources.
      */
-    public static class JkLayoutOptions {
+    public static class LayoutOptions {
 
         @JkDoc("Style of directory source structure (src/main/java or just src)")
         public JkCompileLayout.Style style = JkCompileLayout.Style.MAVEN;
@@ -355,7 +356,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     /**
      * Options for the compilation of main and test sources.
      */
-    public static class JkCompilationOptions {
+    public static class CompilationOptions {
 
         @JkDoc("If true, javac always runs in a separate process. If false, it runs in the JeKa process when the " +
                 "target Java version is the one running JeKa, and the compiler options allow it: JVM options " +
@@ -388,7 +389,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     /**
      * Options for running the project from its jar or its compiled classes.
      */
-    public class JkRunOptions {
+    public class RunOptions {
 
         @JkDoc("JVM options to use when running generated jar")
         @JkDepSuggest(versionOnly = true, hint = "-Xms512m,-Xmx2g,-Xmn128m,-Xss1m,-Xlog:gc,-XX:+UseG1GC," +
@@ -404,13 +405,13 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
 
         void runJar() {
             project.prepareRunJar(JkProject.RuntimeDeps.of(useRuntimeDepsForClasspath))
-                    .addParams(JkUtilsString.parseCommandline(programArgs))
+                    .addParams(StringUtils.parseCommandline(programArgs))
                     .exec();
         }
 
         void runMain() {
             project.prepareRunMain()
-                    .addParams(JkUtilsString.parseCommandline(programArgs))
+                    .addParams(StringUtils.parseCommandline(programArgs))
                     .exec();
         }
     }
@@ -418,7 +419,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     /**
      * Options for the artifacts to publish along the main jar.
      */
-    public static class JkPublishOptions {
+    public static class PublishOptions {
 
         /** If true, javadoc is generated and packed in a jar file. */
         @JkDoc("If true, javadoc jar is added in the list of artifact to produce/publish.")
@@ -433,7 +434,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     /**
      * Options for scaffolding a project, on top of the common scaffold options.
      */
-    public class JkProjectScaffoldOptions extends JkScaffoldOptions {
+    public class ProjectScaffoldOptions extends ScaffoldOptions {
 
         @JkDoc("Generate libs sub-folders for hosting local libraries")
         private boolean generateLibsFolders = false;
@@ -495,31 +496,31 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
 
     private void configureProject() {
         project.setBaseDir(getBaseDir());
-        if (!JkLog.isAnimationAccepted()) {
+        if (!JkLog.isAcceptAnimation()) {
             project.test.processor.engineBehavior.setProgressDisplayer(
                     JkTestProcessor.JkProgressStyle.MUTE);
         }
-        if (!JkUtilsString.isBlank(version)) {
+        if (!StringUtils.isBlank(version)) {
             project.setVersion(version);
         } else if (gitVersioning.enable) {
-            JkVersionFromGit.handleVersioning(project, gitVersioning.tagPrefix);
+            JkVersionFromGit.ofShared(project.getBaseDir(), gitVersioning.tagPrefix).handleVersioning(project);
         }
-        if (!JkUtilsString.isBlank(moduleId)) {
+        if (!StringUtils.isBlank(moduleId)) {
             project.setModuleId(moduleId);
         }
-        if (!JkUtilsString.isBlank(sourceEncoding)) {
+        if (!StringUtils.isBlank(sourceEncoding)) {
             project.setSourceEncoding(sourceEncoding);
         }
-        project.dependencyResolver.setFileSystemCacheDir(getBaseDir().resolve(JkConstants.JEKA_WORK_PATH)
+        project.dependencyResolver.setFileSystemCacheDir(getBaseDir().resolve(JkLocator.JEKA_WORK_PATH)
                 .resolve("project-dep-resolution-cache"));
         project.dependencyResolver.setUseFileSystemCache(true);
-        if (!JkUtilsString.isBlank(javaVersion)) {
+        if (!StringUtils.isBlank(javaVersion)) {
             JkJavaVersion jvmVersion = JkJavaVersion.of(javaVersion);
             project.setJvmTargetVersion(jvmVersion);
         }
-        if (!JkUtilsString.isBlank(run.jvmOptions)) {
+        if (!StringUtils.isBlank(run.jvmOptions)) {
             project.runJavaOptionCustomizer.append(options ->
-                    options.addAll(JkUtilsString.parseCommandlineAsList(run.jvmOptions)));
+                    options.addAll(StringUtils.parseCommandlineAsList(run.jvmOptions)));
         }
         applyRepoConfigOn(project);
         project.flatFacade.setLayoutStyle(layout.style);
@@ -530,8 +531,8 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         if (layout.mixSourcesAndResources) {
             project.flatFacade.setMixResourcesAndSources();
         }
-        splitDirs(layout.extraResources).forEach(project.compilation.layout::addResource);
-        splitDirs(layout.extraTestResources).forEach(project.test.compilation.layout::addResource);
+        splitDirs(layout.extraResources).forEach(project.compilation.layout::addResources);
+        splitDirs(layout.extraTestResources).forEach(project.test.compilation.layout::addResources);
         String javaDistrib = getRunbase().getProperties().get(JkConstants.JEKA_JAVA_DISTRIB_PROP);
         configureCompilerToolChain(javaDistrib);
         configurePack();
@@ -550,11 +551,11 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         project.compilation.setDebugInfo(compilation.debugInfo);
         project.test.compilation.setDebugInfo(compilation.debugInfo);
         if (compilation.compilerOptions != null) {
-            String[] options = JkUtilsString.parseCommandline(compilation.compilerOptions);
+            String[] options = StringUtils.parseCommandline(compilation.compilerOptions);
             project.compilation.addJavaCompilerOptions(options);
             project.test.compilation.addJavaCompilerOptions(options);
         }
-        List<String> includePatterns = JkUtilsString.splitWhiteSpaces(test.includePatterns);
+        List<String> includePatterns = StringUtils.splitWhiteSpaces(test.includePatterns);
         project.test.selection.addIncludePatterns(includePatterns);
 
         // Configure scaffold
@@ -566,7 +567,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         JkJavaCompilerToolChain compilerToolChain = project.compilerToolChain;
         if (!compilerToolChain.isToolOrProcessSpecified()) {
             compilerToolChain.setJdkHints(jdks(), !compilation.fork);
-            if (!JkUtilsString.isBlank(javaDistrib)) {
+            if (!StringUtils.isBlank(javaDistrib)) {
                 compilerToolChain.setJavaDistrib(javaDistrib);
             }
         }
@@ -584,11 +585,11 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
             project.pack.setMainClass(pack.mainClass);
         }
         project.pack.setDetectMainClass(pack.detectMainClass);
-        if (!JkUtilsString.isBlank(pack.shadeJarClassifier)) {
+        if (!StringUtils.isBlank(pack.shadeJarClassifier)) {
             project.flatFacade.addShadeJarArtifact(pack.shadeJarClassifier);
         }
-        if (!JkUtilsString.isBlank(pack.javadocOptions)) {
-            project.pack.javadocProcessor.addOptions(JkUtilsString.parseCommandline(pack.javadocOptions));
+        if (!StringUtils.isBlank(pack.javadocOptions)) {
+            project.pack.javadocProcessor.addOptions(StringUtils.parseCommandline(pack.javadocOptions));
         }
     }
 
@@ -597,12 +598,12 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         testProcessor.setToolChain(jdks(), project.getJvmTargetVersion(), javaDistrib);
         testProcessor.setForkCount(test.forkCount).setForkEvery(test.forkEvery).setRetryCount(test.retryCount);
         if (!test.fork) {
-            testProcessor.setForkingProcess(false);
+            testProcessor.setFork(false);
             return;
         }
         JkJavaProcess javaProcess = JkJavaProcess.ofJava(JkTestProcessor.class.getName());
-        if (!JkUtilsString.isBlank(this.test.jvmOptions)) {
-            javaProcess.addJavaOptions(JkUtilsString.parseCommandlineAsList(this.test.jvmOptions));
+        if (!StringUtils.isBlank(this.test.jvmOptions)) {
+            javaProcess.addJavaOptions(StringUtils.parseCommandlineAsList(this.test.jvmOptions));
         }
         // The JDK running the forked tests is chosen by the test processor, from the tool chain set above
         testProcessor.setForkingProcess(javaProcess);
@@ -639,7 +640,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
 
 
     private static List<String> splitDirs(String dirs) {
-        if (JkUtilsString.isBlank(dirs)) {
+        if (StringUtils.isBlank(dirs)) {
             return List.of();
         }
         return Arrays.stream(dirs.split(","))

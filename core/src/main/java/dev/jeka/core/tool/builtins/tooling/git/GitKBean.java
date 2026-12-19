@@ -16,7 +16,9 @@
 
 package dev.jeka.core.tool.builtins.tooling.git;
 
+import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.tooling.git.JkGit;
+import dev.jeka.core.internal.system.Prompt;
 import dev.jeka.core.api.tooling.git.JkVersionFromGit;
 import dev.jeka.core.tool.JkDoc;
 import dev.jeka.core.tool.JkDocUrl;
@@ -29,18 +31,33 @@ public final class GitKBean extends KBean {
     /**
      * The Git client, working on the base directory.
      */
+    private static final String ORIGIN = "origin";
+
     public final JkGit git = JkGit.of(getBaseDir());
 
     @JkDoc("Performs a dirty check first, puts a tag at the HEAD and pushes it to the remote repo." +
             " The user will be prompted to enter the tag name.")
     public void tagRemote() {
-        git.tagRemote();
+        JkLog.info("Existing tags on origin :");
+        git.copy().setLogWithJekaDecorator(true).execCmd("ls-remote", "--tag", "--sort=creatordate", ORIGIN);
+        if (git.isWorkspaceDirty()) {
+            JkLog.info("Git workspace is dirty. Please clean your Git workspace and retry");
+            return;
+        }
+        if (!git.isSyncWithRemote()) {
+            JkLog.info("The current tracking branch is not aligned with the remote. Please update/push and retry.");
+            return;
+        }
+        JkLog.info("You are about to tag commit : " + git.getCurrentCommit());
+        final String newTag = Prompt.ask("Enter new tag : ");
+        git.copy().setLogCommand(true).tagAndPush(newTag);
     }
 
     @JkDoc("Displays last git tag in current branch")
     public void lastTag() {
-        String tag = JkGit.of(getBaseDir()).setLogWithJekaDecorator(false).getLatestTag();
-        System.out.println(tag == null ? "No tag found in current branch." : tag);
+        String tag = JkGit.of(getBaseDir()).setLogWithJekaDecorator(false).findLatestTag()
+                .orElse("No tag found in current branch.");
+        System.out.println(tag);
     }
 
     @JkDoc("Displays all commit messages since last tag")
@@ -59,18 +76,18 @@ public final class GitKBean extends KBean {
                 .getStdoutAsMultiline().stream()
                     .anyMatch(line -> line.equals(tagName));
         if (found) {
-            git.execCmd("push", "origin", "--delete", tagName);
+            git.execCmd("push", ORIGIN, "--delete", tagName);
             git.copy().execCmd("tag", "-d", tagName);
         }
         git.execCmd("tag", "-f", tagName);
-        git.execCmd("push", "origin", tagName, "-f");
+        git.execCmd("push", ORIGIN, tagName, "-f");
     }
 
     /**
      * Returns the version inferred from Git, without tag prefix (see {@link JkVersionFromGit#getVersion()}).
      */
     public String version() {
-        return gerVersionFromGit().getVersion();
+        return gerVersionFromGit().getVersion().getValue();
     }
 
     /**

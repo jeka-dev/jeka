@@ -18,7 +18,7 @@ package e2e;
 
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.tooling.docker.JkDocker;
-import dev.jeka.core.api.utils.JkUtilsAssert;
+import dev.jeka.core.internal.utils.AssertUtils;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Disabled;
@@ -76,7 +76,7 @@ class InstallJekaTest {
         if (!Files.isDirectory(dockerDir)) {
             dockerDir = Paths.get("../" + candidate);
         }
-        JkUtilsAssert.state(Files.exists(dockerDir), "%s does not exist", dockerDir);
+        AssertUtils.state(Files.exists(dockerDir), "%s does not exist", dockerDir);
         return dockerDir;
     }
 

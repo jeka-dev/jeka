@@ -17,8 +17,8 @@
 package dev.jeka.core.api.depmanagement;
 
 import dev.jeka.core.api.crypto.JkFileSigner;
-import dev.jeka.core.api.depmanagement.resolution.JkInternalDependencyResolver;
-import dev.jeka.core.api.utils.JkUtilsIterable;
+import dev.jeka.core.internal.depmanagement.engine.DependencyResolver;
+import dev.jeka.core.internal.utils.IterableUtils;
 
 import java.io.File;
 import java.net.URL;
@@ -33,11 +33,14 @@ import java.util.stream.Collectors;
  * artifacts.
  *
  * @author Jerome Angibaud
+ * <p>
+ * Immutable: a value object, whose <code>with…</code> and <code>and…</code> methods return a new instance
+ * (see {@linkplain dev.jeka.core.api the rule of the API}).
  */
 public final class JkRepoSet {
 
     // Cached resolver
-    private JkInternalDependencyResolver internalDependencyResolver;
+    private DependencyResolver internalDependencyResolver;
 
     private final List<JkRepo> repos;
 
@@ -50,14 +53,14 @@ public final class JkRepoSet {
      * Creates a repository set from the specified repositories.
      */
     public static JkRepoSet of(Iterable<JkRepo> configs) {
-        return new JkRepoSet(JkUtilsIterable.listOf(configs));
+        return new JkRepoSet(IterableUtils.listOf(configs));
     }
 
     /**
      * Creates a repository set from the specified repositories.
      */
     public static JkRepoSet of(JkRepo repo, JkRepo... others) {
-        return new JkRepoSet(JkUtilsIterable.listOf1orMore(repo, others));
+        return new JkRepoSet(IterableUtils.listOf1orMore(repo, others));
     }
 
     /**
@@ -98,28 +101,6 @@ public final class JkRepoSet {
      */
     public static JkRepoSet ofLocal() {
         return of(JkRepo.ofLocal());
-    }
-
-    /**
-     * Creates a {@link JkRepoSet} for publishing snapshots and releases on
-     * <a href="http://central.sonatype.org/">OSSRH</a>.
-     */
-    public static JkRepoSet ofOssrhSnapshotAndRelease(String userName, String password, JkFileSigner signer) {
-        return of(JkRepo.ofMavenOssrhDownloadAndDeploySnapshot(userName, password),
-                JkRepo.ofMavenOssrhDeployRelease(userName, password, signer));
-    }
-
-    /**
-     * Returns the repository of this set having the specified url.
-     * Returns <code>null</code> if no such repository found.
-     */
-    public JkRepo getRepoConfigHavingUrl(String url) {
-        for (final JkRepo config : this.repos) {
-            if (url.equals(config.getUrl().toExternalForm())) {
-                return config;
-            }
-        }
-        return null;
     }
 
     /**
@@ -164,7 +145,7 @@ public final class JkRepoSet {
      * <code>null</code> if it cannot be resolved. Transitive dependencies are not fetched.
      */
     public Path get(JkCoordinate coordinate) {
-        final JkInternalDependencyResolver depResolver = getInternalDependencyResolver();
+        final DependencyResolver depResolver = getInternalDependencyResolver();
         final File file = depResolver.get(coordinate);
         if (file == null) {
             return null;
@@ -221,9 +202,9 @@ public final class JkRepoSet {
         return Collections.emptyList();
     }
 
-    private JkInternalDependencyResolver getInternalDependencyResolver() {
+    private DependencyResolver getInternalDependencyResolver() {
         if (internalDependencyResolver == null) {
-            internalDependencyResolver = JkInternalDependencyResolver.of(this);
+            internalDependencyResolver = DependencyResolver.of(this);
         }
         return internalDependencyResolver;
     }

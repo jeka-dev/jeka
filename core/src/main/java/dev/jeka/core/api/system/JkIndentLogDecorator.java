@@ -16,11 +16,12 @@
 
 package dev.jeka.core.api.system;
 
-import dev.jeka.core.api.utils.JkUtilsIO;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsSystem;
-import dev.jeka.core.api.utils.JkUtilsTime;
+import dev.jeka.core.internal.utils.IOUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
+import dev.jeka.core.internal.utils.TimeUtils;
 
+import java.util.Objects;
 import java.nio.charset.StandardCharsets;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -81,8 +82,8 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
     }
 
     private void readObject(ObjectInputStream objectInputStream) {
-        marginOut = new MarginStream(System.out, JkIndentLogDecorator::wrapWidth);
-        marginErr = new MarginStream(System.err, JkIndentLogDecorator::wrapWidth);
+        marginOut = new MarginStream(System.out, JkIndentLogDecorator::wrapWidth);  // NOSONAR: the console is the log output
+        marginErr = new MarginStream(System.err, JkIndentLogDecorator::wrapWidth);  // NOSONAR: idem
     }
 
     /**
@@ -134,21 +135,21 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
     private static int wrapWidth() {
         int result = terminalWidth;
         if (result < 0) {
-            boolean knownWidth = !JkUtilsSystem.IS_WINDOWS || System.getenv("COLUMNS") != null;  // No stty on Windows
-            result = JkUtilsSystem.CONSOLE == null || !knownWidth ? 0 : JkUtilsSystem.getTerminalWidth();
+            boolean knownWidth = !SystemUtils.IS_WINDOWS || System.getenv("COLUMNS") != null;  // No stty on Windows
+            result = SystemUtils.CONSOLE == null || !knownWidth ? 0 : SystemUtils.getTerminalWidth();
             terminalWidth = result;
         }
         return result;
     }
 
     private static void printEndTask(PrintStream stream, String message, long durationMs) {
-        if (!JkUtilsString.isBlank(message)) {
-            JkUtilsIO.write(stream, MARGIN_UNIT);
+        if (!StringUtils.isBlank(message)) {
+            IOUtils.write(stream, MARGIN_UNIT);
             stream.println(message);
         }
         if (JkLog.isShowTaskDuration()) {
-            JkUtilsIO.write(stream, MARGIN_UNIT);
-            stream.printf(DURATION +  "%s%n", JkUtilsTime.formatMillis(durationMs));
+            IOUtils.write(stream, MARGIN_UNIT);
+            stream.printf(DURATION +  "%s%n", TimeUtils.formatMillis(durationMs));
         }
     }
 
@@ -218,6 +219,14 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
         }
 
         @Override
+        public synchronized void write(byte[] bytes, int offset, int length) throws IOException {
+            Objects.checkFromIndexSize(offset, length, bytes.length);
+            for (int i = offset; i < offset + length; i++) {
+                write(bytes[i]);
+            }
+        }
+
+        @Override
         public synchronized void write(int aByte) throws IOException {
             if (holding && hold(aByte)) {
                 return;
@@ -272,15 +281,15 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
             if (b == '\r') {   // The line is overwritten: no indentation
                 indentState = 2;
                 lineIndent = 0;
-            } else if (!printable) {
-                return;
-            } else if (indentState == 0 && b == ' ') {
-                leadingSpaces++;
-            } else if (indentState == 0 && (b == '-' || b == '*')) {
-                indentState = 1;
-            } else {
-                lineIndent = indentState == 1 && b == ' ' ? leadingSpaces + 2 : leadingSpaces;
-                indentState = 2;
+            } else if (printable) {
+                if (indentState == 0 && b == ' ') {
+                    leadingSpaces++;
+                } else if (indentState == 0 && (b == '-' || b == '*')) {
+                    indentState = 1;
+                } else {
+                    lineIndent = indentState == 1 && b == ' ' ? leadingSpaces + 2 : leadingSpaces;
+                    indentState = 2;
+                }
             }
         }
 
@@ -297,10 +306,7 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
                 if (escapeState == 0 && b != 'm') {
                     word.reset();   // Only the color sequences can be replayed when the word is moved
                 }
-            } else if (b == ESC) {
-                startWord(columnBefore);
-                word.write(b);
-            } else if (b == ' ' || b < 0x20 || b == 0x7F) {
+            } else if (b == ' ' || (b < 0x20 && b != ESC) || b == 0x7F) {
                 word.reset();
             } else if ((b & 0xC0) == 0x80) {    // UTF-8 continuation byte
                 if (word.size() > 0) {

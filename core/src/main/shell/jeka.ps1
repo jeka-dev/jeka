@@ -339,7 +339,7 @@ class Props {
 
     if ($withLocal) {
       $rootDir = $this.baseDir
-      while (Test-Path ($rootDir + '\..\jeka.properties')) {
+      while (-not [Props]::IsDeclaredRoot($rootDir) -and (Test-Path ($rootDir + '\..\jeka.properties'))) {
         $rootDir = $rootDir + '\..'
       }
       $localValue = [Props]::GetValueFromFile($rootDir + '\jeka.local.properties', $propName)
@@ -353,7 +353,7 @@ class Props {
     if ('' -eq $value) {
       $parentDir = $this.baseDir + '\..'
       $parentJekaPropsFile = $parentDir + '\jeka.properties'
-      if (Test-Path $parentJekaPropsFile) {
+      if (-not [Props]::IsDeclaredRoot($this.baseDir) -and (Test-Path $parentJekaPropsFile)) {
         $parentDirProps = [Props]::new($this.cmdLineArgs, $parentDir, $this.globalPropFile)
         $value = $parentDirProps.GetValue($propName, $false)
       } else {
@@ -361,6 +361,17 @@ class Props {
       }
     }
     return $value
+  }
+
+  # True if the jeka.properties file of the directory declares 'jeka.root=true': the directory inherits nothing from
+  # the jeka.properties of its parents, and is the root of its build.
+  static [bool] IsDeclaredRoot([string]$dir) {
+    $file = $dir + '\jeka.properties'
+    $value = [Props]::GetValueFromFile($file, 'jeka.root')
+    if ([string]::IsNullOrEmpty($value)) {
+      $value = [Props]::GetValueFromFile($file, '_jeka.root')
+    }
+    return ($null -ne $value) -and ($value.Trim() -eq 'true')
   }
 
   # Same as GetValue, with the '${NAME}' references replaced as Interpolate does.
@@ -426,7 +437,7 @@ class Props {
     return [CmdLineArgs]::new($result)
   }
 
-  # Splits a line in words, as the JeKa engine does (JkUtilsString.parseCommandline): spaces separate words,
+  # Splits a line in words, as the JeKa engine does (StringUtils.parseCommandline): spaces separate words,
   # unless they are in single or double quotes, which are removed. Nothing else is interpreted.
   static [array] ParseCommandLine([string]$cmdLine) {
     $words = New-Object System.Collections.Generic.List[string]
@@ -1188,7 +1199,7 @@ function Main {
       if ([System.IO.Directory]::Exists($srcDir)) {
         $buildCmd = "project: pack pack.jarType=FAT pack.detectMainClass=true -Djeka.test.skip=true --stderr"
       } else {
-        $buildCmd = "base: pack -Djeka.test.skip=true --stderr"
+        $buildCmd = "jekasrc: pack -Djeka.test.skip=true --stderr"
       }
     }
     $buildArgs = [Props]::ParseCommandLine($buildCmd)

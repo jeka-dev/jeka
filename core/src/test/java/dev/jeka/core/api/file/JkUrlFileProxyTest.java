@@ -1,5 +1,6 @@
 package dev.jeka.core.api.file;
 
+import dev.jeka.core.internal.file.UrlFileProxy;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -27,7 +28,7 @@ class JkUrlFileProxyTest {
         server.start();
         try {
             String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/file.txt";
-            Path file = JkUrlFileProxy.of(url, dir.resolve("file.txt")).get();
+            Path file = UrlFileProxy.of(url, dir.resolve("file.txt")).get();
             assertEquals("content", Files.readString(file));
             assertEquals(1, requestCount.get());
         } finally {

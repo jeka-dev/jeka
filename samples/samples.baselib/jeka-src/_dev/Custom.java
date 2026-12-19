@@ -1,7 +1,8 @@
 package _dev;
 
+import dev.jeka.core.tool.JkLauncher;
 import dev.jeka.core.tool.*;
-import dev.jeka.core.tool.builtins.base.BaseKBean;
+import dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean;
 import dev.jeka.core.tool.builtins.tooling.ide.IntellijKBean;
 
 // The nodejs plugin of this repo: build it first. Elsewhere, use @JkDep("dev.jeka:nodejs-plugin").
@@ -13,8 +14,8 @@ class Custom extends KBean {
     public String path;
 
     @JkPostInit(required = true)
-    private void postInit(BaseKBean baseKBean) {
-        baseKBean.setModuleId("dev.jeka:samples-baselib");
+    private void postInit(JekasrcKBean jekasrcKBean) {
+        jekasrcKBean.setModuleId("dev.jeka:samples-baselib");
     }
 
     @JkPostInit
@@ -36,7 +37,7 @@ class Custom extends KBean {
     }
 
     public static void main(String[] args) {
-        JkInit.kbean(Custom.class, args).hello();
+        JkLauncher.kbean(Custom.class, args).hello();
     }
 
 }

@@ -18,12 +18,11 @@ package dev.jeka.core.tool;
 
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.java.JkClassLoader;
-import dev.jeka.core.api.java.JkUrlClassLoader;
 import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkInfo;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.io.PrintStream;
 import java.util.*;
@@ -60,7 +59,7 @@ class PicocliHelp {
      * Otherwise, a static initializer mixing classes of both would fail.
      */
     static ClassLoader helpClassLoader(Iterable<java.nio.file.Path> classpath) {
-        return JkUrlClassLoader.of(classpath, Thread.currentThread().getContextClassLoader()).get();
+        return JkClassLoader.of(classpath, Thread.currentThread().getContextClassLoader()).get();
     }
 
     static void printVersionHelp(PrintStream printStream) {
@@ -93,7 +92,7 @@ class PicocliHelp {
         }
         CommandLine commandLine = kbeanHelp(beanDescription);
         commandLine.usage(printStream, colorScheme());
-        if (!JkUtilsString.isBlank(beanDescription.docUlr)) {
+        if (!StringUtils.isBlank(beanDescription.docUlr)) {
             printStream.println("\nSee: " + beanDescription.docUlr);
         }
         return true;
@@ -127,11 +126,11 @@ class PicocliHelp {
         if (defaultKBeanClassName != null) {
             synopsis.add(String.format("@|magenta Default KBean|@ @|yellow %s:|@ %s",
                     KBean.name(defaultKBeanClassName), defaultKBeanClassName));
-            if (!JkUtilsString.isBlank(beanDescription.synopsisHeader)) {
+            if (!StringUtils.isBlank(beanDescription.synopsisHeader)) {
                 synopsis.add("Description  : " + PicocliCommands.escapeVariables(beanDescription.synopsisHeader));
             }
             if (!beanDescription.beanFields.isEmpty()) {
-                synopsis.add(JkAnsi.magenta("\nFields"));
+                synopsis.add(JkAnsi.colorize(JkAnsi.Color.MAGENTA, "\nFields"));
             }
 
         }
@@ -139,7 +138,7 @@ class PicocliHelp {
                 .autoWidth(true)
                 .customSynopsis(synopsis.toArray(new String[0]));
         if (beanDescription != null && !beanDescription.beanMethods.isEmpty()) {
-            main.usageMessage().commandListHeading(JkAnsi.magenta("Methods\n"));
+            main.usageMessage().commandListHeading(JkAnsi.colorize(JkAnsi.Color.MAGENTA, "Methods\n"));
         }
 
         // Add section for Standard KBeans
@@ -150,9 +149,9 @@ class PicocliHelp {
             stdKBeans.put( String.format("@|yellow %s:|@", name),
                     PicocliCommands.escapeVariables(description.synopsisHeader));
         }
-        CommandLine commandLine = new CommandLine(main);
+        CommandLine commandLine = PicocliAlignedHelp.apply(new CommandLine(main));
         commandLine.getHelpSectionMap().put(SECTION_STD_KBEANS_HEADING,
-                help -> help.createHeading(JkAnsi.magenta("\nStandard KBeans\n")));
+                help -> help.createHeading(JkAnsi.colorize(JkAnsi.Color.MAGENTA, "\nStandard KBeans\n")));
         commandLine.getHelpSectionMap().put(SECTION_STD_KBEANS_DETAILS,
                 help -> help.createTextTable(stdKBeans).toString());
         List<String> keys = new ArrayList<>(commandLine.getHelpSectionKeys());
@@ -176,7 +175,7 @@ class PicocliHelp {
                 kbeans.put(String.format("@|yellow %s:|@", entry.getKey()), description.synopsisHeader);
             }
             commandLine.getHelpSectionMap().put(SECTION_OTHER_KBEANS_HEADING,
-                    help -> help.createHeading(JkAnsi.magenta("\nOther KBeans\n")));
+                    help -> help.createHeading(JkAnsi.colorize(JkAnsi.Color.MAGENTA, "\nOther KBeans\n")));
             commandLine.getHelpSectionMap().put(SECTION_OTHER_KBEANS_DETAILS,
                     help -> help.createTextTable(kbeans).toString());
             index = keys.indexOf(dev.jeka.core.tool.CommandLine.Model.UsageMessageSpec.SECTION_KEY_FOOTER_HEADING);
@@ -189,7 +188,7 @@ class PicocliHelp {
         Map<String, String> shorthands = cmdShortHand(props);
         if (!shorthands.isEmpty()) {
             commandLine.getHelpSectionMap().put(SECTION_SHORTHANDS_HEADING,
-                    help -> help.createHeading(JkAnsi.magenta("\nShorthands\n")));
+                    help -> help.createHeading(JkAnsi.colorize(JkAnsi.Color.MAGENTA, "\nShorthands\n")));
             commandLine.getHelpSectionMap().put(SECTION_SHORTHANDS_DETAILS,
                     help -> help.createTextTable(shorthands).toString());
             index = keys.indexOf(dev.jeka.core.tool.CommandLine.Model.UsageMessageSpec.SECTION_KEY_FOOTER_HEADING);
@@ -225,7 +224,7 @@ class PicocliHelp {
         synopsis.add("");
 
         // KBean description (class level JkDoc)
-        if (!JkUtilsString.isBlank(beanDescription.synopsisHeader)) {
+        if (!StringUtils.isBlank(beanDescription.synopsisHeader)) {
             String header = PicocliCommands.escapeVariables(beanDescription.synopsisHeader).trim();
             header = header.endsWith(".") ? header : header + ".";
             synopsis.add(header);
@@ -236,48 +235,46 @@ class PicocliHelp {
 
         // Pre Init
         if (!beanDescription.preInitInfos.isEmpty()) {
-            synopsis.add("\n" + JkAnsi.magenta("Pre-initialize (on activation)"));
+            synopsis.add("\n" + JkAnsi.colorize(JkAnsi.Color.MAGENTA, "Pre-initialize (on activation)"));
             beanDescription.preInitInfos.forEach(info -> synopsis.add(initInfoLine(info)));
         }
 
         // PostInit
         if (!beanDescription.postInitInfos.isEmpty()) {
-            synopsis.add("\n" + JkAnsi.magenta("Post-initialize (on activation)"));
+            synopsis.add("\n" + JkAnsi.colorize(JkAnsi.Color.MAGENTA, "Post-initialize (on activation)"));
             beanDescription.postInitInfos.forEach(info -> synopsis.add(initInfoLine(info)));
         }
 
         // Fields
         if (!beanDescription.beanFields.isEmpty()) {
-            synopsis.add("\n" + JkAnsi.magenta("Fields"));
+            synopsis.add("\n" + JkAnsi.colorize(JkAnsi.Color.MAGENTA, "Fields"));
         }
         main.usageMessage()
                 .autoWidth(true)
                 .customSynopsis(synopsis.toArray(new String[0]))
-                .commandListHeading(JkAnsi.magenta("Methods") + "\n");
-        return new CommandLine(main).setUsageHelpAutoWidth(true);
+                .commandListHeading(JkAnsi.colorize(JkAnsi.Color.MAGENTA, "Methods") + "\n");
+        return PicocliAlignedHelp.apply(new CommandLine(main).setUsageHelpAutoWidth(true));
     }
 
     private static String initInfoLine(JkBeanDescription.InitMethodInfo info) {
 
         // The trailing space separates long KBean names from the description
-        String kbeanName = JkAnsi.yellow(info.targetKBean.getSimpleName()) + " ";
+        String kbeanName = JkAnsi.colorize(JkAnsi.Color.YELLOW, info.targetKBean.getSimpleName()) + " ";
         // A hook without @JkDoc only shows the KBean it acts on
         String description = info.description == null ? ""
                 : PicocliCommands.escapeVariables(info.description);
-        return "      " + JkUtilsString.padEnd(kbeanName, 26, ' ') + description;
+        return "      " + StringUtils.padEnd(kbeanName, 26, ' ') + description;
     }
 
     private static JkBeanDescription kbeanDescription(JkPathSequence classpath,
                                                       List<String> kbeanClassNames,
                                                       String kbeanName,
                                                       JkRunbase runbase) {
-        String kbeanClassName = kbeanClassNames.stream()
-                .filter(clazzName -> KBean.nameMatches(clazzName, kbeanName))
-                .findFirst().orElse(null);
+        ClassLoader classLoader = helpClassLoader(classpath);
+        String kbeanClassName = KBeanFormerNames.findClassName(kbeanClassNames, kbeanName, classLoader).orElse(null);
         if (kbeanClassName == null) {
             return null;
         }
-        ClassLoader classLoader = helpClassLoader(classpath);
         Class<? extends KBean> defaultKBeanClass = JkClassLoader.of(classLoader).load(kbeanClassName);
         return JkBeanDescription.ofWithDefaultValues(defaultKBeanClass, runbase);
     }

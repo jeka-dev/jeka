@@ -19,6 +19,7 @@ package dev.jeka.core.tool;
 import dev.jeka.core.api.depmanagement.JkVersionProvider;
 import dev.jeka.core.api.file.JkPathMatcher;
 import dev.jeka.core.api.system.JkInfo;
+import dev.jeka.core.api.system.JkLocator;
 
 /**
  * Constants about JeKa file layout and standard property names.
@@ -29,39 +30,12 @@ public final class JkConstants {
         // Not meant to be instantiated
     }
 
-
-
     // ------------ Standard file names and locations --------------------------
-
-    /**
-     * Path of the folder where output files are generated, relative to the base directory.
-     */
-    public static final String OUTPUT_PATH = "jeka-output";
-
-    /**
-     * Path of the folder where JeKa work files are generated, relative to the base directory.
-     */
-    public static final String JEKA_WORK_PATH = ".jeka-work";
 
     /**
      * Path of the folder whose jars are automatically prepended to the JeKa classpath, relative to the base directory.
      */
     static final String JEKA_BOOT_DIR = "jeka-boot";
-
-    /**
-     * Path of the folder where the jeka-src classes are compiled, relative to the base directory.
-     */
-    public static final String JEKA_SRC_CLASSES_DIR = JEKA_WORK_PATH + "/jeka-src-classes";
-
-    /**
-     * Path of the jeka-src folder, relative to the base directory.
-     */
-    public static final String JEKA_SRC_DIR = "jeka-src";
-
-    /**
-     * Path of the JeKa properties file, relative to the base directory.
-     */
-    public static final String PROPERTIES_FILE = "jeka.properties";
 
     /**
      * Name of the file holding the local, uncommitted values of a build. It is read only at the root of the build,
@@ -112,6 +86,13 @@ public final class JkConstants {
      * Property telling IDE plugins not to synchronize the project. Used by external tools.
      */
     public static final String JEKA_IDE_SKIP_SYNC_PROP = "jeka.ide.skip-sync";
+
+    /**
+     * Property marking a directory as the root of a build: set to <code>true</code> in its <code>jeka.properties</code>,
+     * the directory inherits nothing from the <code>jeka.properties</code> files of its parent directories, and its
+     * <code>jeka.local.properties</code> is the one read.
+     */
+    public static final String JEKA_ROOT_PROP = "jeka.root";
 
     /**
      * Property naming the default KBean.

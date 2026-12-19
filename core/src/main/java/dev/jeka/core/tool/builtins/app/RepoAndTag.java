@@ -16,8 +16,8 @@
 
 package dev.jeka.core.tool.builtins.app;
 
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 /**
  * A Git repository URL, optionally with a tag (rendered as <code>repoUrl#tag</code>).
@@ -25,7 +25,7 @@ import dev.jeka.core.api.utils.JkUtilsString;
 class RepoAndTag {
 
     RepoAndTag(String repoUrl, String tag) {
-        JkUtilsAssert.argument(tag == null || isTagNameValid(tag), "Invalid '%s' tag name.", tag);
+        AssertUtils.argument(tag == null || isTagNameValid(tag), "Invalid '%s' tag name.", tag);
         this.repoUrl = repoUrl;
         this.tag = tag;
     }
@@ -35,7 +35,7 @@ class RepoAndTag {
     final String tag;
 
     boolean hasTag() {
-        return !JkUtilsString.isBlank(this.tag);  // check on nullity fails
+        return !StringUtils.isBlank(this.tag);  // check on nullity fails
     }
 
     @Override
@@ -44,7 +44,7 @@ class RepoAndTag {
     }
 
     private static boolean isTagNameValid(String tagName) {
-        return !JkUtilsString.endsWithAny(tagName, "\\", "?", "~", "^", ":", "*" , "[", "@", "//");
+        return !StringUtils.endsWithAny(tagName, "\\", "?", "~", "^", ":", "*" , "[", "@", "//");
     }
 
 }

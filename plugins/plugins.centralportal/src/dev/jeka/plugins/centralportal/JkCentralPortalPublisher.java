@@ -16,11 +16,11 @@
 
 package dev.jeka.plugins.centralportal;
 
-import dev.jeka.core.api.marshalling.json.JkJson;
+import dev.jeka.core.internal.marshalling.json.Json;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.http.JkHttpResponse;
-import dev.jeka.core.api.http.JkHttpRequest;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.http.HttpResponse;
+import dev.jeka.core.internal.http.HttpRequest;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -161,7 +161,7 @@ public class JkCentralPortalPublisher {
             if (statuses.contains(status.deploymentState)) {
                 return;
             }
-            JkUtilsSystem.sleep(elapseRetrySecond * 1000L);
+            SystemUtils.sleep(elapseRetrySecond * 1000L);
         }
         throw new IllegalStateException("Timed out of " + timeoutSecond + "s waiting for deployment status of "
                 + deploymentId + ". " + "Last status was: " + status);
@@ -170,8 +170,8 @@ public class JkCentralPortalPublisher {
     private StatusResponse doGetStatus(String deploymentId) throws IOException {
         String url = STATUS_URL + "?id=" + deploymentId;
 
-        JkHttpResponse response = JkHttpRequest.of(url, "POST")
-                .useCaches(false)
+        HttpResponse response = HttpRequest.of(url, "POST")
+                .customize(connection -> connection.setUseCaches(false))
                 .addHeader("Authorization", authorizationHeader())
                 .execute();
 
@@ -182,7 +182,7 @@ public class JkCentralPortalPublisher {
         }
 
         // Read the response
-        StatusResponse statusResponse = JkJson.of().parse(response.getBody(), StatusResponse.class);
+        StatusResponse statusResponse = Json.of().parse(response.getBody(), StatusResponse.class);
         JkLog.verbose("Deployment status for %s: %s ", deploymentId, statusResponse.deploymentState);
         return statusResponse;
     }
@@ -191,7 +191,7 @@ public class JkCentralPortalPublisher {
 
         String url = UPLOAD_URL + (automatic ? "?publishingType=AUTOMATIC" : "");
 
-        JkHttpResponse response = JkHttpRequest.ofMultipart(url)
+        HttpResponse response = HttpRequest.ofMultipart(url)
                 .addHeader("Authorization", authorizationHeader())
                 .addMultipartFile("bundle", bundle)
                 .execute();
@@ -233,7 +233,7 @@ public class JkCentralPortalPublisher {
 
         @Override
         public String toString() {
-            return JkJson.of().toJson(this);
+            return Json.of().toJson(this);
         }
 
         /**

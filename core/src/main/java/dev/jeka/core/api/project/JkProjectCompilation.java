@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.project;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkDependencySetModifier;
 import dev.jeka.core.api.file.JkPathSequence;
@@ -27,8 +28,7 @@ import dev.jeka.core.api.java.JkJavaCompileSpec;
 import dev.jeka.core.api.java.JkJavaCompilerToolChain;
 import dev.jeka.core.api.java.JkJavaVersion;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.tool.JkConstants;
+import dev.jeka.core.internal.utils.PathUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -72,6 +72,8 @@ public class JkProjectCompilation {
      * languages can add their own compilation action.
      */
     public final JkRunnables compileActions;
+
+    private boolean skipJavaCompilation;
 
     /**
      * Actions run after compilation. Empty by default.
@@ -299,10 +301,19 @@ public class JkProjectCompilation {
     }
 
     /**
-     * Removes the Java compilation action, for projects without Java sources.
+     * Sets whether the Java compilation action is skipped, for projects without Java sources.
+     * The action stays in {@link #compileActions} and does nothing while skipped.
      */
-    public void skipJavaCompilation() {
-        this.compileActions.remove(JAVA_SOURCES_COMPILE_ACTION);
+    public JkProjectCompilation setSkipJavaCompilation(boolean skip) {
+        this.skipJavaCompilation = skip;
+        return this;
+    }
+
+    /**
+     * Returns <code>true</code> if the Java compilation action is skipped.
+     */
+    public boolean isSkipJavaCompilation() {
+        return skipJavaCompilation;
     }
 
 
@@ -404,7 +415,11 @@ public class JkProjectCompilation {
     }
 
     private void compileJava() {
-        JkUtilsPath.createDirectories(getGeneratedSourcesForAnnoProcessors());
+        if (skipJavaCompilation) {
+            JkLog.verbose("Java compilation skipped.");
+            return;
+        }
+        PathUtils.createDirectories(getGeneratedSourcesForAnnoProcessors());
         JkJavaVersion javaVersion = project.getJvmTargetVersion() == null ? JkJavaVersion.ofCurrent()
                 : project.getJvmTargetVersion();
         JkJavaCompileSpec compileSpec = runCompileSpec != null ? runCompileSpec : compileSpec();
@@ -426,7 +441,7 @@ public class JkProjectCompilation {
     }
 
     private Path fingerprintFile() {
-        return project.getBaseDir().resolve(JkConstants.JEKA_WORK_PATH)
+        return project.getBaseDir().resolve(JkLocator.JEKA_WORK_PATH)
                 .resolve("compile-fingerprint-" + purpose() + ".txt");
     }
 
@@ -488,7 +503,7 @@ public class JkProjectCompilation {
     }
 
     private Path getGeneratedSourcesForAnnoProcessors() {
-        return project.getBaseDir().resolve(JkConstants.OUTPUT_PATH + "/" + JkCompileLayout.GENERATED_SOURCE_PATH
+        return project.getBaseDir().resolve(JkLocator.OUTPUT_PATH + "/" + JkCompileLayout.GENERATED_SOURCE_PATH
                 + "/annotation-processors");
     }
 

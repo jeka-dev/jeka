@@ -20,7 +20,7 @@ import dev.jeka.core.api.depmanagement.JkModuleId;
 import dev.jeka.core.api.depmanagement.JkVersion;
 import dev.jeka.core.api.project.JkBuildable;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.JkDoc;
 import dev.jeka.core.tool.JkDocUrl;
 import dev.jeka.core.tool.JkMultiValue;
@@ -37,7 +37,7 @@ import java.util.regex.Matcher;
 @JkDoc("""
         Builds container images of the project with Jib, without a Docker daemon nor a Dockerfile.
 
-        The image holds the runtime dependencies, resources and classes of the project (or base) in separate layers, \
+        The image holds the runtime dependencies, resources and classes of the project (or the jekasrc KBean) in separate layers, \
         and runs its main class. It can be pushed to a registry, loaded in the local Docker daemon, or written to \
         a tar file.
         """)
@@ -102,7 +102,7 @@ public class JibKBean extends KBean {
     @JkDoc("Builds the image and pushes it to its registry. Requires 'imageName' to include the registry, " +
             "unless it is Docker Hub.")
     public void buildToRegistry() {
-        if (JkUtilsString.isBlank(imageName)) {
+        if (StringUtils.isBlank(imageName)) {
             throw new IllegalStateException("Set the image to push with @jib.imageName, " +
                     "as 'ghcr.io/my-org/my-app:$version'.");
         }
@@ -150,13 +150,13 @@ public class JibKBean extends KBean {
      */
     public String resolveImageName() {
         JkBuildable buildable = getRunbase().getBuildable();
-        return JkUtilsString.isBlank(imageName)
+        return StringUtils.isBlank(imageName)
                 ? DockerKBean.computeImageName(buildable)
                 : resolvePlaceHolders(imageName.trim(), buildable.getModuleId(), buildable.getVersion());
     }
 
     /**
-     * Creates a {@link JkJib} configured with the project (or base) and the properties of this KBean.
+     * Creates a {@link JkJib} configured with the project (or the jekasrc KBean) and the properties of this KBean.
      */
     public JkJib createJib() {
         JkJib jib = JkJib.of()
@@ -171,7 +171,7 @@ public class JibKBean extends KBean {
         env.getEntries().forEach(entry -> jib.putEnv(entry.getKey(), entry.getValue()));
         labels.getEntries().forEach(entry -> {
             Label label = entry.getValue();
-            if (JkUtilsString.isBlank(label.name)) {
+            if (StringUtils.isBlank(label.name)) {
                 throw new IllegalArgumentException("Label '" + entry.getKey() + "' has no name: set @jib.labels."
                         + entry.getKey() + ".name.");
             }
@@ -200,7 +200,7 @@ public class JibKBean extends KBean {
     }
 
     private static List<String> split(String value) {
-        if (JkUtilsString.isBlank(value)) {
+        if (StringUtils.isBlank(value)) {
             return List.of();
         }
         return List.of(value.trim().split("\\s+"));

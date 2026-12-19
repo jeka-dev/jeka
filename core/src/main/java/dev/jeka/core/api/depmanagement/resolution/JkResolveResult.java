@@ -21,8 +21,9 @@ import dev.jeka.core.api.depmanagement.JkModuleId;
 import dev.jeka.core.api.depmanagement.JkVersion;
 import dev.jeka.core.api.depmanagement.JkVersionProvider;
 import dev.jeka.core.api.file.JkPathSequence;
-import dev.jeka.core.api.utils.JkUtilsIterable;
+import dev.jeka.core.internal.utils.IterableUtils;
 
+import java.util.Optional;
 import java.io.Serializable;
 import java.nio.file.Paths;
 import java.util.List;
@@ -89,11 +90,15 @@ public final class JkResolveResult {
     }
 
     /**
-     * Returns the version the specified module has been resolved to, or <code>null</code> if it is not part of
+     * Returns the version the specified module has been resolved to, or an empty optional if it is not part of
      * the resolution.
      */
-    public JkVersion getVersionOf(JkModuleId jkModuleId) {
-        return this.getResolvedVersionProvider().getVersionOf(jkModuleId);
+    public Optional<JkVersion> findVersionOf(JkModuleId jkModuleId) {
+        return Optional.ofNullable(findVersionOfOrNull(jkModuleId));
+    }
+
+    private JkVersion findVersionOfOrNull(JkModuleId jkModuleId) {
+        return this.getResolvedVersionProvider().findVersionOf(jkModuleId).orElse(null);
     }
 
     /**
@@ -115,11 +120,9 @@ public final class JkResolveResult {
      * resolution.
      */
     public JkPathSequence getFilesFor(JkModuleId jkModuleId) {
-        final JkResolvedDependencyNode dependencyNode = this.depTree.getFirst(jkModuleId);
-        if (dependencyNode == null) {
-            return JkPathSequence.of();
-        }
-        return JkPathSequence.of(dependencyNode.getModuleInfo().getFiles()).withoutDuplicates();
+        return this.depTree.findFirst(jkModuleId)
+                .map(node -> JkPathSequence.of(node.getModuleInfo().getFiles()).withoutDuplicates())
+                .orElse(JkPathSequence.of());
     }
 
     /**
@@ -200,7 +203,7 @@ public final class JkResolveResult {
 
         @SuppressWarnings("unchecked")
         private JkErrorReport merge(JkErrorReport other) {
-            return new JkErrorReport(JkUtilsIterable.concatLists(this.moduleProblems, other.moduleProblems),
+            return new JkErrorReport(IterableUtils.concatLists(this.moduleProblems, other.moduleProblems),
                     this.hasErrors || other.hasErrors);
         }
 

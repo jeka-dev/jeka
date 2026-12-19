@@ -5,7 +5,7 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkProcResult;
 import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.SystemUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -43,7 +43,7 @@ class ShellDistribRepoTest {
     void distribRepo_set_usedToDownloadDistrib() throws Exception {
 
         // The PowerShell script does not print the download URL
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         Path baseDir = Files.createTempDirectory("jk-shell-distrib-repo");
 
         // Nothing listens on port 9: the download fails, after the URL is printed
@@ -52,7 +52,7 @@ class ShellDistribRepoTest {
 
         // The executor sets the distrib location, which prevents any download
         JkProcResult result = executor.prepareJeka(false, baseDir, "--version")
-                .setEnv("jeka.distrib.location", "")
+                .addEnv("jeka.distrib.location", "")
                 .setFailOnError(false)
                 .setCollectStderr(true)
                 .setCollectStdout(true)
@@ -68,7 +68,7 @@ class ShellDistribRepoTest {
     void distribRepo_spacesAroundSeparator_readAsJekaDoes() throws Exception {
 
         // The PowerShell script does not print the download URL
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         Path baseDir = Files.createTempDirectory("jk-shell-distrib-repo-spaces");
 
         // Nothing listens on port 9: the download fails, after the URL is printed
@@ -76,7 +76,7 @@ class ShellDistribRepoTest {
                 "jeka.version = 0.0.1-distrib-repo-test\n  jeka.distrib.repo = http://127.0.0.1:9/my-repo\n");
 
         JkProcResult result = executor.prepareJeka(false, baseDir, "--version")
-                .setEnv("jeka.distrib.location", "")
+                .addEnv("jeka.distrib.location", "")
                 .setFailOnError(false)
                 .setCollectStderr(true)
                 .setCollectStdout(true)
@@ -93,7 +93,7 @@ class ShellDistribRepoTest {
     void distribDownload_throttled_isRetried() throws Exception {
 
         // Not run with jeka.ps1: download_throttledWithPowerShell_isRetried covers its retries
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         Path baseDir = Files.createTempDirectory("jk-shell-distrib-retry");
         String version = "0.0.1-retry-test-" + System.nanoTime();
         Path distribCacheDir = JkLocator.getCacheDir().resolve("distributions").resolve(version);
@@ -126,7 +126,7 @@ class ShellDistribRepoTest {
                     + "jeka.distrib.repo=http://127.0.0.1:" + server.getAddress().getPort() + "/my-repo\n");
 
             JkProcResult result = executor.prepareJeka(false, baseDir, "--version")
-                    .setEnv("jeka.distrib.location", "")
+                    .addEnv("jeka.distrib.location", "")
                     .setFailOnError(false)
                     .setCollectStderr(true)
                     .setCollectStdout(true)
@@ -137,7 +137,7 @@ class ShellDistribRepoTest {
             Assertions.assertEquals(2, requestCount.get(), output);
         } finally {
             server.stop(0);
-            JkPathTree.of(distribCacheDir).deleteRootIfExist();
+            JkPathTree.of(distribCacheDir).deleteRootIfExists();
             JkPathTree.of(baseDir).deleteRoot();
         }
     }
@@ -146,7 +146,7 @@ class ShellDistribRepoTest {
     void distribDownload_scriptStoredWritableByAll_unpackedWithoutGroupOrOthersWrite() throws Exception {
 
         // Unix modes don't apply to jeka.ps1
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         Path baseDir = Files.createTempDirectory("jk-shell-distrib-modes");
         String version = "0.0.1-modes-test-" + System.nanoTime();
         Path distribCacheDir = JkLocator.getCacheDir().resolve("distributions").resolve(version);
@@ -175,7 +175,7 @@ class ShellDistribRepoTest {
                     + "jeka.distrib.repo=http://127.0.0.1:" + server.getAddress().getPort() + "/my-repo\n");
 
             JkProcResult result = executor.prepareJeka(false, baseDir, "--version")
-                    .setEnv("jeka.distrib.location", "")
+                    .addEnv("jeka.distrib.location", "")
                     .setFailOnError(false)
                     .setCollectStderr(true)
                     .setCollectStdout(true)
@@ -194,7 +194,7 @@ class ShellDistribRepoTest {
             }
         } finally {
             server.stop(0);
-            JkPathTree.of(distribCacheDir).deleteRootIfExist();
+            JkPathTree.of(distribCacheDir).deleteRootIfExists();
             JkPathTree.of(baseDir).deleteRoot();
         }
     }
@@ -203,7 +203,7 @@ class ShellDistribRepoTest {
     void distribDownload_longCredentials_sentWhole() throws Exception {
 
         // The PowerShell script encodes the credentials with .NET
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         Path baseDir = Files.createTempDirectory("jk-shell-distrib-credentials");
         String version = "0.0.1-credentials-test-" + System.nanoTime();
         Path distribCacheDir = JkLocator.getCacheDir().resolve("distributions").resolve(version);
@@ -244,7 +244,7 @@ class ShellDistribRepoTest {
                     + "jeka.repos.download.password=" + password + "\n");
 
             JkProcResult result = executor.prepareJeka(false, baseDir, "--version")
-                    .setEnv("jeka.distrib.location", "")
+                    .addEnv("jeka.distrib.location", "")
                     .setFailOnError(false)
                     .setCollectStderr(true)
                     .setCollectStdout(true)
@@ -255,7 +255,7 @@ class ShellDistribRepoTest {
             Assertions.assertEquals(0, result.getExitCode(), output);
         } finally {
             server.stop(0);
-            JkPathTree.of(distribCacheDir).deleteRootIfExist();
+            JkPathTree.of(distribCacheDir).deleteRootIfExists();
             JkPathTree.of(baseDir).deleteRoot();
         }
     }
@@ -264,7 +264,7 @@ class ShellDistribRepoTest {
     void distribDownload_namedRepoWithReferencedCredentials_resolved() throws Exception {
 
         // Not implemented the same way in jeka.ps1, which is not run here
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         Path baseDir = Files.createTempDirectory("jk-shell-distrib-named-repo");
         String version = "0.0.1-named-repo-test-" + System.nanoTime();
         Path distribCacheDir = JkLocator.getCacheDir().resolve("distributions").resolve(version);
@@ -304,9 +304,9 @@ class ShellDistribRepoTest {
                     + "jeka.repos.download=company, mavenCentral\n");
 
             JkProcResult result = executor.prepareJeka(false, baseDir, "--version")
-                    .setEnv("jeka.distrib.location", "")
-                    .setEnv("JK_TEST_COMPANY_USERNAME", "user")
-                    .setEnv("JK_TEST_COMPANY_PASSWORD", "pass")
+                    .addEnv("jeka.distrib.location", "")
+                    .addEnv("JK_TEST_COMPANY_USERNAME", "user")
+                    .addEnv("JK_TEST_COMPANY_PASSWORD", "pass")
                     .setFailOnError(false)
                     .setCollectStderr(true)
                     .setCollectStdout(true)
@@ -317,7 +317,7 @@ class ShellDistribRepoTest {
             Assertions.assertEquals(0, result.getExitCode(), output);
         } finally {
             server.stop(0);
-            JkPathTree.of(distribCacheDir).deleteRootIfExist();
+            JkPathTree.of(distribCacheDir).deleteRootIfExists();
             JkPathTree.of(baseDir).deleteRoot();
         }
     }
@@ -326,7 +326,7 @@ class ShellDistribRepoTest {
     void distribDownload_sha256Set_usedOnlyIfItMatches() throws Exception {
 
         // Not run with jeka.ps1
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         Path baseDir = Files.createTempDirectory("jk-shell-distrib-sha256");
         String version = "0.0.1-sha256-test-" + System.nanoTime();
         Path distribCacheDir = JkLocator.getCacheDir().resolve("distributions").resolve(version);
@@ -358,7 +358,7 @@ class ShellDistribRepoTest {
             // Another distribution than the pinned one: refused, and nothing is left in the cache
             Files.writeString(baseDir.resolve("jeka.properties"), props + "jeka.distrib.sha256=" + otherSha256 + "\n");
             JkProcResult result = executor.prepareJeka(false, baseDir, "--version")
-                    .setEnv("jeka.distrib.location", "")
+                    .addEnv("jeka.distrib.location", "")
                     .setFailOnError(false)
                     .setCollectStderr(true)
                     .setCollectStdout(true)
@@ -372,7 +372,7 @@ class ShellDistribRepoTest {
             // Not a SHA-256: refused before downloading
             Files.writeString(baseDir.resolve("jeka.properties"), props + "jeka.distrib.sha256=abc123\n");
             result = executor.prepareJeka(false, baseDir, "--version")
-                    .setEnv("jeka.distrib.location", "")
+                    .addEnv("jeka.distrib.location", "")
                     .setFailOnError(false)
                     .setCollectStderr(true)
                     .setCollectStdout(true)
@@ -386,7 +386,7 @@ class ShellDistribRepoTest {
             Files.writeString(baseDir.resolve("jeka.properties"),
                     props + "jeka.distrib.sha256=" + sha256.toUpperCase() + "\n");
             result = executor.prepareJeka(false, baseDir, "--version")
-                    .setEnv("jeka.distrib.location", "")
+                    .addEnv("jeka.distrib.location", "")
                     .setFailOnError(false)
                     .setCollectStderr(true)
                     .setCollectStdout(true)
@@ -396,7 +396,7 @@ class ShellDistribRepoTest {
             Assertions.assertTrue(Files.exists(distribCacheDir.resolve("bin/dev.jeka.jeka-core.jar")), output);
         } finally {
             server.stop(0);
-            JkPathTree.of(distribCacheDir).deleteRootIfExist();
+            JkPathTree.of(distribCacheDir).deleteRootIfExists();
             JkPathTree.of(baseDir).deleteRoot();
         }
     }
@@ -404,7 +404,7 @@ class ShellDistribRepoTest {
     @Test
     void download_throttledWithWgetOnly_isRetried() throws Exception {
 
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         Path binDir = wgetOnlyBinDir();
         Path scriptFile = wgetOnlyDownloadScript(binDir);
         Path targetDir = Files.createTempDirectory("jk-shell-wget-target");
@@ -426,7 +426,7 @@ class ShellDistribRepoTest {
         try {
             String url = "http://127.0.0.1:" + server.getAddress().getPort() + "/my-repo/distrib.zip";
             JkProcResult result = JkProcess.of("/bin/bash", scriptFile.toString(), url, targetDir.toString())
-                    .setEnv("PATH", binDir.toString())
+                    .addEnv("PATH", binDir.toString())
                     .setFailOnError(false)
                     .setCollectStderr(true)
                     .setCollectStdout(true)
@@ -447,7 +447,7 @@ class ShellDistribRepoTest {
     @Test
     void download_withCredentialsAndWgetOnly_sendsAuthorizationToRepoOnly() throws Exception {
 
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         Path binDir = wgetOnlyBinDir();
         Path scriptFile = wgetOnlyDownloadScript(binDir);
         Path targetDir = Files.createTempDirectory("jk-shell-wget-target");
@@ -483,7 +483,7 @@ class ShellDistribRepoTest {
             String repoUrl = "http://127.0.0.1:" + server.getAddress().getPort() + "/my-repo/";
             JkProcResult result = JkProcess.of("/bin/bash", scriptFile.toString(), repoUrl + "distrib.zip",
                             targetDir.toString(), authHeader)
-                    .setEnv("PATH", binDir.toString())
+                    .addEnv("PATH", binDir.toString())
                     .setFailOnError(false)
                     .setCollectStderr(true)
                     .setCollectStdout(true)
@@ -495,7 +495,7 @@ class ShellDistribRepoTest {
             // wget would send the credentials to the host of the redirection, curl doesn't
             result = JkProcess.of("/bin/bash", scriptFile.toString(), repoUrl + "moved/distrib.zip",
                             targetDir.toString(), authHeader)
-                    .setEnv("PATH", binDir.toString())
+                    .addEnv("PATH", binDir.toString())
                     .setFailOnError(false)
                     .setCollectStderr(true)
                     .setCollectStdout(true)
@@ -515,7 +515,7 @@ class ShellDistribRepoTest {
     @Test
     void download_withCredentialsAndWgetOnly_followsRedirections() throws Exception {
 
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         Path binDir = wgetOnlyBinDir();
         Path scriptFile = wgetOnlyDownloadScript(binDir);
         Path targetDir = Files.createTempDirectory("jk-shell-wget-target");
@@ -597,7 +597,7 @@ class ShellDistribRepoTest {
     @Test
     void download_withCredentialsAndBusyBoxWget_downloadsWithJava() throws Exception {
 
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         Path binDir = busyBoxWgetBinDir();
         Path scriptFile = wgetOnlyDownloadScript(binDir);
         Path targetDir = Files.createTempDirectory("jk-shell-busybox-target");
@@ -682,7 +682,7 @@ class ShellDistribRepoTest {
     @Test
     void download_withCredentialsAndBusyBoxWget_usesProxy() throws Exception {
 
-        Assumptions.assumeFalse(JkUtilsSystem.IS_WINDOWS);
+        Assumptions.assumeFalse(SystemUtils.IS_WINDOWS);
         Path binDir = busyBoxWgetBinDir();
         Path scriptFile = wgetOnlyDownloadScript(binDir);
         Path targetDir = Files.createTempDirectory("jk-shell-busybox-target");
@@ -738,7 +738,7 @@ class ShellDistribRepoTest {
     void download_throttledWithPowerShell_isRetried() throws Exception {
 
         // Runs the download class of the 'jeka.ps1' script, with PowerShell 7 or, on Windows, Windows PowerShell
-        Optional<Path> powerShell = findOnPath(JkUtilsSystem.IS_WINDOWS ? "powershell.exe" : "pwsh");
+        Optional<Path> powerShell = findOnPath(SystemUtils.IS_WINDOWS ? "powershell.exe" : "pwsh");
         Assumptions.assumeTrue(powerShell.isPresent(), "PowerShell not found on PATH");
         String psScript = Files.readString(executor.getJekaShellPath().resolveSibling("jeka.ps1"));
         StringBuilder script = new StringBuilder();
@@ -860,7 +860,7 @@ class ShellDistribRepoTest {
     void gitCloneWithPowerShell_tagIntoPathWithSpaces_okAndFailureCleansUp() throws Exception {
         Optional<Path> powerShell = findPowerShell();
         Assumptions.assumeTrue(powerShell.isPresent(), "PowerShell not found on PATH");
-        Assumptions.assumeTrue(findOnPath(JkUtilsSystem.IS_WINDOWS ? "git.exe" : "git").isPresent(),
+        Assumptions.assumeTrue(findOnPath(SystemUtils.IS_WINDOWS ? "git.exe" : "git").isPresent(),
                 "git not found on PATH");
         Path workDir = Files.createTempDirectory("jk-shell-ps-git");
         try {
@@ -914,7 +914,7 @@ class ShellDistribRepoTest {
     }
 
     private static Optional<Path> findPowerShell() {
-        return findOnPath(JkUtilsSystem.IS_WINDOWS ? "powershell.exe" : "pwsh");
+        return findOnPath(SystemUtils.IS_WINDOWS ? "powershell.exe" : "pwsh");
     }
 
     private static JkProcResult runPowerShell(Path powerShell, String script, String... args) throws Exception {
@@ -925,7 +925,7 @@ class ShellDistribRepoTest {
                     "-ExecutionPolicy", "Bypass", "-File", scriptFile.toString()));
             cmd.addAll(Arrays.asList(args));
             return JkProcess.of(cmd.toArray(new String[0]))
-                    .setEnv("GIT_TERMINAL_PROMPT", "0")
+                    .addEnv("GIT_TERMINAL_PROMPT", "0")
                     .setFailOnError(false)
                     .setCollectStderr(true)
                     .setCollectStdout(true)
@@ -938,7 +938,7 @@ class ShellDistribRepoTest {
     private static JkProcResult runWgetOnlyDownload(Path binDir, Path scriptFile, String url, Path targetDir,
                                                     String authHeader) {
         return JkProcess.of("/bin/bash", scriptFile.toString(), url, targetDir.toString(), authHeader)
-                .setEnv("PATH", binDir.toString())
+                .addEnv("PATH", binDir.toString())
                 .setFailOnError(false)
                 .setCollectStderr(true)
                 .setCollectStdout(true)
@@ -949,16 +949,16 @@ class ShellDistribRepoTest {
     private static JkProcResult runBusyBoxDownload(Path binDir, Path scriptFile, String url, Path targetDir,
                                                    String authHeader, String javaCmd, String... envNamesAndValues) {
         JkProcess process = JkProcess.of("/bin/bash", scriptFile.toString(), url, targetDir.toString(), authHeader)
-                .setEnv("PATH", binDir.toString())
-                .setEnv("JAVA_CMD", javaCmd)
+                .addEnv("PATH", binDir.toString())
+                .addEnv("JAVA_CMD", javaCmd)
                 .setFailOnError(false)
                 .setCollectStderr(true)
                 .setCollectStdout(true);
         for (String name : List.of("http_proxy", "https_proxy", "no_proxy", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY")) {
-            process.setEnv(name, "");  // not those of the machine running the tests
+            process.addEnv(name, "");  // not those of the machine running the tests
         }
         for (int i = 0; i < envNamesAndValues.length; i += 2) {
-            process.setEnv(envNamesAndValues[i], envNamesAndValues[i + 1]);
+            process.addEnv(envNamesAndValues[i], envNamesAndValues[i + 1]);
         }
         return process.exec();
     }

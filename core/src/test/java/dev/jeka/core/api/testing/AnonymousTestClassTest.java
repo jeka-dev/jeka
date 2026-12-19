@@ -19,7 +19,7 @@ package dev.jeka.core.api.testing;
 import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
 import dev.jeka.core.api.file.JkPathSequence;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -63,7 +63,7 @@ class AnonymousTestClassTest {
 
     @BeforeAll
     static void compileFixture() throws Exception {
-        workDir = JkUtilsPath.createTempDirectory("jeka-test-anonymous-");
+        workDir = PathUtils.createTempDirectory("jeka-test-anonymous-");
         libs = JkDependencyResolver.of(JkRepo.ofMavenCentral())
                 .resolveFiles("org.junit.jupiter:junit-jupiter:5.14.4");
         Path source = workDir.resolve("src/fixture/WithAnonymousSubclassTest.java");
@@ -81,13 +81,13 @@ class AnonymousTestClassTest {
 
     @AfterAll
     static void cleanup() {
-        JkUtilsPath.deleteIfExistsSafely(workDir);
+        PathUtils.deleteIfExistsSafely(workDir);
     }
 
     @Test
     void anonymousClassesNotDiscovered() {
         JkTestProcessor processor = JkTestProcessor.of(JkPathSequence.of(classDir).and(libs), List.of(classDir))
-                .setForkingProcess(true)
+                .setFork(true)
                 .setRepoSetSupplier(() -> JkRepo.ofMavenCentral().toSet());
         processor.engineBehavior.setProgressDisplayer(JkTestProcessor.JkProgressStyle.MUTE);
         JkTestSelection selection = JkTestSelection.of().setDiscoveryConfigurer(builder -> builder

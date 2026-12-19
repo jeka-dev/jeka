@@ -16,10 +16,11 @@
 
 package dev.jeka.core.tool;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.file.Path;
 import java.util.Comparator;
@@ -65,23 +66,18 @@ class KBeanResolution {
     static KBeanResolution of(boolean isMaster, JkProperties properties,
                               Path baseDir,
                               List<String> allKbeanClassNames,
-                              boolean compileSuccess) {
+                              boolean compileSuccess,
+                              Iterable<Path> runClasspath) {
 
         List<String> localKbeanClassNames = localKBean(baseDir, allKbeanClassNames);
         String defaultKBeanClassName = DefaultKBeanResolver.get(isMaster, properties,
-                allKbeanClassNames, localKbeanClassNames);
+                allKbeanClassNames, localKbeanClassNames, runClasspath);
 
         return new KBeanResolution(allKbeanClassNames, localKbeanClassNames, defaultKBeanClassName, compileSuccess);
     }
 
     Optional<String> findKbeanClassName(String kbeanName) {
-        if (JkUtilsString.isBlank(kbeanName)) {
-
-            return Optional.empty();
-        }
-        return this.allKbeanClassNames.stream()
-                .filter(className -> KBean.nameMatches(className, kbeanName))
-                .findFirst();
+        return KBeanFormerNames.findClassName(this.allKbeanClassNames, kbeanName, JkClassLoader.ofCurrent().get());
     }
 
     Class<? extends KBean> findDefaultBeanClass() {
@@ -89,8 +85,8 @@ class KBeanResolution {
     }
 
     private static List<String> localKBean(Path baseDir, List<String> allKbeans) {
-        Path jekaSrcClassDir = baseDir.resolve(JkConstants.JEKA_SRC_CLASSES_DIR);
-        List<String> localKbeanClassNames = JkPathTree.of(jekaSrcClassDir).streamBreathFirst()
+        Path jekaSrcClassDir = baseDir.resolve(JkLocator.JEKA_SRC_CLASSES_DIR);
+        List<String> localKbeanClassNames = JkPathTree.of(jekaSrcClassDir).streamBreadthFirst()
                 .excludeDirectories()
                 .relativizeFromRoot()
                 .filter(path -> path.getFileName().toString().endsWith(".class"))
@@ -100,9 +96,9 @@ class KBeanResolution {
                 .collect(Collectors.toList());
 
         // On IDE, .jeka-work/jeka-src-classes may be not present, so we have to look in jeka-src
-        Path jekaSrcDir = baseDir.resolve(JkConstants.JEKA_SRC_DIR);
+        Path jekaSrcDir = baseDir.resolve(JkLocator.JEKA_SRC_DIR);
         if (localKbeanClassNames.isEmpty()) {
-            localKbeanClassNames = JkPathTree.of(jekaSrcDir).streamBreathFirst()
+            localKbeanClassNames = JkPathTree.of(jekaSrcDir).streamBreadthFirst()
                     .excludeDirectories()
                     .relativizeFromRoot()
                     .filter(path -> path.getFileName().toString().endsWith(".java"))
@@ -116,6 +112,6 @@ class KBeanResolution {
 
     private static String classNameFromClassFilePath(Path relativePath) {
         final String dotName = relativePath.toString().replace('\\', '/').replace('/', '.');
-        return JkUtilsString.substringBeforeLast(dotName, ".");
+        return StringUtils.substringBeforeLast(dotName, ".");
     }
 }

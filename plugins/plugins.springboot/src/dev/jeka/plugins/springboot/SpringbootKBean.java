@@ -16,19 +16,20 @@
 
 package dev.jeka.plugins.springboot;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.file.JkPathTreeSet;
 import dev.jeka.core.api.java.JkJavaCompileSpec;
 import dev.jeka.core.api.project.JkBuildable;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.testing.JkTestProcessor;
 import dev.jeka.core.api.tooling.docker.JkDockerBuild;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.*;
-import dev.jeka.core.tool.builtins.base.BaseKBean;
+import dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 import dev.jeka.core.tool.builtins.tooling.docker.DockerKBean;
-import dev.jeka.core.tool.builtins.tooling.nativ.NativeKBean;
+import dev.jeka.core.tool.builtins.tooling.nativeimage.NativeKBean;
 
 import javax.swing.*;
 import java.nio.file.Path;
@@ -43,7 +44,7 @@ import java.util.function.Consumer;
  *     - https://github.com/spring-projects/spring-boot/tree/main/spring-boot-project/spring-boot-tools/spring-boot-maven-plugin/src/main/java/org/springframework/boot/maven
  */
 @JkDoc("""
-       Adapts `project` or `base` KBean for Spring Boot.
+       Adapts `project` or `jekasrc` KBean for Spring Boot.
        
        This plugin:
        
@@ -108,26 +109,26 @@ public final class SpringbootKBean extends KBean {
         }
     }
 
-    @JkDoc("Adapts base KBean: " +
+    @JkDoc("Adapts jekasrc KBean: " +
             "creates Bootable JAR on #pack, " +
             "adds Springboot Maven repositories to dependency resolutions, " +
             "forces tests to run in separated process.")
     @JkPostInit
-    private void postInit(BaseKBean baseKBean) {
+    private void postInit(JekasrcKBean jekasrcKBean) {
         if (find(ProjectKBean.class).isPresent()) {
             return;
         }
-        baseKBean.getBaseScaffold().addCustomizer(SpringbootScaffold::customize);
+        jekasrcKBean.getJekasrcScaffold().addCustomizer(SpringbootScaffold::customize);
 
-        baseKBean.setMainClassFinder(() -> JkSpringbootJars.findMainClassName(
-                getBaseDir().resolve(JkConstants.JEKA_SRC_CLASSES_DIR)));
+        jekasrcKBean.setMainClassFinder(() -> JkSpringbootJars.findMainClassName(
+                getBaseDir().resolve(JkLocator.JEKA_SRC_CLASSES_DIR)));
 
-        baseKBean.setJarMaker(path -> JkSpringbootJars.createBootJar(
-                baseKBean.getAppClasses(),
-                baseKBean.getAppLibs(),
+        jekasrcKBean.setJarMaker(path -> JkSpringbootJars.createBootJar(
+                jekasrcKBean.getAppClasses(),
+                jekasrcKBean.getAppLibs(),
                 getRunbase().getDependencyResolver().getRepos(),
                 path,
-                baseKBean.getManifest())
+                jekasrcKBean.getManifest())
         );
     }
 
@@ -153,7 +154,7 @@ public final class SpringbootKBean extends KBean {
     }
 
     /**
-     * Creates a {@link JkSpringbootAppTester} to test end to end the application of the project or base: it starts
+     * Creates a {@link JkSpringbootAppTester} to test end to end the application of the project or jekasrc KBean: it starts
      * the application, runs the specified tests against it, then stops it.
      * <p>
      * The application must have Spring Boot Actuator in its classpath.
@@ -182,7 +183,7 @@ public final class SpringbootKBean extends KBean {
                 .setSources(JkPathTreeSet.ofRoots(aotPreProcessor.getGeneratedSourcesDir()))
                 .setClasspath(classpath)
                 .setOutputDir(compiledGeneratedSources);
-        JkUtilsAssert.state(buildable.compile(compileSpec),
+        AssertUtils.state(buildable.compile(compileSpec),
                 "Error while compiling classes generated for AOT");
         JkLog.endTask();
 
@@ -200,7 +201,7 @@ public final class SpringbootKBean extends KBean {
     }
 
     private boolean hasAotProfile() {
-        return !JkUtilsString.isBlank(this.aotProfiles);
+        return !StringUtils.isBlank(this.aotProfiles);
     }
 
     private String[] aotProfiles() {
@@ -210,10 +211,10 @@ public final class SpringbootKBean extends KBean {
         return new String[0];
     }
 
-    private Integer[] exposedPortAsArray() {
+    private int[] exposedPortAsArray() {
         return Arrays.stream(exposedPorts.split(" "))
-                .map(Integer::valueOf)
-                .toArray(Integer[]::new);
+                .mapToInt(Integer::parseInt)
+                .toArray();
     }
 
 }

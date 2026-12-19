@@ -43,6 +43,8 @@ class TestForkPoolRendererTest {
     void liveBlock_indented_showsEachFork_removedAtEnd() {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         JkLog.JkState.save();
+        // Another test of this JVM may have left the task level above 0: the lines are indented one level more
+        String margin = MARGIN.repeat(JkLog.getCurrentNestedLevel() + 1);
         PrintStream systemOut = System.out;
         PrintStream systemErr = System.err;
         JkLog.setDecorator(JkLog.Style.INDENT);
@@ -76,19 +78,30 @@ class TestForkPoolRendererTest {
         }
         String raw = bytes.toString(StandardCharsets.UTF_8);
 
-        assertTrue(midRun.contains(MARGIN + "Found 3 test containers, run in 2 forked JVMs."), midRun.toString());
-        assertTrue(midRun.contains(MARGIN + "A JVM warning"), midRun.toString());
+        assertTrue(midRun.contains(margin + "Found 3 test containers, run in 2 forked JVMs."), midRun.toString());
+        assertTrue(midRun.contains(margin + "A JVM warning"), midRun.toString());
         assertEquals(1, midRun.stream().filter(line -> line.contains("A JVM warning")).count(), midRun.toString());
-        assertTrue(midRun.stream().anyMatch(line -> line.startsWith(MARGIN + "Testing \u2588") && line.contains("1/3")
+        assertTrue(midRun.stream().anyMatch(line -> line.startsWith(margin + "Testing \u2588") && line.contains("1/3")
                 && line.contains("1 failed")), midRun.toString());
-        assertTrue(midRun.contains(MARGIN + "  #1 CTest (0s)"), midRun.toString());
-        assertTrue(midRun.contains(MARGIN + "  #2 BTest (0s)"), midRun.toString());
+        assertTrue(midRun.contains(margin + "  #1 CTest (0s)"), midRun.toString());
+        assertTrue(midRun.contains(margin + "  #2 BTest (0s)"), midRun.toString());
 
         List<String> end = screen(raw);
         assertFalse(end.stream().anyMatch(line -> line.contains("Testing ") || line.contains("#1")), end.toString());
-        assertTrue(end.contains(MARGIN + "After the tests"), end.toString());
+        assertTrue(end.contains(margin + "After the tests"), end.toString());
     }
 
+
+    @Test
+    void barStyle_animationsDisabled_notLive() {
+        boolean initial = dev.jeka.core.api.system.JkLog.isAcceptAnimation();
+        try {
+            dev.jeka.core.api.system.JkLog.setAcceptAnimation(false);
+            assertFalse(new TestForkPool.Renderer(JkTestProcessor.JkProgressStyle.BAR, 2).isLive());
+        } finally {
+            dev.jeka.core.api.system.JkLog.setAcceptAnimation(initial);
+        }
+    }
 
     // Without a terminal, BAR redraws a single line; STEP and FULL print the output of each class as a whole
     @Test

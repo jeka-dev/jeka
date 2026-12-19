@@ -14,7 +14,7 @@ import dev.jeka.core.api.file.JkPathTreeSet;
 import dev.jeka.core.api.java.*;
 import dev.jeka.core.api.project.JkIdeSupport;
 import dev.jeka.core.api.project.JkIdeSupportSupplier;
-import dev.jeka.core.tool.JkInit;
+import dev.jeka.core.tool.JkLauncher;
 import dev.jeka.core.tool.JkDep;
 import dev.jeka.core.tool.KBean;
 
@@ -120,11 +120,11 @@ public class AntStyleKBean extends KBean implements JkIdeSupportSupplier {
         JkIdeSupport result = JkIdeSupport.of(getBaseDir());
         result
             .getProdLayout()
-                .emptySources()
+                .clearSources()
                 .addSources(src);
         result
             .getTestLayout()
-                .emptySources()
+                .clearSources()
                 .addSources(test);
         result
             .setDependencies(prodDependencies, prodDependencies, testDependencies)
@@ -133,7 +133,7 @@ public class AntStyleKBean extends KBean implements JkIdeSupportSupplier {
     }
 
     public static void main(String[] args) {
-        JkInit.kbean(AntStyleKBean.class, args).cleanPackPublish();
+        JkLauncher.kbean(AntStyleKBean.class, args).cleanPackPublish();
     }
 
 }

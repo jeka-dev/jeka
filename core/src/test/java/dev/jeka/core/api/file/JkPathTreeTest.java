@@ -1,7 +1,7 @@
 package dev.jeka.core.api.file;
 
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsPathTest;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.PathUtilsTest;
 import com.sun.management.UnixOperatingSystemMXBean;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
@@ -30,7 +30,7 @@ class JkPathTreeTest {
 
     @Test
     void testFilesOnly() throws Exception {
-        final URL sampleFileUrl = JkUtilsPathTest.class
+        final URL sampleFileUrl = PathUtilsTest.class
                 .getResource("samplefolder/subfolder/sample.txt");
         final Path source = Paths.get(sampleFileUrl.toURI()).getParent().getParent();
         Files.createDirectories(source.resolve("emptyfolder"));   // git won't copy empty dir
@@ -51,7 +51,7 @@ class JkPathTreeTest {
 
     @Test
     void testRelativeFiles() throws Exception {
-        final URL sampleFileUrl = JkUtilsPathTest.class
+        final URL sampleFileUrl = PathUtilsTest.class
                 .getResource("samplefolder/subfolder/sample.txt");
         final Path source = Paths.get(sampleFileUrl.toURI()).getParent().getParent();
         Files.createDirectories(source.resolve("emptyfolder"));   // git won't copy empty dir
@@ -73,14 +73,14 @@ class JkPathTreeTest {
         Path zip = Files.createTempFile("filetree", ".zip");
         Files.delete(zip);
         JkPathTree.of(sampleDir()).zipTo(zip);
-        try (JkUtilsPath.JkZipRoot zipRoot = JkUtilsPath.zipRoot(zip)) {
+        try (PathUtils.ZipRoot zipRoot = PathUtils.zipRoot(zip)) {
             Assertions.assertTrue(Files.exists(zipRoot.get().resolve("subfolder/sample.txt")));
         }
 
         // Test with match
         Files.delete(zip);
         JkPathTree.of(sampleDir()).andMatching(false, "**r/sample.txt").zipTo(zip);
-        try (JkUtilsPath.JkZipRoot zipRoot = JkUtilsPath.zipRoot(zip)) {
+        try (PathUtils.ZipRoot zipRoot = PathUtils.zipRoot(zip)) {
             Assertions.assertFalse(Files.exists(zipRoot.get().resolve("subfolder/sample.txt")));
         }
     }
@@ -157,7 +157,7 @@ class JkPathTreeTest {
     }
 
     private void testImportFile(JkAbstractPathTree<?> treeSample) throws URISyntaxException {
-        Path sampleTxt = Paths.get(JkUtilsPathTest.class
+        Path sampleTxt = Paths.get(PathUtilsTest.class
                 .getResource("samplefolder/subfolder/sample.txt").toURI());
 
         treeSample.importFile(sampleTxt, "newDir/sample.txt");
@@ -208,7 +208,7 @@ class JkPathTreeTest {
     }
 
     private static Path sampleDir() throws Exception {
-        final URL sampleFileUrl = JkUtilsPathTest.class
+        final URL sampleFileUrl = PathUtilsTest.class
                 .getResource("samplefolder/subfolder/sample.txt");
         final Path source = Paths.get(sampleFileUrl.toURI()).getParent().getParent();
         Files.createDirectories(source.resolve("emptyfolder"));   // git won't copy empty dir
@@ -227,7 +227,7 @@ class JkPathTreeTest {
 
     @Test
     void testAndMatching() throws Exception {
-        final URL sampleFileUrl = JkUtilsPathTest.class
+        final URL sampleFileUrl = PathUtilsTest.class
                 .getResource("samplefolder/subfolder/sample.txt");
         final Path sampleFolder = Paths.get(sampleFileUrl.toURI()).getParent().getParent();
         Stream<Path> stream = JkPathTree.of(sampleFolder).andMatching(false, "subfolder/**").stream();
@@ -242,7 +242,7 @@ class JkPathTreeTest {
 
     @Test
     void stream_relativeToCurrentDir_orAbsolute() throws Exception {
-        final URL sampleFileUrl = JkUtilsPathTest.class
+        final URL sampleFileUrl = PathUtilsTest.class
                 .getResource("samplefolder/subfolder/sample.txt");
         final Path sampleFolder = Paths.get(sampleFileUrl.toURI()).getParent().getParent();
         Path first = JkPathTree.of(sampleFolder).stream().findFirst()
@@ -269,12 +269,12 @@ class JkPathTreeTest {
 
     @Test
     void streamBreathFirst_orderIsOk() throws Exception {
-        final URL sampleFileUrl = JkUtilsPathTest.class
+        final URL sampleFileUrl = PathUtilsTest.class
                 .getResource("samplefolder/subfolder/sample.txt");
         final Path sampleFolder = Paths.get(sampleFileUrl.toURI()).getParent().getParent();
         JkPathTree pathTree = JkPathTree.of(sampleFolder);
-        pathTree.streamBreathFirst().forEach(System.out::println);
-        List<Path> paths = pathTree.streamBreathFirst().collect(Collectors.toList());
+        pathTree.streamBreadthFirst().forEach(System.out::println);
+        List<Path> paths = pathTree.streamBreadthFirst().collect(Collectors.toList());
         assertTrue(
                 paths.get(3).startsWith(paths.get(1))
                 || paths.get(3).startsWith(paths.get(2))
@@ -283,7 +283,7 @@ class JkPathTreeTest {
 
     @Test
     void stream_relativizeFromRootIsOk() throws Exception {
-        final URL sampleFileUrl = JkUtilsPathTest.class
+        final URL sampleFileUrl = PathUtilsTest.class
                 .getResource("samplefolder/subfolder/sample.txt");
         final Path sampleFolder = Paths.get(sampleFileUrl.toURI()).getParent().getParent();
         JkPathTree pathTree = JkPathTree.of(sampleFolder);
@@ -294,10 +294,10 @@ class JkPathTreeTest {
     @Test
     @Disabled  // This test fails when launched in forked mode
     void testAndMatching_rootIsWorkingDir() throws Exception {
-        final URL sampleFileUrl = JkUtilsPathTest.class
+        final URL sampleFileUrl = PathUtilsTest.class
                 .getResource("samplefolder/subfolder/sample.txt");
         Path sampleFolder = Paths.get(sampleFileUrl.toURI()).getParent().getParent();
-        sampleFolder = JkUtilsPath.relativizeFromWorkingDir(sampleFolder);
+        sampleFolder = PathUtils.relativizeFromWorkingDir(sampleFolder);
         JkPathTree workingDirTree = JkPathTree.of("");
         String filter = sampleFolder.toString().replace('\\', '/') + "/subfolder/*.txt";
         List<Path> files = workingDirTree.andMatching(filter).getFiles();
@@ -306,7 +306,7 @@ class JkPathTreeTest {
 
     @Test
     void testCopyToWithFilter() throws Exception {
-        final URL sampleFileUrl = JkUtilsPathTest.class
+        final URL sampleFileUrl = PathUtilsTest.class
                 .getResource("samplefolder/subfolder/sample.txt");
         final Path sampleFolder = Paths.get(sampleFileUrl.toURI()).getParent().getParent();
         Path tempDir = Files.createTempDirectory("jeka-test");
@@ -393,13 +393,13 @@ class JkPathTreeTest {
         UnixOperatingSystemMXBean unixOs = (UnixOperatingSystemMXBean) os;
         Path root = writeTree(tempDir.resolve("tree"), "a.txt", "a", "d1/b.txt", "b", "d1/d2/c.txt", "c",
                 "d1/d3/d.txt", "d", "d4/d5/d6/e.txt", "e");   // 7 directories, 5 files
-        assertEquals(12, JkPathTree.of(root).streamBreathFirst().count());   // warm up, and check the traversal
+        assertEquals(12, JkPathTree.of(root).streamBreadthFirst().count());   // warm up, and check the traversal
         int calls = 200;
 
         long before = unixOs.getOpenFileDescriptorCount();
         for (int i = 0; i < calls; i++) {
-            JkPathTree.of(root).streamBreathFirst().count();
-            JkPathTree.of(root).streamBreathFirst().findFirst();   // partly consumed
+            JkPathTree.of(root).streamBreadthFirst().count();
+            JkPathTree.of(root).streamBreadthFirst().findFirst();   // partly consumed
         }
         long leaked = unixOs.getOpenFileDescriptorCount() - before;
 

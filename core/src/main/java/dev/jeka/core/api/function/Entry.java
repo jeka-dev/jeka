@@ -16,7 +16,7 @@
 
 package dev.jeka.core.api.function;
 
-import dev.jeka.core.api.utils.JkUtilsAssert;
+import dev.jeka.core.internal.utils.AssertUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,8 +36,8 @@ class Entry<T> implements Comparable<Entry<T>> {
     }
 
     Entry(String name, T runnable, RelativePlace relativePlace) {
-        JkUtilsAssert.argument(name != null, "runnable name cannot be null");
-        JkUtilsAssert.argument(runnable != null, "runnable cannot be null");
+        AssertUtils.argument(name != null, "runnable name cannot be null");
+        AssertUtils.argument(runnable != null, "runnable cannot be null");
         this.name = name;
         this.runnable = runnable;
         this.relativePlace = relativePlace;
@@ -102,8 +102,8 @@ class Entry<T> implements Comparable<Entry<T>> {
     static class RelativePlace {
 
         public RelativePlace(String name, Where where) {
-            JkUtilsAssert.argument(name != null, "relative runnable name cannot be null");
-            JkUtilsAssert.argument(where != null, "where position cannot be null");
+            AssertUtils.argument(name != null, "relative runnable name cannot be null");
+            AssertUtils.argument(where != null, "where position cannot be null");
             this.relativeEntryName = name;
             this.where = where;
         }

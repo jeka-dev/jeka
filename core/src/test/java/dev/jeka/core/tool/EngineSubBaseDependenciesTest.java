@@ -2,7 +2,7 @@ package dev.jeka.core.tool;
 
 import dev.jeka.core.api.depmanagement.JkDependency;
 import dev.jeka.core.api.depmanagement.JkFileSystemDependency;
-import dev.jeka.core.tool.builtins.base.BaseKBean;
+import dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -40,7 +40,7 @@ class EngineSubBaseDependenciesTest {
                 }
                 """);
 
-        JkRunbase runbase = KBeanTestLoader.load(root.resolve("parent"), BaseKBean.class).getRunbase();
+        JkRunbase runbase = KBeanTestLoader.load(root.resolve("parent"), JekasrcKBean.class).getRunbase();
 
         boolean found = runbase.getFullDependencies().getEntries().stream()
                 .filter(JkFileSystemDependency.class::isInstance)

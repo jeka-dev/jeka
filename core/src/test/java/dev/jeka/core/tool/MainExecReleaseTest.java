@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /*
- * Builds run in the same JVM, through Main.exec, must not stay in memory: the classes of a base (jeka-src and
+ * Builds run in the same JVM, through Main.run, must not stay in memory: the classes of a base (jeka-src and
  * its classpath) are unloaded once another base is built.
  */
 class MainExecReleaseTest {
@@ -42,7 +42,7 @@ class MainExecReleaseTest {
         initialBehaviorSettings = BehaviorSettings.INSTANCE;
         initialLogSettings = LogSettings.INSTANCE;
         initialClassloader = Thread.currentThread().getContextClassLoader();
-        initialVerbosity = JkLog.verbosity();
+        initialVerbosity = JkLog.getVerbosity();
         initialDecorator = JkLog.getDecorator();
     }
 
@@ -107,6 +107,16 @@ class MainExecReleaseTest {
         assertSame(Thread.currentThread().getContextClassLoader(), scriptClassloader(runbase));
         assertEquals(1, runbase.getChildRunbases().size());
         assertEquals("child", runbase.getChildRunbases().get(0).getBaseDir().getFileName().toString());
+
+        // Lookups return an Optional
+        JkRunbase child = runbase.findChildRunbase("child").orElseThrow();
+        assertEquals("child", child.getRelativeBaseDirName());
+        assertTrue(runbase.findChildRunbase("missing").isEmpty());
+        assertSame(child, runbase.findRunbase("child").orElseThrow());
+        assertSame(runbase, child.findRunbase("..").orElseThrow());
+        assertTrue(child.findRunbase("missing").isEmpty());
+        KBean bean = runbase.getBeans().get(0);
+        assertEquals(bean.getBaseDir().resolve("x.txt"), bean.resolve("x.txt"));
     }
 
     // --inspect logs the properties, the classpath and the KBean initializations before running
@@ -131,31 +141,22 @@ class MainExecReleaseTest {
                 System.setProperty("jeka.current.basedir", initialProp);
             }
         }
-        JkInit.release();
+        JkLauncher.release();
     }
 
     @Test
     void jkInitRunbase_returnsTheRunbase() throws Exception {
         Path baseDir = createScriptBase("from-jkinit");
-        JkRunbase runbase = JkInit.runbase(baseDir, false, "hello", "--quiet");
+        JkRunbase runbase = JkLauncher.runbase(baseDir, false, "hello", "--quiet");
         assertEquals(baseDir, runbase.getBaseDir());
-        JkInit.release();
-    }
-
-    // The deprecated public entry points still work
-    @SuppressWarnings("deprecation")
-    @Test
-    void deprecatedExecAndRelease_stillWork() throws Exception {
-        JkRunbase runbase = Main.exec(createScriptBase("deprecated"), "hello", "--quiet");
-        assertNotNull(runbase);
-        Main.release();
+        JkLauncher.release();
     }
 
     @Test
     void release_lastBuild_isCollected() throws Exception {
         WeakReference<ClassLoader> classloader = runScript(createScriptBase("base"));
 
-        JkInit.release();
+        JkLauncher.release();
 
         assertTrue(areCollected(List.of(classloader)), "The classloader of the released build is still reachable.");
         assertSame(initialClassloader, Thread.currentThread().getContextClassLoader());
@@ -167,17 +168,17 @@ class MainExecReleaseTest {
         java.net.URLClassLoader classloader = (java.net.URLClassLoader) scriptClassloader(runbase);
         assertNotNull(classloader.findResource("Script.class"));
 
-        JkInit.release();
+        JkLauncher.release();
 
         assertNull(classloader.findResource("Script.class"), "The classloader of the released build is open.");
-        JkInit.release();  // nothing kept: does nothing
+        JkLauncher.release();  // nothing kept: does nothing
     }
 
     @Test
     void release_whileBuildRunning_fails() throws Exception {
         Engines.startRun(createScriptBase("running"));
         try {
-            assertThrows(IllegalStateException.class, Main::release);
+            assertThrows(IllegalStateException.class, JkLauncher::release);
         } finally {
             Engines.endRun();
         }
@@ -216,12 +217,12 @@ class MainExecReleaseTest {
         // Another base of the same repository
         git(repo, "tag 1.0");
         assertEquals("1.0", projectVersion(Main.run(baseB, "project:", "info", "--quiet")));
-        assertEquals("1.0", JkVersionFromGit.ofShared(baseB, "").getVersion());
+        assertEquals("1.0", JkVersionFromGit.ofShared(baseB, "").getVersion().getValue());
 
         // The same base again: the Git state is read again
         git(repo, "commit -q --allow-empty -m second");
         Main.run(baseB, "hello", "--quiet");
-        assertEquals("main-SNAPSHOT", JkVersionFromGit.ofShared(baseB, "").getVersion());
+        assertEquals("main-SNAPSHOT", JkVersionFromGit.ofShared(baseB, "").getVersion().getValue());
     }
 
     @Test
@@ -314,6 +315,41 @@ class MainExecReleaseTest {
                 "  }\n" +
                 "}\n");
         return dir;
+    }
+
+    // While the runbase initializes, find() returns only the KBeans already loaded, even those activated in
+    // properties; once initialized, it finds them.
+    @Test
+    void find_duringInit_returnsOnlyLoadedKBeans() throws Exception {
+        Path dir = createScriptBase("find-init");
+        write(dir.resolve("jeka.properties"), "@other=on\n");
+        write(dir.resolve("jeka-src/Other.java"),
+                "import dev.jeka.core.tool.KBean;\n" +
+                "public class Other extends KBean {\n" +
+                "}\n");
+        write(dir.resolve("jeka-src/Finder.java"),
+                "import dev.jeka.core.tool.KBean;\n" +
+                "public class Finder extends KBean {\n" +
+                "  public static Boolean foundInInit;\n" +
+                "  public static Boolean loadedInInit;\n" +
+                "  @Override protected void init() {\n" +
+                "    loadedInInit = getRunbase().getBeans().stream().anyMatch(b -> b instanceof Other);\n" +
+                "    foundInInit = getRunbase().find(Other.class).isPresent();\n" +
+                "  }\n" +
+                "  public void check() {\n" +
+                "  }\n" +
+                "}\n");
+
+        JkRunbase runbase = Main.run(dir, "finder:", "check", "--quiet");
+
+        ClassLoader classLoader = runbase.getBeans().stream()
+                .filter(bean -> bean.getClass().getName().equals("Finder"))
+                .findFirst().orElseThrow().getClass().getClassLoader();
+        Class<?> finderClass = classLoader.loadClass("Finder");
+        assertEquals(finderClass.getField("loadedInInit").get(null), finderClass.getField("foundInInit").get(null),
+                "During init, find() must return the KBean only if it is already loaded.");
+        Class<? extends KBean> otherClass = (Class<? extends KBean>) classLoader.loadClass("Other");
+        assertTrue(runbase.find(otherClass).isPresent());
     }
 
     // System.gc() is a hint: retry for a while before giving up.

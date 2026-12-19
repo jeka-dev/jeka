@@ -18,11 +18,12 @@ package dev.jeka.core.tool.builtins.app;
 
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.Objects;
 
 /**
  * Checks that the Git URL of an app to install or run is trusted. URLs of <code>github.com/jeka-dev/</code> are
@@ -51,7 +52,7 @@ class SecurityChecker {
         }
         JkProperties props = JkProperties.ofFile(GLOBAL_PROP_FILE);
         String approvedUrlString = props.get(GIT_TRUSTED_URL_PREFIX_PROP);
-        if (JkUtilsString.isBlank(approvedUrlString)) {
+        if (StringUtils.isBlank(approvedUrlString)) {
             return false;
         }
         return Arrays.stream(approvedUrlString.split(URL_SEPARATOR))
@@ -105,7 +106,7 @@ class SecurityChecker {
      */
     // non-private for testing
     static String parseGitUrl(String gitUrl) {
-        String url = JkUtilsString.nullToEmpty(gitUrl).trim();
+        String url = Objects.requireNonNullElse(gitUrl, "").trim();
         int fragmentIndex = url.indexOf('#');
         if (fragmentIndex >= 0) {
             url = url.substring(0, fragmentIndex);

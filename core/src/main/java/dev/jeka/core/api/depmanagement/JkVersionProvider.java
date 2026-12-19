@@ -16,9 +16,9 @@
 
 package dev.jeka.core.api.depmanagement;
 
-import dev.jeka.core.api.tooling.maven.JkPom;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.tooling.maven.Pom;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -90,11 +90,15 @@ public final class JkVersionProvider {
     }
 
     /**
-     * Returns the version to use for the specified module, or <code>null</code> if this object provides none.
+     * Returns the version to use for the specified module, or an empty optional if this object provides none.
      * Wildcard entries are looked up when no exact entry matches. BOMs are not looked up until resolved
      * (see {@link #withResolvedBoms(JkRepoSet)}).
      */
-    public JkVersion getVersionOf(JkModuleId moduleId) {
+    public Optional<JkVersion> findVersionOf(JkModuleId moduleId) {
+        return Optional.ofNullable(versionOfOrNull(moduleId));
+    }
+
+    private JkVersion versionOfOrNull(JkModuleId moduleId) {
         JkVersion result = this.map.get(moduleId);
         if (result != null) {
             return result;
@@ -104,7 +108,7 @@ public final class JkVersionProvider {
         String moduleIdAsString = moduleId.toString();
         return this.map.entrySet().stream()
                 .filter(entry -> entry.getKey().getName().endsWith("*"))
-                .filter(entry -> moduleIdAsString.startsWith(JkUtilsString
+                .filter(entry -> moduleIdAsString.startsWith(StringUtils
                         .substringBeforeFirst(entry.getKey().toString(), "*")))
                 .map(Map.Entry::getValue)
                 .findFirst()
@@ -112,37 +116,33 @@ public final class JkVersionProvider {
     }
 
     /**
-     * Same as {@link #getVersionOf(JkModuleId)} but returns {@link JkVersion#UNSPECIFIED} instead of
-     * <code>null</code>.
+     * Same as {@link #findVersionOf(JkModuleId)} but returns {@link JkVersion#UNSPECIFIED} when this object
+     * provides no version.
      */
     public JkVersion getVersionOfOrUnspecified(JkModuleId moduleId) {
-        return Optional.ofNullable(getVersionOf(moduleId)).orElse(JkVersion.UNSPECIFIED);
+        return findVersionOf(moduleId).orElse(JkVersion.UNSPECIFIED);
     }
 
     /**
-     * Returns the version to use for the specified module, or <code>null</code> if this object provides none.
+     * Returns the version to use for the specified module, or an empty optional if this object provides none.
      *
      * @param moduleId The module, as <i>group:name</i>.
      */
-    public String getVersionOf(String moduleId) {
-        JkVersion version = getVersionOf(JkModuleId.of(moduleId));
-        if (version == null) {
-            return null;
-        }
-        return version.getValue();
+    public Optional<JkVersion> findVersionOf(String moduleId) {
+        return findVersionOf(JkModuleId.of(moduleId));
     }
 
     /**
      * Returns the specified dependency with the version provided by this object if it is a coordinate dependency
      * without version. Returns the dependency unchanged otherwise.
      */
-    public JkDependency version(JkDependency dependency) {
+    public JkDependency applyTo(JkDependency dependency) {
         if (! (dependency instanceof JkCoordinateDependency)) {
             return dependency;
         }
         JkCoordinateDependency coordinateDependency = (JkCoordinateDependency) dependency;
         JkCoordinate coordinate = coordinateDependency.getCoordinate();
-        JkVersion providedVersion = this.getVersionOf(coordinate.getModuleId());
+        JkVersion providedVersion = this.versionOfOrNull(coordinate.getModuleId());
         if (coordinate.getVersion().isUnspecified() && providedVersion != null) {
             return coordinateDependency.withVersion(providedVersion);
         }
@@ -211,7 +211,7 @@ public final class JkVersionProvider {
     public JkVersionProvider andBom(String dependencyDescription) {
         String[] items = dependencyDescription.split(":");
         if (items.length == 3 && items[2].endsWith("@pom")) {
-            items[2] = JkUtilsString.substringBeforeLast(items[2], "@pom");
+            items[2] = StringUtils.substringBeforeLast(items[2], "@pom");
         }
         final JkCoordinate coordinate;
         if (items.length == 5) {
@@ -244,10 +244,10 @@ public final class JkVersionProvider {
      * @see JkVersionProvider#and(JkModuleId, JkVersion)
      */
     public JkVersionProvider and(String versionedModule) {
-        JkUtilsAssert.argument(versionedModule.split(":").length == 3,
+        AssertUtils.argument(versionedModule.split(":").length == 3,
                 "versioned module should be expressed as 'group:name:version' was '%s'", versionedModule);
-        String moduleId = JkUtilsString.substringBeforeLast(versionedModule, ":");
-        String version = JkUtilsString.substringAfterLast(versionedModule, ":");
+        String moduleId = StringUtils.substringBeforeLast(versionedModule, ":");
+        String version = StringUtils.substringAfterLast(versionedModule, ":");
         return and(moduleId, version);
     }
 
@@ -296,7 +296,7 @@ public final class JkVersionProvider {
      * @param margin The number of spaces indenting each <code>.and(...)</code> line.
      */
     public String toJavaCode(int margin) {
-        final String indent = JkUtilsString.repeat(" ", margin);
+        final String indent = " ".repeat(margin);
         final StringBuilder builder = new StringBuilder();
         builder.append("JkVersionProvider.of()");
         for (final Map.Entry<JkModuleId, JkVersion> entry : map.entrySet()) {
@@ -333,7 +333,7 @@ public final class JkVersionProvider {
         JkVersionProvider provider = boms.stream()
                 .distinct()
                 .map(bom -> {
-                    JkPom pom = JkPom.ofEffectivePom(bom, repos);
+                    Pom pom = Pom.ofEffectivePom(bom, repos);
                     return pom.toVersionProvider(repos);
                 })
                 .reduce(this, (thisVersionProvider, otherVersionProvider)

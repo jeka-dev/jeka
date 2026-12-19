@@ -31,7 +31,7 @@ class ShellJekaOptsTest {
 
         // Replaces the jacoco agent that JekaCmdLineExecutor may set: this run is not covered
         JkProcResult result = executor.prepareJeka(false, baseDir, "check: print")
-                .setEnv("JEKA_OPTS", "-Dopt.a=1  -Dopt.b=2 \"-Dopt.c=a b\"")
+                .addEnv("JEKA_OPTS", "-Dopt.a=1  -Dopt.b=2 \"-Dopt.c=a b\"")
                 .setFailOnError(false)
                 .setCollectStdout(true)
                 .setCollectStderr(true)

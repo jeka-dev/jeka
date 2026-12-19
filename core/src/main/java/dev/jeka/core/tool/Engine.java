@@ -16,6 +16,8 @@
 
 package dev.jeka.core.tool;
 
+import dev.jeka.core.api.system.JkException;
+import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.depmanagement.JkDependency;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
@@ -26,14 +28,13 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.file.JkPathTreeSet;
 import dev.jeka.core.api.java.JkJavaCompileSpec;
 import dev.jeka.core.api.java.JkJavaCompilerToolChain;
-import dev.jeka.core.api.java.JkUrlClassLoader;
 import dev.jeka.core.api.kotlin.JkKotlinCompiler;
 import dev.jeka.core.api.kotlin.JkKotlinJvmCompileSpec;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsIterable;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.IterableUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import javax.tools.ToolProvider;
 import java.io.IOException;
@@ -121,13 +122,13 @@ class Engine {
         this.isMaster = isMaster;
         this.commandLineDependencies = commandLineDependencies;
         this.properties = PropertiesHandler.constructProperties(baseDir, BehaviorSettings.INSTANCE.adminMode);
-        this.jekaSrcDir = baseDir.resolve(JkConstants.JEKA_SRC_DIR);
-        this.jekaSrcClassDir = baseDir.resolve(JkConstants.JEKA_SRC_CLASSES_DIR);
+        this.jekaSrcDir = baseDir.resolve(JkLocator.JEKA_SRC_DIR);
+        this.jekaSrcClassDir = baseDir.resolve(JkLocator.JEKA_SRC_CLASSES_DIR);
 
         // Set dependency resolver
         this.dependencyResolver = JkDependencyResolver.of(downloadRepos)
                 .setUseFileSystemCache(true)
-                .setFileSystemCacheDir(baseDir.resolve(JkConstants.JEKA_WORK_PATH).resolve("jeka-src-deps"));
+                .setFileSystemCacheDir(baseDir.resolve(JkLocator.JEKA_WORK_PATH).resolve("jeka-src-deps"));
 
         // In lenient mode, we ignore dep resolution failure
         this.dependencyResolver.getDefaultParams().setFailOnDependencyResolutionError(
@@ -219,14 +220,14 @@ class Engine {
         JkLog.debugStartTask("Resolve classpath for jeka-src");
 
         if (BehaviorSettings.INSTANCE.cleanWork) {
-            Path workDir = baseDir.resolve(JkConstants.JEKA_WORK_PATH);
+            Path workDir = baseDir.resolve(JkLocator.JEKA_WORK_PATH);
             JkLog.debug("Clean .jaka-work directory  %s ", workDir.toAbsolutePath().normalize());
             JkPathTree.of(workDir).deleteContent();
         }
 
         // That is nice that this clean occurs here, because it will happen for sub-basedir as well.
         if (BehaviorSettings.INSTANCE.cleanOutput) {
-            Path outputDir = baseDir.resolve(JkConstants.OUTPUT_PATH);
+            Path outputDir = baseDir.resolve(JkLocator.OUTPUT_PATH);
             JkPathTree.of(outputDir).deleteContent();
             JkLog.verbose("Clean %s dir", outputDir);
         }
@@ -328,7 +329,7 @@ class Engine {
         // Find all KBean class available for this
         List<String> kbeanClassNames = findKBeanClassNames();
         this.kbeanResolution = KBeanResolution.of(isMaster, this.properties, baseDir, kbeanClassNames,
-                classpathSetupResult.compileSuccess);
+                classpathSetupResult.compileSuccess, classpathSetupResult.runClasspath);
         return kbeanResolution;
     }
 
@@ -361,7 +362,8 @@ class Engine {
     }
 
     String defaultKBeanClassName(List<String> kbeanClassNames, List<String> localKbeanClassNames) {
-        return DefaultKBeanResolver.get(isMaster, this.properties, kbeanClassNames, localKbeanClassNames);
+        Iterable<Path> runClasspath = classpathSetupResult == null ? List.of() : classpathSetupResult.runClasspath;
+        return DefaultKBeanResolver.get(isMaster, this.properties, kbeanClassNames, localKbeanClassNames, runClasspath);
     }
 
     JkRunbase getRunbase() {
@@ -433,11 +435,11 @@ class Engine {
 
     private KotlinCompileResult compileWithKotlin(JkPathSequence classpath, List<String> compileOptions) {
         String kotVer = properties.get(JkKotlinCompiler.KOTLIN_VERSION_OPTION);
-        if (JkUtilsString.isBlank(kotVer)) {
+        if (StringUtils.isBlank(kotVer)) {
             String message = String.format( "No Kotlin version has been defined for %s.%n" +
                             " Please, mention 'jeka.kotlin.version=xxx' in %s.",
                     baseDir,
-                    baseDir.resolve(JkConstants.PROPERTIES_FILE));
+                    baseDir.resolve(JkLocator.PROPERTIES_FILE));
             if (BehaviorSettings.INSTANCE.forceMode) {
                 JkLog.warn(message);
                 return new KotlinCompileResult(false, JkPathSequence.of());
@@ -491,7 +493,7 @@ class Engine {
                 && !BehaviorSettings.INSTANCE.skipCompile) {
 
             // Only used for reading superclasses: closed afterward, to not keep files open
-            try (URLClassLoader runClassloader = JkUrlClassLoader.of(classpathSetupResult.runClasspath,
+            try (URLClassLoader runClassloader = (URLClassLoader) JkClassLoader.of(classpathSetupResult.runClasspath,
                     ClassLoader.getPlatformClassLoader()).get()) {
                 jekaSrcKBeans = KBeanClassScanner.find(Collections.singletonList(jekaSrcClassDir), runClassloader);
             } catch (IOException e) {
@@ -509,7 +511,7 @@ class Engine {
 
             // jeka-src is not compiled by JeKa but probably by the IDE, in class dirs of the parent classloaders:
             // these dirs are scanned, as jeka-src-classes is. Jars of the IDE classpath declare their KBeans.
-            try (URLClassLoader depClassloader = JkUrlClassLoader.of(kbeanClasspath).get()) {
+            try (URLClassLoader depClassloader = (URLClassLoader) JkClassLoader.of(kbeanClasspath).get()) {
                 ideKBeans = KBeanClassScanner.find(classDirs(depClassloader), depClassloader);
                 declaringEntries.addAll(KBeanDeclarations.entriesHavingDeclaration(depClassloader));
             } catch (IOException e) {
@@ -522,9 +524,9 @@ class Engine {
 
         // Written for IDE tools, which read the KBeans of a base dir from these files
         if (JkLocator.isJekaProject(baseDir)) {
-            Path workDir = baseDir.resolve(JkConstants.JEKA_WORK_PATH);
+            Path workDir = baseDir.resolve(JkLocator.JEKA_WORK_PATH);
             kbeanClasspath.writeTo(workDir.resolve(JkConstants.KBEAN_CLASSPATH_CACHE_FILE));
-            JkUtilsIterable.writeStringsTo(workDir.resolve(JkConstants.KBEAN_CLASS_NAMES_CACHE_FILE), "\n",
+            IterableUtils.writeStringsTo(workDir.resolve(JkConstants.KBEAN_CLASS_NAMES_CACHE_FILE), "\n",
                     declaredKBeans);
         }
 

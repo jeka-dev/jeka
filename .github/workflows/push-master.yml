@@ -5,7 +5,13 @@
 
 name: Java Build and Publish
 
-on: [push, pull_request]
+# Pushes on other branches run through their pull request only: one build per change, to stay below the
+# rate limits of Maven Central.
+on:
+  push:
+    branches: [master, '0.12']
+    tags: ['**']
+  pull_request:
 
 jobs:
   build:
@@ -97,7 +103,7 @@ jobs:
       env:
         JEKA_RUN_SLOW_TEST: true
       run: |
-        jeka -cp=plugins/plugins.jacoco/jeka-output/classes,core/libs/compile-only/jansi-3.30.4.jar -D@jacoco=on base: test project: test e2eTest --stacktrace --inspect
+        jeka -cp=plugins/plugins.jacoco/jeka-output/classes,core/libs/compile-only/jansi-3.30.4.jar -D@jacoco=on jekasrc: test project: test e2eTest --stacktrace --inspect
 
     - name: Sonarqube Analysis
       if: steps.changes.outputs.build == 'true'

@@ -16,8 +16,9 @@
 
 package dev.jeka.core.tool;
 
-import dev.jeka.core.api.utils.JkUtilsReflect;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.api.system.JkException;
+import dev.jeka.core.internal.utils.ReflectUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -53,7 +54,7 @@ class Injects {
 
             if (type.equals(JkRunbase.class)) {
                 JkRunbase childRunbase = runbase.getInjectedRunbase(jkInjectValue);
-                JkUtilsReflect.setFieldValue(kbeanUnderInitialization, field, childRunbase);
+                ReflectUtils.setFieldValue(kbeanUnderInitialization, field, childRunbase);
                 continue;
             }
 
@@ -72,21 +73,21 @@ class Injects {
                 } else {
                     injectedValue = runbase.getBean(type);
                 }
-                JkUtilsReflect.setFieldValue(kbeanUnderInitialization, field, injectedValue);
+                ReflectUtils.setFieldValue(kbeanUnderInitialization, field, injectedValue);
 
             } else {
                 JkRunbase childRunbase = runbase.getInjectedRunbase(jkInjectValue);
                 KBean value = childRunbase.load(kbeanClass);
-                JkUtilsReflect.setFieldValue(kbeanUnderInitialization, field, value);
+                ReflectUtils.setFieldValue(kbeanUnderInitialization, field, value);
             }
         }
     }
 
     private static List<Field> getInjectFields(Class<? extends KBean> kbeanClass) {
         List<Field> result = new ArrayList<>();
-        for (Field field : JkUtilsReflect.getDeclaredFieldsWithAnnotation(kbeanClass, JkInject.class)) {
+        for (Field field : ReflectUtils.getDeclaredFieldsWithAnnotation(kbeanClass, JkInject.class)) {
             JkInject inject = field.getAnnotation(JkInject.class);
-            if (!JkUtilsString.isBlank(inject.value())) {
+            if (!StringUtils.isBlank(inject.value())) {
                 continue;  // skip it
             }
             Class<?> type = field.getType();

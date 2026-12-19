@@ -16,7 +16,7 @@ When running or installing a remote application, JeKa clones the repository and 
 
 1. It tries to execute the command specified in the `jeka.program.build` property from the project's `jeka.properties`.
 2. If this property is missing, it runs `jeka project: pack pack.jarType=FAT pack.detectMainClass=true -Djeka.test.skip=true` (for Java projects with a `src` directory).
-3. Otherwise, it runs `jeka base: pack -Djeka.test.skip=true`.
+3. Otherwise, it runs `jeka jekasrc: pack -Djeka.test.skip=true`.
 
 For native execution (or when `runtime=NATIVE`), JeKa:
 
@@ -158,7 +158,6 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.tool.JkConstants;
 import dev.jeka.core.tool.JkDoc;
 import dev.jeka.core.tool.KBean;
 
@@ -191,9 +190,9 @@ class Custom extends KBean {
         JkProcess.ofWinOrUx("gradlew.bat", "./gradlew")
                 .addParamsAsCmdLine(gradleArguments)
                 .setWorkingDir(getBaseDir())
-                .setEnv("JAVA_HOME", graalvmHome.toString())
-                .setEnv("GRAALVM_HOME", graalvmHome.toString())
-                .setEnv("PATH", newPath)
+                .addEnv("JAVA_HOME", graalvmHome.toString())
+                .addEnv("GRAALVM_HOME", graalvmHome.toString())
+                .addEnv("PATH", newPath)
                 .setInheritIO(true)
                 .exec();
     }
@@ -201,11 +200,11 @@ class Custom extends KBean {
     private void copyToJekaOutput() {
         JkPathTree.of(getBaseDir().resolve("build/libs"))
                 .andMatching("*.jar")
-                .copyTo(getBaseDir().resolve(JkConstants.OUTPUT_PATH),
+                .copyTo(getBaseDir().resolve(JkLocator.OUTPUT_PATH),
                         StandardCopyOption.REPLACE_EXISTING);
         Path nativeDir = getBaseDir().resolve("build/native/nativeCompile");
         if (Files.exists(nativeDir)) {
-            JkPathTree.of(nativeDir).copyTo(getBaseDir().resolve(JkConstants.OUTPUT_PATH),
+            JkPathTree.of(nativeDir).copyTo(getBaseDir().resolve(JkLocator.OUTPUT_PATH),
                         StandardCopyOption.REPLACE_EXISTING);
         }
     }

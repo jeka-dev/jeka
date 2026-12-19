@@ -34,7 +34,7 @@ project becomes runnable from its Git repository. See
 To script tasks in Java next to the Maven or Gradle build, generate `jeka-src` and `jeka.properties` in the project:
 
 ```bash
-jeka base: scaffold
+jeka jekasrc: scaffold
 ```
 
 So that IntelliJ sync of JeKa and of Maven or Gradle don't interfere, give `jeka-src` its own module:

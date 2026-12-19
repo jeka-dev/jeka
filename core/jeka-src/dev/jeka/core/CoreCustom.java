@@ -25,13 +25,13 @@ import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
 import dev.jeka.core.api.testing.JkTestSelection;
 import dev.jeka.core.api.tooling.git.JkGit;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 import dev.jeka.core.tool.JkDoc;
 import dev.jeka.core.tool.JkPostInit;
 import dev.jeka.core.tool.KBean;
-import dev.jeka.core.tool.builtins.base.BaseKBean;
+import dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 import dev.jeka.core.tool.builtins.tooling.ide.IntellijKBean;
 import dev.jeka.core.tool.builtins.tooling.maven.MavenKBean;
@@ -77,7 +77,7 @@ public class CoreCustom extends KBean {
         project.pack.actions
                     .append("include-embedded-jar", this::doPackWithEmbeddedJar)
                     .append("create-distrib", this::doDistrib)
-                    .appendIf(!JkUtilsSystem.IS_WINDOWS, "create-sdkman-distrib", this::doSdkmanDistrib);
+                    .appendIf(!SystemUtils.IS_WINDOWS, "create-sdkman-distrib", this::doSdkmanDistrib);
         project.test.selection.addExcludePatternsIf(!runIT, JkTestSelection.IT_PATTERN);
         project.e2eTest.setupBasic();
     }
@@ -86,7 +86,7 @@ public class CoreCustom extends KBean {
     private void postInit(MavenKBean mavenKBean) {
         mavenKBean.getPublication()
                 .putArtifact(DISTRIB_FILE_ID)
-                .putArtifactIf(!JkUtilsSystem.IS_WINDOWS, SDKMAN_FILE_ID);
+                .putArtifactIf(!SystemUtils.IS_WINDOWS, SDKMAN_FILE_ID);
     }
 
     @JkPostInit
@@ -102,7 +102,7 @@ public class CoreCustom extends KBean {
 
         Path ghPageDir = load(ProjectKBean.class).project.getOutputDir().resolve("gh-pages");
         JkPathTree.of(ghPageDir).deleteContent();
-        JkUtilsPath.createDirectories(ghPageDir);
+        PathUtils.createDirectories(ghPageDir);
 
         Path javadocPath = getOutputDir().resolve("javadoc");
         JkGit git = JkGit.of(ghPageDir).setFailOnError(true).setLogCommand(true);
@@ -150,7 +150,7 @@ public class CoreCustom extends KBean {
         // Zipping with Java does npt preserve permissions.
         // We need to use native unix tool.
         Path zipFile = project.artifactLocator.getArtifactPath("sdkman", "zip");
-        JkUtilsPath.deleteIfExists(zipFile);  // 'zip' adds to an existing archive
+        PathUtils.deleteIfExists(zipFile);  // 'zip' adds to an existing archive
         JkProcess.of("zip", "-r", zipFile.getFileName().toString(), entryName)
                 .setWorkingDir(getOutputDir())
                 .exec();
@@ -176,7 +176,7 @@ public class CoreCustom extends KBean {
         try (ZipFile zip = new ZipFile(zipFile.toFile())) {
             Collections.list(zip.getEntries()).forEach(entry -> {
                 int mode = entry.getUnixMode();
-                JkUtilsAssert.state(mode != 0 && (mode & 022) == 0,
+                AssertUtils.state(mode != 0 && (mode & 022) == 0,
                         "Entry %s of %s has mode %s: an explicit mode without group or others write is expected.",
                         entry.getName(), zipFile, Integer.toOctalString(mode));
             });
@@ -223,19 +223,19 @@ public class CoreCustom extends KBean {
         zipReproducibly(classTree.andMatching("**/embedded/**/*"), embeddedJar);
 
         // Name uniquely this embedded jar according its content
-        String checksum = JkPathFile.of(embeddedJar).getChecksum("MD5");
+        String checksum = JkPathFile.of(embeddedJar).checksum("MD5");
         String embeddedFinalName = "jeka-embedded-" + checksum + ".jar";
 
         // Copy embedded jar into temp folder and remove embedded part code from jeka classes
         jarTree.goTo("META-INF").importFile(embeddedJar, embeddedFinalName);
         Path embeddedNaneFile = jarTree.get("META-INF/jeka-embedded-name");
-        JkUtilsPath.deleteIfExists(embeddedNaneFile);
+        PathUtils.deleteIfExists(embeddedNaneFile);
         JkPathFile.of(embeddedNaneFile).write(embeddedFinalName.getBytes(StandardCharsets.UTF_8));
         jarTree.andMatching( "**/embedded/**").deleteContent();
         jarTree.close();
 
         // Cleanup
-        JkUtilsPath.deleteIfExists(embeddedJar);
+        PathUtils.deleteIfExists(embeddedJar);
     }
 
     // Sorted entries with a fixed time: the content of the jar, and the name derived from its checksum, only depend on
@@ -272,7 +272,7 @@ public class CoreCustom extends KBean {
     }
 
     public void selfTest() {
-        JkUtilsAssert.state(!getRunbase().find(BaseKBean.class).isPresent(), "BaseKBean mistakenly present in runbase.");
+        AssertUtils.state(!getRunbase().find(JekasrcKBean.class).isPresent(), "JekasrcKBean mistakenly present in runbase.");
     }
 
 }

@@ -20,8 +20,8 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.java.JkJavaProcess;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.api.utils.JkUtilsIterable;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.IterableUtils;
+import dev.jeka.core.internal.utils.PathUtils;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -63,7 +63,7 @@ public class JkComputedDependency implements JkFileDependency {
      * generating them.
      */
     public static JkComputedDependency of(final JkProcess process, Path... files) {
-        final List<Path> fileSet = JkUtilsIterable.listWithoutDuplicateOf(Arrays.asList(files));
+        final List<Path> fileSet = IterableUtils.listWithoutDuplicateOf(Arrays.asList(files));
         final Runnable runnable = new Runnable() {
 
             @Override
@@ -85,7 +85,7 @@ public class JkComputedDependency implements JkFileDependency {
      * generating them.
      */
     public static JkComputedDependency of(Runnable runnable, Path... files) {
-        final List<Path> fileSet = JkUtilsIterable.listWithoutDuplicateOf(Arrays.asList(files));
+        final List<Path> fileSet = IterableUtils.listWithoutDuplicateOf(Arrays.asList(files));
         return new JkComputedDependency(runnable, null, fileSet);
     }
 
@@ -93,7 +93,7 @@ public class JkComputedDependency implements JkFileDependency {
      * Same as {@link #of(Path, JkJavaProcess)} but for several files.
      */
     public static JkComputedDependency of(Iterable<Path> files, final JkJavaProcess process) {
-        final List<Path> fileSet = JkUtilsIterable.listWithoutDuplicateOf(JkUtilsPath.disambiguate(files));
+        final List<Path> fileSet = IterableUtils.listWithoutDuplicateOf(PathUtils.disambiguate(files));
         final Runnable runnable = process::exec;
         return new JkComputedDependency(runnable, null, fileSet);
     }
@@ -103,7 +103,7 @@ public class JkComputedDependency implements JkFileDependency {
      * generating it.
      */
     public static JkComputedDependency of(Path file, final JkJavaProcess process) {
-        return of(JkUtilsIterable.setOf(file), process);
+        return of(Set.of(file), process);
     }
 
 

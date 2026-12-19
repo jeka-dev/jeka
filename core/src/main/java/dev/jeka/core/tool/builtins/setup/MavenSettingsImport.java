@@ -18,7 +18,7 @@ package dev.jeka.core.tool.builtins.setup;
 
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsPath;
+import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.tool.builtins.setup.MavenSettings.Mirror;
 import dev.jeka.core.tool.builtins.setup.MavenSettings.Repo;
 import dev.jeka.core.tool.builtins.setup.MavenSettings.Server;
@@ -34,7 +34,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Properties;
 import java.util.Set;
-import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -139,9 +139,9 @@ final class MavenSettingsImport {
                 .append(files.stream().map(Path::toString).collect(Collectors.joining(", "))).append(":\n");
         for (int i = 0; i < entries.size(); i++) {
             Entry entry = entries.get(i);
-            String line = String.format("  %-2d [%s] %-" + nameWidth + "s  %-" + kindWidth + "s  %-" + urlWidth
-                            + "s  %s", i + 1, entry.isConfigured() ? "x" : " ", entry.name(), kind(entry),
-                    entry.url(), credentials(entries, i));
+            String lineFormat = "  %-2d [%s] %-" + nameWidth + "s  %-" + kindWidth + "s  %-" + urlWidth + "s  %s";
+            String line = String.format(lineFormat, i + 1, entry.isConfigured() ? "x" : " ", entry.name(),
+                    kind(entry), entry.url(), credentials(entries, i));
             sb.append(line.stripTrailing()).append("\n");
         }
         return sb.toString();
@@ -178,63 +178,87 @@ final class MavenSettingsImport {
      */
     static Result toProperties(List<Entry> entries) {
         Map<String, String> props = new LinkedHashMap<>();
-        Map<String, Variable> variables = new LinkedHashMap<>();  // by name
-        Map<String, Variable> byValue = new LinkedHashMap<>();    // by kind + value
+        Variables variables = new Variables(entries);
         for (Entry entry : entries) {
             props.put(PREFIX + entry.name(), entry.url());
         }
         for (Credential credential : Credential.values()) {
-            for (Entry entry : entries) {
-                String value = entry.server() == null ? null
-                        : credential == Credential.USERNAME ? entry.server().username() : entry.server().password();
-                if (value != null) {
-                    props.put(PREFIX + entry.name() + "." + credential.prop, reference(entries, entry, value,
-                            credential.name(), credential.suffix, credential.secret, variables, byValue));
-                }
-            }
+            entries.stream()
+                    .filter(entry -> entry.server() != null)
+                    .forEach(entry -> putCredential(props, variables, entry, credential));
         }
-        for (Entry entry : entries) {
-            if (entry.server() == null) {
-                continue;
-            }
-            entry.server().headers().forEach((header, value) -> {
-                if (value == null) {
-                    return;
-                }
-                String headerPart = "_" + envName(header);
-                String suffix = headerPart.matches(".*(TOKEN|SECRET|PASSWORD)$") ? "" : "_TOKEN";
-                props.put(PREFIX + entry.name() + ".headers." + header, reference(entries, entry, value,
-                        "header " + header, headerPart + suffix, true, variables, byValue));
-            });
-        }
-        return new Result(props, new ArrayList<>(variables.values()));
+        entries.stream()
+                .filter(entry -> entry.server() != null)
+                .forEach(entry -> entry.server().headers().forEach((header, value) -> {
+                    if (value != null) {
+                        putHeader(props, variables, entry, header, value);
+                    }
+                }));
+        return new Result(props, new ArrayList<>(variables.byName.values()));
     }
 
-    private static String reference(List<Entry> entries, Entry entry, String value, String kind, String suffix,
-                                    boolean secret, Map<String, Variable> variables, Map<String, Variable> byValue) {
-        Matcher envRef = ENV_REF.matcher(value.trim());
-        if (envRef.matches()) {
-            return "${" + envRef.group(1) + "}";
+    private static void putCredential(Map<String, String> props, Variables variables, Entry entry,
+                                      Credential credential) {
+        String value = credential == Credential.USERNAME ? entry.server().username() : entry.server().password();
+        if (value != null) {
+            props.put(PREFIX + entry.name() + "." + credential.prop, variables.reference(entry, value,
+                    credential.name(), credential.suffix, credential.secret));
         }
-        Variable existing = byValue.get(kind + "\u0000" + value);
-        if (existing != null) {
-            return "${" + existing.name() + "}";
+    }
+
+    private static void putHeader(Map<String, String> props, Variables variables, Entry entry, String header,
+                                  String value) {
+        String headerPart = "_" + envName(header);
+        String suffix = headerPart.matches(".*(TOKEN|SECRET|PASSWORD)$") ? "" : "_TOKEN";
+        props.put(PREFIX + entry.name() + ".headers." + header, variables.reference(entry, value,
+                "header " + header, headerPart + suffix, true));
+    }
+
+    // The variables referenced by the properties: a value shared by several servers gets one variable
+    private static final class Variables {
+
+        private final List<Entry> entries;
+
+        private final Map<String, Variable> byName = new LinkedHashMap<>();
+
+        private final Map<String, Variable> byValue = new LinkedHashMap<>();  // by kind + value
+
+        private Variables(List<Entry> entries) {
+            this.entries = entries;
         }
+
+        private String reference(Entry entry, String value, String kind, String suffix, boolean secret) {
+            Matcher envRef = ENV_REF.matcher(value.trim());
+            if (envRef.matches()) {
+                return "${" + envRef.group(1) + "}";
+            }
+            Variable existing = byValue.get(kind + "\u0000" + value);
+            if (existing != null) {
+                return "${" + existing.name() + "}";
+            }
+            String base = baseName(entry, value, kind);
+            String name = base + suffix;
+            for (int i = 2; byName.containsKey(name); i++) {
+                name = base + "_" + i + suffix;
+            }
+            Variable variable = new Variable(name, value, secret, ENCRYPTED.matcher(value.trim()).matches());
+            byName.put(name, variable);
+            byValue.put(kind + "\u0000" + value, variable);
+            return "${" + name + "}";
+        }
+
         // Named after the host common to the repositories sharing this value, otherwise after the first server id
-        List<Entry> sharing = entries.stream()
-                .filter(e -> e.server() != null && value.equals(credentialValue(e.server(), kind)))
-                .toList();
-        Set<String> hosts = sharing.stream().map(e -> host(e.url())).collect(Collectors.toSet());
-        String base = hosts.size() == 1 && hosts.iterator().next() != null ? hostBaseName(hosts.iterator().next())
-                : envName(sharing.isEmpty() ? entry.server().id() : sharing.get(0).server().id());
-        String name = base + suffix;
-        for (int i = 2; variables.containsKey(name); i++) {
-            name = base + "_" + i + suffix;
+        private String baseName(Entry entry, String value, String kind) {
+            List<Entry> sharing = entries.stream()
+                    .filter(e -> e.server() != null && value.equals(credentialValue(e.server(), kind)))
+                    .toList();
+            Set<String> hosts = sharing.stream().map(e -> host(e.url())).collect(Collectors.toSet());
+            if (hosts.size() == 1 && hosts.iterator().next() != null) {
+                return hostBaseName(hosts.iterator().next());
+            }
+            Server server = sharing.isEmpty() ? entry.server() : sharing.get(0).server();
+            return envName(server.id());
         }
-        Variable variable = new Variable(name, value, secret, ENCRYPTED.matcher(value.trim()).matches());
-        variables.put(name, variable);
-        byValue.put(kind + "\u0000" + value, variable);
-        return "${" + name + "}";
     }
 
     private static String credentialValue(Server server, String kind) {
@@ -268,7 +292,7 @@ final class MavenSettingsImport {
 
     // Upper case, with '_' for the other characters, not starting with a digit
     static String envName(String text) {
-        String result = text.toUpperCase().replaceAll("[^A-Z0-9]+", "_").replaceAll("^_+|_+$", "");
+        String result = strip(text.toUpperCase().replaceAll("[^A-Z0-9]+", "_"), '_');
         if (result.isEmpty() || Character.isDigit(result.charAt(0))) {
             result = "REPO_" + result;
         }
@@ -277,11 +301,24 @@ final class MavenSettingsImport {
 
     // A Maven id turned into a valid JeKa repository name: no dot, as the name is followed by '.username'...
     static String propertyName(String mavenId) {
-        String result = mavenId.trim().replaceAll("[^A-Za-z0-9_-]+", "-").replaceAll("^-+|-+$", "");
+        String result = strip(mavenId.trim().replaceAll("[^A-Za-z0-9_-]+", "-"), '-');
         if (result.isEmpty()) {
             result = "repo";
         }
         return RESERVED_NAMES.contains(result) ? result + "-repo" : result;
+    }
+
+    // Removes the leading and trailing occurrences of the specified character
+    private static String strip(String text, char c) {
+        int start = 0;
+        int end = text.length();
+        while (start < end && text.charAt(start) == c) {
+            start++;
+        }
+        while (end > start && text.charAt(end - 1) == c) {
+            end--;
+        }
+        return text.substring(start, end);
     }
 
     private static String uniqueName(String mavenId, Set<String> names) {
@@ -303,10 +340,10 @@ final class MavenSettingsImport {
      * @param clipboard Copies a text to the clipboard, returns <code>false</code> when it can't.
      */
     static Result run(MavenSettings settings, List<Path> files, Path propFile, String select,
-                      Function<String, String> prompt, Predicate<String> clipboard, boolean windows) {
-        Properties globalProps = Files.exists(propFile) ? JkUtilsPath.readPropertyFile(propFile) : new Properties();
+                      UnaryOperator<String> prompt, Predicate<String> clipboard, boolean windows) {
+        Properties globalProps = Files.exists(propFile) ? PathUtils.readPropertyFile(propFile) : new Properties();
         List<Entry> entries = entries(settings, globalProps);
-        warnPassphrases(settings, entries);
+        warnPassphrases(entries);
         if (entries.isEmpty()) {
             JkLog.info("No repository or mirror found in %s.", files);
             return Result.EMPTY;
@@ -317,20 +354,7 @@ final class MavenSettingsImport {
             return Result.EMPTY;
         }
 
-        // Chosen entries, in the order of the list
-        List<Entry> chosen = new ArrayList<>();
-        for (int i = 0; i < entries.size(); i++) {
-            Entry entry = entries.get(i);
-            boolean selected = selection.all ? !entry.isConfigured() : selection.items.containsKey(i + 1);
-            if (!selected) {
-                continue;
-            }
-            if (entry.isConfigured() && !confirmReplace(PREFIX + entry.name(), entry.configuredUrl(), entry.url(),
-                    prompt)) {
-                continue;
-            }
-            chosen.add(entry);
-        }
+        List<Entry> chosen = chosen(entries, selection, prompt);
         Entry mirrorAll = chosen.stream().filter(Entry::mirrorsAll).findFirst().orElse(null);
         if (mirrorAll != null) {
             chosen.stream().filter(entry -> entry != mirrorAll).forEach(entry ->
@@ -352,19 +376,38 @@ final class MavenSettingsImport {
             props.put(DOWNLOAD_PROP, download);
         }
 
-        JkPathFile.of(propFile).createIfNotExist();
+        JkPathFile.of(propFile).createIfNotExists();
         PropFile file = new PropFile(propFile);
         props.forEach(file::replaceProp);
+        JkLog.info(summary(propFile, chosen, props, download));
+        printVariables(result.variables(), prompt, clipboard, windows);
+        return new Result(props, result.variables());
+    }
+
+    // The selected entries, in the order of the list, without the configured ones the user chose to keep
+    private static List<Entry> chosen(List<Entry> entries, Selection selection, UnaryOperator<String> prompt) {
+        List<Entry> chosen = new ArrayList<>();
+        for (int i = 0; i < entries.size(); i++) {
+            Entry entry = entries.get(i);
+            boolean selected = selection.all ? !entry.isConfigured() : selection.items.containsKey(i + 1);
+            if (selected && (!entry.isConfigured()
+                    || confirmReplace(PREFIX + entry.name(), entry.configuredUrl(), entry.url(), prompt))) {
+                chosen.add(entry);
+            }
+        }
+        return chosen;
+    }
+
+    private static String summary(Path propFile, List<Entry> chosen, Map<String, String> props, String download) {
         StringBuilder summary = new StringBuilder("Written in " + propFile + ":\n");
         int nameWidth = chosen.stream().mapToInt(entry -> entry.name().length()).max().orElse(0);
+        String nameFormat = "%-" + nameWidth + "s  ";
         chosen.forEach(entry -> summary.append("  ").append(entry.isConfigured() ? "replaced " : "added    ")
-                .append(String.format("%-" + nameWidth + "s  ", entry.name())).append(entry.url()).append("\n"));
+                .append(String.format(nameFormat, entry.name())).append(entry.url()).append("\n"));
         if (props.containsKey(DOWNLOAD_PROP)) {
             summary.append("  ").append(DOWNLOAD_PROP).append("=").append(download).append("\n");
         }
-        JkLog.info(summary.toString().stripTrailing());
-        printVariables(result.variables(), prompt, clipboard, windows);
-        return new Result(props, result.variables());
+        return summary.toString().stripTrailing();
     }
 
     // The chosen entries and those already configured, in the order of the list; only the mirror of '*' if chosen
@@ -378,7 +421,7 @@ final class MavenSettingsImport {
                 .collect(Collectors.joining(", "));
     }
 
-    private static Selection select(List<Entry> entries, String select, Function<String, String> prompt) {
+    private static Selection select(List<Entry> entries, String select, UnaryOperator<String> prompt) {
         if (select != null && !select.isBlank()) {
             Selection selection = Selection.parse(select, entries.size(), line -> 1);
             return selection.isNone() ? null : selection;
@@ -387,22 +430,32 @@ final class MavenSettingsImport {
             JkLog.info("No interactive terminal: nothing written. Pass all=true or select=1,2 to import.");
             return null;
         }
+        Answer answer = askAll(prompt);
+        if (answer == Answer.ALL) {
+            return Selection.parse("all", entries.size(), line -> 1);
+        }
+        return answer == Answer.CHOOSE ? askWhich(entries, prompt) : null;
+    }
+
+    private enum Answer { ALL, NONE, CHOOSE }
+
+    private static Answer askAll(UnaryOperator<String> prompt) {
         while (true) {
             String answer = prompt.apply("Import all of them? [Y]es / [n]o / [c]hoose: ");
-            if (answer == null) {
-                return null;
-            }
-            String text = answer.trim().toLowerCase();
+            String text = answer == null ? "n" : answer.trim().toLowerCase();
             if (text.isEmpty() || text.equals("y") || text.equals("yes")) {
-                return Selection.parse("all", entries.size(), line -> 1);
+                return Answer.ALL;
             }
             if (text.equals("n") || text.equals("no")) {
-                return null;
+                return Answer.NONE;
             }
             if (text.equals("c") || text.equals("choose")) {
-                break;
+                return Answer.CHOOSE;
             }
         }
+    }
+
+    private static Selection askWhich(List<Entry> entries, UnaryOperator<String> prompt) {
         while (true) {
             String answer = prompt.apply("Which ones? (all, none, or numbers such as 1,2): ");
             if (answer == null) {
@@ -418,7 +471,7 @@ final class MavenSettingsImport {
     }
 
     private static boolean confirmReplace(String key, String oldValue, String newValue,
-                                          Function<String, String> prompt) {
+                                          UnaryOperator<String> prompt) {
         JkLog.warn("%s is already configured.%n  old: %s%n  new: %s", key, oldValue, newValue);
         String answer = prompt == null ? null : prompt.apply("Replace? (y/N) ");
         boolean result = answer != null && answer.trim().equalsIgnoreCase("y");
@@ -428,7 +481,7 @@ final class MavenSettingsImport {
         return result;
     }
 
-    private static void warnPassphrases(MavenSettings settings, List<Entry> entries) {
+    private static void warnPassphrases(List<Entry> entries) {
         entries.stream().map(Entry::server).filter(Objects::nonNull).distinct()
                 .filter(server -> server.passphrase() != null)
                 .forEach(server -> JkLog.warn("Passphrase of server '%s' not imported: JeKa repositories have no " +
@@ -437,7 +490,7 @@ final class MavenSettingsImport {
 
     // ------------------------------------------------------------------------ variables
 
-    private static void printVariables(List<Variable> variables, Function<String, String> prompt,
+    private static void printVariables(List<Variable> variables, UnaryOperator<String> prompt,
                                        Predicate<String> clipboard, boolean windows) {
         if (variables.isEmpty()) {
             return;

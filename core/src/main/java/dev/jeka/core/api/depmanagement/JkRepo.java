@@ -17,16 +17,16 @@
 package dev.jeka.core.api.depmanagement;
 
 import dev.jeka.core.api.crypto.JkFileSigner;
-import dev.jeka.core.api.http.JkHttpRequest;
-import dev.jeka.core.api.http.JkHttpResponse;
-import dev.jeka.core.api.marshalling.xml.JkDomDocument;
-import dev.jeka.core.api.marshalling.xml.JkDomElement;
+import dev.jeka.core.internal.http.HttpRequest;
+import dev.jeka.core.internal.http.HttpResponse;
+import dev.jeka.core.internal.marshalling.xml.DomDocument;
+import dev.jeka.core.internal.marshalling.xml.DomElement;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsAssert;
-import dev.jeka.core.api.utils.JkUtilsIterable;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.IterableUtils;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.io.File;
 import java.net.HttpURLConnection;
@@ -41,6 +41,9 @@ import java.util.stream.Collectors;
 /**
  * A Maven repository to download dependencies from or to publish artifacts to. It holds the URL, the credentials,
  * the HTTP headers and the configuration specific to publication.
+ * <p>
+ * Mutable: a build-structure object, configured in place with its <code>set…</code> and <code>add…</code> methods,
+ * which return this object (see {@linkplain dev.jeka.core.api the rule of the API}).
  */
 public final class JkRepo {
 
@@ -48,56 +51,10 @@ public final class JkRepo {
 
     private static final String LOCAL_NAME = "local";
 
-    private static final Predicate<JkVersion> SNAPSHOT_ONLY = new Predicate<JkVersion>() {
-
-        @Override
-        public boolean test(JkVersion jkVersion) {
-            return jkVersion.isSnapshot();
-        }
-
-        @Override
-        public String toString() {
-            return "Snapshot Only";
-        }
-    };
-
-    private static final Predicate<JkVersion> NO_SNAPSHOT = new Predicate<JkVersion>() {
-
-        @Override
-        public boolean test(JkVersion jkVersion) {
-            return !jkVersion.isSnapshot();
-        }
-
-        @Override
-        public String toString() {
-            return "No Snapshot";
-        }
-    };
-
     /**
      * URL of the Maven central repository.
      */
     public static final String MAVEN_CENTRAL_URL = "https://repo.maven.apache.org/maven2";
-
-    /**
-     * URL of the OSSRH repository for both deploying snapshot and download artifacts.
-     */
-    public static final String MAVEN_OSSRH_DOWNLOAD_AND_DEPLOY_SNAPSHOT = "https://oss.sonatype.org/content/repositories/snapshots/";
-
-    /**
-     * URL for the OSSRH repository for downloading released artifacts.
-     */
-    public static final String MAVEN_OSSRH_DOWNLOAD_RELEASE = "https://oss.sonatype.org/content/repositories/releases/";
-
-    /**
-     * URL of the OSSRH repository for deploying released artifacts.
-     */
-    public static final String MAVEN_OSSRH_DEPLOY_RELEASE = "https://oss.sonatype.org/service/local/staging/deploy/maven2/";
-
-    /**
-     * URL of the OSSRH repository for downloading both snapshot and released artifacts.
-     */
-    public static final String MAVEN_OSSRH_PUBLIC_DOWNLOAD_RELEASE_AND_SNAPSHOT = "https://oss.sonatype.org/content/groups/public/";
 
     // Ivy repositories, declared with this prefix, are no longer supported
     private static final String IVY_PREFIX = "ivy:";
@@ -162,7 +119,7 @@ public final class JkRepo {
         if (!"http".equalsIgnoreCase(url.getProtocol())) {
             return false;
         }
-        String host = JkUtilsString.nullToEmpty(url.getHost()).toLowerCase(Locale.ROOT);
+        String host = Objects.requireNonNullElse(url.getHost(), "").toLowerCase(Locale.ROOT);
         boolean loopback = host.equals("localhost") || host.endsWith(".localhost")
                 || host.matches("127(\\.\\d{1,3}){3}") || host.equals("[::1]") || host.equals("::1");
         return !loopback;
@@ -193,7 +150,7 @@ public final class JkRepo {
         String username = null;
         String pwd = null;
         String githubToken = System.getenv("GITHUB_TOKEN");
-        if (!JkUtilsString.isBlank(githubToken)) {
+        if (!StringUtils.isBlank(githubToken)) {
             JkLog.verbose("Github token found, configure repo %s with associate credential", baseUrl);
             username = "GITHUB_TOKEN";
             pwd = githubToken;
@@ -204,42 +161,6 @@ public final class JkRepo {
                 .setCredentials(JkRepoCredentials.of(username, pwd, "GitHub Package Registry"));
         repo.publishConfig.setUniqueSnapshot(false);
         return repo;
-    }
-
-    /**
-     * Creates an OSSRH repository for downloading artifacts and for deploying snapshots. Only snapshot versions
-     * are published on it.
-     */
-    public static JkRepo ofMavenOssrhDownloadAndDeploySnapshot(String jiraId, String jiraPassword) {
-        JkRepo repo = of(MAVEN_OSSRH_DOWNLOAD_AND_DEPLOY_SNAPSHOT)
-                .setCredentials(JkRepoCredentials.of(jiraId, jiraPassword, "Sonatype Nexus Repository Manager"));
-        repo.publishConfig
-                    .setUniqueSnapshot(false)
-                    .setVersionFilter(SNAPSHOT_ONLY);
-        return repo;
-    }
-
-    /**
-     * Creates an OSSRH repository for deploying released artifacts. Only non-snapshot versions are published on it,
-     * and they must be signed with the specified signer.
-     */
-    public static JkRepo ofMavenOssrhDeployRelease(String jiraId, String jiraPassword,
-                                                   JkFileSigner signer) {
-        JkRepo repo =  of(MAVEN_OSSRH_DEPLOY_RELEASE)
-                .setCredentials(jiraId, jiraPassword, "Sonatype Nexus Repository Manager");
-        repo.publishConfig
-                .setSignatureRequired(true)
-                .setVersionFilter(NO_SNAPSHOT)
-                .setSigner(signer)
-                .setChecksumAlgos("md5", "sha1");
-        return repo;
-    }
-
-    /**
-     * Creates an OSSRH repository for downloading both snapshot and released artifacts.
-     */
-    public static JkRepo ofMavenOssrhPublicDownload() {
-        return of(MAVEN_OSSRH_PUBLIC_DOWNLOAD_RELEASE_AND_SNAPSHOT);
     }
 
     /**
@@ -344,7 +265,7 @@ public final class JkRepo {
      * @param keysAndValues Header names and values, alternately (name1, value1, name2, value2, ...).
      */
     public JkRepo setHttpHeaders(String ...keysAndValues) {
-        return setHttpHeaders(JkUtilsIterable.mapOfAny((Object[]) keysAndValues));
+        return setHttpHeaders(IterableUtils.mapOfAny((Object[]) keysAndValues));
     }
 
     /**
@@ -353,13 +274,6 @@ public final class JkRepo {
     public JkRepo setHttpHeaders(Map<String, String> headers) {
         this.httpHeaders = new HashMap<>(headers);
         return this;
-    }
-
-    /**
-     * Same as {@link #getHttpHeaders()}.
-     */
-    public Map<String, String> getHeaders() {
-        return Collections.unmodifiableMap(this.httpHeaders);
     }
 
     /**
@@ -390,7 +304,7 @@ public final class JkRepo {
         JkModuleId jkModuleId = JkModuleId.of(moduleId);
         String path = jkModuleId.getGroup().replace('.', '/') + "/" + jkModuleId.getName() + "/maven-metadata.xml";
         String fullPath = url.toString() + "/" + path;
-        JkHttpResponse response = JkHttpRequest.of(fullPath)
+        HttpResponse response = HttpRequest.of(fullPath)
                 .customize(this::customizeUrlConnection)
                 .execute();
         int status = response.getStatusCode();
@@ -401,9 +315,9 @@ public final class JkRepo {
             JkLog.warn("Cannot list the versions of %s: HTTP %s from %s.", moduleId, status, fullPath);
             return Collections.emptyList();
         }
-        JkDomDocument domDocument = JkDomDocument.parse(response.getBody());
+        DomDocument domDocument = DomDocument.parse(response.getBody());
         List<String> result = domDocument.root().get("versioning").children("version").stream()
-                .map(JkDomElement::text)
+                .map(DomElement::text)
                 .collect(Collectors.toCollection(LinkedList::new));
         Collections.reverse(result);
         return result;
@@ -502,7 +416,7 @@ public final class JkRepo {
         } catch (final MalformedURLException e) {
             final File file = new File(urlOrDir);
             if (file.isAbsolute()) {
-                return JkUtilsPath.toUrl(file);
+                return PathUtils.toUrl(file);
             } else {
                 throw new IllegalArgumentException("<Malformed url " + urlOrDir, e);
             }
@@ -541,8 +455,8 @@ public final class JkRepo {
         }
 
         String encodedBase64() {
-            return Base64.getEncoder().encodeToString((JkUtilsString.nullToEmpty(userName) + ":" +
-                    JkUtilsString.nullToEmpty(password)).getBytes(StandardCharsets.UTF_8));
+            return Base64.getEncoder().encodeToString((Objects.requireNonNullElse(userName, "") + ":" +
+                    Objects.requireNonNullElse(password, "")).getBytes(StandardCharsets.UTF_8));
         }
 
         private JkRepoCredentials merge(JkRepoCredentials other) {
@@ -577,7 +491,7 @@ public final class JkRepo {
          * Returns <code>true</code> if both the user name and the password are blank.
          */
         public boolean isEmpty() {
-            return JkUtilsString.isBlank(userName) && JkUtilsString.isBlank(password);
+            return StringUtils.isBlank(userName) && StringUtils.isBlank(password);
         }
 
         /**
@@ -588,7 +502,7 @@ public final class JkRepo {
             if (isEmpty()) {
                 return null;
             }
-            String auth = JkUtilsString.nullToEmpty(userName) + ":" + JkUtilsString.nullToEmpty(password);
+            String auth = Objects.requireNonNullElse(userName, "") + ":" + Objects.requireNonNullElse(password, "");
             String encodedAuth = Base64.getEncoder().encodeToString(auth.getBytes(StandardCharsets.UTF_8));
             return "Basic " + encodedAuth;
         }
@@ -684,7 +598,7 @@ public final class JkRepo {
          * Sets the filter on versions: only modules whose version it accepts are published on this repository.
          */
         public JkPublishConfig setVersionFilter(Predicate<JkVersion> versionFilter) {
-            JkUtilsAssert.argument(versionFilter != null, "Filter cannot be null.");
+            AssertUtils.argument(versionFilter != null, "Filter cannot be null.");
             this.versionFilter = versionFilter;
             return this;
         }
@@ -693,7 +607,7 @@ public final class JkRepo {
          * Sets the algorithms (e.g. "md5", "sha1") of the checksum files published along the artifacts.
          */
         public JkPublishConfig setChecksumAlgos(String... algos) {
-            this.checksumAlgos = JkUtilsIterable.setOf(algos);
+            this.checksumAlgos = IterableUtils.setOf(algos);
             return this;
         }
 

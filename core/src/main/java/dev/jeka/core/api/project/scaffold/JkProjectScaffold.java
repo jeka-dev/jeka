@@ -16,17 +16,17 @@
 
 package dev.jeka.core.api.project.scaffold;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.file.JkPathTree;
-import dev.jeka.core.api.java.JkJarPacker;
+import dev.jeka.core.internal.java.JarPacker;
 import dev.jeka.core.api.function.JkConsumers;
 import dev.jeka.core.api.project.JkCompileLayout;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.scaffold.JkScaffold;
 import dev.jeka.core.api.system.JkInfo;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsIO;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.tool.JkConstants;
+import dev.jeka.core.internal.utils.IOUtils;
+import dev.jeka.core.internal.utils.PathUtils;
 
 import java.io.InputStream;
 import java.nio.file.Path;
@@ -46,7 +46,7 @@ public final class JkProjectScaffold extends JkScaffold {
     /**
      * Path, relative to the project base folder, of the generated KBean class.
      */
-    public static final String BUILD_CLASS_PATH = JkConstants.JEKA_SRC_DIR + "/Custom.java";
+    public static final String BUILD_CLASS_PATH = JkLocator.JEKA_SRC_DIR + "/Custom.java";
 
     /**
      * Property written in <i>jeka.properties</i> when the simple layout style is used.
@@ -108,7 +108,7 @@ public final class JkProjectScaffold extends JkScaffold {
 
     // The repositories of the project come from the properties of its base, jeka.local.properties included
     private JkProjectScaffold(JkProject project) {
-        super(project.getBaseDir(), () -> project.dependencyResolver.getRepos());
+        super(project.getBaseDir(), project.dependencyResolver::getRepos);
         this.project = project;
     }
 
@@ -225,7 +225,7 @@ public final class JkProjectScaffold extends JkScaffold {
     }
 
     private void configureDefault() {
-        addJekaPropValue(JkConstants.KBEAN_DEFAULT_PROP + "=project");
+        addJekaPropValue("jeka.kbean.default=project");  // the default KBean of the build
         if (kind != Kind.EMPTY) {  // no Custom class to activate
             addJekaPropsContent("@custom=on\n");
         }
@@ -265,11 +265,11 @@ public final class JkProjectScaffold extends JkScaffold {
      */
     private void generateProjectStructure() {
         JkCompileLayout prodLayout = project.compilation.layout;
-        prodLayout.resolveSources().toList().forEach(JkPathTree::createIfNotExist);
-        prodLayout.resolveResources().toList().forEach(JkPathTree::createIfNotExist);
+        prodLayout.resolveSources().toList().forEach(JkPathTree::createIfNotExists);
+        prodLayout.resolveResources().toList().forEach(JkPathTree::createIfNotExists);
         JkCompileLayout testLayout = project.test.compilation.layout;
-        testLayout.resolveSources().toList().forEach(JkPathTree::createIfNotExist);
-        testLayout.resolveResources().toList().forEach(JkPathTree::createIfNotExist);
+        testLayout.resolveSources().toList().forEach(JkPathTree::createIfNotExists);
+        testLayout.resolveResources().toList().forEach(JkPathTree::createIfNotExists);
 
         Path sourceDir =
                 project.compilation.layout.resolveSources().toList().get(0).getRoot();
@@ -283,12 +283,12 @@ public final class JkProjectScaffold extends JkScaffold {
                     "## 2.4.0.RC11 : 0.9.0.RELEASE   (remove this comment and leading '##' to be effective)";
             writeIfAbsent(breakingChangeFile, text);
 
-            String pluginCode = JkUtilsIO.read(JkProjectScaffold.class.getResource("plugin-class.snippet"));
+            String pluginCode = IOUtils.read(JkProjectScaffold.class.getResource("plugin-class.snippet"));
             writeIfAbsent(sourceDir.resolve("your/basepackage/XxxxxKBean.java"), pluginCode);
 
             // JeKa doesn't scan the jars of its classpath: they declare their KBeans
             Path resourceDir = project.compilation.layout.resolveResources().toList().get(0).getRoot();
-            writeIfAbsent(resourceDir.resolve(JkJarPacker.KBEAN_DECLARATION_ENTRY),
+            writeIfAbsent(resourceDir.resolve(JarPacker.KBEAN_DECLARATION_ENTRY),
                     "# KBeans provided by this plugin: one fully qualified class name per line\n" +
                     "your.basepackage.XxxxxKBean\n");
 
@@ -296,10 +296,10 @@ public final class JkProjectScaffold extends JkScaffold {
             JkLog.info("Existing code found: no sample classes generated.");
 
         } else if (kind == Kind.REGULAR) {
-            String mainClass = JkUtilsIO.read(JkProjectScaffold.class.getResource("main-class.snippet"));
+            String mainClass = IOUtils.read(JkProjectScaffold.class.getResource("main-class.snippet"));
             writeIfAbsent(sourceDir.resolve("app/Main.java"), mainClass);
 
-            String testClass = JkUtilsIO.read(JkProjectScaffold.class.getResource("test-class.snippet"));
+            String testClass = IOUtils.read(JkProjectScaffold.class.getResource("test-class.snippet"));
             writeIfAbsent(testSourceDir.resolve("app/MainTest.java"), testClass);
         }
     }
@@ -310,18 +310,18 @@ public final class JkProjectScaffold extends JkScaffold {
     private JkProjectScaffold generateLibsFolders() {
         Path libs = project.getBaseDir().resolve(JkProject.PROJECT_LIBS_DIR);
         writeIfAbsent(libs.resolve("readme.txt"),
-                JkUtilsIO.read(JkProjectScaffold.class.getResource("libs-readme.txt")));
-        JkUtilsPath.createDirectories(libs.resolve("compile"));
-        JkUtilsPath.createDirectories(libs.resolve("compile-only"));
-        JkUtilsPath.createDirectories(libs.resolve("runtime"));
-        JkUtilsPath.createDirectories(libs.resolve("test"));
-        JkUtilsPath.createDirectories(libs.resolve("sources"));
+                IOUtils.read(JkProjectScaffold.class.getResource("libs-readme.txt")));
+        PathUtils.createDirectories(libs.resolve("compile"));
+        PathUtils.createDirectories(libs.resolve("compile-only"));
+        PathUtils.createDirectories(libs.resolve("runtime"));
+        PathUtils.createDirectories(libs.resolve("test"));
+        PathUtils.createDirectories(libs.resolve("sources"));
         return this;
     }
 
     private void generateProjectDeps() {
         InputStream inputStream = JkProjectScaffold.class.getResourceAsStream(JkProject.PROJECT_DEPENDENCIES_FILE);
-        List<String> lines = inputStream == null ? Collections.emptyList() : JkUtilsIO.readAsLines(inputStream);
+        List<String> lines = inputStream == null ? Collections.emptyList() : IOUtils.readAsLines(inputStream);
         StringBuilder sb = new StringBuilder();
         if (testDeps.isEmpty()) {
             testDeps.addAll(getJUnitDeps());
@@ -344,7 +344,7 @@ public final class JkProjectScaffold extends JkScaffold {
         String content = sb.toString();
         Path depsFile = project.getBaseDir().resolve(JkProject.PROJECT_DEPENDENCIES_FILE);
         if (!writeIfAbsent(depsFile, content)) {
-            List<String> existingLines = JkUtilsPath.readAllLines(depsFile).stream().map(String::trim).toList();
+            List<String> existingLines = PathUtils.readAllLines(depsFile).stream().map(String::trim).toList();
             warnMissingLines(depsFile, content.lines()
                     .filter(line -> !line.isBlank() && !line.startsWith("#") && !line.startsWith("["))
                     .filter(line -> !existingLines.contains(line))

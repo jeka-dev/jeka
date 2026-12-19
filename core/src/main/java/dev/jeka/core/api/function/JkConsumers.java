@@ -16,9 +16,12 @@
 
 package dev.jeka.core.api.function;
 
+import dev.jeka.core.internal.utils.AssertUtils;
+
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.ListIterator;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -60,7 +63,7 @@ public class JkConsumers<T> implements Consumer<T> {
     /**
      * Appends the consumers of the specified {@code JkConsumers} to the end of this chain.
      */
-    public JkConsumers<T> append(JkConsumers other) {
+    public JkConsumers<T> append(JkConsumers<T> other) {
         this.entries.addAll(other.entries);
         return this;
     }
@@ -74,6 +77,59 @@ public class JkConsumers<T> implements Consumer<T> {
     }
 
     /**
+     * Inserts the specified consumer in the chain, just before another one.
+     *
+     * @param name The name of the consumer to insert.
+     * @param beforeConsumerName The name of the consumer that it must run before.
+     * @param consumer The consumer to insert.
+     */
+    public JkConsumers<T> insertBefore(String name, String beforeConsumerName, Consumer<T> consumer) {
+        return insertRelative(name, consumer, new Entry.RelativePlace(beforeConsumerName, Entry.Where.BEFORE));
+    }
+
+    /**
+     * Inserts the specified consumer in the chain, just after another one.
+     *
+     * @param name The name of the consumer to insert.
+     * @param afterConsumerName The name of the consumer that it must run after.
+     * @param consumer The consumer to insert.
+     */
+    public JkConsumers<T> insertAfter(String name, String afterConsumerName, Consumer<T> consumer) {
+        return insertRelative(name, consumer, new Entry.RelativePlace(afterConsumerName, Entry.Where.AFTER));
+    }
+
+    /**
+     * Replaces the consumer having the specified name, at the same place in the chain, or appends it if there is
+     * none.
+     */
+    public JkConsumers<T> replaceOrAppend(String name, Consumer<T> consumer) {
+        AssertUtils.argument(consumer != null, "%s", "Consumer can't be null.");
+        for (ListIterator<Entry<Consumer<T>>> it = entries.listIterator(); it.hasNext();) {
+            Entry<Consumer<T>> entry = it.next();
+            if (name.equals(entry.name)) {
+                it.set(entry.withRunnable(consumer));
+                return this;
+            }
+        }
+        return append(name, consumer);
+    }
+
+    /**
+     * Removes the consumers having the specified name from the chain, if present.
+     */
+    public JkConsumers<T> remove(String consumerName) {
+        entries.removeIf(entry -> entry.name.equals(consumerName));
+        return this;
+    }
+
+    /**
+     * Returns <code>true</code> if the chain contains a consumer having the specified name.
+     */
+    public boolean contains(String consumerName) {
+        return entries.stream().anyMatch(entry -> entry.name.equals(consumerName));
+    }
+
+    /**
      * Returns the names of the consumers, in execution order.
      */
     public List<String> getConsumerNames() {
@@ -84,7 +140,13 @@ public class JkConsumers<T> implements Consumer<T> {
 
     @Override
     public void accept(T t) {
-        entries.forEach(entry -> entry.runnable.accept(t));
+        Entry.sort(entries).forEach(entry -> entry.runnable.accept(t));
+    }
+
+    private JkConsumers<T> insertRelative(String name, Consumer<T> consumer, Entry.RelativePlace relativePlace) {
+        AssertUtils.argument(!contains(name), "The consumer chain already contains an entry named '%s'.", name);
+        entries.add(new Entry<>(name, consumer, relativePlace));
+        return this;
     }
 
     @Override
@@ -104,7 +166,7 @@ public class JkConsumers<T> implements Consumer<T> {
      */
     public Map<String, Consumer<T>> toMap() {
         LinkedHashMap<String, Consumer<T>> map = new LinkedHashMap<>();
-        for (Entry<Consumer<T>> entry : entries) {
+        for (Entry<Consumer<T>> entry : Entry.sort(entries)) {
             map.put(entry.name, entry.runnable);
         }
         return map;

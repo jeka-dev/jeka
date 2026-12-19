@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.java;
 
+import dev.jeka.core.internal.java.classfile.ClassFile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -67,7 +68,7 @@ class JkInternalClassFileTest {
                         + "  public static void main(String... args) {}\n"
                         + "}\n"));
 
-        JkInternalClassFile classFile = read(classes.resolve("org/acme/Rich.class"));
+        ClassFile classFile = read(classes.resolve("org/acme/Rich.class"));
 
         assertEquals("org/acme/Rich", classFile.getInternalName());
         assertEquals("org.acme.Rich", classFile.getClassName());
@@ -82,7 +83,7 @@ class JkInternalClassFileTest {
         assertTrue(methods.contains("run()V"), methods.toString());
         assertTrue(methods.contains("sw(Ljava/lang/Object;)Ljava/lang/Object;"), methods.toString());
 
-        JkInternalClassFile annotation = read(classes.resolve("org/acme/Visible.class"));
+        ClassFile annotation = read(classes.resolve("org/acme/Visible.class"));
         assertFalse(annotation.isConcreteClass());
         assertEquals(List.of("java.lang.annotation.Retention"), annotation.getAnnotationNames());
         assertEquals("java/lang/Record", read(classes.resolve("org/acme/Rich$Point.class")).getSuperInternalName());
@@ -93,7 +94,7 @@ class JkInternalClassFileTest {
         Path classes = compile(Map.of("App.java",
                 "@Deprecated public class App { public static void main(String[] args) {} }"));
 
-        JkInternalClassFile header = JkInternalClassFile.readHeader(Files.readAllBytes(classes.resolve("App.class")));
+        ClassFile header = ClassFile.readHeader(Files.readAllBytes(classes.resolve("App.class")));
 
         assertEquals("App", header.getClassName());
         assertEquals("java/lang/Object", header.getSuperInternalName());
@@ -155,7 +156,7 @@ class JkInternalClassFileTest {
         assertEquals(0, ToolProvider.getSystemJavaCompiler().run(null, null, null,
                 "--release", "25", "-d", classDir.toString(), source.toString()));
 
-        JkInternalClassFile classFile = read(classDir.resolve("Hello.class"));
+        ClassFile classFile = read(classDir.resolve("Hello.class"));
 
         assertFalse(classFile.isPublic());
         assertTrue(classFile.hasJava25MainMethod());
@@ -163,15 +164,15 @@ class JkInternalClassFileTest {
 
     @Test
     void read_notAClassFile_null() {
-        assertNull(JkInternalClassFile.read("not a class".getBytes(StandardCharsets.UTF_8)));
-        assertNull(JkInternalClassFile.read(new byte[] {(byte) 0xCA, (byte) 0xFE, (byte) 0xBA, (byte) 0xBE, 0, 0}));
-        assertNull(JkInternalClassFile.readHeader(new byte[0]));
+        assertNull(ClassFile.read("not a class".getBytes(StandardCharsets.UTF_8)));
+        assertNull(ClassFile.read(new byte[] {(byte) 0xCA, (byte) 0xFE, (byte) 0xBA, (byte) 0xBE, 0, 0}));
+        assertNull(ClassFile.readHeader(new byte[0]));
     }
 
     // All the classes of the running JeKa, compiled by its build, are readable
     @Test
     void read_allCoreClasses() throws Exception {
-        Path core = Path.of(JkInternalClassFile.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        Path core = Path.of(ClassFile.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         if (!Files.isDirectory(core)) {
             return;
         }
@@ -182,7 +183,7 @@ class JkInternalClassFileTest {
         assertTrue(classFiles.size() > 500, "Only " + classFiles.size() + " classes in " + core);
         List<String> unreadable = new ArrayList<>();
         for (Path classFile : classFiles) {
-            if (JkInternalClassFile.read(Files.readAllBytes(classFile)) == null) {
+            if (ClassFile.read(Files.readAllBytes(classFile)) == null) {
                 unreadable.add(core.relativize(classFile).toString());
             }
         }
@@ -195,18 +196,18 @@ class JkInternalClassFileTest {
     }
 
     // Reads the class as if compiled for Java 25: same bytes but the major version
-    static JkInternalClassFile readAsJava25(Path classDir, String className) throws IOException {
+    static ClassFile readAsJava25(Path classDir, String className) throws IOException {
         byte[] bytes = Files.readAllBytes(classDir.resolve(className + ".class"));
         bytes[6] = 0;
         bytes[7] = 69;
-        JkInternalClassFile result = JkInternalClassFile.read(bytes);
+        ClassFile result = ClassFile.read(bytes);
         assertNotNull(result, className);
         assertEquals(69, result.getMajorVersion());
         return result;
     }
 
-    private static JkInternalClassFile read(Path classFile) throws IOException {
-        JkInternalClassFile result = JkInternalClassFile.read(Files.readAllBytes(classFile));
+    private static ClassFile read(Path classFile) throws IOException {
+        ClassFile result = ClassFile.read(Files.readAllBytes(classFile));
         assertNotNull(result, classFile.toString());
         return result;
     }

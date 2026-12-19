@@ -17,9 +17,8 @@
 package dev.jeka.core.api.depmanagement;
 
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsIterable;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.api.utils.JkUtilsString;
+import dev.jeka.core.internal.utils.IterableUtils;
+import dev.jeka.core.internal.utils.PathUtils;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -160,7 +159,7 @@ public class JkDependencySet {
      * exclusions and version providers of both sets are merged.
      */
     public JkDependencySet and(JkDependencySet other) {
-        final List<JkDependency> deps = JkUtilsIterable.concatLists(this.entries, other.entries);
+        final List<JkDependency> deps = IterableUtils.concatLists(this.entries, other.entries);
         LinkedHashSet<JkDependencyExclusion> newGlobalExcludes = new LinkedHashSet<>(this.globalExclusions);
         newGlobalExcludes.addAll(other.globalExclusions);
         JkVersionProvider newVersionProvider = this.versionProvider.and(other.versionProvider);
@@ -251,8 +250,8 @@ public class JkDependencySet {
      * the hint. Returns this object if <code>paths</code> is empty.
      */
     public JkDependencySet andFiles(Hint hint, Iterable<Path> paths) {
-        List<Path> effectivePaths = JkUtilsPath.disambiguate(paths);
-        if (JkUtilsPath.disambiguate(paths).isEmpty()) {
+        List<Path> effectivePaths = PathUtils.disambiguate(paths);
+        if (PathUtils.disambiguate(paths).isEmpty()) {
             return this;
         }
         List<JkFileSystemDependency> fileSystemDeps = effectivePaths.stream()
@@ -289,7 +288,7 @@ public class JkDependencySet {
     public JkDependencySet minus(List<JkDependency> dependencies) {
         List<JkDependency> result = new LinkedList<>(this.getEntries());
         for (JkDependency dependency : dependencies) {
-            JkDependency matchingDependency = this.getMatching(dependency);
+            JkDependency matchingDependency = this.findMatchingOrNull(dependency);
             if (matchingDependency != null) {
                 result.remove(matchingDependency);
             }
@@ -335,26 +334,8 @@ public class JkDependencySet {
      * @param moduleId The module to move, as <i>group:name</i>.
      */
     public JkDependencySet withMoving(@JkDepSuggest String moduleId, Hint hint) {
-        JkDependency dependency = getMatching(JkCoordinateDependency.of(moduleId));
+        JkDependency dependency = findMatchingOrNull(JkCoordinateDependency.of(moduleId));
         return minus(dependency).and(hint, dependency);
-    }
-
-    /**
-     * Returns a copy of this object where the coordinate dependencies having <code>formerTransitivity</code> get
-     * <code>newTransitivity</code> instead.
-     */
-    public JkDependencySet withGlobalTransitivityReplacement(JkTransitivity formerTransitivity, JkTransitivity newTransitivity) {
-        final List<JkDependency> list = new LinkedList<>();
-        for (JkDependency dep : this.entries) {
-            if (dep instanceof JkCoordinateDependency) {
-                JkCoordinateDependency coordinateDependency = (JkCoordinateDependency) dep;
-                if (Objects.equals(coordinateDependency.getTransitivity(), formerTransitivity)) {
-                    dep = coordinateDependency.withTransitivity(newTransitivity);
-                }
-            }
-            list.add(dep);
-        }
-        return new JkDependencySet(list, this.globalExclusions, this.versionProvider);
     }
 
     /**
@@ -369,29 +350,6 @@ public class JkDependencySet {
                 JkCoordinateDependency coordinateDependency = (JkCoordinateDependency) dep;
                 if (JkModuleId.of(moduleId).equals(coordinateDependency.getCoordinate().getModuleId())) {
                     dep = coordinateDependency.withTransitivity(newTransitivity);
-                }
-            }
-            list.add(dep);
-        }
-        return new JkDependencySet(list, this.globalExclusions, this.versionProvider);
-    }
-
-    /**
-     * Returns a copy of this object where the dependency on the specified module excludes the specified modules
-     * from its transitive dependencies.
-     *
-     * @param moduleId The module whose dependency gets the exclusions, as <i>group:name</i>.
-     * @param excludedModules The modules to exclude from its transitive dependencies.
-     */
-    public JkDependencySet withLocalExclusionsOn(@JkDepSuggest String moduleId,
-                                                 @JkDepSuggest String ... excludedModules) {
-
-        final List<JkDependency> list = new LinkedList<>();
-        for (JkDependency dep : this.entries) {
-            if (dep instanceof JkCoordinateDependency) {
-                JkCoordinateDependency coordinateDependency = (JkCoordinateDependency) dep;
-                if (JkModuleId.of(moduleId).equals(coordinateDependency.getCoordinate().getModuleId())) {
-                    dep = ((JkCoordinateDependency) dep).andExclusions(excludedModules);
                 }
             }
             list.add(dep);
@@ -445,7 +403,7 @@ public class JkDependencySet {
                         exportedDependencies.mergeLocalProjectExportedDependencies();
                 mergedVersionProvider = recursiveExportedDependencies.versionProvider.and(mergedVersionProvider);
                 for (JkDependency exportedDependency : recursiveExportedDependencies.entries) {
-                    JkDependency matchedDependency = getMatching(exportedDependency);
+                    JkDependency matchedDependency = findMatchingOrNull(exportedDependency);
                     if (matchedDependency == null) {
                         addExported(result, exported(exportedDependency));
                     }
@@ -463,8 +421,9 @@ public class JkDependencySet {
             return dependency;
         }
         JkCoordinateDependency result = coordinateDependency.withExported(true);
-        JkVersion providedVersion = versionProvider.getVersionOf(result.getCoordinate().getModuleId());
-        return providedVersion == null ? result : result.withVersion(providedVersion);
+        return versionProvider.findVersionOf(result.getCoordinate().getModuleId())
+                .map(result::withVersion)
+                .orElse(result);
     }
 
     // Of a module exported by several local projects, keeps the greatest version, at the place of the first one
@@ -489,7 +448,7 @@ public class JkDependencySet {
     /**
      * Returns a copy of this object using the specified version provider to override
      * versions of transitive dependencies. The current version provider is replaced
-     * by the specified one, not merged with it.
+     * by the specified one, not merged with it: use {@link #andVersionProvider(JkVersionProvider)} to merge.
      */
     public JkDependencySet withVersionProvider(JkVersionProvider versionProvider) {
         return new JkDependencySet(this.entries, this.getGlobalExclusions(), versionProvider);
@@ -519,7 +478,8 @@ public class JkDependencySet {
 
     /**
      * Returns a copy of this object where the specified version provider is merged into the current one
-     * (see {@link JkVersionProvider#and(JkVersionProvider)}).
+     * (see {@link JkVersionProvider#and(JkVersionProvider)}). Use {@link #withVersionProvider(JkVersionProvider)}
+     * to replace it.
      */
     public JkDependencySet andVersionProvider(JkVersionProvider versionProvider) {
         return new JkDependencySet(this.entries, this.getGlobalExclusions(), this.versionProvider.and(versionProvider));
@@ -548,11 +508,15 @@ public class JkDependencySet {
     }
 
     /**
-     * Returns the dependency declared on the specified module, or <code>null</code> if this object has none.
+     * Returns the dependency declared on the specified module, or an empty optional if this object has none.
      *
      * @param moduleId The module, as <i>group:name</i>.
      */
-    public JkCoordinateDependency get(@JkDepSuggest String moduleId) {
+    public Optional<JkCoordinateDependency> findByModuleId(@JkDepSuggest String moduleId) {
+        return Optional.ofNullable(findByModuleIdOrNull(moduleId));
+    }
+
+    private JkCoordinateDependency findByModuleIdOrNull(@JkDepSuggest String moduleId) {
         return moduleDeps()
                 .filter(dep -> dep.getCoordinate().getModuleId().toString().equals(moduleId))
                 .findFirst().orElse(null);
@@ -560,9 +524,13 @@ public class JkDependencySet {
 
     /**
      * Returns the first dependency of this set matching the specified one (see
-     * {@link JkDependency#matches(JkDependency)}), or <code>null</code> if none does.
+     * {@link JkDependency#matches(JkDependency)}), or an empty optional if none does.
      */
-    public <T extends JkDependency> T getMatching(T dependency) {
+    public <T extends JkDependency> Optional<T> findMatching(T dependency) {
+        return Optional.ofNullable(findMatchingOrNull(dependency));
+    }
+
+    private <T extends JkDependency> T findMatchingOrNull(T dependency) {
         return (T) this.entries.stream()
                 .filter(dep -> dep.matches(dependency))
                 .findFirst().orElse(null);
@@ -583,79 +551,18 @@ public class JkDependencySet {
     }
 
     /**
-     * Returns <code>true</code> if this object contains a dependency on a module
-     * with a dynamic version. It can be either a dynamic version as
-     * "1.3.+", "[1.0, 2.0[", ... or a Maven snapshot version (as
-     * "1.0-SNAPSHOT").
-     */
-    public boolean hasDynamicVersions() {
-        return moduleDeps().anyMatch(dep -> dep.getCoordinate().getVersion().isDynamic());
-    }
-
-    /**
-     * Returns <code>true</code> if this object contains a dependency on a module
-     * with a dynamic version that is resolvable (Maven snapshot
-     * versions are dynamic but not resolvable). It only stands for dynamic
-     * versions as "1.3.+", "[1.0, 2.0[", ... When resolving, such
-     * versions are replaced by fixed ones.
-     */
-    public boolean hasDynamicAndResolvableVersions() {
-        return moduleDeps().anyMatch(dep -> dep.getCoordinate().getVersion().isDynamicAndResolvable());
-    }
-
-
-
-    /**
-     * Returns a copy of this object where every dependency is attached to the specified IDE project directory.
-     *
-     * @see JkDependency#withIdeProjectDir(Path)
-     */
-    public JkDependencySet withIdeProjectDir(Path ideProjectDir) {
-        List<JkDependency> result = new LinkedList<>();
-        for (JkDependency dependency : this.entries) {
-            result.add(dependency.withIdeProjectDir(ideProjectDir));
-        }
-        return new JkDependencySet(result, globalExclusions, versionProvider);
-    }
-
-    /**
-     * Returns a copy of this object without the coordinate dependencies attached to an IDE project directory.
-     */
-    public JkDependencySet minusModuleDependenciesHavingIdeProjectDir() {
-        List<JkDependency> result = new LinkedList<>();
-        for (JkDependency dependency : this.entries) {
-            if (dependency.getIdeProjectDir() == null || !(dependency instanceof JkCoordinateDependency)) {
-                result.add(dependency);
-            }
-        }
-        return new JkDependencySet(result, globalExclusions, versionProvider);
-    }
-
-    /**
      * Returns the merge of this set with the specified one, which also tells the dependencies missing on each side.
      */
     public JkDependencySetMerge merge(JkDependencySet other) {
         return JkDependencySetMerge.of(this, other);
     }
 
-    /**
-     * Returns the IDE project directories the dependencies of this set are attached to.
-     */
-    public Set<Path> getIdePathDirs() {
-        Set<Path> result = new LinkedHashSet<>();
-        for (JkDependency dependency : this.entries) {
-            if (dependency.getIdeProjectDir() != null) {
-                result.add(dependency.getIdeProjectDir());
-            }
-        }
-        return result;
-    }
 
     /**
      * Returns a copy of this object where all the coordinate dependencies on a same module get the same version,
      * selected with the specified strategy when they declare distinct versions. Duplicates are not removed.
      */
-    public JkDependencySet normalised(JkCoordinate.ConflictStrategy conflictStrategy) {
+    public JkDependencySet normalized(JkCoordinate.ConflictStrategy conflictStrategy) {
         Map<JkModuleId, JkVersion> moduleIdVersionMap = new HashMap<>();
         entries.stream()
                 .filter(JkCoordinateDependency.class::isInstance)
@@ -687,11 +594,11 @@ public class JkDependencySet {
     }
 
     /**
-     * Same as {@link #normalised(JkCoordinate.ConflictStrategy)} with the {@link JkCoordinate.ConflictStrategy#FAIL}
+     * Same as {@link #normalized(JkCoordinate.ConflictStrategy)} with the {@link JkCoordinate.ConflictStrategy#FAIL}
      * strategy.
      */
-    public JkDependencySet normalised() {
-        return normalised(JkCoordinate.ConflictStrategy.FAIL);
+    public JkDependencySet normalized() {
+        return normalized(JkCoordinate.ConflictStrategy.FAIL);
     }
 
     /**
@@ -740,27 +647,8 @@ public class JkDependencySet {
      */
     public List<JkDependency> getVersionedDependencies() {
         return entries.stream()
-                .map(versionProvider::version)
+                .map(versionProvider::applyTo)
                 .collect(Collectors.toList());
-    }
-
-    /**
-     * Returns the {@link JkCoordinateDependency}s of this set, with versions taken from the version provider when
-     * they don't specify one.
-     */
-    public List<JkCoordinateDependency> getVersionResolvedCoordinateDependencies() {
-        return getVersionedDependencies().stream()
-                .filter(JkCoordinateDependency.class::isInstance)
-                .map(JkCoordinateDependency.class::cast)
-                .collect(Collectors.toList());
-    }
-
-    /**
-     * Returns a copy of this object holding only the {@link JkCoordinateDependency}s.
-     */
-    public JkDependencySet withModuleDependenciesOnly() {
-        final List<JkDependency> result = moduleDeps().collect(Collectors.toList());
-        return new JkDependencySet(result, globalExclusions, versionProvider);
     }
 
     /**
@@ -850,119 +738,6 @@ public class JkDependencySet {
     public JkDependencySet withoutDuplicate() {
         List<JkDependency> deps = this.entries.stream().distinct().collect(Collectors.toList());
         return new JkDependencySet(deps, this.globalExclusions, this.versionProvider);
-    }
-
-    /**
-     * Returns the Java code, applicable on a {@link JkDependencySetModifier}, for adding the specified coordinate
-     * dependencies, or removing them if <code>and</code> is <code>false</code>. Other dependencies are ignored.
-     *
-     * @param indentCount The number of spaces prefixing each line.
-     */
-    public static String toJavaCode(int indentCount, List<JkDependency> dependencies, boolean and) {
-        final String indent = JkUtilsString.repeat(" ", indentCount);
-        final StringBuilder builder = new StringBuilder();
-        for (final JkDependency dependency : dependencies) {
-            if (dependency instanceof JkCoordinateDependency) {
-                final JkCoordinateDependency coordinateDependency = (JkCoordinateDependency) dependency;
-                builder.append(indent);
-                if (and) {
-                    builder.append(toAddJavaCode(coordinateDependency));
-                } else {
-                    builder.append(".remove(\"")
-                            .append(coordinateDependency.getCoordinate().getModuleId().toColonNotation())
-                            .append("\")");
-                }
-                builder.append("\n");
-            }
-        }
-        return builder.toString();
-    }
-
-    private static String toAddJavaCode(JkCoordinateDependency dependency) {
-        if (dependency.isOptional()) {
-            return ".add(" + toDependencyJavaCode(dependency) + ".withOptional(true))";
-        }
-        String coordinate = '"' + toNotation(dependency.getCoordinate()) + '"';
-        String transitivity = dependency.getTransitivity() == null ? null :
-                "JkTransitivity." + dependency.getTransitivity();
-        String exclusions = dependency.getExclusions().stream()
-                .map(exclusion -> '"' + exclusion.getModuleId().toColonNotation() + '"')
-                .collect(Collectors.joining(", "));
-        if (exclusions.isEmpty()) {
-            return ".add(" + coordinate + (transitivity == null ? "" : ", " + transitivity) + ")";
-        }
-        if (transitivity == null) {
-            return ".addWithExclusions(" + coordinate + ", " + exclusions + ")";
-        }
-        return ".add(JkCoordinateDependency.of(" + coordinate + ").withTransitivity(" + transitivity
-                + ").andExclusions(" + exclusions + "))";
-    }
-
-    private static String toDependencyJavaCode(JkCoordinateDependency dependency) {
-        StringBuilder result = new StringBuilder("JkCoordinateDependency.of(\"")
-                .append(toNotation(dependency.getCoordinate())).append("\")");
-        if (dependency.getTransitivity() != null) {
-            result.append(".withTransitivity(JkTransitivity.").append(dependency.getTransitivity()).append(")");
-        }
-        String exclusions = dependency.getExclusions().stream()
-                .map(exclusion -> '"' + exclusion.getModuleId().toColonNotation() + '"')
-                .collect(Collectors.joining(", "));
-        if (!exclusions.isEmpty()) {
-            result.append(".andExclusions(").append(exclusions).append(")");
-        }
-        return result.toString();
-    }
-
-    /**
-     * Returns the lines declaring the specified coordinate dependencies in a <i>jeka.project.deps</i> file.
-     * If <code>minus</code> is <code>true</code>, it returns the lines for removing them, according to the legacy
-     * <i>dependencies.txt</i> format.
-     */
-    public static String toTxt(List<JkDependency> dependencies, boolean minus) {
-        final StringBuilder builder = new StringBuilder();
-        for (final JkDependency dependency : dependencies) {
-            if (dependency instanceof JkCoordinateDependency) {
-                final JkCoordinateDependency coordinateDependency = (JkCoordinateDependency) dependency;
-                JkCoordinate coordinate = coordinateDependency.getCoordinate();
-                if (minus) {
-                    builder.append("- ").append(coordinate.getModuleId().toColonNotation()).append("\n");
-                    continue;
-                }
-                builder.append(toNotation(coordinate));
-                if (coordinateDependency.isOptional()) {
-                    builder.append(" optional");
-                }
-                JkTransitivity transitivity = coordinateDependency.getTransitivity();
-                if (!coordinate.isTransitiveByDefault() && transitivity != null && transitivity != JkTransitivity.NONE) {
-                    builder.append("  # transitive dependencies are not included, declare them if needed");
-                }
-                builder.append("\n");
-                coordinateDependency.getExclusions().forEach(exclusion ->
-                        builder.append("    !").append(exclusion.getModuleId().toColonNotation()).append("\n"));
-            }
-        }
-        return builder.toString();
-    }
-
-    /*
-     * Returns the string notation of the specified coordinate, that can be parsed by JkCoordinate#of(String).
-     */
-    private static String toNotation(JkCoordinate coordinate) {
-        String moduleId = coordinate.getModuleId().toColonNotation();
-        String version = coordinate.hasUnspecifiedVersion() ? "" : coordinate.getVersion().getValue();
-        JkCoordinate.JkArtifactSpecification spec = coordinate.getArtifactSpecification();
-        if (JkCoordinate.JkArtifactSpecification.MAIN.equals(spec)) {
-            return version.isEmpty() ? moduleId : moduleId + ":" + version;
-        }
-        String classifier = JkUtilsString.nullToEmpty(spec.getClassifier());
-        String type = JkUtilsString.nullToEmpty(spec.getType());
-        if (type.isEmpty() && !version.isEmpty()) {
-            return moduleId + ":" + classifier + ":" + version;
-        }
-        if (coordinate.isBom() && classifier.isEmpty()) {
-            return moduleId + ":" + version + "@pom";
-        }
-        return moduleId + ":" + classifier + ":" + type + ":" + version;
     }
 
     @Override

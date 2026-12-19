@@ -16,7 +16,8 @@
 
 package dev.jeka.core.api.system;
 
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.system.BusyIndicator;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.io.PrintStream;
 import java.util.function.Supplier;
@@ -24,7 +25,7 @@ import java.util.function.Supplier;
 /**
  * Displays a status line, refreshed in a background thread, at the bottom of the console, below the blocks written
  * by {@link JkLogBuffer#flush()}: the line is erased before a block is written, and displayed again after.
- * As {@link JkBusyIndicator}, it shows a spinning character, and displays nothing when there is no console or
+ * As {@link BusyIndicator}, it shows a spinning character, and displays nothing when there is no console or
  * animations are disabled. Only one line can run at a time.
  */
 public final class JkProgressLine {
@@ -66,8 +67,8 @@ public final class JkProgressLine {
      * Does nothing if there is no console, or animations are disabled, or a line is already running.
      */
     public static synchronized void start(PrintStream printStream, Supplier<String> text) {
-        if (!JkLog.isAnimationAccepted() || JkUtilsSystem.CONSOLE == null
-                || JkLog.verbosity() == JkLog.Verbosity.MUTE) {
+        if (!JkLog.isAcceptAnimation() || SystemUtils.CONSOLE == null
+                || JkLog.getVerbosity() == JkLog.Verbosity.MUTE) {
             return;
         }
         startWithoutConsoleCheck(printStream, text);
@@ -98,7 +99,7 @@ public final class JkProgressLine {
             return;
         }
         current.stopped = true;
-        JkUtilsSystem.join(current.thread);
+        SystemUtils.join(current.thread);
         JkLogBuffer.runOnConsole(current::erase);
     }
 
@@ -119,7 +120,7 @@ public final class JkProgressLine {
                     display(ticChar + " " + text.get());
                 }
             });
-            JkUtilsSystem.sleep(WAIT_TIME);
+            SystemUtils.sleep(WAIT_TIME);
         }
     }
 

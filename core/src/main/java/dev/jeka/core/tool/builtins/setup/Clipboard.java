@@ -17,7 +17,7 @@
 package dev.jeka.core.tool.builtins.setup;
 
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.awt.GraphicsEnvironment;
 import java.awt.Toolkit;
@@ -43,11 +43,11 @@ final class Clipboard {
      * Returns <code>false</code> when no clipboard is available.
      */
     static boolean copy(String text) {
-        if (!GraphicsEnvironment.isHeadless() && !JkUtilsSystem.IS_MACOS) {
+        if (!GraphicsEnvironment.isHeadless() && !SystemUtils.IS_MACOS) {
             try {
                 Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(text), null);
                 return true;
-            } catch (RuntimeException | Error e) {
+            } catch (RuntimeException | LinkageError | java.awt.AWTError e) {  // no display or no native AWT
                 JkLog.verbose("AWT clipboard not available: %s", e.getMessage());
             }
         }
@@ -62,9 +62,9 @@ final class Clipboard {
     // On macOS, pbcopy is used even with a display, so that JeKa doesn't show an icon in the dock
     private static List<List<String>> commands() {
         List<List<String>> result = new ArrayList<>();
-        if (JkUtilsSystem.IS_WINDOWS) {
+        if (SystemUtils.IS_WINDOWS) {
             result.add(List.of("clip"));
-        } else if (JkUtilsSystem.IS_MACOS) {
+        } else if (SystemUtils.IS_MACOS) {
             result.add(List.of("pbcopy"));
         } else {
             result.add(List.of("wl-copy"));
@@ -82,7 +82,7 @@ final class Clipboard {
                     .start();
             try (OutputStream os = process.getOutputStream()) {
                 // clip.exe reads UTF-16 when the text starts with a byte order mark
-                os.write(JkUtilsSystem.IS_WINDOWS ? ("\uFEFF" + text).getBytes(StandardCharsets.UTF_16LE)
+                os.write(SystemUtils.IS_WINDOWS ? ("\uFEFF" + text).getBytes(StandardCharsets.UTF_16LE)
                         : text.getBytes(StandardCharsets.UTF_8));
             }
             if (!process.waitFor(10, TimeUnit.SECONDS)) {

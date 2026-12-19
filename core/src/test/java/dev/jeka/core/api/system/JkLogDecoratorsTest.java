@@ -16,7 +16,7 @@ class JkLogDecoratorsTest {
 
     private static void logAllEventTypes(JkLog.Style style) {
         JkLog.JkState.save();
-        JkLog.Verbosity verbosity = JkLog.verbosity();
+        JkLog.Verbosity verbosity = JkLog.getVerbosity();
         try {
             JkLog.setDecorator(style);
             JkLog.setVerbosity(JkLog.Verbosity.DEBUG);

@@ -2,11 +2,11 @@ package dev.jeka.core.samples;
 
 import dev.jeka.core.api.depmanagement.JkRepoProperties;
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
-import dev.jeka.core.api.j2e.JkJ2eWarProjectAdapter;
+import dev.jeka.core.api.war.JkWarProjectAdapter;
 import dev.jeka.core.api.java.JkJavaProcess;
 import dev.jeka.core.api.java.JkJavaVersion;
 import dev.jeka.core.api.project.JkProject;
-import dev.jeka.core.tool.JkInit;
+import dev.jeka.core.tool.JkLauncher;
 import dev.jeka.core.tool.JkInject;
 import dev.jeka.core.tool.JkPostInit;
 import dev.jeka.core.tool.KBean;
@@ -36,7 +36,7 @@ public class SimpleWarKBean extends KBean {
         project.setModuleId("dev.jeka.samples:war-project")
                 .setVersion("1.0-SNAPSHOT")
                 .setJvmTargetVersion(JkJavaVersion.V8)
-                .compilation.layout.emptySources().addSources("src/main/javaweb");
+                .compilation.layout.clearSources().addSources("src/main/javaweb");
         project.test.setSkipped(true);
 
         project.flatFacade.dependencies.compile.modify(deps -> deps
@@ -44,7 +44,7 @@ public class SimpleWarKBean extends KBean {
                 .and("javax.servlet:javax.servlet-api:4.0.1"));
         project.flatFacade.dependencies.runtime
                 .remove("javax.servlet:javax.servlet-api");
-        JkJ2eWarProjectAdapter.of().configure(project);
+        JkWarProjectAdapter.of().configure(project);
     }
 
     public void cleanPackRun() {
@@ -67,7 +67,7 @@ public class SimpleWarKBean extends KBean {
     }
 
     public static void main(String[] args) {
-	    JkInit.kbean(SimpleWarKBean.class, args, "-LS=DEBUG").cleanPackRun();
+	    JkLauncher.kbean(SimpleWarKBean.class, args, "-LS=DEBUG").cleanPackRun();
     }
 
 }

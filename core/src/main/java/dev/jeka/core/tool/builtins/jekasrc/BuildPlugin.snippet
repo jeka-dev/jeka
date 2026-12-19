@@ -1,0 +1,36 @@
+package _dev;
+
+import dev.jeka.core.api.system.JkInfo;
+import dev.jeka.core.tool.JkJekaVersionRanges;
+import dev.jeka.core.tool.KBean;
+import dev.jeka.core.tool.JkDep;
+import dev.jeka.core.tool.JkPostInit;
+import dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean;
+
+// Declare non-prod dependencies here (build, tests, compile-only deps)
+${inject}
+class Custom extends KBean {
+
+    @JkPostInit
+    private void postInit(JekasrcKBean jekasrcKBean) {
+        jekasrcKBean.setModuleId("my-group:my-artifactId");
+
+        // It's generally good to version the plugin from the current jeka version it is supporting.
+        jekasrcKBean.setVersion(JkInfo.getJekaVersion() + "-0");
+
+        // Optionally, specify the compatible Jeka version range for this plugin.
+        jekasrcKBean.manifestCustomizers.append(
+                JkJekaVersionRanges.manifestCustomizer(fromVersion(), breakingChangeFileUrl()));
+    }
+
+    // Specify the minimum JeKa version required for this plugin, typically the version used during development
+    private String fromVersion() {
+        return JkInfo.getJekaVersion();
+    }
+
+    // Replace with your location or use null to skip the upper compatibility limit
+    private String breakingChangeFileUrl() {
+        return "https://raw.githubusercontent.com/your_org/your_repo/master/breaking_versions.txt";
+    }
+
+}

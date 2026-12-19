@@ -54,7 +54,7 @@ final class TestForkClient implements JkInternalJunitDoer.UnitDispatcher, Closea
      * Connects to the pool, and redirects the standard output and error streams to a capturing stream.
      */
     static TestForkClient connect(TestForkPool.DispatchInfo info) {
-        CapturingStream capture = new CapturingStream(System.out, System.err);
+        CapturingStream capture = new CapturingStream(System.out, System.err);  // NOSONAR: captures the console
         try {
             TestForkClient client = new TestForkClient(info, capture);
             capture.install();
@@ -157,8 +157,8 @@ final class TestForkClient implements JkInternalJunitDoer.UnitDispatcher, Closea
         }
 
         void uninstall() {
-            System.out.flush();
-            System.err.flush();
+            System.out.flush();  // NOSONAR: restores the console streams
+            System.err.flush();  // NOSONAR
             System.setOut(originalOut);
             System.setErr(originalErr);
         }
@@ -168,8 +168,9 @@ final class TestForkClient implements JkInternalJunitDoer.UnitDispatcher, Closea
         }
 
         byte[] stop() {
-            System.out.flush();  // Outside the lock: a writing thread holds the print stream lock, then takes this one
-            System.err.flush();
+            // Outside the lock: a writing thread holds the print stream lock, then takes this one
+            System.out.flush();  // NOSONAR: flushes the captured console streams
+            System.err.flush();  // NOSONAR
             synchronized (this) {
                 byte[] result = buffer == null ? new byte[0] : buffer.toByteArray();
                 buffer = null;

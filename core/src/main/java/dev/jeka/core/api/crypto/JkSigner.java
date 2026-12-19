@@ -17,7 +17,7 @@
 package dev.jeka.core.api.crypto;
 
 import dev.jeka.core.api.file.JkPathFile;
-import dev.jeka.core.api.utils.JkUtilsIO;
+import dev.jeka.core.internal.utils.IOUtils;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -44,9 +44,9 @@ public interface JkSigner extends JkFileSigner {
      */
     @Override
     default void sign(Path fileToSgn, Path targetSignatureFile) {
-        JkPathFile.of(targetSignatureFile).deleteIfExist().createIfNotExist();
-        try(InputStream is = JkUtilsIO.inputStream(fileToSgn.toFile());
-            OutputStream os = JkUtilsIO.outputStream(targetSignatureFile.toFile(), false)) {
+        JkPathFile.of(targetSignatureFile).deleteIfExists().createIfNotExists();
+        try(InputStream is = IOUtils.inputStream(fileToSgn.toFile());
+            OutputStream os = IOUtils.outputStream(targetSignatureFile.toFile(), false)) {
             sign(is, os);
         } catch (IOException e) {
             throw new UncheckedIOException(e);

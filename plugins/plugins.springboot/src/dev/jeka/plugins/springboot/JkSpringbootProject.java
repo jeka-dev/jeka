@@ -20,7 +20,7 @@ import dev.jeka.core.api.depmanagement.JkVersionProvider;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactId;
 import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
 import dev.jeka.core.api.file.JkPathTree;
-import dev.jeka.core.api.j2e.JkJ2eWarProjectAdapter;
+import dev.jeka.core.api.war.JkWarProjectAdapter;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.project.JkProjectPackaging;
 import dev.jeka.core.api.system.JkLog;
@@ -85,7 +85,7 @@ public final class JkSpringbootProject {
                           boolean createOriginalJar) {
 
         // run tests in forked mode
-        project.test.processor.setForkingProcess(true);
+        project.test.processor.setFork(true);
 
         project.pack.actions.replaceOrAppend(JkProjectPackaging.CREATE_JAR_ACTION, () -> {});
 
@@ -99,7 +99,7 @@ public final class JkSpringbootProject {
         if (createWarFile) {
             JkArtifactId artifactId = JkArtifactId.ofMainArtifact("war");
             Path artifactFile = project.artifactLocator.getArtifactPath(artifactId);
-            Consumer<Path> warMaker = path -> JkJ2eWarProjectAdapter.of().generateWar(project, path);
+            Consumer<Path> warMaker = path -> JkWarProjectAdapter.of().generateWar(project, path);
             project.pack.actions.replaceOrAppend("make-war-file", () -> warMaker.accept(artifactFile) );
         }
         if (createOriginalJar) {

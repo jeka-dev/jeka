@@ -18,9 +18,9 @@ package dev.jeka.core.tool.builtins.app;
 
 import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.JkUtilsIO;
-import dev.jeka.core.api.utils.JkUtilsString;
-import dev.jeka.core.api.utils.JkUtilsSystem;
+import dev.jeka.core.internal.utils.IOUtils;
+import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -45,7 +45,7 @@ class Catalog {
     }
 
     static Catalog of(String url) {
-        try (InputStream inputStream = JkUtilsIO.toUrl(url).openStream()) {
+        try (InputStream inputStream = IOUtils.toUrl(url).openStream()) {
             Properties properties = new Properties();
             properties.load(inputStream);
             JkProperties props = JkProperties.ofProperties(properties);
@@ -64,7 +64,7 @@ class Catalog {
     }
 
     void print(String catalogName) {
-        listLines(catalogName, JkUtilsSystem.getTerminalWidth()).forEach(System.out::println);
+        listLines(catalogName, SystemUtils.getTerminalWidth()).forEach(System.out::println);  // NOSONAR: command output, also shown with --quiet
     }
 
     /**
@@ -73,28 +73,28 @@ class Catalog {
      */
     List<String> listLines(String catalogName, int width) {
         List<String> lines = new ArrayList<>();
-        lines.add("Install: " + JkAnsi.yellow(INSTALL_REPO_CMD + "<app>@" + catalogName
+        lines.add("Install: " + JkAnsi.colorize(JkAnsi.Color.YELLOW, INSTALL_REPO_CMD + "<app>@" + catalogName
                 + " [runtime=NATIVE|BUNDLE]"));
-        lines.add("Details: " + JkAnsi.yellow("jeka app: info repo=<app>@" + catalogName));
+        lines.add("Details: " + JkAnsi.colorize(JkAnsi.Color.YELLOW, "jeka app: info repo=<app>@" + catalogName));
         lines.add("");
         int nameWidth = apps.keySet().stream().mapToInt(String::length).max().orElse(0);
         int typeWidth = apps.values().stream().mapToInt(info -> text(info.type).length()).max().orElse(0);
         int runtimeWidth = apps.values().stream().mapToInt(info -> runtimes(info).length()).max().orElse(0);
         for (Map.Entry<String, AppInfo> entry : apps.entrySet()) {
             AppInfo appInfo = entry.getValue();
-            String name = JkUtilsString.padEnd(entry.getKey(), nameWidth, ' ');
-            String type = JkUtilsString.padEnd(text(appInfo.type), typeWidth, ' ');
+            String name = StringUtils.padEnd(entry.getKey(), nameWidth, ' ');
+            String type = StringUtils.padEnd(text(appInfo.type), typeWidth, ' ');
             String runtimes = runtimes(appInfo);
             int fixed = INDENT.length() + nameWidth + GAP.length() + typeWidth + GAP.length()
                     + (runtimeWidth == 0 ? 0 : GAP.length() + runtimeWidth);
             int descWidth = Math.max(MIN_DESC_WIDTH, width - fixed);
             String desc = cut(text(appInfo.description), descWidth);
-            StringBuilder line = new StringBuilder(INDENT).append(JkAnsi.magenta(name)).append(GAP).append(type)
+            StringBuilder line = new StringBuilder(INDENT).append(JkAnsi.colorize(JkAnsi.Color.MAGENTA, name)).append(GAP).append(type)
                     .append(GAP);
             if (runtimeWidth == 0) {
                 line.append(desc);
             } else {
-                line.append(JkUtilsString.padEnd(desc, descWidth, ' ')).append(GAP).append(runtimes);
+                line.append(StringUtils.padEnd(desc, descWidth, ' ')).append(GAP).append(runtimes);
             }
             lines.add(line.toString().stripTrailing());
         }
@@ -110,7 +110,7 @@ class Catalog {
         if (appInfo == null) {
             return false;
         }
-        detailLines(catalogName, appName, appInfo).forEach(System.out::println);
+        detailLines(catalogName, appName, appInfo).forEach(System.out::println);  // NOSONAR: idem
         return true;
     }
 
@@ -120,18 +120,18 @@ class Catalog {
         rows.add(new String[] {"Type", text(appInfo.type)});
         rows.add(new String[] {"Description", text(appInfo.description)});
         rows.add(new String[] {"Repository", text(appInfo.repo)});
-        rows.add(new String[] {"Run", JkAnsi.yellow("jeka -r " + appInfo.repo + " -p")});
-        rows.add(new String[] {"Install", JkAnsi.yellow(installCmd)});
+        rows.add(new String[] {"Run", JkAnsi.colorize(JkAnsi.Color.YELLOW, "jeka -r " + appInfo.repo + " -p")});
+        rows.add(new String[] {"Install", JkAnsi.colorize(JkAnsi.Color.YELLOW, installCmd)});
         if (appInfo.supportsNative) {
-            rows.add(new String[] {"Install native", JkAnsi.yellow(installCmd + " runtime=NATIVE")});
+            rows.add(new String[] {"Install native", JkAnsi.colorize(JkAnsi.Color.YELLOW, installCmd + " runtime=NATIVE")});
         }
         if (appInfo.supportsBundle) {
-            rows.add(new String[] {"Install desktop app", JkAnsi.yellow(installCmd + " runtime=BUNDLE")});
+            rows.add(new String[] {"Install desktop app", JkAnsi.colorize(JkAnsi.Color.YELLOW, installCmd + " runtime=BUNDLE")});
         }
         int labelWidth = rows.stream().mapToInt(row -> row[0].length()).max().orElse(0);
         List<String> lines = new ArrayList<>();
-        lines.add(JkAnsi.magenta(appName));
-        rows.forEach(row -> lines.add(JkUtilsString.padEnd(row[0] + ":", labelWidth + 1, ' ') + " " + row[1]));
+        lines.add(JkAnsi.colorize(JkAnsi.Color.MAGENTA, appName));
+        rows.forEach(row -> lines.add(StringUtils.padEnd(row[0] + ":", labelWidth + 1, ' ') + " " + row[1]));
         return lines;
     }
 
@@ -166,8 +166,8 @@ class Catalog {
     private static Map<String, AppInfo> appEntries(JkProperties properties) {
         Map<String, String> appPros = properties.getAllStartingWith("app.", false);
         List<String> appNames = appPros.keySet().stream()
-                .map(key -> JkUtilsString.substringBeforeFirst(key, "."))
-                .filter(candidate -> !JkUtilsString.isBlank(candidate))
+                .map(key -> StringUtils.substringBeforeFirst(key, "."))
+                .filter(candidate -> !StringUtils.isBlank(candidate))
                 .distinct()
                 .toList();
         Map<String, AppInfo> result = new TreeMap<>();

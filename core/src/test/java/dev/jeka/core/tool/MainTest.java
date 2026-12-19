@@ -1,6 +1,6 @@
 package dev.jeka.core.tool;
 
-import dev.jeka.core.api.depmanagement.resolution.JkInternalDependencyResolver;
+import dev.jeka.core.internal.depmanagement.engine.DependencyResolver;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,24 +49,24 @@ class MainTest {
         assertEquals("Bad value", Main.errorMessage(new IllegalArgumentException("Bad value")));
     }
 
-    private final String initialEngine = System.getProperty(JkInternalDependencyResolver.ENGINE_PROPERTY);
+    private final String initialEngine = System.getProperty(DependencyResolver.ENGINE_PROPERTY);
 
-    private final String initialOffline = System.getProperty(JkInternalDependencyResolver.OFFLINE_PROPERTY);
+    private final String initialOffline = System.getProperty(DependencyResolver.OFFLINE_PROPERTY);
 
-    private final String initialUpdatePolicy = System.getProperty(JkInternalDependencyResolver.UPDATE_POLICY_PROPERTY);
+    private final String initialUpdatePolicy = System.getProperty(DependencyResolver.UPDATE_POLICY_PROPERTY);
 
     @BeforeEach
     void clearDependencyEngineProperties() {
-        System.clearProperty(JkInternalDependencyResolver.ENGINE_PROPERTY);
-        System.clearProperty(JkInternalDependencyResolver.OFFLINE_PROPERTY);
-        System.clearProperty(JkInternalDependencyResolver.UPDATE_POLICY_PROPERTY);
+        System.clearProperty(DependencyResolver.ENGINE_PROPERTY);
+        System.clearProperty(DependencyResolver.OFFLINE_PROPERTY);
+        System.clearProperty(DependencyResolver.UPDATE_POLICY_PROPERTY);
     }
 
     @AfterEach
     void restoreDependencyEngineProperties() {
-        restore(JkInternalDependencyResolver.ENGINE_PROPERTY, initialEngine);
-        restore(JkInternalDependencyResolver.OFFLINE_PROPERTY, initialOffline);
-        restore(JkInternalDependencyResolver.UPDATE_POLICY_PROPERTY, initialUpdatePolicy);
+        restore(DependencyResolver.ENGINE_PROPERTY, initialEngine);
+        restore(DependencyResolver.OFFLINE_PROPERTY, initialOffline);
+        restore(DependencyResolver.UPDATE_POLICY_PROPERTY, initialUpdatePolicy);
     }
 
     private static void restore(String name, String value) {
@@ -84,8 +84,8 @@ class MainTest {
 
         Main.applyDependencyEngineSettings(baseDir, new CmdLineArgs("project:", "pack"));
 
-        assertEquals("native", System.getProperty(JkInternalDependencyResolver.ENGINE_PROPERTY));
-        assertEquals("true", System.getProperty(JkInternalDependencyResolver.OFFLINE_PROPERTY));
+        assertEquals("native", System.getProperty(DependencyResolver.ENGINE_PROPERTY));
+        assertEquals("true", System.getProperty(DependencyResolver.OFFLINE_PROPERTY));
     }
 
     @Test
@@ -94,7 +94,7 @@ class MainTest {
 
         Main.applyDependencyEngineSettings(baseDir, new CmdLineArgs("-Djeka.dep.engine=native", "project:", "pack"));
 
-        assertEquals("native", System.getProperty(JkInternalDependencyResolver.ENGINE_PROPERTY));
+        assertEquals("native", System.getProperty(DependencyResolver.ENGINE_PROPERTY));
     }
 
     @Test
@@ -104,8 +104,8 @@ class MainTest {
         Main.applyDependencyEngineSettings(baseDir,
                 new CmdLineArgs("-D", "jeka.dep.engine=native", "-D", "jeka.dep.offline=true", "project:", "pack"));
 
-        assertEquals("native", System.getProperty(JkInternalDependencyResolver.ENGINE_PROPERTY));
-        assertEquals("true", System.getProperty(JkInternalDependencyResolver.OFFLINE_PROPERTY));
+        assertEquals("native", System.getProperty(DependencyResolver.ENGINE_PROPERTY));
+        assertEquals("true", System.getProperty(DependencyResolver.OFFLINE_PROPERTY));
     }
 
     // A property defined only with '-D' must be usable in a '${}' reference of jeka.properties
@@ -115,7 +115,7 @@ class MainTest {
         Files.writeString(baseDir.resolve("jeka.properties"), "my.ref=${my.donly}/y\n");
         try {
             Main.applyDependencyEngineSettings(baseDir,
-                    new CmdLineArgs("-Dmy.donly=D", "-D", "my.separate=a=b", "-Dmy.empty", "base:", "info"));
+                    new CmdLineArgs("-Dmy.donly=D", "-D", "my.separate=a=b", "-Dmy.empty", "jekasrc:", "info"));
 
             assertEquals("D/y", PropertiesHandler.constructRunbaseProperties(baseDir).get("my.ref"));
             assertEquals("a=b", System.getProperty("my.separate"));

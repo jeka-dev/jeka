@@ -1,12 +1,12 @@
 package dev.jeka.core.api.scaffold;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.project.scaffold.JkProjectScaffold;
-import dev.jeka.core.api.utils.JkUtilsPath;
-import dev.jeka.core.tool.JkConstants;
-import dev.jeka.core.tool.builtins.base.BaseKBean;
-import dev.jeka.core.tool.builtins.base.JkBaseScaffold;
+import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean;
+import dev.jeka.core.tool.builtins.jekasrc.JkJekasrcScaffold;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -44,12 +44,12 @@ class ScaffoldExistingFilesTest {
 
     @Test
     void base_allKinds_existingFilesKept() {
-        for (JkBaseScaffold.Kind kind : JkBaseScaffold.Kind.values()) {
+        for (JkJekasrcScaffold.Kind kind : JkJekasrcScaffold.Kind.values()) {
             Path dir = baseDir.resolve(kind.name());
-            BaseKBean.BaseScaffoldOptions options = new BaseKBean.BaseScaffoldOptions();
+            JekasrcKBean.JekasrcScaffoldOptions options = new JekasrcKBean.JekasrcScaffoldOptions();
             options.kind = kind;
             assertExistingFilesKept(dir, () ->
-                    JkBaseScaffold.of(dir, options).setJekaVersion(JkScaffold.UNSPECIFIED_JEKA_VERSION).run());
+                    JkJekasrcScaffold.of(dir, options).setJekaVersion(JkScaffold.UNSPECIFIED_JEKA_VERSION).run());
         }
     }
 
@@ -121,11 +121,11 @@ class ScaffoldExistingFilesTest {
 
     @Test
     void base_allKinds_generatedFilesEndWithNewline() {
-        for (JkBaseScaffold.Kind kind : JkBaseScaffold.Kind.values()) {
+        for (JkJekasrcScaffold.Kind kind : JkJekasrcScaffold.Kind.values()) {
             Path dir = baseDir.resolve(kind.name());
-            BaseKBean.BaseScaffoldOptions options = new BaseKBean.BaseScaffoldOptions();
+            JekasrcKBean.JekasrcScaffoldOptions options = new JekasrcKBean.JekasrcScaffoldOptions();
             options.kind = kind;
-            JkBaseScaffold.of(dir, options).setJekaVersion(JkScaffold.UNSPECIFIED_JEKA_VERSION).run();
+            JkJekasrcScaffold.of(dir, options).setJekaVersion(JkScaffold.UNSPECIFIED_JEKA_VERSION).run();
             assertEndWithNewline(dir);
         }
     }
@@ -148,14 +148,14 @@ class ScaffoldExistingFilesTest {
                 expected.put(file, USER_CONTENT);
             }
         }
-        assertTrue(expected.containsKey(dir.resolve(JkConstants.PROPERTIES_FILE)));
+        assertTrue(expected.containsKey(dir.resolve(JkLocator.PROPERTIES_FILE)));
 
         scaffold.run();
         expected.forEach((file, content) -> assertEquals(content, read(file), file + " has been modified"));
     }
 
     private static List<Path> files(Path dir) {
-        try (Stream<Path> stream = JkUtilsPath.walk(dir)) {
+        try (Stream<Path> stream = PathUtils.walk(dir)) {
             return stream.filter(Files::isRegularFile).toList();
         }
     }
@@ -167,7 +167,7 @@ class ScaffoldExistingFilesTest {
     }
 
     private Path propsFile() {
-        return baseDir.resolve(JkConstants.PROPERTIES_FILE);
+        return baseDir.resolve(JkLocator.PROPERTIES_FILE);
     }
 
     private static String read(Path file) {

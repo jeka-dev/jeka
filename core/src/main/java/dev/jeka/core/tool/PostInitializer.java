@@ -18,8 +18,8 @@ package dev.jeka.core.tool;
 
 import dev.jeka.core.api.function.JkConsumers;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.utils.JkUtilsReflect;
-import dev.jeka.core.api.utils.JkUtilsThrowable;
+import dev.jeka.core.internal.utils.ReflectUtils;
+import dev.jeka.core.internal.utils.ThrowableUtils;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
@@ -92,7 +92,7 @@ class PostInitializer {
             if (e instanceof Error error) {
                 throw error;
             }
-            throw JkUtilsThrowable.unchecked((Exception) e);
+            throw ThrowableUtils.unchecked((Exception) e);
         }
         JkLog.warn("Error occurred while invoking post-initializer %s for kbean %s.", postInitializerName, kbean);
         JkLog.warn(e.getClass() + ": " + e.getMessage());
@@ -104,7 +104,7 @@ class PostInitializer {
     private static Map<Class<?>, JkConsumers<? extends KBean>> findMethods(KBean initializerKBean) {
         Class<?> kbeanClass = initializerKBean.getClass();
         JkLog.debug("Finding Post-initialisation methods in class %s.", kbeanClass.getName());
-        List<Method> methods = JkUtilsReflect.getDeclaredMethodsWithAnnotation(kbeanClass, JkPostInit.class);
+        List<Method> methods = ReflectUtils.getDeclaredMethodsWithAnnotation(kbeanClass, JkPostInit.class);
         Map<Class<?>, JkConsumers<? extends KBean>> result = new HashMap<>();
         for (Method method : methods) {
             assertPostInitMethodValid(method);
@@ -112,7 +112,7 @@ class PostInitializer {
             Class paramType = paramTypes[0];
             Consumer kbeanConsumer = kbean -> {
                 method.setAccessible(true);
-                JkUtilsReflect.invoke(initializerKBean, method, kbean);
+                ReflectUtils.invoke(initializerKBean, method, kbean);
             };
             result.putIfAbsent(paramType, JkConsumers.of());
             JkConsumers<?> consumers = result.get(paramType);

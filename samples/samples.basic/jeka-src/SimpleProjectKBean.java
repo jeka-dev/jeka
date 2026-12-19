@@ -20,8 +20,8 @@ import dev.jeka.core.api.depmanagement.resolution.JkResolutionParameters;
 import dev.jeka.core.api.java.JkJavaVersion;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.testing.JkTestProcessor;
-import dev.jeka.core.api.tooling.intellij.JkIntelliJImlGenerator;
-import dev.jeka.core.api.utils.JkUtilsAssert;
+import dev.jeka.core.api.tooling.intellij.JkIntellijImlGenerator;
+import dev.jeka.core.internal.utils.AssertUtils;
 import dev.jeka.core.tool.*;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 import dev.jeka.core.tool.builtins.tooling.ide.IntellijKBean;
@@ -69,7 +69,7 @@ public class SimpleProjectKBean extends KBean {
         project
                 .test
                     .processor
-                        .setForkingProcess(false)
+                        .setFork(false)
                     .engineBehavior
                         .setProgressDisplayer(JkTestProcessor.JkProgressStyle.FULL);
     }
@@ -100,15 +100,15 @@ public class SimpleProjectKBean extends KBean {
     }
 
     public void checkValueIsA() {
-        JkUtilsAssert.state("A".equals(checkedValue), "checkedValue field values %s and not 'A'.", checkedValue);
-        JkUtilsAssert.state("foo".equals(getRunbase().getProperties().get("my.prop")),"Project property 'my.prop' not found.");
+        AssertUtils.state("A".equals(checkedValue), "checkedValue field values %s and not 'A'.", checkedValue);
+        AssertUtils.state("foo".equals(getRunbase().getProperties().get("my.prop")),"Project property 'my.prop' not found.");
     }
 
     // For debugging purpose
     public void printIml() {
         ProjectKBean projectKBean = load(ProjectKBean.class);
-        JkIntelliJImlGenerator imlGenerator = JkIntelliJImlGenerator.of().setIdeSupport(projectKBean::getJavaIdeSupport);
-        String iml = imlGenerator.computeIml().toDoc().toXml();
+        JkIntellijImlGenerator imlGenerator = JkIntellijImlGenerator.of().setIdeSupport(projectKBean::getJavaIdeSupport);
+        String iml = imlGenerator.computeIml().toXml();
         System.out.println(iml);
     }
 
@@ -122,7 +122,7 @@ public class SimpleProjectKBean extends KBean {
     }
     
     public static void main(String[] args) {
-	    SimpleProjectKBean bean = JkInit.kbean(SimpleProjectKBean.class, args, "checkedValue=A");
+	    SimpleProjectKBean bean = JkLauncher.kbean(SimpleProjectKBean.class, args, "checkedValue=A");
         bean.cleanPackPublish();
         bean.checkValueIsA();
     }

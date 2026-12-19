@@ -1,5 +1,6 @@
 package dev.jeka.core.api.project;
 
+import dev.jeka.core.api.depmanagement.JkVersion;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.JkDependencySet.Hint;
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
@@ -10,7 +11,7 @@ import dev.jeka.core.api.file.JkPathTreeSet;
 import dev.jeka.core.api.java.JkJavaCompileSpec;
 import dev.jeka.core.api.java.JkJavaVersion;
 import org.junit.jupiter.api.Assertions;
-import dev.jeka.core.tool.JkException;
+import dev.jeka.core.api.system.JkException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -39,11 +40,11 @@ class JkProjectTest {
         JkDependencySet testCompileDeps = javaProject.test.compilation.dependencies.get();
         assertEquals(1, compileDeps.getEntries().stream()
                 .filter(JkCoordinateDependency.class::isInstance).count());
-        assertNotNull(compileDeps.get("a:a"));
+        assertNotNull(compileDeps.findByModuleId("a:a").orElse(null));
         assertEquals(2, testCompileDeps.getEntries().stream()
                 .filter(JkCoordinateDependency.class::isInstance).count());
-        assertNotNull(testCompileDeps.get("a:a"));
-        assertNotNull(testCompileDeps.get("b:b"));
+        assertNotNull(testCompileDeps.findByModuleId("a:a").orElse(null));
+        assertNotNull(testCompileDeps.findByModuleId("b:b").orElse(null));
     }
 
     @Test
@@ -78,8 +79,8 @@ class JkProjectTest {
         project.setModuleId("my:project").setVersion("MyVersion");
         JkDependencySet testDependencies = project.test.compilation.dependencies.get();
         System.out.println(project.getInfo());
-        assertEquals(JkTransitivity.RUNTIME, testDependencies.get("com.google.guava:guava").getTransitivity());
-        assertNotNull(testDependencies.get("javax.servlet:javax.servlet-api"));
+        assertEquals(JkTransitivity.RUNTIME, testDependencies.findByModuleId("com.google.guava:guava").orElse(null).getTransitivity());
+        assertNotNull(testDependencies.findByModuleId("javax.servlet:javax.servlet-api").orElse(null));
         assertEquals("org.mockito:mockito-core", testDependencies.getCoordinateDependencies().get(0)
                 .getCoordinate().getModuleId().toString());
     }
@@ -93,8 +94,8 @@ class JkProjectTest {
                         .addVersionProvider(versionProvider)
                         .add("javax.servlet:javax.servlet-api");
         JkDependencySet testDeps = project.test.compilation.dependencies.get();
-        assertEquals("4.0.1",
-                testDeps.getVersionProvider().getVersionOf("javax.servlet:javax.servlet-api"));
+        assertEquals(JkVersion.of("4.0.1"),
+                testDeps.getVersionProvider().findVersionOf("javax.servlet:javax.servlet-api").orElse(null));
     }
 
     @Test
@@ -114,8 +115,8 @@ class JkProjectTest {
 
         JkDependencySet testDependencies = project.test.compilation.dependencies.get();
         System.out.println(project.getInfo());
-        assertEquals(JkTransitivity.RUNTIME, testDependencies.get("com.google.guava:guava").getTransitivity());
-        assertNotNull(testDependencies.get("javax.servlet:javax.servlet-api"));
+        assertEquals(JkTransitivity.RUNTIME, testDependencies.findByModuleId("com.google.guava:guava").orElse(null).getTransitivity());
+        assertNotNull(testDependencies.findByModuleId("javax.servlet:javax.servlet-api").orElse(null));
         assertEquals("org.mockito:mockito-core", testDependencies.getCoordinateDependencies().get(0)
                 .getCoordinate().getModuleId().toString());
         assertEquals("io.rest-assured:rest-assured", testDependencies.getCoordinateDependencies().get(1)
@@ -142,10 +143,10 @@ class JkProjectTest {
         JkDependencySet publishDeps = mavenPublication.getDependencies();
         publishDeps.getEntries().forEach(System.out::println);
         assertEquals(1, publishDeps.getEntries().size());
-        assertEquals(JkTransitivity.COMPILE, publishDeps.get("com.google.guava:guava").getTransitivity());
+        assertEquals(JkTransitivity.COMPILE, publishDeps.findByModuleId("com.google.guava:guava").orElse(null).getTransitivity());
 
         // Not part of the runtime dependencies
-        Assertions.assertNull(publishDeps.get("javax.servlet:javax.servlet-api"));
+        Assertions.assertNull(publishDeps.findByModuleId("javax.servlet:javax.servlet-api").orElse(null));
     }
 
     @Test
@@ -157,7 +158,7 @@ class JkProjectTest {
 
         JkDependencySet publishDeps = JkMavenPublication.of(project.asBuildable()).getDependencies();
 
-        JkCoordinateDependency siblingDep = publishDeps.get("org.example:sibling");
+        JkCoordinateDependency siblingDep = publishDeps.findByModuleId("org.example:sibling").orElse(null);
         assertNotNull(siblingDep, publishDeps.toString());
         assertEquals("1.0-sibling", siblingDep.getCoordinate().getVersion().getValue());
         assertEquals(JkTransitivity.COMPILE, siblingDep.getTransitivity());
@@ -174,7 +175,7 @@ class JkProjectTest {
         JkDependencySet publishDeps = JkMavenPublication.of(project.asBuildable()).getDependencies();
 
         assertEquals(1, publishDeps.getEntries().size(), publishDeps.toString());
-        assertNotNull(publishDeps.get("com.google.guava:guava"));
+        assertNotNull(publishDeps.findByModuleId("com.google.guava:guava").orElse(null));
     }
 
     @Test
@@ -239,9 +240,9 @@ class JkProjectTest {
 
         JkDependencySet exportedDeps = project.toDependency().getExportedDependencies();
 
-        assertNotNull(exportedDeps.get("com.google.guava:guava"));
-        assertNotNull(exportedDeps.get("org.postgresql:postgresql"));
-        Assertions.assertNull(exportedDeps.get("org.projectlombok:lombok"), exportedDeps.toString());
+        assertNotNull(exportedDeps.findByModuleId("com.google.guava:guava").orElse(null));
+        assertNotNull(exportedDeps.findByModuleId("org.postgresql:postgresql").orElse(null));
+        Assertions.assertNull(exportedDeps.findByModuleId("org.projectlombok:lombok").orElse(null), exportedDeps.toString());
     }
 
     @Test
@@ -276,8 +277,8 @@ class JkProjectTest {
         baseProject.flatFacade.dependencies.compile
                     .add(JkPopularLibs.APACHE_HTTP_CLIENT.toCoordinate("4.5.14"));
         baseProject.compilation.layout
-                .emptySources().addSources("src")
-                .setEmptyResources().addResource("res")
+                .clearSources().addSources("src")
+                .clearResources().addResources("res")
                 .setMixResourcesAndSources();
         baseProject.pack.run();
 
@@ -372,7 +373,7 @@ class JkProjectTest {
         URL dependencyTxtUrl = JkProjectTest.class.getResource("simple-dependencies-simple.txt");
         project.setDependencyTxtUrl(dependencyTxtUrl);
         JkDependencySet runtimeDependencies = project.pack.runtimeDependencies.get();
-        JkCoordinateDependency lombokDep = runtimeDependencies.getMatching(JkCoordinateDependency.of("org.projectlombok:lombok"));
+        JkCoordinateDependency lombokDep = runtimeDependencies.findMatching(JkCoordinateDependency.of("org.projectlombok:lombok")).orElse(null);
         runtimeDependencies.getEntries().forEach(System.out::println);
         Assertions.assertNull(lombokDep);  // expect lombok not included
     }
@@ -395,14 +396,6 @@ class JkProjectTest {
     }
 
     @Test
-    void getDependenciesAsXml_listsCompileRuntimeAndTestScopes(@TempDir Path baseDir) {
-        JkProject project = JkProject.of().setBaseDir(baseDir);
-        org.w3c.dom.Element root = project.getDependenciesAsXml().getDocumentElement();
-        assertEquals("dependencies", root.getTagName());
-        assertEquals(3, root.getChildNodes().getLength());
-    }
-
-    @Test
     void displayDependencyTree_eachScope_ok(@TempDir Path baseDir) {
         JkProject project = JkProject.of().setBaseDir(baseDir);
         for (String scope : List.of("compile", "runtime", "test", "processor")) {
@@ -410,4 +403,53 @@ class JkProjectTest {
         }
     }
 
+    @Test
+    void ideSupportCustomizer_appliesEachCustomizer(@TempDir Path baseDir) {
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        List<String> calls = new ArrayList<>();
+        project.ideSupportCustomizer.append(ideSupport -> calls.add("first"));
+        project.ideSupportCustomizer.append(ideSupport -> calls.add("second"));
+        assertNotNull(project.getJavaIdeSupport());
+        assertEquals(List.of("first", "second"), calls);
+    }
+
+    @Test
+    void setSkipJavaCompilation_isReversible(@TempDir Path baseDir) {
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        assertTrue(!project.compilation.isSkipJavaCompilation());
+        project.compilation.setSkipJavaCompilation(true);
+        assertTrue(project.compilation.isSkipJavaCompilation());
+        project.compilation.setSkipJavaCompilation(false);
+        assertTrue(!project.compilation.isSkipJavaCompilation());
+    }
+
+    @Test
+    void setSkipJavaCompilation_compilesNothing(@TempDir Path baseDir) throws IOException {
+        Path src = baseDir.resolve("src/main/java/foo");
+        Files.createDirectories(src);
+        Files.writeString(src.resolve("Foo.java"), "package foo; public class Foo {}");
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        project.compilation.setSkipJavaCompilation(true);
+        project.compilation.run();
+        assertTrue(!Files.exists(project.compilation.layout.resolveClassDir().resolve("foo/Foo.class")));
+    }
+
+    @Test
+    void flatFacade_setJvmTargetVersionFromInt(@TempDir Path baseDir) {
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        project.flatFacade.setJvmTargetVersion(17);
+        assertEquals(JkJavaVersion.V17, project.getJvmTargetVersion());
+        project.flatFacade.setBaseDir(baseDir.resolve("other").toString());
+        assertEquals(baseDir.resolve("other").toAbsolutePath().normalize(),
+                project.getBaseDir().toAbsolutePath().normalize());
+    }
+
+    @Test
+    void compileLayout_clearSourcesAndResources(@TempDir Path baseDir) {
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        JkCompileLayout layout = project.compilation.layout;
+        layout.clearSources().clearResources();
+        assertTrue(layout.getSources().toList().isEmpty());
+        assertTrue(layout.getResources().toList().isEmpty());
+    }
 }

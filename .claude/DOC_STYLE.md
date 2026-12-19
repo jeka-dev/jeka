@@ -54,7 +54,7 @@ One name per concept. Use these, and only these.
 | runbase | base dir, workspace | A directory JeKa runs in (`jeka.properties` or `jeka-src`); "base directory" is its path |
 | child base | sub-project, module dir | A runbase declared in `_jeka.child-bases`. "Module" is fine for the Maven sense |
 | project mode | Maven mode | Building with the `project` KBean (`src/main/java`) |
-| base mode | codebase mode, script mode | Building with the `base` KBean (all code in `jeka-src`) |
+| jeka-src mode | codebase mode, script mode | Building with the `jekasrc` KBean (all code in `jeka-src`) |
 | `jeka-src` | script folder, build dir | The folder of Java code JeKa compiles before running |
 | plugin | extension | A jar of KBeans added to the classpath |
 | Build Library | API, core API | The public `Jk*` classes of `dev.jeka.core.api` |

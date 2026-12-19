@@ -16,6 +16,8 @@
 
 package dev.jeka.core.api.testing;
 
+import dev.jeka.core.api.java.JkClassLoader;
+import dev.jeka.core.internal.java.EmbeddedClassloader;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.function.JkRunnables;
@@ -25,7 +27,7 @@ import dev.jeka.core.api.system.JkAnsi;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkLogBuffer;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.api.utils.*;
+import dev.jeka.core.internal.utils.*;
 import dev.jeka.core.api.file.JkPathTree;
 import org.junit.platform.launcher.core.LauncherConfig;
 
@@ -184,13 +186,6 @@ public final class JkTestProcessor {
     }
 
     /**
-     * Returns <code>true</code> if the JUnit Platform engine API is in the current class loader.
-     */
-    public static boolean isEngineTestPresent() {
-        return JkClassLoader.ofCurrent().isDefined(ENGINE_SERVICE);
-    }
-
-    /**
      * Returns the process running the tests in a forked JVM, or <code>null</code> if tests run in the current JVM.
      */
     public JkJavaProcess getForkingProcess() {
@@ -210,15 +205,22 @@ public final class JkTestProcessor {
      * higher, tests run on a JDK of this version, downloaded if needed; otherwise on the JDK running JeKa.
      */
     public JkTestProcessor setToolChain(JkJavaCompilerToolChain.JkJdks jdks, JkJavaVersion javaVersion, String javaDistrib) {
-        JkUtilsAssert.argument(jdks != null, "jdks argument cannot be null");
+        AssertUtils.argument(jdks != null, "jdks argument cannot be null");
         this.jvmHints = new JvmHints(jdks, javaVersion, javaDistrib);
         return this;
     }
 
     /**
+     * Returns <code>true</code> if tests run in a forked JVM, that is if a forking process is set.
+     */
+    public boolean isFork() {
+        return forkingProcess != null;
+    }
+
+    /**
      * Sets whether tests run in a forked JVM. Keeps the current forking process, if any, when <code>true</code>.
      */
-    public JkTestProcessor setForkingProcess(boolean fork) {
+    public JkTestProcessor setFork(boolean fork) {
         if (fork) {
             if (forkingProcess != null) {
                 return this;
@@ -288,7 +290,7 @@ public final class JkTestProcessor {
      * one fork (see {@link #setForkCount(String)}).
      */
     public JkTestProcessor setForkEvery(int forkEvery) {
-        JkUtilsAssert.argument(forkEvery >= 0, "forkEvery must be positive or zero, was %s", forkEvery);
+        AssertUtils.argument(forkEvery >= 0, "forkEvery must be positive or zero, was %s", forkEvery);
         this.forkEvery = forkEvery;
         return this;
     }
@@ -306,7 +308,7 @@ public final class JkTestProcessor {
      * tests are retried, not failed containers (e.g. a failing <code>@BeforeAll</code>). Default is 0: no retry.
      */
     public JkTestProcessor setRetryCount(int retryCount) {
-        JkUtilsAssert.argument(retryCount >= 0, "retryCount must be positive or zero, was %s", retryCount);
+        AssertUtils.argument(retryCount >= 0, "retryCount must be positive or zero, was %s", retryCount);
         this.retryCount = retryCount;
         return this;
     }
@@ -376,32 +378,11 @@ public final class JkTestProcessor {
                                           List<JkTestResult.JkTestIdentifier> flakyTests) {
         JkTestResult result = firstResult;
         for (int attempt = 1; attempt <= retryCount; attempt++) {
-            Map<String, JkTestResult.JkFailure> failedTests = new LinkedHashMap<>();
-            result.getFailures().stream()
-                    .filter(failure -> failure.getTestId().getType() == JkTestResult.JkTestIdentifier.JkType.TEST)
-                    .forEach(failure -> failedTests.putIfAbsent(failure.getTestId().getId(), failure));
-            if (failedTests.isEmpty()) {
+            JkTestResult next = retryOnce(selection, result, attempt, flakyTests);
+            if (next == null) {
                 break;
             }
-            JkLog.info("Retry %s failed test%s, attempt %s of %s.", failedTests.size(),
-                    failedTests.size() == 1 ? "" : "s", attempt, retryCount);
-            JkTestResult retry = launchRetry(selection.withUniqueIds(failedTests.keySet()), attempt);
-            Set<String> stillFailing = retry.getFailures().stream()
-                    .map(failure -> failure.getTestId().getId())
-                    .collect(Collectors.toSet());
-            List<String> passed = failedTests.keySet().stream()
-                    .filter(id -> !stillFailing.contains(id))
-                    .collect(Collectors.toList());
-
-            // A test counts as passed only if it ran and passed: the counts of the retry must match
-            if (retry.getTestCount().getFound() != failedTests.size()
-                    || retry.getTestCount().getSucceeded() != passed.size()) {
-                JkLog.warn("The retry ran %s tests, %s passed, instead of the %s failed ones: its results are ignored.",
-                        retry.getTestCount().getFound(), retry.getTestCount().getSucceeded(), failedTests.size());
-                break;
-            }
-            passed.forEach(id -> flakyTests.add(failedTests.get(id).getTestId()));
-            result = withPassedOnRetry(result, retry, new HashSet<>(passed));
+            result = next;
         }
         if (!flakyTests.isEmpty()) {
             JkLog.warn("%s flaky test%s failed, then passed on retry:", flakyTests.size(),
@@ -409,6 +390,38 @@ public final class JkTestProcessor {
             flakyTests.forEach(test -> JkLog.warn("  %s", test.getDisplayName()));
         }
         return result;
+    }
+
+    // Returns the result with the failed tests passing on this retry counted as passed, or null when there is
+    // nothing more to retry or the retry results can't be trusted
+    private JkTestResult retryOnce(JkTestSelection selection, JkTestResult result, int attempt,
+                                   List<JkTestResult.JkTestIdentifier> flakyTests) {
+        Map<String, JkTestResult.JkFailure> failedTests = new LinkedHashMap<>();
+        result.getFailures().stream()
+                .filter(failure -> failure.getTestId().getType() == JkTestResult.JkTestIdentifier.JkType.TEST)
+                .forEach(failure -> failedTests.putIfAbsent(failure.getTestId().getId(), failure));
+        if (failedTests.isEmpty()) {
+            return null;
+        }
+        JkLog.info("Retry %s failed test%s, attempt %s of %s.", failedTests.size(),
+                failedTests.size() == 1 ? "" : "s", attempt, retryCount);
+        JkTestResult retry = launchRetry(selection.withUniqueIds(failedTests.keySet()), attempt);
+        Set<String> stillFailing = retry.getFailures().stream()
+                .map(failure -> failure.getTestId().getId())
+                .collect(Collectors.toSet());
+        List<String> passed = failedTests.keySet().stream()
+                .filter(id -> !stillFailing.contains(id))
+                .collect(Collectors.toList());
+
+        // A test counts as passed only if it ran and passed: the counts of the retry must match
+        if (retry.getTestCount().getFound() != failedTests.size()
+                || retry.getTestCount().getSucceeded() != passed.size()) {
+            JkLog.warn("The retry ran %s tests, %s passed, instead of the %s failed ones: its results are ignored.",
+                    retry.getTestCount().getFound(), retry.getTestCount().getSucceeded(), failedTests.size());
+            return null;
+        }
+        passed.forEach(id -> flakyTests.add(failedTests.get(id).getTestId()));
+        return withPassedOnRetry(result, retry, new HashSet<>(passed));
     }
 
     // Otherwise, the reports of an earlier run (another fork mode, a test class since removed) stay next to the new ones,
@@ -455,7 +468,7 @@ public final class JkTestProcessor {
         JkTestResult.JkCount testCount = JkTestResult.JkCount.of(tests.getFound(), tests.getStarted(),
                 tests.getSkipped(), tests.getAborted(), tests.getSucceeded() + passedIds.size(),
                 tests.getFailed() - passedIds.size());
-        return JkTestResult.of(result.getTimeStarted(), retry.getTimeFinished(), result.getContainerCount(),
+        return JkTestResult.of(result.getTimeStarted().toEpochMilli(), retry.getTimeFinished().toEpochMilli(), result.getContainerCount(),
                 testCount, failures);
     }
 
@@ -492,8 +505,7 @@ public final class JkTestProcessor {
         result = addIfNeeded(result, classloader, "org.junit.platform.commons.logging.LoggerFactory",
                 JUNIT_PLATFORM_COMMON_MODULE);
 
-        JkUrlClassLoader ucl = JkUrlClassLoader.of(result, classloader.get());
-        ucl.toJkClassLoader().load(ENGINE_SERVICE);
+        JkClassLoader.of(result, classloader.get()).load(ENGINE_SERVICE);
         return result.toList();
     }
 
@@ -513,7 +525,7 @@ public final class JkTestProcessor {
             String exceptionClass = failure.isAssertionFailure() ? "" : failure.getThrowableClassname() + ":";
 
             String methodFqn = failure.getTestId().getDisplayName().replace("()", "");
-            String shortenMethodName = JkUtilsString.removePackagePrefix(methodFqn);
+            String shortenMethodName = StringUtils.removePackagePrefix(methodFqn);
             JkLog.info("    %s: %s %s",
                     shortenMethodName,
                     exceptionClass,
@@ -525,7 +537,7 @@ public final class JkTestProcessor {
     private JkPathSequence addIfNeeded(JkPathSequence classpath, JkClassLoader classloader,
                                        String className, String moduleName) {
         JkPathSequence result = classpath;
-        if (!classloader.isDefined(className) && result.findEntryContainingClass(className) == null) {
+        if (!classloader.isDefined(className) && result.findEntryContainingClass(className).isEmpty()) {
             String platformVersion = guessPlatformVersion(classpath);
             JkLog.verbose("%s from %s not found in classpath: version %s will be appended to the classpath",
                     className, moduleName, platformVersion);
@@ -595,20 +607,20 @@ public final class JkTestProcessor {
 
     private JkTestResult launchInForkedProcess(JkJavaProcess process, JkTestSelection testSelection,
                                               List<String> callbackClasspath) {
-        Path serializedResultPath = JkUtilsPath.createTempFile("testResult-", ".ser");
+        Path serializedResultPath = PathUtils.createTempFile("testResult-", ".ser");
         Args args = Args.of(this.engineBehavior, testSelection, callbackClasspath);
         args.resultFile = serializedResultPath.toAbsolutePath().toString();
-        Path serializedArgPath = JkUtilsPath.createTempFile("testArgs-", ".ser");
-        JkUtilsIO.serialize(args, serializedArgPath);
+        Path serializedArgPath = PathUtils.createTempFile("testArgs-", ".ser");
+        IOUtils.serialize(args, serializedArgPath);
         String arg = serializedArgPath.toAbsolutePath().toString();
         process.setLogCommand(JkLog.isVerbose())
                 .addJavaOptions("-D" + TestForkPool.FORK_NUMBER_PROP + "=1")
                 .addParams(arg)
                 .exec();
 
-        JkUtilsPath.deleteFile(serializedArgPath);
-        JkTestResult result = JkUtilsIO.deserialize(serializedResultPath);
-        JkUtilsPath.deleteFile(serializedResultPath);
+        PathUtils.deleteFile(serializedArgPath);
+        JkTestResult result = IOUtils.deserialize(serializedResultPath);
+        PathUtils.deleteFile(serializedResultPath);
         return result;
     }
 
@@ -631,7 +643,7 @@ public final class JkTestProcessor {
     private static List<String> callbackClasspath(List<Path> forkClasspath) {
         Set<Path> excluded = new HashSet<>();
         forkClasspath.forEach(path -> excluded.add(path.toAbsolutePath().normalize()));
-        JkInternalEmbeddedClassloader.embeddedLibs()
+        EmbeddedClassloader.embeddedLibs()
                 .forEach(path -> excluded.add(path.toAbsolutePath().normalize()));
         return JkClassLoader.ofCurrent().getClasspath().withoutDuplicates().toList().stream()
                 .filter(path -> !excluded.contains(path.toAbsolutePath().normalize()))
@@ -707,11 +719,11 @@ public final class JkTestProcessor {
      */
     public static void main(String[] args) {
         Path argFile = Paths.get(args[0]);
-        Args data = JkUtilsIO.deserialize(argFile);
+        Args data = IOUtils.deserialize(argFile);
         if (data.dispatch == null) {
             JkTestResult result = data.launch((behavior, selection) ->
                     JkInternalJunitDoer.instance(Collections.emptyList()).launch(behavior, selection));
-            JkUtilsIO.serialize(result, Paths.get(data.resultFile));
+            IOUtils.serialize(result, Paths.get(data.resultFile));
         } else {
             runDispatched(data);
         }
@@ -757,7 +769,7 @@ public final class JkTestProcessor {
                             .map(path -> path.toAbsolutePath().normalize())
                             .toList());
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-            JkUtilsIO.serialize(new Launch(engineBehavior, absoluteSelection), bytes);
+            IOUtils.serialize(new Launch(engineBehavior, absoluteSelection), bytes);
             args.serializedLaunch = bytes.toByteArray();
             return args;
         }
@@ -774,11 +786,11 @@ public final class JkTestProcessor {
         // Reads the engine behavior and the test selection, and runs the launch with them
         <T> T launch(BiFunction<JkEngineBehavior, JkTestSelection, T> launch) {
             URL[] urls = callbackClasspath.stream()
-                    .map(entry -> JkUtilsPath.toUrl(Paths.get(entry)))
+                    .map(entry -> PathUtils.toUrl(Paths.get(entry)))
                     .toArray(URL[]::new);
             try (URLClassLoader callbackClassLoader = new URLClassLoader(urls,
                     JkTestProcessor.class.getClassLoader())) {
-                Launch content = JkUtilsIO.deserialize(new ByteArrayInputStream(serializedLaunch),
+                Launch content = IOUtils.deserialize(new ByteArrayInputStream(serializedLaunch),
                         callbackClassLoader);
                 return launch.apply(content.engineBehavior, content.testSelection);
             } catch (IOException e) {
@@ -901,7 +913,7 @@ public final class JkTestProcessor {
                 return result;
             }
             if (!javaVersion.equals(JkJavaVersion.ofCurrent())) {
-                return JkUtilsJdk.getJdk(Optional.ofNullable(javaDistrib).orElse("temurin"), javaVersion.toString());
+                return JkJdkCache.getJdk(Optional.ofNullable(javaDistrib).orElse("temurin"), javaVersion.toString());
             }
             return null;
         }
@@ -921,7 +933,7 @@ public final class JkTestProcessor {
         platformVersionCache = classpath.toList().stream()
                 .filter(path -> path.getFileName().toString().startsWith(PLATFORM_COMMONS_JAR_NAME_PREFIX))
                 .map(path -> path.getFileName().toString().substring(PLATFORM_COMMONS_JAR_NAME_PREFIX.length()))
-                .map(name -> JkUtilsString.substringBeforeLast(name, "."))
+                .map(name -> StringUtils.substringBeforeLast(name, "."))
                 .findFirst().orElseGet(() -> {
                     JkLog.warn("Cannot identify junit-platform-common version from the classpath -> use default version :"
                             + DEFAULT_PLATFORM_VERSION);

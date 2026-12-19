@@ -1,6 +1,6 @@
 package dev.jeka.core.tool.builtins.app;
 
-import dev.jeka.core.tool.JkException;
+import dev.jeka.core.api.system.JkException;
 import dev.jeka.core.tool.KBeanTestLoader;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -91,6 +91,41 @@ class AppKBeanTest {
             runnable.run();
         } finally {
             System.setIn(originalIn);
+        }
+    }
+
+    @Test
+    void catalog_unknownName_doesNotFail(@TempDir Path tempDir) throws Exception {
+        AppKBean appKBean = KBeanTestLoader.load(tempDir.toRealPath(), AppKBean.class);
+        appKBean.name = "no-such-catalog-for-jeka-test";
+        Assertions.assertDoesNotThrow(appKBean::catalog);
+    }
+
+    @Test
+    void catalog_noName_listsCatalogs(@TempDir Path tempDir) throws Exception {
+        AppKBean appKBean = KBeanTestLoader.load(tempDir.toRealPath(), AppKBean.class);
+        appKBean.name = null;
+        Assertions.assertDoesNotThrow(appKBean::catalog);
+    }
+
+    @Test
+    void catalog_declaredByProperty_listsItsApps(@TempDir Path tempDir) throws Exception {
+        Path catalogFile = tempDir.resolve("jeka-catalog.properties");
+        java.nio.file.Files.writeString(catalogFile, """
+                app.cowsay.repo=https://github.com/jeka-dev/demo-cowsay
+                app.cowsay.desc=Says things
+                app.cowsay.type=CLI
+                """);
+        String prop = "jeka.catalog.jk-test-catalog.repo";
+        System.setProperty(prop, catalogFile.toUri().toString());
+        try {
+            AppKBean appKBean = KBeanTestLoader.load(tempDir.toRealPath(), AppKBean.class);
+            appKBean.name = "jk-test-catalog";
+            Assertions.assertDoesNotThrow(appKBean::catalog);
+            Assertions.assertNotNull(Catalogs.findApp("cowsay@jk-test-catalog"));
+            Assertions.assertNull(Catalogs.findApp("no-such-app@jk-test-catalog"));
+        } finally {
+            System.clearProperty(prop);
         }
     }
 

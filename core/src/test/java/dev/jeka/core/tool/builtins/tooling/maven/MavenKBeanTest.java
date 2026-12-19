@@ -2,8 +2,8 @@ package dev.jeka.core.tool.builtins.tooling.maven;
 
 import dev.jeka.core.api.depmanagement.JkModuleId;
 import dev.jeka.core.api.depmanagement.JkVersion;
-import dev.jeka.core.api.utils.JkUtilsSystem;
-import dev.jeka.core.tool.JkException;
+import dev.jeka.core.internal.utils.SystemUtils;
+import dev.jeka.core.api.system.JkException;
 import dev.jeka.core.tool.KBeanTestLoader;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -64,7 +64,7 @@ class MavenKBeanTest {
     // A fake 'mvnw' writes the jar of version 1.1 in target/
     @Test
     void wrapPackage_jarOfPreviousVersionInOutput_removed() throws Exception {
-        assumeFalse(JkUtilsSystem.IS_WINDOWS, "The fake mvnw is a shell script");
+        assumeFalse(SystemUtils.IS_WINDOWS, "The fake mvnw is a shell script");
         Path dir = tempDir.toRealPath();
         writeFakeMvnw(dir, "mkdir -p target && echo new > target/app-1.1.jar");
         write(dir.resolve("jeka-output/app-1.0.jar"), "old");
@@ -78,7 +78,7 @@ class MavenKBeanTest {
 
     @Test
     void wrapPackage_nothingProduced_failsAndKeepsOutput() throws Exception {
-        assumeFalse(JkUtilsSystem.IS_WINDOWS, "The fake mvnw is a shell script");
+        assumeFalse(SystemUtils.IS_WINDOWS, "The fake mvnw is a shell script");
         Path dir = tempDir.toRealPath();
         writeFakeMvnw(dir, "exit 0");
         write(dir.resolve("jeka-output/app-1.0.jar"), "old");

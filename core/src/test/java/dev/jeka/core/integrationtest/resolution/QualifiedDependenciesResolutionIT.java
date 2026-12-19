@@ -1,5 +1,6 @@
 package dev.jeka.core.integrationtest.resolution;
 
+import dev.jeka.core.internal.depmanagement.IdeDependencies;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
 import dev.jeka.core.api.depmanagement.resolution.JkResolutionParameters;
@@ -35,7 +36,7 @@ class QualifiedDependenciesResolutionIT {
                 .and (JAVAX_SERVLET_API.toCoordinate(JkVersion.UNSPECIFIED))
                 .andVersionProvider(JkVersionProvider.of(JAVAX_SERVLET_API, "4.0.1"));
         JkDependencySet runtime = compile.minus(JAVAX_SERVLET_API);
-        JkQualifiedDependencySet qdeps = JkQualifiedDependencySet.computeIdeDependencies(compile, runtime, JkDependencySet.of());
+        JkQualifiedDependencySet qdeps = IdeDependencies.compute(compile, runtime, JkDependencySet.of());
         JkDependencyResolver resolver = JkDependencyResolver.of().addRepos(JkRepo.ofMavenCentral());
         JkResolveResult resolveResult = resolver.resolve(qdeps, JkResolutionParameters.of());
         assertTrue(resolveResult.contains(JAVAX_SERVLET_API));
