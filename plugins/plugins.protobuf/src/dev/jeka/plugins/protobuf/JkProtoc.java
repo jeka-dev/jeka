@@ -27,7 +27,7 @@ import dev.jeka.core.api.system.JkProcess;
 import dev.jeka.core.internal.utils.AssertUtils;
 import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.internal.utils.StringUtils;
-import dev.jeka.core.tool.JkException;
+import dev.jeka.core.api.system.JkException;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;

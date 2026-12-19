@@ -108,25 +108,25 @@ class EngineCompilationUpdateTracker {
     }
 
     private String hashString() {
-        String md5 = JkPathTree.of(baseDir.resolve(JkConstants.JEKA_SRC_DIR)).checksum("md5");
+        String md5 = JkPathTree.of(baseDir.resolve(JkLocator.JEKA_SRC_DIR)).checksum("md5");
         return md5 + ":" + JkJavaVersion.ofCurrent();
     }
 
     private JkPathFile flagFile() {
-        return JkPathFile.of(baseDir.resolve(JkConstants.JEKA_WORK_PATH).resolve(LAST_UPDATE_FILE_NAME));
+        return JkPathFile.of(baseDir.resolve(JkLocator.JEKA_WORK_PATH).resolve(LAST_UPDATE_FILE_NAME));
     }
 
     private Path kotlinLibsFile() {
-        return baseDir.resolve(JkConstants.JEKA_WORK_PATH).resolve(KOTLIN_LIBS_FILE_NAME);
+        return baseDir.resolve(JkLocator.JEKA_WORK_PATH).resolve(KOTLIN_LIBS_FILE_NAME);
     }
 
     private Path jekaSrcClasspathFile() {
-        return baseDir.resolve(JkConstants.JEKA_WORK_PATH).resolve(JEKA_SRC_CLASSPATH_FILE_NAME);
+        return baseDir.resolve(JkLocator.JEKA_WORK_PATH).resolve(JEKA_SRC_CLASSPATH_FILE_NAME);
     }
 
     boolean isMissingBinaryFiles() {
-        Path work = baseDir.resolve(JkConstants.JEKA_SRC_CLASSES_DIR);
-        Path jekaSrc = baseDir.resolve(JkConstants.JEKA_SRC_DIR);
+        Path work = baseDir.resolve(JkLocator.JEKA_SRC_CLASSES_DIR);
+        Path jekaSrc = baseDir.resolve(JkLocator.JEKA_SRC_DIR);
         return JkPathTree.of(work).count(Integer.MAX_VALUE, false) <
                 JkPathTree.of(jekaSrc).count(Integer.MAX_VALUE, false);
     }

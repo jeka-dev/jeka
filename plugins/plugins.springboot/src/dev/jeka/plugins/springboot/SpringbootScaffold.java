@@ -16,6 +16,7 @@
 
 package dev.jeka.plugins.springboot;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.depmanagement.JkDepSuggest;
 import dev.jeka.core.api.project.scaffold.JkProjectScaffold;
 import dev.jeka.core.internal.utils.IOUtils;
@@ -86,7 +87,7 @@ class SpringbootScaffold {
         baseScaffold.baseScaffoldOption.kind = null; // to generate README.MD
 
         // Remove the build class defined by default
-        baseScaffold.removeFileEntriesStartingWith(Paths.get(JkConstants.JEKA_SRC_DIR));
+        baseScaffold.removeFileEntriesStartingWith(Paths.get(JkLocator.JEKA_SRC_DIR));
 
         String lastSpringbootVersion = baseScaffold.findLatestStableVersion(
                 JkSpringModules.Boot.STARTER_PARENT.toColonNotation(),
@@ -113,13 +114,13 @@ class SpringbootScaffold {
         baseScaffold.addFileEntry(JkBaseScaffold.BUILD_CLASS_PATH, buildClassCode);
 
         // Test code
-        baseScaffold.addFileEntry(JkConstants.JEKA_SRC_DIR + "/_dev/test/ControllerIT.java", readSnippet("BaseControllerIT.java"));
+        baseScaffold.addFileEntry(JkLocator.JEKA_SRC_DIR + "/_dev/test/ControllerIT.java", readSnippet("BaseControllerIT.java"));
 
         // App code
         String appCode = readSnippet("BaseApplication.java");
         appCode = appCode.replace("${inject}", JkBaseScaffold.toJkInject(deps));
         baseScaffold.addFileEntry(JkBaseScaffold.APP_CLASS_PATH, appCode);
-        baseScaffold.addFileEntry(JkConstants.JEKA_SRC_DIR + "/app/Controller.java", readSnippet("Controller.java"));
+        baseScaffold.addFileEntry(JkLocator.JEKA_SRC_DIR + "/app/Controller.java", readSnippet("Controller.java"));
 
     }
 

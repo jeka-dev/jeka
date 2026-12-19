@@ -158,7 +158,6 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.tool.JkConstants;
 import dev.jeka.core.tool.JkDoc;
 import dev.jeka.core.tool.KBean;
 
@@ -201,11 +200,11 @@ class Custom extends KBean {
     private void copyToJekaOutput() {
         JkPathTree.of(getBaseDir().resolve("build/libs"))
                 .andMatching("*.jar")
-                .copyTo(getBaseDir().resolve(JkConstants.OUTPUT_PATH),
+                .copyTo(getBaseDir().resolve(JkLocator.OUTPUT_PATH),
                         StandardCopyOption.REPLACE_EXISTING);
         Path nativeDir = getBaseDir().resolve("build/native/nativeCompile");
         if (Files.exists(nativeDir)) {
-            JkPathTree.of(nativeDir).copyTo(getBaseDir().resolve(JkConstants.OUTPUT_PATH),
+            JkPathTree.of(nativeDir).copyTo(getBaseDir().resolve(JkLocator.OUTPUT_PATH),
                         StandardCopyOption.REPLACE_EXISTING);
         }
     }

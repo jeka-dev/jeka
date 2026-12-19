@@ -16,6 +16,7 @@
 
 package dev.jeka.core.tool;
 
+import dev.jeka.core.api.system.JkException;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.depmanagement.JkDependency;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
@@ -121,13 +122,13 @@ class Engine {
         this.isMaster = isMaster;
         this.commandLineDependencies = commandLineDependencies;
         this.properties = PropertiesHandler.constructProperties(baseDir, BehaviorSettings.INSTANCE.adminMode);
-        this.jekaSrcDir = baseDir.resolve(JkConstants.JEKA_SRC_DIR);
-        this.jekaSrcClassDir = baseDir.resolve(JkConstants.JEKA_SRC_CLASSES_DIR);
+        this.jekaSrcDir = baseDir.resolve(JkLocator.JEKA_SRC_DIR);
+        this.jekaSrcClassDir = baseDir.resolve(JkLocator.JEKA_SRC_CLASSES_DIR);
 
         // Set dependency resolver
         this.dependencyResolver = JkDependencyResolver.of(downloadRepos)
                 .setUseFileSystemCache(true)
-                .setFileSystemCacheDir(baseDir.resolve(JkConstants.JEKA_WORK_PATH).resolve("jeka-src-deps"));
+                .setFileSystemCacheDir(baseDir.resolve(JkLocator.JEKA_WORK_PATH).resolve("jeka-src-deps"));
 
         // In lenient mode, we ignore dep resolution failure
         this.dependencyResolver.getDefaultParams().setFailOnDependencyResolutionError(
@@ -219,14 +220,14 @@ class Engine {
         JkLog.debugStartTask("Resolve classpath for jeka-src");
 
         if (BehaviorSettings.INSTANCE.cleanWork) {
-            Path workDir = baseDir.resolve(JkConstants.JEKA_WORK_PATH);
+            Path workDir = baseDir.resolve(JkLocator.JEKA_WORK_PATH);
             JkLog.debug("Clean .jaka-work directory  %s ", workDir.toAbsolutePath().normalize());
             JkPathTree.of(workDir).deleteContent();
         }
 
         // That is nice that this clean occurs here, because it will happen for sub-basedir as well.
         if (BehaviorSettings.INSTANCE.cleanOutput) {
-            Path outputDir = baseDir.resolve(JkConstants.OUTPUT_PATH);
+            Path outputDir = baseDir.resolve(JkLocator.OUTPUT_PATH);
             JkPathTree.of(outputDir).deleteContent();
             JkLog.verbose("Clean %s dir", outputDir);
         }
@@ -437,7 +438,7 @@ class Engine {
             String message = String.format( "No Kotlin version has been defined for %s.%n" +
                             " Please, mention 'jeka.kotlin.version=xxx' in %s.",
                     baseDir,
-                    baseDir.resolve(JkConstants.PROPERTIES_FILE));
+                    baseDir.resolve(JkLocator.PROPERTIES_FILE));
             if (BehaviorSettings.INSTANCE.forceMode) {
                 JkLog.warn(message);
                 return new KotlinCompileResult(false, JkPathSequence.of());
@@ -522,7 +523,7 @@ class Engine {
 
         // Written for IDE tools, which read the KBeans of a base dir from these files
         if (JkLocator.isJekaProject(baseDir)) {
-            Path workDir = baseDir.resolve(JkConstants.JEKA_WORK_PATH);
+            Path workDir = baseDir.resolve(JkLocator.JEKA_WORK_PATH);
             kbeanClasspath.writeTo(workDir.resolve(JkConstants.KBEAN_CLASSPATH_CACHE_FILE));
             IterableUtils.writeStringsTo(workDir.resolve(JkConstants.KBEAN_CLASS_NAMES_CACHE_FILE), "\n",
                     declaredKBeans);

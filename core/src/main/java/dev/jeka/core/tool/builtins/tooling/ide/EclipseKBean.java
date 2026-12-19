@@ -17,6 +17,7 @@
 package dev.jeka.core.tool.builtins.tooling.ide;
 
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.depmanagement.JkDependency;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.project.JkIdeSupport;
@@ -102,8 +103,8 @@ public final class EclipseKBean extends KBean {
     @JkDoc("Generates Eclipse files (.project and .classpath) on all sub-folders of the current directory. Only sub-folders having a jeka-src directory are taken in account. See 'sync'.")
     public void syncAll() {
         final List<Path> projectFolders = JkPathTree.of(getBaseDir())
-                .andMatching(true,"**/" + JkConstants.JEKA_SRC_DIR, JkConstants.JEKA_SRC_DIR)
-                .andMatching(false,"**/" + JkConstants.OUTPUT_PATH + "/**")
+                .andMatching(true,"**/" + JkLocator.JEKA_SRC_DIR, JkLocator.JEKA_SRC_DIR)
+                .andMatching(false,"**/" + JkLocator.OUTPUT_PATH + "/**")
                 .stream()
                 .filter(Files::isDirectory)
                 .map(path -> path.toAbsolutePath().normalize().getParent())

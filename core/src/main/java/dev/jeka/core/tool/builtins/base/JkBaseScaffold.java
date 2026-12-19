@@ -16,6 +16,7 @@
 
 package dev.jeka.core.tool.builtins.base;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.depmanagement.JkRepoProperties;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.function.JkConsumers;
@@ -41,16 +42,16 @@ import java.util.stream.Collectors;
 public final class JkBaseScaffold extends JkScaffold {
 
     /** Path, relative to the base dir, of the build class generated for apps and plugins. */
-    public static final String BUILD_CLASS_PATH = JkConstants.JEKA_SRC_DIR + "/_dev/Custom.java";
+    public static final String BUILD_CLASS_PATH = JkLocator.JEKA_SRC_DIR + "/_dev/Custom.java";
 
     /** Path, relative to the base dir, of the test class generated for apps. */
-    public static final String TEST_CLASS_PATH = JkConstants.JEKA_SRC_DIR + "/_dev/test/MyTest.java";
+    public static final String TEST_CLASS_PATH = JkLocator.JEKA_SRC_DIR + "/_dev/test/MyTest.java";
 
     /** Path, relative to the base dir, of the application class generated for apps. */
-    public static final String APP_CLASS_PATH = JkConstants.JEKA_SRC_DIR + "/app/App.java";
+    public static final String APP_CLASS_PATH = JkLocator.JEKA_SRC_DIR + "/app/App.java";
 
     /** Path, relative to the base dir, of the script class generated for scripts. */
-    public static final String SCRIPT_CLASS_PATH = JkConstants.JEKA_SRC_DIR + "/Script.java";
+    public static final String SCRIPT_CLASS_PATH = JkLocator.JEKA_SRC_DIR + "/Script.java";
 
     /**
      * Kinds of base that can be scaffolded.
@@ -181,16 +182,16 @@ public final class JkBaseScaffold extends JkScaffold {
 
         } else if (baseScaffoldOption.kind == Kind.PLUGIN) {
             addJekaPropValue("@custom=on");  // Custom sets the module id, version and compatibility range
-            addFileEntry(JkConstants.JEKA_SRC_DIR + "/org/example/MyPlugin.java", code("PluginKBean.snippet"));
+            addFileEntry(JkLocator.JEKA_SRC_DIR + "/org/example/MyPlugin.java", code("PluginKBean.snippet"));
 
             // JeKa doesn't scan the jars of its classpath: they declare their KBeans
-            addFileEntry(JkConstants.JEKA_SRC_DIR + "/" + JarPacker.KBEAN_DECLARATION_ENTRY,
+            addFileEntry(JkLocator.JEKA_SRC_DIR + "/" + JarPacker.KBEAN_DECLARATION_ENTRY,
                     "# KBeans provided by this plugin: one fully qualified class name per line\n" +
                     "org.example.MyPlugin\n");
             List<String> testDeps = new LinkedList<>(junitDeps());
             testDeps.add("org.junit:junit-bom:" + JUNIT_VERSION + "@pom");
             addFileEntry(BUILD_CLASS_PATH, code("BuildPlugin.snippet", testDeps));
-            addFileEntry(JkConstants.JEKA_SRC_DIR + "/_dev/samples/Sample1.java", code("SamplePlugin.snippet"));
+            addFileEntry(JkLocator.JEKA_SRC_DIR + "/_dev/samples/Sample1.java", code("SamplePlugin.snippet"));
 
         } else {
             throw new IllegalStateException("Not implemented");

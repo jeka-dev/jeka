@@ -112,7 +112,7 @@ final class ParsedSourceInfo {
             JkFileSystemDependency fsDep = (JkFileSystemDependency) dependency;
             Path depPath = fsDep.getFiles().get(0).normalize();
             if (JkLocator.isJekaProject(depPath)) {
-                return JkFileSystemDependency.of(depPath.resolve(JkConstants.JEKA_SRC_CLASSES_DIR));
+                return JkFileSystemDependency.of(depPath.resolve(JkLocator.JEKA_SRC_CLASSES_DIR));
             }
         }
         return dependency;

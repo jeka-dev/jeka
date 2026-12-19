@@ -16,6 +16,7 @@
 
 package dev.jeka.core.tool;
 
+import dev.jeka.core.api.system.JkException;
 import dev.jeka.core.internal.system.ConsoleSpinner;
 import dev.jeka.core.internal.system.BusyIndicator;
 import dev.jeka.core.internal.system.AnsiConsoleSupport;

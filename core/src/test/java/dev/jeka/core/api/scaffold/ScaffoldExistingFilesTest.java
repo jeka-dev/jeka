@@ -1,10 +1,10 @@
 package dev.jeka.core.api.scaffold;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.project.scaffold.JkProjectScaffold;
 import dev.jeka.core.internal.utils.PathUtils;
-import dev.jeka.core.tool.JkConstants;
 import dev.jeka.core.tool.builtins.base.BaseKBean;
 import dev.jeka.core.tool.builtins.base.JkBaseScaffold;
 import org.junit.jupiter.api.Test;
@@ -148,7 +148,7 @@ class ScaffoldExistingFilesTest {
                 expected.put(file, USER_CONTENT);
             }
         }
-        assertTrue(expected.containsKey(dir.resolve(JkConstants.PROPERTIES_FILE)));
+        assertTrue(expected.containsKey(dir.resolve(JkLocator.PROPERTIES_FILE)));
 
         scaffold.run();
         expected.forEach((file, content) -> assertEquals(content, read(file), file + " has been modified"));
@@ -167,7 +167,7 @@ class ScaffoldExistingFilesTest {
     }
 
     private Path propsFile() {
-        return baseDir.resolve(JkConstants.PROPERTIES_FILE);
+        return baseDir.resolve(JkLocator.PROPERTIES_FILE);
     }
 
     private static String read(Path file) {

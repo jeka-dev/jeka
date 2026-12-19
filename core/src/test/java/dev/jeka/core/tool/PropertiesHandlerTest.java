@@ -1,5 +1,6 @@
 package dev.jeka.core.tool;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.depmanagement.JkRepoProperties;
 import dev.jeka.core.api.system.JkProperties;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,7 +23,7 @@ class PropertiesHandlerTest {
     @BeforeEach
     void writeJekaProperties() throws IOException {
         String content = "jeka.cmd.zzq=project: pack\njeka.repos.download=" + REPO_URL + "\n";
-        Files.write(baseDir.resolve(JkConstants.PROPERTIES_FILE), content.getBytes());
+        Files.write(baseDir.resolve(JkLocator.PROPERTIES_FILE), content.getBytes());
     }
 
     @Test
@@ -128,7 +129,7 @@ class PropertiesHandlerTest {
     }
 
     private static void write(Path dir, String content) throws IOException {
-        Files.write(dir.resolve(JkConstants.PROPERTIES_FILE), content.getBytes());
+        Files.write(dir.resolve(JkLocator.PROPERTIES_FILE), content.getBytes());
     }
 
     private JkProperties masterProperties(String... args) {

@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.scaffold;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.internal.scaffold.ShellScripts;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.file.JkPathFile;
@@ -23,7 +24,6 @@ import dev.jeka.core.api.java.JkJavaVersion;
 import dev.jeka.core.api.system.JkInfo;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.*;
-import dev.jeka.core.tool.JkConstants;
 
 import java.io.IOException;
 import java.io.StringReader;
@@ -237,7 +237,7 @@ public abstract class JkScaffold {
      */
     protected void run() {
         // Create 'jeka-src' dir
-        final Path jekaSrc = baseDir.resolve(JkConstants.JEKA_SRC_DIR);
+        final Path jekaSrc = baseDir.resolve(JkLocator.JEKA_SRC_DIR);
         JkLog.verbose("Create %s", jekaSrc);
 
         PathUtils.createDirectories(jekaSrc);
@@ -414,7 +414,7 @@ public abstract class JkScaffold {
         }
         String interpolated = interpolateLastVersionOf(fileContent, 0, downloadRepos());
 
-        Path jekaPropsFile = baseDir.resolve(JkConstants.PROPERTIES_FILE);
+        Path jekaPropsFile = baseDir.resolve(JkLocator.PROPERTIES_FILE);
         if (!writeIfAbsent(jekaPropsFile, interpolated)) {
             completeJekaProps(jekaPropsFile, interpolated);
         }
@@ -455,7 +455,7 @@ public abstract class JkScaffold {
         if (!added.isEmpty()) {
             String prefix = existingContent.isEmpty() || existingContent.endsWith("\n") ? "" : "\n";
             file.write(prefix + String.join("\n", added) + "\n", StandardOpenOption.APPEND);
-            JkLog.info("Properties added to %s:\n%s", JkConstants.PROPERTIES_FILE, String.join("\n", added));
+            JkLog.info("Properties added to %s:\n%s", JkLocator.PROPERTIES_FILE, String.join("\n", added));
         }
     }
 

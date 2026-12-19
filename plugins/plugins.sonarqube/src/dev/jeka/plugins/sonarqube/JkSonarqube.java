@@ -16,6 +16,7 @@
 
 package dev.jeka.plugins.sonarqube;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
 import dev.jeka.core.api.depmanagement.resolution.JkResolveResult;
@@ -31,8 +32,7 @@ import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcResult;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.internal.utils.*;
-import dev.jeka.core.tool.JkConstants;
-import dev.jeka.core.tool.JkException;
+import dev.jeka.core.api.system.JkException;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -478,7 +478,7 @@ public final class JkSonarqube {
                 .setDefaultPathProperty(SOURCES, prodLayout.resolveSources().getRootDirsOrZipFiles())
                 .setDefaultPathProperty(TEST, testLayout.resolveSources().getRootDirsOrZipFiles())
                 .setDefaultProperty(WORKING_DIRECTORY,
-                        project.getBaseDir().toAbsolutePath().resolve(JkConstants.JEKA_WORK_PATH).resolve(".sonarscanner").toString())
+                        project.getBaseDir().toAbsolutePath().resolve(JkLocator.JEKA_WORK_PATH).resolve(".sonarscanner").toString())
                 .setDefaultProperty(JUNIT_REPORTS_PATH,
                         testReportDir.resolve("junit").toString())
                 .setDefaultProperty(SUREFIRE_REPORTS_PATH,
@@ -507,7 +507,7 @@ public final class JkSonarqube {
     }
 
     static Path workDir(Path baseDir) {
-        return baseDir.resolve(JkConstants.OUTPUT_PATH + "/sonarqube-scanner");
+        return baseDir.resolve(JkLocator.OUTPUT_PATH + "/sonarqube-scanner");
     }
 
     // The scanner writes report-task.txt in its working directory, resolved from the project base dir as it does.

@@ -25,7 +25,7 @@ import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.internal.utils.SystemUtils;
 import dev.jeka.core.tool.JkDoc;
 import dev.jeka.core.tool.JkDocUrl;
-import dev.jeka.core.tool.JkException;
+import dev.jeka.core.api.system.JkException;
 import dev.jeka.core.tool.KBean;
 
 import java.util.List;

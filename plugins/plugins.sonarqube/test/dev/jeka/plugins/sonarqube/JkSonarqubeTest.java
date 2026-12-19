@@ -1,9 +1,9 @@
 package dev.jeka.plugins.sonarqube;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.tool.JkConstants;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -166,7 +166,7 @@ class JkSonarqubeTest {
         JkProject project = JkProject.of().setBaseDir(baseDir);
         project.setModuleId("my.group:my-lib").setVersion("1.0");
 
-        Path written = baseDir.resolve(JkConstants.JEKA_WORK_PATH).resolve(".sonarscanner/report-task.txt");
+        Path written = baseDir.resolve(JkLocator.JEKA_WORK_PATH).resolve(".sonarscanner/report-task.txt");
         Files.createDirectories(written.getParent());
         Files.writeString(written, "ceTaskId=x");
 
@@ -178,7 +178,7 @@ class JkSonarqubeTest {
 
     @Test
     void reportTaskFile_default_isInTheOutputDir() {
-        assertEquals(Paths.get(JkConstants.OUTPUT_PATH, "sonarqube-scanner", "report-task.txt"),
+        assertEquals(Paths.get(JkLocator.OUTPUT_PATH, "sonarqube-scanner", "report-task.txt"),
                 sonarqube().reportTaskFile());
     }
 

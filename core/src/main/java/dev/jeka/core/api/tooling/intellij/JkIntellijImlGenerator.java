@@ -30,7 +30,6 @@ import dev.jeka.core.api.project.JkIdeSupport;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.StringUtils;
-import dev.jeka.core.tool.JkConstants;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -369,7 +368,7 @@ public final class JkIntellijImlGenerator {
         OrderEntries orderEntries = new OrderEntries();
         jekaSrcClasspath.toList().stream()
                 .filter(path -> !excludeJekaLib || !JkLocator.getJekaJarPath().equals(path))
-                .filter(path -> !path.equals(baseDir().resolve(JkConstants.JEKA_SRC_CLASSES_DIR)))  // does not include the work jeka-src classes of this project
+                .filter(path -> !path.equals(baseDir().resolve(JkLocator.JEKA_SRC_CLASSES_DIR)))  // does not include the work jeka-src classes of this project
                 .forEach(path -> orderEntries.add(modulesXml, path, JkIntellijIml.Scope.TEST));
         return new LinkedList<>(orderEntries.entries);
     }

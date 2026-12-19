@@ -16,6 +16,7 @@
 
 package dev.jeka.core.tool;
 
+import dev.jeka.core.api.system.JkException;
 import dev.jeka.core.internal.utils.ReflectUtils;
 
 import java.lang.reflect.Method;

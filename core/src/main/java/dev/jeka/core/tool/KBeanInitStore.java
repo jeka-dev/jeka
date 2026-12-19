@@ -16,6 +16,7 @@
 
 package dev.jeka.core.tool;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.internal.utils.StringUtils;
@@ -87,7 +88,7 @@ class KBeanInitStore {
     }
 
     private static Path storeFile(Path baseDir) {
-        return baseDir.resolve(JkConstants.JEKA_WORK_PATH).resolve(STORE_FILE_NAME);
+        return baseDir.resolve(JkLocator.JEKA_WORK_PATH).resolve(STORE_FILE_NAME);
     }
 
 }

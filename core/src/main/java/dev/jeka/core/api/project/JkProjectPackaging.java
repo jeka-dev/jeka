@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.project;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkDependencySetModifier;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
@@ -36,8 +37,6 @@ import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.AssertUtils;
 import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.internal.utils.StringUtils;
-import dev.jeka.core.tool.JkConstants;
-import dev.jeka.core.tool.JkDoc;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -69,13 +68,16 @@ public class JkProjectPackaging {
      */
     public enum JarType {
 
-        @JkDoc("Jar containing only classes and resources of the project.")
+        /** Jar containing only classes and resources of the project. */
         REGULAR,
 
-        @JkDoc("Jar including classes and resources of dependencies. This Jar is not shaded.")
+        /** Jar including classes and resources of dependencies. This Jar is not shaded. */
         FAT,
 
-        @JkDoc("Jar including classes and resources of dependencies, by relocating packages of dependencies for avoiding classpath collisions.")
+        /**
+         * Jar including classes and resources of dependencies, by relocating packages of dependencies for avoiding
+         * classpath collisions.
+         */
         SHADE
     }
 
@@ -435,7 +437,7 @@ public class JkProjectPackaging {
     }
 
     private Path jarFingerprintFile() {
-        return project.getBaseDir().resolve(JkConstants.JEKA_WORK_PATH).resolve("jar-fingerprint.txt");
+        return project.getBaseDir().resolve(JkLocator.JEKA_WORK_PATH).resolve("jar-fingerprint.txt");
     }
 
     private String jarInputDigest(Path target) {

@@ -16,6 +16,7 @@
 
 package dev.jeka.core.tool.builtins.app;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
@@ -23,7 +24,6 @@ import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.internal.utils.SystemUtils;
-import dev.jeka.core.tool.JkConstants;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -81,7 +81,7 @@ class AppBuilder {
     }
 
     private static Path findBundle(Path baseDir, Path buildDir) {
-        Path propertyFile= baseDir.resolve(JkConstants.PROPERTIES_FILE);
+        Path propertyFile= baseDir.resolve(JkLocator.PROPERTIES_FILE);
         String dist = JkProperties.ofFile(propertyFile).get(PROGRAM_BUNDLE_DIST_PROP);
         if (SystemUtils.IS_MACOS) {
             Path distDir = StringUtils.isBlank(dist) ? buildDir : baseDir.resolve(dist);
@@ -196,7 +196,7 @@ class AppBuilder {
     }
 
     private static String[] buildArgs(Path base, RuntimeMode runtimeMode) {
-        Path jekaProperties = base.resolve(JkConstants.PROPERTIES_FILE);
+        Path jekaProperties = base.resolve(JkLocator.PROPERTIES_FILE);
         List<String> args = new LinkedList<>();
         if (Files.exists(jekaProperties)) {
 

@@ -16,6 +16,7 @@
 
 package dev.jeka.core.api.tooling.nativeimage;
 
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.internal.tooling.nativeimage.NativeImageArgFile;
 import dev.jeka.core.api.java.JkJdkCache;
 import dev.jeka.core.api.depmanagement.*;
@@ -31,7 +32,6 @@ import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcResult;
 import dev.jeka.core.api.system.JkProcess;
 import dev.jeka.core.internal.utils.*;
-import dev.jeka.core.tool.JkConstants;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -567,7 +567,7 @@ public class JkNativeCompilation {
         // repos for downloading reachability metadata
         private JkRepoSet downloadRepos = JkRepo.ofMavenCentral().toSet();
 
-        private Path extractDir = Paths.get(JkConstants.OUTPUT_PATH + "/graalvm-reachability-metadata-repo");
+        private Path extractDir = Paths.get(JkLocator.OUTPUT_PATH + "/graalvm-reachability-metadata-repo");
 
         // Dependencies for which looking for reachability metadata.
         // This should contain all transitive dependencies used at runtime

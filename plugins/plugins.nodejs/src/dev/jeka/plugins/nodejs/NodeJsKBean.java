@@ -16,6 +16,7 @@
 
 package dev.jeka.plugins.nodejs;
 
+import dev.jeka.core.api.system.JkException;
 import dev.jeka.core.api.depmanagement.JkDepSuggest;
 import dev.jeka.core.api.project.JkProject;
 import dev.jeka.core.api.system.JkLog;

@@ -3,7 +3,7 @@ package dev.jeka.core.api.testing;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.NetUtils;
 import dev.jeka.core.internal.utils.SystemUtils;
-import dev.jeka.core.tool.JkException;
+import dev.jeka.core.api.system.JkException;
 
 /**
  * Template class to test an application that must be started first, typically for end-to-end tests.

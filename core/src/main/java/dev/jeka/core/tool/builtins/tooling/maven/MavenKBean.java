@@ -16,6 +16,7 @@
 
 package dev.jeka.core.tool.builtins.tooling.maven;
 
+import dev.jeka.core.api.system.JkException;
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactId;
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
