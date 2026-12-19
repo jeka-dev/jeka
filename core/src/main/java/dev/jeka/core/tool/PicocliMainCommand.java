@@ -152,27 +152,39 @@ class PicocliMainCommand {
             description = "Log stack traces.")
     private boolean logStacktrace;
 
-    @Option(names = {"-ld", "--duration"},
+    @Option(names = {"-ld", "--log-duration"},
             description = "Log task durations.")
     private boolean logDuration;
+
+    // Former name, kept for the build scripts and command lines that use it
+    @Option(names = {"--duration"}, hidden = true)
+    private boolean logDurationFormerName;
 
     @Option(names = { "-ls", "--log-style"},
             paramLabel = "STYLE",
             description = "Set the JeKa log style : ${COMPLETION-CANDIDATES}.")
     private JkLog.Style logStyle = JkLog.Style.INDENT;
 
-    @Option(names = {"-la", "--animations"},
+    @Option(names = {"-la", "--log-animations"},
             description = "Display animations on console.",
             arity = "0..1")
     private Boolean logAnimations;
+
+    // Former name, kept for the build scripts and command lines that use it
+    @Option(names = {"--animations"}, hidden = true, arity = "0..1")
+    private Boolean logAnimationsFormerName;
 
     @Option(names = "--no-ansi",
             description = "Disable ANSI output")
     private boolean noAnsi;
 
-    @Option(names = {"--stderr"},
+    @Option(names = {"--log-stderr"},
             description = "Log on stderr instead of stdout.")
     private boolean logOnStderr;
+
+    // Former name, kept for the 'jeka' shell scripts committed in projects, which run any JeKa version with it
+    @Option(names = {"--stderr"}, hidden = true)
+    private boolean logOnStderrFormerName;
 
     @Option(names = {"--doc"},
             description = "Display documentation on default KBean, or a specific KBean if mentioned as 'aKBean: --doc'.")
@@ -208,10 +220,10 @@ class PicocliMainCommand {
                 logQuiet,
                 logStacktrace,
                 runtimeInfo,
-                logDuration,
+                logDuration || logDurationFormerName,
                 logStyle,
-                logAnimations,
-                logOnStderr);
+                logAnimations != null ? logAnimations : logAnimationsFormerName,
+                logOnStderr || logOnStderrFormerName);
     }
 
     BehaviorSettings behaviorSettings() {

@@ -65,8 +65,8 @@ Options start with `-` and can be placed anywhere on the command line. `jeka --h
 | `--debug` | Log at debug level (very verbose). |
 | `-q`, `--quiet` | Turn off logs. |
 | `-st`, `--stacktrace` | Log stack traces. |
-| `-ld`, `--duration` | Log task durations. |
+| `-ld`, `--log-duration` | Log task durations. |
 | `-ls`, `--log-style=<STYLE>` | Set the log style. |
-| `-la`, `--animations` | Display animations on the console. |
+| `-la`, `--log-animations` | Display animations on the console. |
 | `--no-ansi` | Disable ANSI output. |
-| `--stderr` | Log on stderr instead of stdout. |
+| `--log-stderr` | Log on stderr instead of stdout. |
