@@ -1,4 +1,51 @@
-# Unreleased
+# 0.12.0
+
+The last 0.x release before JeKa 1.0: the public API is cleaned up. Classes and methods are renamed, removed or moved
+to internal packages, lookups that may find nothing return an `Optional`, and the `base` and `nodeJs` KBeans are renamed
+`jekasrc` and `nodejs`, their former names still working. Builds using only `jeka.properties` and the command line
+mostly keep working; builds with Java code in `jeka-src`, and plugins, may need changes: see the
+[migration guide](https://jeka-dev.github.io/jeka/migration-guide/).
+
+## Upgrade notes
+
+- **Upgrade from 0.11.83**, the last 0.11 release, and fix what it reports first. From a version older than 0.11.75,
+  first replace the elements removed in 0.11.75 (see the migration guide).
+- **The `base` KBean is renamed `jekasrc`**, and "base mode" is now "jeka-src mode" (`BaseKBean` → `JekasrcKBean`, in
+  `dev.jeka.core.tool.builtins.jekasrc`). `base:`, `@base=on`, `@base.…` and `jeka.kbean.default=base` still work, with
+  a warning: replace them ([#644](https://github.com/jeka-dev/jeka/issues/644)).
+- **The `nodeJs` KBean is renamed `nodejs`** (`NodeJsKBean` → `NodejsKBean`), and `@nodeJs.version` is now
+  `@nodejs.nodeVersion`. `nodeJs` still works, with a warning ([#643](https://github.com/jeka-dev/jeka/issues/643)).
+- **Other renamed KBean members and options** ([#635](https://github.com/jeka-dev/jeka/pull/635),
+  [#638](https://github.com/jeka-dev/jeka/pull/638)): `eclipse: all` → `eclipse: syncAll`; `@openapi.helpGenerator` →
+  `@openapi.generatorName`; `--duration`, `--animations`, `--stderr` → `--log-duration`, `--log-animations`,
+  `--log-stderr` (the former names still work). A property that no longer matches a field is reported with a warning,
+  then ignored: read the warnings after upgrading.
+- **The exploded WAR goes to `jeka-output/exploded-war`** (was `j2e-war`).
+- **The OSSRH repository is removed** (`@maven.pub.predefinedRepo=OSSRH`, `JkRepo.ofMavenOssrh…`): Sonatype shut it
+  down in 2025. Publish to Maven Central with the `centralportal` plugin
+  ([#621](https://github.com/jeka-dev/jeka/pull/621)).
+- **Build code in `jeka-src` and plugins**: the `JkUtils*` classes and the classes never meant as API move to
+  `dev.jeka.core.internal`, annotated `@ApiStatus.Internal` so that IntelliJ flags their use; lookups that may find
+  nothing are named `find…` and return an `Optional` (a `find…(…) != null` still compiles but is always true);
+  `JkException` moves to `dev.jeka.core.api.system`; `JkInit` becomes `JkLauncher`; `Main.exec` and `Main.release` are
+  removed; `find(SomeKBean.class)` called from `init()` returns only the KBeans already loaded (use `@JkPostInit`). The
+  migration guide lists every change with its replacement.
+- **External plugins** (`javafx`, `spotbugs`, `checkstyle`, `pitest`, `android`) need a release built for 0.12, published
+  right after this one: a version built for 0.11 can fail to load. Plugins released with JeKa (`springboot`, `jacoco`,
+  `nodejs`…) follow the JeKa version.
+
+## Improvements
+
+- **`@JkFormerNames`**: a renamed KBean keeps accepting its former names, on the command line, in properties and in
+  `jeka.kbean.default`, with a warning. Plugin authors can use it too
+  ([#645](https://github.com/jeka-dev/jeka/pull/645)).
+- **`jeka.root=true`** in a `jeka.properties` file: the directory inherits nothing from the `jeka.properties` of its
+  parent directories, as a sample project inside a module ([#652](https://github.com/jeka-dev/jeka/pull/652)).
+- The API follows one rule for mutability: build-structure objects are mutable (`set…`/`add…`), value objects are
+  immutable (`with…`/`and…`/`minus…`); and it no longer depends on the KBean engine
+  ([#640](https://github.com/jeka-dev/jeka/pull/640), [#639](https://github.com/jeka-dev/jeka/pull/639)).
+- `--help`, `--doc` and `<kbean>: --doc` align all the names of an option in one column.
+- `jeka app: catalog` prints a compact list ([#607](https://github.com/jeka-dev/jeka/pull/607)).
 
 ## Fixes
 
