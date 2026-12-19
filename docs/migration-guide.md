@@ -61,8 +61,13 @@ Run your usual command with `--clean`, so that `jeka-src` is compiled again. For
 | `ProjectKBean.JkPackOptions`, `JkTestOptions`… | `ProjectKBean.PackOptions`, `TestOptions`… (`jeka.properties` is unchanged) |
 | `dev.jeka.core.tool.builtins.base.BaseKBean`, as in `load(BaseKBean.class)` | `dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean` |
 
-One change doesn't show at compile time: `find(SomeKBean.class)` called from `init()` now returns only the KBeans
-already loaded at that time, and logs a warning. Move that code to a `@JkPostInit` method.
+Two changes don't show at compile time:
+
+- `find(SomeKBean.class)` called from `init()` now returns only the KBeans already loaded at that time, and logs a
+  warning. Move that code to a `@JkPostInit` method.
+- A method that returned `null` and now returns an `Optional` (as `JkPathSequence.findEntryContainingClass(...)`) still
+  compiles in `x.findEntryContainingClass(c) != null`, but an `Optional` is never `null`: the test is always true.
+  Search your code for `!= null` and `== null` after a `find…` call, and use `isPresent()` or `isEmpty()`.
 
 ### If You Maintain a Plugin
 
