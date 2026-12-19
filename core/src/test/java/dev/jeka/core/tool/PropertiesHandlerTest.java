@@ -119,6 +119,38 @@ class PropertiesHandlerTest {
     }
 
     @Test
+    void jekaRoot_stopsInheritanceAndIsTheBuildRoot() throws IOException {
+        Path sample = Files.createDirectories(baseDir.resolve("plugin/sample"));
+        write(baseDir, "a=root\nb=root\n");
+        write(baseDir.resolve("plugin"), "a=plugin\n");
+        write(sample, "jeka.root=true\nc=sample\n");
+        writeLocal(baseDir, "b=root-local\n");
+        writeLocal(sample, "d=sample-local\n");
+        assertEquals(sample.toAbsolutePath().normalize(), PropertiesHandler.buildRoot(sample));
+        JkProperties props = PropertiesHandler.constructRunbaseProperties(sample);
+        assertNull(props.get("a"));
+        assertNull(props.get("b"));
+        assertEquals("sample", props.get("c"));
+        assertEquals("sample-local", props.get("d"));
+
+        // A child of the declared root inherits from it, and stops there
+        Path child = Files.createDirectories(sample.resolve("child"));
+        write(child, "e=child\n");
+        assertEquals(sample.toAbsolutePath().normalize(), PropertiesHandler.buildRoot(child));
+        JkProperties childProps = PropertiesHandler.constructRunbaseProperties(child);
+        assertEquals("sample", childProps.get("c"));
+        assertNull(childProps.get("a"));
+    }
+
+    @Test
+    void jekaRoot_falseOrAbsent_inheritanceUnchanged() throws IOException {
+        Path child = Files.createDirectories(baseDir.resolve("child"));
+        write(baseDir, "a=root\n");
+        write(child, "jeka.root=false\n");
+        assertEquals("root", PropertiesHandler.constructRunbaseProperties(child).get("a"));
+    }
+
+    @Test
     void localProperties_absent_unchanged() throws IOException {
         write(baseDir, "a=committed\n");
         assertEquals("committed", PropertiesHandler.constructRunbaseProperties(baseDir).get("a"));

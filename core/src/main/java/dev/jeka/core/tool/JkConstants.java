@@ -88,6 +88,13 @@ public final class JkConstants {
     public static final String JEKA_IDE_SKIP_SYNC_PROP = "jeka.ide.skip-sync";
 
     /**
+     * Property marking a directory as the root of a build: set to <code>true</code> in its <code>jeka.properties</code>,
+     * the directory inherits nothing from the <code>jeka.properties</code> files of its parent directories, and its
+     * <code>jeka.local.properties</code> is the one read.
+     */
+    public static final String JEKA_ROOT_PROP = "jeka.root";
+
+    /**
      * Property naming the default KBean.
      */
     public static final String KBEAN_DEFAULT_PROP = "jeka.kbean.default";
