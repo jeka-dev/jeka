@@ -21,16 +21,16 @@ import dev.jeka.core.tool.JkDoc;
 /**
  * Options, shared by several KBeans, to infer the version from Git tags.
  */
-public class JkGitVersioning {
+public class GitVersioning {
 
-    private JkGitVersioning() {
+    private GitVersioning() {
     }
 
     /**
      * Creates an instance with Git versioning disabled and no tag prefix.
      */
-    public static JkGitVersioning of() {
-        return new JkGitVersioning();
+    public static GitVersioning of() {
+        return new GitVersioning();
     }
 
     @JkDoc("If true, the version is computed from the current Git branch/tag.")

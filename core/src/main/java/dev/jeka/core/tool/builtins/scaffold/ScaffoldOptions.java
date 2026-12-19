@@ -26,7 +26,7 @@ import java.util.Arrays;
  * Options, common to the scaffolding KBeans, about the <code>jeka.properties</code> file to generate.
  */
 @JkDoc("Generates project skeletons (folder structure and basic build files).")
-public class JkScaffoldOptions {
+public class ScaffoldOptions {
 
     @JkDoc("Set a specific jeka.version to include in jeka.properties. " +
             "NO: no jeka.version specified, " +

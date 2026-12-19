@@ -41,8 +41,8 @@ import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.internal.utils.XmlUtils;
 import dev.jeka.core.tool.*;
-import dev.jeka.core.tool.builtins.scaffold.JkScaffoldOptions;
-import dev.jeka.core.tool.builtins.tooling.git.JkGitVersioning;
+import dev.jeka.core.tool.builtins.scaffold.ScaffoldOptions;
+import dev.jeka.core.tool.builtins.tooling.git.GitVersioning;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
@@ -92,7 +92,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     /**
      * Options to infer the version from Git.
      */
-    public JkGitVersioning gitVersioning = JkGitVersioning.of();
+    public GitVersioning gitVersioning = GitVersioning.of();
 
     @JkDoc
     final BaseScaffoldOptions scaffold = new BaseScaffoldOptions();
@@ -525,7 +525,7 @@ public final class BaseKBean extends KBean implements JkBuildable.Supplier {
     /**
      * Options for scaffolding a base, on top of the common scaffold options.
      */
-    public static class BaseScaffoldOptions extends JkScaffoldOptions {
+    public static class BaseScaffoldOptions extends ScaffoldOptions {
 
         @JkDoc("Kind of Jeka base to generate.")
         public JkBaseScaffold.Kind kind = JkBaseScaffold.Kind.JEKA_SCRIPT;

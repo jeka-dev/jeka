@@ -197,6 +197,7 @@ A lookup that may find nothing is named `find…` and returns an `Optional`, as 
 | `@openapi.helpGenerator` (property) | `@openapi.generatorName` | The property had the name of the `helpGenerator` command. |
 | `DockerKBean.JvmConfig` | `@docker.jvmImageName`, `jvmBaseImage`, `jvmOptions`, `jvmAgents` | Unused class duplicating these properties. |
 | `jeka eclipse: all` | `jeka eclipse: syncAll` | Same name as `intellij: syncAll`. |
+| Option classes of the KBeans with a `Jk` prefix: `ProjectKBean.JkPackOptions`, `JkTestOptions`, `JkLayoutOptions`, `JkCompilationOptions`, `JkRunOptions`, `JkProjectScaffoldOptions`, `JkPublishOptions`, `MavenKBean.JkPublicationOptions`, `JkScaffoldOptions`, `JkGitVersioning` | The same names without `Jk` (`ProjectKBean.PackOptions`, `ScaffoldOptions`, `GitVersioning`…); `jeka.properties` is unchanged | Engine classes have no `Jk` prefix, as `BaseKBean.BaseScaffoldOptions` or `BundleKBean.JlinkOptions`. |
 | Packages `dev.jeka.core.api.*.embedded` | `dev.jeka.core.internal.*.embedded` (`JkJsonImpl` → `JsonImpl`, `JkAnsiConsoleImpl` → `AnsiConsoleImpl`) | Implementations loaded by JeKa, not API. |
 | Package `dev.jeka.core.tool.builtins.tooling.nativ` | `dev.jeka.core.tool.builtins.tooling.nativeimage` (the `native:` KBean name is unchanged) | Same name as `api.tooling.nativeimage`. |
 | `jeka-output/j2e-war` (exploded WAR) | `jeka-output/exploded-war` | `j2e` is gone. |

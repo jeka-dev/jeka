@@ -31,7 +31,7 @@ import dev.jeka.core.internal.tooling.maven.Mvn;
 import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.*;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
-import dev.jeka.core.tool.builtins.tooling.git.JkGitVersioning;
+import dev.jeka.core.tool.builtins.tooling.git.GitVersioning;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -61,7 +61,7 @@ public final class MavenKBean extends KBean {
     public String appModule;
 
     @JkDoc
-    private final JkPublicationOptions pub = new JkPublicationOptions();
+    private final PublicationOptions pub = new PublicationOptions();
 
     private JkMavenPublication publication;
 
@@ -272,7 +272,7 @@ public final class MavenKBean extends KBean {
     /**
      * Options for the Maven publication.
      */
-    public static class JkPublicationOptions {
+    public static class PublicationOptions {
 
         @JkDoc("Module id of the module to publish formatted as groupId:artifactId")
         public String moduleId;
@@ -290,7 +290,7 @@ public final class MavenKBean extends KBean {
         /**
          * Options to infer the published version from Git.
          */
-        public final JkGitVersioning gitVersioning = JkGitVersioning.of();
+        public final GitVersioning gitVersioning = GitVersioning.of();
 
         @JkDoc("POM metadata to publish. Mainly useful for publishing to Maven Central")
         public final JkPomMetadata metadata = new JkPomMetadata();
@@ -300,7 +300,7 @@ public final class MavenKBean extends KBean {
                 "Example: 'uber', 'doc.zip'")
         public String extraArtifacts;
 
-        private JkPublicationOptions() {
+        private PublicationOptions() {
         }
 
         private List<JkArtifactId> extraArtifacts() {
@@ -309,7 +309,7 @@ public final class MavenKBean extends KBean {
             }
             return Arrays.stream(extraArtifacts.split(","))
                     .map(String::trim)
-                    .map(JkPublicationOptions::parse)
+                    .map(PublicationOptions::parse)
                     .collect(Collectors.toList());
         }
 
