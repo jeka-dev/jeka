@@ -46,6 +46,8 @@ import java.util.stream.Stream;
 /**
  * A path standing for a file (not a directory). This class provides methods relevant for files only:
  * reading, writing, copying, checksums, permissions...
+ * <p>
+ * Immutable: it wraps a path. Its methods act on the file system and return this object.
  */
 public final class JkPathFile {
 

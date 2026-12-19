@@ -45,6 +45,9 @@ import java.util.function.UnaryOperator;
  *   <li>the information describing the project, as some public repositories require,</li>
  *   <li>the target repositories.</li>
  * </ul>
+ * <p>
+ * Mutable: a build-structure object, configured in place with its <code>set…</code> and <code>add…</code> methods,
+ * which return this object (see {@linkplain dev.jeka.core.api the rule of the API}).
  */
 public final class JkMavenPublication {
 

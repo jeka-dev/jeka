@@ -110,6 +110,9 @@ import java.time.format.DateTimeFormatter;
  * This class can be extended to provide a specific default template and additional
  * convenience methods.
  * </p>
+ * <p>
+ * Mutable: a build-structure object, configured in place with its <code>set…</code> and <code>add…</code> methods,
+ * which return this object (see {@linkplain dev.jeka.core.api the rule of the API}).
  */
 public class JkDockerBuild {
 

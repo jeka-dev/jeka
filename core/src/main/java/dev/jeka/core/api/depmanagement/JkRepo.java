@@ -41,6 +41,9 @@ import java.util.stream.Collectors;
 /**
  * A Maven repository to download dependencies from or to publish artifacts to. It holds the URL, the credentials,
  * the HTTP headers and the configuration specific to publication.
+ * <p>
+ * Mutable: a build-structure object, configured in place with its <code>set…</code> and <code>add…</code> methods,
+ * which return this object (see {@linkplain dev.jeka.core.api the rule of the API}).
  */
 public final class JkRepo {
 

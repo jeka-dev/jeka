@@ -106,6 +106,9 @@ import java.util.stream.Collectors;
  * +- flatFacade
  * +- methods : clean(), fullBuild(), toDependency(), asBuildable(), getInfo(), displayDependencyTree()
  * </code></pre>
+ * <p>
+ * Mutable: a build-structure object, configured in place with its <code>set…</code> and <code>add…</code> methods,
+ * which return this object (see {@linkplain dev.jeka.core.api the rule of the API}).
  */
 public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Supplier {
 

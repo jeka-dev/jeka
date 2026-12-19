@@ -28,6 +28,9 @@ import java.util.Comparator;
  * A module is identified by a group and a name, both mandatory.<p>
  * A module generally has many versions, and each version may contain many artifacts (identified
  * with {@link JkCoordinate}).
+ * <p>
+ * Immutable: a value object, whose <code>with…</code> and <code>and…</code> methods return a new instance
+ * (see {@linkplain dev.jeka.core.api the rule of the API}).
  */
 public final class JkModuleId implements Comparator<JkModuleId>, Serializable {
 

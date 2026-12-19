@@ -28,6 +28,9 @@ import java.util.List;
  * A module version, as "1.0.2", "2.0-SNAPSHOT" or a dynamic version as "1.4.+". Versions are comparable.
  *
  * @author Jerome Angibaud
+ * <p>
+ * Immutable: a value object, whose <code>with…</code> and <code>and…</code> methods return a new instance
+ * (see {@linkplain dev.jeka.core.api the rule of the API}).
  */
 public final class JkVersion implements Comparable<JkVersion>, Serializable {
 

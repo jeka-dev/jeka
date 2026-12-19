@@ -179,7 +179,8 @@ All public API classes are prefixed with `Jk`. Key packages:
     already holds).
   - **Value objects are immutable**: `JkCoordinate`, `JkVersion`, `JkModuleId`, `JkDependencySet`, `JkPathTree`,
     `JkPathSequence`, `JkPathMatcher`… They use `with…` / `and…` / `minus…` and return a new instance.
-  - A class follows one style only: no `set…` next to `with…` on the same class.
+  - A class follows one style only: no `set…` next to `with…` on the same class. `ApiMutabilityStyleTest` checks it; the rule is
+    in the Javadoc of `dev.jeka.core.api` and in `docs/reference/api-intro.md`.
 - Avoid third-party dependencies unless critical — the core JAR is intentionally tiny (<2MB).
 - Target JDK 21; keep classes `public` only when needed.
 - Plugin KBeans extending a framework should follow the naming pattern `XxxPlugin` or `XxxKBean`.
