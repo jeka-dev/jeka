@@ -114,7 +114,7 @@ plugins/        # Plugins released with JeKa but not bundled in core
   plugins.centralportal/
   plugins.gradle/
   plugins.jib/
-samples/        # Example projects used for illustration and integration testing
+samples/        # Example projects used for illustration and integration testing (those of a plugin: plugins/plugins.<name>/samples/)
 jeka-src/       # Root-level build KBeans: Build.java, Triage.java, MkDocsEnricher.java
 jeka.properties # Root multi-module config; child-bases: core, plugins/*
 docs/           # Sources of the documentation site (Zensical, MkDocs format)

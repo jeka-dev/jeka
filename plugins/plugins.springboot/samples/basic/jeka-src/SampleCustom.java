@@ -21,7 +21,7 @@ import dev.jeka.core.tool.builtins.tooling.ide.IntellijKBean;
 import dev.jeka.plugins.springboot.JkSpringbootProject;
 import dev.jeka.plugins.springboot.SpringbootKBean;
 
-@JkDep("../../plugins/plugins.springboot/jeka-output/dev.jeka.springboot-plugin.jar")
+@JkDep("../../jeka-output/dev.jeka.springboot-plugin.jar")
 //@JkDep("dev.jeka:springboot-plugin")
 public class SampleCustom extends KBean {
 

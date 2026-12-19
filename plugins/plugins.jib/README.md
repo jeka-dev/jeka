@@ -154,3 +154,7 @@ String digest = JkJib.of()
 `JkJib` exposes no Jib type, since Jib is relocated in the plugin jar.
 
 Source code: [JibKBean](src/dev/jeka/plugins/jib/JibKBean.java)
+
+## Example
+
+[`samples/basic`](samples/basic) is a complete project using this plugin, run by the build of JeKa (`SamplesTest`).

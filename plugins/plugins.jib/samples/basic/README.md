@@ -1,6 +1,6 @@
 # Jib sample
 
-A small HTTP server, packaged in a container image by the [jib plugin](../../plugins/plugins.jib/README.md), without
+A small HTTP server, packaged in a container image by the [jib plugin](../../README.md), without
 Dockerfile. The image is configured in `jeka.properties`: exposed port, JVM options, environment variable, label and
 user. Gson, its only dependency, lands in its own layer.
 
