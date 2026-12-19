@@ -96,6 +96,11 @@ public final class JkJekaVersionRanges {
      * Warns if the plugin holding this KBean class declares, in its manifest, a range of JeKa versions that excludes the
      * running one. Checked once per class. Never fails: a compatibility check must not break a build.
      */
+    // For tests: true once the compatibility of the class has been checked.
+    static boolean isChecked(Class<?> kbeanClass) {
+        return CHECKED_CLASSES.contains(kbeanClass.getName());
+    }
+
     static void checkCompatibility(Class<?> kbeanClass) {
         if (!CHECKED_CLASSES.add(kbeanClass.getName())) {
             return;
