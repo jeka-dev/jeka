@@ -137,6 +137,11 @@ public final class JkBeanDescription {
      * @param includeHidden If <code>true</code>, members annotated with <code>@JkDoc(hide = true)</code> are included.
      */
     public static JkBeanDescription of(Class<? extends KBean> kbeanClass, boolean includeHidden) {
+
+        // Reading the members of a plugin KBean built for another JeKa can fail on a removed class: warn first, from
+        // the plugin's breaking_versions.txt, or the user only gets a NoClassDefFoundError (once per class).
+        JkJekaVersionRanges.checkCompatibility(kbeanClass);
+
         // The cached descriptions don't include the hidden members
         if (!includeHidden && CACHE.containsKey(kbeanClass)) {
 

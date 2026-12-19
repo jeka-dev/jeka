@@ -26,6 +26,19 @@ class JkJekaVersionRangesTest {
 
     private static final String PLUGIN = "dev.example.FooKBean";
 
+    // A plugin KBean built for another JeKa can fail while its members are read (a removed class in a signature):
+    // the compatibility warning must come first.
+    @Test
+    void beanDescription_checksCompatibilityFirst() {
+        JkBeanDescription.of(DescribedKBean.class, true);
+        assertTrue(JkJekaVersionRanges.isChecked(DescribedKBean.class));
+    }
+
+    static class DescribedKBean extends KBean {
+        public void run() {
+        }
+    }
+
     @Test
     void lowestVersion_higherThanRunningJeka_warns(@TempDir Path cache) {
         JkManifest manifest = manifest("0.11.59-0", "0.11.60", null);
