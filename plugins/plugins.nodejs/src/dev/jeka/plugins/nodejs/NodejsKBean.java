@@ -36,7 +36,8 @@ import java.util.stream.Stream;
         "The KBean guides the `project KBean` to build and test it.\n" +
         "Node.js is automatically downloaded and installed on first use, so no manual setup is required.")
 @JkDocUrl("https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.nodejs")
-public class NodeJsKBean extends KBean {
+@JkFormerNames("nodeJs")
+public class NodejsKBean extends KBean {
 
     /**
      * Name of the clean action, registered in the runbase, that deletes the build directory of the JS application.
@@ -110,7 +111,7 @@ public class NodeJsKBean extends KBean {
         nodeJsProject.pack();
     }
 
-    @JkDoc("Executes the nodeJs command line mentioned in `cmdLine` field.")
+    @JkDoc("Executes the Node.js command line mentioned in `cmdLine` field.")
     public void exec() {
         JkNodeJs.ofVersion(nodeVersion).setShowOutput(true).exec(cmdLine);
     }
@@ -140,7 +141,7 @@ public class NodeJsKBean extends KBean {
         JkLog.info("Build dir %s deleted.", getBaseDir().relativize(nodeJsProject.getBuildDir()));
     }
 
-    @JkDoc("Prepends nodeJs build to `pack` actions in order to embed js build in JAR," +
+    @JkDoc("Prepends the Node.js build to `pack` actions in order to embed js build in JAR," +
             " appends js tests to `test` actions, and copies the existing js build after each compilation")
     @JkPostInit(required = true)
     private void postInit(ProjectKBean projectKBean) {

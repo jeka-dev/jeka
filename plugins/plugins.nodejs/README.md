@@ -16,7 +16,7 @@ Node.js is automatically downloaded and installed on first use, so no manual set
 
 |Post-initialised KBean   |Description  |
 |-------|-------------|
-|ProjectKBean |Prepends nodeJs build to `pack` actions in order to embed js build in JAR, appends js tests to `test` actions, and copies the existing js build after each compilation. |
+|ProjectKBean |Prepends Node.js build to `pack` actions in order to embed js build in JAR, appends js tests to `test` actions, and copies the existing js build after each compilation. |
 
 
 **This KBean exposes the following fields:**
@@ -30,7 +30,7 @@ Node.js is automatically downloaded and installed on first use, so no manual set
 |appDir [String] |Path of js project root. It is expected to be relative to the base directory. |
 |buildDir [String] |Path to the built app (usually contains an index.html file). Relative to the JS app directory. |
 |targetResourceDir [String] |If set, copies the client build output to this directory, relative to the generated class directory (e.g., 'static'). |
-|configureProject [boolean] |If true, the project wrapped by ProjectKBean will be configured automatically to build the nodeJs project. |
+|configureProject [boolean] |If true, the project wrapped by ProjectKBean will be configured automatically to build the Node.js project. |
 
 
 **This KBean exposes the following methods:**
@@ -39,7 +39,7 @@ Node.js is automatically downloaded and installed on first use, so no manual set
 |--------|-------------|
 |build |Builds the JS project by running the specified build commands. This usually generates packaged JS resources in the project's build directory. |
 |clean |Deletes the build directory. |
-|exec |Executes the nodeJs command line mentioned in `cmdLine` field. |
+|exec |Executes the Node.js command line mentioned in `cmdLine` field. |
 |info |Displays configuration info. |
 |pack |Packs the JS project as specified in project configuration. It usually leads to copy the build dir into the static resource dir of the webapp. |
 |test |Runs the test commands configured for the JS project. |
@@ -47,35 +47,35 @@ Node.js is automatically downloaded and installed on first use, so no manual set
 
 Resources:
 
-- KBean Source Code: [View here](src/dev/jeka/plugins/nodejs/NodeJsKBean.java).
+- KBean Source Code: [View here](src/dev/jeka/plugins/nodejs/NodejsKBean.java).
 - Example Project: [Spring Boot + Angular](https://github.com/jeka-dev/demo-project-springboot-angular/tree/master)
 
 ## Configuration Example
 
 ```properties
 jeka.classpath=dev.jeka:nodejs-plugin
-@nodeJs=on
+@nodejs=on
 
 # Required configuration
-@nodeJs.buildCmd=npm install, npm run build
+@nodejs.buildCmd=npm install, npm run build
 
 # Optional configurations
-@nodeJs.nodeVersion=26.14.0
-@nodeJs.configureProject=true
-@nodeJs.buildDir=dist
-@nodeJs.targetResourceDir=static
-@nodeJs.testCmd=npm install, npm run test-headless
+@nodejs.nodeVersion=26.14.0
+@nodejs.configureProject=true
+@nodejs.buildDir=dist
+@nodejs.targetResourceDir=static
+@nodejs.testCmd=npm install, npm run test-headless
 ```
 
-With `@nodeJs.configureProject=true`, `project: test` runs `testCmd` and `project: pack` then runs `buildCmd`.
+With `@nodejs.configureProject=true`, `project: test` runs `testCmd` and `project: pack` then runs `buildCmd`.
 As the tests run first, `testCmd` starts with `npm install`: on a fresh clone, the dependencies are not installed yet.
 Each compilation copies the existing JS build output again into the class directory, so `native: compile` and
-`docker: buildNative` include it. They don't run `buildCmd`: run `pack` (or `nodeJs: build`) first on a fresh clone.
+`docker: buildNative` include it. They don't run `buildCmd`: run `pack` (or `nodejs: build`) first on a fresh clone.
 
 ## Run a Command
 
 ```shell
-jeka -v -cp=dev.jeka:nodejs-plugin nodeJs: nodeVersion=20.12.2 cmdLine="npx cowsay Hello JeKa" exec
+jeka -v -cp=dev.jeka:nodejs-plugin nodejs: nodeVersion=20.12.2 cmdLine="npx cowsay Hello JeKa" exec
 ```
 The `-v` (verbose) option is needed to see the output of the command.
 

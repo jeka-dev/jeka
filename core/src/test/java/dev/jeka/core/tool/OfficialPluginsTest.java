@@ -117,14 +117,14 @@ class OfficialPluginsTest {
     @Test
     void docText_groupsPluginsAndMarksThoseOnClasspath() {
         List<OfficialPlugins.Plugin> plugins = List.of(
-                new OfficialPlugins.Plugin("nodeJs", "dev.jeka:nodejs-plugin", "Node.", "https://a", true),
+                new OfficialPlugins.Plugin("nodejs", "dev.jeka:nodejs-plugin", "Node.", "https://a", true),
                 new OfficialPlugins.Plugin("jacoco", "dev.jeka:jacoco-plugin", "Coverage.", "https://b", true),
                 new OfficialPlugins.Plugin("openapi", "dev.jeka:openapi-plugin", "OpenAPI.", "https://c", false));
 
-        String text = OfficialPlugins.docText(plugins, List.of("dev.jeka.plugins.nodejs.NodeJsKBean"));
+        String text = OfficialPlugins.docText(plugins, List.of("dev.jeka.plugins.nodejs.NodejsKBean"));
 
         assertTrue(text.contains("jeka -cp=dev.jeka:jacoco-plugin jacoco: --doc"), text);
-        assertTrue(text.contains("@|yellow nodeJs:|@         dev.jeka:nodejs-plugin  (on classpath)\n"), text);
+        assertTrue(text.contains("@|yellow nodejs:|@         dev.jeka:nodejs-plugin  (on classpath)\n"), text);
         assertTrue(text.contains("@|yellow jacoco:|@         dev.jeka:jacoco-plugin\n"), text);
         assertTrue(text.contains("                  Coverage.\n"), text);
         int released = text.indexOf("Released with JeKa");
