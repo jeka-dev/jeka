@@ -16,8 +16,13 @@
 
 package dev.jeka.core.tool;
 
+import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.system.JkLog;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.URLClassLoader;
+import java.nio.file.Path;
 import java.util.*;
 
 /**
@@ -57,8 +62,25 @@ final class KBeanFormerNames {
         return Optional.empty();
     }
 
-    static Optional<String> findClassName(List<String> kbeanClassNames, String name) {
-        return findClassName(kbeanClassNames, name, Thread.currentThread().getContextClassLoader());
+    /**
+     * Same as {@link #findClassName(List, String, ClassLoader)}, for when no class loader holds the KBean classes yet:
+     * they are loaded from the specified classpath, in a class loader closed afterward, and only if no current name
+     * matches.
+     */
+    static Optional<String> findClassName(List<String> kbeanClassNames, String name, Iterable<Path> classpath) {
+        Optional<String> current = kbeanClassNames.stream()
+                .filter(className -> KBean.nameMatches(className, name))
+                .findFirst();
+        if (current.isPresent() || name == null || name.isBlank()) {
+            return current;
+        }
+        // The parent holds JeKa core, so that the annotation read is the one of this class loader
+        try (URLClassLoader classLoader = (URLClassLoader) JkClassLoader.of(classpath,
+                KBeanFormerNames.class.getClassLoader()).get()) {
+            return findClassName(kbeanClassNames, name, classLoader);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /**

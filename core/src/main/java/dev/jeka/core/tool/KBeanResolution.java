@@ -66,11 +66,12 @@ class KBeanResolution {
     static KBeanResolution of(boolean isMaster, JkProperties properties,
                               Path baseDir,
                               List<String> allKbeanClassNames,
-                              boolean compileSuccess) {
+                              boolean compileSuccess,
+                              Iterable<Path> runClasspath) {
 
         List<String> localKbeanClassNames = localKBean(baseDir, allKbeanClassNames);
         String defaultKBeanClassName = DefaultKBeanResolver.get(isMaster, properties,
-                allKbeanClassNames, localKbeanClassNames);
+                allKbeanClassNames, localKbeanClassNames, runClasspath);
 
         return new KBeanResolution(allKbeanClassNames, localKbeanClassNames, defaultKBeanClassName, compileSuccess);
     }
