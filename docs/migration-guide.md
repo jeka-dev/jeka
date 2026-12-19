@@ -26,7 +26,7 @@ too. Start with the steps below, then read the part that matches your build.
    plugins), use a release built for JeKa 0.12: one built for 0.11 can fail to load if it uses a class that moved.
 4. Run your usual commands and read the warnings: a property that no longer matches a field is reported, then ignored.
    ```text
-   WARN: Property '@nodeJs.version' does not match any field in nodeJs KBean. Execute 'jeka nodeJs: --doc' to see available fields.
+   WARN: Property '@openapi.helpGenerator' does not match any field in openapi KBean. Execute 'jeka openapi: --doc' to see available fields.
    ```
 5. If your IDE shows errors in `jeka-src`, run `jeka intellij: sync` (or `jeka eclipse: sync`) to load the new JeKa jar.
 
@@ -36,7 +36,8 @@ Most builds have nothing to change. Check these names in `jeka.properties`, your
 
 | Before | In 0.12 | If you don't change it |
 |---|---|---|
-| `@nodeJs.version` | `@nodeJs.nodeVersion` | Warning; the default Node.js version is used. |
+| The `nodeJs` KBean (`nodeJs: build`, `@nodeJs=on`, `@nodeJs.…`) | `nodejs`, one lowercase word as the other KBeans | Still works, with the warning `KBean name 'nodeJs' is deprecated: use 'nodejs' instead.` |
+| `@nodeJs.version` | `@nodejs.nodeVersion` | Warning; the default Node.js version is used. |
 | `@openapi.helpGenerator` | `@openapi.generatorName` | Warning; the property is ignored. |
 | `@maven.pub.predefinedRepo=OSSRH` | The [`centralportal` plugin](https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.centralportal/README.md) | Warning; Sonatype OSSRH was shut down in 2025. |
 | `jeka eclipse: all` | `jeka eclipse: syncAll`, as `intellij: syncAll` | Error: `Unmatched argument at index 0: 'all'`. |
@@ -257,7 +258,8 @@ A lookup that may find nothing is named `find…` and returns an `Optional`, as 
 | Removed | Replacement | Why |
 |---|---|---|
 | Package `dev.jeka.core.api.http` (`JkHttpRequest`, `JkHttpResponse`) | None: internal (`internal.http.HttpRequest`, `HttpResponse`); use the JDK `java.net.http.HttpClient` in build code | Used only by JeKa itself. |
-| `@nodeJs.version` | `@nodeJs.nodeVersion` | `version` read as the project version; the other tool versions are `xxxVersion`. |
+| `@nodeJs.version` | `@nodejs.nodeVersion` | `version` read as the project version; the other tool versions are `xxxVersion`. |
+| `NodeJsKBean` (KBean `nodeJs`) | `NodejsKBean` (KBean `nodejs`); `nodeJs` still works, with a warning | The only KBean name in camelCase; the artifact and package are `nodejs`. |
 | `@openapi.helpGenerator` (property) | `@openapi.generatorName` | The property had the name of the `helpGenerator` command. |
 | `DockerKBean.JvmConfig` | `@docker.jvmImageName`, `jvmBaseImage`, `jvmOptions`, `jvmAgents` | Unused class duplicating these properties. |
 | `jeka eclipse: all` | `jeka eclipse: syncAll` | Same name as `intellij: syncAll`. |

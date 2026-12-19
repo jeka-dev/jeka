@@ -21,7 +21,7 @@ import java.lang.annotation.*;
 /**
  * Names a KBean had before being renamed, so that builds using them keep working.
  * <p>
- * A former name is accepted wherever the KBean name is: on the command line (<code>nodeJs: run</code>), in
+ * A former name is accepted wherever the KBean name is: on the command line (<code>nodeJs: build</code>), in
  * properties (<code>@nodeJs.nodeVersion=24</code>, <code>@nodeJs=on</code>) and as default KBean
  * (<code>jeka.kbean.default=nodeJs</code>). JeKa then logs a warning naming the current name. Former names don't
  * appear in <code>--doc</code>, and a current name of another KBean takes precedence over them.
