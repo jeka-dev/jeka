@@ -149,7 +149,7 @@ class PicocliHelp {
             stdKBeans.put( String.format("@|yellow %s:|@", name),
                     PicocliCommands.escapeVariables(description.synopsisHeader));
         }
-        CommandLine commandLine = new CommandLine(main);
+        CommandLine commandLine = PicocliAlignedHelp.apply(new CommandLine(main));
         commandLine.getHelpSectionMap().put(SECTION_STD_KBEANS_HEADING,
                 help -> help.createHeading(JkAnsi.colorize(JkAnsi.Color.MAGENTA, "\nStandard KBeans\n")));
         commandLine.getHelpSectionMap().put(SECTION_STD_KBEANS_DETAILS,
@@ -253,7 +253,7 @@ class PicocliHelp {
                 .autoWidth(true)
                 .customSynopsis(synopsis.toArray(new String[0]))
                 .commandListHeading(JkAnsi.colorize(JkAnsi.Color.MAGENTA, "Methods") + "\n");
-        return new CommandLine(main).setUsageHelpAutoWidth(true);
+        return PicocliAlignedHelp.apply(new CommandLine(main).setUsageHelpAutoWidth(true));
     }
 
     private static String initInfoLine(JkBeanDescription.InitMethodInfo info) {

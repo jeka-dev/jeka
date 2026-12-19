@@ -205,4 +205,14 @@ class PicocliHelpTest {
         }
     }
 
+    @Test
+    void mainHelp_optionsWithShortNamesOfAnyLength_aligned() {
+        String help = PicocliCommands.mainCommandLine().getUsageMessage(CommandLine.Help.Ansi.OFF);
+
+        assertTrue(help.contains("\n  -c, --clean "), help);
+        assertTrue(help.contains("\n  -cw, --clean-work "), help);
+        assertTrue(help.contains("\n  -cp, --classpath="), help);
+        assertTrue(help.contains("\n  --strict "), help);
+    }
+
 }
