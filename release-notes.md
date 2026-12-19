@@ -49,6 +49,9 @@ mostly keep working; builds with Java code in `jeka-src`, and plugins, may need 
 
 ## Fixes
 
+- A plugin built for an incompatible JeKa shows the warning of its `breaking_versions.txt` also when it fails while
+  JeKa reads its KBean members (properties check, command-line parsing, `--doc`), instead of only a
+  `NoClassDefFoundError` ([#654](https://github.com/jeka-dev/jeka/pull/654)).
 - Builds running at the same time on one JeKa cache could turn off the cache lock, with the warning
   `Cannot lock .../.jeka-resolver.lock (Resource deadlock avoided)`, and then download the same files without
   coordination. The system (macOS, Linux) reported a deadlock between processes that did not exist. JeKa now waits for
