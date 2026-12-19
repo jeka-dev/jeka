@@ -76,13 +76,7 @@ class KBeanResolution {
     }
 
     Optional<String> findKbeanClassName(String kbeanName) {
-        if (StringUtils.isBlank(kbeanName)) {
-
-            return Optional.empty();
-        }
-        return this.allKbeanClassNames.stream()
-                .filter(className -> KBean.nameMatches(className, kbeanName))
-                .findFirst();
+        return KBeanFormerNames.findClassName(this.allKbeanClassNames, kbeanName, JkClassLoader.ofCurrent().get());
     }
 
     Class<? extends KBean> findDefaultBeanClass() {

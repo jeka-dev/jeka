@@ -16,6 +16,7 @@
 
 package dev.jeka.core.tool;
 
+import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.system.JkException;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
@@ -57,9 +58,8 @@ class DefaultKBeanResolver {
             return localKbeanClassNames.stream().findFirst().orElse(null);
         }
         String finalDefaultKBeanName = defaultKBeanName;
-        String result =  kbeanClassNames.stream()
-                .filter(className -> KBean.nameMatches(className, finalDefaultKBeanName))
-                .findFirst().orElse(null);
+        String result = KBeanFormerNames.findClassName(kbeanClassNames, finalDefaultKBeanName,
+                JkClassLoader.ofCurrent().get()).orElse(null);
         if (result == null) {
             throw new JkException("Specified default KBean '%s' not found among KBeans:%n %s", defaultKBeanName,
                     String.join("\n- ", kbeanClassNames));
