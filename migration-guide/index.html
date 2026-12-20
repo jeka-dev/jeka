@@ -8,7 +8,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Changes needed to upgrade JeKa: removed deprecated elements, and the move from 0.10 to 0.11.">
+        <meta name="description" content="Upgrade JeKa: the steps to move to 0.12 and the changes of its API cleanup, the removed deprecated elements, and the move from 0.10 to 0.11.">
       
       
       
@@ -499,14 +499,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../tutorials/build-base/" class="md-nav__link">
+      <a href="../tutorials/build-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Build in Base Mode
+  Build in jeka-src Mode
 
     
   </span>
@@ -1536,14 +1536,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/kbeans-base/" class="md-nav__link">
+      <a href="../reference/kbeans-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  base
+  jekasrc
 
     
   </span>
@@ -2512,6 +2512,254 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#from-jeka-011-to-012" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        From JeKa 0.11 to 0.12
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="From JeKa 0.11 to 0.12">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#upgrade-steps" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Upgrade Steps
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#if-you-use-only-jekaproperties-and-the-command-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        If You Use Only <code>jeka.properties</code> and the Command Line
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#if-your-build-has-java-code-in-jeka-src" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        If Your Build Has Java Code in <code>jeka-src</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#if-you-maintain-a-plugin" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        If You Maintain a Plugin
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#api-changes-by-package" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        API Changes by Package
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#processes-properties-and-logs-devjekacoreapisystem" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Processes, properties and logs (<code>dev.jeka.core.api.system</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#utility-classes-devjekacoreapiutils" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Utility classes (<code>dev.jeka.core.api.utils</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#file-api-devjekacoreapifile" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        File API (<code>dev.jeka.core.api.file</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#java-api-devjekacoreapijava" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Java API (<code>dev.jeka.core.api.java</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dependency-management-api-devjekacoreapidepmanagement" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Dependency management API (<code>dev.jeka.core.api.depmanagement</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#testing-api-devjekacoreapitesting" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Testing API (<code>dev.jeka.core.api.testing</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#project-api-devjekacoreapiproject" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Project API (<code>dev.jeka.core.api.project</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tooling-api-devjekacoreapitooling" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tooling API (<code>dev.jeka.core.api.tooling</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kbean-engine-api-devjekacoretool" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        KBean engine API (<code>dev.jeka.core.tool</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#crypto-api-devjekacoreapicrypto" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Crypto API (<code>dev.jeka.core.api.crypto</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-war-and-scaffold-apis" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Function, WAR and scaffold APIs
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lookups-return-an-optional" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Lookups return an <code>Optional</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#api-review-other-changes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        API review: other changes
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#engine-entry-points-and-find-470" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Engine entry points and <code>find()</code> (#470)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tooling-api-review" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tooling API review
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#classes-moved-to-devjekacoreinternal" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Classes moved to <code>dev.jeka.core.internal</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#removed-deprecated-elements-after-jeka-01174" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2690,6 +2938,254 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#from-jeka-011-to-012" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        From JeKa 0.11 to 0.12
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="From JeKa 0.11 to 0.12">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#upgrade-steps" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Upgrade Steps
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#if-you-use-only-jekaproperties-and-the-command-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        If You Use Only <code>jeka.properties</code> and the Command Line
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#if-your-build-has-java-code-in-jeka-src" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        If Your Build Has Java Code in <code>jeka-src</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#if-you-maintain-a-plugin" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        If You Maintain a Plugin
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#api-changes-by-package" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        API Changes by Package
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#processes-properties-and-logs-devjekacoreapisystem" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Processes, properties and logs (<code>dev.jeka.core.api.system</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#utility-classes-devjekacoreapiutils" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Utility classes (<code>dev.jeka.core.api.utils</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#file-api-devjekacoreapifile" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        File API (<code>dev.jeka.core.api.file</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#java-api-devjekacoreapijava" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Java API (<code>dev.jeka.core.api.java</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dependency-management-api-devjekacoreapidepmanagement" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Dependency management API (<code>dev.jeka.core.api.depmanagement</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#testing-api-devjekacoreapitesting" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Testing API (<code>dev.jeka.core.api.testing</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#project-api-devjekacoreapiproject" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Project API (<code>dev.jeka.core.api.project</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tooling-api-devjekacoreapitooling" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tooling API (<code>dev.jeka.core.api.tooling</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kbean-engine-api-devjekacoretool" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        KBean engine API (<code>dev.jeka.core.tool</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#crypto-api-devjekacoreapicrypto" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Crypto API (<code>dev.jeka.core.api.crypto</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#function-war-and-scaffold-apis" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Function, WAR and scaffold APIs
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lookups-return-an-optional" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Lookups return an <code>Optional</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#api-review-other-changes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        API review: other changes
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#engine-entry-points-and-find-470" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Engine entry points and <code>find()</code> (#470)
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tooling-api-review" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Tooling API review
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#classes-moved-to-devjekacoreinternal" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Classes moved to <code>dev.jeka.core.internal</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#removed-deprecated-elements-after-jeka-01174" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2852,6 +3348,1108 @@
 
 <h1 id="migration-guide">Migration Guide<a class="headerlink" href="#migration-guide" title="Permanent link">&para;</a></h1>
 <p>This page helps you upgrade JeKa. To migrate from Maven, see <a href="../how-to/migrate-from-maven/">Migrate a Maven Project</a>.</p>
+<h2 id="from-jeka-011-to-012">From JeKa 0.11 to 0.12<a class="headerlink" href="#from-jeka-011-to-012" title="Permanent link">&para;</a></h2>
+<p>JeKa 0.12 cleans up its public API before 1.0: some classes and members are renamed, removed or moved to internal
+packages. A build or a plugin using them no longer compiles. A few KBean fields, one method and some options are renamed
+too. Start with the steps below, then read the part that matches your build.</p>
+<h3 id="upgrade-steps">Upgrade Steps<a class="headerlink" href="#upgrade-steps" title="Permanent link">&para;</a></h3>
+<ol>
+<li>Upgrade to the last 0.11 release (0.11.83) first, and fix what it reports. From a version older than 0.11.75, first
+   replace the elements of <a href="#removed-deprecated-elements-after-jeka-01174">Removed Deprecated Elements</a>: they are
+   gone since 0.11.75.</li>
+<li>Set the new version in <code>jeka.properties</code>:
+   <div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-0-1"><span class="na">jeka.version</span><span class="o">=</span><span class="s">0.12.0</span>
+</span></code></pre></div></li>
+<li>Plugins released with JeKa (<code>dev.jeka:springboot-plugin</code>, <code>dev.jeka:jacoco-plugin</code>…, without version) follow the
+   JeKa version: nothing to change. For a plugin with its own version (<code>dev.jeka:javafx-plugin:&lt;version&gt;</code>, third-party
+   plugins), use a release built for JeKa 0.12: one built for 0.11 can fail to load if it uses a class that moved.</li>
+<li>Run your usual commands and read the warnings: a property that no longer matches a field is reported, then ignored.
+   <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1">WARN: Property '@openapi.helpGenerator' does not match any field in openapi KBean. Execute 'jeka openapi: --doc' to see available fields.
+</span></code></pre></div></li>
+<li>If your IDE shows errors in <code>jeka-src</code>, run <code>jeka intellij: sync</code> (or <code>jeka eclipse: sync</code>) to load the new JeKa jar.</li>
+</ol>
+<h3 id="if-you-use-only-jekaproperties-and-the-command-line">If You Use Only <code>jeka.properties</code> and the Command Line<a class="headerlink" href="#if-you-use-only-jekaproperties-and-the-command-line" title="Permanent link">&para;</a></h3>
+<p>Most builds have nothing to change. Check these names in <code>jeka.properties</code>, your scripts and your CI:</p>
+<table>
+<thead>
+<tr>
+<th>Before</th>
+<th>In 0.12</th>
+<th>If you don't change it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The <code>base</code> KBean (<code>base: test pack</code>, <code>@base=on</code>, <code>@base.…</code>, <code>jeka.kbean.default=base</code>)</td>
+<td><code>jekasrc</code>: it builds the code of <code>jeka-src</code>; "base mode" is now "jeka-src mode"</td>
+<td>Still works, with the warning <code>KBean name 'base' is deprecated: use 'jekasrc' instead.</code></td>
+</tr>
+<tr>
+<td>The <code>nodeJs</code> KBean (<code>nodeJs: build</code>, <code>@nodeJs=on</code>, <code>@nodeJs.…</code>)</td>
+<td><code>nodejs</code>, one lowercase word as the other KBeans</td>
+<td>Still works, with the warning <code>KBean name 'nodeJs' is deprecated: use 'nodejs' instead.</code></td>
+</tr>
+<tr>
+<td><code>@nodeJs.version</code></td>
+<td><code>@nodejs.nodeVersion</code></td>
+<td>Warning; the default Node.js version is used.</td>
+</tr>
+<tr>
+<td><code>@openapi.helpGenerator</code></td>
+<td><code>@openapi.generatorName</code></td>
+<td>Warning; the property is ignored.</td>
+</tr>
+<tr>
+<td><code>@maven.pub.predefinedRepo=OSSRH</code></td>
+<td>The <a href="https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.centralportal/README.md"><code>centralportal</code> plugin</a></td>
+<td>Warning; Sonatype OSSRH was shut down in 2025.</td>
+</tr>
+<tr>
+<td><code>jeka eclipse: all</code></td>
+<td><code>jeka eclipse: syncAll</code>, as <code>intellij: syncAll</code></td>
+<td>Error: <code>Unmatched argument at index 0: 'all'</code>.</td>
+</tr>
+<tr>
+<td><code>--duration</code>, <code>--animations</code>, <code>--stderr</code></td>
+<td><code>--log-duration</code>, <code>--log-animations</code>, <code>--log-stderr</code></td>
+<td>Still works: the former names are kept as hidden aliases.</td>
+</tr>
+<tr>
+<td><code>jeka-output/j2e-war</code> (exploded WAR)</td>
+<td><code>jeka-output/exploded-war</code></td>
+<td>A script or <code>Dockerfile</code> reading the folder doesn't find it.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="if-your-build-has-java-code-in-jeka-src">If Your Build Has Java Code in <code>jeka-src</code><a class="headerlink" href="#if-your-build-has-java-code-in-jeka-src" title="Permanent link">&para;</a></h3>
+<p>Run your usual command with <code>--clean</code>, so that <code>jeka-src</code> is compiled again. For each compile error, find the class or method in the tables of
+<a href="#api-changes-by-package">API Changes by Package</a>. The changes you are most likely to meet:</p>
+<table>
+<thead>
+<tr>
+<th>Before</th>
+<th>In 0.12</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JkInit.kbean(...)</code>, <code>JkInit.runbase(...)</code> in a <code>main</code> method</td>
+<td><code>JkLauncher.kbean(...)</code>, <code>JkLauncher.runbase(...)</code></td>
+</tr>
+<tr>
+<td><code>JkUtilsString</code>, <code>JkUtilsPath</code>, <code>JkUtilsSystem</code>…</td>
+<td>The JDK or a public <code>Jk*</code> class (<code>JkPathTree</code>, <code>JkPathFile</code>, <code>JkOs</code>…): the <code>JkUtils*</code> classes are internal</td>
+</tr>
+<tr>
+<td>A lookup returning <code>null</code> when it finds nothing (<code>JkGit.getCurrentBranch()</code>, <code>JkDependencySet.get(...)</code>…)</td>
+<td>A <code>find…</code> method returning an <code>Optional</code>: add <code>.orElse(null)</code> to keep the former behavior</td>
+</tr>
+<tr>
+<td><code>dev.jeka.core.tool.JkException</code></td>
+<td><code>dev.jeka.core.api.system.JkException</code></td>
+</tr>
+<tr>
+<td><code>JkConstants.OUTPUT_PATH</code>, <code>JEKA_SRC_DIR</code>…</td>
+<td><code>JkLocator.OUTPUT_PATH</code>, <code>JkLocator.JEKA_SRC_DIR</code>…</td>
+</tr>
+<tr>
+<td><code>JkProcResult.hasSucceed()</code>, <code>assertSucceed()</code></td>
+<td><code>isSuccess()</code>, <code>assertSuccess()</code></td>
+</tr>
+<tr>
+<td><code>ProjectKBean.JkPackOptions</code>, <code>JkTestOptions</code>…</td>
+<td><code>ProjectKBean.PackOptions</code>, <code>TestOptions</code>… (<code>jeka.properties</code> is unchanged)</td>
+</tr>
+<tr>
+<td><code>dev.jeka.core.tool.builtins.base.BaseKBean</code>, as in <code>load(BaseKBean.class)</code></td>
+<td><code>dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean</code></td>
+</tr>
+</tbody>
+</table>
+<p>Two changes don't show at compile time:</p>
+<ul>
+<li><code>find(SomeKBean.class)</code> called from <code>init()</code> now returns only the KBeans already loaded at that time, and logs a
+  warning. Move that code to a <code>@JkPostInit</code> method.</li>
+<li>A method that returned <code>null</code> and now returns an <code>Optional</code> (as <code>JkPathSequence.findEntryContainingClass(...)</code>) still
+  compiles in <code>x.findEntryContainingClass(c) != null</code>, but an <code>Optional</code> is never <code>null</code>: the test is always true.
+  Search your code for <code>!= null</code> and <code>== null</code> after a <code>find…</code> call, and use <code>isPresent()</code> or <code>isEmpty()</code>.</li>
+</ul>
+<h3 id="if-you-maintain-a-plugin">If You Maintain a Plugin<a class="headerlink" href="#if-you-maintain-a-plugin" title="Permanent link">&para;</a></h3>
+<p>Build the plugin against JeKa 0.12 and release a version for it, as step 3 says. Besides the changes above:</p>
+<ul>
+<li>Classes listed in <a href="#classes-moved-to-devjekacoreinternal">Classes moved to <code>dev.jeka.core.internal</code></a> are no longer
+  public API: use the public replacement given there. Internal classes may change in any release. Their packages are
+  annotated with JetBrains' <code>@ApiStatus.Internal</code>, so IntelliJ flags their use.</li>
+<li>Packages renamed: <code>api.tooling.nativ</code> → <code>api.tooling.nativeimage</code>, <code>api.j2e</code> → <code>api.war</code>; <code>api.http</code> is gone (use
+  <code>java.net.http.HttpClient</code>).</li>
+<li>The API (<code>dev.jeka.core.api</code>) no longer depends on the KBean engine (<code>dev.jeka.core.tool</code>).</li>
+</ul>
+<h3 id="api-changes-by-package">API Changes by Package<a class="headerlink" href="#api-changes-by-package" title="Permanent link">&para;</a></h3>
+<p>The sections below list every change of the public API, with its replacement and the reason for it.</p>
+<h3 id="processes-properties-and-logs-devjekacoreapisystem">Processes, properties and logs (<code>dev.jeka.core.api.system</code>)<a class="headerlink" href="#processes-properties-and-logs-devjekacoreapisystem" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Removed or changed</th>
+<th>Replacement</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JkAbstractProcess.execCmd(...)</code>, <code>execCmdLine(...)</code> returning the process</td>
+<td>They return the <code>JkProcResult</code> of the run</td>
+<td>The result (exit code, output) was dropped. To run several commands, call them one after the other on the same process.</td>
+</tr>
+<tr>
+<td><code>JkAbstractProcess.setEnv(name, value)</code></td>
+<td><code>addEnv(name, value)</code></td>
+<td>It adds one variable.</td>
+</tr>
+<tr>
+<td><code>JkAbstractProcess.redirectErrorStream(boolean)</code></td>
+<td><code>setRedirectErrorStream(boolean)</code></td>
+<td>Same prefix as the other options.</td>
+</tr>
+<tr>
+<td><code>JkProcResult.hasSucceed()</code>, <code>assertSucceed()</code></td>
+<td><code>isSuccess()</code>, <code>assertSuccess()</code></td>
+<td>English.</td>
+</tr>
+<tr>
+<td><code>JkProcHandler.getOutput()</code>, <code>getOutputMultiline()</code></td>
+<td><code>getStdoutAsString()</code>, <code>getStdoutAsMultiline()</code></td>
+<td>Same names as <code>JkProcResult</code>.</td>
+</tr>
+<tr>
+<td><code>JkProperties.load(InputStream)</code>, <code>load(Supplier&lt;InputStream&gt;)</code>, <code>loadFromUrl(String)</code></td>
+<td><code>JkProperties.ofInputStream(...)</code>, <code>ofUrl(String)</code></td>
+<td>All factories start with <code>of</code>.</td>
+</tr>
+<tr>
+<td><code>JkProperties.EMPTY</code>, <code>JkProperties.ENVIRONMENT_VARIABLES</code></td>
+<td><code>JkProperties.of()</code>, <code>JkProperties.ofEnvironmentVariables()</code></td>
+<td>Factories, as in the rest of the API.</td>
+</tr>
+<tr>
+<td><code>JkInfo.getVersion()</code></td>
+<td><code>JkInfo.getJekaVersion()</code></td>
+<td><code>getVersion()</code> could return <code>null</code>.</td>
+</tr>
+<tr>
+<td><code>JkLocator.getJekaRepositoryCache()</code></td>
+<td><code>JkLocator.getJekaRepositoryCacheDir()</code></td>
+<td>Same suffix as the other folders.</td>
+</tr>
+<tr>
+<td><code>JkLog.verbosity()</code>, <code>JkLog.isAnimationAccepted()</code></td>
+<td><code>JkLog.getVerbosity()</code>, <code>JkLog.isAcceptAnimation()</code></td>
+<td>Getter names matching their setters.</td>
+</tr>
+<tr>
+<td><code>JkAnsi.yellow(s)</code>, <code>magenta(s)</code>, <code>green(s)</code></td>
+<td><code>JkAnsi.colorize(JkAnsi.Color.YELLOW, s)</code>, ...</td>
+<td>One way to colour text.</td>
+</tr>
+<tr>
+<td><code>JkAnsi.eraseAllLine()</code>, <code>moveCursorUp(n)</code>, <code>moveCursorLeft(n)</code></td>
+<td><code>System.out.print(JkAnsi.of().eraseLine(JkAnsi.EraseKind.ALL))</code>, <code>JkAnsi.of().cursorUp(n)</code>, <code>JkAnsi.of().cursorLeft(n)</code></td>
+<td>The builder already does it.</td>
+</tr>
+<tr>
+<td><code>JkUtilsSystem.IS_WINDOWS</code>, <code>IS_MACOS</code>, <code>IS_LINUX</code> (in plugins)</td>
+<td><code>JkOs.isWindows()</code>, <code>isMacOs()</code>, <code>isLinux()</code></td>
+<td><code>JkUtils*</code> classes are not part of the public API.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="utility-classes-devjekacoreapiutils">Utility classes (<code>dev.jeka.core.api.utils</code>)<a class="headerlink" href="#utility-classes-devjekacoreapiutils" title="Permanent link">&para;</a></h3>
+<p>The <code>JkUtils*</code> classes move to the internal package <code>dev.jeka.core.internal.utils</code>, without the <code>Jk</code> prefix
+(<code>JkUtilsString</code> becomes <code>StringUtils</code>, <code>JkUtilsPath</code> becomes <code>PathUtils</code>...). Internal classes may change in any
+release: use the public API instead.</p>
+<table>
+<thead>
+<tr>
+<th>Removed</th>
+<th>Replacement</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JkUtilsPath.createDirectories(dir)</code>, <code>deleteIfExists(file)</code>, <code>deleteQuietly(...)</code>, <code>copy(...)</code></td>
+<td><code>JkPathTree.of(dir).createIfNotExists()</code>, <code>JkPathTree.of(dir).deleteRoot()</code>, <code>JkPathFile.of(file).deleteIfExists()</code>, <code>JkPathFile.of(file).copyToDir(dir)</code></td>
+<td><code>JkUtils*</code> classes are not part of the public API.</td>
+</tr>
+<tr>
+<td><code>JkUtilsZip.unzip(zip, dir)</code></td>
+<td><code>JkZipTree.of(zip).copyTo(dir)</code></td>
+<td>Same.</td>
+</tr>
+<tr>
+<td><code>JkUtilsString.isBlank(s)</code></td>
+<td><code>s == null \|\| s.isBlank()</code></td>
+<td>The JDK does it.</td>
+</tr>
+<tr>
+<td><code>JkUtilsString.parseCommandline(line)</code></td>
+<td><code>JkProcess.ofCmdLine(...)</code>, <code>addParamsAsCmdLine(...)</code></td>
+<td><code>JkUtils*</code> classes are not part of the public API.</td>
+</tr>
+<tr>
+<td><code>JkUtilsSystem.IS_WINDOWS</code>, <code>IS_MACOS</code>, <code>IS_LINUX</code></td>
+<td><code>JkOs.isWindows()</code>, <code>isMacOs()</code>, <code>isLinux()</code></td>
+<td>Same.</td>
+</tr>
+<tr>
+<td><code>JkUtilsJdk.getJdk(distrib, majorVersion)</code></td>
+<td><code>JkJdkCache.getJdk(distrib, majorVersion)</code> (<code>dev.jeka.core.api.java</code>)</td>
+<td>The only <code>JkUtilsJdk</code> method plugins need: it stays public.</td>
+</tr>
+<tr>
+<td>Other <code>JkUtils*</code> methods</td>
+<td>The JDK, or a public <code>Jk*</code> class doing the same</td>
+<td>Same.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="file-api-devjekacoreapifile">File API (<code>dev.jeka.core.api.file</code>)<a class="headerlink" href="#file-api-devjekacoreapifile" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Removed</th>
+<th>Replacement</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JkAbstractPathTree.of(Path)</code>, <code>of(String)</code></td>
+<td><code>JkPathTree.of(...)</code></td>
+<td><code>JkAbstractPathTree</code> is now abstract.</td>
+</tr>
+<tr>
+<td><code>streamBreathFirst()</code></td>
+<td><code>streamBreadthFirst()</code></td>
+<td>Typo.</td>
+</tr>
+<tr>
+<td><code>createIfNotExist()</code></td>
+<td><code>createIfNotExists()</code></td>
+<td>Aligned with the JDK (<code>Files.deleteIfExists</code>).</td>
+</tr>
+<tr>
+<td><code>deleteIfExist()</code>, <code>deleteRootIfExist()</code></td>
+<td><code>deleteIfExists()</code>, <code>deleteRootIfExists()</code></td>
+<td>Same.</td>
+</tr>
+<tr>
+<td><code>JkPathFile.getChecksum(algorithm)</code></td>
+<td><code>JkPathFile.checksum(algorithm)</code></td>
+<td>Trees and tree sets already use <code>checksum</code>.</td>
+</tr>
+<tr>
+<td><code>JkPathTreeSet.ofEmpty()</code></td>
+<td><code>JkPathTreeSet.of()</code></td>
+<td><code>JkPathSequence</code> and <code>JkPathMatcher</code> use <code>of()</code> for the empty instance.</td>
+</tr>
+<tr>
+<td><code>JkPathTree.withMatcher(JkPathMatcher)</code></td>
+<td><code>withMatcher(PathMatcher)</code> (a <code>JkPathMatcher</code> is a <code>PathMatcher</code>)</td>
+<td>Same signature as <code>JkPathTreeSet</code>.</td>
+</tr>
+<tr>
+<td><code>importFiles(Iterable&lt;Path&gt;, StandardCopyOption...)</code></td>
+<td><code>importFiles(Iterable&lt;Path&gt;, CopyOption...)</code></td>
+<td>Same options as the other copy methods.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="java-api-devjekacoreapijava">Java API (<code>dev.jeka.core.api.java</code>)<a class="headerlink" href="#java-api-devjekacoreapijava" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Removed</th>
+<th>Replacement</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JkUrlClassLoader.of(paths)</code>, <code>of(paths, parent)</code></td>
+<td><code>JkClassLoader.of(paths)</code>, <code>JkClassLoader.of(paths, parent)</code></td>
+<td>One wrapper for class loaders.</td>
+</tr>
+<tr>
+<td><code>JkUrlClassLoader.toJkClassLoader()</code>, <code>get()</code></td>
+<td>The <code>JkClassLoader</code> itself, <code>JkClassLoader.get()</code></td>
+<td>Same.</td>
+</tr>
+<tr>
+<td><code>JkManifest.of().loadFromFile(path)</code>, <code>loadFromJar(jar)</code>, <code>loadFromClass(clazz)</code>, <code>loadFromInputStream(in)</code></td>
+<td><code>JkManifest.ofFile(path)</code>, <code>ofJar(jar)</code>, <code>ofClass(clazz)</code>, <code>ofInputStream(in)</code></td>
+<td>They read like factories: they are factories now.</td>
+</tr>
+<tr>
+<td><code>JkManifest.asTrimedString()</code></td>
+<td><code>JkManifest.asTrimmedString()</code></td>
+<td>Typo.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="dependency-management-api-devjekacoreapidepmanagement">Dependency management API (<code>dev.jeka.core.api.depmanagement</code>)<a class="headerlink" href="#dependency-management-api-devjekacoreapidepmanagement" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Removed</th>
+<th>Replacement</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JkRepo.ofMavenOssrhDownloadAndDeploySnapshot</code>, <code>ofMavenOssrhDeployRelease</code>, <code>ofMavenOssrhPublicDownload</code>, <code>JkRepoSet.ofOssrhSnapshotAndRelease</code></td>
+<td>The <a href="https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.centralportal/README.md"><code>centralportal</code> plugin</a> to publish to Maven Central; <code>JkRepo.of(url)</code> for another Nexus</td>
+<td>Sonatype OSSRH was shut down in 2025.</td>
+</tr>
+<tr>
+<td><code>@maven.pub.predefinedRepo=OSSRH</code>, <code>MavenKBean.createStandardOssrhRepos()</code>, <code>JkRepo.MAVEN_OSSRH_*</code> URLs</td>
+<td>The <a href="https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.centralportal/README.md"><code>centralportal</code> plugin</a></td>
+<td>Same: these repositories no longer exist.</td>
+</tr>
+<tr>
+<td><code>JkRepo.getHeaders()</code></td>
+<td><code>JkRepo.getHttpHeaders()</code></td>
+<td>Duplicate.</td>
+</tr>
+<tr>
+<td><code>JkCoordinate.withClassifiers(String)</code></td>
+<td><code>JkCoordinate.withClassifier(String)</code></td>
+<td>Duplicate.</td>
+</tr>
+<tr>
+<td><code>JkRepoSet.getRepoConfigHavingUrl(String)</code></td>
+<td>Iterate <code>JkRepoSet.getRepos()</code></td>
+<td>Unused leftover.</td>
+</tr>
+<tr>
+<td><code>JkVersionProvider.getVersionOf(String)</code> returning <code>String</code></td>
+<td>Returns <code>JkVersion</code> (call <code>getValue()</code> for the text)</td>
+<td>Same type as <code>getVersionOf(JkModuleId)</code>.</td>
+</tr>
+<tr>
+<td><code>JkVersionProvider.version(JkDependency)</code></td>
+<td><code>JkVersionProvider.applyTo(JkDependency)</code></td>
+<td>Clearer name.</td>
+</tr>
+<tr>
+<td><code>JkQualifiedDependencySet.remove(...)</code></td>
+<td><code>JkQualifiedDependencySet.minus(...)</code></td>
+<td><code>and</code> / <code>minus</code> for immutable sets, as <code>JkDependencySet</code>.</td>
+</tr>
+<tr>
+<td><code>JkModuleId.getDotNotation()</code></td>
+<td><code>JkModuleId.toDotNotation()</code></td>
+<td>Same prefix as <code>toColonNotation()</code>.</td>
+</tr>
+<tr>
+<td><code>JkQualifiedDependencySet.findByCoordinateGroupId(String)</code></td>
+<td><code>findByModuleId(String)</code></td>
+<td>It takes a module id (<code>group:name</code>).</td>
+</tr>
+<tr>
+<td><code>JkDependencySet.normalised(...)</code></td>
+<td><code>JkDependencySet.normalized(...)</code></td>
+<td>US spelling, as the rest of the API.</td>
+</tr>
+<tr>
+<td><code>JkDependencySet.toJavaCode(...)</code>, <code>toTxt(...)</code></td>
+<td>None: internal (<code>internal.depmanagement.DependencyTexts</code>)</td>
+<td>Scaffolding helpers.</td>
+</tr>
+<tr>
+<td><code>JkDependencySet.withIdeProjectDir(Path)</code>, <code>getIdePathDirs()</code>, <code>minusModuleDependenciesHavingIdeProjectDir()</code></td>
+<td>None (<code>withIdeProjectDir</code> stays on each dependency)</td>
+<td>IDE generation details, unused.</td>
+</tr>
+<tr>
+<td><code>JkQualifiedDependencySet.computeIdeDependencies(...)</code></td>
+<td>None: internal (<code>internal.depmanagement.IdeDependencies</code>); <code>JkIdeSupport</code> computes them</td>
+<td>Same.</td>
+</tr>
+<tr>
+<td><code>JkCoordinate.cachePath()</code>, <code>cacheFileName()</code></td>
+<td>None: internal (<code>internal.depmanagement.CoordinateCache</code>)</td>
+<td>Layout of the local cache.</td>
+</tr>
+<tr>
+<td><code>JkDependencySet.withGlobalTransitivityReplacement</code>, <code>hasDynamicVersions</code>, <code>hasDynamicAndResolvableVersions</code>, <code>getVersionResolvedCoordinateDependencies</code>, <code>withModuleDependenciesOnly</code></td>
+<td>None</td>
+<td>Unused.</td>
+</tr>
+<tr>
+<td><code>JkDependencySet.withLocalExclusionsOn(moduleId, excluded...)</code></td>
+<td>Declare the exclusions on the dependency: <code>and(JkCoordinateDependency.of(...).andExclusions(...))</code></td>
+<td>Same.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="testing-api-devjekacoreapitesting">Testing API (<code>dev.jeka.core.api.testing</code>)<a class="headerlink" href="#testing-api-devjekacoreapitesting" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Removed</th>
+<th>Replacement</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JkTestProcessor.setForkingProcess(boolean)</code></td>
+<td><code>JkTestProcessor.setFork(boolean)</code>; <code>isFork()</code> reads it</td>
+<td><code>setForkingProcess(JkJavaProcess)</code> keeps setting the process itself: two meanings, one name.</td>
+</tr>
+<tr>
+<td><code>JkTestProcessor.isEngineTestPresent()</code></td>
+<td><code>JkClassLoader.ofCurrent().isDefined("org.junit.platform.engine.TestEngine")</code></td>
+<td>Internal check of the <code>jekasrc:</code> KBean.</td>
+</tr>
+<tr>
+<td><code>JkTestResult.getTimeStarted()</code>, <code>getTimeFinished()</code> returning <code>long</code></td>
+<td>Return <code>Instant</code>; <code>getDuration()</code> gives the difference</td>
+<td>Typed times.</td>
+</tr>
+</tbody>
+</table>
+<p><code>JkTestSelection</code> gets <code>setExcludePatterns(Collection)</code>, as <code>setIncludePatterns</code>.</p>
+<h3 id="project-api-devjekacoreapiproject">Project API (<code>dev.jeka.core.api.project</code>)<a class="headerlink" href="#project-api-devjekacoreapiproject" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Removed</th>
+<th>Replacement</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JkProjectFlatFacade.setBaseDir(Path)</code></td>
+<td><code>JkProjectFlatFacade.setBaseDir(String)</code>, or <code>JkProject.setBaseDir(Path)</code></td>
+<td>The facade takes simple types; the typed model stays on <code>JkProject</code>.</td>
+</tr>
+<tr>
+<td><code>JkCompileLayout.emptySources()</code>, <code>setEmptyResources()</code></td>
+<td><code>clearSources()</code>, <code>clearResources()</code></td>
+<td>Consistent names for the same kind of action.</td>
+</tr>
+<tr>
+<td><code>JkProject.ideSupportModifier</code> (a <code>Function</code>)</td>
+<td><code>JkProject.ideSupportCustomizer.append(ideSupport -&gt; ...)</code></td>
+<td>A <code>JkConsumers</code> as the other customizers: several plugins can each add a change.</td>
+</tr>
+<tr>
+<td><code>JkProjectCompilation.skipJavaCompilation()</code></td>
+<td><code>setSkipJavaCompilation(true)</code></td>
+<td>Setter, reversible, as the other options.</td>
+</tr>
+<tr>
+<td><code>JkProject.getDependenciesAsXml()</code></td>
+<td><code>jeka project: depTreeAsXml</code></td>
+<td>Only used by this command.</td>
+</tr>
+</tbody>
+</table>
+<p>Added: <code>JkProjectFlatFacade.setJvmTargetVersion(int)</code> and <code>JkProjectPackaging.createShadeJar()</code> (conventional location, as
+<code>createFatJar()</code>).</p>
+<h3 id="tooling-api-devjekacoreapitooling">Tooling API (<code>dev.jeka.core.api.tooling</code>)<a class="headerlink" href="#tooling-api-devjekacoreapitooling" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Removed</th>
+<th>Replacement</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JkGit.diiff(...)</code></td>
+<td><code>JkGit.diff(...)</code></td>
+<td>Typo.</td>
+</tr>
+<tr>
+<td><code>JkGit.getVersionFromTag()</code> / <code>getVersionFromTag(prefix)</code> returning <code>String</code>, <code>JkGit.getJkVersionFromTag()</code></td>
+<td><code>getVersionFromTag()</code> / <code>getVersionFromTag(prefix)</code> return <code>JkVersion</code> (call <code>getValue()</code> for the text)</td>
+<td>One accessor per version, typed.</td>
+</tr>
+<tr>
+<td><code>JkVersionFromGit.getVersion()</code> returning <code>String</code>, <code>getVersionAsJkVersion()</code></td>
+<td><code>getVersion()</code> returns <code>JkVersion</code></td>
+<td>Same.</td>
+</tr>
+<tr>
+<td>Static <code>JkVersionFromGit.handleVersioning(buildable, prefix)</code></td>
+<td><code>JkVersionFromGit.ofShared(baseDir, prefix).handleVersioning(buildable)</code></td>
+<td>Same method, static and instance.</td>
+</tr>
+<tr>
+<td><code>JkGit.getRemoteTagAsStrings(url)</code></td>
+<td><code>JkGit.getRemoteTagNames(url)</code></td>
+<td>Clearer next to <code>getRemoteTags(url)</code>.</td>
+</tr>
+<tr>
+<td><code>JkDockerBuild.setExposedPorts(Integer...)</code></td>
+<td><code>setExposedPorts(int...)</code></td>
+<td>Primitive type.</td>
+</tr>
+<tr>
+<td><code>JkDockerJvmBuild.setDownloadMavenRepos(...)</code> returning <code>JkDockerBuild</code></td>
+<td>Returns <code>JkDockerJvmBuild</code></td>
+<td>Chaining with the JVM build setters.</td>
+</tr>
+<tr>
+<td><code>JkDockerAppTester.getDockerBuild()</code> returning an unchecked <code>&lt;T extends JkDockerBuild&gt; T</code></td>
+<td>Returns <code>JkDockerBuild</code>: cast it if needed</td>
+<td>No unchecked cast.</td>
+</tr>
+<tr>
+<td><code>JkIntelliJImlGenerator</code></td>
+<td><code>JkIntellijImlGenerator</code></td>
+<td>Same casing as <code>JkIntellijIml</code> and <code>JkIntellijJdk</code>.</td>
+</tr>
+<tr>
+<td><code>JkIntelliJImlGenerator.computeIml2(includeJekaSrc, includeProject)</code></td>
+<td><code>JkIntellijImlGenerator.computeModuleIml(includeJekaSrc, includeProject)</code></td>
+<td>Not a numbered name.</td>
+</tr>
+<tr>
+<td>Package <code>dev.jeka.core.api.tooling.nativ</code></td>
+<td><code>dev.jeka.core.api.tooling.nativeimage</code></td>
+<td><code>nativ</code> only dodged the <code>native</code> keyword.</td>
+</tr>
+<tr>
+<td><code>JkNativeCompilation.toArgFileContent(...)</code></td>
+<td>None: internal</td>
+<td>Command-line detail.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="kbean-engine-api-devjekacoretool">KBean engine API (<code>dev.jeka.core.tool</code>)<a class="headerlink" href="#kbean-engine-api-devjekacoretool" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Removed</th>
+<th>Replacement</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JkInit</code></td>
+<td><code>JkLauncher</code> (same methods)</td>
+<td><code>JkInit</code> read like an annotation, next to <code>JkPreInit</code> and <code>JkPostInit</code>.</td>
+</tr>
+<tr>
+<td><code>JkRunbase.findRunbase(String)</code> returning <code>JkRunbase</code></td>
+<td>Returns <code>Optional&lt;JkRunbase&gt;</code>, empty when there is none (it used to throw)</td>
+<td><code>find…</code> returns an <code>Optional</code>, as for KBeans.</td>
+</tr>
+<tr>
+<td><code>JkRunbase.getChildRunbase(String)</code></td>
+<td><code>JkRunbase.findChildRunbase(String)</code>, returning <code>Optional&lt;JkRunbase&gt;</code></td>
+<td>Same.</td>
+</tr>
+<tr>
+<td><code>JkRunbase.registerCLeanAction(...)</code></td>
+<td><code>JkRunbase.registerCleanAction(...)</code></td>
+<td>Typo.</td>
+</tr>
+<tr>
+<td><code>JkRunbase.toRelPathName()</code></td>
+<td><code>JkRunbase.getRelativeBaseDirName()</code></td>
+<td>Says what it returns.</td>
+</tr>
+<tr>
+<td><code>KBean.getBasePath(String)</code></td>
+<td><code>KBean.resolve(String)</code></td>
+<td>It resolves a path against the base directory.</td>
+</tr>
+<tr>
+<td>Overriding <code>KBean.cleanOutput()</code></td>
+<td>None: it is <code>final</code>, as the other base methods</td>
+<td></td>
+</tr>
+<tr>
+<td><code>PicocliMainCommand</code></td>
+<td>None: package-private</td>
+<td>Command-line plumbing.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="crypto-api-devjekacoreapicrypto">Crypto API (<code>dev.jeka.core.api.crypto</code>)<a class="headerlink" href="#crypto-api-devjekacoreapicrypto" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Removed</th>
+<th>Replacement</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JkGpgSigner.ofStandardProject(Path)</code></td>
+<td><code>JkGpgSigner.ofSecretRing(path, passphrase)</code>, or <code>ofStandardProperties()</code> for an armored key</td>
+<td>Third variant of reading the configuration; unused.</td>
+</tr>
+</tbody>
+</table>
+<p>The parameters of <code>JkGpgSigner.ofSecretRing(Path, String)</code> and <code>ofDefaultGnuPg(String, String)</code> are renamed
+<code>passphrase</code>, as everywhere else: no change in calls.</p>
+<h3 id="function-war-and-scaffold-apis">Function, WAR and scaffold APIs<a class="headerlink" href="#function-war-and-scaffold-apis" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Removed</th>
+<th>Replacement</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JkConsumers.append(JkConsumers)</code> (raw type)</td>
+<td><code>append(JkConsumers&lt;T&gt;)</code></td>
+<td>Typed.</td>
+</tr>
+<tr>
+<td><code>JkRunnables.fillWith(...)</code> returning <code>void</code></td>
+<td>Returns the <code>JkRunnables</code></td>
+<td>Chaining.</td>
+</tr>
+<tr>
+<td>Package <code>dev.jeka.core.api.j2e</code>, <code>JkJ2eWarProjectAdapter</code></td>
+<td>Package <code>dev.jeka.core.api.war</code>, <code>JkWarProjectAdapter</code></td>
+<td>Names what it builds; J2EE is now Jakarta EE.</td>
+</tr>
+<tr>
+<td><code>JkJ2eWarProjectAdapter.setWebappPath(String)</code>, <code>setExtraStaticResourcePath(Path)</code></td>
+<td><code>JkWarProjectAdapter.setWebappDir(Path)</code> (relative to the base dir), <code>setExtraStaticResourceDir(Path)</code></td>
+<td><code>Path</code> and <code>…Dir</code>, as elsewhere.</td>
+</tr>
+<tr>
+<td><code>JkScaffold.createShellScripts(Path)</code></td>
+<td>None: internal</td>
+<td>Used by the <code>setup</code> KBean only.</td>
+</tr>
+<tr>
+<td><code>JkScaffold.readResource(...)</code> public</td>
+<td><code>protected</code>, for scaffold subclasses</td>
+<td>Helper.</td>
+</tr>
+</tbody>
+</table>
+<p>Added: <code>JkConsumers.insertBefore</code>, <code>insertAfter</code>, <code>replaceOrAppend</code>, <code>remove</code> and <code>contains</code>, as in <code>JkRunnables</code>.</p>
+<h3 id="lookups-return-an-optional">Lookups return an <code>Optional</code><a class="headerlink" href="#lookups-return-an-optional" title="Permanent link">&para;</a></h3>
+<p>A lookup that may find nothing is named <code>find…</code> and returns an <code>Optional</code>, as <code>JkRunbase.findRunbase</code> and the KBean
+<code>find</code> methods. Call <code>orElse(null)</code> to keep the former behavior. Getters of settings that may be unset still return
+<code>null</code>, as documented.</p>
+<table>
+<thead>
+<tr>
+<th>Removed</th>
+<th>Replacement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JkGit.getCurrentBranch()</code></td>
+<td><code>findCurrentBranch()</code> (empty on detached HEAD)</td>
+</tr>
+<tr>
+<td><code>JkGit.getLatestTag()</code></td>
+<td><code>findLatestTag()</code></td>
+</tr>
+<tr>
+<td><code>JkGit.getRemoteTagCommit(url, tag)</code></td>
+<td><code>findRemoteTagCommit(url, tag)</code></td>
+</tr>
+<tr>
+<td><code>JkGit.getRemoteDefaultBranch(url)</code></td>
+<td><code>findRemoteDefaultBranch(url)</code></td>
+</tr>
+<tr>
+<td><code>JkGit.extractSuffixFromLastCommitMessage(prefix)</code></td>
+<td><code>findSuffixInLastCommitMessage(prefix)</code></td>
+</tr>
+<tr>
+<td><code>JkClassLoader.loadIfExist(className)</code></td>
+<td><code>findClass(className)</code></td>
+</tr>
+<tr>
+<td><code>JkRepoProperties.getRepoByName(name)</code></td>
+<td><code>findRepoByName(name)</code></td>
+</tr>
+<tr>
+<td><code>JkDependencySet.get(moduleId)</code></td>
+<td><code>findByModuleId(moduleId)</code></td>
+</tr>
+<tr>
+<td><code>JkDependencySet.getMatching(dependency)</code></td>
+<td><code>findMatching(dependency)</code></td>
+</tr>
+<tr>
+<td><code>JkVersionProvider.getVersionOf(...)</code></td>
+<td><code>findVersionOf(...)</code>; <code>getVersionOfOrUnspecified(...)</code> is kept</td>
+</tr>
+<tr>
+<td><code>JkResolveResult.getVersionOf(moduleId)</code></td>
+<td><code>findVersionOf(moduleId)</code></td>
+</tr>
+<tr>
+<td><code>JkResolvedDependencyNode.getChild(moduleId)</code>, <code>getFirst(moduleId)</code></td>
+<td><code>findChild(moduleId)</code>, <code>findFirst(moduleId)</code></td>
+</tr>
+<tr>
+<td><code>JkMavenPublication.findFirstNonLocalRepo()</code> returning <code>null</code></td>
+<td>Returns an <code>Optional</code></td>
+</tr>
+<tr>
+<td><code>JkPathSequence.findEntryContainingClass(className)</code> returning <code>null</code></td>
+<td>Returns an <code>Optional</code></td>
+</tr>
+<tr>
+<td><code>JkQualifiedDependencySet.findExplicitDeclaredVersion(moduleId)</code> returning an unspecified version</td>
+<td>Returns an empty <code>Optional</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="api-review-other-changes">API review: other changes<a class="headerlink" href="#api-review-other-changes" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Removed</th>
+<th>Replacement</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Package <code>dev.jeka.core.api.http</code> (<code>JkHttpRequest</code>, <code>JkHttpResponse</code>)</td>
+<td>None: internal (<code>internal.http.HttpRequest</code>, <code>HttpResponse</code>); use the JDK <code>java.net.http.HttpClient</code> in build code</td>
+<td>Used only by JeKa itself.</td>
+</tr>
+<tr>
+<td><code>@nodeJs.version</code></td>
+<td><code>@nodejs.nodeVersion</code></td>
+<td><code>version</code> read as the project version; the other tool versions are <code>xxxVersion</code>.</td>
+</tr>
+<tr>
+<td><code>BaseKBean</code> (KBean <code>base</code>), package <code>dev.jeka.core.tool.builtins.base</code></td>
+<td><code>JekasrcKBean</code> (KBean <code>jekasrc</code>), package <code>dev.jeka.core.tool.builtins.jekasrc</code>; <code>base</code> still works on the command line and in properties, with a warning</td>
+<td><code>base</code> was mistaken for runbase, base directory and child base; the KBean builds <code>jeka-src</code>.</td>
+</tr>
+<tr>
+<td><code>JkBaseScaffold</code>, <code>BaseKBean.BaseScaffoldOptions</code>, <code>BaseKBean.getBaseScaffold()</code></td>
+<td><code>JkJekasrcScaffold</code>, <code>JekasrcKBean.JekasrcScaffoldOptions</code>, <code>JekasrcKBean.getJekasrcScaffold()</code></td>
+<td>Same.</td>
+</tr>
+<tr>
+<td><code>NodeJsKBean</code> (KBean <code>nodeJs</code>)</td>
+<td><code>NodejsKBean</code> (KBean <code>nodejs</code>); <code>nodeJs</code> still works, with a warning</td>
+<td>The only KBean name in camelCase; the artifact and package are <code>nodejs</code>.</td>
+</tr>
+<tr>
+<td><code>@openapi.helpGenerator</code> (property)</td>
+<td><code>@openapi.generatorName</code></td>
+<td>The property had the name of the <code>helpGenerator</code> command.</td>
+</tr>
+<tr>
+<td><code>DockerKBean.JvmConfig</code></td>
+<td><code>@docker.jvmImageName</code>, <code>jvmBaseImage</code>, <code>jvmOptions</code>, <code>jvmAgents</code></td>
+<td>Unused class duplicating these properties.</td>
+</tr>
+<tr>
+<td><code>jeka eclipse: all</code></td>
+<td><code>jeka eclipse: syncAll</code></td>
+<td>Same name as <code>intellij: syncAll</code>.</td>
+</tr>
+<tr>
+<td>Option classes of the KBeans with a <code>Jk</code> prefix: <code>ProjectKBean.JkPackOptions</code>, <code>JkTestOptions</code>, <code>JkLayoutOptions</code>, <code>JkCompilationOptions</code>, <code>JkRunOptions</code>, <code>JkProjectScaffoldOptions</code>, <code>JkPublishOptions</code>, <code>MavenKBean.JkPublicationOptions</code>, <code>JkScaffoldOptions</code>, <code>JkGitVersioning</code></td>
+<td>The same names without <code>Jk</code> (<code>ProjectKBean.PackOptions</code>, <code>ScaffoldOptions</code>, <code>GitVersioning</code>…); <code>jeka.properties</code> is unchanged</td>
+<td>Engine classes have no <code>Jk</code> prefix, as <code>JekasrcKBean.JekasrcScaffoldOptions</code> or <code>BundleKBean.JlinkOptions</code>.</td>
+</tr>
+<tr>
+<td><code>--duration</code>, <code>--animations</code>, <code>--stderr</code></td>
+<td><code>--log-duration</code>, <code>--log-animations</code>, <code>--log-stderr</code> (short options <code>-ld</code> and <code>-la</code> unchanged); the former names still work, hidden from the help</td>
+<td>All log options start with <code>--log-</code>, as <code>--log-style</code>.</td>
+</tr>
+<tr>
+<td><code>dev.jeka.core.tool.JkException</code></td>
+<td><code>dev.jeka.core.api.system.JkException</code></td>
+<td>The API no longer depends on the KBean engine.</td>
+</tr>
+<tr>
+<td><code>JkConstants.OUTPUT_PATH</code>, <code>JEKA_WORK_PATH</code>, <code>JEKA_SRC_DIR</code>, <code>JEKA_SRC_CLASSES_DIR</code>, <code>PROPERTIES_FILE</code></td>
+<td><code>JkLocator.OUTPUT_PATH</code>, ... (same names)</td>
+<td>Same. The other <code>JkConstants</code> (property names) stay in <code>dev.jeka.core.tool</code>.</td>
+</tr>
+<tr>
+<td>Packages <code>dev.jeka.core.api.*.embedded</code></td>
+<td><code>dev.jeka.core.internal.*.embedded</code> (<code>JkJsonImpl</code> → <code>JsonImpl</code>, <code>JkAnsiConsoleImpl</code> → <code>AnsiConsoleImpl</code>)</td>
+<td>Implementations loaded by JeKa, not API.</td>
+</tr>
+<tr>
+<td>Package <code>dev.jeka.core.tool.builtins.tooling.nativ</code></td>
+<td><code>dev.jeka.core.tool.builtins.tooling.nativeimage</code> (the <code>native:</code> KBean name is unchanged)</td>
+<td>Same name as <code>api.tooling.nativeimage</code>.</td>
+</tr>
+<tr>
+<td><code>jeka-output/j2e-war</code> (exploded WAR)</td>
+<td><code>jeka-output/exploded-war</code></td>
+<td><code>j2e</code> is gone.</td>
+</tr>
+<tr>
+<td><code>JkCompileLayout.addResource(...)</code></td>
+<td><code>addResources(...)</code></td>
+<td>Same name as <code>addSources(...)</code>.</td>
+</tr>
+<tr>
+<td><code>JkCompileLayout.getClassDirPath()</code></td>
+<td><code>resolveClassDir()</code></td>
+<td>Duplicate.</td>
+</tr>
+<tr>
+<td><code>JkProject.fullBuildTask()</code></td>
+<td><code>fullBuild()</code></td>
+<td>Duplicate, unused.</td>
+</tr>
+<tr>
+<td><code>JkResourceProcessor.addInterpolation(String...)</code></td>
+<td><code>addInterpolator(Map)</code>, or <code>addInterpolator("**", key1, value1, ...)</code></td>
+<td>Duplicate.</td>
+</tr>
+<tr>
+<td><code>JkPathTree.copyTo(...)</code> returning the number of copied files</td>
+<td>Returns the tree, as <code>JkPathTreeSet.copyTo(...)</code></td>
+<td>Chaining, one behavior.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="engine-entry-points-and-find-470">Engine entry points and <code>find()</code> (#470)<a class="headerlink" href="#engine-entry-points-and-find-470" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Removed</th>
+<th>Replacement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Main.exec(...)</code>, <code>Main.release()</code> (deprecated)</td>
+<td><code>JkLauncher.runbase(...)</code>, <code>JkLauncher.kbean(...)</code>, <code>JkLauncher.release()</code></td>
+</tr>
+<tr>
+<td><code>JkRunbase.find(Class)</code> loading a KBean of the command line or of the properties while the runbase initializes</td>
+<td><code>find()</code> returns only the KBeans already loaded at that time, with a warning: move the code from <code>init()</code> to a <code>@JkPostInit</code> method</td>
+</tr>
+</tbody>
+</table>
+<h3 id="tooling-api-review">Tooling API review<a class="headerlink" href="#tooling-api-review" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Removed</th>
+<th>Replacement</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JkGit.getVersionFromCommitMessage(prefix)</code> returning <code>String</code></td>
+<td>Returns <code>JkVersion</code></td>
+<td>Same type as <code>getVersionFromTag()</code>.</td>
+</tr>
+<tr>
+<td>Static <code>JkGit.exec(Object...)</code></td>
+<td><code>JkGit.of().execCmd(...)</code></td>
+<td>Duplicate of the instance methods.</td>
+</tr>
+<tr>
+<td><code>JkGit.tagRemote()</code></td>
+<td><code>jeka git: tagRemote</code></td>
+<td>It prompts the user: a command, not API.</td>
+</tr>
+<tr>
+<td><code>JkGit.Tag.ofGitCmdlineResult(...)</code></td>
+<td>None: package-private</td>
+<td>Parsing detail.</td>
+</tr>
+<tr>
+<td><code>JkDocker.prepareExecJekaInDocker(...)</code>, <code>execJekaInDocker(...)</code></td>
+<td><code>JkDocker.of().addParams("run", ...).exec()</code></td>
+<td>Unused.</td>
+</tr>
+<tr>
+<td><code>DockerfileTemplate.render(JkDockerBuild)</code></td>
+<td><code>render()</code></td>
+<td>The parameter was not used.</td>
+</tr>
+<tr>
+<td><code>JkIntellijJdk.of(String)</code></td>
+<td><code>JkIntellijJdk.ofName(String)</code></td>
+<td>Duplicate.</td>
+</tr>
+<tr>
+<td><code>JkIntellijIml.setIsModuleBaseJekaSrc(boolean)</code></td>
+<td><code>setForJekaSrc(boolean)</code></td>
+<td>Clearer name.</td>
+</tr>
+<tr>
+<td><code>JkIntellijIml.Content.excludePattern</code>, <code>url</code> fields</td>
+<td><code>setExcludePattern(...)</code>, <code>setUrl(...)</code> and getters</td>
+<td>No public mutable fields.</td>
+</tr>
+<tr>
+<td><code>JkIntellijIml.SourceFolder.getUrl()</code></td>
+<td><code>getPath()</code></td>
+<td>It returns a <code>Path</code>, as <code>ExcludeFolder.getPath()</code>.</td>
+</tr>
+<tr>
+<td><code>new JkIntellijIml.ExcludeFolder(path)</code></td>
+<td><code>ExcludeFolder.of(path)</code></td>
+<td>Factory, as <code>SourceFolder.of(...)</code>.</td>
+</tr>
+<tr>
+<td><code>JkIntellijImlGenerator.computeIml(includeJekaSrc, includeProject)</code></td>
+<td><code>computeModuleIml(includeJekaSrc, includeProject)</code></td>
+<td>Not mistaken for <code>computeIml(isForJekaSrc)</code>.</td>
+</tr>
+<tr>
+<td><code>JkNativeCompilation.setIncludesAllResources(boolean)</code></td>
+<td><code>setIncludeAllResources(boolean)</code></td>
+<td>Grammar.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="classes-moved-to-devjekacoreinternal">Classes moved to <code>dev.jeka.core.internal</code><a class="headerlink" href="#classes-moved-to-devjekacoreinternal" title="Permanent link">&para;</a></h3>
+<p>These classes are not part of the public API anymore. They move to <code>dev.jeka.core.internal</code>, in a sub-package named
+like their former one, without the <code>Jk</code> prefix. Internal classes may change in any release.</p>
+<table>
+<thead>
+<tr>
+<th>Moved class</th>
+<th>New internal class</th>
+<th>Public replacement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>api.crypto.gpg.JkGpgVerifier</code></td>
+<td><code>internal.crypto.gpg.GpgVerifier</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>api.crypto.gpg.JkInternalGpgDoer</code></td>
+<td><code>internal.crypto.gpg.GpgDoer</code></td>
+<td><code>JkGpgSigner</code></td>
+</tr>
+<tr>
+<td><code>api.file.JkUrlFileProxy</code></td>
+<td><code>internal.file.UrlFileProxy</code></td>
+<td><code>java.net.http.HttpClient</code></td>
+</tr>
+<tr>
+<td><code>api.function.JkStreamDecorator</code></td>
+<td><code>internal.function.StreamDecorator</code></td>
+<td><code>JkPathTree.stream()</code></td>
+</tr>
+<tr>
+<td><code>api.j2e.JkJ2eWarArchiver</code></td>
+<td><code>internal.war.WarArchiver</code></td>
+<td><code>JkWarProjectAdapter</code></td>
+</tr>
+<tr>
+<td><code>api.marshalling.json.JkJson</code></td>
+<td><code>internal.marshalling.json.Json</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>api.java.JkInternalChildFirstClassLoader</code>, <code>JkInternalEmbeddedClassloader</code>, <code>JkInternalJarShader</code>, <code>JkJarPacker</code>, <code>JkJarWriter</code></td>
+<td><code>internal.java.ChildFirstClassLoader</code>, <code>EmbeddedClassloader</code>, <code>JarShader</code>, <code>JarPacker</code>, <code>JarWriter</code></td>
+<td><code>project: pack</code>, <code>JkProjectPackaging</code></td>
+</tr>
+<tr>
+<td><code>api.java.JkInternalClassFile</code></td>
+<td><code>internal.java.classfile.ClassFile</code></td>
+<td><code>JkClassLoader.findClassesHavingMainMethod()</code></td>
+</tr>
+<tr>
+<td><code>api.java.tools.JkJdeps</code>, <code>JkJlink</code>, <code>JkJpackage</code></td>
+<td><code>internal.java.tools.Jdeps</code>, <code>Jlink</code>, <code>Jpackage</code></td>
+<td><code>bundle:</code> KBean</td>
+</tr>
+<tr>
+<td><code>api.marshalling.xml.JkDomDocument</code>, <code>JkDomElement</code>, <code>JkDomXPath</code></td>
+<td><code>internal.marshalling.xml.DomDocument</code>, <code>DomElement</code>, <code>DomXPath</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>api.project.JkDependenciesTxt</code></td>
+<td><code>internal.project.DependenciesTxt</code></td>
+<td><code>jeka.project.deps</code> file, <code>JkProject</code></td>
+</tr>
+<tr>
+<td><code>api.system.JkAnsiConsole</code></td>
+<td><code>internal.system.AnsiConsoleSupport</code></td>
+<td><code>JkAnsi</code></td>
+</tr>
+<tr>
+<td><code>api.system.JkBusyIndicator</code>, <code>JkConsoleSpinner</code>, <code>JkPrompt</code></td>
+<td><code>internal.system.BusyIndicator</code>, <code>ConsoleSpinner</code>, <code>Prompt</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>api.text.Jk2ColumnsText</code>, <code>Jk3ColumnsText</code></td>
+<td><code>internal.text.TwoColumnsText</code>, <code>ThreeColumnsText</code></td>
+<td><code>JkColumnText</code></td>
+</tr>
+<tr>
+<td><code>api.tooling.eclipse.JkEclipseClasspathGenerator</code>, <code>JkEclipseProjectGenerator</code></td>
+<td><code>internal.tooling.eclipse.EclipseClasspathGenerator</code>, <code>EclipseProjectGenerator</code></td>
+<td><code>eclipse:</code> KBean</td>
+</tr>
+<tr>
+<td><code>api.tooling.intellij.JkIntellijCompilerXml</code>, <code>JkIntellijImlReader</code>, <code>JkIntellijMiscXml</code>, <code>JkIntellijModulesXml</code></td>
+<td><code>internal.tooling.intellij.IntellijCompilerXml</code>, <code>IntellijImlReader</code>, <code>IntellijMiscXml</code>, <code>IntellijModulesXml</code></td>
+<td><code>JkIntelliJImlGenerator</code>, <code>intellij:</code> KBean</td>
+</tr>
+<tr>
+<td><code>api.depmanagement.JkCoordinateSearch</code></td>
+<td><code>internal.depmanagement.CoordinateSearch</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>api.depmanagement.engine.*</code></td>
+<td><code>internal.depmanagement.engine.*</code></td>
+<td><code>JkDependencyResolver</code>, <code>JkMavenPublication</code></td>
+</tr>
+<tr>
+<td><code>api.depmanagement.publication.JkArtifactPublisher</code>, <code>JkInternalPublisher</code>, <code>JkMavenMetadata</code>, <code>JkPomTemplateGenerator</code></td>
+<td><code>internal.depmanagement.engine.ArtifactPublisher</code>, <code>Publisher</code>, <code>MavenMetadata</code>, <code>PomTemplateGenerator</code></td>
+<td><code>JkMavenPublication</code></td>
+</tr>
+<tr>
+<td><code>api.depmanagement.resolution.JkInternalDependencyResolver</code></td>
+<td><code>internal.depmanagement.engine.DependencyResolver</code></td>
+<td><code>JkDependencyResolver</code></td>
+</tr>
+<tr>
+<td><code>api.tooling.maven.JkMavenProject</code>, <code>JkMvn</code>, <code>JkPom</code></td>
+<td><code>internal.tooling.maven.MavenProject</code>, <code>Mvn</code>, <code>Pom</code></td>
+<td><code>maven:</code> KBean, <code>JkMavenPublication</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>JkIntellijIml.toDoc()</code> is replaced by <code>toXml()</code>, returning the XML text.
+<code>JkInfo.setVersion</code> is removed from the public API: the version is the one of the running JeKa.</p>
 <h2 id="removed-deprecated-elements-after-jeka-01174">Removed Deprecated Elements (after JeKa 0.11.74)<a class="headerlink" href="#removed-deprecated-elements-after-jeka-01174" title="Permanent link">&para;</a></h2>
 <p>The API, properties, commands and annotations deprecated in previous versions have been removed. A build still using
 one of them no longer compiles or runs. All replacements already exist in JeKa 0.11.74, so you can switch before
@@ -3009,7 +4607,7 @@ upgrading.</p>
 </tr>
 <tr>
 <td><code>JkUtilsNet.sendHttpRequest(...)</code>, <code>JkUtilsNet.downloadFile(...)</code>, <code>JkUtilsNet.BasicHttpResponse</code></td>
-<td><code>JkHttpRequest</code>, <code>JkHttpResponse</code></td>
+<td><code>java.net.http.HttpClient</code></td>
 </tr>
 <tr>
 <td><code>JkResolutionParameters.JkConflictResolver.LATEST_VERSION</code></td>

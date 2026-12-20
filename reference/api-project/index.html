@@ -501,14 +501,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../tutorials/build-base/" class="md-nav__link">
+      <a href="../../tutorials/build-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Build in Base Mode
+  Build in jeka-src Mode
 
     
   </span>
@@ -1540,14 +1540,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../kbeans-base/" class="md-nav__link">
+      <a href="../kbeans-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  base
+  jekasrc
 
     
   </span>
@@ -2854,7 +2854,7 @@ packaging, and more. It offers extension points to integrate specific build beha
 </span><span id="__span-0-34">├─ e2eTest
 </span><span id="__span-0-35">│  └─ methods : add(), run()
 </span><span id="__span-0-36">├─ flatFacade
-</span><span id="__span-0-37">└─ methods : clean(), fullBuild(), toDependency(), asBuildable(), getInfo(), displayDependencyTree(), getDependenciesAsXml()
+</span><span id="__span-0-37">└─ methods : clean(), fullBuild(), toDependency(), asBuildable(), getInfo(), displayDependencyTree()
 </span></code></pre></div>
 See a detailed example <a href="https://github.com/jeka-dev/jeka/blob/master/samples/samples.project-api/jeka-src/JkProjectCustom.java">here</a>.</p>
 <div class="admonition note">
@@ -3026,7 +3026,7 @@ It offers configuration methods for defining:</p>
 </span><span id="__span-6-8"><span class="w">    </span><span class="nd">@Override</span>
 </span><span id="__span-6-9"><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">generate</span><span class="p">(</span><span class="n">JkProject</span><span class="w"> </span><span class="n">project</span><span class="p">,</span><span class="w"> </span><span class="n">Path</span><span class="w"> </span><span class="n">generatedSourceDir</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-6-10"><span class="w">        </span><span class="n">JkPathFile</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">generatedSourceDir</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="s">"org/example/Info.java"</span><span class="p">))</span>
-</span><span id="__span-6-11"><span class="w">                </span><span class="p">.</span><span class="na">createIfNotExist</span><span class="p">()</span>
+</span><span id="__span-6-11"><span class="w">                </span><span class="p">.</span><span class="na">createIfNotExists</span><span class="p">()</span>
 </span><span id="__span-6-12"><span class="w">                </span><span class="p">.</span><span class="na">write</span><span class="p">(</span><span class="s">"package org.example; public class Info {}"</span><span class="p">);</span>
 </span><span id="__span-6-13"><span class="w">    </span><span class="p">}</span>
 </span><span id="__span-6-14"><span class="p">}</span>

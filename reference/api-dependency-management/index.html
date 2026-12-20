@@ -501,14 +501,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../tutorials/build-base/" class="md-nav__link">
+      <a href="../../tutorials/build-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Build in Base Mode
+  Build in jeka-src Mode
 
     
   </span>
@@ -1540,14 +1540,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../kbeans-base/" class="md-nav__link">
+      <a href="../kbeans-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  base
+  jekasrc
 
     
   </span>
@@ -3064,7 +3064,7 @@ Transitivity applies only to <code>JkCoordinateDependency</code> and <code>JkLoc
 </span><span id="__span-6-6">
 </span><span id="__span-6-7"><span class="c1">// Navigate in the resolved dependency tree</span>
 </span><span id="__span-6-8"><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">result</span><span class="p">.</span><span class="na">getDependencyTree</span><span class="p">().</span><span class="na">toStringTree</span><span class="p">());</span>
-</span><span id="__span-6-9"><span class="n">JkVersion</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">result</span><span class="p">.</span><span class="na">getVersionOf</span><span class="p">(</span><span class="n">JkModuleId</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"commons-codec:commons-codec"</span><span class="p">));</span>
+</span><span id="__span-6-9"><span class="n">Optional</span><span class="o">&lt;</span><span class="n">JkVersion</span><span class="o">&gt;</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">result</span><span class="p">.</span><span class="na">findVersionOf</span><span class="p">(</span><span class="n">JkModuleId</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"commons-codec:commons-codec"</span><span class="p">));</span>
 </span><span id="__span-6-10">
 </span><span id="__span-6-11"><span class="c1">// Get the resolved files, as a classpath</span>
 </span><span id="__span-6-12"><span class="n">JkPathSequence</span><span class="w"> </span><span class="n">files</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">result</span><span class="p">.</span><span class="na">getFiles</span><span class="p">();</span>

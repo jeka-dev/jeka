@@ -231,7 +231,7 @@ Create an empty directory, go into it, and generate a script:
 
 ```bash
 mkdir hello && cd hello
-jeka base: scaffold
+jeka jekasrc: scaffold
 ```
 
 This creates `jeka.properties`, `.gitignore`, the `jeka` and `jeka.ps1` launcher scripts, a git-ignored `.jeka-work`
@@ -391,7 +391,7 @@ Hello World!
 ```
 
 Dependencies go in `jeka.project.deps`, settings in `jeka.properties`. Follow
-[Build a Java Project](tutorials/build-projects.md) to learn them, or [Build in Base Mode](tutorials/build-base.md)
+[Build a Java Project](tutorials/build-projects.md) to learn them, or [Build in jeka-src Mode](tutorials/build-jekasrc.md)
 for a lighter layout, with all the code in `jeka-src`.
 
 ## Run an Application from Git
@@ -572,7 +572,7 @@ Create an empty directory, go into it, and generate a script:
 
 ```bash
 mkdir scripts && cd scripts
-jeka base: scaffold
+jeka jekasrc: scaffold
 ```
 
 JeKa creates:
@@ -877,7 +877,7 @@ See [Plugins](../reference/plugins.md).
 
 ## Next Steps
 
-- [Build in Base Mode](build-base.md): turn `jeka-src` into an application or a library, with tests and a JAR.
+- [Build in jeka-src Mode](build-jekasrc.md): turn `jeka-src` into an application or a library, with tests and a JAR.
 - [Build a Java Project](build-projects.md): a project with the layout of Maven and Gradle.
 - [Customize a Build in Java](../how-to/customize-build.md): more on KBeans configuring each other.
 - [Core Concepts](../concepts/index.md): what you just used, explained.
@@ -1186,11 +1186,11 @@ You now know the daily commands. The `project` KBean has many more: `jeka projec
 - [Multi-Module Builds](../how-to/multi-module.md).
 - [Customize a Build in Java](../how-to/customize-build.md): when properties are not enough.
 
-<!-- Page: Tutorials > Build in Base Mode (https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/tutorials/build-base.md) -->
+<!-- Page: Tutorials > Build in jeka-src Mode (https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/tutorials/build-jekasrc.md) -->
 
-# Build in Base Mode
+# Build in jeka-src Mode
 
-In this tutorial, you build an application in *base mode*: all the code, production and tests, lives in `jeka-src`,
+In this tutorial, you build an application in *jeka-src mode*: all the code, production and tests, lives in `jeka-src`,
 and dependencies are declared in the code. It sits between a script and a [Maven-like project](build-projects.md), and
 suits small applications, command-line tools and JeKa plugins. It takes about 15 minutes.
 
@@ -1203,7 +1203,7 @@ In an empty directory:
 
 ```bash
 mkdir mytool && cd mytool
-jeka base: scaffold scaffold.kind=APP
+jeka jekasrc: scaffold scaffold.kind=APP
 ```
 
 ```text
@@ -1215,7 +1215,7 @@ jeka base: scaffold scaffold.kind=APP
 │       ├── test
 │       │   └── MyTest.java
 │       └── Custom.java
-├── jeka.properties          <- JeKa and JDK versions; 'base' is the default KBean
+├── jeka.properties          <- JeKa and JDK versions; 'jekasrc' is the default KBean
 ├── jeka, jeka.ps1           <- Launcher scripts
 ├── AGENTS.md                <- Build commands and conventions, for coding agents and humans
 ├── README.md                <- Points to AGENTS.md
@@ -1249,11 +1249,11 @@ public class App {
 
 ## Test, Package and Run
 
-The generated `jeka.properties` makes `base` the default KBean: `jeka test` would do. This tutorial writes `base:` so
+The generated `jeka.properties` makes `jekasrc` the default KBean: `jeka test` would do. This tutorial writes `jekasrc:` so
 that commands work everywhere.
 
 ```bash
-jeka base: test
+jeka jekasrc: test
 ```
 
 ```text
@@ -1261,14 +1261,14 @@ jeka base: test
 ```
 
 ```bash
-jeka base: pack
+jeka jekasrc: pack
 ```
 
 `pack` creates a fat JAR, `jeka-output/mytool.jar`, named after the directory and including JFiglet. It doesn't run the
-tests: `jeka base: build` runs `test`, then `pack`.
+tests: `jeka jekasrc: build` runs `test`, then `pack`.
 
 ```bash
-jeka base: runJar
+jeka jekasrc: runJar
 ```
 
 ```text
@@ -1321,7 +1321,7 @@ package _dev;
 import dev.jeka.core.tool.KBean;
 import dev.jeka.core.tool.JkDep;
 import dev.jeka.core.tool.JkPostInit;
-import dev.jeka.core.tool.builtins.base.BaseKBean;
+import dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean;
 
 // Declare non-prod dependencies here (build, tests, compile-only deps)
 @JkDep("org.junit.jupiter:junit-jupiter")
@@ -1330,8 +1330,8 @@ import dev.jeka.core.tool.builtins.base.BaseKBean;
 class Custom extends KBean {
 
     @JkPostInit(required = true)
-    private void postInit(BaseKBean baseKBean) {
-        // configure baseKBean here
+    private void postInit(JekasrcKBean jekasrcKBean) {
+        // configure jekasrcKBean here
     }
 
 }
@@ -1356,7 +1356,7 @@ class GreeterTest {
 ```
 
 ```bash
-jeka base: build
+jeka jekasrc: build
 ```
 
 ```text
@@ -1400,12 +1400,12 @@ IntelliJ, decides what goes in the JAR.
 
 ## Next Steps
 
-`jeka base: --doc` lists the other methods of the `base` KBean, such as `info` and `depTree`. See the
-[Base KBean reference](../reference/kbeans-base.md). Then:
+`jeka jekasrc: --doc` lists the other methods of the `jekasrc` KBean, such as `info` and `depTree`. See the
+[jekasrc KBean reference](../reference/kbeans-jekasrc.md). Then:
 
 - [Docker and Native Images](../how-to/docker-native.md): `jeka docker: build`, `jeka native: compile`.
-- [Package and Publish](../how-to/publish.md#publish-a-library-built-in-base-mode): build and publish a library.
-- [Write a KBean or a Plugin](../how-to/write-kbean.md): base mode is the simplest way to develop a plugin.
+- [Package and Publish](../how-to/publish.md#publish-a-library-built-in-jeka-src-mode): build and publish a library.
+- [Write a KBean or a Plugin](../how-to/write-kbean.md): jeka-src mode is the simplest way to develop a plugin.
 - [Run Applications from Git](source-runnable-apps.md): others can run your application from its repository.
 - [Dependencies and Repositories](../how-to/dependencies.md): local JARs, BOMs.
 
@@ -1690,7 +1690,11 @@ To see applications within a specific catalog:
 ```bash
 jeka app: catalog name=demo
 ```
-This will list the application names, descriptions, and commands to run or install them.
+This lists the applications, one line each, with the command to install them. To see the repository of an application
+and the commands to run or install it:
+```bash
+jeka app: info repo=cowsay@demo
+```
 
 ## Install an Application
 
@@ -1905,7 +1909,7 @@ class Script extends KBean {
 }
 ```
 
-In base mode, the JARs of `jeka-boot` are production dependencies: they go into the application.
+In jeka-src mode, the JARs of `jeka-boot` are production dependencies: they go into the application.
 
 Local JARs are not written as dependencies in the published POM: consumers of a library don't get them.
 
@@ -1923,7 +1927,7 @@ jeka.classpath=dev.jeka:jacoco-plugin \
 ## Show the Dependency Tree
 
 ```bash
-jeka project: depTree    # or 'base: depTree' in base mode
+jeka project: depTree    # or 'jekasrc: depTree' in jeka-src mode
 ```
 
 To find why a module is there, look for it in the tree: each dependency is listed under the one that brings it.
@@ -2156,7 +2160,7 @@ Files are expected in *jeka-output*, named after the main JAR (e.g. `org.example
 
 ## Set What Is Published
 
-A publication needs a module ID and a version. Declare them on the [`project`](../reference/kbeans-project.md) or [`base`](../reference/kbeans-base.md) KBean:
+A publication needs a module ID and a version. Declare them on the [`project`](../reference/kbeans-project.md) or [`jekasrc`](../reference/kbeans-jekasrc.md) KBean:
 ```properties title="jeka.properties"
 @project.moduleId=org.example:my-lib
 @project.version=1.0.0
@@ -2239,21 +2243,21 @@ jeka project: pack maven: publish
 ```
 Properties prefixed with `_` apply to the parent only. The BOM lists each child with the module ID it is published with: its `@maven.pub.moduleId`, or else its `@project.moduleId`.
 
-## Publish a Library Built in Base Mode
+## Publish a Library Built in jeka-src Mode
 
-While `base` mode is often used for applications, it can also be used to build and publish libraries. To do so, you must define a `moduleId` and a `version`.
+While jeka-src mode is often used for applications, it can also be used to build and publish libraries. To do so, you must define a `moduleId` and a `version`.
 
 Add these to your `jeka.properties`:
 
 ```properties title="jeka.properties"
-@base.moduleId=org.example:my-lib
+@jekasrc.moduleId=org.example:my-lib
 @maven.pub.version=1.0.0-SNAPSHOT
 ```
 
 Create the JAR and publish it to a Maven repository. The JAR must exist, so run `pack` in the same command:
 
 ```bash
-jeka base: pack maven: publish
+jeka jekasrc: pack maven: publish
 ```
 
 Without a configured repository, the library is published in the JeKa local repository (*~/.jeka/maven-publish-dir*, or under `JEKA_USER_HOME` if set). 
@@ -2296,7 +2300,7 @@ The version names the artifacts and goes into the published POM. Set it by hand,
 @project.version=1.0.0-SNAPSHOT
 ```
 
-The `base` KBean has no `version` field: use Git versioning, or `@maven.pub.version` to publish.
+The `jekasrc` KBean has no `version` field: use Git versioning, or `@maven.pub.version` to publish.
 
 ## Infer the Version from Git
 
@@ -2304,7 +2308,7 @@ The `base` KBean has no `version` field: use Git versioning, or `@maven.pub.vers
 @project.gitVersioning.enable=true
 ```
 
-Use `@base.gitVersioning.enable=true` in base mode. The version then depends on the commit you build:
+Use `@jekasrc.gitVersioning.enable=true` in jeka-src mode. The version then depends on the commit you build:
 
 | Git state | Version | Example |
 |---|---|---|
@@ -2409,7 +2413,7 @@ Other plugins check the code: [Checkstyle](https://github.com/jeka-dev/checkstyl
 
 # Docker and Native Images
 
-These recipes work in project mode (`project` KBean) and base mode (`base` KBean). The settings are listed in the
+These recipes work in project mode (`project` KBean) and jeka-src mode (`jekasrc` KBean). The settings are listed in the
 [Docker KBean](../reference/kbeans-docker.md) and [Native KBean](../reference/kbeans-native.md) references.
 
 ## Build a Docker Image
@@ -2980,7 +2984,7 @@ To get a KBean only when a command needs it, call `load(Class)`. It initializes 
 
 ```java
 import dev.jeka.core.tool.JkDoc;
-import dev.jeka.core.tool.builtins.tooling.nativ.NativeKBean;
+import dev.jeka.core.tool.builtins.tooling.nativeimage.NativeKBean;
 
 @JkDoc("Compiles application to native executable")
 public void createNativeExec() {
@@ -3143,10 +3147,10 @@ the editor gutter instead.
 
 ## Create a Plugin
 
-A plugin is a library: build it in base mode or project mode. Generate one with:
+A plugin is a library: build it in jeka-src mode or project mode. Generate one with:
 
 ```bash
-jeka base: scaffold scaffold.kind=PLUGIN       # or 'project: scaffold scaffold.kind=PLUGIN'
+jeka jekasrc: scaffold scaffold.kind=PLUGIN       # or 'project: scaffold scaffold.kind=PLUGIN'
 ```
 
 ```text
@@ -3160,7 +3164,7 @@ jeka base: scaffold scaffold.kind=PLUGIN       # or 'project: scaffold scaffold.
 └── jeka.properties
 ```
 
-The scaffolded `_dev/Custom.java` sets the module id and the version, in Java: there, `@base.moduleId` in
+The scaffolded `_dev/Custom.java` sets the module id and the version, in Java: there, `@jekasrc.moduleId` in
 `jeka.properties` would be overridden. The version, `<JeKa version>-0`, is not a SNAPSHOT: publishing it a second
 time fails.
 
@@ -3181,12 +3185,12 @@ To try the plugin from another project, before publishing it to a remote reposit
    ```
 2. In `jeka-src/_dev/Custom.java`, set your module id and a SNAPSHOT version:
    ```java
-   baseKBean.setModuleId("org.example:my-plugin");
-   baseKBean.setVersion("1.0.0-SNAPSHOT");
+   jekasrcKBean.setModuleId("org.example:my-plugin");
+   jekasrcKBean.setVersion("1.0.0-SNAPSHOT");
    ```
 3. Publish it in the JeKa local repository:
    ```bash
-   jeka base: pack maven: publishLocal
+   jeka jekasrc: pack maven: publishLocal
    ```
 4. In the other project, add it to the classpath. The JeKa local repository is searched by default:
    ```properties title="jeka.properties"
@@ -3260,12 +3264,12 @@ com.example.jeka.BarKBean
 ```
 
 Put this file in the resources of the plugin: `src/main/resources/META-INF/jeka-kbeans` for a project with a Maven
-layout, `jeka-src/META-INF/jeka-kbeans` for a plugin built with the `base` KBean. Plugins created with
-`base: scaffold scaffold.kind=PLUGIN` or `project: scaffold scaffold.kind=PLUGIN` have it already.
+layout, `jeka-src/META-INF/jeka-kbeans` for a plugin built with the `jekasrc` KBean. Plugins created with
+`jekasrc: scaffold scaffold.kind=PLUGIN` or `project: scaffold scaffold.kind=PLUGIN` have it already.
 
 - A KBean of a jar without this file is not found, even if the jar is on the JeKa classpath.
 - A plugin can't replace a KBean of JeKa core: if a jar declares a KBean having the name of a core KBean (as
-  `project`, `base` or `git`), JeKa fails and names the class and the jar.
+  `project`, `jekasrc` or `git`), JeKa fails and names the class and the jar.
 - `FAT` and `SHADE` jars keep only the `META-INF/jeka-kbeans` of the packed project: the files of its dependencies
   are dropped, so that a plugin doesn't expose the KBeans of its dependencies.
 
@@ -3285,7 +3289,7 @@ A plugin declares the lowest JeKa version it works with, and the URL of a file l
 it, in its manifest. The scaffolded `_dev/Custom.java` does it:
 
 ```java title="jeka-src/_dev/Custom.java"
-baseKBean.manifestCustomizers.append(
+jekasrcKBean.manifestCustomizers.append(
         JkJekaVersionRanges.manifestCustomizer(JkInfo.getJekaVersion(),
                 "https://raw.githubusercontent.com/my-org/my-plugin/master/breaking_versions.txt"));
 ```
@@ -3299,6 +3303,32 @@ and the older ones don't work with this JeKa version and the newer ones:
 
 When a KBean of the plugin is created, JeKa reads the file (cached one day), and logs a warning if the running JeKa
 version breaks the plugin. Nothing is checked for SNAPSHOT versions.
+
+## Rename a KBean Without Breaking Its Users
+
+Rename the class, and list the former names with `@JkFormerNames`, so that the builds using them keep working:
+
+```java title="src/main/java/com/example/jeka/FooKBean.java"
+import dev.jeka.core.tool.JkFormerNames;
+import dev.jeka.core.tool.KBean;
+
+@JkFormerNames("fooTool")
+public class FooKBean extends KBean {
+    ...
+}
+```
+
+Update the class name in `META-INF/jeka-kbeans`. A former name is accepted wherever the KBean name is: on the command
+line (`jeka fooTool: run`), in properties (`@fooTool.version=2`, `@fooTool=on`) and in `jeka.kbean.default`. JeKa then
+logs a warning:
+
+```text
+WARN: KBean name 'fooTool' is deprecated: use 'foo' instead.
+```
+
+Former names don't show in `jeka --doc`, and the current name of another KBean wins over them. Keep them for a few
+releases, then remove them. Java code using the former class (`load(FooToolKBean.class)`) doesn't compile anymore:
+mention the rename in the release notes.
 
 <!-- Page: How-to Guides > Make an Application Source-Runnable (https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/source-runnable.md) -->
 
@@ -3316,7 +3346,7 @@ When running or installing a remote application, JeKa clones the repository and 
 
 1. It tries to execute the command specified in the `jeka.program.build` property from the project's `jeka.properties`.
 2. If this property is missing, it runs `jeka project: pack pack.jarType=FAT pack.detectMainClass=true -Djeka.test.skip=true` (for Java projects with a `src` directory).
-3. Otherwise, it runs `jeka base: pack -Djeka.test.skip=true`.
+3. Otherwise, it runs `jeka jekasrc: pack -Djeka.test.skip=true`.
 
 For native execution (or when `runtime=NATIVE`), JeKa:
 
@@ -3458,7 +3488,6 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
-import dev.jeka.core.tool.JkConstants;
 import dev.jeka.core.tool.JkDoc;
 import dev.jeka.core.tool.KBean;
 
@@ -3491,9 +3520,9 @@ class Custom extends KBean {
         JkProcess.ofWinOrUx("gradlew.bat", "./gradlew")
                 .addParamsAsCmdLine(gradleArguments)
                 .setWorkingDir(getBaseDir())
-                .setEnv("JAVA_HOME", graalvmHome.toString())
-                .setEnv("GRAALVM_HOME", graalvmHome.toString())
-                .setEnv("PATH", newPath)
+                .addEnv("JAVA_HOME", graalvmHome.toString())
+                .addEnv("GRAALVM_HOME", graalvmHome.toString())
+                .addEnv("PATH", newPath)
                 .setInheritIO(true)
                 .exec();
     }
@@ -3501,11 +3530,11 @@ class Custom extends KBean {
     private void copyToJekaOutput() {
         JkPathTree.of(getBaseDir().resolve("build/libs"))
                 .andMatching("*.jar")
-                .copyTo(getBaseDir().resolve(JkConstants.OUTPUT_PATH),
+                .copyTo(getBaseDir().resolve(JkLocator.OUTPUT_PATH),
                         StandardCopyOption.REPLACE_EXISTING);
         Path nativeDir = getBaseDir().resolve("build/native/nativeCompile");
         if (Files.exists(nativeDir)) {
-            JkPathTree.of(nativeDir).copyTo(getBaseDir().resolve(JkConstants.OUTPUT_PATH),
+            JkPathTree.of(nativeDir).copyTo(getBaseDir().resolve(JkLocator.OUTPUT_PATH),
                         StandardCopyOption.REPLACE_EXISTING);
         }
     }
@@ -3686,7 +3715,7 @@ project becomes runnable from its Git repository. See
 To script tasks in Java next to the Maven or Gradle build, generate `jeka-src` and `jeka.properties` in the project:
 
 ```bash
-jeka base: scaffold
+jeka jekasrc: scaffold
 ```
 
 So that IntelliJ sync of JeKa and of Maven or Gradle don't interfere, give `jeka-src` its own module:
@@ -3943,9 +3972,9 @@ its own (experimental), as when the project is also built by Maven or Gradle:
 
 See [Run or Debug a KBean from the IDE](write-kbean.md#run-or-debug-a-kbean-from-the-ide).
 
-## Sync a Build Not Made with the project or base KBean
+## Sync a Build Not Made with the project or jekasrc KBean
 
-The `project` and `base` KBeans give the sync what it needs. A KBean building code its own way can do the same:
+The `project` and `jekasrc` KBeans give the sync what it needs. A KBean building code its own way can do the same:
 implement `JkIdeSupportSupplier` and its `getJavaIdeSupport()` method, then run `jeka intellij: sync` as usual.
 
 <!-- Page: How-to Guides > Troubleshooting (https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/troubleshooting.md) -->
@@ -4019,7 +4048,7 @@ Error: LinkageError occurred while loading main class app.App
 The cause is on the second line: class file version 69 is Java 25, 65 is Java 21.
 
 `runJar` logs a line like `start-program >java -Dhttp.nonProxyHosts=... -jar .../myapp.jar`. The `java` there is
-the `bin/java` of that JDK, not the `java` on your `PATH`: run `jeka -v base: runJar` to see its full path on the
+the `bin/java` of that JDK, not the `java` on your `PATH`: run `jeka -v jekasrc: runJar` to see its full path on the
 `command path` line. The `-D` options are the proxy settings of the JVM running JeKa, which JeKa passes on to the
 program; you didn't set them.
 
@@ -4137,7 +4166,7 @@ code goes in the `init()` method. See [KBean Lifecycle](kbean-lifecycle.md).
 KBeans come from two places:
 
 - **`jeka-src`**: the KBeans of the runbase, compiled by JeKa.
-- **The classpath**: the KBeans bundled with JeKa (`project`, `base`, `docker`, `maven`, `intellij`...) and those of
+- **The classpath**: the KBeans bundled with JeKa (`project`, `jekasrc`, `docker`, `maven`, `intellij`...) and those of
   [plugins](../reference/plugins.md).
 
 ### Default KBean
@@ -4208,17 +4237,17 @@ Its dependencies are declared in the code, with `@JkDep("group:name:version")` o
 property. The `dev.jeka.core.api` classes of JeKa, the [Build Library](../reference/api-intro.md), are always
 available.
 
-## Project Mode and Base Mode
+## Project Mode and jeka-src Mode
 
 JeKa builds an application or a library in two ways.
 
-| | Project mode | Base mode |
+| | Project mode | Jeka-src mode |
 |---|---|---|
-| KBean | [`project`](../reference/kbeans-project.md) | [`base`](../reference/kbeans-base.md) |
+| KBean | [`project`](../reference/kbeans-project.md) | [`jekasrc`](../reference/kbeans-jekasrc.md) |
 | Code | `src/main/java`, `src/test/java`, as Maven and Gradle | All in `jeka-src`; tests and build code in its `_dev` package |
 | Dependencies | `jeka.project.deps` file | `@JkDep` annotations |
 | Fits | Most projects, multi-module builds, Maven users | Small applications, tools and plugins, between a script and a project |
-| Tutorial | [Build a Java Project](../tutorials/build-projects.md) | [Build in Base Mode](../tutorials/build-base.md) |
+| Tutorial | [Build a Java Project](../tutorials/build-projects.md) | [Build in jeka-src Mode](../tutorials/build-jekasrc.md) |
 
 Both compile, test, package, run, and publish; both work with the `docker`, `native`, `maven` and `intellij` KBeans.
 
@@ -4313,7 +4342,7 @@ file, the variable must then be defined, or every JeKa run fails, `jeka --inspec
   applies to the root base only). Its own references can use the command line, the environment, its other values and
   `global.properties`, but not the values of the `jeka.properties` files: `${jeka.java.version}` fails there even
   when `jeka.properties` sets it. A `jeka.properties` can reference its values.
-- **Keep it out of Git**: the `.gitignore` written by `base: scaffold` and `project: scaffold` contains
+- **Keep it out of Git**: the `.gitignore` written by `jekasrc: scaffold` and `project: scaffold` contains
   `*.local.properties`.
 - The launcher script reads it too, for the properties it needs before JeKa starts (`jeka.version`,
   `jeka.java.version`...).
@@ -4336,6 +4365,16 @@ parent
 
 A directory without `jeka.properties` stops the inheritance: in a deep hierarchy, put a `jeka.properties` file, even
 empty, in each intermediate directory.
+
+To stop the inheritance at a directory that has parents with `jeka.properties`, as a sample project inside a module,
+declare it as the root of its build:
+
+```properties title="jeka.properties"
+jeka.root=true
+```
+
+The directory then inherits nothing from its parents, and its own `jeka.local.properties` is the one read. Its child
+directories inherit from it, as usual.
 
 Two prefixes change how a property is inherited:
 
@@ -4491,8 +4530,8 @@ initialized: only the `@JkPreInit` and `@JkPostInit` methods it declares for oth
 other KBeans declare for it still apply.
 
 In this example, initializing `Custom` (as default KBean, or with `@custom=on`) also initializes `maven`, and the
-KBean that builds the runbase, returned by `getBuildableKBeanClass()`: `project` or `base` if the command line, an
-`@<kbean>=on` property or an initialized KBean already involves one of them, otherwise `project` when the runbase has a `src` folder, `base` when not.
+KBean that builds the runbase, returned by `getBuildableKBeanClass()`: `project` or `jekasrc` if the command line, an
+`@<kbean>=on` property or an initialized KBean already involves one of them, otherwise `project` when the runbase has a `src` folder, `jekasrc` when not.
 
 ```java title="jeka-src/Custom.java"
 import dev.jeka.core.tool.JkPostInit;
@@ -4817,8 +4856,11 @@ graph TD
             system[dev.jeka.core.api.system]
             dep[dev.jeka.core.api.depmanagement]
             file[dev.jeka.core.api.file]
-            utils[dev.jeka.core.api.utils]
             misc[...]
+        end
+
+        subgraph internal
+            utils[dev.jeka.core.internal.utils]
         end
     end
 
@@ -4898,11 +4940,11 @@ Options start with `-` and can be placed anywhere on the command line. `jeka --h
 | `--debug` | Log at debug level (very verbose). |
 | `-q`, `--quiet` | Turn off logs. |
 | `-st`, `--stacktrace` | Log stack traces. |
-| `-ld`, `--duration` | Log task durations. |
+| `-ld`, `--log-duration` | Log task durations. |
 | `-ls`, `--log-style=<STYLE>` | Set the log style. |
-| `-la`, `--animations` | Display animations on the console. |
+| `-la`, `--log-animations` | Display animations on the console. |
 | `--no-ansi` | Disable ANSI output. |
-| `--stderr` | Log on stderr instead of stdout. |
+| `--log-stderr` | Log on stderr instead of stdout. |
 
 <!-- Page: Reference > Properties (https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/properties.md) -->
 
@@ -4936,6 +4978,7 @@ See [Local Values](../concepts/properties.md#local-values-jekalocalproperties) f
 | `jeka.classpath` | | Space-separated coordinates or paths added to the classpath of `jeka-src`: plugins, libraries. Relative paths resolve against the base directory that runs, also when the value is inherited from a parent `jeka.properties`: in a parent file, prefer coordinates or absolute paths. Paths are not checked: a path to a missing file gives no warning, even with `--verbose`. |
 | `jeka.kbean.default` | | Name or class name of the [default KBean](kbeans.md#default-kbean). |
 | `jeka.child-bases` | | Comma-separated child bases of a multi-module build, `*` for all. Usually `_jeka.child-bases`. See [Multi-Module Builds](../how-to/multi-module.md). |
+| `jeka.root` | `false` | `true` in a `jeka.properties` file: the directory inherits nothing from the `jeka.properties` of its parent directories, and its own `jeka.local.properties` is the one read. Read in that file only. See [Inheritance Between Directories](../concepts/properties.md#inheritance-between-directories). |
 | `jeka.parallel` | `false` | `true`, or a number of threads: runs the child bases of a multi-module build in parallel, as `--parallel`. A number sets the threads, otherwise one per processor. See [Run the Modules in Parallel](../how-to/multi-module.md#run-the-modules-in-parallel). |
 | `jeka.test.skip` | `false` | Skips the tests: the log shows `Tests Skipped`. |
 | `jeka.dep.offline` | `false` | Resolves dependencies from the cache only. Doesn't apply to `file://` repositories, which are still read. |
@@ -4947,7 +4990,7 @@ See [Local Values](../concepts/properties.md#local-values-jekalocalproperties) f
 | `jeka.program.build.bundle` | | The same, for a desktop bundle. |
 | `jeka.program.bundle.dist` | | Location of the bundle built by `jeka.program.build.bundle`. |
 | `jeka.app.url.trusted` | | Space-separated Git URL prefixes to trust. Read from `global.properties` only (or the `JEKA_APP_URL_TRUSTED` environment variable, by the launcher). See [Trust a Repository](../tutorials/source-runnable-apps.md#trust-a-repository). |
-| `jeka.gpg.secret-key`, `jeka.gpg.passphrase` | | Armored GPG secret key and its passphrase, read by `maven: publish` with `@maven.pub.predefinedRepo=OSSRH`, like other properties: from `-D` options, the environment (`JEKA_GPG_SECRET_KEY`, `JEKA_GPG_PASSPHRASE`) or the property files. Keep them out of Git, in `jeka.local.properties` or `global.properties`. In build code, `JkGpgSigner.ofProperties(getRunbase().getProperties())` reads them the same way; `JkGpgSigner.ofStandardProperties()` reads `-D` options and the environment only. JeKa 0.11.81 and older read them from `-D` options and the environment only. `maven: publish` doesn't sign otherwise; to publish to Maven Central, see the [centralportal plugin](https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.centralportal/README.md), which has its own signing fields. |
+| `jeka.gpg.secret-key`, `jeka.gpg.passphrase` | | Armored GPG secret key and its passphrase, read like other properties: from `-D` options, the environment (`JEKA_GPG_SECRET_KEY`, `JEKA_GPG_PASSPHRASE`) or the property files. Keep them out of Git, in `jeka.local.properties` or `global.properties`. In build code, `JkGpgSigner.ofProperties(getRunbase().getProperties())` reads them the same way; `JkGpgSigner.ofStandardProperties()` reads `-D` options and the environment only. JeKa 0.11.81 and older read them from `-D` options and the environment only. `maven: publish` doesn't sign; to publish to Maven Central, see the [centralportal plugin](https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.centralportal/README.md), which has its own signing fields. |
 | `jeka.cmd.<name>` | | A [command shorthand](#command-shorthands). |
 
 Each property can also be given as an environment variable, such as `JEKA_TEST_SKIP=true`, or as a `-D` option: see
@@ -5237,7 +5280,7 @@ When each hook runs is explained in [KBean Lifecycle](../concepts/kbean-lifecycl
 | `load(Class)` | The KBean of this class in the runbase, initialized first if needed. |
 | `find(Class)` | The KBean of this class, as an `Optional`, if already initialized. |
 | `getBaseDir()` | The base directory of the runbase. Resolve paths against it, not the working directory. |
-| `getBasePath(String)` | A path relative to the base directory. |
+| `resolve(String)` | A path relative to the base directory. |
 | `getOutputDir()` | The `jeka-output` directory. |
 | `getRunbase()` | The `JkRunbase`: properties, other KBeans, child bases. |
 
@@ -5246,7 +5289,7 @@ When each hook runs is explained in [KBean Lifecycle](../concepts/kbean-lifecycl
 | KBean | Use |
 |---|---|
 | [`project`](kbeans-project.md) | Build a project with the Maven and Gradle layout. |
-| [`base`](kbeans-base.md) | Build an application or a library kept in `jeka-src`. |
+| [`jekasrc`](kbeans-jekasrc.md) | Build an application or a library kept in `jeka-src`. |
 | [`native`](kbeans-native.md) | Compile to a native executable with GraalVM. |
 | [`bundle`](kbeans-bundle.md) | Create self-contained applications and installers. |
 | [`docker`](kbeans-docker.md) | Build Docker images. |
@@ -5435,7 +5478,7 @@ Generated sources are written to: `jeka-output/generated-sources/java/annotation
 - **[Protobuf](https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.protobuf/src/dev/jeka/plugins/protobuf/ProtobufKBean.java)**: Integrates Protocol Buffers compilation.
 - **[Docker](kbeans-docker.md)**: Packages your project as a Docker image.
 
-Others build Kotlin sources (`kotlin`), a Node.js front end (`nodeJs`) or Spring Boot applications (`springboot`),
+Others build Kotlin sources (`kotlin`), a Node.js front end (`nodejs`) or Spring Boot applications (`springboot`),
 or make the JAR an OSGi bundle (`osgi`).
 See [Official Plugins](plugins.md#official-plugins) for the full list, or run `jeka --doc-plugins`.
 
@@ -5521,9 +5564,9 @@ See [Official Plugins](plugins.md#official-plugins) for the full list, or run `j
 |scaffold |Scaffolds a JeKa project skeleton in working directory. |
 |test |Compiles and runs tests defined within the project (typically Junit tests). |
 
-<!-- Page: Reference > Bundled KBeans > Build > base (https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-base.md) -->
+<!-- Page: Reference > Bundled KBeans > Build > jekasrc (https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-jekasrc.md) -->
 
-# Base KBean
+# Jekasrc KBean
 
 Manages the build and execution of code located in 'jeka-src' directory.
 
@@ -5536,7 +5579,7 @@ For applications, code should contain a class including a main method to:
   - Create bootable fat jar, and create Docker images
 
 
-[`BaseKBean`](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/builtins/base/BaseKBean.java) is similar to `ProjectKBean`, but it facilitates building JVM-based code hosted entirely in the *jeka-src* folder with a simpler classpath organization.
+[`JekasrcKBean`](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/builtins/jekasrc/JekasrcKBean.java) is similar to `ProjectKBean`, but it facilitates building JVM-based code hosted entirely in the *jeka-src* folder with a simpler classpath organization.
 
 - **Single Classpath**: By default, there is a single classpath. However, if a `_dev` package exists in the code structure, its contents are excluded when creating JARs, native executables, or Docker images. Typically, build and test classes are placed in `_dev` for application builds.
 - **Dependency Declaration**: Dependencies are declared by annotating any class with the `@JkDep` annotation. Dependencies within the `_dev` package are excluded from production artifacts.
@@ -5555,39 +5598,39 @@ For applications, code should contain a class including a main method to:
 
 Create an application, a JeKa plugin, or a simple script:
 ```shell
-jeka base: scaffold scaffold.kind=APP
-jeka base: scaffold scaffold.kind=PLUGIN
-jeka base: scaffold
+jeka jekasrc: scaffold scaffold.kind=APP
+jeka jekasrc: scaffold scaffold.kind=PLUGIN
+jeka jekasrc: scaffold
 ```
 
 Build and run:
 ```shell
-jeka base: build              # run tests, then create the JAR
-jeka base: pack               # create the JAR only
-jeka base: runMain            # run the application from its classes
-jeka base: runJar programArgs="arg1 arg2"
-jeka base: info               # show the main class, classpath, manifest, ...
+jeka jekasrc: build              # run tests, then create the JAR
+jeka jekasrc: pack               # create the JAR only
+jeka jekasrc: runMain            # run the application from its classes
+jeka jekasrc: runJar programArgs="arg1 arg2"
+jeka jekasrc: info               # show the main class, classpath, manifest, ...
 ```
 
 ## Configuration
 
 ```properties title="jeka.properties"
-# Make 'base:' optional on the command line (e.g. 'jeka pack')
-jeka.kbean.default=base
+# Make 'jekasrc:' optional on the command line (e.g. 'jeka pack')
+jeka.kbean.default=jekasrc
 
 # Needed for publishing
-@base.moduleId=org.example:my-app
-@base.gitVersioning.enable=true
+@jekasrc.moduleId=org.example:my-app
+@jekasrc.gitVersioning.enable=true
 
 # FAT by default
-@base.jarType=REGULAR
+@jekasrc.jarType=REGULAR
 
 # Used by runMain and runJar
-@base.jvmOptions=-Xmx256m
-@base.programArgs=arg1 arg2
+@jekasrc.jvmOptions=-Xmx256m
+@jekasrc.programArgs=arg1 arg2
 ```
 
-There is no `version` property. Use `@base.gitVersioning.enable=true` as above, or `@maven.pub.version` for publishing. 
+There is no `version` property. Use `@jekasrc.gitVersioning.enable=true` as above, or `@maven.pub.version` for publishing. 
 See [Maven KBean](kbeans-maven.md).
 
 ### Dependencies
@@ -5600,16 +5643,16 @@ package _dev;
 import dev.jeka.core.tool.JkDep;
 import dev.jeka.core.tool.JkPostInit;
 import dev.jeka.core.tool.KBean;
-import dev.jeka.core.tool.builtins.base.BaseKBean;
+import dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean;
 
 @JkDep("org.junit.jupiter:junit-jupiter")
 @JkDep("org.junit:junit-bom:6.1.3@pom")
 class Custom extends KBean {
 
     @JkPostInit(required = true)
-    private void postInit(BaseKBean baseKBean) {
-        baseKBean.setModuleId("org.example:my-app").setVersion("1.0.0");
-        baseKBean.packActions.append("say-done", () -> System.out.println("Packed!"));
+    private void postInit(JekasrcKBean jekasrcKBean) {
+        jekasrcKBean.setModuleId("org.example:my-app").setVersion("1.0.0");
+        jekasrcKBean.packActions.append("say-done", () -> System.out.println("Packed!"));
     }
 }
 ```
@@ -5621,7 +5664,7 @@ The `postInit` method customizes the build. Add `@custom=on` to *jeka.properties
 
 **Example**
 
-- [Base Application](https://github.com/jeka-dev/demo-base-application): The `BaseKBean` is set as the default KBean in `jeka.properties`. The accompanying `README.md` file details the available `base:` methods that can be invoked.
+- [Base Application](https://github.com/jeka-dev/demo-base-application): The `JekasrcKBean` is set as the default KBean in `jeka.properties`. The accompanying `README.md` file details the available `jekasrc:` methods that can be invoked.
 
 ## Summary
 
@@ -5638,7 +5681,7 @@ The `postInit` method customizes the build. Add `@custom=on` to *jeka.properties
 |outputFile [Path] |The output file for the xml dependency description. |
 |gitVersioning.enable [boolean] |If true, the version is computed from the current Git branch/tag. |
 |gitVersioning.tagPrefix [String] |Some prefer to prefix version tags like 'v1.3.1' instead of simply using '1.3.1'. In such cases, this value can be set to 'v' or any other chosen prefix. |
-|scaffold.kind [enum:JkBaseScaffold$Kind] |Kind of Jeka base to generate. |
+|scaffold.kind [enum:JkJekasrcScaffold$Kind] |Kind of Jeka base to generate. |
 |scaffold.jekaVersion [String] |Set a specific jeka.version to include in jeka.properties. NO: no jeka.version specified, [EMPTY]: last version found in Maven Central. |
 |scaffold.jekaLocation [String] |Set a specific jeka.distrib.location to include in jeka.properties. |
 |scaffold.jekaDistribRepo [String] |Set a specific jeka.distrib.repo to include in jeka.properties. |
@@ -5653,7 +5696,7 @@ The `postInit` method customizes the build. Add `@custom=on` to *jeka.properties
 |build |Runs tests then 'pack'. |
 |depTree |Displays exported dependency tree on console. |
 |depTreeAsXml |Displays resolved dependency trees as xml, on console or in 'outputFile'.<br/>Purposes are 'exported' (dependencies of the application) and 'full' (classpath of jeka-src,<br/>including private dependencies declared in packages starting with '_'). |
-|info |Displays info about this base KBean. |
+|info |Displays info about this jekasrc KBean. |
 |pack |Creates runnable fat jar and optional artifacts. Does not run tests: use 'build' for that. |
 |runJar |Runs fat jar. |
 |runMain |Launches application. |
@@ -5671,7 +5714,7 @@ A native image is an executable file created from Java bytecode.
 This KBean allows creating native images from executable jars generated from the project.
 
 
-[`NativeKBean`](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/builtins/tooling/nativ/NativeKBean.java) enables native compilation for the [`project`](kbeans-project.md) and [`base` KBeans](kbeans-base.md).
+[`NativeKBean`](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/builtins/tooling/nativeimage/NativeKBean.java) enables native compilation for the [`project`](kbeans-project.md) and [`jekasrc` KBeans](kbeans-jekasrc.md).
 
 **Key Features**
 
@@ -5682,7 +5725,7 @@ This KBean allows creating native images from executable jars generated from the
 
 ## Usage
 
-The `NativeKBean` works with either [`project`](kbeans-project.md) or [`base` KBeans](kbeans-base.md) to compile your Java application into a native executable using GraalVM native-image.
+The `NativeKBean` works with either [`project`](kbeans-project.md) or [`jekasrc` KBeans](kbeans-jekasrc.md) to compile your Java application into a native executable using GraalVM native-image.
 
 ### Basic Invocation
 
@@ -5733,10 +5776,10 @@ Configure the KBean through `jeka.properties` or programmatically in your KBean 
 You can also configure the `NativeKBean` programmatically:
 
 ```java
-import dev.jeka.core.api.tooling.nativ.JkNativeCompilation;
+import dev.jeka.core.api.tooling.nativeimage.JkNativeCompilation;
 import dev.jeka.core.tool.JkPostInit;
 import dev.jeka.core.tool.KBean;
-import dev.jeka.core.tool.builtins.tooling.nativ.NativeKBean;
+import dev.jeka.core.tool.builtins.tooling.nativeimage.NativeKBean;
 
 public class Build extends KBean {
 
@@ -5804,7 +5847,7 @@ repositories `1.1.18` and `1.1.20`, makes Spring Boot executables built on macOS
 ### Requirements
 
 - GraalVM is automatically downloaded if not already available
-- The [`project`](kbeans-project.md) or [`base` KBean](kbeans-base.md) must be present in your build
+- The [`project`](kbeans-project.md) or [`jekasrc` KBean](kbeans-jekasrc.md) must be present in your build
 
 See [native API](api-native.md) for low-level API details.
 
@@ -6011,7 +6054,7 @@ This KBean can build JVM and Native (AOT) images from an existing project or bas
 
 
 
-[`DockerKBean`](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/builtins/tooling/docker/DockerKBean.java) allows the creation of Docker images for both [`project`](kbeans-project.md) and [`base` KBeans](kbeans-base.md). It supports generating JVM-based images as well as minimalist Docker images containing only the native executable.
+[`DockerKBean`](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/builtins/tooling/docker/DockerKBean.java) allows the creation of Docker images for both [`project`](kbeans-project.md) and [`jekasrc` KBeans](kbeans-jekasrc.md). It supports generating JVM-based images as well as minimalist Docker images containing only the native executable.
 
 **Key Features:**
 
@@ -6168,12 +6211,12 @@ To release by tagging, and to infer the project version from Git (`gitVersioning
 Publishes artifacts to Maven repositories and runs Maven builds.
 
 
-Published artifacts are those produced by the 'project' or 'base' KBean.
+Published artifacts are those produced by the 'project' or 'jekasrc' KBean.
 This KBean can also delegate the build to Maven, and helps migrating dependencies from a pom.xml file.
 
 
 [`MavenKBean`](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/builtins/tooling/maven/MavenKBean.java) provides the ability to publish artifacts to a 
-Maven repository. The artifacts are those produced by the [`project`](kbeans-project.md) or [`base` KBeans](kbeans-base.md). 
+Maven repository. The artifacts are those produced by the [`project`](kbeans-project.md) or [`jekasrc` KBeans](kbeans-jekasrc.md). 
 It also provides convenient means to migrate from Maven projects.
 
 **Key Features:**
@@ -6185,7 +6228,7 @@ It also provides convenient means to migrate from Maven projects.
 
 ## Publish
 
-The `maven` KBean publishes the artifacts of the `project` or `base` KBean: `publish`, `publishLocal` and
+The `maven` KBean publishes the artifacts of the `project` or `jekasrc` KBean: `publish`, `publishLocal` and
 `publishLocalM2` (as `mvn install`). [Package and Publish](../how-to/publish.md) shows how to set the module id and
 version, publish locally, to a repository or to Maven Central, publish a BOM, and customize the published POM.
 
@@ -6237,7 +6280,6 @@ See [Migrate a Maven Project](../how-to/migrate-from-maven.md) for all the steps
 |pub.metadata.projectScmUrl [String] |The url to fetch source code, as the git repo url. |
 |pub.metadata.licenses [String] |Comma separated list of licenses formatted as <license name>=<license url>. |
 |pub.metadata.developers [String] |Comma separated list of developers formatted as <dev name>:<dev email>. |
-|pub.predefinedRepo [enum:MavenKBean$PredefinedRepo] |If not null, the publication will be published on this repo. |
 |pub.extraArtifacts [String] |Comma separated string of artifact classifiers to publish, in format [classifier] or [classifier].[extension].<br/>This assumes the artifact file is present in jeka-output dir.<br/>Example: 'uber', 'doc.zip'. |
 
 
@@ -6355,7 +6397,7 @@ Run it again after changing dependencies or the source layout. An existing `.pro
 
 In a directory containing several projects, generate the files of all sub-directories having a *jeka-src* directory:
 ```shell
-jeka eclipse: all
+jeka eclipse: syncAll
 ```
 
 ## Configuration
@@ -6385,8 +6427,8 @@ jeka eclipse: all
 
 |Method  |Description  |
 |--------|-------------|
-|all |Generates Eclipse files (.project and .classpath) on all sub-folders of the current directory. Only sub-folders having a jeka-src directory are taken in account. See 'sync'. |
 |sync |Generates Eclipse files (.classpath and .project) in the current directory. The files reflect project dependencies and source layout. |
+|syncAll |Generates Eclipse files (.project and .classpath) on all sub-folders of the current directory. Only sub-folders having a jeka-src directory are taken in account. See 'sync'. |
 
 <!-- Page: Reference > Bundled KBeans > Admin & Management > app (https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-app.md) -->
 
@@ -6522,12 +6564,13 @@ Display applications in a specific catalog:
 jeka app: catalog name=demo
 ```
 
-This lists all applications available in the specified catalog, showing:
+This lists the applications of the catalog, one line each: name, type (CLI, SERVER, SERVER-UI, etc.), description,
+and the runtime modes available besides the JVM (NATIVE, BUNDLE). The install command is shown once, at the top.
 
-- Application name and description
-- Application type (CLI, SERVER, SERVER-UI, etc.)
-- Commands to run or install the application
-- Available runtime modes (JVM, NATIVE, BUNDLE)
+Display the details of one application, with its repository and the commands to run or install it:
+```shell
+jeka app: info repo=cowsay@demo
+```
 
 ### Installing from Catalogs
 
@@ -6643,7 +6686,8 @@ Example: `jeka.app.url.trusted=github.com/djeang/` will trust URLs formed as:
 
 |Method  |Description  |
 |--------|-------------|
-|catalog |Lists application catalogs. |
+|catalog |Lists application catalogs, or the apps of a catalog with 'name=<catalog>'. |
+|info |Shows the details of an app of a catalog: description, repository, and the commands to run or install it.<br/>Use 'repo=<app>@<catalog>', as for 'install'. |
 |install |Builds and installs the app to make it available in PATH.<br/>Use `repo=[Git URL]` to set the source repository.<br/>Use `runtime=JVM\|NATIVE\|BUNDLE` to specify the runtime mode. |
 |list |Lists installed Jeka commands in the user's PATH. |
 |trustUrl |Adds permanently the url to the trusted list.<br/>The urls starting with the specified prefix will be automatically trusted.<br/>Use 'url=my.host/my.path/' to specify the prefix. |
@@ -6842,7 +6886,7 @@ Add or update the `jeka` and `jeka.ps1` scripts in the current directory, so the
 jeka setup: updateLocalScripts
 ```
 This only copies the two scripts, without printing anything. To download and run JeKa, the scripts also need the
-version in the project's *jeka.properties* (`base: scaffold` and `project: scaffold` write it):
+version in the project's *jeka.properties* (`jekasrc: scaffold` and `project: scaffold` write it):
 ```properties title="jeka.properties"
 jeka.version=0.11.81
 ```
@@ -6928,7 +6972,7 @@ Plugins released with JeKa take the version of the JeKa running them: no version
 | [`sonarqube`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.sonarqube) | `dev.jeka:sonarqube-plugin` | Static analysis and quality gate with SonarQube. |
 | [`springboot`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.springboot) | `dev.jeka:springboot-plugin` | Build Spring Boot applications (bootable jars, scaffolding). |
 | [`kotlin`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.kotlin) | `dev.jeka:kotlin-plugin` | Compile Kotlin sources in a project. |
-| [`nodeJs`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.nodejs) | `dev.jeka:nodejs-plugin` | Build and test a Node.js application inside a project. |
+| [`nodejs`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.nodejs) | `dev.jeka:nodejs-plugin` | Build and test a Node.js application inside a project. |
 | [`protobuf`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.protobuf) | `dev.jeka:protobuf-plugin` | Compile Protocol Buffers (.proto) files. |
 | [`nexus`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.nexus) | `dev.jeka:nexus-plugin` | Close and release staging repositories on Nexus (OSSRH) after publishing. |
 | [`centralportal`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.centralportal) | `dev.jeka:centralportal-plugin` | Publish to Maven Central via Central Portal. |
@@ -6966,6 +7010,30 @@ You may find these classes useful for your own needs, as they cover the followin
 - Testing (run tests on junit-jupiter engine). Visit [Javadoc](https://jeka-dev.github.io/jeka/javadoc/dev/jeka/core/api/testing/package-summary.html).
 - Running external commands. Visit [Javadoc](https://jeka-dev.github.io/jeka/javadoc/dev/jeka/core/api/system/JkProcess.html).
 
+## Mutable and immutable classes
+
+The library follows one rule, so that you know how to change an object by its kind:
+
+- **Build-structure objects are mutable.** They make up the build that KBeans and plugins configure in place:
+  `JkProject` and its parts, `JkDependencyResolver`, `JkRepo`, processors such as `JkResourceProcessor` or
+  `JkJavaProcess`. Their `set…` and `add…` methods change the object and return it, for chaining.
+- **Value objects are immutable.** `JkCoordinate`, `JkVersion`, `JkModuleId`, `JkDependencySet`, `JkPathTree`,
+  `JkPathSequence`, `JkPathMatcher`… Their `with…`, `and…` and `minus…` methods return a new instance: keep the
+  result.
+
+```java
+project.setJvmTargetVersion(JkJavaVersion.V21);       // changes the project
+project.dependencyResolver.getRepos().getRepos().get(0)
+        .setCredentials("user", "secret");               // adjusts a repository in place
+
+JkDependencySet deps = JkDependencySet.of()
+        .and("com.google.guava:guava:33.4.0-jre");    // a new set: keep the result
+deps.and("org.slf4j:slf4j-api:2.0.16");               // does nothing useful: the result is lost
+```
+
+A class follows one style only: you never find `set…` next to `with…` on the same class. The Javadoc of each main
+class says which kind it is.
+
 <!-- Page: Reference > Build Library > Files (https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/api-files.md) -->
 
 # Files API
@@ -6997,7 +7065,7 @@ JkPathTree.of("src").andMatching(false, "**/*.java").copyTo(Paths.get("build/cla
 JkPathTree.of("build/classes").zipTo(Paths.get("mylib.jar"));
 
 // Traverse the tree breadth first (as opposed to depth first) 
-JkPathTree.of("build/classes").streamBreathFirst().forEach(file -> System.out.println(file));
+JkPathTree.of("build/classes").streamBreadthFirst().forEach(file -> System.out.println(file));
 
 // Checksum of file paths and contents, to tell whether the tree changed (see below)
 String md5 = JkPathTree.of("src/main/java").checksum("MD5");
@@ -7008,7 +7076,7 @@ String md5 = JkPathTree.of("src/main/java").checksum("MD5");
 
 `JkPathTree.checksum(algorithm)` digests the relative paths and contents of the files of a tree (in path order, so the
 result is stable across runs), `JkPathTreeSet.checksum(algorithm)` does the same for several trees, and
-`JkPathFile.getChecksum(algorithm)` for a single file. Timestamps and the root location are ignored.
+`JkPathFile.checksum(algorithm)` for a single file. Timestamps and the root location are ignored.
 
 Use them for up-to-date checks, e.g. in a plugin generating sources from a spec file, so that the generation is skipped
 when nothing changed. Store the checksum in the `.jeka-work` folder of the base dir, not in `jeka-output`, as JeKa
@@ -7019,7 +7087,7 @@ JkPathFile stamp = JkPathFile.of(baseDir.resolve(".jeka-work/my-generator.checks
 String checksum = JkPathTree.of(specDir).checksum("SHA-256") + generatorVersion + options;
 boolean upToDate = stamp.exists() && checksum.equals(stamp.readAsString()) && Files.exists(outputDir);
 if (!upToDate) {
-    stamp.deleteIfExist();   // no stamp left if generation fails
+    stamp.deleteIfExists();   // no stamp left if generation fails
     generate(specDir, outputDir);
     stamp.write(checksum);
 }
@@ -7058,7 +7126,7 @@ A mutable processor for copying a set of files, preserving the structure and
 
 # Native API
 
-The **Native API** offers a [`JkNativeCompilation` class](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/api/tooling/nativ/JkNativeCompilation.java) that creates an executable file from compiled classes or JARs. 
+The **Native API** offers a [`JkNativeCompilation` class](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/api/tooling/nativeimage/JkNativeCompilation.java) that creates an executable file from compiled classes or JARs. 
 
 An easy way to get an instance is to call `NativeKBean#createNativeCompilation`, passing the project as a `JkBuildable`. 
 This prepares everything for native compilation, applying the settings of the [Native KBean](kbeans-native.md). 
@@ -7069,7 +7137,7 @@ It also provides helpful methods to add resources to the native executable.
 
 ```java title="Example"
 nativeKBean.createNativeCompilation(project.asBuildable())
-    .setIncludesAllResources(true)
+    .setIncludeAllResources(true)
     .make(Paths.get("jeka-output/my-app"));
 ```
 This code performs the following actions:
@@ -7257,12 +7325,11 @@ The `JkGit` class extends `JkAbstractProcess`, as `JkProcess` does, which means 
 
 ```java title="Sequence of Git calls"
 JkGit git = JkGit.of(rootDir);
-git
-    .execCmdLine("add .")
-    .execCmdLine("config user.name  jeka-bot")
-    .execCmdLine("config user.email jeka-bot@github-action.com")
-    .execCmdLine("commit -m update-javadoc --allow-empty")
-    .execCmdLine("push");
+git.execCmdLine("add .");
+git.execCmdLine("config user.name  jeka-bot");
+git.execCmdLine("config user.email jeka-bot@github-action.com");
+git.execCmdLine("commit -m update-javadoc --allow-empty");
+git.execCmdLine("push");
 ```
 
 The tool offers many useful methods for executing standard DevOps commands like checking the workspace state, retrieving commit messages, and viewing current tags. For more details, visit the [Javadoc](https://jeka-dev.github.io/jeka/javadoc/dev/jeka/core/api/tooling/git/JkGit.html).
@@ -7270,7 +7337,7 @@ The tool offers many useful methods for executing standard DevOps commands like 
 ```java title="Convenient method calls"
 List<String> tagNames = git.getTagsOnCurrentCommit();
 String commit         = git.getCurrentCommit();
-String messageToken   = git.extractSuffixFromLastCommitMessage("release:");
+Optional<String> messageToken = git.findSuffixInLastCommitMessage("release:");
 ```
 
 ## [`JkVersionFromGit` class](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/api/tooling/git/JkVersionFromGit.java)
@@ -7288,9 +7355,9 @@ versionFromGit.handleVersioning(project);
 ```
 
 Each instance reads the repository with its own `git` processes. In a multi-module build, the bases of a same
-repository get the same answers: `JkVersionFromGit.ofShared(baseDir, "v")` and the static
-`JkVersionFromGit.handleVersioning(project, "v")` read the Git state once per repository and share it. This is what
-the `project`, `base` and `maven` KBeans use. The shared state lasts for one build, and is read again after a command
+repository get the same answers: the instances created with `JkVersionFromGit.ofShared(baseDir, "v")` read the Git
+state once per repository and share it. This is what
+the `project`, `jekasrc` and `maven` KBeans use. The shared state lasts for one build, and is read again after a command
 run through `JkGit` (commit, tag, checkout...). It does not see the changes made by other means while the build is
 running: call `JkVersionFromGit.clearSharedState()` after them.
 
@@ -7480,7 +7547,7 @@ JkResolveResult result = resolver.resolve(deps);
 
 // Navigate in the resolved dependency tree
 System.out.println(result.getDependencyTree().toStringTree());
-JkVersion version = result.getVersionOf(JkModuleId.of("commons-codec:commons-codec"));
+Optional<JkVersion> version = result.findVersionOf(JkModuleId.of("commons-codec:commons-codec"));
 
 // Get the resolved files, as a classpath
 JkPathSequence files = result.getFiles();
@@ -7604,7 +7671,7 @@ project
 ├─ e2eTest
 │  └─ methods : add(), run()
 ├─ flatFacade
-└─ methods : clean(), fullBuild(), toDependency(), asBuildable(), getInfo(), displayDependencyTree(), getDependenciesAsXml()
+└─ methods : clean(), fullBuild(), toDependency(), asBuildable(), getInfo(), displayDependencyTree()
 ```
 See a detailed example [here](https://github.com/jeka-dev/jeka/blob/master/samples/samples.project-api/jeka-src/JkProjectCustom.java).
 
@@ -7811,7 +7878,7 @@ class MyGenerator implements JkProjectSourceGenerator {
     @Override
     public void generate(JkProject project, Path generatedSourceDir) {
         JkPathFile.of(generatedSourceDir.resolve("org/example/Info.java"))
-                .createIfNotExist()
+                .createIfNotExists()
                 .write("package org.example; public class Info {}");
     }
 }
@@ -7835,7 +7902,7 @@ The commands, files and properties you use every day. Each line links to the det
 | `jeka --inspect` | Shows versions, properties and classpath in use | [Command Line](reference/command-line.md) |
 | `jeka --doc-plugins` | Lists the official plugins | [Plugins](reference/plugins.md) |
 | `jeka project: scaffold` | Creates a project | [Build a Java Project](tutorials/build-projects.md) |
-| `jeka base: scaffold` | Creates a script or base-mode code | [Write and Run Java Scripts](tutorials/basics.md) |
+| `jeka jekasrc: scaffold` | Creates a script or `jeka-src` code | [Write and Run Java Scripts](tutorials/basics.md) |
 | `jeka project: build` | Full build, as `mvn verify` | [Build a Java Project](tutorials/build-projects.md#build-it) |
 | `jeka project: test` | Compiles and runs the tests | [Tests](how-to/tests.md) |
 | `jeka project: pack` | Creates the JARs, without tests | [Package and Publish](how-to/publish.md) |
@@ -7947,6 +8014,343 @@ You can find some resources below to learn more about JeKa:
 
 This page helps you upgrade JeKa. To migrate from Maven, see [Migrate a Maven Project](how-to/migrate-from-maven.md).
 
+## From JeKa 0.11 to 0.12
+
+JeKa 0.12 cleans up its public API before 1.0: some classes and members are renamed, removed or moved to internal
+packages. A build or a plugin using them no longer compiles. A few KBean fields, one method and some options are renamed
+too. Start with the steps below, then read the part that matches your build.
+
+### Upgrade Steps
+
+1. Upgrade to the last 0.11 release (0.11.83) first, and fix what it reports. From a version older than 0.11.75, first
+   replace the elements of [Removed Deprecated Elements](#removed-deprecated-elements-after-jeka-01174): they are
+   gone since 0.11.75.
+2. Set the new version in `jeka.properties`:
+   ```properties title="jeka.properties"
+   jeka.version=0.12.0
+   ```
+3. Plugins released with JeKa (`dev.jeka:springboot-plugin`, `dev.jeka:jacoco-plugin`…, without version) follow the
+   JeKa version: nothing to change. For a plugin with its own version (`dev.jeka:javafx-plugin:<version>`, third-party
+   plugins), use a release built for JeKa 0.12: one built for 0.11 can fail to load if it uses a class that moved.
+4. Run your usual commands and read the warnings: a property that no longer matches a field is reported, then ignored.
+   ```text
+   WARN: Property '@openapi.helpGenerator' does not match any field in openapi KBean. Execute 'jeka openapi: --doc' to see available fields.
+   ```
+5. If your IDE shows errors in `jeka-src`, run `jeka intellij: sync` (or `jeka eclipse: sync`) to load the new JeKa jar.
+
+### If You Use Only `jeka.properties` and the Command Line
+
+Most builds have nothing to change. Check these names in `jeka.properties`, your scripts and your CI:
+
+| Before | In 0.12 | If you don't change it |
+|---|---|---|
+| The `base` KBean (`base: test pack`, `@base=on`, `@base.…`, `jeka.kbean.default=base`) | `jekasrc`: it builds the code of `jeka-src`; "base mode" is now "jeka-src mode" | Still works, with the warning `KBean name 'base' is deprecated: use 'jekasrc' instead.` |
+| The `nodeJs` KBean (`nodeJs: build`, `@nodeJs=on`, `@nodeJs.…`) | `nodejs`, one lowercase word as the other KBeans | Still works, with the warning `KBean name 'nodeJs' is deprecated: use 'nodejs' instead.` |
+| `@nodeJs.version` | `@nodejs.nodeVersion` | Warning; the default Node.js version is used. |
+| `@openapi.helpGenerator` | `@openapi.generatorName` | Warning; the property is ignored. |
+| `@maven.pub.predefinedRepo=OSSRH` | The [`centralportal` plugin](https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.centralportal/README.md) | Warning; Sonatype OSSRH was shut down in 2025. |
+| `jeka eclipse: all` | `jeka eclipse: syncAll`, as `intellij: syncAll` | Error: `Unmatched argument at index 0: 'all'`. |
+| `--duration`, `--animations`, `--stderr` | `--log-duration`, `--log-animations`, `--log-stderr` | Still works: the former names are kept as hidden aliases. |
+| `jeka-output/j2e-war` (exploded WAR) | `jeka-output/exploded-war` | A script or `Dockerfile` reading the folder doesn't find it. |
+
+### If Your Build Has Java Code in `jeka-src`
+
+Run your usual command with `--clean`, so that `jeka-src` is compiled again. For each compile error, find the class or method in the tables of
+[API Changes by Package](#api-changes-by-package). The changes you are most likely to meet:
+
+| Before | In 0.12 |
+|---|---|
+| `JkInit.kbean(...)`, `JkInit.runbase(...)` in a `main` method | `JkLauncher.kbean(...)`, `JkLauncher.runbase(...)` |
+| `JkUtilsString`, `JkUtilsPath`, `JkUtilsSystem`… | The JDK or a public `Jk*` class (`JkPathTree`, `JkPathFile`, `JkOs`…): the `JkUtils*` classes are internal |
+| A lookup returning `null` when it finds nothing (`JkGit.getCurrentBranch()`, `JkDependencySet.get(...)`…) | A `find…` method returning an `Optional`: add `.orElse(null)` to keep the former behavior |
+| `dev.jeka.core.tool.JkException` | `dev.jeka.core.api.system.JkException` |
+| `JkConstants.OUTPUT_PATH`, `JEKA_SRC_DIR`… | `JkLocator.OUTPUT_PATH`, `JkLocator.JEKA_SRC_DIR`… |
+| `JkProcResult.hasSucceed()`, `assertSucceed()` | `isSuccess()`, `assertSuccess()` |
+| `ProjectKBean.JkPackOptions`, `JkTestOptions`… | `ProjectKBean.PackOptions`, `TestOptions`… (`jeka.properties` is unchanged) |
+| `dev.jeka.core.tool.builtins.base.BaseKBean`, as in `load(BaseKBean.class)` | `dev.jeka.core.tool.builtins.jekasrc.JekasrcKBean` |
+
+Two changes don't show at compile time:
+
+- `find(SomeKBean.class)` called from `init()` now returns only the KBeans already loaded at that time, and logs a
+  warning. Move that code to a `@JkPostInit` method.
+- A method that returned `null` and now returns an `Optional` (as `JkPathSequence.findEntryContainingClass(...)`) still
+  compiles in `x.findEntryContainingClass(c) != null`, but an `Optional` is never `null`: the test is always true.
+  Search your code for `!= null` and `== null` after a `find…` call, and use `isPresent()` or `isEmpty()`.
+
+### If You Maintain a Plugin
+
+Build the plugin against JeKa 0.12 and release a version for it, as step 3 says. Besides the changes above:
+
+- Classes listed in [Classes moved to `dev.jeka.core.internal`](#classes-moved-to-devjekacoreinternal) are no longer
+  public API: use the public replacement given there. Internal classes may change in any release. Their packages are
+  annotated with JetBrains' `@ApiStatus.Internal`, so IntelliJ flags their use.
+- Packages renamed: `api.tooling.nativ` → `api.tooling.nativeimage`, `api.j2e` → `api.war`; `api.http` is gone (use
+  `java.net.http.HttpClient`).
+- The API (`dev.jeka.core.api`) no longer depends on the KBean engine (`dev.jeka.core.tool`).
+
+### API Changes by Package
+
+The sections below list every change of the public API, with its replacement and the reason for it.
+
+### Processes, properties and logs (`dev.jeka.core.api.system`)
+
+| Removed or changed | Replacement | Why |
+|---|---|---|
+| `JkAbstractProcess.execCmd(...)`, `execCmdLine(...)` returning the process | They return the `JkProcResult` of the run | The result (exit code, output) was dropped. To run several commands, call them one after the other on the same process. |
+| `JkAbstractProcess.setEnv(name, value)` | `addEnv(name, value)` | It adds one variable. |
+| `JkAbstractProcess.redirectErrorStream(boolean)` | `setRedirectErrorStream(boolean)` | Same prefix as the other options. |
+| `JkProcResult.hasSucceed()`, `assertSucceed()` | `isSuccess()`, `assertSuccess()` | English. |
+| `JkProcHandler.getOutput()`, `getOutputMultiline()` | `getStdoutAsString()`, `getStdoutAsMultiline()` | Same names as `JkProcResult`. |
+| `JkProperties.load(InputStream)`, `load(Supplier<InputStream>)`, `loadFromUrl(String)` | `JkProperties.ofInputStream(...)`, `ofUrl(String)` | All factories start with `of`. |
+| `JkProperties.EMPTY`, `JkProperties.ENVIRONMENT_VARIABLES` | `JkProperties.of()`, `JkProperties.ofEnvironmentVariables()` | Factories, as in the rest of the API. |
+| `JkInfo.getVersion()` | `JkInfo.getJekaVersion()` | `getVersion()` could return `null`. |
+| `JkLocator.getJekaRepositoryCache()` | `JkLocator.getJekaRepositoryCacheDir()` | Same suffix as the other folders. |
+| `JkLog.verbosity()`, `JkLog.isAnimationAccepted()` | `JkLog.getVerbosity()`, `JkLog.isAcceptAnimation()` | Getter names matching their setters. |
+| `JkAnsi.yellow(s)`, `magenta(s)`, `green(s)` | `JkAnsi.colorize(JkAnsi.Color.YELLOW, s)`, ... | One way to colour text. |
+| `JkAnsi.eraseAllLine()`, `moveCursorUp(n)`, `moveCursorLeft(n)` | `System.out.print(JkAnsi.of().eraseLine(JkAnsi.EraseKind.ALL))`, `JkAnsi.of().cursorUp(n)`, `JkAnsi.of().cursorLeft(n)` | The builder already does it. |
+| `JkUtilsSystem.IS_WINDOWS`, `IS_MACOS`, `IS_LINUX` (in plugins) | `JkOs.isWindows()`, `isMacOs()`, `isLinux()` | `JkUtils*` classes are not part of the public API. |
+
+### Utility classes (`dev.jeka.core.api.utils`)
+
+The `JkUtils*` classes move to the internal package `dev.jeka.core.internal.utils`, without the `Jk` prefix
+(`JkUtilsString` becomes `StringUtils`, `JkUtilsPath` becomes `PathUtils`...). Internal classes may change in any
+release: use the public API instead.
+
+| Removed | Replacement | Why |
+|---|---|---|
+| `JkUtilsPath.createDirectories(dir)`, `deleteIfExists(file)`, `deleteQuietly(...)`, `copy(...)` | `JkPathTree.of(dir).createIfNotExists()`, `JkPathTree.of(dir).deleteRoot()`, `JkPathFile.of(file).deleteIfExists()`, `JkPathFile.of(file).copyToDir(dir)` | `JkUtils*` classes are not part of the public API. |
+| `JkUtilsZip.unzip(zip, dir)` | `JkZipTree.of(zip).copyTo(dir)` | Same. |
+| `JkUtilsString.isBlank(s)` | `s == null \|\| s.isBlank()` | The JDK does it. |
+| `JkUtilsString.parseCommandline(line)` | `JkProcess.ofCmdLine(...)`, `addParamsAsCmdLine(...)` | `JkUtils*` classes are not part of the public API. |
+| `JkUtilsSystem.IS_WINDOWS`, `IS_MACOS`, `IS_LINUX` | `JkOs.isWindows()`, `isMacOs()`, `isLinux()` | Same. |
+| `JkUtilsJdk.getJdk(distrib, majorVersion)` | `JkJdkCache.getJdk(distrib, majorVersion)` (`dev.jeka.core.api.java`) | The only `JkUtilsJdk` method plugins need: it stays public. |
+| Other `JkUtils*` methods | The JDK, or a public `Jk*` class doing the same | Same. |
+
+### File API (`dev.jeka.core.api.file`)
+
+| Removed | Replacement | Why |
+|---|---|---|
+| `JkAbstractPathTree.of(Path)`, `of(String)` | `JkPathTree.of(...)` | `JkAbstractPathTree` is now abstract. |
+| `streamBreathFirst()` | `streamBreadthFirst()` | Typo. |
+| `createIfNotExist()` | `createIfNotExists()` | Aligned with the JDK (`Files.deleteIfExists`). |
+| `deleteIfExist()`, `deleteRootIfExist()` | `deleteIfExists()`, `deleteRootIfExists()` | Same. |
+| `JkPathFile.getChecksum(algorithm)` | `JkPathFile.checksum(algorithm)` | Trees and tree sets already use `checksum`. |
+| `JkPathTreeSet.ofEmpty()` | `JkPathTreeSet.of()` | `JkPathSequence` and `JkPathMatcher` use `of()` for the empty instance. |
+| `JkPathTree.withMatcher(JkPathMatcher)` | `withMatcher(PathMatcher)` (a `JkPathMatcher` is a `PathMatcher`) | Same signature as `JkPathTreeSet`. |
+| `importFiles(Iterable<Path>, StandardCopyOption...)` | `importFiles(Iterable<Path>, CopyOption...)` | Same options as the other copy methods. |
+
+### Java API (`dev.jeka.core.api.java`)
+
+| Removed | Replacement | Why |
+|---|---|---|
+| `JkUrlClassLoader.of(paths)`, `of(paths, parent)` | `JkClassLoader.of(paths)`, `JkClassLoader.of(paths, parent)` | One wrapper for class loaders. |
+| `JkUrlClassLoader.toJkClassLoader()`, `get()` | The `JkClassLoader` itself, `JkClassLoader.get()` | Same. |
+| `JkManifest.of().loadFromFile(path)`, `loadFromJar(jar)`, `loadFromClass(clazz)`, `loadFromInputStream(in)` | `JkManifest.ofFile(path)`, `ofJar(jar)`, `ofClass(clazz)`, `ofInputStream(in)` | They read like factories: they are factories now. |
+| `JkManifest.asTrimedString()` | `JkManifest.asTrimmedString()` | Typo. |
+
+### Dependency management API (`dev.jeka.core.api.depmanagement`)
+
+| Removed | Replacement | Why |
+|---|---|---|
+| `JkRepo.ofMavenOssrhDownloadAndDeploySnapshot`, `ofMavenOssrhDeployRelease`, `ofMavenOssrhPublicDownload`, `JkRepoSet.ofOssrhSnapshotAndRelease` | The [`centralportal` plugin](https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.centralportal/README.md) to publish to Maven Central; `JkRepo.of(url)` for another Nexus | Sonatype OSSRH was shut down in 2025. |
+| `@maven.pub.predefinedRepo=OSSRH`, `MavenKBean.createStandardOssrhRepos()`, `JkRepo.MAVEN_OSSRH_*` URLs | The [`centralportal` plugin](https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.centralportal/README.md) | Same: these repositories no longer exist. |
+| `JkRepo.getHeaders()` | `JkRepo.getHttpHeaders()` | Duplicate. |
+| `JkCoordinate.withClassifiers(String)` | `JkCoordinate.withClassifier(String)` | Duplicate. |
+| `JkRepoSet.getRepoConfigHavingUrl(String)` | Iterate `JkRepoSet.getRepos()` | Unused leftover. |
+| `JkVersionProvider.getVersionOf(String)` returning `String` | Returns `JkVersion` (call `getValue()` for the text) | Same type as `getVersionOf(JkModuleId)`. |
+| `JkVersionProvider.version(JkDependency)` | `JkVersionProvider.applyTo(JkDependency)` | Clearer name. |
+| `JkQualifiedDependencySet.remove(...)` | `JkQualifiedDependencySet.minus(...)` | `and` / `minus` for immutable sets, as `JkDependencySet`. |
+| `JkModuleId.getDotNotation()` | `JkModuleId.toDotNotation()` | Same prefix as `toColonNotation()`. |
+| `JkQualifiedDependencySet.findByCoordinateGroupId(String)` | `findByModuleId(String)` | It takes a module id (`group:name`). |
+| `JkDependencySet.normalised(...)` | `JkDependencySet.normalized(...)` | US spelling, as the rest of the API. |
+| `JkDependencySet.toJavaCode(...)`, `toTxt(...)` | None: internal (`internal.depmanagement.DependencyTexts`) | Scaffolding helpers. |
+| `JkDependencySet.withIdeProjectDir(Path)`, `getIdePathDirs()`, `minusModuleDependenciesHavingIdeProjectDir()` | None (`withIdeProjectDir` stays on each dependency) | IDE generation details, unused. |
+| `JkQualifiedDependencySet.computeIdeDependencies(...)` | None: internal (`internal.depmanagement.IdeDependencies`); `JkIdeSupport` computes them | Same. |
+| `JkCoordinate.cachePath()`, `cacheFileName()` | None: internal (`internal.depmanagement.CoordinateCache`) | Layout of the local cache. |
+| `JkDependencySet.withGlobalTransitivityReplacement`, `hasDynamicVersions`, `hasDynamicAndResolvableVersions`, `getVersionResolvedCoordinateDependencies`, `withModuleDependenciesOnly` | None | Unused. |
+| `JkDependencySet.withLocalExclusionsOn(moduleId, excluded...)` | Declare the exclusions on the dependency: `and(JkCoordinateDependency.of(...).andExclusions(...))` | Same. |
+
+### Testing API (`dev.jeka.core.api.testing`)
+
+| Removed | Replacement | Why |
+|---|---|---|
+| `JkTestProcessor.setForkingProcess(boolean)` | `JkTestProcessor.setFork(boolean)`; `isFork()` reads it | `setForkingProcess(JkJavaProcess)` keeps setting the process itself: two meanings, one name. |
+| `JkTestProcessor.isEngineTestPresent()` | `JkClassLoader.ofCurrent().isDefined("org.junit.platform.engine.TestEngine")` | Internal check of the `jekasrc:` KBean. |
+| `JkTestResult.getTimeStarted()`, `getTimeFinished()` returning `long` | Return `Instant`; `getDuration()` gives the difference | Typed times. |
+
+`JkTestSelection` gets `setExcludePatterns(Collection)`, as `setIncludePatterns`.
+
+### Project API (`dev.jeka.core.api.project`)
+
+| Removed | Replacement | Why |
+|---|---|---|
+| `JkProjectFlatFacade.setBaseDir(Path)` | `JkProjectFlatFacade.setBaseDir(String)`, or `JkProject.setBaseDir(Path)` | The facade takes simple types; the typed model stays on `JkProject`. |
+| `JkCompileLayout.emptySources()`, `setEmptyResources()` | `clearSources()`, `clearResources()` | Consistent names for the same kind of action. |
+| `JkProject.ideSupportModifier` (a `Function`) | `JkProject.ideSupportCustomizer.append(ideSupport -> ...)` | A `JkConsumers` as the other customizers: several plugins can each add a change. |
+| `JkProjectCompilation.skipJavaCompilation()` | `setSkipJavaCompilation(true)` | Setter, reversible, as the other options. |
+| `JkProject.getDependenciesAsXml()` | `jeka project: depTreeAsXml` | Only used by this command. |
+
+Added: `JkProjectFlatFacade.setJvmTargetVersion(int)` and `JkProjectPackaging.createShadeJar()` (conventional location, as
+`createFatJar()`).
+
+### Tooling API (`dev.jeka.core.api.tooling`)
+
+| Removed | Replacement | Why |
+|---|---|---|
+| `JkGit.diiff(...)` | `JkGit.diff(...)` | Typo. |
+| `JkGit.getVersionFromTag()` / `getVersionFromTag(prefix)` returning `String`, `JkGit.getJkVersionFromTag()` | `getVersionFromTag()` / `getVersionFromTag(prefix)` return `JkVersion` (call `getValue()` for the text) | One accessor per version, typed. |
+| `JkVersionFromGit.getVersion()` returning `String`, `getVersionAsJkVersion()` | `getVersion()` returns `JkVersion` | Same. |
+| Static `JkVersionFromGit.handleVersioning(buildable, prefix)` | `JkVersionFromGit.ofShared(baseDir, prefix).handleVersioning(buildable)` | Same method, static and instance. |
+| `JkGit.getRemoteTagAsStrings(url)` | `JkGit.getRemoteTagNames(url)` | Clearer next to `getRemoteTags(url)`. |
+| `JkDockerBuild.setExposedPorts(Integer...)` | `setExposedPorts(int...)` | Primitive type. |
+| `JkDockerJvmBuild.setDownloadMavenRepos(...)` returning `JkDockerBuild` | Returns `JkDockerJvmBuild` | Chaining with the JVM build setters. |
+| `JkDockerAppTester.getDockerBuild()` returning an unchecked `<T extends JkDockerBuild> T` | Returns `JkDockerBuild`: cast it if needed | No unchecked cast. |
+| `JkIntelliJImlGenerator` | `JkIntellijImlGenerator` | Same casing as `JkIntellijIml` and `JkIntellijJdk`. |
+| `JkIntelliJImlGenerator.computeIml2(includeJekaSrc, includeProject)` | `JkIntellijImlGenerator.computeModuleIml(includeJekaSrc, includeProject)` | Not a numbered name. |
+| Package `dev.jeka.core.api.tooling.nativ` | `dev.jeka.core.api.tooling.nativeimage` | `nativ` only dodged the `native` keyword. |
+| `JkNativeCompilation.toArgFileContent(...)` | None: internal | Command-line detail. |
+
+### KBean engine API (`dev.jeka.core.tool`)
+
+| Removed | Replacement | Why |
+|---|---|---|
+| `JkInit` | `JkLauncher` (same methods) | `JkInit` read like an annotation, next to `JkPreInit` and `JkPostInit`. |
+| `JkRunbase.findRunbase(String)` returning `JkRunbase` | Returns `Optional<JkRunbase>`, empty when there is none (it used to throw) | `find…` returns an `Optional`, as for KBeans. |
+| `JkRunbase.getChildRunbase(String)` | `JkRunbase.findChildRunbase(String)`, returning `Optional<JkRunbase>` | Same. |
+| `JkRunbase.registerCLeanAction(...)` | `JkRunbase.registerCleanAction(...)` | Typo. |
+| `JkRunbase.toRelPathName()` | `JkRunbase.getRelativeBaseDirName()` | Says what it returns. |
+| `KBean.getBasePath(String)` | `KBean.resolve(String)` | It resolves a path against the base directory. |
+| Overriding `KBean.cleanOutput()` | None: it is `final`, as the other base methods | |
+| `PicocliMainCommand` | None: package-private | Command-line plumbing. |
+
+### Crypto API (`dev.jeka.core.api.crypto`)
+
+| Removed | Replacement | Why |
+|---|---|---|
+| `JkGpgSigner.ofStandardProject(Path)` | `JkGpgSigner.ofSecretRing(path, passphrase)`, or `ofStandardProperties()` for an armored key | Third variant of reading the configuration; unused. |
+
+The parameters of `JkGpgSigner.ofSecretRing(Path, String)` and `ofDefaultGnuPg(String, String)` are renamed
+`passphrase`, as everywhere else: no change in calls.
+
+### Function, WAR and scaffold APIs
+
+| Removed | Replacement | Why |
+|---|---|---|
+| `JkConsumers.append(JkConsumers)` (raw type) | `append(JkConsumers<T>)` | Typed. |
+| `JkRunnables.fillWith(...)` returning `void` | Returns the `JkRunnables` | Chaining. |
+| Package `dev.jeka.core.api.j2e`, `JkJ2eWarProjectAdapter` | Package `dev.jeka.core.api.war`, `JkWarProjectAdapter` | Names what it builds; J2EE is now Jakarta EE. |
+| `JkJ2eWarProjectAdapter.setWebappPath(String)`, `setExtraStaticResourcePath(Path)` | `JkWarProjectAdapter.setWebappDir(Path)` (relative to the base dir), `setExtraStaticResourceDir(Path)` | `Path` and `…Dir`, as elsewhere. |
+| `JkScaffold.createShellScripts(Path)` | None: internal | Used by the `setup` KBean only. |
+| `JkScaffold.readResource(...)` public | `protected`, for scaffold subclasses | Helper. |
+
+Added: `JkConsumers.insertBefore`, `insertAfter`, `replaceOrAppend`, `remove` and `contains`, as in `JkRunnables`.
+
+### Lookups return an `Optional`
+
+A lookup that may find nothing is named `find…` and returns an `Optional`, as `JkRunbase.findRunbase` and the KBean
+`find` methods. Call `orElse(null)` to keep the former behavior. Getters of settings that may be unset still return
+`null`, as documented.
+
+| Removed | Replacement |
+|---|---|
+| `JkGit.getCurrentBranch()` | `findCurrentBranch()` (empty on detached HEAD) |
+| `JkGit.getLatestTag()` | `findLatestTag()` |
+| `JkGit.getRemoteTagCommit(url, tag)` | `findRemoteTagCommit(url, tag)` |
+| `JkGit.getRemoteDefaultBranch(url)` | `findRemoteDefaultBranch(url)` |
+| `JkGit.extractSuffixFromLastCommitMessage(prefix)` | `findSuffixInLastCommitMessage(prefix)` |
+| `JkClassLoader.loadIfExist(className)` | `findClass(className)` |
+| `JkRepoProperties.getRepoByName(name)` | `findRepoByName(name)` |
+| `JkDependencySet.get(moduleId)` | `findByModuleId(moduleId)` |
+| `JkDependencySet.getMatching(dependency)` | `findMatching(dependency)` |
+| `JkVersionProvider.getVersionOf(...)` | `findVersionOf(...)`; `getVersionOfOrUnspecified(...)` is kept |
+| `JkResolveResult.getVersionOf(moduleId)` | `findVersionOf(moduleId)` |
+| `JkResolvedDependencyNode.getChild(moduleId)`, `getFirst(moduleId)` | `findChild(moduleId)`, `findFirst(moduleId)` |
+| `JkMavenPublication.findFirstNonLocalRepo()` returning `null` | Returns an `Optional` |
+| `JkPathSequence.findEntryContainingClass(className)` returning `null` | Returns an `Optional` |
+| `JkQualifiedDependencySet.findExplicitDeclaredVersion(moduleId)` returning an unspecified version | Returns an empty `Optional` |
+
+### API review: other changes
+
+| Removed | Replacement | Why |
+|---|---|---|
+| Package `dev.jeka.core.api.http` (`JkHttpRequest`, `JkHttpResponse`) | None: internal (`internal.http.HttpRequest`, `HttpResponse`); use the JDK `java.net.http.HttpClient` in build code | Used only by JeKa itself. |
+| `@nodeJs.version` | `@nodejs.nodeVersion` | `version` read as the project version; the other tool versions are `xxxVersion`. |
+| `BaseKBean` (KBean `base`), package `dev.jeka.core.tool.builtins.base` | `JekasrcKBean` (KBean `jekasrc`), package `dev.jeka.core.tool.builtins.jekasrc`; `base` still works on the command line and in properties, with a warning | `base` was mistaken for runbase, base directory and child base; the KBean builds `jeka-src`. |
+| `JkBaseScaffold`, `BaseKBean.BaseScaffoldOptions`, `BaseKBean.getBaseScaffold()` | `JkJekasrcScaffold`, `JekasrcKBean.JekasrcScaffoldOptions`, `JekasrcKBean.getJekasrcScaffold()` | Same. |
+| `NodeJsKBean` (KBean `nodeJs`) | `NodejsKBean` (KBean `nodejs`); `nodeJs` still works, with a warning | The only KBean name in camelCase; the artifact and package are `nodejs`. |
+| `@openapi.helpGenerator` (property) | `@openapi.generatorName` | The property had the name of the `helpGenerator` command. |
+| `DockerKBean.JvmConfig` | `@docker.jvmImageName`, `jvmBaseImage`, `jvmOptions`, `jvmAgents` | Unused class duplicating these properties. |
+| `jeka eclipse: all` | `jeka eclipse: syncAll` | Same name as `intellij: syncAll`. |
+| Option classes of the KBeans with a `Jk` prefix: `ProjectKBean.JkPackOptions`, `JkTestOptions`, `JkLayoutOptions`, `JkCompilationOptions`, `JkRunOptions`, `JkProjectScaffoldOptions`, `JkPublishOptions`, `MavenKBean.JkPublicationOptions`, `JkScaffoldOptions`, `JkGitVersioning` | The same names without `Jk` (`ProjectKBean.PackOptions`, `ScaffoldOptions`, `GitVersioning`…); `jeka.properties` is unchanged | Engine classes have no `Jk` prefix, as `JekasrcKBean.JekasrcScaffoldOptions` or `BundleKBean.JlinkOptions`. |
+| `--duration`, `--animations`, `--stderr` | `--log-duration`, `--log-animations`, `--log-stderr` (short options `-ld` and `-la` unchanged); the former names still work, hidden from the help | All log options start with `--log-`, as `--log-style`. |
+| `dev.jeka.core.tool.JkException` | `dev.jeka.core.api.system.JkException` | The API no longer depends on the KBean engine. |
+| `JkConstants.OUTPUT_PATH`, `JEKA_WORK_PATH`, `JEKA_SRC_DIR`, `JEKA_SRC_CLASSES_DIR`, `PROPERTIES_FILE` | `JkLocator.OUTPUT_PATH`, ... (same names) | Same. The other `JkConstants` (property names) stay in `dev.jeka.core.tool`. |
+| Packages `dev.jeka.core.api.*.embedded` | `dev.jeka.core.internal.*.embedded` (`JkJsonImpl` → `JsonImpl`, `JkAnsiConsoleImpl` → `AnsiConsoleImpl`) | Implementations loaded by JeKa, not API. |
+| Package `dev.jeka.core.tool.builtins.tooling.nativ` | `dev.jeka.core.tool.builtins.tooling.nativeimage` (the `native:` KBean name is unchanged) | Same name as `api.tooling.nativeimage`. |
+| `jeka-output/j2e-war` (exploded WAR) | `jeka-output/exploded-war` | `j2e` is gone. |
+| `JkCompileLayout.addResource(...)` | `addResources(...)` | Same name as `addSources(...)`. |
+| `JkCompileLayout.getClassDirPath()` | `resolveClassDir()` | Duplicate. |
+| `JkProject.fullBuildTask()` | `fullBuild()` | Duplicate, unused. |
+| `JkResourceProcessor.addInterpolation(String...)` | `addInterpolator(Map)`, or `addInterpolator("**", key1, value1, ...)` | Duplicate. |
+| `JkPathTree.copyTo(...)` returning the number of copied files | Returns the tree, as `JkPathTreeSet.copyTo(...)` | Chaining, one behavior. |
+
+### Engine entry points and `find()` (#470)
+
+| Removed | Replacement |
+|---|---|
+| `Main.exec(...)`, `Main.release()` (deprecated) | `JkLauncher.runbase(...)`, `JkLauncher.kbean(...)`, `JkLauncher.release()` |
+| `JkRunbase.find(Class)` loading a KBean of the command line or of the properties while the runbase initializes | `find()` returns only the KBeans already loaded at that time, with a warning: move the code from `init()` to a `@JkPostInit` method |
+
+### Tooling API review
+
+| Removed | Replacement | Why |
+|---|---|---|
+| `JkGit.getVersionFromCommitMessage(prefix)` returning `String` | Returns `JkVersion` | Same type as `getVersionFromTag()`. |
+| Static `JkGit.exec(Object...)` | `JkGit.of().execCmd(...)` | Duplicate of the instance methods. |
+| `JkGit.tagRemote()` | `jeka git: tagRemote` | It prompts the user: a command, not API. |
+| `JkGit.Tag.ofGitCmdlineResult(...)` | None: package-private | Parsing detail. |
+| `JkDocker.prepareExecJekaInDocker(...)`, `execJekaInDocker(...)` | `JkDocker.of().addParams("run", ...).exec()` | Unused. |
+| `DockerfileTemplate.render(JkDockerBuild)` | `render()` | The parameter was not used. |
+| `JkIntellijJdk.of(String)` | `JkIntellijJdk.ofName(String)` | Duplicate. |
+| `JkIntellijIml.setIsModuleBaseJekaSrc(boolean)` | `setForJekaSrc(boolean)` | Clearer name. |
+| `JkIntellijIml.Content.excludePattern`, `url` fields | `setExcludePattern(...)`, `setUrl(...)` and getters | No public mutable fields. |
+| `JkIntellijIml.SourceFolder.getUrl()` | `getPath()` | It returns a `Path`, as `ExcludeFolder.getPath()`. |
+| `new JkIntellijIml.ExcludeFolder(path)` | `ExcludeFolder.of(path)` | Factory, as `SourceFolder.of(...)`. |
+| `JkIntellijImlGenerator.computeIml(includeJekaSrc, includeProject)` | `computeModuleIml(includeJekaSrc, includeProject)` | Not mistaken for `computeIml(isForJekaSrc)`. |
+| `JkNativeCompilation.setIncludesAllResources(boolean)` | `setIncludeAllResources(boolean)` | Grammar. |
+
+### Classes moved to `dev.jeka.core.internal`
+
+These classes are not part of the public API anymore. They move to `dev.jeka.core.internal`, in a sub-package named
+like their former one, without the `Jk` prefix. Internal classes may change in any release.
+
+| Moved class | New internal class | Public replacement |
+|---|---|---|
+| `api.crypto.gpg.JkGpgVerifier` | `internal.crypto.gpg.GpgVerifier` | |
+| `api.crypto.gpg.JkInternalGpgDoer` | `internal.crypto.gpg.GpgDoer` | `JkGpgSigner` |
+| `api.file.JkUrlFileProxy` | `internal.file.UrlFileProxy` | `java.net.http.HttpClient` |
+| `api.function.JkStreamDecorator` | `internal.function.StreamDecorator` | `JkPathTree.stream()` |
+| `api.j2e.JkJ2eWarArchiver` | `internal.war.WarArchiver` | `JkWarProjectAdapter` |
+| `api.marshalling.json.JkJson` | `internal.marshalling.json.Json` | |
+| `api.java.JkInternalChildFirstClassLoader`, `JkInternalEmbeddedClassloader`, `JkInternalJarShader`, `JkJarPacker`, `JkJarWriter` | `internal.java.ChildFirstClassLoader`, `EmbeddedClassloader`, `JarShader`, `JarPacker`, `JarWriter` | `project: pack`, `JkProjectPackaging` |
+| `api.java.JkInternalClassFile` | `internal.java.classfile.ClassFile` | `JkClassLoader.findClassesHavingMainMethod()` |
+| `api.java.tools.JkJdeps`, `JkJlink`, `JkJpackage` | `internal.java.tools.Jdeps`, `Jlink`, `Jpackage` | `bundle:` KBean |
+| `api.marshalling.xml.JkDomDocument`, `JkDomElement`, `JkDomXPath` | `internal.marshalling.xml.DomDocument`, `DomElement`, `DomXPath` | |
+| `api.project.JkDependenciesTxt` | `internal.project.DependenciesTxt` | `jeka.project.deps` file, `JkProject` |
+| `api.system.JkAnsiConsole` | `internal.system.AnsiConsoleSupport` | `JkAnsi` |
+| `api.system.JkBusyIndicator`, `JkConsoleSpinner`, `JkPrompt` | `internal.system.BusyIndicator`, `ConsoleSpinner`, `Prompt` | |
+| `api.text.Jk2ColumnsText`, `Jk3ColumnsText` | `internal.text.TwoColumnsText`, `ThreeColumnsText` | `JkColumnText` |
+| `api.tooling.eclipse.JkEclipseClasspathGenerator`, `JkEclipseProjectGenerator` | `internal.tooling.eclipse.EclipseClasspathGenerator`, `EclipseProjectGenerator` | `eclipse:` KBean |
+| `api.tooling.intellij.JkIntellijCompilerXml`, `JkIntellijImlReader`, `JkIntellijMiscXml`, `JkIntellijModulesXml` | `internal.tooling.intellij.IntellijCompilerXml`, `IntellijImlReader`, `IntellijMiscXml`, `IntellijModulesXml` | `JkIntelliJImlGenerator`, `intellij:` KBean |
+| `api.depmanagement.JkCoordinateSearch` | `internal.depmanagement.CoordinateSearch` | |
+| `api.depmanagement.engine.*` | `internal.depmanagement.engine.*` | `JkDependencyResolver`, `JkMavenPublication` |
+| `api.depmanagement.publication.JkArtifactPublisher`, `JkInternalPublisher`, `JkMavenMetadata`, `JkPomTemplateGenerator` | `internal.depmanagement.engine.ArtifactPublisher`, `Publisher`, `MavenMetadata`, `PomTemplateGenerator` | `JkMavenPublication` |
+| `api.depmanagement.resolution.JkInternalDependencyResolver` | `internal.depmanagement.engine.DependencyResolver` | `JkDependencyResolver` |
+| `api.tooling.maven.JkMavenProject`, `JkMvn`, `JkPom` | `internal.tooling.maven.MavenProject`, `Mvn`, `Pom` | `maven:` KBean, `JkMavenPublication` |
+
+`JkIntellijIml.toDoc()` is replaced by `toXml()`, returning the XML text.
+`JkInfo.setVersion` is removed from the public API: the version is the one of the running JeKa.
+
 ## Removed Deprecated Elements (after JeKa 0.11.74)
 
 The API, properties, commands and annotations deprecated in previous versions have been removed. A build still using
@@ -8001,7 +8405,7 @@ JeKa stops with a message naming the replacement when it finds one of these:
 | `JkPathSequence.getEntry(int)` | `JkPathSequence.getElement(int)` |
 | `JkPathTree.getRelativeFiles()`, `JkZipTree.getRelativeFiles()` | `stream().excludeDirectories().relativizeFromRoot()` |
 | `JkUtilsIterable.listOf(T...)` | `List.of(...)` or `Arrays.asList(...)` |
-| `JkUtilsNet.sendHttpRequest(...)`, `JkUtilsNet.downloadFile(...)`, `JkUtilsNet.BasicHttpResponse` | `JkHttpRequest`, `JkHttpResponse` |
+| `JkUtilsNet.sendHttpRequest(...)`, `JkUtilsNet.downloadFile(...)`, `JkUtilsNet.BasicHttpResponse` | `java.net.http.HttpClient` |
 | `JkResolutionParameters.JkConflictResolver.LATEST_VERSION` | `JkResolutionParameters.JkConflictResolver.DEFAULT` |
 | `IntellijKBean.configureIml(...)` | `IntellijKBean.customizeIml(...)` |
 

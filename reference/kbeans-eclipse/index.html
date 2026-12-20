@@ -501,14 +501,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../tutorials/build-base/" class="md-nav__link">
+      <a href="../../tutorials/build-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Build in Base Mode
+  Build in jeka-src Mode
 
     
   </span>
@@ -1542,14 +1542,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../kbeans-base/" class="md-nav__link">
+      <a href="../kbeans-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  base
+  jekasrc
 
     
   </span>
@@ -2667,7 +2667,7 @@ provides methods for generating metadata files for the <em>Eclipse</em> IDE, spe
 </span></code></pre></div>
 Run it again after changing dependencies or the source layout. An existing <code>.project</code> file is left unchanged.</p>
 <p>In a directory containing several projects, generate the files of all sub-directories having a <em>jeka-src</em> directory:
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1">jeka<span class="w"> </span>eclipse:<span class="w"> </span>all
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1">jeka<span class="w"> </span>eclipse:<span class="w"> </span>syncAll
 </span></code></pre></div></p>
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
 <div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-2-1"><span class="c1"># Use absolute paths instead of the JEKA_USER_HOME variable</span>
@@ -2710,12 +2710,12 @@ Run it again after changing dependencies or the source layout. An existing <code
 </thead>
 <tbody>
 <tr>
-<td>all</td>
-<td>Generates Eclipse files (.project and .classpath) on all sub-folders of the current directory. Only sub-folders having a jeka-src directory are taken in account. See 'sync'.</td>
-</tr>
-<tr>
 <td>sync</td>
 <td>Generates Eclipse files (.classpath and .project) in the current directory. The files reflect project dependencies and source layout.</td>
+</tr>
+<tr>
+<td>syncAll</td>
+<td>Generates Eclipse files (.project and .classpath) on all sub-folders of the current directory. Only sub-folders having a jeka-src directory are taken in account. See 'sync'.</td>
 </tr>
 </tbody>
 </table>

@@ -501,14 +501,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../tutorials/build-base/" class="md-nav__link">
+      <a href="../../tutorials/build-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Build in Base Mode
+  Build in jeka-src Mode
 
     
   </span>
@@ -884,10 +884,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#publish-a-library-built-in-base-mode" class="md-nav__link">
+  <a href="#publish-a-library-built-in-jeka-src-mode" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Publish a Library Built in Base Mode
+        Publish a Library Built in jeka-src Mode
       </span>
     </span>
   </a>
@@ -1688,14 +1688,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../reference/kbeans-base/" class="md-nav__link">
+      <a href="../../reference/kbeans-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  base
+  jekasrc
 
     
   </span>
@@ -2735,10 +2735,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#publish-a-library-built-in-base-mode" class="md-nav__link">
+  <a href="#publish-a-library-built-in-jeka-src-mode" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Publish a Library Built in Base Mode
+        Publish a Library Built in jeka-src Mode
       </span>
     </span>
   </a>
@@ -2835,7 +2835,7 @@ excludes them.</p>
 <p>To publish other files of <code>jeka-output</code> along, list their classifier and extension: <code>@maven.pub.extraArtifacts=all, doc.zip</code>.
 Files are expected in <em>jeka-output</em>, named after the main JAR (e.g. <code>org.example.my-lib-all.jar</code>, <code>org.example.my-lib-doc.zip</code>).</p>
 <h2 id="set-what-is-published">Set What Is Published<a class="headerlink" href="#set-what-is-published" title="Permanent link">&para;</a></h2>
-<p>A publication needs a module ID and a version. Declare them on the <a href="../../reference/kbeans-project/"><code>project</code></a> or <a href="../../reference/kbeans-base/"><code>base</code></a> KBean:
+<p>A publication needs a module ID and a version. Declare them on the <a href="../../reference/kbeans-project/"><code>project</code></a> or <a href="../../reference/kbeans-jekasrc/"><code>jekasrc</code></a> KBean:
 <div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-2-1"><span class="na">@project.moduleId</span><span class="o">=</span><span class="s">org.example:my-lib</span>
 </span><span id="__span-2-2"><span class="na">@project.version</span><span class="o">=</span><span class="s">1.0.0</span>
 </span></code></pre></div>
@@ -2895,14 +2895,14 @@ Credentials and signing key are read from environment variables. See the plugin 
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-10-1">jeka<span class="w"> </span>project:<span class="w"> </span>pack<span class="w"> </span>maven:<span class="w"> </span>publish
 </span></code></pre></div>
 Properties prefixed with <code>_</code> apply to the parent only. The BOM lists each child with the module ID it is published with: its <code>@maven.pub.moduleId</code>, or else its <code>@project.moduleId</code>.</p>
-<h2 id="publish-a-library-built-in-base-mode">Publish a Library Built in Base Mode<a class="headerlink" href="#publish-a-library-built-in-base-mode" title="Permanent link">&para;</a></h2>
-<p>While <code>base</code> mode is often used for applications, it can also be used to build and publish libraries. To do so, you must define a <code>moduleId</code> and a <code>version</code>.</p>
+<h2 id="publish-a-library-built-in-jeka-src-mode">Publish a Library Built in jeka-src Mode<a class="headerlink" href="#publish-a-library-built-in-jeka-src-mode" title="Permanent link">&para;</a></h2>
+<p>While jeka-src mode is often used for applications, it can also be used to build and publish libraries. To do so, you must define a <code>moduleId</code> and a <code>version</code>.</p>
 <p>Add these to your <code>jeka.properties</code>:</p>
-<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-11-1"><span class="na">@base.moduleId</span><span class="o">=</span><span class="s">org.example:my-lib</span>
+<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-11-1"><span class="na">@jekasrc.moduleId</span><span class="o">=</span><span class="s">org.example:my-lib</span>
 </span><span id="__span-11-2"><span class="na">@maven.pub.version</span><span class="o">=</span><span class="s">1.0.0-SNAPSHOT</span>
 </span></code></pre></div>
 <p>Create the JAR and publish it to a Maven repository. The JAR must exist, so run <code>pack</code> in the same command:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1">jeka<span class="w"> </span>base:<span class="w"> </span>pack<span class="w"> </span>maven:<span class="w"> </span>publish
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1">jeka<span class="w"> </span>jekasrc:<span class="w"> </span>pack<span class="w"> </span>maven:<span class="w"> </span>publish
 </span></code></pre></div>
 <p>Without a configured repository, the library is published in the JeKa local repository (<em>~/.jeka/maven-publish-dir</em>, or under <code>JEKA_USER_HOME</code> if set). 
 See the <a href="../../reference/kbeans-maven/#publish">Maven KBean</a> to configure a remote repository.</p>

@@ -501,14 +501,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../tutorials/build-base/" class="md-nav__link">
+      <a href="../../tutorials/build-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Build in Base Mode
+  Build in jeka-src Mode
 
     
   </span>
@@ -1644,14 +1644,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../reference/kbeans-base/" class="md-nav__link">
+      <a href="../../reference/kbeans-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  base
+  jekasrc
 
     
   </span>
@@ -2719,8 +2719,8 @@ properties, but runs because the command line names it. A KBean with <code>@&lt;
 initialized: only the <code>@JkPreInit</code> and <code>@JkPostInit</code> methods it declares for other KBeans are left out. Those that
 other KBeans declare for it still apply.</p>
 <p>In this example, initializing <code>Custom</code> (as default KBean, or with <code>@custom=on</code>) also initializes <code>maven</code>, and the
-KBean that builds the runbase, returned by <code>getBuildableKBeanClass()</code>: <code>project</code> or <code>base</code> if the command line, an
-<code>@&lt;kbean&gt;=on</code> property or an initialized KBean already involves one of them, otherwise <code>project</code> when the runbase has a <code>src</code> folder, <code>base</code> when not.</p>
+KBean that builds the runbase, returned by <code>getBuildableKBeanClass()</code>: <code>project</code> or <code>jekasrc</code> if the command line, an
+<code>@&lt;kbean&gt;=on</code> property or an initialized KBean already involves one of them, otherwise <code>project</code> when the runbase has a <code>src</code> folder, <code>jekasrc</code> when not.</p>
 <div class="language-java highlight"><span class="filename">jeka-src/Custom.java</span><pre><span></span><code><span id="__span-0-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkPostInit</span><span class="p">;</span>
 </span><span id="__span-0-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkRequire</span><span class="p">;</span>
 </span><span id="__span-0-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkRunbase</span><span class="p">;</span>

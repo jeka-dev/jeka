@@ -501,14 +501,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../tutorials/build-base/" class="md-nav__link">
+      <a href="../../tutorials/build-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Build in Base Mode
+  Build in jeka-src Mode
 
     
   </span>
@@ -1540,14 +1540,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../kbeans-base/" class="md-nav__link">
+      <a href="../kbeans-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  base
+  jekasrc
 
     
   </span>
@@ -2784,7 +2784,7 @@ This is a central class in Jeka API.</p>
 </span><span id="__span-1-5"><span class="n">JkPathTree</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"build/classes"</span><span class="p">).</span><span class="na">zipTo</span><span class="p">(</span><span class="n">Paths</span><span class="p">.</span><span class="na">get</span><span class="p">(</span><span class="s">"mylib.jar"</span><span class="p">));</span>
 </span><span id="__span-1-6">
 </span><span id="__span-1-7"><span class="c1">// Traverse the tree breadth first (as opposed to depth first) </span>
-</span><span id="__span-1-8"><span class="n">JkPathTree</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"build/classes"</span><span class="p">).</span><span class="na">streamBreathFirst</span><span class="p">().</span><span class="na">forEach</span><span class="p">(</span><span class="n">file</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">file</span><span class="p">));</span>
+</span><span id="__span-1-8"><span class="n">JkPathTree</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"build/classes"</span><span class="p">).</span><span class="na">streamBreadthFirst</span><span class="p">().</span><span class="na">forEach</span><span class="p">(</span><span class="n">file</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">file</span><span class="p">));</span>
 </span><span id="__span-1-9">
 </span><span id="__span-1-10"><span class="c1">// Checksum of file paths and contents, to tell whether the tree changed (see below)</span>
 </span><span id="__span-1-11"><span class="n">String</span><span class="w"> </span><span class="n">md5</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JkPathTree</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">"src/main/java"</span><span class="p">).</span><span class="na">checksum</span><span class="p">(</span><span class="s">"MD5"</span><span class="p">);</span>
@@ -2792,7 +2792,7 @@ This is a central class in Jeka API.</p>
 <h2 id="skip-work-when-inputs-are-unchanged">Skip work when inputs are unchanged<a class="headerlink" href="#skip-work-when-inputs-are-unchanged" title="Permanent link">&para;</a></h2>
 <p><code>JkPathTree.checksum(algorithm)</code> digests the relative paths and contents of the files of a tree (in path order, so the
 result is stable across runs), <code>JkPathTreeSet.checksum(algorithm)</code> does the same for several trees, and
-<code>JkPathFile.getChecksum(algorithm)</code> for a single file. Timestamps and the root location are ignored.</p>
+<code>JkPathFile.checksum(algorithm)</code> for a single file. Timestamps and the root location are ignored.</p>
 <p>Use them for up-to-date checks, e.g. in a plugin generating sources from a spec file, so that the generation is skipped
 when nothing changed. Store the checksum in the <code>.jeka-work</code> folder of the base dir, not in <code>jeka-output</code>, as JeKa
 does for its own checks. Include every input in the checksum, including the tool version and its options.</p>
@@ -2800,7 +2800,7 @@ does for its own checks. Include every input in the checksum, including the tool
 </span><span id="__span-2-2"><span class="n">String</span><span class="w"> </span><span class="n">checksum</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JkPathTree</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">specDir</span><span class="p">).</span><span class="na">checksum</span><span class="p">(</span><span class="s">"SHA-256"</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">generatorVersion</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">options</span><span class="p">;</span>
 </span><span id="__span-2-3"><span class="kt">boolean</span><span class="w"> </span><span class="n">upToDate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">stamp</span><span class="p">.</span><span class="na">exists</span><span class="p">()</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">checksum</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="n">stamp</span><span class="p">.</span><span class="na">readAsString</span><span class="p">())</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">Files</span><span class="p">.</span><span class="na">exists</span><span class="p">(</span><span class="n">outputDir</span><span class="p">);</span>
 </span><span id="__span-2-4"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">upToDate</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-5"><span class="w">    </span><span class="n">stamp</span><span class="p">.</span><span class="na">deleteIfExist</span><span class="p">();</span><span class="w">   </span><span class="c1">// no stamp left if generation fails</span>
+</span><span id="__span-2-5"><span class="w">    </span><span class="n">stamp</span><span class="p">.</span><span class="na">deleteIfExists</span><span class="p">();</span><span class="w">   </span><span class="c1">// no stamp left if generation fails</span>
 </span><span id="__span-2-6"><span class="w">    </span><span class="n">generate</span><span class="p">(</span><span class="n">specDir</span><span class="p">,</span><span class="w"> </span><span class="n">outputDir</span><span class="p">);</span>
 </span><span id="__span-2-7"><span class="w">    </span><span class="n">stamp</span><span class="p">.</span><span class="na">write</span><span class="p">(</span><span class="n">checksum</span><span class="p">);</span>
 </span><span id="__span-2-8"><span class="p">}</span>

@@ -8,14 +8,14 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="The native KBean: compiles a project or base-mode code to a native executable with GraalVM; its settings.">
+        <meta name="description" content="The native KBean: compiles a project or `jeka-src` code to a native executable with GraalVM; its settings.">
       
       
       
       
       
       
-        <link rel="prev" href="../kbeans-base/">
+        <link rel="prev" href="../kbeans-jekasrc/">
       
       
         <link rel="next" href="../kbeans-bundle/">
@@ -501,14 +501,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../tutorials/build-base/" class="md-nav__link">
+      <a href="../../tutorials/build-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Build in Base Mode
+  Build in jeka-src Mode
 
     
   </span>
@@ -1544,14 +1544,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../kbeans-base/" class="md-nav__link">
+      <a href="../kbeans-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  base
+  jekasrc
 
     
   </span>
@@ -2760,7 +2760,7 @@
 <p>Creates native executables.</p>
 <p>A native image is an executable file created from Java bytecode.
 This KBean allows creating native images from executable jars generated from the project.</p>
-<p><a href="https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/builtins/tooling/nativ/NativeKBean.java"><code>NativeKBean</code></a> enables native compilation for the <a href="../kbeans-project/"><code>project</code></a> and <a href="../kbeans-base/"><code>base</code> KBeans</a>.</p>
+<p><a href="https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/builtins/tooling/nativeimage/NativeKBean.java"><code>NativeKBean</code></a> enables native compilation for the <a href="../kbeans-project/"><code>project</code></a> and <a href="../kbeans-jekasrc/"><code>jekasrc</code> KBeans</a>.</p>
 <p><strong>Key Features</strong></p>
 <ul>
 <li>Compiles classes into native executables.</li>
@@ -2769,7 +2769,7 @@ This KBean allows creating native images from executable jars generated from the
 <li>Handles static linkage with minimal configuration.</li>
 </ul>
 <h2 id="usage">Usage<a class="headerlink" href="#usage" title="Permanent link">&para;</a></h2>
-<p>The <code>NativeKBean</code> works with either <a href="../kbeans-project/"><code>project</code></a> or <a href="../kbeans-base/"><code>base</code> KBeans</a> to compile your Java application into a native executable using GraalVM native-image.</p>
+<p>The <code>NativeKBean</code> works with either <a href="../kbeans-project/"><code>project</code></a> or <a href="../kbeans-jekasrc/"><code>jekasrc</code> KBeans</a> to compile your Java application into a native executable using GraalVM native-image.</p>
 <h3 id="basic-invocation">Basic Invocation<a class="headerlink" href="#basic-invocation" title="Permanent link">&para;</a></h3>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-0-1">jeka<span class="w"> </span>native:<span class="w"> </span>compile
 </span></code></pre></div>
@@ -2811,10 +2811,10 @@ This KBean allows creating native images from executable jars generated from the
 </ul>
 <h3 id="programmatic-configuration">Programmatic Configuration<a class="headerlink" href="#programmatic-configuration" title="Permanent link">&para;</a></h3>
 <p>You can also configure the <code>NativeKBean</code> programmatically:</p>
-<div class="language-java highlight"><pre><span></span><code><span id="__span-2-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.tooling.nativ.JkNativeCompilation</span><span class="p">;</span>
+<div class="language-java highlight"><pre><span></span><code><span id="__span-2-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.tooling.nativeimage.JkNativeCompilation</span><span class="p">;</span>
 </span><span id="__span-2-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkPostInit</span><span class="p">;</span>
 </span><span id="__span-2-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
-</span><span id="__span-2-4"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.tooling.nativ.NativeKBean</span><span class="p">;</span>
+</span><span id="__span-2-4"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.tooling.nativeimage.NativeKBean</span><span class="p">;</span>
 </span><span id="__span-2-5">
 </span><span id="__span-2-6"><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">Build</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-2-7">
@@ -2899,7 +2899,7 @@ repositories <code>1.1.18</code> and <code>1.1.20</code>, makes Spring Boot exec
 <h3 id="requirements">Requirements<a class="headerlink" href="#requirements" title="Permanent link">&para;</a></h3>
 <ul>
 <li>GraalVM is automatically downloaded if not already available</li>
-<li>The <a href="../kbeans-project/"><code>project</code></a> or <a href="../kbeans-base/"><code>base</code> KBean</a> must be present in your build</li>
+<li>The <a href="../kbeans-project/"><code>project</code></a> or <a href="../kbeans-jekasrc/"><code>jekasrc</code> KBean</a> must be present in your build</li>
 </ul>
 <p>See <a href="../api-native/">native API</a> for low-level API details.</p>
 <h2 id="summary">Summary<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>

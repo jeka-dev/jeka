@@ -501,14 +501,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../tutorials/build-base/" class="md-nav__link">
+      <a href="../../tutorials/build-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Build in Base Mode
+  Build in jeka-src Mode
 
     
   </span>
@@ -1039,6 +1039,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Declare the JeKa Versions a Plugin Works With
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rename-a-kbean-without-breaking-its-users" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Rename a KBean Without Breaking Its Users
       </span>
     </span>
   </a>
@@ -1666,14 +1677,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../reference/kbeans-base/" class="md-nav__link">
+      <a href="../../reference/kbeans-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  base
+  jekasrc
 
     
   </span>
@@ -2712,6 +2723,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#rename-a-kbean-without-breaking-its-users" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Rename a KBean Without Breaking Its Users
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2809,8 +2831,8 @@ In IntelliJ, the default working directory is the <em>project directory</em>, wh
 <p>With the <a href="https://plugins.jetbrains.com/plugin/24505-jeka">JeKa plugin for IntelliJ</a>, run or debug KBean methods from
 the editor gutter instead.</p>
 <h2 id="create-a-plugin">Create a Plugin<a class="headerlink" href="#create-a-plugin" title="Permanent link">&para;</a></h2>
-<p>A plugin is a library: build it in base mode or project mode. Generate one with:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1">jeka<span class="w"> </span>base:<span class="w"> </span>scaffold<span class="w"> </span>scaffold.kind<span class="o">=</span>PLUGIN<span class="w">       </span><span class="c1"># or 'project: scaffold scaffold.kind=PLUGIN'</span>
+<p>A plugin is a library: build it in jeka-src mode or project mode. Generate one with:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1">jeka<span class="w"> </span>jekasrc:<span class="w"> </span>scaffold<span class="w"> </span>scaffold.kind<span class="o">=</span>PLUGIN<span class="w">       </span><span class="c1"># or 'project: scaffold scaffold.kind=PLUGIN'</span>
 </span></code></pre></div>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-5-1">.
 </span><span id="__span-5-2">├── jeka-src
@@ -2821,7 +2843,7 @@ the editor gutter instead.</p>
 </span><span id="__span-5-7">│       └── samples/Sample1.java
 </span><span id="__span-5-8">└── jeka.properties
 </span></code></pre></div>
-<p>The scaffolded <code>_dev/Custom.java</code> sets the module id and the version, in Java: there, <code>@base.moduleId</code> in
+<p>The scaffolded <code>_dev/Custom.java</code> sets the module id and the version, in Java: there, <code>@jekasrc.moduleId</code> in
 <code>jeka.properties</code> would be overridden. The version, <code>&lt;JeKa version&gt;-0</code>, is not a SNAPSHOT: publishing it a second
 time fails.</p>
 <p>With <code>project: scaffold scaffold.kind=PLUGIN</code>, the KBean is <code>src/main/java/your/basepackage/XxxxxKBean.java</code>,
@@ -2838,11 +2860,11 @@ as a file: it is not written to the POM, so don't declare <code>jeka-core</code>
 </span><span id="__span-6-3"><span class="p">}</span>
 </span></code></pre></div></li>
 <li>In <code>jeka-src/_dev/Custom.java</code>, set your module id and a SNAPSHOT version:
-   <div class="language-java highlight"><pre><span></span><code><span id="__span-7-1"><span class="n">baseKBean</span><span class="p">.</span><span class="na">setModuleId</span><span class="p">(</span><span class="s">"org.example:my-plugin"</span><span class="p">);</span>
-</span><span id="__span-7-2"><span class="n">baseKBean</span><span class="p">.</span><span class="na">setVersion</span><span class="p">(</span><span class="s">"1.0.0-SNAPSHOT"</span><span class="p">);</span>
+   <div class="language-java highlight"><pre><span></span><code><span id="__span-7-1"><span class="n">jekasrcKBean</span><span class="p">.</span><span class="na">setModuleId</span><span class="p">(</span><span class="s">"org.example:my-plugin"</span><span class="p">);</span>
+</span><span id="__span-7-2"><span class="n">jekasrcKBean</span><span class="p">.</span><span class="na">setVersion</span><span class="p">(</span><span class="s">"1.0.0-SNAPSHOT"</span><span class="p">);</span>
 </span></code></pre></div></li>
 <li>Publish it in the JeKa local repository:
-   <div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1">jeka<span class="w"> </span>base:<span class="w"> </span>pack<span class="w"> </span>maven:<span class="w"> </span>publishLocal
+   <div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1">jeka<span class="w"> </span>jekasrc:<span class="w"> </span>pack<span class="w"> </span>maven:<span class="w"> </span>publishLocal
 </span></code></pre></div></li>
 <li>In the other project, add it to the classpath. The JeKa local repository is searched by default:
    <div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-9-1"><span class="na">jeka.classpath</span><span class="o">=</span><span class="s">org.example:my-plugin:1.0.0-SNAPSHOT</span>
@@ -2900,12 +2922,12 @@ are ignored.</p>
 </span><span id="__span-12-3">com.example.jeka.BarKBean
 </span></code></pre></div>
 <p>Put this file in the resources of the plugin: <code>src/main/resources/META-INF/jeka-kbeans</code> for a project with a Maven
-layout, <code>jeka-src/META-INF/jeka-kbeans</code> for a plugin built with the <code>base</code> KBean. Plugins created with
-<code>base: scaffold scaffold.kind=PLUGIN</code> or <code>project: scaffold scaffold.kind=PLUGIN</code> have it already.</p>
+layout, <code>jeka-src/META-INF/jeka-kbeans</code> for a plugin built with the <code>jekasrc</code> KBean. Plugins created with
+<code>jekasrc: scaffold scaffold.kind=PLUGIN</code> or <code>project: scaffold scaffold.kind=PLUGIN</code> have it already.</p>
 <ul>
 <li>A KBean of a jar without this file is not found, even if the jar is on the JeKa classpath.</li>
 <li>A plugin can't replace a KBean of JeKa core: if a jar declares a KBean having the name of a core KBean (as
-  <code>project</code>, <code>base</code> or <code>git</code>), JeKa fails and names the class and the jar.</li>
+  <code>project</code>, <code>jekasrc</code> or <code>git</code>), JeKa fails and names the class and the jar.</li>
 <li><code>FAT</code> and <code>SHADE</code> jars keep only the <code>META-INF/jeka-kbeans</code> of the packed project: the files of its dependencies
   are dropped, so that a plugin doesn't expose the KBeans of its dependencies.</li>
 </ul>
@@ -2922,7 +2944,7 @@ method or <code>jeka &lt;kbean&gt;: --doc</code>, or a <code>WARN</code> for an 
 <h2 id="declare-the-jeka-versions-a-plugin-works-with">Declare the JeKa Versions a Plugin Works With<a class="headerlink" href="#declare-the-jeka-versions-a-plugin-works-with" title="Permanent link">&para;</a></h2>
 <p>A plugin declares the lowest JeKa version it works with, and the URL of a file listing the JeKa versions that broke
 it, in its manifest. The scaffolded <code>_dev/Custom.java</code> does it:</p>
-<div class="language-java highlight"><span class="filename">jeka-src/_dev/Custom.java</span><pre><span></span><code><span id="__span-13-1"><span class="n">baseKBean</span><span class="p">.</span><span class="na">manifestCustomizers</span><span class="p">.</span><span class="na">append</span><span class="p">(</span>
+<div class="language-java highlight"><span class="filename">jeka-src/_dev/Custom.java</span><pre><span></span><code><span id="__span-13-1"><span class="n">jekasrcKBean</span><span class="p">.</span><span class="na">manifestCustomizers</span><span class="p">.</span><span class="na">append</span><span class="p">(</span>
 </span><span id="__span-13-2"><span class="w">        </span><span class="n">JkJekaVersionRanges</span><span class="p">.</span><span class="na">manifestCustomizer</span><span class="p">(</span><span class="n">JkInfo</span><span class="p">.</span><span class="na">getJekaVersion</span><span class="p">(),</span>
 </span><span id="__span-13-3"><span class="w">                </span><span class="s">"https://raw.githubusercontent.com/my-org/my-plugin/master/breaking_versions.txt"</span><span class="p">));</span>
 </span></code></pre></div>
@@ -2932,6 +2954,24 @@ and the older ones don't work with this JeKa version and the newer ones:</p>
 </span></code></pre></div>
 <p>When a KBean of the plugin is created, JeKa reads the file (cached one day), and logs a warning if the running JeKa
 version breaks the plugin. Nothing is checked for SNAPSHOT versions.</p>
+<h2 id="rename-a-kbean-without-breaking-its-users">Rename a KBean Without Breaking Its Users<a class="headerlink" href="#rename-a-kbean-without-breaking-its-users" title="Permanent link">&para;</a></h2>
+<p>Rename the class, and list the former names with <code>@JkFormerNames</code>, so that the builds using them keep working:</p>
+<div class="language-java highlight"><span class="filename">src/main/java/com/example/jeka/FooKBean.java</span><pre><span></span><code><span id="__span-15-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkFormerNames</span><span class="p">;</span>
+</span><span id="__span-15-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
+</span><span id="__span-15-3">
+</span><span id="__span-15-4"><span class="nd">@JkFormerNames</span><span class="p">(</span><span class="s">"fooTool"</span><span class="p">)</span>
+</span><span id="__span-15-5"><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">FooKBean</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-15-6"><span class="w">    </span><span class="p">...</span>
+</span><span id="__span-15-7"><span class="p">}</span>
+</span></code></pre></div>
+<p>Update the class name in <code>META-INF/jeka-kbeans</code>. A former name is accepted wherever the KBean name is: on the command
+line (<code>jeka fooTool: run</code>), in properties (<code>@fooTool.version=2</code>, <code>@fooTool=on</code>) and in <code>jeka.kbean.default</code>. JeKa then
+logs a warning:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1">WARN: KBean name 'fooTool' is deprecated: use 'foo' instead.
+</span></code></pre></div>
+<p>Former names don't show in <code>jeka --doc</code>, and the current name of another KBean wins over them. Keep them for a few
+releases, then remove them. Java code using the former class (<code>load(FooToolKBean.class)</code>) doesn't compile anymore:
+mention the rename in the release notes.</p>
 
 
 

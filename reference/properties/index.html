@@ -501,14 +501,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../tutorials/build-base/" class="md-nav__link">
+      <a href="../../tutorials/build-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Build in Base Mode
+  Build in jeka-src Mode
 
     
   </span>
@@ -1644,14 +1644,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../kbeans-base/" class="md-nav__link">
+      <a href="../kbeans-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  base
+  jekasrc
 
     
   </span>
@@ -2793,6 +2793,11 @@
 <td>Comma-separated child bases of a multi-module build, <code>*</code> for all. Usually <code>_jeka.child-bases</code>. See <a href="../../how-to/multi-module/">Multi-Module Builds</a>.</td>
 </tr>
 <tr>
+<td><code>jeka.root</code></td>
+<td><code>false</code></td>
+<td><code>true</code> in a <code>jeka.properties</code> file: the directory inherits nothing from the <code>jeka.properties</code> of its parent directories, and its own <code>jeka.local.properties</code> is the one read. Read in that file only. See <a href="../../concepts/properties/#inheritance-between-directories">Inheritance Between Directories</a>.</td>
+</tr>
+<tr>
 <td><code>jeka.parallel</code></td>
 <td><code>false</code></td>
 <td><code>true</code>, or a number of threads: runs the child bases of a multi-module build in parallel, as <code>--parallel</code>. A number sets the threads, otherwise one per processor. See <a href="../../how-to/multi-module/#run-the-modules-in-parallel">Run the Modules in Parallel</a>.</td>
@@ -2850,7 +2855,7 @@
 <tr>
 <td><code>jeka.gpg.secret-key</code>, <code>jeka.gpg.passphrase</code></td>
 <td></td>
-<td>Armored GPG secret key and its passphrase, read by <code>maven: publish</code> with <code>@maven.pub.predefinedRepo=OSSRH</code>, like other properties: from <code>-D</code> options, the environment (<code>JEKA_GPG_SECRET_KEY</code>, <code>JEKA_GPG_PASSPHRASE</code>) or the property files. Keep them out of Git, in <code>jeka.local.properties</code> or <code>global.properties</code>. In build code, <code>JkGpgSigner.ofProperties(getRunbase().getProperties())</code> reads them the same way; <code>JkGpgSigner.ofStandardProperties()</code> reads <code>-D</code> options and the environment only. JeKa 0.11.81 and older read them from <code>-D</code> options and the environment only. <code>maven: publish</code> doesn't sign otherwise; to publish to Maven Central, see the <a href="https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.centralportal/README.md">centralportal plugin</a>, which has its own signing fields.</td>
+<td>Armored GPG secret key and its passphrase, read like other properties: from <code>-D</code> options, the environment (<code>JEKA_GPG_SECRET_KEY</code>, <code>JEKA_GPG_PASSPHRASE</code>) or the property files. Keep them out of Git, in <code>jeka.local.properties</code> or <code>global.properties</code>. In build code, <code>JkGpgSigner.ofProperties(getRunbase().getProperties())</code> reads them the same way; <code>JkGpgSigner.ofStandardProperties()</code> reads <code>-D</code> options and the environment only. JeKa 0.11.81 and older read them from <code>-D</code> options and the environment only. <code>maven: publish</code> doesn't sign; to publish to Maven Central, see the <a href="https://github.com/jeka-dev/jeka/blob/master/plugins/plugins.centralportal/README.md">centralportal plugin</a>, which has its own signing fields.</td>
 </tr>
 <tr>
 <td><code>jeka.cmd.&lt;name&gt;</code></td>

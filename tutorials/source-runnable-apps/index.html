@@ -503,14 +503,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../build-base/" class="md-nav__link">
+      <a href="../build-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Build in Base Mode
+  Build in jeka-src Mode
 
     
   </span>
@@ -1716,14 +1716,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../reference/kbeans-base/" class="md-nav__link">
+      <a href="../../reference/kbeans-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  base
+  jekasrc
 
     
   </span>
@@ -2896,12 +2896,15 @@ Now you can invoke the application using the <code>::</code> prefix:
 <p>To see applications within a specific catalog:
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1">jeka<span class="w"> </span>app:<span class="w"> </span>catalog<span class="w"> </span><span class="nv">name</span><span class="o">=</span>demo
 </span></code></pre></div>
-This will list the application names, descriptions, and commands to run or install them.</p>
+This lists the applications, one line each, with the command to install them. To see the repository of an application
+and the commands to run or install it:
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1">jeka<span class="w"> </span>app:<span class="w"> </span>info<span class="w"> </span><span class="nv">repo</span><span class="o">=</span>cowsay@demo
+</span></code></pre></div></p>
 <h2 id="install-an-application">Install an Application<a class="headerlink" href="#install-an-application" title="Permanent link">&para;</a></h2>
 <p>JeKa lets you install applications for direct execution from your terminal, making them available in your system <code>PATH</code>.</p>
 <p>Add <em>~/.jeka/apps</em> to your <code>PATH</code> first. Otherwise, applications are installed in the JeKa distribution directory, and may be lost when 
 switching versions (e.g. with SDKMAN!).</p>
-<p><div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1">jeka<span class="w"> </span>app:<span class="w"> </span>install<span class="w"> </span><span class="nv">repo</span><span class="o">=</span>https://github.com/djeang/kill8
+<p><div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1">jeka<span class="w"> </span>app:<span class="w"> </span>install<span class="w"> </span><span class="nv">repo</span><span class="o">=</span>https://github.com/djeang/kill8
 </span></code></pre></div>
 JeKa may ask for:</p>
 <ul>
@@ -2911,31 +2914,31 @@ JeKa may ask for:</p>
 </ul>
 <p>These questions need a terminal: without it, the command fails. The <code>#tag</code> suffix is for <code>jeka -r</code> only, not for <code>repo=</code>.</p>
 <p>Or use a shorthand for applications listed in a <a href="#find-applications-in-catalogs">catalog</a>:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1">jeka<span class="w"> </span>app:<span class="w"> </span>install<span class="w"> </span><span class="nv">repo</span><span class="o">=</span>kill8@djeang
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1">jeka<span class="w"> </span>app:<span class="w"> </span>install<span class="w"> </span><span class="nv">repo</span><span class="o">=</span>kill8@djeang
 </span></code></pre></div></p>
 <p>For faster startup, you can install the native version (requires GraalVM):
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1">jeka<span class="w"> </span>app:<span class="w"> </span>install<span class="w"> </span><span class="nv">repo</span><span class="o">=</span>kill8@djeang<span class="w"> </span><span class="nv">runtime</span><span class="o">=</span>NATIVE
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1">jeka<span class="w"> </span>app:<span class="w"> </span>install<span class="w"> </span><span class="nv">repo</span><span class="o">=</span>kill8@djeang<span class="w"> </span><span class="nv">runtime</span><span class="o">=</span>NATIVE
 </span></code></pre></div></p>
 <p>Once installed, you can simply call the application by name:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1">kill8<span class="w"> </span><span class="m">8081</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1">kill8<span class="w"> </span><span class="m">8081</span>
 </span></code></pre></div></p>
 <h3 id="manage-installed-applications">Manage Installed Applications<a class="headerlink" href="#manage-installed-applications" title="Permanent link">&para;</a></h3>
 <p>To list all applications installed on your system via JeKa:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1">jeka<span class="w"> </span>app:<span class="w"> </span>list
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1">jeka<span class="w"> </span>app:<span class="w"> </span>list
 </span></code></pre></div></p>
 <p>To update an application to its latest version (highest semantic tag or latest commit):
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1">jeka<span class="w"> </span>app:<span class="w"> </span>update<span class="w"> </span><span class="nv">name</span><span class="o">=</span>kill8
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-13-1">jeka<span class="w"> </span>app:<span class="w"> </span>update<span class="w"> </span><span class="nv">name</span><span class="o">=</span>kill8
 </span></code></pre></div></p>
 <p>To remove an application from your system:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-13-1">jeka<span class="w"> </span>app:<span class="w"> </span>uninstall<span class="w"> </span><span class="nv">name</span><span class="o">=</span>kill8
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-14-1">jeka<span class="w"> </span>app:<span class="w"> </span>uninstall<span class="w"> </span><span class="nv">name</span><span class="o">=</span>kill8
 </span></code></pre></div></p>
 <h3 id="run-faster-with-a-native-executable">Run Faster with a Native Executable<a class="headerlink" href="#run-faster-with-a-native-executable" title="Permanent link">&para;</a></h3>
 <p>To improve startup performance, you can compile a remote application to a native executable. Once compiled, all subsequent runs will use the native version.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-14-1">jeka<span class="w"> </span>-r<span class="w"> </span>https://github.com/jeka-dev/demo-cowsay#0.0.9<span class="w"> </span>native:<span class="w"> </span>compile
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-15-1">jeka<span class="w"> </span>-r<span class="w"> </span>https://github.com/jeka-dev/demo-cowsay#0.0.9<span class="w"> </span>native:<span class="w"> </span>compile
 </span></code></pre></div>
 <h3 id="install-a-desktop-application">Install a Desktop Application<a class="headerlink" href="#install-a-desktop-application" title="Permanent link">&para;</a></h3>
 <p>If the application is a GUI, you can install it as a standalone desktop application.
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-15-1">jeka<span class="w"> </span>app:<span class="w"> </span>install<span class="w"> </span><span class="nv">repo</span><span class="o">=</span>kill8@djeang<span class="w"> </span><span class="nv">runtime</span><span class="o">=</span>BUNDLE
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-16-1">jeka<span class="w"> </span>app:<span class="w"> </span>install<span class="w"> </span><span class="nv">repo</span><span class="o">=</span>kill8@djeang<span class="w"> </span><span class="nv">runtime</span><span class="o">=</span>BUNDLE
 </span></code></pre></div>
 This will create a .dmg (macOS) or .exe (Windows) installer that you can use to install the application on your desktop.</p>
 <h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>

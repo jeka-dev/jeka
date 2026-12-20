@@ -501,14 +501,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../tutorials/build-base/" class="md-nav__link">
+      <a href="../../tutorials/build-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Build in Base Mode
+  Build in jeka-src Mode
 
     
   </span>
@@ -1540,14 +1540,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../kbeans-base/" class="md-nav__link">
+      <a href="../kbeans-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  base
+  jekasrc
 
     
   </span>
@@ -2638,17 +2638,16 @@ The classes are part of the <a href="https://github.com/jeka-dev/jeka/tree/maste
 <h2 id="jkgit-class"><a href="https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/api/tooling/git/JkGit.java"><code>JkGit</code> class</a><a class="headerlink" href="#jkgit-class" title="Permanent link">&para;</a></h2>
 <p>The <code>JkGit</code> class extends <code>JkAbstractProcess</code>, as <code>JkProcess</code> does, which means it inherits methods that make process execution easier.</p>
 <div class="language-java highlight"><span class="filename">Sequence of Git calls</span><pre><span></span><code><span id="__span-0-1"><span class="n">JkGit</span><span class="w"> </span><span class="n">git</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JkGit</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">rootDir</span><span class="p">);</span>
-</span><span id="__span-0-2"><span class="n">git</span>
-</span><span id="__span-0-3"><span class="w">    </span><span class="p">.</span><span class="na">execCmdLine</span><span class="p">(</span><span class="s">"add ."</span><span class="p">)</span>
-</span><span id="__span-0-4"><span class="w">    </span><span class="p">.</span><span class="na">execCmdLine</span><span class="p">(</span><span class="s">"config user.name  jeka-bot"</span><span class="p">)</span>
-</span><span id="__span-0-5"><span class="w">    </span><span class="p">.</span><span class="na">execCmdLine</span><span class="p">(</span><span class="s">"config user.email jeka-bot@github-action.com"</span><span class="p">)</span>
-</span><span id="__span-0-6"><span class="w">    </span><span class="p">.</span><span class="na">execCmdLine</span><span class="p">(</span><span class="s">"commit -m update-javadoc --allow-empty"</span><span class="p">)</span>
-</span><span id="__span-0-7"><span class="w">    </span><span class="p">.</span><span class="na">execCmdLine</span><span class="p">(</span><span class="s">"push"</span><span class="p">);</span>
+</span><span id="__span-0-2"><span class="n">git</span><span class="p">.</span><span class="na">execCmdLine</span><span class="p">(</span><span class="s">"add ."</span><span class="p">);</span>
+</span><span id="__span-0-3"><span class="n">git</span><span class="p">.</span><span class="na">execCmdLine</span><span class="p">(</span><span class="s">"config user.name  jeka-bot"</span><span class="p">);</span>
+</span><span id="__span-0-4"><span class="n">git</span><span class="p">.</span><span class="na">execCmdLine</span><span class="p">(</span><span class="s">"config user.email jeka-bot@github-action.com"</span><span class="p">);</span>
+</span><span id="__span-0-5"><span class="n">git</span><span class="p">.</span><span class="na">execCmdLine</span><span class="p">(</span><span class="s">"commit -m update-javadoc --allow-empty"</span><span class="p">);</span>
+</span><span id="__span-0-6"><span class="n">git</span><span class="p">.</span><span class="na">execCmdLine</span><span class="p">(</span><span class="s">"push"</span><span class="p">);</span>
 </span></code></pre></div>
 <p>The tool offers many useful methods for executing standard DevOps commands like checking the workspace state, retrieving commit messages, and viewing current tags. For more details, visit the <a href="https://jeka-dev.github.io/jeka/javadoc/dev/jeka/core/api/tooling/git/JkGit.html">Javadoc</a>.</p>
 <div class="language-java highlight"><span class="filename">Convenient method calls</span><pre><span></span><code><span id="__span-1-1"><span class="n">List</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">tagNames</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">git</span><span class="p">.</span><span class="na">getTagsOnCurrentCommit</span><span class="p">();</span>
 </span><span id="__span-1-2"><span class="n">String</span><span class="w"> </span><span class="n">commit</span><span class="w">         </span><span class="o">=</span><span class="w"> </span><span class="n">git</span><span class="p">.</span><span class="na">getCurrentCommit</span><span class="p">();</span>
-</span><span id="__span-1-3"><span class="n">String</span><span class="w"> </span><span class="n">messageToken</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="n">git</span><span class="p">.</span><span class="na">extractSuffixFromLastCommitMessage</span><span class="p">(</span><span class="s">"release:"</span><span class="p">);</span>
+</span><span id="__span-1-3"><span class="n">Optional</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">messageToken</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">git</span><span class="p">.</span><span class="na">findSuffixInLastCommitMessage</span><span class="p">(</span><span class="s">"release:"</span><span class="p">);</span>
 </span></code></pre></div>
 <h2 id="jkversionfromgit-class"><a href="https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/api/tooling/git/JkVersionFromGit.java"><code>JkVersionFromGit</code> class</a><a class="headerlink" href="#jkversionfromgit-class" title="Permanent link">&para;</a></h2>
 <p>This class infers project versions from Git information based on the current tag or branch.</p>
@@ -2662,9 +2661,9 @@ The classes are part of the <a href="https://github.com/jeka-dev/jeka/tree/maste
 </span><span id="__span-2-4"><span class="n">versionFromGit</span><span class="p">.</span><span class="na">handleVersioning</span><span class="p">(</span><span class="n">project</span><span class="p">);</span>
 </span></code></pre></div>
 <p>Each instance reads the repository with its own <code>git</code> processes. In a multi-module build, the bases of a same
-repository get the same answers: <code>JkVersionFromGit.ofShared(baseDir, "v")</code> and the static
-<code>JkVersionFromGit.handleVersioning(project, "v")</code> read the Git state once per repository and share it. This is what
-the <code>project</code>, <code>base</code> and <code>maven</code> KBeans use. The shared state lasts for one build, and is read again after a command
+repository get the same answers: the instances created with <code>JkVersionFromGit.ofShared(baseDir, "v")</code> read the Git
+state once per repository and share it. This is what
+the <code>project</code>, <code>jekasrc</code> and <code>maven</code> KBeans use. The shared state lasts for one build, and is read again after a command
 run through <code>JkGit</code> (commit, tag, checkout...). It does not see the changes made by other means while the build is
 running: call <code>JkVersionFromGit.clearSharedState()</code> after them.</p>
 

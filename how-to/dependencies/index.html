@@ -501,14 +501,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../tutorials/build-base/" class="md-nav__link">
+      <a href="../../tutorials/build-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Build in Base Mode
+  Build in jeka-src Mode
 
     
   </span>
@@ -1688,14 +1688,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../reference/kbeans-base/" class="md-nav__link">
+      <a href="../../reference/kbeans-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  base
+  jekasrc
 
     
   </span>
@@ -2848,7 +2848,7 @@ base directory:</p>
 </span><span id="__span-6-3"><span class="kd">class</span> <span class="nc">Script</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
 </span><span id="__span-6-4"><span class="p">}</span>
 </span></code></pre></div>
-<p>In base mode, the JARs of <code>jeka-boot</code> are production dependencies: they go into the application.</p>
+<p>In jeka-src mode, the JARs of <code>jeka-boot</code> are production dependencies: they go into the application.</p>
 <p>Local JARs are not written as dependencies in the published POM: consumers of a library don't get them.</p>
 <h2 id="declare-jeka-src-dependencies-in-properties">Declare jeka-src Dependencies in Properties<a class="headerlink" href="#declare-jeka-src-dependencies-in-properties" title="Permanent link">&para;</a></h2>
 <p>Instead of <code>@JkDep</code>, list them in the <code>jeka.classpath</code> property, separated by spaces. This is how plugins are added:</p>
@@ -2857,7 +2857,7 @@ base directory:</p>
 </span></code></pre></div>
 <p><code>jeka-src</code> also reads the comments of JBang, <code>//DEPS com.github.lalyos:jfiglet:0.0.9</code>, as <code>@JkDep</code>.</p>
 <h2 id="show-the-dependency-tree">Show the Dependency Tree<a class="headerlink" href="#show-the-dependency-tree" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1">jeka<span class="w"> </span>project:<span class="w"> </span>depTree<span class="w">    </span><span class="c1"># or 'base: depTree' in base mode</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1">jeka<span class="w"> </span>project:<span class="w"> </span>depTree<span class="w">    </span><span class="c1"># or 'jekasrc: depTree' in jeka-src mode</span>
 </span></code></pre></div>
 <p>To find why a module is there, look for it in the tree: each dependency is listed under the one that brings it.</p>
 <h2 id="use-another-repository-than-maven-central">Use Another Repository than Maven Central<a class="headerlink" href="#use-another-repository-than-maven-central" title="Permanent link">&para;</a></h2>

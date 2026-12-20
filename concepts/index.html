@@ -8,7 +8,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="The few concepts behind JeKa: runbases, KBeans and their methods and fields, the command line, jeka-src, project and base modes, plugins.">
+        <meta name="description" content="The few concepts behind JeKa: runbases, KBeans and their methods and fields, the command line, jeka-src, project and jeka-src modes, plugins.">
       
       
       
@@ -501,14 +501,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../tutorials/build-base/" class="md-nav__link">
+      <a href="../tutorials/build-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Build in Base Mode
+  Build in jeka-src Mode
 
     
   </span>
@@ -1306,10 +1306,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#project-mode-and-base-mode" class="md-nav__link">
+  <a href="#project-mode-and-jeka-src-mode" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Project Mode and Base Mode
+        Project Mode and jeka-src Mode
       </span>
     </span>
   </a>
@@ -1705,14 +1705,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/kbeans-base/" class="md-nav__link">
+      <a href="../reference/kbeans-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  base
+  jekasrc
 
     
   </span>
@@ -2769,10 +2769,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#project-mode-and-base-mode" class="md-nav__link">
+  <a href="#project-mode-and-jeka-src-mode" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        Project Mode and Base Mode
+        Project Mode and jeka-src Mode
       </span>
     </span>
   </a>
@@ -2882,7 +2882,7 @@ code goes in the <code>init()</code> method. See <a href="kbean-lifecycle/">KBea
 <p>KBeans come from two places:</p>
 <ul>
 <li><strong><code>jeka-src</code></strong>: the KBeans of the runbase, compiled by JeKa.</li>
-<li><strong>The classpath</strong>: the KBeans bundled with JeKa (<code>project</code>, <code>base</code>, <code>docker</code>, <code>maven</code>, <code>intellij</code>...) and those of
+<li><strong>The classpath</strong>: the KBeans bundled with JeKa (<code>project</code>, <code>jekasrc</code>, <code>docker</code>, <code>maven</code>, <code>intellij</code>...) and those of
   <a href="../reference/plugins/">plugins</a>.</li>
 </ul>
 <h3 id="default-kbean">Default KBean<a class="headerlink" href="#default-kbean" title="Permanent link">&para;</a></h3>
@@ -2931,21 +2931,21 @@ to compile it, and an IDE synchronized with <code>jeka intellij: sync</code> see
 <p>Its dependencies are declared in the code, with <code>@JkDep("group:name:version")</code> on any class, or in the <code>jeka.classpath</code>
 property. The <code>dev.jeka.core.api</code> classes of JeKa, the <a href="../reference/api-intro/">Build Library</a>, are always
 available.</p>
-<h2 id="project-mode-and-base-mode">Project Mode and Base Mode<a class="headerlink" href="#project-mode-and-base-mode" title="Permanent link">&para;</a></h2>
+<h2 id="project-mode-and-jeka-src-mode">Project Mode and jeka-src Mode<a class="headerlink" href="#project-mode-and-jeka-src-mode" title="Permanent link">&para;</a></h2>
 <p>JeKa builds an application or a library in two ways.</p>
 <table>
 <thead>
 <tr>
 <th></th>
 <th>Project mode</th>
-<th>Base mode</th>
+<th>Jeka-src mode</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>KBean</td>
 <td><a href="../reference/kbeans-project/"><code>project</code></a></td>
-<td><a href="../reference/kbeans-base/"><code>base</code></a></td>
+<td><a href="../reference/kbeans-jekasrc/"><code>jekasrc</code></a></td>
 </tr>
 <tr>
 <td>Code</td>
@@ -2965,7 +2965,7 @@ available.</p>
 <tr>
 <td>Tutorial</td>
 <td><a href="../tutorials/build-projects/">Build a Java Project</a></td>
-<td><a href="../tutorials/build-base/">Build in Base Mode</a></td>
+<td><a href="../tutorials/build-jekasrc/">Build in jeka-src Mode</a></td>
 </tr>
 </tbody>
 </table>

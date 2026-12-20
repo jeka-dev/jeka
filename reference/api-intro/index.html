@@ -501,14 +501,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../tutorials/build-base/" class="md-nav__link">
+      <a href="../../tutorials/build-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Build in Base Mode
+  Build in jeka-src Mode
 
     
   </span>
@@ -1540,14 +1540,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../kbeans-base/" class="md-nav__link">
+      <a href="../kbeans-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  base
+  jekasrc
 
     
   </span>
@@ -2079,6 +2079,23 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Intro
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="././" class="md-nav__link md-nav__link--active">
         
   
@@ -2094,6 +2111,37 @@
   
 
       </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#mutable-and-immutable-classes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Mutable and immutable classes
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -2517,6 +2565,25 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#mutable-and-immutable-classes" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Mutable and immutable classes
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -2557,6 +2624,26 @@ You may find these classes useful for your own needs, as they cover the followin
 <li>Testing (run tests on junit-jupiter engine). Visit <a href="https://jeka-dev.github.io/jeka/javadoc/dev/jeka/core/api/testing/package-summary.html">Javadoc</a>.</li>
 <li>Running external commands. Visit <a href="https://jeka-dev.github.io/jeka/javadoc/dev/jeka/core/api/system/JkProcess.html">Javadoc</a>.</li>
 </ul>
+<h2 id="mutable-and-immutable-classes">Mutable and immutable classes<a class="headerlink" href="#mutable-and-immutable-classes" title="Permanent link">&para;</a></h2>
+<p>The library follows one rule, so that you know how to change an object by its kind:</p>
+<ul>
+<li><strong>Build-structure objects are mutable.</strong> They make up the build that KBeans and plugins configure in place:
+  <code>JkProject</code> and its parts, <code>JkDependencyResolver</code>, <code>JkRepo</code>, processors such as <code>JkResourceProcessor</code> or
+  <code>JkJavaProcess</code>. Their <code>set…</code> and <code>add…</code> methods change the object and return it, for chaining.</li>
+<li><strong>Value objects are immutable.</strong> <code>JkCoordinate</code>, <code>JkVersion</code>, <code>JkModuleId</code>, <code>JkDependencySet</code>, <code>JkPathTree</code>,
+  <code>JkPathSequence</code>, <code>JkPathMatcher</code>… Their <code>with…</code>, <code>and…</code> and <code>minus…</code> methods return a new instance: keep the
+  result.</li>
+</ul>
+<div class="language-java highlight"><pre><span></span><code><span id="__span-0-1"><span class="n">project</span><span class="p">.</span><span class="na">setJvmTargetVersion</span><span class="p">(</span><span class="n">JkJavaVersion</span><span class="p">.</span><span class="na">V21</span><span class="p">);</span><span class="w">       </span><span class="c1">// changes the project</span>
+</span><span id="__span-0-2"><span class="n">project</span><span class="p">.</span><span class="na">dependencyResolver</span><span class="p">.</span><span class="na">getRepos</span><span class="p">().</span><span class="na">getRepos</span><span class="p">().</span><span class="na">get</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+</span><span id="__span-0-3"><span class="w">        </span><span class="p">.</span><span class="na">setCredentials</span><span class="p">(</span><span class="s">"user"</span><span class="p">,</span><span class="w"> </span><span class="s">"secret"</span><span class="p">);</span><span class="w">               </span><span class="c1">// adjusts a repository in place</span>
+</span><span id="__span-0-4">
+</span><span id="__span-0-5"><span class="n">JkDependencySet</span><span class="w"> </span><span class="n">deps</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JkDependencySet</span><span class="p">.</span><span class="na">of</span><span class="p">()</span>
+</span><span id="__span-0-6"><span class="w">        </span><span class="p">.</span><span class="na">and</span><span class="p">(</span><span class="s">"com.google.guava:guava:33.4.0-jre"</span><span class="p">);</span><span class="w">    </span><span class="c1">// a new set: keep the result</span>
+</span><span id="__span-0-7"><span class="n">deps</span><span class="p">.</span><span class="na">and</span><span class="p">(</span><span class="s">"org.slf4j:slf4j-api:2.0.16"</span><span class="p">);</span><span class="w">               </span><span class="c1">// does nothing useful: the result is lost</span>
+</span></code></pre></div>
+<p>A class follows one style only: you never find <code>set…</code> next to <code>with…</code> on the same class. The Javadoc of each main
+class says which kind it is.</p>
 
 
 

@@ -501,14 +501,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../tutorials/build-base/" class="md-nav__link">
+      <a href="../../tutorials/build-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Build in Base Mode
+  Build in jeka-src Mode
 
     
   </span>
@@ -1542,14 +1542,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../kbeans-base/" class="md-nav__link">
+      <a href="../kbeans-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  base
+  jekasrc
 
     
   </span>
@@ -2680,10 +2680,10 @@
 
 <h1 id="maven-kbean">Maven KBean<a class="headerlink" href="#maven-kbean" title="Permanent link">&para;</a></h1>
 <p>Publishes artifacts to Maven repositories and runs Maven builds.</p>
-<p>Published artifacts are those produced by the 'project' or 'base' KBean.
+<p>Published artifacts are those produced by the 'project' or 'jekasrc' KBean.
 This KBean can also delegate the build to Maven, and helps migrating dependencies from a pom.xml file.</p>
 <p><a href="https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/builtins/tooling/maven/MavenKBean.java"><code>MavenKBean</code></a> provides the ability to publish artifacts to a 
-Maven repository. The artifacts are those produced by the <a href="../kbeans-project/"><code>project</code></a> or <a href="../kbeans-base/"><code>base</code> KBeans</a>. 
+Maven repository. The artifacts are those produced by the <a href="../kbeans-project/"><code>project</code></a> or <a href="../kbeans-jekasrc/"><code>jekasrc</code> KBeans</a>. 
 It also provides convenient means to migrate from Maven projects.</p>
 <p><strong>Key Features:</strong></p>
 <ul>
@@ -2693,7 +2693,7 @@ It also provides convenient means to migrate from Maven projects.</p>
 <li>Property or programmatic configuration for the publication repository.</li>
 </ul>
 <h2 id="publish">Publish<a class="headerlink" href="#publish" title="Permanent link">&para;</a></h2>
-<p>The <code>maven</code> KBean publishes the artifacts of the <code>project</code> or <code>base</code> KBean: <code>publish</code>, <code>publishLocal</code> and
+<p>The <code>maven</code> KBean publishes the artifacts of the <code>project</code> or <code>jekasrc</code> KBean: <code>publish</code>, <code>publishLocal</code> and
 <code>publishLocalM2</code> (as <code>mvn install</code>). <a href="../../how-to/publish/">Package and Publish</a> shows how to set the module id and
 version, publish locally, to a repository or to Maven Central, publish a BOM, and customize the published POM.</p>
 <p>Keep the credentials of the publish repository out of the committed <em>jeka.properties</em>: set them in an environment
@@ -2778,10 +2778,6 @@ See <a href="../../how-to/migrate-from-maven/">Migrate a Maven Project</a> for a
 <tr>
 <td>pub.metadata.developers [String]</td>
 <td>Comma separated list of developers formatted as <dev name>:<dev email>.</td>
-</tr>
-<tr>
-<td>pub.predefinedRepo [enum:MavenKBean$PredefinedRepo]</td>
-<td>If not null, the publication will be published on this repo.</td>
 </tr>
 <tr>
 <td>pub.extraArtifacts [String]</td>

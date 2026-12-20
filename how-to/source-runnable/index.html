@@ -501,14 +501,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../tutorials/build-base/" class="md-nav__link">
+      <a href="../../tutorials/build-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Build in Base Mode
+  Build in jeka-src Mode
 
     
   </span>
@@ -1633,14 +1633,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../reference/kbeans-base/" class="md-nav__link">
+      <a href="../../reference/kbeans-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  base
+  jekasrc
 
     
   </span>
@@ -2684,7 +2684,7 @@ build tool. To run such applications, see <a href="../../tutorials/source-runnab
 <ol>
 <li>It tries to execute the command specified in the <code>jeka.program.build</code> property from the project's <code>jeka.properties</code>.</li>
 <li>If this property is missing, it runs <code>jeka project: pack pack.jarType=FAT pack.detectMainClass=true -Djeka.test.skip=true</code> (for Java projects with a <code>src</code> directory).</li>
-<li>Otherwise, it runs <code>jeka base: pack -Djeka.test.skip=true</code>.</li>
+<li>Otherwise, it runs <code>jeka jekasrc: pack -Djeka.test.skip=true</code>.</li>
 </ol>
 <p>For native execution (or when <code>runtime=NATIVE</code>), JeKa:</p>
 <ol>
@@ -2795,58 +2795,57 @@ which does the same and no longer exists in recent versions.</p>
 </span><span id="__span-10-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.system.JkLocator</span><span class="p">;</span>
 </span><span id="__span-10-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.system.JkLog</span><span class="p">;</span>
 </span><span id="__span-10-4"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.system.JkProcess</span><span class="p">;</span>
-</span><span id="__span-10-5"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkConstants</span><span class="p">;</span>
-</span><span id="__span-10-6"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDoc</span><span class="p">;</span>
-</span><span id="__span-10-7"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
-</span><span id="__span-10-8">
-</span><span id="__span-10-9"><span class="kn">import</span><span class="w"> </span><span class="nn">java.io.File</span><span class="p">;</span>
-</span><span id="__span-10-10"><span class="kn">import</span><span class="w"> </span><span class="nn">java.nio.file.Files</span><span class="p">;</span>
-</span><span id="__span-10-11"><span class="kn">import</span><span class="w"> </span><span class="nn">java.nio.file.Path</span><span class="p">;</span>
-</span><span id="__span-10-12"><span class="kn">import</span><span class="w"> </span><span class="nn">java.nio.file.StandardCopyOption</span><span class="p">;</span>
-</span><span id="__span-10-13">
-</span><span id="__span-10-14"><span class="kd">class</span> <span class="nc">Custom</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-10-15">
-</span><span id="__span-10-16"><span class="w">    </span><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">"Build application and copy result to jeka-output"</span><span class="p">)</span>
-</span><span id="__span-10-17"><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">build</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-10-18"><span class="w">        </span><span class="n">gradle</span><span class="p">(</span><span class="s">"clean assemble"</span><span class="p">);</span>
-</span><span id="__span-10-19"><span class="w">        </span><span class="n">copyToJekaOutput</span><span class="p">();</span>
-</span><span id="__span-10-20"><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-10-21">
-</span><span id="__span-10-22"><span class="w">    </span><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">"Build native application"</span><span class="p">)</span>
-</span><span id="__span-10-23"><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">buildNative</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-10-24"><span class="w">        </span><span class="n">gradle</span><span class="p">(</span><span class="s">"clean nativeCompile"</span><span class="p">);</span>
-</span><span id="__span-10-25"><span class="w">        </span><span class="n">copyToJekaOutput</span><span class="p">();</span>
-</span><span id="__span-10-26"><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-10-27">
-</span><span id="__span-10-28"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">gradle</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">gradleArguments</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-10-29"><span class="w">        </span><span class="n">JkLog</span><span class="p">.</span><span class="na">info</span><span class="p">(</span><span class="s">"Executing gradlew "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">gradleArguments</span><span class="p">);</span>
-</span><span id="__span-10-30"><span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">distrib</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">getRunbase</span><span class="p">().</span><span class="na">getProperties</span><span class="p">().</span><span class="na">get</span><span class="p">(</span><span class="s">"jeka.java.distrib"</span><span class="p">,</span><span class="w"> </span><span class="s">"graalvm"</span><span class="p">);</span>
-</span><span id="__span-10-31"><span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">javaVersion</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">getRunbase</span><span class="p">().</span><span class="na">getProperties</span><span class="p">().</span><span class="na">get</span><span class="p">(</span><span class="s">"jeka.java.version"</span><span class="p">,</span><span class="w"> </span><span class="s">"21"</span><span class="p">);</span>
-</span><span id="__span-10-32"><span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">distribFolder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">distrib</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"-"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">javaVersion</span><span class="p">;</span>
-</span><span id="__span-10-33"><span class="w">        </span><span class="n">Path</span><span class="w"> </span><span class="n">graalvmHome</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JkLocator</span><span class="p">.</span><span class="na">getCacheDir</span><span class="p">().</span><span class="na">resolve</span><span class="p">(</span><span class="s">"jdks"</span><span class="p">).</span><span class="na">resolve</span><span class="p">(</span><span class="n">distribFolder</span><span class="p">);</span>
-</span><span id="__span-10-34"><span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">newPath</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">graalvmHome</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="s">"bin"</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">File</span><span class="p">.</span><span class="na">pathSeparator</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="na">getenv</span><span class="p">(</span><span class="s">"PATH"</span><span class="p">);</span>
-</span><span id="__span-10-35"><span class="w">        </span><span class="n">JkProcess</span><span class="p">.</span><span class="na">ofWinOrUx</span><span class="p">(</span><span class="s">"gradlew.bat"</span><span class="p">,</span><span class="w"> </span><span class="s">"./gradlew"</span><span class="p">)</span>
-</span><span id="__span-10-36"><span class="w">                </span><span class="p">.</span><span class="na">addParamsAsCmdLine</span><span class="p">(</span><span class="n">gradleArguments</span><span class="p">)</span>
-</span><span id="__span-10-37"><span class="w">                </span><span class="p">.</span><span class="na">setWorkingDir</span><span class="p">(</span><span class="n">getBaseDir</span><span class="p">())</span>
-</span><span id="__span-10-38"><span class="w">                </span><span class="p">.</span><span class="na">setEnv</span><span class="p">(</span><span class="s">"JAVA_HOME"</span><span class="p">,</span><span class="w"> </span><span class="n">graalvmHome</span><span class="p">.</span><span class="na">toString</span><span class="p">())</span>
-</span><span id="__span-10-39"><span class="w">                </span><span class="p">.</span><span class="na">setEnv</span><span class="p">(</span><span class="s">"GRAALVM_HOME"</span><span class="p">,</span><span class="w"> </span><span class="n">graalvmHome</span><span class="p">.</span><span class="na">toString</span><span class="p">())</span>
-</span><span id="__span-10-40"><span class="w">                </span><span class="p">.</span><span class="na">setEnv</span><span class="p">(</span><span class="s">"PATH"</span><span class="p">,</span><span class="w"> </span><span class="n">newPath</span><span class="p">)</span>
-</span><span id="__span-10-41"><span class="w">                </span><span class="p">.</span><span class="na">setInheritIO</span><span class="p">(</span><span class="kc">true</span><span class="p">)</span>
-</span><span id="__span-10-42"><span class="w">                </span><span class="p">.</span><span class="na">exec</span><span class="p">();</span>
-</span><span id="__span-10-43"><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-10-44">
-</span><span id="__span-10-45"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">copyToJekaOutput</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-10-46"><span class="w">        </span><span class="n">JkPathTree</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">getBaseDir</span><span class="p">().</span><span class="na">resolve</span><span class="p">(</span><span class="s">"build/libs"</span><span class="p">))</span>
-</span><span id="__span-10-47"><span class="w">                </span><span class="p">.</span><span class="na">andMatching</span><span class="p">(</span><span class="s">"*.jar"</span><span class="p">)</span>
-</span><span id="__span-10-48"><span class="w">                </span><span class="p">.</span><span class="na">copyTo</span><span class="p">(</span><span class="n">getBaseDir</span><span class="p">().</span><span class="na">resolve</span><span class="p">(</span><span class="n">JkConstants</span><span class="p">.</span><span class="na">OUTPUT_PATH</span><span class="p">),</span>
-</span><span id="__span-10-49"><span class="w">                        </span><span class="n">StandardCopyOption</span><span class="p">.</span><span class="na">REPLACE_EXISTING</span><span class="p">);</span>
-</span><span id="__span-10-50"><span class="w">        </span><span class="n">Path</span><span class="w"> </span><span class="n">nativeDir</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">getBaseDir</span><span class="p">().</span><span class="na">resolve</span><span class="p">(</span><span class="s">"build/native/nativeCompile"</span><span class="p">);</span>
-</span><span id="__span-10-51"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">Files</span><span class="p">.</span><span class="na">exists</span><span class="p">(</span><span class="n">nativeDir</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-10-52"><span class="w">            </span><span class="n">JkPathTree</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">nativeDir</span><span class="p">).</span><span class="na">copyTo</span><span class="p">(</span><span class="n">getBaseDir</span><span class="p">().</span><span class="na">resolve</span><span class="p">(</span><span class="n">JkConstants</span><span class="p">.</span><span class="na">OUTPUT_PATH</span><span class="p">),</span>
-</span><span id="__span-10-53"><span class="w">                        </span><span class="n">StandardCopyOption</span><span class="p">.</span><span class="na">REPLACE_EXISTING</span><span class="p">);</span>
-</span><span id="__span-10-54"><span class="w">        </span><span class="p">}</span>
-</span><span id="__span-10-55"><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-10-56"><span class="p">}</span>
+</span><span id="__span-10-5"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDoc</span><span class="p">;</span>
+</span><span id="__span-10-6"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
+</span><span id="__span-10-7">
+</span><span id="__span-10-8"><span class="kn">import</span><span class="w"> </span><span class="nn">java.io.File</span><span class="p">;</span>
+</span><span id="__span-10-9"><span class="kn">import</span><span class="w"> </span><span class="nn">java.nio.file.Files</span><span class="p">;</span>
+</span><span id="__span-10-10"><span class="kn">import</span><span class="w"> </span><span class="nn">java.nio.file.Path</span><span class="p">;</span>
+</span><span id="__span-10-11"><span class="kn">import</span><span class="w"> </span><span class="nn">java.nio.file.StandardCopyOption</span><span class="p">;</span>
+</span><span id="__span-10-12">
+</span><span id="__span-10-13"><span class="kd">class</span> <span class="nc">Custom</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-10-14">
+</span><span id="__span-10-15"><span class="w">    </span><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">"Build application and copy result to jeka-output"</span><span class="p">)</span>
+</span><span id="__span-10-16"><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">build</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-10-17"><span class="w">        </span><span class="n">gradle</span><span class="p">(</span><span class="s">"clean assemble"</span><span class="p">);</span>
+</span><span id="__span-10-18"><span class="w">        </span><span class="n">copyToJekaOutput</span><span class="p">();</span>
+</span><span id="__span-10-19"><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-10-20">
+</span><span id="__span-10-21"><span class="w">    </span><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">"Build native application"</span><span class="p">)</span>
+</span><span id="__span-10-22"><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">buildNative</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-10-23"><span class="w">        </span><span class="n">gradle</span><span class="p">(</span><span class="s">"clean nativeCompile"</span><span class="p">);</span>
+</span><span id="__span-10-24"><span class="w">        </span><span class="n">copyToJekaOutput</span><span class="p">();</span>
+</span><span id="__span-10-25"><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-10-26">
+</span><span id="__span-10-27"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">gradle</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">gradleArguments</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-10-28"><span class="w">        </span><span class="n">JkLog</span><span class="p">.</span><span class="na">info</span><span class="p">(</span><span class="s">"Executing gradlew "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">gradleArguments</span><span class="p">);</span>
+</span><span id="__span-10-29"><span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">distrib</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">getRunbase</span><span class="p">().</span><span class="na">getProperties</span><span class="p">().</span><span class="na">get</span><span class="p">(</span><span class="s">"jeka.java.distrib"</span><span class="p">,</span><span class="w"> </span><span class="s">"graalvm"</span><span class="p">);</span>
+</span><span id="__span-10-30"><span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">javaVersion</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">getRunbase</span><span class="p">().</span><span class="na">getProperties</span><span class="p">().</span><span class="na">get</span><span class="p">(</span><span class="s">"jeka.java.version"</span><span class="p">,</span><span class="w"> </span><span class="s">"21"</span><span class="p">);</span>
+</span><span id="__span-10-31"><span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">distribFolder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">distrib</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"-"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">javaVersion</span><span class="p">;</span>
+</span><span id="__span-10-32"><span class="w">        </span><span class="n">Path</span><span class="w"> </span><span class="n">graalvmHome</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JkLocator</span><span class="p">.</span><span class="na">getCacheDir</span><span class="p">().</span><span class="na">resolve</span><span class="p">(</span><span class="s">"jdks"</span><span class="p">).</span><span class="na">resolve</span><span class="p">(</span><span class="n">distribFolder</span><span class="p">);</span>
+</span><span id="__span-10-33"><span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">newPath</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">graalvmHome</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="s">"bin"</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">File</span><span class="p">.</span><span class="na">pathSeparator</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="na">getenv</span><span class="p">(</span><span class="s">"PATH"</span><span class="p">);</span>
+</span><span id="__span-10-34"><span class="w">        </span><span class="n">JkProcess</span><span class="p">.</span><span class="na">ofWinOrUx</span><span class="p">(</span><span class="s">"gradlew.bat"</span><span class="p">,</span><span class="w"> </span><span class="s">"./gradlew"</span><span class="p">)</span>
+</span><span id="__span-10-35"><span class="w">                </span><span class="p">.</span><span class="na">addParamsAsCmdLine</span><span class="p">(</span><span class="n">gradleArguments</span><span class="p">)</span>
+</span><span id="__span-10-36"><span class="w">                </span><span class="p">.</span><span class="na">setWorkingDir</span><span class="p">(</span><span class="n">getBaseDir</span><span class="p">())</span>
+</span><span id="__span-10-37"><span class="w">                </span><span class="p">.</span><span class="na">addEnv</span><span class="p">(</span><span class="s">"JAVA_HOME"</span><span class="p">,</span><span class="w"> </span><span class="n">graalvmHome</span><span class="p">.</span><span class="na">toString</span><span class="p">())</span>
+</span><span id="__span-10-38"><span class="w">                </span><span class="p">.</span><span class="na">addEnv</span><span class="p">(</span><span class="s">"GRAALVM_HOME"</span><span class="p">,</span><span class="w"> </span><span class="n">graalvmHome</span><span class="p">.</span><span class="na">toString</span><span class="p">())</span>
+</span><span id="__span-10-39"><span class="w">                </span><span class="p">.</span><span class="na">addEnv</span><span class="p">(</span><span class="s">"PATH"</span><span class="p">,</span><span class="w"> </span><span class="n">newPath</span><span class="p">)</span>
+</span><span id="__span-10-40"><span class="w">                </span><span class="p">.</span><span class="na">setInheritIO</span><span class="p">(</span><span class="kc">true</span><span class="p">)</span>
+</span><span id="__span-10-41"><span class="w">                </span><span class="p">.</span><span class="na">exec</span><span class="p">();</span>
+</span><span id="__span-10-42"><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-10-43">
+</span><span id="__span-10-44"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">copyToJekaOutput</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-10-45"><span class="w">        </span><span class="n">JkPathTree</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">getBaseDir</span><span class="p">().</span><span class="na">resolve</span><span class="p">(</span><span class="s">"build/libs"</span><span class="p">))</span>
+</span><span id="__span-10-46"><span class="w">                </span><span class="p">.</span><span class="na">andMatching</span><span class="p">(</span><span class="s">"*.jar"</span><span class="p">)</span>
+</span><span id="__span-10-47"><span class="w">                </span><span class="p">.</span><span class="na">copyTo</span><span class="p">(</span><span class="n">getBaseDir</span><span class="p">().</span><span class="na">resolve</span><span class="p">(</span><span class="n">JkLocator</span><span class="p">.</span><span class="na">OUTPUT_PATH</span><span class="p">),</span>
+</span><span id="__span-10-48"><span class="w">                        </span><span class="n">StandardCopyOption</span><span class="p">.</span><span class="na">REPLACE_EXISTING</span><span class="p">);</span>
+</span><span id="__span-10-49"><span class="w">        </span><span class="n">Path</span><span class="w"> </span><span class="n">nativeDir</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">getBaseDir</span><span class="p">().</span><span class="na">resolve</span><span class="p">(</span><span class="s">"build/native/nativeCompile"</span><span class="p">);</span>
+</span><span id="__span-10-50"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">Files</span><span class="p">.</span><span class="na">exists</span><span class="p">(</span><span class="n">nativeDir</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-10-51"><span class="w">            </span><span class="n">JkPathTree</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">nativeDir</span><span class="p">).</span><span class="na">copyTo</span><span class="p">(</span><span class="n">getBaseDir</span><span class="p">().</span><span class="na">resolve</span><span class="p">(</span><span class="n">JkLocator</span><span class="p">.</span><span class="na">OUTPUT_PATH</span><span class="p">),</span>
+</span><span id="__span-10-52"><span class="w">                        </span><span class="n">StandardCopyOption</span><span class="p">.</span><span class="na">REPLACE_EXISTING</span><span class="p">);</span>
+</span><span id="__span-10-53"><span class="w">        </span><span class="p">}</span>
+</span><span id="__span-10-54"><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-10-55"><span class="p">}</span>
 </span></code></pre></div>
 
 

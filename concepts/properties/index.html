@@ -501,14 +501,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../tutorials/build-base/" class="md-nav__link">
+      <a href="../../tutorials/build-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Build in Base Mode
+  Build in jeka-src Mode
 
     
   </span>
@@ -1655,14 +1655,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../reference/kbeans-base/" class="md-nav__link">
+      <a href="../../reference/kbeans-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  base
+  jekasrc
 
     
   </span>
@@ -2785,7 +2785,7 @@ file, the variable must then be defined, or every JeKa run fails, <code>jeka --i
   applies to the root base only). Its own references can use the command line, the environment, its other values and
   <code>global.properties</code>, but not the values of the <code>jeka.properties</code> files: <code>${jeka.java.version}</code> fails there even
   when <code>jeka.properties</code> sets it. A <code>jeka.properties</code> can reference its values.</li>
-<li><strong>Keep it out of Git</strong>: the <code>.gitignore</code> written by <code>base: scaffold</code> and <code>project: scaffold</code> contains
+<li><strong>Keep it out of Git</strong>: the <code>.gitignore</code> written by <code>jekasrc: scaffold</code> and <code>project: scaffold</code> contains
   <code>*.local.properties</code>.</li>
 <li>The launcher script reads it too, for the properties it needs before JeKa starts (<code>jeka.version</code>,
   <code>jeka.java.version</code>...).</li>
@@ -2803,6 +2803,12 @@ no <code>jeka.properties</code> of its own.</p>
 </span></code></pre></div>
 <p>A directory without <code>jeka.properties</code> stops the inheritance: in a deep hierarchy, put a <code>jeka.properties</code> file, even
 empty, in each intermediate directory.</p>
+<p>To stop the inheritance at a directory that has parents with <code>jeka.properties</code>, as a sample project inside a module,
+declare it as the root of its build:</p>
+<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-3-1"><span class="na">jeka.root</span><span class="o">=</span><span class="s">true</span>
+</span></code></pre></div>
+<p>The directory then inherits nothing from its parents, and its own <code>jeka.local.properties</code> is the one read. Its child
+directories inherit from it, as usual.</p>
 <p>Two prefixes change how a property is inherited:</p>
 <table>
 <thead>
@@ -2830,8 +2836,8 @@ empty, in each intermediate directory.</p>
 <p>See <a href="../../how-to/multi-module/">Multi-Module Builds</a> for complete examples.</p>
 <h2 id="interpolation">Interpolation<a class="headerlink" href="#interpolation" title="Permanent link">&para;</a></h2>
 <p>A value can reference another property with <code>${...}</code>:</p>
-<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-3-1"><span class="na">my.repo</span><span class="o">=</span><span class="s">https://repo.example.com</span>
-</span><span id="__span-3-2"><span class="na">jeka.repos.download</span><span class="o">=</span><span class="s">${my.repo}/maven</span>
+<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-4-1"><span class="na">my.repo</span><span class="o">=</span><span class="s">https://repo.example.com</span>
+</span><span id="__span-4-2"><span class="na">jeka.repos.download</span><span class="o">=</span><span class="s">${my.repo}/maven</span>
 </span></code></pre></div>
 <p>Where JeKa looks for the referenced property depends on the file that holds the reference:</p>
 <table>
@@ -2867,7 +2873,7 @@ credentials are an exception: they are ignored, with a warning, and the reposito
 <ul>
 <li>In <code>jeka.repos.&lt;name&gt;.username</code> or <code>.password</code>, it ignores both the username and the password of that repository,
   so that a password is never sent without its username:
-  <div class="language-text highlight"><pre><span></span><code><span id="__span-4-1">WARN: Property 'jeka.repos.download.username' references '${MY_REPO_USER}' which is not defined. The username and password of this repository are ignored until it is defined.
+  <div class="language-text highlight"><pre><span></span><code><span id="__span-5-1">WARN: Property 'jeka.repos.download.username' references '${MY_REPO_USER}' which is not defined. The username and password of this repository are ignored until it is defined.
 </span></code></pre></div></li>
 <li>In <code>jeka.repos.&lt;name&gt;.headers.&lt;name&gt;</code>, it ignores that header only, and the warning ends with
   <code>This credential is ignored until it is defined.</code></li>
@@ -2905,7 +2911,7 @@ the others.</p>
 </tbody>
 </table>
 <p>A field set on the command line wins over the property, as it is injected after:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1">jeka<span class="w"> </span>project:<span class="w"> </span>pack<span class="w"> </span>pack.jarType<span class="o">=</span>REGULAR
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1">jeka<span class="w"> </span>project:<span class="w"> </span>pack<span class="w"> </span>pack.jarType<span class="o">=</span>REGULAR
 </span></code></pre></div>
 <p>When a property names a KBean or a field that doesn't exist, JeKa logs a warning, or fails with <code>--strict</code>.</p>
 <h2 id="jdk-selection">JDK Selection<a class="headerlink" href="#jdk-selection" title="Permanent link">&para;</a></h2>
@@ -2936,19 +2942,19 @@ if <code>jeka.java.version</code> differs.</p>
 with <code>jeka setup: importJdks</code>: see <a href="../../reference/kbeans-setup/#import-installed-jdks">Import Installed JDKs</a>.</p>
 <p><code>jeka.java.version</code> must be 21 or higher, as JeKa needs Java 21. With a lower value, the <code>jeka</code> script stops before
 downloading any JDK:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1">Error: jeka.java.version is set to 17, but JeKa needs Java 21 or higher.
-</span><span id="__span-6-2">  Set jeka.java.version=21 (or higher). To compile a project for Java 17, set @project.javaVersion=17.
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1">Error: jeka.java.version is set to 17, but JeKa needs Java 21 or higher.
+</span><span id="__span-7-2">  Set jeka.java.version=21 (or higher). To compile a project for Java 17, set @project.javaVersion=17.
 </span></code></pre></div>
 <p>The <code>jeka</code> scripts of JeKa 0.11.81 and older only print a warning, then JeKa fails with
 <code>UnsupportedClassVersionError</code>. To build for an older Java, as with <code>maven.compiler.release=17</code>, keep
 <code>jeka.java.version</code> at 21 or higher and set the target of the project:</p>
-<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-7-1"><span class="na">jeka.java.version</span><span class="o">=</span><span class="s">21</span>
-</span><span id="__span-7-2"><span class="na">@project.javaVersion</span><span class="o">=</span><span class="s">17</span>
+<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-8-1"><span class="na">jeka.java.version</span><span class="o">=</span><span class="s">21</span>
+</span><span id="__span-8-2"><span class="na">@project.javaVersion</span><span class="o">=</span><span class="s">17</span>
 </span></code></pre></div>
 <p>The project is then compiled with a JDK 17: the one of <code>jeka.jdk.17</code> if set, else one of the cache, downloaded first
 if needed. Tests, which run in a separate JVM by default, run on a JDK of the target version when it is 21 or higher.
 Below 21, they run on the JDK running JeKa, because their launcher needs Java 21, and the log says so:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1">Tests run on Java 21, the JDK running JeKa: its test launcher needs Java 21 or higher, and the target is Java 17.
+<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1">Tests run on Java 21, the JDK running JeKa: its test launcher needs Java 21 or higher, and the target is Java 17.
 </span></code></pre></div>
 <p>See <a href="../../tutorials/build-projects/#java-version">Java Version</a>.</p>
 

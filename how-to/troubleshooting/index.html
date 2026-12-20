@@ -501,14 +501,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../tutorials/build-base/" class="md-nav__link">
+      <a href="../../tutorials/build-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Build in Base Mode
+  Build in jeka-src Mode
 
     
   </span>
@@ -1666,14 +1666,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../reference/kbeans-base/" class="md-nav__link">
+      <a href="../../reference/kbeans-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  base
+  jekasrc
 
     
   </span>
@@ -2786,7 +2786,7 @@ already built stays compiled for the former version. Otherwise <code>java</code>
 </span></code></pre></div>
 The cause is on the second line: class file version 69 is Java 25, 65 is Java 21.</p>
 <p><code>runJar</code> logs a line like <code>start-program &gt;java -Dhttp.nonProxyHosts=... -jar .../myapp.jar</code>. The <code>java</code> there is
-the <code>bin/java</code> of that JDK, not the <code>java</code> on your <code>PATH</code>: run <code>jeka -v base: runJar</code> to see its full path on the
+the <code>bin/java</code> of that JDK, not the <code>java</code> on your <code>PATH</code>: run <code>jeka -v jekasrc: runJar</code> to see its full path on the
 <code>command path</code> line. The <code>-D</code> options are the proxy settings of the JVM running JeKa, which JeKa passes on to the
 program; you didn't set them.</p>
 <p>JeKa may have downloaded that JDK itself: <code>jeka --inspect</code> shows where it is, on the <code>Java Home</code> line.

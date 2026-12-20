@@ -501,14 +501,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../tutorials/build-base/" class="md-nav__link">
+      <a href="../tutorials/build-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Build in Base Mode
+  Build in jeka-src Mode
 
     
   </span>
@@ -1611,14 +1611,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/kbeans-base/" class="md-nav__link">
+      <a href="../reference/kbeans-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  base
+  jekasrc
 
     
   </span>
@@ -2673,8 +2673,11 @@ scaffolds, so that the project builds on a machine without JeKa installed.</p>
             system[dev.jeka.core.api.system]
             dep[dev.jeka.core.api.depmanagement]
             file[dev.jeka.core.api.file]
-            utils[dev.jeka.core.api.utils]
             misc[...]
+        end
+
+        subgraph internal
+            utils[dev.jeka.core.internal.utils]
         end
     end
 

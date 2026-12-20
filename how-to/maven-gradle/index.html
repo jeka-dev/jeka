@@ -501,14 +501,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../tutorials/build-base/" class="md-nav__link">
+      <a href="../../tutorials/build-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Build in Base Mode
+  Build in jeka-src Mode
 
     
   </span>
@@ -1622,14 +1622,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../reference/kbeans-base/" class="md-nav__link">
+      <a href="../../reference/kbeans-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  base
+  jekasrc
 
     
   </span>
@@ -2670,7 +2670,7 @@ project becomes runnable from its Git repository. See
 <a href="../source-runnable/#make-a-maven-project-runnable">Make an Application Source-Runnable</a>.</p>
 <h2 id="add-jeka-build-code-to-a-maven-or-gradle-project">Add JeKa Build Code to a Maven or Gradle Project<a class="headerlink" href="#add-jeka-build-code-to-a-maven-or-gradle-project" title="Permanent link">&para;</a></h2>
 <p>To script tasks in Java next to the Maven or Gradle build, generate <code>jeka-src</code> and <code>jeka.properties</code> in the project:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1">jeka<span class="w"> </span>base:<span class="w"> </span>scaffold
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1">jeka<span class="w"> </span>jekasrc:<span class="w"> </span>scaffold
 </span></code></pre></div>
 <p>So that IntelliJ sync of JeKa and of Maven or Gradle don't interfere, give <code>jeka-src</code> its own module:</p>
 <div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-3-1"><span class="na">@intellij.splitModule</span><span class="o">=</span><span class="s">true</span>

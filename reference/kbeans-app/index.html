@@ -501,14 +501,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../tutorials/build-base/" class="md-nav__link">
+      <a href="../../tutorials/build-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  Build in Base Mode
+  Build in jeka-src Mode
 
     
   </span>
@@ -1542,14 +1542,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../kbeans-base/" class="md-nav__link">
+      <a href="../kbeans-jekasrc/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-  base
+  jekasrc
 
     
   </span>
@@ -3011,22 +3011,20 @@ The update depends on what is currently installed:</p>
 <p>Display applications in a specific catalog:
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-12-1">jeka<span class="w"> </span>app:<span class="w"> </span>catalog<span class="w"> </span><span class="nv">name</span><span class="o">=</span>demo
 </span></code></pre></div></p>
-<p>This lists all applications available in the specified catalog, showing:</p>
-<ul>
-<li>Application name and description</li>
-<li>Application type (CLI, SERVER, SERVER-UI, etc.)</li>
-<li>Commands to run or install the application</li>
-<li>Available runtime modes (JVM, NATIVE, BUNDLE)</li>
-</ul>
+<p>This lists the applications of the catalog, one line each: name, type (CLI, SERVER, SERVER-UI, etc.), description,
+and the runtime modes available besides the JVM (NATIVE, BUNDLE). The install command is shown once, at the top.</p>
+<p>Display the details of one application, with its repository and the commands to run or install it:
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-13-1">jeka<span class="w"> </span>app:<span class="w"> </span>info<span class="w"> </span><span class="nv">repo</span><span class="o">=</span>cowsay@demo
+</span></code></pre></div></p>
 <h3 id="installing-from-catalogs">Installing from Catalogs<a class="headerlink" href="#installing-from-catalogs" title="Permanent link">&para;</a></h3>
 <p>Install an application using the catalog shorthand:
-<div class="language-shell highlight"><pre><span></span><code><span id="__span-13-1">jeka<span class="w"> </span>app:<span class="w"> </span>install<span class="w"> </span><span class="nv">repo</span><span class="o">=</span>cowsay@demo
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-14-1">jeka<span class="w"> </span>app:<span class="w"> </span>install<span class="w"> </span><span class="nv">repo</span><span class="o">=</span>cowsay@demo
 </span></code></pre></div></p>
 <p>The format is <code>appName@catalogName</code>. This is equivalent to providing the full repository URL.</p>
 <h3 id="creating-a-catalog">Creating a Catalog<a class="headerlink" href="#creating-a-catalog" title="Permanent link">&para;</a></h3>
 <p>To add a catalog, add the following lines to your <code>~/.jeka/global.properties</code> file:
-<div class="language-properties highlight"><pre><span></span><code><span id="__span-14-1"><span class="na">jeka.catalog.xxx.repo</span><span class="o">=</span><span class="s">[http location or git repo url]</span>
-</span><span id="__span-14-2"><span class="na">jeka.catalog.xxx.desc</span><span class="o">=</span><span class="s">[Description of the catalog]</span>
+<div class="language-properties highlight"><pre><span></span><code><span id="__span-15-1"><span class="na">jeka.catalog.xxx.repo</span><span class="o">=</span><span class="s">[http location or git repo url]</span>
+</span><span id="__span-15-2"><span class="na">jeka.catalog.xxx.desc</span><span class="o">=</span><span class="s">[Description of the catalog]</span>
 </span></code></pre></div>
 where <code>xxx</code> stands for the name of your catalog.</p>
 <p>The <code>jeka.catalog.xxx.repo</code> value can be:</p>
@@ -3036,33 +3034,33 @@ where <code>xxx</code> stands for the name of your catalog.</p>
 <li>A GitHub organization/repository path</li>
 </ol>
 <p><strong>Valid examples:</strong>
-<div class="language-properties highlight"><pre><span></span><code><span id="__span-15-1"><span class="c1"># GitHub organization - expects jeka-catalog repo at root</span>
-</span><span id="__span-15-2"><span class="na">jeka.catalog.djeang.repo</span><span class="o">=</span><span class="s">djeang</span>
-</span><span id="__span-15-3"><span class="na">jeka.catalog.djeang.desc</span><span class="o">=</span><span class="s">Personal applications</span>
-</span><span id="__span-15-4">
-</span><span id="__span-15-5"><span class="c1"># GitHub organization/repository - expects jeka-catalog.properties at root</span>
-</span><span id="__span-15-6"><span class="na">jeka.catalog.demo.repo</span><span class="o">=</span><span class="s">jeka-dev/demo</span>
-</span><span id="__span-15-7"><span class="na">jeka.catalog.demo.desc</span><span class="o">=</span><span class="s">Demo applications</span>
-</span><span id="__span-15-8">
-</span><span id="__span-15-9"><span class="c1"># Direct URL to catalog file</span>
-</span><span id="__span-15-10"><span class="na">jeka.catalog.custom.repo</span><span class="o">=</span><span class="s">https://raw.githubusercontent.com/myorg/my-catalog/refs/heads/main/jeka-catalog.properties</span>
-</span><span id="__span-15-11"><span class="na">jeka.catalog.custom.desc</span><span class="o">=</span><span class="s">Custom application catalog</span>
+<div class="language-properties highlight"><pre><span></span><code><span id="__span-16-1"><span class="c1"># GitHub organization - expects jeka-catalog repo at root</span>
+</span><span id="__span-16-2"><span class="na">jeka.catalog.djeang.repo</span><span class="o">=</span><span class="s">djeang</span>
+</span><span id="__span-16-3"><span class="na">jeka.catalog.djeang.desc</span><span class="o">=</span><span class="s">Personal applications</span>
+</span><span id="__span-16-4">
+</span><span id="__span-16-5"><span class="c1"># GitHub organization/repository - expects jeka-catalog.properties at root</span>
+</span><span id="__span-16-6"><span class="na">jeka.catalog.demo.repo</span><span class="o">=</span><span class="s">jeka-dev/demo</span>
+</span><span id="__span-16-7"><span class="na">jeka.catalog.demo.desc</span><span class="o">=</span><span class="s">Demo applications</span>
+</span><span id="__span-16-8">
+</span><span id="__span-16-9"><span class="c1"># Direct URL to catalog file</span>
+</span><span id="__span-16-10"><span class="na">jeka.catalog.custom.repo</span><span class="o">=</span><span class="s">https://raw.githubusercontent.com/myorg/my-catalog/refs/heads/main/jeka-catalog.properties</span>
+</span><span id="__span-16-11"><span class="na">jeka.catalog.custom.desc</span><span class="o">=</span><span class="s">Custom application catalog</span>
 </span></code></pre></div></p>
 <h3 id="catalog-file-format">Catalog File Format<a class="headerlink" href="#catalog-file-format" title="Permanent link">&para;</a></h3>
 <p>A catalog file is a properties file named <code>jeka-catalog.properties</code> containing application definitions:</p>
-<div class="language-properties highlight"><pre><span></span><code><span id="__span-16-1"><span class="c1"># Application entries follow the pattern: app.&lt;name&gt;.&lt;property&gt;=&lt;value&gt;</span>
-</span><span id="__span-16-2">
-</span><span id="__span-16-3"><span class="na">app.cowsay.repo</span><span class="o">=</span><span class="s">https://github.com/jeka-dev/demo-cowsay</span>
-</span><span id="__span-16-4"><span class="na">app.cowsay.desc</span><span class="o">=</span><span class="s">Java port of the Cowsay famous CLI.</span>
-</span><span id="__span-16-5"><span class="na">app.cowsay.type</span><span class="o">=</span><span class="s">CLI</span>
-</span><span id="__span-16-6"><span class="na">app.cowsay.native</span><span class="o">=</span><span class="s">true</span>
-</span><span id="__span-16-7"><span class="na">app.cowsay.bundle</span><span class="o">=</span><span class="s">false</span>
-</span><span id="__span-16-8">
-</span><span id="__span-16-9"><span class="na">app.demo-springboot-angular.repo</span><span class="o">=</span><span class="s">https://github.com/jeka-dev/demo-project-springboot-angular</span>
-</span><span id="__span-16-10"><span class="na">app.demo-springboot-angular.desc</span><span class="o">=</span><span class="s">Manage a list of users. Written in Spring Boot and Angular.</span>
-</span><span id="__span-16-11"><span class="na">app.demo-springboot-angular.type</span><span class="o">=</span><span class="s">SERVER-UI</span>
-</span><span id="__span-16-12"><span class="na">app.demo-springboot-angular.native</span><span class="o">=</span><span class="s">false</span>
-</span><span id="__span-16-13"><span class="na">app.demo-springboot-angular.bundle</span><span class="o">=</span><span class="s">true</span>
+<div class="language-properties highlight"><pre><span></span><code><span id="__span-17-1"><span class="c1"># Application entries follow the pattern: app.&lt;name&gt;.&lt;property&gt;=&lt;value&gt;</span>
+</span><span id="__span-17-2">
+</span><span id="__span-17-3"><span class="na">app.cowsay.repo</span><span class="o">=</span><span class="s">https://github.com/jeka-dev/demo-cowsay</span>
+</span><span id="__span-17-4"><span class="na">app.cowsay.desc</span><span class="o">=</span><span class="s">Java port of the Cowsay famous CLI.</span>
+</span><span id="__span-17-5"><span class="na">app.cowsay.type</span><span class="o">=</span><span class="s">CLI</span>
+</span><span id="__span-17-6"><span class="na">app.cowsay.native</span><span class="o">=</span><span class="s">true</span>
+</span><span id="__span-17-7"><span class="na">app.cowsay.bundle</span><span class="o">=</span><span class="s">false</span>
+</span><span id="__span-17-8">
+</span><span id="__span-17-9"><span class="na">app.demo-springboot-angular.repo</span><span class="o">=</span><span class="s">https://github.com/jeka-dev/demo-project-springboot-angular</span>
+</span><span id="__span-17-10"><span class="na">app.demo-springboot-angular.desc</span><span class="o">=</span><span class="s">Manage a list of users. Written in Spring Boot and Angular.</span>
+</span><span id="__span-17-11"><span class="na">app.demo-springboot-angular.type</span><span class="o">=</span><span class="s">SERVER-UI</span>
+</span><span id="__span-17-12"><span class="na">app.demo-springboot-angular.native</span><span class="o">=</span><span class="s">false</span>
+</span><span id="__span-17-13"><span class="na">app.demo-springboot-angular.bundle</span><span class="o">=</span><span class="s">true</span>
 </span></code></pre></div>
 <p><strong>Available application properties:</strong></p>
 <ul>
@@ -3142,7 +3140,11 @@ The check compares whole path segments of the Git URL, after removing the protoc
 <tbody>
 <tr>
 <td>catalog</td>
-<td>Lists application catalogs.</td>
+<td>Lists application catalogs, or the apps of a catalog with 'name=<catalog>'.</td>
+</tr>
+<tr>
+<td>info</td>
+<td>Shows the details of an app of a catalog: description, repository, and the commands to run or install it.<br/>Use 'repo=<app>@<catalog>', as for 'install'.</td>
 </tr>
 <tr>
 <td>install</td>
