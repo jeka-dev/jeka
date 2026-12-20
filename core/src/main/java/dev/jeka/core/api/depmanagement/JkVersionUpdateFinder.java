@@ -16,7 +16,9 @@
 
 package dev.jeka.core.api.depmanagement;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -31,6 +33,10 @@ import java.util.regex.Pattern;
  * Unstable versions (alpha, beta, RC, milestone, snapshot...) are ignored unless {@link #setIncludeUnstable(boolean)}
  * is set. When the current version has a qualifier, as <code>33.0.0-jre</code>, only the versions having the same
  * qualifier are proposed.
+ * <p>
+ * Rules restrict the proposals: modules to ignore, a maximal level for some modules, versions to exclude. Module
+ * patterns are <code>group:name</code>, where <code>*</code> matches any characters, as
+ * <code>org.springframework.boot:*</code>.
  * <p>
  * Mutable: a build-structure object, whose <code>set…</code> methods return this instance
  * (see {@linkplain dev.jeka.core.api the rule of the API}).
@@ -113,6 +119,12 @@ public final class JkVersionUpdateFinder {
 
     private final Map<JkModuleId, List<String>> versionCache = new HashMap<>();
 
+    private final List<Pattern> ignoredModules = new ArrayList<>();
+
+    private final Map<Pattern, Level> maxLevels = new LinkedHashMap<>();
+
+    private Pattern excludedVersions;
+
     private JkVersionUpdateFinder(JkRepoSet repos) {
         this.repos = repos;
     }
@@ -139,9 +151,63 @@ public final class JkVersionUpdateFinder {
     }
 
     /**
+     * Adds modules for which no update is proposed, as <code>com.acme:*</code>.
+     */
+    public JkVersionUpdateFinder addIgnoredModules(String... modulePatterns) {
+        for (String modulePattern : modulePatterns) {
+            if (!modulePattern.isBlank()) {
+                ignoredModules.add(toRegex(modulePattern.trim()));
+            }
+        }
+        return this;
+    }
+
+    /**
+     * Limits the updates proposed for the matching modules to the specified level: e.g. {@link Level#PATCH} for
+     * <code>org.hibernate.orm:*</code>.
+     */
+    public JkVersionUpdateFinder setMaxLevel(String modulePattern, Level maxLevel) {
+        maxLevels.put(toRegex(modulePattern.trim()), maxLevel);
+        return this;
+    }
+
+    /**
+     * Sets a regular expression on the versions that are never proposed, as <code>.*-jre8.*</code>.
+     * <code>null</code> excludes none.
+     */
+    public JkVersionUpdateFinder setExcludedVersions(String regex) {
+        this.excludedVersions = regex == null || regex.isBlank() ? null : Pattern.compile(regex);
+        return this;
+    }
+
+    /**
+     * Returns <code>true</code> if the module is ignored by the rules.
+     */
+    public boolean isIgnored(JkModuleId moduleId) {
+        String text = moduleId.toString();
+        return ignoredModules.stream().anyMatch(pattern -> pattern.matcher(text).matches());
+    }
+
+    /**
+     * Returns the maximal level of the updates proposed for the module: the level of the first matching rule, or
+     * {@link Level#MAJOR}.
+     */
+    public Level maxLevelOf(JkModuleId moduleId) {
+        String text = moduleId.toString();
+        return maxLevels.entrySet().stream()
+                .filter(entry -> entry.getKey().matcher(text).matches())
+                .map(Map.Entry::getValue)
+                .findFirst()
+                .orElse(Level.MAJOR);
+    }
+
+    /**
      * Returns the newer versions of the specified module, available in the repositories.
      */
     public Update find(JkModuleId moduleId, JkVersion current) {
+        if (isIgnored(moduleId)) {
+            return new Update(moduleId, current, null, null, null);
+        }
         List<String> versions = versionCache.computeIfAbsent(moduleId,
                 id -> repos.findVersionsOf(id.toString()));
         return find(moduleId, current, versions);
@@ -160,6 +226,9 @@ public final class JkVersionUpdateFinder {
             if (!currentQualifier.equalsIgnoreCase(stableQualifier(candidateValue))) {
                 continue;
             }
+            if (excludedVersions != null && excludedVersions.matcher(candidateValue).matches()) {
+                continue;
+            }
             JkVersion candidate = JkVersion.of(candidateValue);
             Optional<Level> level = levelOf(current, candidate);
             if (level.isEmpty()) {
@@ -170,6 +239,13 @@ public final class JkVersionUpdateFinder {
                 case MINOR -> minor = max(minor, candidate);
                 case MAJOR -> major = max(major, candidate);
             }
+        }
+        Level maxLevel = maxLevelOf(moduleId);
+        if (maxLevel != Level.MAJOR) {
+            major = null;
+        }
+        if (maxLevel == Level.PATCH) {
+            minor = null;
         }
         return new Update(moduleId, current, patch, minor, major);
     }
@@ -236,6 +312,17 @@ public final class JkVersionUpdateFinder {
             case "RELEASE", "FINAL", "GA" -> "";
             default -> qualifier;
         };
+    }
+
+    private static Pattern toRegex(String modulePattern) {
+        StringBuilder regex = new StringBuilder();
+        for (String part : modulePattern.split("\\*", -1)) {
+            if (regex.length() > 0) {
+                regex.append(".*");
+            }
+            regex.append(Pattern.quote(part));
+        }
+        return Pattern.compile(regex.toString());
     }
 
     private static JkVersion max(JkVersion current, JkVersion candidate) {

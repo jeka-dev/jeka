@@ -55,6 +55,16 @@ class JkVersionUpdateFinderTest {
     }
 
     @Test
+    void find_rules_maxLevelAndExcludedVersions() {
+        JkVersionUpdateFinder finder = finder().setMaxLevel("com.acme:*", Level.PATCH)
+                .setExcludedVersions(".*\\.99");
+        Update update = finder.find(MODULE, JkVersion.of("1.0.0"), List.of("1.0.1", "1.0.99", "1.2.0", "2.0.0"));
+        assertEquals("1.0.1", update.latestPatch().getValue());
+        assertNull(update.latestMinor());
+        assertNull(update.latestMajor());
+    }
+
+    @Test
     void isUnstable() {
         for (String version : List.of("1.0-alpha", "1.0.0-alpha.1", "2.0.0-M3", "5.0.0.Beta1", "1.0-rc2", "1.0-RC",
                 "1.0-SNAPSHOT", "21-ea+12", "1.0.0-preview", "1.0-CR1", "1.0.0-dev20250101")) {
