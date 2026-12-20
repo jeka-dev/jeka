@@ -215,7 +215,7 @@ public class JkNodeJs {
             Path distribParent = distribPath.getParent();
             PathUtils.createDirectories(distribParent);
             JkProcess.of("tar", "-xf", tempZip.toString(), "-C", distribParent.toString())
-                    .setLogCommand(true)
+                    .setLogCommand(JkLog.isVerbose())
                     .run();
             Path extractDir = distribParent.resolve(nodeArchiveFolderName(version));
             try {

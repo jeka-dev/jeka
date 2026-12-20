@@ -1,3 +1,13 @@
+# Next release
+
+## Fixes
+
+- Tests run in a forked JVM: what shutdown hooks write once the tests are done (e.g. a Spring context closing its data
+  source and Tomcat) is no longer shown, unless the progress style shows the test output (`FULL`, as with `--debug`)
+  ([#657](https://github.com/jeka-dev/jeka/issues/657)).
+- The `nodejs` plugin no longer logs the `tar` command unpacking Node.js, except with `--verbose`
+  ([#656](https://github.com/jeka-dev/jeka/issues/656)).
+
 # 0.12.0
 
 The last 0.x release before JeKa 1.0: the public API is cleaned up. Classes and methods are renamed, removed or moved
