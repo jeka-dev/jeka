@@ -2,6 +2,13 @@
 
 ## Improvements
 
+- New plugin [spotless](plugins/plugins.spotless/README.md): checks and fixes the formatting of the Java sources with
+  Spotless (google-java-format or palantir-java-format, unused imports, import order, license header):
+  `jeka.classpath=dev.jeka:spotless-plugin`, `@spotless=on`, then `spotless: check` or `spotless: apply`. The check
+  also runs with `project: checkQuality` and `project: build`.
+
+## Improvements
+
 - `openapi` plugin: builds are faster when the spec is unchanged. The generation date is no longer written in the
   generated sources, so they are not compiled again on each build; set the additional property
   `hideGenerationTimestamp=false` to have it. The generator also starts faster
