@@ -102,6 +102,8 @@ jobs:
       if: steps.changes.outputs.build == 'true'
       env:
         JEKA_RUN_SLOW_TEST: true
+        # Lets SamplesTest run the owasp plugin sample, which downloads the NVD data
+        NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
       run: |
         jeka -cp=plugins/plugins.jacoco/jeka-output/classes,core/libs/compile-only/jansi-3.30.4.jar -D@jacoco=on jekasrc: test project: test e2eTest --stacktrace --inspect
 
