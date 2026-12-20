@@ -33,7 +33,9 @@ JeKa runs in the current directory, or in the one given with `-r`, a path or a G
 properties, KBeans and classpath. It writes in two folders of the base directory:
 
 - `jeka-output`: what the build produces (classes, JARs, reports). `--clean` (`-c`) deletes it.
-- `.jeka-work`: internal caches, such as the compiled classes of `jeka-src`. `--clean-work` (`-cw`) deletes it.
+- `.jeka-work`: the local cache of the runbase, git-ignored, such as the compiled classes of `jeka-src`. It survives
+  `--clean`; only `--clean-work` (`-cw`) deletes it. Your KBeans and plugins can cache files there too: see
+  [Skip work when inputs are unchanged](../reference/api-files.md#skip-work-when-inputs-are-unchanged).
 
 A runbase can declare *child bases* with the `_jeka.child-bases` property: this is how JeKa builds
 [multi-module projects](../how-to/multi-module.md).
