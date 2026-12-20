@@ -2,6 +2,9 @@
 
 ## Improvements
 
+- `jeka project: sbom` writes the CycloneDX 1.6 SBOM of the runtime dependencies (purl, hashes, licenses from the
+  POMs, dependency graph), optionally reproducible; publish it with `@maven.pub.extraArtifacts=cyclonedx.json`
+  ([#672](https://github.com/jeka-dev/jeka/issues/672)).
 - `jeka project: outdated` lists the dependencies having a newer version (latest patch, minor and major), and the
   line where each version is declared: dependencies, BOMs, `jeka.version`, `jeka.classpath` and `@JkDep`. It reads
   the repositories of the project, skips unstable versions, writes a JSON report, and can fail the build
