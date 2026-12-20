@@ -9,7 +9,7 @@ name: Java Build and Publish
 # rate limits of Maven Central.
 on:
   push:
-    branches: [master, '0.12']
+    branches: [master]
     tags: ['**']
   pull_request:
 
