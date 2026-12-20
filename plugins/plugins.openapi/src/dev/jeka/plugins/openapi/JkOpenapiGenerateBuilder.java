@@ -97,7 +97,6 @@ public class JkOpenapiGenerateBuilder {
         result.importMappings.append(importMappings);
         result.typeMappings.append(typeMappings);
         result.additionalProperties.append(additionalProperties);
-        result.typeMappings.append(typeMappings);
         result.generateTests = generateTests;
         return result;
     }

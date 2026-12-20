@@ -7,6 +7,10 @@
   ([#657](https://github.com/jeka-dev/jeka/issues/657)).
 - The `nodejs` plugin no longer logs the `tar` command unpacking Node.js, except with `--verbose`
   ([#656](https://github.com/jeka-dev/jeka/issues/656)).
+- `openapi` plugin: the type mappings of a `JkOpenApiSourceGenerator` (`addTypeMapping`) are no longer passed twice to the
+  generator, which mapped the type to a wrong class name.
+- `openapi` plugin: the option suggested for the configuration file of the generator is `config`. `configuration` was
+  rejected by the generator.
 
 # 0.12.0
 
