@@ -35,6 +35,10 @@ public class JkOpenApiGeneratorCli {
     @JkDepSuggest(versionOnly = true, hint = "org.openapitools:openapi-generator-cli")
     public static final String DEFAULT_CLI_VERSION = "7.13.0";
 
+    // The CLI is a short-lived process that spends most of its time starting up: the C2 compiler costs more than it
+    // saves, except on specs of several MB.
+    private static final String FAST_STARTUP_OPTION = "-XX:TieredStopAtLevel=1";
+
     private final JkRepoSet repos;
 
     private final String cliVersion;
@@ -82,6 +86,7 @@ public class JkOpenApiGeneratorCli {
 
     private JkJavaProcess javaProcess() {
         return JkJavaProcess.ofJavaJar(cliJar(), null)
+                .addJavaOptions(FAST_STARTUP_OPTION)
                 .setLogCommand(true)
                 .setLogWithJekaDecorator(true);
     }

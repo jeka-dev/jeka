@@ -173,6 +173,53 @@ class GeneratedSourcesTest {
                 "'models' global property not applied: the api was generated");
     }
 
+    // Identical sources are not compiled again.
+    @Test
+    void generate_twice_sameSources() throws Exception {
+        writeProperties("""
+                @openapi.gen.config.0.inputSpec=%s
+                @openapi.gen.config.0.generatorName=spring
+                @openapi.gen.config.0.generationPackage=org.example.server
+                @openapi.gen.cmdLine.my-client=generate -g java \\
+                  --api-package org.example.client --model-package org.example.client -i %s
+                """.formatted(specPath, specPath));
+
+        Assertions.assertEquals(0, runJeka("openapi:", "generate"));
+        String first = javaSourcesChecksum();
+        Assertions.assertEquals(0, runJeka("openapi:", "generate"));
+
+        assertGenerated("org/example/server/PetsApi.java");
+        assertGenerated("org/example/client/PetsApi.java");
+        Assertions.assertEquals(first, javaSourcesChecksum());
+    }
+
+    @Test
+    void generate_timestampAskedFor_writesIt() throws Exception {
+        writeProperties("""
+                @openapi.gen.config.0.inputSpec=%s
+                @openapi.gen.config.0.generatorName=java
+                @openapi.gen.config.0.generationPackage=org.example.client
+                @openapi.gen.config.0.additionalProperties.hideGenerationTimestamp=false
+                """.formatted(specPath));
+
+        Assertions.assertEquals(0, runJeka("openapi:", "generate"));
+
+        Assertions.assertTrue(Files.readString(generatedDir.resolve("org/example/client/Pet.java")).contains("date = \""));
+    }
+
+    @Test
+    void generateSources_programmaticTwice_sameSources() {
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        JkOpenApi.ofDefaultVersion().addSpringbootServerGenerator(project, specPath, "org.example.server");
+
+        project.compilation.generateSources();
+        String first = javaSourcesChecksum();
+        project.compilation.generateSources();
+
+        assertGenerated("org/example/server/PetsApi.java");
+        Assertions.assertEquals(first, javaSourcesChecksum());
+    }
+
     @Test
     void generateSources_programmaticSpringServer_noGeneratedTests() {
         JkProject project = JkProject.of().setBaseDir(baseDir);
@@ -205,6 +252,11 @@ class GeneratedSourcesTest {
                 .setFailOnError(false)
                 .exec()
                 .getExitCode();
+    }
+
+    // Only the Java files: the generator also writes metadata that differ between a first and a second run.
+    private String javaSourcesChecksum() {
+        return JkPathTree.of(generatedDir).andMatching("**/*.java").checksum("SHA-256");
     }
 
     private void assertGenerated(String relativePath) {
