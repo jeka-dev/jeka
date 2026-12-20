@@ -76,6 +76,13 @@ The generated sources are compiled with the main sources of the project, so the 
 `cmdLine`. They are then compiled with the main sources, and need the test libraries (e.g. JUnit) in the compile
 dependencies. A `JkOpenApiSourceGenerator` (see [Programmatic Usage](#programmatic-usage)) never generates tests.
 
+### Generation date
+
+Generators write the generation date in the sources by default, e.g. in `@Generated`. The plugin turns this off, with
+`hideGenerationTimestamp=true`, so that sources generated from the same spec are identical and not compiled again on
+each build. To have the date, use `@openapi.gen.config.<key>.additionalProperties.hideGenerationTimestamp=false`, or
+set this property in the `--additional-properties` of a `cmdLine` or in the configuration file of the generator.
+
 ## Display openapi help
 
 All available options can be listed using the provided methods:

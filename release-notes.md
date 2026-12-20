@@ -1,5 +1,12 @@
 # Next release
 
+## Improvements
+
+- `openapi` plugin: builds are faster when the spec is unchanged. The generation date is no longer written in the
+  generated sources, so they are not compiled again on each build; set the additional property
+  `hideGenerationTimestamp=false` to have it. The generator also starts faster
+  ([#662](https://github.com/jeka-dev/jeka/issues/662)).
+
 ## Fixes
 
 - Tests run in a forked JVM: what shutdown hooks write once the tests are done (e.g. a Spring context closing its data
