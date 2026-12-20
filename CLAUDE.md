@@ -159,6 +159,14 @@ Multi-module support via `_jeka.child-bases=core, plugins/*` in root `jeka.prope
 **The `_` prefix convention:**
 - In `jeka.properties`: a property prefixed with `_` applies only to the current base directory and is **not inherited by child projects** (e.g. `_jeka.child-bases=...`).
 
+### Output and Cache Folders
+
+- `jeka-output/` — what the build produces. Deleted by `--clean`.
+- `.jeka-work/` — local cache of a base dir, git-ignored. **Survives `--clean`**, deleted only by `--clean-work` (`-cw`).
+  Use it (`JkLocator.JEKA_WORK_PATH`) to cache what is specific to a project: up-to-date checksums, and results that
+  are expensive to produce again, such as generated sources.
+- `~/.jeka/cache/` (`JkLocator.getCacheDir()`) — shared by all projects: downloaded JDKs, distributions, Maven artifacts.
+
 ### Public API (`core/src/main/java/dev/jeka/core/api/`)
 
 All public API classes are prefixed with `Jk`. Key packages:

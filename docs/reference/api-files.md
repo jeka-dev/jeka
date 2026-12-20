@@ -59,6 +59,11 @@ if (!upToDate) {
 }
 ```
 
+`.jeka-work` survives `--clean`, which deletes only `jeka-output`: in the example above, an `outputDir` located in
+`jeka-output` is generated again after a `--clean`. If the work is expensive, keep a copy of its result in `.jeka-work` too,
+in a folder named after your tool (e.g. `.jeka-work/my-generator/`), and restore it from there. `--clean-work` (`-cw`)
+deletes this cache. In Java code, the folder name is `JkLocator.JEKA_WORK_PATH`.
+
 `JkProject` already skips Java compilation when its inputs are unchanged (see the
 [Project KBean](kbeans-project.md#common-options)): generated sources that are rewritten identically don't trigger a
 compilation.
