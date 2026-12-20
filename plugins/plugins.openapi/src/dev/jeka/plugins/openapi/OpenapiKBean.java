@@ -144,7 +144,7 @@ public class OpenapiKBean extends KBean {
                 "api-package",
                 "artifact-id",
                 "artifact-version",
-                "configuration",
+                "config",
                 "dry-run",
                 "engine",
                 "enable-post-process-file",
