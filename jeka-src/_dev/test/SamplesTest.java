@@ -116,6 +116,12 @@ class SamplesTest {
     }
 
     @Test
+    void spotless_ok() {
+        fromPlugins("plugins.spotless/jeka-output/dev.jeka.spotless-plugin.jar");  // referenced by the sample's jeka.properties
+        runPluginSample("spotless", "-c spotless: check project: build");
+    }
+
+    @Test
     void jacoco_ok() {
         Path jacocoPluginJar = fromPlugins("plugins.jacoco/jeka-output/dev.jeka.jacoco-plugin.jar");
         runPluginSample("jacoco", "-c -la=false -cp=" + jacocoPluginJar +
