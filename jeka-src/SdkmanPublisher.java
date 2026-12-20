@@ -72,7 +72,8 @@ class SdkmanPublisher {
         boolean found = false;
         while(retry) {
             JkLog.info("Checking presence of %s ...", url);
-            found = !HttpRequest.of(url, "HEAD").execute().isError();
+            int statusCode = HttpRequest.of(url, "HEAD").execute().getStatusCode();
+            found = statusCode < 400;
             if (found) {
                 JkLog.info("Found!");
                 retry = false;
@@ -81,7 +82,8 @@ class SdkmanPublisher {
                 JkLog.verbose("Wait duration %sms.", duration);
                 retry = duration < MAX_WAIT_MS;
                 if (retry) {
-                    JkLog.info("Still not present on Maven Central. Wait %ss before retrying ...", DELAY_MS/1000);
+                    JkLog.info("Still not present on Maven Central (HTTP %s). Wait %ss before retrying ...",
+                            statusCode, DELAY_MS/1000);
                     SystemUtils.sleep(DELAY_MS);
                 }
             }
