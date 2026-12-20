@@ -1,6 +1,6 @@
 # Known Bugs
 
-Bugs found but not fixed yet. Last updated on 2026-12-20; `git log -- KNOWN_BUGS.md` gives the history.
+Bugs found but not fixed yet. Last updated on 2026-12-17; `git log -- KNOWN_BUGS.md` gives the history.
 
 - Read this before diagnosing a failure or documenting a feature: the problem may already be known.
 - Don't fix an entry as a side effect of another task. Report it instead.
@@ -18,19 +18,6 @@ Bugs found but not fixed yet. Last updated on 2026-12-20; `git log -- KNOWN_BUGS
   `@native.metadataRepoExcludedModules=org.springdoc:springdoc-openapi-starter-webmvc-ui`. Evidence: *reproduced*
   with Maven and Gradle in the build benchmark (#495), and with JeKa (`native: compile` of a scaffolded Spring Boot
   4.2.0 app with springdoc 3.2.1, macOS arm64, repository 1.1.18).
-
-## Plugins
-
-- **openapi: a type mapping set on a `JkOpenApiSourceGenerator` is passed twice, without a separator**
-  (`--type-mappings=DateTime=java.time.LocalDateTimeDateTime=java.time.LocalDateTime`), so the type is mapped to a wrong
-  class name. Where: `JkOpenapiGenerateBuilder.copy()`, which appends `typeMappings` twice and is called by
-  `JkOpenApiSourceGenerator.generate`. Workaround: pass the option with
-  `openapiCmd.add("--type-mappings", "DateTime=java.time.LocalDateTime")`. Evidence: *reproduced* (arguments built after
-  a `copy()`).
-- **openapi: the suggested option `configuration` is rejected by the generator**
-  (`Found unexpected parameters: [--configuration, ...]`): its name is `config`. Where: `@JkSuggest` of
-  `OpenapiKBean.Config.options`. Workaround: `@openapi.gen.config.<key>.options.config=<file>`. Evidence: *reproduced*
-  with openapi-generator-cli 7.15.0, run directly.
 
 ## Dependency management
 
