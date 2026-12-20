@@ -17,9 +17,11 @@
   Spotless (google-java-format or palantir-java-format, unused imports, import order, license header):
   `jeka.classpath=dev.jeka:spotless-plugin`, `@spotless=on`, then `spotless: check` or `spotless: apply`. The check
   also runs with `project: checkQuality` and `project: build`.
-
-## Improvements
-
+- New plugin [owasp](plugins/plugins.owasp/README.md): finds the known vulnerabilities (CVE) of the dependencies with
+  OWASP Dependency-Check, writes the reports (HTML, JSON, SARIF...) and fails above a CVSS score:
+  `jeka.classpath=dev.jeka:owasp-plugin`, `@owasp=on`, `@owasp.failOnCvss=7`, then `owasp: check`. The check also runs
+  with `project: checkQuality` and `project: build`. An NVD API key (`NVD_API_KEY`) makes the first download of the
+  vulnerability data much faster.
 - `openapi` plugin: builds are faster when the spec is unchanged. The generation date is no longer written in the
   generated sources, so they are not compiled again on each build; set the additional property
   `hideGenerationTimestamp=false` to have it. The generator also starts faster

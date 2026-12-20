@@ -27,8 +27,8 @@
             <module filepath="$PROJECT_DIR$/plugins/plugins.jib/.idea/plugins.jib.iml" fileurl="file://$PROJECT_DIR$/plugins/plugins.jib/.idea/plugins.jib.iml"/>
             <module filepath="$PROJECT_DIR$/plugins/plugins.osgi/.idea/plugins.osgi.iml" fileurl="file://$PROJECT_DIR$/plugins/plugins.osgi/.idea/plugins.osgi.iml"/>
             <module filepath="$PROJECT_DIR$/plugins/plugins.spotless/.idea/plugins.spotless.iml" fileurl="file://$PROJECT_DIR$/plugins/plugins.spotless/.idea/plugins.spotless.iml"/>
+            <module filepath="$PROJECT_DIR$/plugins/plugins.owasp/.idea/plugins.owasp.iml" fileurl="file://$PROJECT_DIR$/plugins/plugins.owasp/.idea/plugins.owasp.iml"/>
             <module filepath="$PROJECT_DIR$/plugins/plugins.openapi/.idea/plugins.openapi.iml" fileurl="file://$PROJECT_DIR$/plugins/plugins.openapi/.idea/plugins.openapi.iml"/>
-            <module filepath="$PROJECT_DIR$/plugins/plugins.spotless/.idea/plugins.spotless.iml" fileurl="file://$PROJECT_DIR$/plugins/plugins.spotless/.idea/plugins.spotless.iml"/>
         </modules>
     </component>
 </project>

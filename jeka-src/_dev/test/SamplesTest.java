@@ -22,6 +22,7 @@ import dev.jeka.core.api.tooling.docker.JkDocker;
 import dev.jeka.core.tool.JkDep;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -112,6 +113,18 @@ class SamplesTest {
         Path tar = Paths.get("plugins/plugins.jib/samples/basic/jeka-output/jib-image.tar");
         if (!Files.isRegularFile(tar)) {
             throw new IllegalStateException(tar + " not created");
+        }
+    }
+
+    // Downloads the NVD data at first run: only with an NVD API key, which makes it take minutes instead of hours
+    @Test
+    @EnabledIfEnvironmentVariable(named = "NVD_API_KEY", matches = ".+")
+    void owasp_ok() {
+        fromPlugins("plugins.owasp/jeka-output/dev.jeka.owasp-plugin.jar");  // referenced by the sample's jeka.properties
+        runPluginSample("owasp", "-c owasp: check");
+        Path report = Paths.get("plugins/plugins.owasp/samples/basic/jeka-output/owasp/dependency-check-report.html");
+        if (!Files.isRegularFile(report)) {
+            throw new IllegalStateException(report + " not created");
         }
     }
 
