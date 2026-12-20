@@ -6,6 +6,10 @@
   line where each version is declared: dependencies, BOMs, `jeka.version`, `jeka.classpath` and `@JkDep`. It reads
   the repositories of the project, skips unstable versions, writes a JSON report, and can fail the build
   (`updates.failOn`) ([#669](https://github.com/jeka-dev/jeka/issues/669)).
+- `jeka project: upgrade` writes the newer versions, up to `updates.level`, in `jeka.project.deps`, `jeka.properties`
+  and `@JkDep`, keeping comments and formatting, and lists the versions set by code. Rules shared by `outdated` and
+  `upgrade`: `updates.ignore`, `updates.patchOnly`, `updates.minorOnly`, `updates.excludeVersions`
+  ([#670](https://github.com/jeka-dev/jeka/issues/670)).
 - New plugin [spotless](plugins/plugins.spotless/README.md): checks and fixes the formatting of the Java sources with
   Spotless (google-java-format or palantir-java-format, unused imports, import order, license header):
   `jeka.classpath=dev.jeka:spotless-plugin`, `@spotless=on`, then `spotless: check` or `spotless: apply`. The check

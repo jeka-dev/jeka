@@ -121,7 +121,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     @JkPropValue // some nested fields are prop-injectable
     public final CompilationOptions compilation = new CompilationOptions();
 
-    @JkDoc("Options of 'outdated'.")
+    @JkDoc("Options of 'outdated' and 'upgrade'.")
     public final UpdatesOptions updates = new UpdatesOptions();
 
     @JkDoc("The output file for the xml dependency description.")
@@ -138,8 +138,21 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     private JkProjectScaffold projectScaffold;
 
     private JkVersionUpdateFinder updateFinder() {
-        return JkVersionUpdateFinder.of(project.dependencyResolver.getRepos())
-                .setIncludeUnstable(updates.includeUnstable);
+        JkVersionUpdateFinder finder = JkVersionUpdateFinder.of(project.dependencyResolver.getRepos())
+                .setIncludeUnstable(updates.includeUnstable)
+                .addIgnoredModules(splitPatterns(updates.ignore))
+                .setExcludedVersions(updates.excludeVersions);
+        for (String pattern : splitPatterns(updates.patchOnly)) {
+            finder.setMaxLevel(pattern, JkVersionUpdateFinder.Level.PATCH);
+        }
+        for (String pattern : splitPatterns(updates.minorOnly)) {
+            finder.setMaxLevel(pattern, JkVersionUpdateFinder.Level.MINOR);
+        }
+        return finder;
+    }
+
+    private static String[] splitPatterns(String value) {
+        return value == null || value.isBlank() ? new String[0] : value.trim().split("\\s*,\\s*");
     }
 
     @JkDoc("Applies the specified configuration to the underlying `JkProject` instance.")
@@ -202,6 +215,13 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
             "Also writes jeka-output/outdated-dependencies.json.")
     public void outdated() {
         DependencyUpdates.of(project, getRunbase().getProperties()::get, updateFinder()).outdated(updates.failOn);
+    }
+
+    @JkDoc("Writes the newer versions found by 'outdated', up to 'updates.level', in the files declaring them: " +
+            "jeka.project.deps, jeka.properties and @JkDep of jeka-src. Lists the versions set by code, left " +
+            "unchanged. Also writes the changes in jeka-output/dependency-upgrades.md.")
+    public void upgrade() {
+        DependencyUpdates.of(project, getRunbase().getProperties()::get, updateFinder()).upgrade(updates.level);
     }
 
     @JkDoc("Displays information about the Java project to build.")
@@ -380,6 +400,21 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
 
         @JkDoc("If set, 'outdated' fails when a dependency has an update of this level or higher.")
         public JkVersionUpdateFinder.Level failOn;
+
+        @JkDoc("Highest level of the updates written by 'upgrade'.")
+        public JkVersionUpdateFinder.Level level = JkVersionUpdateFinder.Level.MINOR;
+
+        @JkDoc("Comma-separated modules never updated, as 'com.acme:*, org.springframework.boot:*'.")
+        public String ignore;
+
+        @JkDoc("Comma-separated modules limited to patch updates, as 'org.hibernate.orm:*'.")
+        public String patchOnly;
+
+        @JkDoc("Comma-separated modules limited to minor updates.")
+        public String minorOnly;
+
+        @JkDoc("Regular expression on the versions never proposed, as '.*-jre8.*'.")
+        public String excludeVersions;
 
     }
 

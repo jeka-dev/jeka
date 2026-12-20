@@ -41,6 +41,8 @@ final class DependencyUpdates {
 
     static final String REPORT_FILE = "outdated-dependencies.json";
 
+    static final String UPGRADE_REPORT_FILE = "dependency-upgrades.md";
+
     // An outdated dependency, and where its version is declared
     record Row(Declaration declaration, Update update) {
     }
@@ -97,6 +99,28 @@ final class DependencyUpdates {
                         failOn.name().toLowerCase());
             }
         }
+    }
+
+    // Writes the newer versions up to the level in the files, and lists the changes
+    void upgrade(Level level) {
+        List<Row> rows = find();
+        DependencyUpgrader upgrader = new DependencyUpgrader(project.getBaseDir());
+        DependencyUpgrader.Result result = upgrader.upgrade(rows, level);
+        Path report = project.getOutputDir().resolve(UPGRADE_REPORT_FILE);
+        String summary = upgrader.summary(result);
+        JkPathFile.of(report).createIfNotExists().write(summary);
+        if (result.applied().isEmpty() && result.notApplied().isEmpty()) {
+            JkLog.info("No %s update to apply.", level.name().toLowerCase());
+            return;
+        }
+        result.applied().forEach(change -> JkLog.info("%s %s -> %s (%s)", change.declaration().moduleId(),
+                change.declaration().version().getValue(), change.newVersion().getValue(),
+                change.declaration().location().label(project.getBaseDir())));
+        result.notApplied().forEach(change -> JkLog.warn("%s %s -> %s: version set by code, upgrade it by hand.",
+                change.declaration().moduleId(), change.declaration().version().getValue(),
+                change.newVersion().getValue()));
+        JkLog.info("%s dependencies upgraded. Changes written in %s.", result.applied().size(),
+                project.getBaseDir().relativize(report));
     }
 
     String table(List<Row> rows) {

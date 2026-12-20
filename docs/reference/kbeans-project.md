@@ -47,6 +47,7 @@ For a faster loop, run single steps, e.g. `jeka project: test` or `jeka project:
 | `info` | Displays project metadata (version, module ID, layout, etc.). |
 | `depTree` | Prints the resolved dependency tree to the console. |
 | `outdated` | Lists the dependencies having a newer version, and where their version is declared. |
+| `upgrade` | Writes the newer versions in the files declaring them (`jeka.project.deps`, `jeka.properties`, `@JkDep`). |
 | `runJar` | Executes the generated JAR file. |
 
 ## Common Options
@@ -186,6 +187,31 @@ dev.jeka:jeka-core                0.11.80     0.11.83 0.12.0  -           jeka.p
   When the current version has a qualifier, as `-jre`, only versions with the same qualifier are proposed.
 - It writes `jeka-output/outdated-dependencies.json`, for CI. With `updates.failOn=MINOR` (or `PATCH`, `MAJOR`), it
   fails when a dependency has an update of this level or higher.
+
+### Upgrade
+
+`jeka project: upgrade` writes the newer versions found by `outdated`, up to `updates.level` (`MINOR` by default), in
+the files declaring them: `jeka.project.deps`, `jeka.properties` and the `@JkDep` of `jeka-src`. It changes the
+version only: comments, order and formatting are kept. The versions set by code are listed, to upgrade by hand. The
+changes are also written in `jeka-output/dependency-upgrades.md`, ready for a merge request description.
+
+```bash
+jeka project: upgrade                        # latest minor or patch versions
+jeka project: upgrade updates.level=PATCH    # latest patch versions only
+```
+
+Rules restrict the updates of both `outdated` and `upgrade`. Set them in `jeka.properties`, or for all the projects of
+a company in a shared `global.properties` or a convention plugin:
+
+```properties
+@project.updates.ignore=com.acme:*, org.springframework.boot:*   # never updated
+@project.updates.patchOnly=org.hibernate.orm:*                   # patch updates only
+@project.updates.minorOnly=io.netty:*                            # minor updates at most
+@project.updates.excludeVersions=.*-jre8.*                       # versions never proposed
+```
+
+A scheduled CI job can run `jeka project: upgrade` then open a merge request with the changed files, and
+`jeka-output/dependency-upgrades.md` as description.
 
 ## Extending with Plugins
 
