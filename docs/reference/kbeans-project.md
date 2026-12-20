@@ -46,6 +46,7 @@ For a faster loop, run single steps, e.g. `jeka project: test` or `jeka project:
 | `e2eTest` | Runs the registered end-to-end tests. Skipped when tests are skipped. |
 | `info` | Displays project metadata (version, module ID, layout, etc.). |
 | `depTree` | Prints the resolved dependency tree to the console. |
+| `outdated` | Lists the dependencies having a newer version, and where their version is declared. |
 | `runJar` | Executes the generated JAR file. |
 
 ## Common Options
@@ -161,6 +162,30 @@ org.projectlombok:lombok:1.18.38
 Dependencies in `[processor]` are passed to the compiler via `-processorpath`, keeping them off the compile and runtime classpaths.
 The annotations used in your code must therefore also be declared in `[compile]` or `[compile-only]`.
 Generated sources are written to: `jeka-output/generated-sources/java/annotation-processors`.
+
+## Outdated Dependencies
+
+`jeka project: outdated` lists the dependencies having a newer version, as `mvn versions:display-dependency-updates`
+or Gradle's versions plugin:
+
+```text
+Dependency                        Current     Patch   Minor   Major       Declared in
+org.junit:junit-bom               5.10.0      5.10.5  5.14.5  6.1.3       jeka.project.deps:2 (bom)
+com.google.guava:guava            32.1.3-jre  -       -       33.8.0-jre  jeka.project.deps:5
+org.slf4j:slf4j-api               2.0.9       2.0.20  -       -           jeka.properties:4
+dev.jeka:jeka-core                0.11.80     0.11.83 0.12.0  -           jeka.properties:1 (build)
+```
+
+- It covers the compile, runtime and test dependencies, the BOMs (a dependency whose version comes from a BOM is
+  not listed: its BOM is), `jeka.version`, the versioned entries of `jeka.classpath` and the `@JkDep` of `jeka-src`.
+- It reads the versions from the repositories of the project: a company Nexus or Artifactory works as for resolution,
+  with its credentials.
+- *Declared in* is the line that holds the version, in `jeka.project.deps`, `jeka.properties` (also for a
+  `${property}` used in `jeka.project.deps`) or a `jeka-src` file. `code` means that the version is set by code.
+- Unstable versions (alpha, beta, RC, milestone, snapshot...) are not proposed, unless `updates.includeUnstable=true`.
+  When the current version has a qualifier, as `-jre`, only versions with the same qualifier are proposed.
+- It writes `jeka-output/outdated-dependencies.json`, for CI. With `updates.failOn=MINOR` (or `PATCH`, `MAJOR`), it
+  fails when a dependency has an update of this level or higher.
 
 ## Extending with Plugins
 

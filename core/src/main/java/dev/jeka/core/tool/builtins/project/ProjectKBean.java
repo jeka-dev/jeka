@@ -20,6 +20,7 @@ import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.depmanagement.JkDepSuggest;
 import dev.jeka.core.api.depmanagement.JkRepoProperties;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
+import dev.jeka.core.api.depmanagement.JkVersionUpdateFinder;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.java.JkJavaCompilerToolChain;
 import dev.jeka.core.api.java.JkJavaProcess;
@@ -120,6 +121,9 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     @JkPropValue // some nested fields are prop-injectable
     public final CompilationOptions compilation = new CompilationOptions();
 
+    @JkDoc("Options of 'outdated'.")
+    public final UpdatesOptions updates = new UpdatesOptions();
+
     @JkDoc("The output file for the xml dependency description.")
     public Path outputFile;
 
@@ -132,6 +136,11 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     public final GitVersioning gitVersioning = GitVersioning.of();
 
     private JkProjectScaffold projectScaffold;
+
+    private JkVersionUpdateFinder updateFinder() {
+        return JkVersionUpdateFinder.of(project.dependencyResolver.getRepos())
+                .setIncludeUnstable(updates.includeUnstable);
+    }
 
     @JkDoc("Applies the specified configuration to the underlying `JkProject` instance.")
     @Override
@@ -185,6 +194,14 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         } else {
             JkPathFile.of(outputFile).createIfNotExists().write(xml);
         }
+    }
+
+    @JkDoc("Lists the dependencies having a newer version (latest patch, minor and major), and where their " +
+            "version is declared: compile, runtime and test dependencies, BOMs, 'jeka.version', versioned " +
+            "'jeka.classpath' entries and @JkDep of jeka-src. Reads the repositories of the project. " +
+            "Also writes jeka-output/outdated-dependencies.json.")
+    public void outdated() {
+        DependencyUpdates.of(project, getRunbase().getProperties()::get, updateFinder()).outdated(updates.failOn);
     }
 
     @JkDoc("Displays information about the Java project to build.")
@@ -356,6 +373,16 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     /**
      * Options for the compilation of main and test sources.
      */
+    public static class UpdatesOptions {
+
+        @JkDoc("If true, proposes unstable versions too (alpha, beta, RC, milestone, snapshot...).")
+        public boolean includeUnstable;
+
+        @JkDoc("If set, 'outdated' fails when a dependency has an update of this level or higher.")
+        public JkVersionUpdateFinder.Level failOn;
+
+    }
+
     public static class CompilationOptions {
 
         @JkDoc("If true, javac always runs in a separate process. If false, it runs in the JeKa process when the " +
