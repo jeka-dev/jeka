@@ -47,6 +47,7 @@ For a faster loop, run single steps, e.g. `jeka project: test` or `jeka project:
 | `info` | Displays project metadata (version, module ID, layout, etc.). |
 | `depTree` | Prints the resolved dependency tree to the console. |
 | `outdated` | Lists the dependencies having a newer version, and where their version is declared. |
+| `sbom` | Writes the CycloneDX SBOM of the runtime dependencies. |
 | `upgrade` | Writes the newer versions in the files declaring them (`jeka.project.deps`, `jeka.properties`, `@JkDep`). |
 | `runJar` | Executes the generated JAR file. |
 
@@ -212,6 +213,35 @@ a company in a shared `global.properties` or a convention plugin:
 
 A scheduled CI job can run `jeka project: upgrade` then open a merge request with the changed files, and
 `jeka-output/dependency-upgrades.md` as description.
+
+## SBOM
+
+`jeka project: sbom` writes the [CycloneDX](https://cyclonedx.org/) SBOM (Software Bill of Materials, specification
+1.6, JSON) of the runtime dependencies in `jeka-output/<name>-cyclonedx.json`, as the CycloneDX Maven and Gradle
+plugins do:
+
+- the project as main component (`@project.moduleId` and version), JeKa as the tool;
+- one component per resolved module, with its [purl](https://github.com/package-url/purl-spec), the SHA-256 and SHA-1
+  of its file, and its licenses, read from its POM or a parent POM in the JeKa cache (as SPDX ids when known);
+- the dependency graph, telling direct from transitive dependencies.
+
+With `sbom.reproducible=true`, it has no timestamp and a serial number computed from its content: the same
+dependencies give the same file.
+
+To publish it next to the jar, with classifier `cyclonedx`:
+
+```bash
+jeka project: pack sbom maven: publish -D@maven.pub.extraArtifacts=cyclonedx.json
+```
+
+To send it to [Dependency-Track](https://dependencytrack.org/), which follows the vulnerabilities of the published
+versions:
+
+```bash
+curl -X POST "$DT_URL/api/v1/bom" -H "X-Api-Key: $DT_API_KEY" \
+     -F "autoCreate=true" -F "projectName=my-app" -F "projectVersion=1.0.0" \
+     -F "bom=@jeka-output/com.acme.my-app-cyclonedx.json"
+```
 
 ## Extending with Plugins
 

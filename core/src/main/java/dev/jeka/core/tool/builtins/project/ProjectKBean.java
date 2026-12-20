@@ -19,8 +19,10 @@ package dev.jeka.core.tool.builtins.project;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.depmanagement.JkDepSuggest;
 import dev.jeka.core.api.depmanagement.JkRepoProperties;
+import dev.jeka.core.api.depmanagement.JkCoordinate;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
 import dev.jeka.core.api.depmanagement.JkVersionUpdateFinder;
+import dev.jeka.core.api.depmanagement.sbom.JkCycloneDxSbom;
 import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.java.JkJavaCompilerToolChain;
 import dev.jeka.core.api.java.JkJavaProcess;
@@ -124,6 +126,9 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     @JkDoc("Options of 'outdated' and 'upgrade'.")
     public final UpdatesOptions updates = new UpdatesOptions();
 
+    @JkDoc("Options of 'sbom'.")
+    public final SbomOptions sbom = new SbomOptions();
+
     @JkDoc("The output file for the xml dependency description.")
     public Path outputFile;
 
@@ -222,6 +227,27 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
             "unchanged. Also writes the changes in jeka-output/dependency-upgrades.md.")
     public void upgrade() {
         DependencyUpdates.of(project, getRunbase().getProperties()::get, updateFinder()).upgrade(updates.level);
+    }
+
+    @JkDoc("Writes the CycloneDX SBOM (Software Bill of Materials) of the runtime dependencies in " +
+            "jeka-output/<name>-cyclonedx.json: components with purl, hashes and licenses, and the dependency " +
+            "graph. Publish it with '@maven.pub.extraArtifacts=cyclonedx.json'.")
+    public void sbom() {
+        if (project.getModuleId() == null) {
+            JkLog.warn("No module id: the SBOM describes the project as '%s'. Set '@project.moduleId'.",
+                    sbomModuleId());
+        }
+        Path file = project.artifactLocator.getArtifactPath(JkCycloneDxSbom.ARTIFACT_ID);
+        JkCycloneDxSbom.of(JkCoordinate.of(sbomModuleId() + ":" + project.getVersion().getValue()))
+                .setComponentType(project.pack.getMainClass() != null ? "application" : "library")
+                .setReproducible(sbom.reproducible)
+                .write(project.pack.resolveRuntimeDependencies().getDependencyTree(), file);
+        JkLog.info("SBOM written in %s.", project.getBaseDir().relativize(file));
+    }
+
+    private String sbomModuleId() {
+        return project.getModuleId() != null ? project.getModuleId().toString()
+                : "unknown:" + project.getBaseDir().toAbsolutePath().normalize().getFileName();
     }
 
     @JkDoc("Displays information about the Java project to build.")
@@ -390,9 +416,6 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
 
     }
 
-    /**
-     * Options for the compilation of main and test sources.
-     */
     public static class UpdatesOptions {
 
         @JkDoc("If true, proposes unstable versions too (alpha, beta, RC, milestone, snapshot...).")
@@ -418,6 +441,17 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
 
     }
 
+    public static class SbomOptions {
+
+        @JkDoc("If true, the SBOM has no timestamp, and a serial number computed from its content: the same " +
+                "dependencies give the same file.")
+        public boolean reproducible;
+
+    }
+
+    /**
+     * Options for the compilation of main and test sources.
+     */
     public static class CompilationOptions {
 
         @JkDoc("If true, javac always runs in a separate process. If false, it runs in the JeKa process when the " +
