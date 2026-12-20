@@ -720,22 +720,40 @@ public final class JkTestProcessor {
     public static void main(String[] args) {
         Path argFile = Paths.get(args[0]);
         Args data = IOUtils.deserialize(argFile);
+        JkProgressStyle style;
         if (data.dispatch == null) {
-            JkTestResult result = data.launch((behavior, selection) ->
-                    JkInternalJunitDoer.instance(Collections.emptyList()).launch(behavior, selection));
+            JkProgressStyle[] styleHolder = new JkProgressStyle[1];
+            JkTestResult result = data.launch((behavior, selection) -> {
+                styleHolder[0] = behavior.getProgressStyle();
+                return JkInternalJunitDoer.instance(Collections.emptyList()).launch(behavior, selection);
+            });
             IOUtils.serialize(result, Paths.get(data.resultFile));
+            style = styleHolder[0];
         } else {
-            runDispatched(data);
+            style = runDispatched(data);
+        }
+        if (!showsTestOutput(style)) {
+            // Shutdown hooks write after the tests (e.g. a Spring context closing its data source): like the output
+            // of the tests, this progress style doesn't show it.
+            System.setOut(IOUtils.nopPrintStream());
+            System.setErr(IOUtils.nopPrintStream());
         }
         System.exit(0);  // Triggers shutdown hooks
     }
 
-    // Runs the units handed out by a TestForkPool, sending results to it unit by unit
-    static void runDispatched(Args data) {
-        data.launch((behavior, selection) -> {
+    // Whether the specified progress style shows what the tests write on the standard streams
+    static boolean showsTestOutput(JkProgressStyle style) {
+        return style == null || style == JkProgressStyle.FULL;
+    }
+
+    // Runs the units handed out by a TestForkPool, sending results to it unit by unit,
+    // and returns the progress style of the run.
+    static JkProgressStyle runDispatched(Args data) {
+        return data.launch((behavior, selection) -> {
             try (TestForkClient client = TestForkClient.connect(data.dispatch)) {
-                return JkInternalJunitDoer.instance(Collections.emptyList())
+                JkInternalJunitDoer.instance(Collections.emptyList())
                         .launchDispatched(behavior, selection, client);
+                return behavior.getProgressStyle();
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
