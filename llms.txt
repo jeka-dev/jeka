@@ -144,6 +144,7 @@ Plugins add KBeans; add them with `jeka.classpath=dev.jeka:<name>-plugin`. `jeka
 - [osgi](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.osgi): `dev.jeka:osgi-plugin`. Make the jar an OSGi bundle: bundle headers computed with bnd.
 - [openapi](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.openapi): `dev.jeka:openapi-plugin`. Generate code from OpenAPI definitions.
 - [spotless](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.spotless): `dev.jeka:spotless-plugin`. Check and fix the formatting of Java sources with Spotless (google-java-format, palantir-java-format, imports, license header).
+- [owasp](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.owasp): `dev.jeka:owasp-plugin`. Find the known vulnerabilities (CVE) of the dependencies with OWASP Dependency-Check (reports, CVSS threshold).
 - [javafx](https://github.com/jeka-dev/javafx-plugin): `dev.jeka:javafx-plugin`. Build and run JavaFX applications. External plugin, versioned on its own.
 - [spotbugs](https://github.com/jeka-dev/spotbugs-plugin): `dev.jeka:spotbugs-plugin`. Run SpotBugs static analysis on compiled bytecode. External plugin, versioned on its own.
 - [checkstyle](https://github.com/jeka-dev/checkstyle-plugin): `dev.jeka:checkstyle-plugin`. Check Java code style with Checkstyle (XML/HTML reports, violation threshold). External plugin, versioned on its own.

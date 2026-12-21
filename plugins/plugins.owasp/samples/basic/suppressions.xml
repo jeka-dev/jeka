@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Vulnerabilities to ignore. See https://dependency-check.github.io/DependencyCheck/general/suppression.html -->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <!-- Example: a false positive, matched on the file name and the CVE id
+    <suppress>
+        <notes>Not reachable from our code.</notes>
+        <packageUrl regex="true">^pkg:maven/org\.apache\.commons/commons-text@.*$</packageUrl>
+        <cve>CVE-2022-42889</cve>
+    </suppress>
+    -->
+</suppressions>
