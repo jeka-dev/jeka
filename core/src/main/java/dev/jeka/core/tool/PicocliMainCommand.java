@@ -75,7 +75,8 @@ import java.util.stream.Collectors;
         footer = {
             "",
             "Execute @|yellow jeka --doc |@     to display available KBean commands.",
-            "Execute @|yellow jeka --inspect |@ to display runtime setup information."
+            "Execute @|yellow jeka --inspect |@ to display runtime setup information.",
+            "AI agents: run @|yellow jeka --llms |@ for a complete guide to JeKa, offline and matching this version."
         },
         optionListHeading = "Options:%n",
         subcommandsRepeatable = true,
@@ -197,6 +198,15 @@ class PicocliMainCommand {
     @Option(names = {"--doc-plugins"},
             description = "List official plugins, with their KBean name, Maven coordinate and documentation URL.")
     private boolean fakeDocPlugins;  // Handled at upper level
+
+    @Option(names = {"--llms"}, arity = "0..1", paramLabel = "TOPIC",
+            description = "Display the guide for AI agents shipped with this installation (works offline): " +
+                    "its summary and topics, or the page of the specified topic.")
+    private String fakeLlms;  // Handled at upper level
+
+    @Option(names = {"--llms-full"},
+            description = "Display the whole guide for AI agents: all the documentation pages of this version.")
+    private boolean fakeLlmsFull;  // Handled at upper level
 
     @Option(names = {"-cb", "--child-base"},
             description = "Run uniquely the specified child base.")

@@ -1,0 +1,211 @@
+/*
+ * Copyright 2014-2024  the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *       https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+package dev.jeka.core;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/*
+ * Writes the guide for AI agents shipped in the distribution, printed by 'jeka --llms' (issue #677): the docs pages
+ * of the mkdocs.yml nav, in nav order, readable offline. Links to other pages become 'jeka --llms <topic>', images
+ * become their alt text, and the generated KBean reference points to 'jeka <kbean>: --doc', which describes the
+ * installed version.
+ *
+ * The format, read by dev.jeka.core.tool.LlmsGuide: a summary, then each page after a line
+ * '<!-- jeka-llms-page: <topic> | <section> > <title> -->'.
+ */
+final class LlmsGuideMaker {
+
+    static final String PAGE_MARKER = "<!-- jeka-llms-page: ";
+
+    private static final Pattern NAV_ITEM = Pattern.compile("^(\\s*)- (.+?):\\s*(\\S.*)?$");
+
+    private static final Pattern LINK = Pattern.compile("(!?)\\[([^\\]]*)]\\(([^)\\s]+)(?:\\s+\"[^\"]*\")?\\)");
+
+    private static final Pattern FRONT_MATTER = Pattern.compile("^---\\n(.*?)\\n---\\n", Pattern.DOTALL);
+
+    private record Page(String topic, String trail, String title, String description, String body) {
+    }
+
+    private final Path repoDir;
+
+    private final String version;
+
+    LlmsGuideMaker(Path repoDir, String version) {
+        this.repoDir = repoDir;
+        this.version = version;
+    }
+
+    void write(Path file) {
+        try {
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, content(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    String content() {
+        List<Page> pages = pages();
+        StringBuilder sb = new StringBuilder();
+        sb.append(intro()).append("\n\n");
+        sb.append("""
+                ## How to read this guide
+
+                This guide is the JeKa %s documentation, shipped with this installation: it works offline and matches
+                the installed version.
+
+                - `jeka --llms`: this summary.
+                - `jeka --llms <topic>`: one page, e.g. `jeka --llms reference/kbeans-project` (the last part of the
+                  topic is enough when unique: `jeka --llms kbeans-project`).
+                - `jeka --llms-full`: all the pages, in the order below.
+                - `jeka <kbean>: --doc`: the fields and methods of a KBean, as `jeka project: --doc`.
+                - `jeka --doc-plugins`: the official plugins.
+
+                Links to other pages are written `(jeka --llms <topic>)`.
+                """.formatted(version));
+        sb.append("\n## Topics\n");
+        String currentSection = null;
+        for (Page page : pages) {
+            String section = page.trail().isEmpty() ? "Home" : page.trail();
+            if (!section.equals(currentSection)) {
+                sb.append("\n### ").append(section).append("\n\n");
+                currentSection = section;
+            }
+            sb.append("- `").append(page.topic()).append("` (").append(page.title()).append("): ")
+                    .append(page.description()).append('\n');
+        }
+        for (Page page : pages) {
+            String location = page.trail().isEmpty() ? page.title() : page.trail() + " > " + page.title();
+            sb.append('\n').append(PAGE_MARKER).append(page.topic()).append(" | ").append(location)
+                    .append(" -->\n\n").append(page.body().strip()).append('\n');
+        }
+        return sb.toString();
+    }
+
+    // The first paragraphs of the llms.txt template: what JeKa is, and the key facts
+    private String intro() {
+        String template = read(repoDir.resolve(".github/llms/template.txt"));
+        int end = template.indexOf("\nThe documentation site is");
+        return (end < 0 ? template : template.substring(0, end)).strip();
+    }
+
+    private List<Page> pages() {
+        List<Page> result = new ArrayList<>();
+        Map<Integer, String> sectionsByIndent = new LinkedHashMap<>();
+        boolean inNav = false;
+        for (String line : read(repoDir.resolve("mkdocs.yml")).split("\n")) {
+            if (line.startsWith("nav:")) {
+                inNav = true;
+                continue;
+            }
+            if (inNav && !line.isBlank() && !Character.isWhitespace(line.charAt(0))) {
+                break;
+            }
+            Matcher matcher = NAV_ITEM.matcher(line);
+            if (!inNav || !matcher.matches()) {
+                continue;
+            }
+            int indent = matcher.group(1).length();
+            String title = matcher.group(2).trim();
+            String target = matcher.group(3);
+            sectionsByIndent.keySet().removeIf(level -> level >= indent);
+            if (target == null) {
+                sectionsByIndent.put(indent, title);
+                continue;
+            }
+            target = target.trim();
+            if (target.startsWith("http")) {
+                continue;
+            }
+            String trail = String.join(" > ", sectionsByIndent.values());
+            result.add(page(target, trail, title));
+        }
+        return result;
+    }
+
+    private Page page(String target, String trail, String title) {
+        String text = read(repoDir.resolve("docs").resolve(target)).replace("\r\n", "\n");
+        String description = "";
+        Matcher frontMatter = FRONT_MATTER.matcher(text);
+        if (frontMatter.find()) {
+            for (String line : frontMatter.group(1).split("\n")) {
+                if (line.startsWith("description:")) {
+                    description = line.substring("description:".length()).trim().replaceAll("^\"|\"$", "");
+                }
+            }
+            text = text.substring(frontMatter.end());
+        }
+        String topic = target.replaceFirst("\\.md$", "");
+        String kbean = topic.startsWith("reference/kbeans-") ? topic.substring("reference/kbeans-".length()) : null;
+        String body = text
+                .replace("<!-- header-autogen-doc -->", "")
+                .replace("<!-- body-autogen-doc -->", kbean == null ? "" :
+                        "Run `jeka " + kbean + ": --doc` for the fields and methods of the `" + kbean
+                                + "` KBean in the installed version.");
+        return new Page(topic, trail, title, description, links(body, target));
+    }
+
+    // Links to pages become 'jeka --llms <topic>', images their alt text; web links are kept
+    static String links(String body, String pagePath) {
+        Matcher matcher = LINK.matcher(body);
+        StringBuilder sb = new StringBuilder();
+        while (matcher.find()) {
+            String image = matcher.group(1);
+            String text = matcher.group(2);
+            String target = matcher.group(3);
+            String replacement;
+            if (!image.isEmpty()) {
+                replacement = text.isBlank() ? "" : "[image: " + text + "]";
+            } else if (target.contains("://") || target.startsWith("mailto:")) {
+                replacement = matcher.group();
+            } else if (target.startsWith("#")) {
+                replacement = text;
+            } else {
+                String path = target.contains("#") ? target.substring(0, target.indexOf('#')) : target;
+                if (path.endsWith(".md")) {
+                    String topic = Path.of(pagePath).resolveSibling(path).normalize().toString()
+                            .replace('\\', '/').replaceFirst("\\.md$", "");
+                    replacement = "[" + text + "](jeka --llms " + topic + ")";
+                } else {
+                    replacement = text;  // a file of the site, not shipped
+                }
+            }
+            matcher.appendReplacement(sb, Matcher.quoteReplacement(replacement));
+        }
+        matcher.appendTail(sb);
+        return sb.toString();
+    }
+
+    private static String read(Path file) {
+        try {
+            return Files.readString(file, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+}

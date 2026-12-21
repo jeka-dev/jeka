@@ -239,6 +239,9 @@ public class Main {
             PicocliHelp.printVersionHelp(System.out);
             return 0;
         }
+        if (cmdArgs.isLlmsRequested()) {
+            return LlmsGuide.print(cmdArgs.llmsTopic(), cmdArgs.isLlmsFullRequested(), System.out, System.err);
+        }
         return null;
     }
 

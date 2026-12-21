@@ -61,6 +61,9 @@ public class CoreCustom extends KBean {
 
     private static final JkArtifactId SDKMAN_FILE_ID = JkArtifactId.of("sdkman", "zip");
 
+    // Read by dev.jeka.core.tool.LlmsGuide, relative to the distribution root
+    private static final String LLMS_GUIDE_PATH = "doc/llms-full.txt";
+
     @JkDoc("If true, Integration tests, including some Docker tests will be included in junit tests.")
     public boolean runIT = true;
 
@@ -126,6 +129,10 @@ public class CoreCustom extends KBean {
             .importDir(getBaseDir().resolve("src/main/shell"))
             .importFiles(project.artifactLocator.getArtifactPath(JkArtifactId.MAIN_JAR_ARTIFACT_ID))
             .importFiles(project.artifactLocator.getArtifactPath(JkArtifactId.SOURCES_ARTIFACT_ID));
+
+        // Guide for AI agents, printed by 'jeka --llms': readable offline, for this version (#677)
+        new LlmsGuideMaker(getBaseDir().toAbsolutePath().normalize().getParent(), project.getVersion().getValue())
+                .write(distribFolder().resolve(LLMS_GUIDE_PATH));
 
         JkPathFile.of(binDir.resolve("jeka")).setPosixExecPermissions();
         JkPathFile.of(binDir.resolve("jeka-update")).setPosixExecPermissions();

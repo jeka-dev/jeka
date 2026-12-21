@@ -136,6 +136,25 @@ class CmdLineArgs {
         return false;
     }
 
+    // 'jeka --llms [topic]' or 'jeka --llms-full': the guide for AI agents
+    boolean isLlmsRequested() {
+        return containsJekaOption("--llms", "--llms-full");
+    }
+
+    boolean isLlmsFullRequested() {
+        return containsJekaOption("--llms-full");
+    }
+
+    // The topic following '--llms', or null
+    String llmsTopic() {
+        List<String> argList = Arrays.asList(args);
+        int index = argList.indexOf("--llms");
+        if (index < 0 || index + 1 >= args.length || args[index + 1].startsWith("-")) {
+            return null;
+        }
+        return args[index + 1];
+    }
+
     boolean isDocPluginsRequested() {
         return Arrays.asList(args).contains("--doc-plugins");
     }

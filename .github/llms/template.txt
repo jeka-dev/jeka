@@ -26,6 +26,9 @@ The documentation site is https://jeka-dev.github.io/jeka/, and the source is ht
 below point to the Markdown sources of the site's pages, on the `master` branch. The whole documentation of the last
 release, KBean reference included, is in one file: https://jeka-dev.github.io/jeka/llms-full.txt.
 
+Offline, an installed `jeka` prints the same documentation, for its own version: `jeka --llms` (summary and topics),
+`jeka --llms <topic>` (one page) and `jeka --llms-full` (all pages).
+
 {{NAV}}
 ## Plugins
 
