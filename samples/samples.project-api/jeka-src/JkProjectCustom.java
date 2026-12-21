@@ -82,15 +82,24 @@ class JkProjectCustom extends KBean implements JkIdeSupportSupplier {
                 .addJavaCompilerOptions("-g")
                 .addSourceGenerator(new MySourceGenerator()) /// Custom basic source generator
                 .dependencies
+                    // The STRICT conflict resolver fails on any module required in several versions:
+                    // exclude the transitive ones that conflict with each other or with guava.
                     .addWithExclusions("com.google.api-client:google-api-client:2.9.3",
-                        "com.google.guava:guava")  // remove dependency to avoid conflict
+                        "com.google.guava:guava",
+                        "com.google.errorprone:error_prone_annotations",
+                        "com.google.j2objc:j2objc-annotations",
+                        "com.google.oauth-client:google-oauth-client",
+                        "com.google.auth:google-auth-library-oauth2-http",
+                        "io.grpc:grpc-context",
+                        "commons-codec:commons-codec")
                     .add("com.google.guava:guava:33.8.0-jre")
                     .add("org.codehaus.plexus:plexus-container-default:2.1.1");
 
 
         // Control on 'test code compilation' (same as for 'prod code')
         project.test.compilation.addJavaCompilerOptions("-g");
-        project.test.compilation.dependencies.add("org.junit.jupiter:junit-jupiter:6.1.3");
+        project.test.compilation.dependencies   // guava requires a newer jspecify
+                .addWithExclusions("org.junit.jupiter:junit-jupiter:6.1.3", "org.jspecify:jspecify");
 
         // test settings
         project.test.selection.addIncludePatterns(JkTestSelection.IT_PATTERN);
