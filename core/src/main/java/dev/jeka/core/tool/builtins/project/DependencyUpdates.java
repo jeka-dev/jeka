@@ -35,7 +35,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 /*
- * The 'outdated' command of the project KBean: the dependencies having a newer version.
+ * The 'depOutdated' command of the project KBean: the dependencies having a newer version.
  */
 final class DependencyUpdates {
 
