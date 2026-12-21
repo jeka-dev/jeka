@@ -57,7 +57,8 @@ public class SimpleProjectKBean extends KBean {
         project.flatFacade.dependencies.runtime
                 .add("com.github.djeang:vincer-dom:2.0.0");
         project.flatFacade.dependencies.test
-                .add("org.junit.jupiter:junit-jupiter:6.1.3");
+                // guava requires a newer jspecify: avoids a conflict with the STRICT resolver set below
+                .addWithExclusions("org.junit.jupiter:junit-jupiter:6.1.3", "org.jspecify:jspecify");
         project.flatFacade
                 .addTestExcludeSuffixIf(skipIT, "IT");
         project
