@@ -112,6 +112,13 @@ runs `sample-maintainer` and `plugin-developer` in a validation mode that change
 The caller may ask for less (e.g. "don't merge") or more, for one run. Never tag, publish, create a release, or change
 repository settings.
 
+### Issues
+
+When you start working on a GitHub issue of `jeka-dev/jeka` (or of a plugin or sample repository), assign it to the
+account of the GitHub token (`gh api user --jq .login`), so that the issue moves to "In progress" in the kanban view:
+`gh api -X POST repos/<owner>/<repo>/issues/<n>/assignees -f "assignees[]=<login>"`. This applies to every agent and
+session that works on an issue, also when it only reads and reports, and doesn't need the user's approval.
+
 ## Merging
 
 For the agents allowed to merge, per branch:
