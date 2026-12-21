@@ -228,6 +228,17 @@ plugins do:
 With `sbom.reproducible=true`, it has no timestamp and a serial number computed from its content: the same
 dependencies give the same file.
 
+### Embedded in the jar
+
+With `@project.sbom.embed=true`, the compilation also writes the SBOM in the classes, at
+`META-INF/sbom/application.cdx.json`. The jar holds it, and so do the Docker and Jib images built from it: the SBOM
+travels with the application. This SBOM is always reproducible, so that it doesn't make the jar change at each build.
+
+This is the location that Spring Boot Actuator reads: with `management.endpoints.web.exposure.include=sbom`, a Spring
+Boot application built by JeKa serves its SBOM at `/actuator/sbom/application`.
+
+### Publish
+
 To publish it next to the jar, with classifier `cyclonedx`:
 
 ```bash
