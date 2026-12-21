@@ -70,6 +70,9 @@ final class LlmsGuideMaker {
 
     String content() {
         List<Page> pages = pages();
+        if (pages.isEmpty()) {
+            throw new IllegalStateException("No page found in the nav of mkdocs.yml: the guide would be empty.");
+        }
         StringBuilder sb = new StringBuilder();
         sb.append(intro()).append("\n\n");
         sb.append("""
@@ -148,7 +151,7 @@ final class LlmsGuideMaker {
     }
 
     private Page page(String target, String trail, String title) {
-        String text = read(repoDir.resolve("docs").resolve(target)).replace("\r\n", "\n");
+        String text = read(repoDir.resolve("docs").resolve(target));
         String description = "";
         Matcher frontMatter = FRONT_MATTER.matcher(text);
         if (frontMatter.find()) {
@@ -200,9 +203,10 @@ final class LlmsGuideMaker {
         return sb.toString();
     }
 
+    // With '\n' line endings: a Windows checkout has '\r\n'
     private static String read(Path file) {
         try {
-            return Files.readString(file, StandardCharsets.UTF_8);
+            return Files.readString(file, StandardCharsets.UTF_8).replace("\r\n", "\n");
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
