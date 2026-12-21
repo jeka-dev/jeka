@@ -123,8 +123,8 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     @JkPropValue // some nested fields are prop-injectable
     public final CompilationOptions compilation = new CompilationOptions();
 
-    @JkDoc("Options of 'outdated' and 'upgrade'.")
-    public final UpdatesOptions updates = new UpdatesOptions();
+    @JkDoc("Options of 'depOutdated' and 'depUpgrade'.")
+    public final DepUpdatesOptions depUpdates = new DepUpdatesOptions();
 
     static final String EMBED_SBOM_ACTION = "embed-sbom";
 
@@ -146,13 +146,13 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
 
     private JkVersionUpdateFinder updateFinder() {
         JkVersionUpdateFinder finder = JkVersionUpdateFinder.of(project.dependencyResolver.getRepos())
-                .setIncludeUnstable(updates.includeUnstable)
-                .addIgnoredModules(splitPatterns(updates.ignore))
-                .setExcludedVersions(updates.excludeVersions);
-        for (String pattern : splitPatterns(updates.patchOnly)) {
+                .setIncludeUnstable(depUpdates.includeUnstable)
+                .addIgnoredModules(splitPatterns(depUpdates.ignore))
+                .setExcludedVersions(depUpdates.excludeVersions);
+        for (String pattern : splitPatterns(depUpdates.patchOnly)) {
             finder.setMaxLevel(pattern, JkVersionUpdateFinder.Level.PATCH);
         }
-        for (String pattern : splitPatterns(updates.minorOnly)) {
+        for (String pattern : splitPatterns(depUpdates.minorOnly)) {
             finder.setMaxLevel(pattern, JkVersionUpdateFinder.Level.MINOR);
         }
         return finder;
@@ -220,15 +220,15 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
             "version is declared: compile, runtime and test dependencies, BOMs, 'jeka.version', versioned " +
             "'jeka.classpath' entries and @JkDep of jeka-src. Reads the repositories of the project. " +
             "Also writes jeka-output/outdated-dependencies.json.")
-    public void outdated() {
-        DependencyUpdates.of(project, getRunbase().getProperties()::get, updateFinder()).outdated(updates.failOn);
+    public void depOutdated() {
+        DependencyUpdates.of(project, getRunbase().getProperties()::get, updateFinder()).outdated(depUpdates.failOn);
     }
 
-    @JkDoc("Writes the newer versions found by 'outdated', up to 'updates.level', in the files declaring them: " +
+    @JkDoc("Writes the newer versions found by 'depOutdated', up to 'depUpdates.level', in the files declaring them: " +
             "jeka.project.deps, jeka.properties and @JkDep of jeka-src. Lists the versions set by code, left " +
             "unchanged. Also writes the changes in jeka-output/dependency-upgrades.md.")
-    public void upgrade() {
-        DependencyUpdates.of(project, getRunbase().getProperties()::get, updateFinder()).upgrade(updates.level);
+    public void depUpgrade() {
+        DependencyUpdates.of(project, getRunbase().getProperties()::get, updateFinder()).upgrade(depUpdates.level);
     }
 
     @JkDoc("Writes the CycloneDX SBOM (Software Bill of Materials) of the runtime dependencies in " +
@@ -432,15 +432,15 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
 
     }
 
-    public static class UpdatesOptions {
+    public static class DepUpdatesOptions {
 
         @JkDoc("If true, proposes unstable versions too (alpha, beta, RC, milestone, snapshot...).")
         public boolean includeUnstable;
 
-        @JkDoc("If set, 'outdated' fails when a dependency has an update of this level or higher.")
+        @JkDoc("If set, 'depOutdated' fails when a dependency has an update of this level or higher.")
         public JkVersionUpdateFinder.Level failOn;
 
-        @JkDoc("Highest level of the updates written by 'upgrade'.")
+        @JkDoc("Highest level of the updates written by 'depUpgrade'.")
         public JkVersionUpdateFinder.Level level = JkVersionUpdateFinder.Level.MINOR;
 
         @JkDoc("Comma-separated modules never updated, as 'com.acme:*, org.springframework.boot:*'.")
