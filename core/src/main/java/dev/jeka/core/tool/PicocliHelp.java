@@ -202,8 +202,10 @@ class PicocliHelp {
                 + " to get details on specific KBean.";
         String pluginMsg = "@|magenta Execute|@ @|yellow jeka --doc-plugins|@"
                 + " to list official plugins (coverage, Sonar, Spring Boot, Kotlin...).";
+        String llmsMsg = "@|magenta AI agents:|@ run @|yellow jeka --llms|@"
+                + " for a complete guide to JeKa, offline and matching this version.";
         main.usageMessage()
-                .footer("", msg, pluginMsg);
+                .footer("", msg, pluginMsg, llmsMsg);
 
         return commandLine;
 

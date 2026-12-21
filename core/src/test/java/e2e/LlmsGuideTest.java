@@ -1,0 +1,62 @@
+package e2e;
+
+import dev.jeka.core.api.file.JkPathTree;
+import dev.jeka.core.api.system.JkProcResult;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/**
+ * 'jeka --llms' prints the guide for AI agents shipped in the distribution, with no network access (#677).
+ */
+class LlmsGuideTest {
+
+    private final JekaCmdLineExecutor executor = new JekaCmdLineExecutor();
+
+    @Test
+    void llms_offline_printsSummaryPagesAndFullGuide() throws Exception {
+        Path baseDir = Files.createTempDirectory("jk-llms");
+
+        String help = run(baseDir, "--help", 0);
+        Assertions.assertTrue(help.contains("jeka --llms"), help);
+
+        String summary = run(baseDir, "--llms", 0);
+        Assertions.assertTrue(summary.contains("How to read this guide"), summary);
+        Assertions.assertTrue(summary.contains("`reference/kbeans-project`"), summary);
+        Assertions.assertFalse(summary.contains("jeka-llms-page"), "Summary only");
+
+        String page = run(baseDir, "--llms kbeans-project", 0);
+        Assertions.assertTrue(page.contains("reference/kbeans-project"), page);
+        Assertions.assertTrue(page.contains("jeka project: --doc"), "Points to the KBean doc: " + page);
+        Assertions.assertFalse(page.contains("raw.githubusercontent.com"), "No link to the web sources");
+
+        String full = run(baseDir, "--llms-full", 0);
+        Assertions.assertTrue(full.contains("jeka-llms-page: index"), "Home page");
+        Assertions.assertTrue(full.contains("jeka-llms-page: reference/kbeans-project"));
+        Assertions.assertTrue(full.length() > summary.length() * 5, "Whole docs");
+
+        String unknown = run(baseDir, "--llms no-such-topic", 1);
+        Assertions.assertTrue(unknown.contains("Unknown topic"), unknown);
+
+        JkPathTree.of(baseDir).deleteRoot();
+    }
+
+    // Runs with the proxies pointing to a closed port: any network access fails
+    private String run(Path baseDir, String cmdLine, int expectedExitCode) {
+        JkProcResult result = executor.prepareJeka(false, baseDir, cmdLine)
+                .addEnv("HTTPS_PROXY", "http://127.0.0.1:9")
+                .addEnv("HTTP_PROXY", "http://127.0.0.1:9")
+                .addEnv("https_proxy", "http://127.0.0.1:9")
+                .addEnv("http_proxy", "http://127.0.0.1:9")
+                .setFailOnError(false)
+                .setCollectStdout(true)
+                .setCollectStderr(true)
+                .exec();
+        String output = result.getStdoutAsString() + result.getStderrAsString();
+        Assertions.assertEquals(expectedExitCode, result.getExitCode(), cmdLine + ":\n" + output);
+        return output;
+    }
+
+}

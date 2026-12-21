@@ -2,6 +2,10 @@
 
 ## Improvements
 
+- `jeka --llms` prints a guide for AI agents shipped with the distribution: the whole documentation of the installed
+  version, readable offline. `jeka --llms` gives the summary and topics, `jeka --llms <topic>` one page,
+  `jeka --llms-full` everything; links between pages become `jeka --llms <topic>`, and the KBean reference points to
+  `jeka <kbean>: --doc`. `jeka --help` mentions it ([#677](https://github.com/jeka-dev/jeka/issues/677)).
 - `jeka project: sbom` writes the CycloneDX 1.6 SBOM of the runtime dependencies (purl, hashes, licenses from the
   POMs, dependency graph), optionally reproducible; publish it with `@maven.pub.extraArtifacts=cyclonedx.json`
   ([#672](https://github.com/jeka-dev/jeka/issues/672)).
