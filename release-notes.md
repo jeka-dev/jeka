@@ -5,6 +5,8 @@
 - `jeka project: sbom` writes the CycloneDX 1.6 SBOM of the runtime dependencies (purl, hashes, licenses from the
   POMs, dependency graph), optionally reproducible; publish it with `@maven.pub.extraArtifacts=cyclonedx.json`
   ([#672](https://github.com/jeka-dev/jeka/issues/672)).
+- `@project.sbom.embed=true` writes the SBOM in the jar, at `META-INF/sbom/application.cdx.json`, so that the jar and
+  the Docker and Jib images hold it. Spring Boot Actuator serves it at `/actuator/sbom/application`.
 - `jeka project: outdated` lists the dependencies having a newer version (latest patch, minor and major), and the
   line where each version is declared: dependencies, BOMs, `jeka.version`, `jeka.classpath` and `@JkDep`. It reads
   the repositories of the project, skips unstable versions, writes a JSON report, and can fail the build

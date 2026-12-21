@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
@@ -86,6 +87,35 @@ class ProjectKBeanOptionsTest {
 
         assertEquals(List.of(baseDir.resolve("src"), baseDir.resolve("gen")),
                 roots(project.compilation.layout.resolveResources()));
+    }
+
+    // With sbom.embed, the compilation writes a reproducible SBOM in the classes, so that the jars hold it
+    @Test
+    void sbomEmbed_compile_writesReproducibleSbomInClasses(@TempDir Path tempDir) throws Exception {
+        Path baseDir = tempDir.toRealPath();
+        Files.writeString(baseDir.resolve("jeka.properties"), String.join("\n",
+                "@project.moduleId=com.acme:app",
+                "@project.version=1.0.0",
+                "@project.sbom.embed=true"));
+        Path source = baseDir.resolve("src/main/java/demo/App.java");
+        Files.createDirectories(source.getParent());
+        Files.writeString(source, "package demo; public class App {}");
+        JkProject project = KBeanTestLoader.load(baseDir, ProjectKBean.class).project;
+
+        project.compilation.run();
+
+        Path sbom = project.compilation.layout.resolveClassDir()
+                .resolve(dev.jeka.core.api.depmanagement.sbom.JkCycloneDxSbom.EMBEDDED_PATH);
+        assertTrue(Files.isRegularFile(sbom), "SBOM in the classes");
+        String content = Files.readString(sbom);
+        assertTrue(content.contains("pkg:maven/com.acme/app@1.0.0"), content);
+        assertFalse(content.contains("timestamp"), "Reproducible: no timestamp");
+    }
+
+    @Test
+    void sbomEmbed_default_noSbomAction(@TempDir Path tempDir) throws Exception {
+        JkProject project = KBeanTestLoader.load(tempDir.toRealPath(), ProjectKBean.class).project;
+        assertFalse(project.compilation.preCompileActions.getRunnableNames().contains(ProjectKBean.EMBED_SBOM_ACTION));
     }
 
     private static List<Path> roots(JkPathTreeSet trees) {

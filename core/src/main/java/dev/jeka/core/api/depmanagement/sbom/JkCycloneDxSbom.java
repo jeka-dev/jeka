@@ -59,6 +59,12 @@ public final class JkCycloneDxSbom {
      */
     public static final JkArtifactId ARTIFACT_ID = JkArtifactId.of("cyclonedx", "json");
 
+    /**
+     * Path of the SBOM embedded in a jar, relative to its root: the location that Spring Boot Actuator reads by
+     * default, to serve it at <code>/actuator/sbom</code>.
+     */
+    public static final String EMBEDDED_PATH = "META-INF/sbom/application.cdx.json";
+
     /** The CycloneDX specification version written. */
     public static final String SPEC_VERSION = "1.6";
 

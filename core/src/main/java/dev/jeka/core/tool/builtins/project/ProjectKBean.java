@@ -126,6 +126,8 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
     @JkDoc("Options of 'outdated' and 'upgrade'.")
     public final UpdatesOptions updates = new UpdatesOptions();
 
+    static final String EMBED_SBOM_ACTION = "embed-sbom";
+
     @JkDoc("Options of 'sbom'.")
     public final SbomOptions sbom = new SbomOptions();
 
@@ -238,11 +240,25 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
                     sbomModuleId());
         }
         Path file = project.artifactLocator.getArtifactPath(JkCycloneDxSbom.ARTIFACT_ID);
-        JkCycloneDxSbom.of(JkCoordinate.of(sbomModuleId() + ":" + project.getVersion().getValue()))
-                .setComponentType(project.pack.getMainClass() != null ? "application" : "library")
-                .setReproducible(sbom.reproducible)
-                .write(project.pack.resolveRuntimeDependencies().getDependencyTree(), file);
+        cycloneDxSbom(sbom.reproducible).write(project.pack.resolveRuntimeDependencies().getDependencyTree(), file);
         JkLog.info("SBOM written in %s.", project.getBaseDir().relativize(file));
+    }
+
+    private JkCycloneDxSbom cycloneDxSbom(boolean reproducible) {
+        return JkCycloneDxSbom.of(JkCoordinate.of(sbomModuleId() + ":" + project.getVersion().getValue()))
+                .setComponentType(isApplication() ? "application" : "library")
+                .setReproducible(reproducible);
+    }
+
+    // Doesn't run the detection of the main class, which needs the compiled classes: the SBOM is embedded before
+    private boolean isApplication() {
+        return project.pack.isDetectMainClass() || project.pack.getMainClass() != null;
+    }
+
+    // Writes the SBOM in the class dir, so that the jars and the images built from them hold it
+    private void embedSbom() {
+        Path file = project.compilation.layout.resolveClassDir().resolve(JkCycloneDxSbom.EMBEDDED_PATH);
+        cycloneDxSbom(true).write(project.pack.resolveRuntimeDependencies().getDependencyTree(), file);
     }
 
     private String sbomModuleId() {
@@ -447,6 +463,12 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
                 "dependencies give the same file.")
         public boolean reproducible;
 
+        @JkDoc("If true, the compilation also writes the SBOM in the classes, at " +
+                "'META-INF/sbom/application.cdx.json': the jars, and the Docker and Jib images built from them, " +
+                "hold it. Spring Boot Actuator serves it at '/actuator/sbom'. This SBOM is reproducible, so " +
+                "that it doesn't make the jar change at each build.")
+        public boolean embed;
+
     }
 
     /**
@@ -632,6 +654,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         String javaDistrib = getRunbase().getProperties().get(JkConstants.JEKA_JAVA_DISTRIB_PROP);
         configureCompilerToolChain(javaDistrib);
         configurePack();
+        configureSbom();
         configureTestProcessor(javaDistrib);
         project.test.setSkipped(test.skip);
         project.test.setSkipIfUpToDate(test.skipIfUpToDate);
@@ -669,6 +692,12 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         }
         if (!"8".equals(javaVersion) && !"1.8".equals(javaVersion)) {
             compilerToolChain.setAddCompilerModuleExportOptions(compilation.addCompilerModuleExportOptions);
+        }
+    }
+
+    private void configureSbom() {
+        if (sbom.embed) {
+            project.compilation.preCompileActions.append(EMBED_SBOM_ACTION, this::embedSbom);
         }
     }
 
