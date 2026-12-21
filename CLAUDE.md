@@ -207,6 +207,11 @@ All public API classes are prefixed with `Jk`. Key packages:
 (ArchUnit) enforces this rule: run it when adding a dependency between packages. It ignores the cycles that already existed,
 listed in its `KNOWN_CYCLIC_DEPENDENCIES`: remove the entries you fix, never add one to make the test pass.
 
+## Issues
+
+When you start working on an issue, assign it to the account of the GitHub token (`gh api user --jq .login`): the
+kanban view then shows it "In progress". See `.claude/RULES.md`.
+
 ## Pull Requests
 
 GitHub auto-merge is disabled on `jeka-dev/jeka`: PRs stay open until they are merged by hand (see
