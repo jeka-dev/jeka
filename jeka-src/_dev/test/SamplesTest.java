@@ -16,12 +16,14 @@
 
 package _dev.test;
 
+import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.tooling.docker.JkDocker;
 
 import dev.jeka.core.tool.JkDep;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -112,6 +114,36 @@ class SamplesTest {
         Path tar = Paths.get("plugins/plugins.jib/samples/basic/jeka-output/jib-image.tar");
         if (!Files.isRegularFile(tar)) {
             throw new IllegalStateException(tar + " not created");
+        }
+    }
+
+    // Downloads the NVD data at first run: only with an NVD API key, which makes it take minutes instead of hours
+    @Test
+    @EnabledIfEnvironmentVariable(named = "NVD_API_KEY", matches = ".+")
+    void owasp_ok() {
+        fromPlugins("plugins.owasp/jeka-output/dev.jeka.owasp-plugin.jar");  // referenced by the sample's jeka.properties
+        runPluginSample("owasp", "-c owasp: check");
+        Path reportDir = Paths.get("plugins/plugins.owasp/samples/basic/jeka-output/owasp");
+        if (!Files.isRegularFile(reportDir.resolve("dependency-check-report.html"))) {
+            throw new IllegalStateException("No HTML report in " + reportDir);
+        }
+
+        // The sample depends on commons-text 1.9 on purpose
+        String jsonReport = JkPathFile.of(reportDir.resolve("dependency-check-report.json")).readAsString();
+        if (!jsonReport.contains("CVE-2022-42889")) {
+            throw new IllegalStateException("CVE-2022-42889 of commons-text 1.9 not found in " + reportDir);
+        }
+
+        // Fails above the CVSS threshold: CVE-2022-42889 has a score of 9.8
+        boolean failed;
+        try {
+            runPluginSample("owasp", "owasp: check failOnCvss=9 autoUpdate=false");
+            failed = false;
+        } catch (RuntimeException e) {
+            failed = true;
+        }
+        if (!failed) {
+            throw new IllegalStateException("'owasp: check failOnCvss=9' should fail on CVE-2022-42889");
         }
     }
 

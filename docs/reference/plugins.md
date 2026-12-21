@@ -61,6 +61,7 @@ Plugins released with JeKa take the version of the JeKa running them: no version
 | [`osgi`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.osgi) | `dev.jeka:osgi-plugin` | Make the jar an OSGi bundle: bundle headers computed with bnd. |
 | [`openapi`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.openapi) | `dev.jeka:openapi-plugin` | Generate code from OpenAPI definitions. |
 | [`spotless`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.spotless) | `dev.jeka:spotless-plugin` | Check and fix the formatting of Java sources with Spotless (google-java-format, palantir-java-format, imports, license header). |
+| [`owasp`](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.owasp) | `dev.jeka:owasp-plugin` | Find the known vulnerabilities (CVE) of the dependencies with OWASP Dependency-Check (reports, CVSS threshold). |
 
 Plugins maintained in their own repository need a version, as `dev.jeka:javafx-plugin:<version>`:
 

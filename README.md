@@ -237,6 +237,7 @@ These are part of this repository and released with JeKa, so their version is ma
 - [OSGi Plugin](plugins/plugins.osgi) (bundle headers computed with bnd)
 - [OpenAPI Plugin](plugins/plugins.openapi) (code generated from OpenAPI definitions)
 - [Spotless Plugin](plugins/plugins.spotless) (Java source formatting: google-java-format, palantir-java-format)
+- [OWASP Dependency-Check Plugin](plugins/plugins.owasp) (known vulnerabilities of the dependencies)
 
 These are maintained in their own repository:
 - [JavaFX Plugin](https://github.com/jeka-dev/javafx-plugin)
