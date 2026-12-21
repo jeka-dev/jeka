@@ -60,7 +60,17 @@ Read the Maven or Gradle build carefully and reproduce it with Jeka, keeping the
 
 Never patch around a Jeka gap silently: every workaround and every blocker goes in the report.
 
-## 5. Benchmark
+## 5. Compare the JARs
+
+Build every module with both tools, then compare the JARs by pairs (original first):
+
+`python3 <jeka repo>/.claude/skills/port-project/compare_jars.py --json jars.json <original.jar> <jeka.jar> ...`
+
+Fix or explain every difference in the report. Write "same JARs" only when the script reports none.
+
+To publish a port as the proof that an agent can migrate a build, don't use this skill: follow [PROTOCOL.md](PROTOCOL.md).
+
+## 6. Benchmark
 
 Compare equivalent tasks (same scope: compile + package, tests skipped or included in both):
 
@@ -73,7 +83,7 @@ hyperfine --warmup 1 --runs 5 \
 
 Measure at least: clean build, and incremental build with no change. Record JDK, OS, and machine.
 
-## 6. Write the report
+## 7. Write the report
 
 Create `JEKA_PORT.md` at the repo root:
 
@@ -89,6 +99,9 @@ jeka project: pack
 ## Gaps found in Jeka
 - <missing feature or bug> — impact, workaround used (if any)
 
+## JARs compared with the original build
+<differences, each one explained, or none>
+
 ## Benchmark
 | Scenario | Maven/Gradle | Jeka |
 |---|---|---|
@@ -96,7 +109,7 @@ jeka project: pack
 ## Notes
 ```
 
-## 7. Publish
+## 8. Publish
 
 ```
 git add -A
@@ -107,7 +120,7 @@ git push -u origin jeka-build
 Then make `jeka-build` the default branch of the fork:
 `gh repo edit jeka-dev/port-<repo> --default-branch jeka-build`
 
-## 8. Wrap up
+## 9. Wrap up
 
 Give the user a short summary: project, status, top gaps, benchmark headline, repo URL.
 
@@ -115,4 +128,4 @@ For each real Jeka gap, propose an issue for `jeka-dev/jeka` (title + short body
 
 ## Porting several projects
 
-If asked for more than one project, pick the candidates first, then port each one in its own subagent (one subagent per project, each following steps 2–7), and finish with a combined summary of gaps, grouped by how many projects hit each one.
+If asked for more than one project, pick the candidates first, then port each one in its own subagent (one subagent per project, each following steps 2–8), and finish with a combined summary of gaps, grouped by how many projects hit each one.
