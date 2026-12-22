@@ -4,6 +4,7 @@ Adapt `project` or `jekasrc` KBean for Spring-Boot:
 
 - Produce bootable jars
 - Customize .war file for projectKBean
+- Compile the project with `-parameters`, as Spring reads parameter names by reflection
 - Adapt scaffolding
 - Include Spring Maven repositories for resolution
 - Adapt Docker image generator to include port exposure
@@ -30,7 +31,7 @@ jeka.classpath=dev.jeka:springboot-plugin dev.jeka:jib-plugin
 | JekasrcKBean              | Adapts jekasrc KBean: creates Bootable JAR on #pack, adds Springboot Maven repositories to dependency resolutions, forces tests to run in separated process. |
 | DockerKBean            | Adds exposed ports to the built images.                                                                                                                   |
 | NativeKBean            | Adds Springboot AOT step when building native executable, and applies the reachability metadata repository of the Native Build Tools version managed by Spring Boot, as Maven and Gradle do. |
-| ProjectKBean           | Adapts project: creates Bootable JAR on #pack, adds Springboot Maven repositories to dependency resolutions, and forces tests to run in separated process.|
+| ProjectKBean           | Adapts project: creates Bootable JAR on #pack, adds Springboot Maven repositories to dependency resolutions, compiles with `-parameters`, and forces tests to run in separated process.|
 
 
 **This KBean exposes the following fields:**
