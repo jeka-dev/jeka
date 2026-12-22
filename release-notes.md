@@ -1,4 +1,12 @@
-# Next release
+# 0.12.1
+
+JeKa now ships its whole documentation for AI agents, readable offline with `jeka --llms`, and takes care of your
+dependencies: list and upgrade the outdated ones, write an SBOM, find the known vulnerabilities. Two new plugins,
+`spotless` and `owasp`, and Spring Boot projects are compiled with `-parameters`.
+
+## Upgrade notes
+
+- From 0.12.0, no change is required. From an older version, read the upgrade notes of 0.12.0 first.
 
 ## Improvements
 

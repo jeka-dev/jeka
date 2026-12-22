@@ -62,7 +62,9 @@ jeka.kbean.default=project
 
 `jeka.version` pins the JeKa version that builds the project: `jeka`, or `./jeka` which needs no install, downloads it
 on first use. `jeka.classpath` keeps the plugin on the classpath for every command, and `@springboot=on` activates it:
-it makes `project: pack` create a bootable JAR.
+it makes `project: pack` create a bootable JAR, and compiles the code with `-parameters`, as the Spring Boot plugins of
+Maven and Gradle do. Spring reads parameter names by reflection: `@PathVariable long id` works without repeating the
+name, and without setting `@project.compilation.compilerOptions` (needed before JeKa 0.12.1).
 
 The dependencies import the Spring Boot BOM, which gives the versions of the starters (empty sections omitted):
 
