@@ -2842,7 +2842,9 @@ plays the part of a Maven or Gradle project directory. Its path is the <em>base 
 properties, KBeans and classpath. It writes in two folders of the base directory:</p>
 <ul>
 <li><code>jeka-output</code>: what the build produces (classes, JARs, reports). <code>--clean</code> (<code>-c</code>) deletes it.</li>
-<li><code>.jeka-work</code>: internal caches, such as the compiled classes of <code>jeka-src</code>. <code>--clean-work</code> (<code>-cw</code>) deletes it.</li>
+<li><code>.jeka-work</code>: the local cache of the runbase, git-ignored, such as the compiled classes of <code>jeka-src</code>. It survives
+  <code>--clean</code>; only <code>--clean-work</code> (<code>-cw</code>) deletes it. Your KBeans and plugins can cache files there too: see
+  <a href="../reference/api-files/#skip-work-when-inputs-are-unchanged">Skip work when inputs are unchanged</a>.</li>
 </ul>
 <p>A runbase can declare <em>child bases</em> with the <code>_jeka.child-bases</code> property: this is how JeKa builds
 <a href="../how-to/multi-module/">multi-module projects</a>.</p>

@@ -8,7 +8,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Customize a build with Java code in jeka-src: configure the project, add commands and settings, call other KBeans, change the compiler.">
+        <meta name="description" content="Customize a build with Java code in jeka-src: configure the project, add a custom task that generates resources, download a file with its checksum, add commands and settings, call other KBeans, change the compiler.">
       
       
       
@@ -946,6 +946,28 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Configure the Project
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#add-a-custom-task-to-the-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Add a Custom Task to the Build
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#download-a-file-with-its-checksum" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Download a File with Its Checksum
       </span>
     </span>
   </a>
@@ -2647,6 +2669,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#add-a-custom-task-to-the-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Add a Custom Task to the Build
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#download-a-file-with-its-checksum" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Download a File with Its Checksum
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#change-a-default-that-users-can-override" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2766,126 +2810,225 @@ its properties and command-line values, so what it sets always applies:</p>
 <p>Change the <code>JkProject</code>, not the fields of <code>ProjectKBean</code>: the KBean has already copied its fields into the project
 when <code>@JkPostInit</code> methods run. <code>required = true</code> initializes the <code>project</code> KBean even when the command doesn't name it.
 The <code>JkProject</code> API is described in the <a href="../../reference/api-project/">Project API</a>.</p>
+<h2 id="add-a-custom-task-to-the-build">Add a Custom Task to the Build<a class="headerlink" href="#add-a-custom-task-to-the-build" title="Permanent link">&para;</a></h2>
+<p>To run your own code as part of the build, insert an action in the compilation. This one embeds generated resources in
+the jar: the Markdown files of <code>src/main/help</code>, and an index of their names. <code>@custom=on</code> in <code>jeka.properties</code> activates
+it, and no extra command is needed:</p>
+<div class="language-java highlight"><span class="filename">jeka-src/Custom.java</span><pre><span></span><code><span id="__span-1-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.file.JkPathFile</span><span class="p">;</span>
+</span><span id="__span-1-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.file.JkPathTree</span><span class="p">;</span>
+</span><span id="__span-1-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.project.JkProjectCompilation</span><span class="p">;</span>
+</span><span id="__span-1-4"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.system.JkLog</span><span class="p">;</span>
+</span><span id="__span-1-5"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkPostInit</span><span class="p">;</span>
+</span><span id="__span-1-6"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
+</span><span id="__span-1-7"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.project.ProjectKBean</span><span class="p">;</span>
+</span><span id="__span-1-8">
+</span><span id="__span-1-9"><span class="kn">import</span><span class="w"> </span><span class="nn">java.nio.file.Path</span><span class="p">;</span>
+</span><span id="__span-1-10"><span class="kn">import</span><span class="w"> </span><span class="nn">java.util.List</span><span class="p">;</span>
+</span><span id="__span-1-11">
+</span><span id="__span-1-12"><span class="kd">class</span> <span class="nc">Custom</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-13">
+</span><span id="__span-1-14"><span class="w">    </span><span class="nd">@JkPostInit</span><span class="p">(</span><span class="n">required</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span>
+</span><span id="__span-1-15"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">postInit</span><span class="p">(</span><span class="n">ProjectKBean</span><span class="w"> </span><span class="n">projectKBean</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-16"><span class="w">        </span><span class="n">JkProjectCompilation</span><span class="w"> </span><span class="n">compilation</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">project</span><span class="p">.</span><span class="na">compilation</span><span class="p">;</span>
+</span><span id="__span-1-17">
+</span><span id="__span-1-18"><span class="w">        </span><span class="c1">// jeka-output/generated-resources. Absolute: a relative path is resolved against the base directory</span>
+</span><span id="__span-1-19"><span class="w">        </span><span class="n">Path</span><span class="w"> </span><span class="n">generatedDir</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">compilation</span><span class="p">.</span><span class="na">layout</span><span class="p">.</span><span class="na">resolveGeneratedResourceDir</span><span class="p">().</span><span class="na">toAbsolutePath</span><span class="p">();</span>
+</span><span id="__span-1-20"><span class="w">        </span><span class="n">compilation</span><span class="p">.</span><span class="na">layout</span><span class="p">.</span><span class="na">addResources</span><span class="p">(</span><span class="n">generatedDir</span><span class="p">);</span>
+</span><span id="__span-1-21"><span class="w">        </span><span class="n">compilation</span><span class="p">.</span><span class="na">preCompileActions</span><span class="p">.</span><span class="na">insertBefore</span><span class="p">(</span><span class="s">"generate-help"</span><span class="p">,</span><span class="w"> </span><span class="n">JkProjectCompilation</span><span class="p">.</span><span class="na">RESOURCES_PROCESS_ACTION</span><span class="p">,</span>
+</span><span id="__span-1-22"><span class="w">                </span><span class="p">()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">generateHelp</span><span class="p">(</span><span class="n">generatedDir</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="s">"help"</span><span class="p">)));</span>
+</span><span id="__span-1-23"><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-1-24">
+</span><span id="__span-1-25"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">generateHelp</span><span class="p">(</span><span class="n">Path</span><span class="w"> </span><span class="n">helpDir</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-26"><span class="w">        </span><span class="n">JkPathTree</span><span class="w"> </span><span class="n">pages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JkPathTree</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">getBaseDir</span><span class="p">().</span><span class="na">resolve</span><span class="p">(</span><span class="s">"src/main/help"</span><span class="p">)).</span><span class="na">andMatching</span><span class="p">(</span><span class="s">"**.md"</span><span class="p">);</span>
+</span><span id="__span-1-27"><span class="w">        </span><span class="n">JkPathTree</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">helpDir</span><span class="p">).</span><span class="na">createIfNotExists</span><span class="p">().</span><span class="na">deleteContent</span><span class="p">();</span><span class="w">   </span><span class="c1">// nothing left from the previous build</span>
+</span><span id="__span-1-28"><span class="w">        </span><span class="n">pages</span><span class="p">.</span><span class="na">copyTo</span><span class="p">(</span><span class="n">helpDir</span><span class="p">);</span>
+</span><span id="__span-1-29"><span class="w">        </span><span class="n">List</span><span class="o">&lt;</span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">names</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pages</span><span class="p">.</span><span class="na">stream</span><span class="p">().</span><span class="na">excludeDirectories</span><span class="p">().</span><span class="na">relativizeFromRoot</span><span class="p">()</span>
+</span><span id="__span-1-30"><span class="w">                </span><span class="p">.</span><span class="na">map</span><span class="p">(</span><span class="n">path</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">path</span><span class="p">.</span><span class="na">toString</span><span class="p">().</span><span class="na">replace</span><span class="p">(</span><span class="sc">'\\'</span><span class="p">,</span><span class="w"> </span><span class="sc">'/'</span><span class="p">))</span>
+</span><span id="__span-1-31"><span class="w">                </span><span class="p">.</span><span class="na">sorted</span><span class="p">()</span>
+</span><span id="__span-1-32"><span class="w">                </span><span class="p">.</span><span class="na">toList</span><span class="p">();</span>
+</span><span id="__span-1-33"><span class="w">        </span><span class="n">JkPathFile</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">helpDir</span><span class="p">.</span><span class="na">resolve</span><span class="p">(</span><span class="s">"index.txt"</span><span class="p">)).</span><span class="na">write</span><span class="p">(</span><span class="n">String</span><span class="p">.</span><span class="na">join</span><span class="p">(</span><span class="s">"\n"</span><span class="p">,</span><span class="w"> </span><span class="n">names</span><span class="p">));</span>
+</span><span id="__span-1-34"><span class="w">        </span><span class="n">JkLog</span><span class="p">.</span><span class="na">info</span><span class="p">(</span><span class="s">"%s help pages embedded."</span><span class="p">,</span><span class="w"> </span><span class="n">names</span><span class="p">.</span><span class="na">size</span><span class="p">());</span>
+</span><span id="__span-1-35"><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-1-36"><span class="p">}</span>
+</span></code></pre></div>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1">jeka<span class="w"> </span>project:<span class="w"> </span>pack
+</span></code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1">Task: generate-help
+</span><span id="__span-3-2">      2 help pages embedded.
+</span><span id="__span-3-3">Task: process-resources
+</span><span id="__span-3-4">Task: compile-java-sources
+</span><span id="__span-3-5">      1 Java source files compiled successfully.
+</span><span id="__span-3-6">Task: create-jar
+</span><span id="__span-3-7">      Jar created at: jeka-output/org.acme.demo.jar
+</span></code></pre></div>
+<p>The application reads them from the classpath, at <code>/help/index.txt</code>. In a Spring Boot application, generate them in
+<code>static/help</code> to have them served at <code>/help/</code>.</p>
+<p>Where to plug an action, on <code>project.compilation</code> (or <code>project.test.compilation</code> for the test code):</p>
+<table>
+<thead>
+<tr>
+<th>To</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Generate resources</td>
+<td><code>preCompileActions.insertBefore(name, JkProjectCompilation.RESOURCES_PROCESS_ACTION, action)</code>, as above</td>
+</tr>
+<tr>
+<td>Generate Java sources</td>
+<td><code>addSourceGenerator(name, dir -&gt; ...)</code>: <code>dir</code> is compiled with the other sources</td>
+</tr>
+<tr>
+<td>Change the compiled classes</td>
+<td><code>postCompileActions.append(name, action)</code></td>
+</tr>
+</tbody>
+</table>
+<p>An action added to one of these lists runs on each build, and the Java sources are then always compiled. To skip an
+expensive action, see <a href="../../reference/api-files/#skip-work-when-inputs-are-unchanged">Skip work when inputs are unchanged</a>.</p>
+<h2 id="download-a-file-with-its-checksum">Download a File with Its Checksum<a class="headerlink" href="#download-a-file-with-its-checksum" title="Permanent link">&para;</a></h2>
+<p>Download a file once, check its SHA-256, and keep it in <code>.jeka-work</code>, which survives <code>--clean</code>. Call this method from an
+action as above, or from a command:</p>
+<div class="language-java highlight"><pre><span></span><code><span id="__span-4-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.file.JkPathFile</span><span class="p">;</span>
+</span><span id="__span-4-2">
+</span><span id="__span-4-3"><span class="kn">import</span><span class="w"> </span><span class="nn">java.nio.file.Path</span><span class="p">;</span>
+</span><span id="__span-4-4">
+</span><span id="__span-4-5"><span class="kd">private</span><span class="w"> </span><span class="n">Path</span><span class="w"> </span><span class="nf">download</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">url</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">sha256</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-6"><span class="w">    </span><span class="n">JkPathFile</span><span class="w"> </span><span class="n">file</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JkPathFile</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="n">getBaseDir</span><span class="p">().</span><span class="na">resolve</span><span class="p">(</span><span class="s">".jeka-work/downloads/"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">sha256</span><span class="p">));</span>
+</span><span id="__span-4-7"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">file</span><span class="p">.</span><span class="na">exists</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-8"><span class="w">        </span><span class="n">file</span><span class="p">.</span><span class="na">fetchContentFrom</span><span class="p">(</span><span class="n">url</span><span class="p">);</span>
+</span><span id="__span-4-9"><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-4-10"><span class="w">    </span><span class="n">String</span><span class="w"> </span><span class="n">actual</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">file</span><span class="p">.</span><span class="na">checksum</span><span class="p">(</span><span class="s">"SHA-256"</span><span class="p">);</span>
+</span><span id="__span-4-11"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">sha256</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="n">actual</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-12"><span class="w">        </span><span class="n">file</span><span class="p">.</span><span class="na">deleteIfExists</span><span class="p">();</span>
+</span><span id="__span-4-13"><span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalStateException</span><span class="p">(</span><span class="s">"Expected SHA-256 "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">sha256</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" for "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">url</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">" but got "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">actual</span><span class="p">);</span>
+</span><span id="__span-4-14"><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-4-15"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">file</span><span class="p">.</span><span class="na">get</span><span class="p">();</span>
+</span><span id="__span-4-16"><span class="p">}</span>
+</span></code></pre></div>
+<p>Read the content of a zip file with <a href="../../reference/api-files/#jkziptree"><code>JkZipTree</code></a>.</p>
 <h2 id="change-a-default-that-users-can-override">Change a Default that Users Can Override<a class="headerlink" href="#change-a-default-that-users-can-override" title="Permanent link">&para;</a></h2>
 <p>Set fields of another KBean in a static <code>@JkPreInit</code> method. It runs before properties and command-line values are
 injected, so they still override it:</p>
-<div class="language-java highlight"><span class="filename">jeka-src/Custom.java</span><pre><span></span><code><span id="__span-1-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.testing.JkTestProcessor</span><span class="p">;</span>
-</span><span id="__span-1-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkPreInit</span><span class="p">;</span>
-</span><span id="__span-1-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
-</span><span id="__span-1-4"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.project.ProjectKBean</span><span class="p">;</span>
-</span><span id="__span-1-5">
-</span><span id="__span-1-6"><span class="kd">class</span> <span class="nc">Custom</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-7">
-</span><span id="__span-1-8"><span class="w">    </span><span class="nd">@JkPreInit</span>
-</span><span id="__span-1-9"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">preInit</span><span class="p">(</span><span class="n">ProjectKBean</span><span class="w"> </span><span class="n">projectKBean</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-1-10"><span class="w">        </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">test</span><span class="p">.</span><span class="na">progress</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JkTestProcessor</span><span class="p">.</span><span class="na">JkProgressStyle</span><span class="p">.</span><span class="na">PLAIN</span><span class="p">;</span>
-</span><span id="__span-1-11"><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-1-12"><span class="p">}</span>
+<div class="language-java highlight"><span class="filename">jeka-src/Custom.java</span><pre><span></span><code><span id="__span-5-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.testing.JkTestProcessor</span><span class="p">;</span>
+</span><span id="__span-5-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkPreInit</span><span class="p">;</span>
+</span><span id="__span-5-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
+</span><span id="__span-5-4"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.project.ProjectKBean</span><span class="p">;</span>
+</span><span id="__span-5-5">
+</span><span id="__span-5-6"><span class="kd">class</span> <span class="nc">Custom</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-7">
+</span><span id="__span-5-8"><span class="w">    </span><span class="nd">@JkPreInit</span>
+</span><span id="__span-5-9"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">preInit</span><span class="p">(</span><span class="n">ProjectKBean</span><span class="w"> </span><span class="n">projectKBean</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-5-10"><span class="w">        </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">test</span><span class="p">.</span><span class="na">progress</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JkTestProcessor</span><span class="p">.</span><span class="na">JkProgressStyle</span><span class="p">.</span><span class="na">PLAIN</span><span class="p">;</span>
+</span><span id="__span-5-11"><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-5-12"><span class="p">}</span>
 </span></code></pre></div>
 <p><code>jeka project: test test.progress=BAR</code> still shows the bar.</p>
 <h2 id="add-a-command-and-a-setting">Add a Command and a Setting<a class="headerlink" href="#add-a-command-and-a-setting" title="Permanent link">&para;</a></h2>
 <p>Public void methods are commands, public fields are settings, of your KBean as of any other:</p>
-<div class="language-java highlight"><span class="filename">jeka-src/Custom.java</span><pre><span></span><code><span id="__span-2-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.project.JkProject</span><span class="p">;</span>
-</span><span id="__span-2-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDoc</span><span class="p">;</span>
-</span><span id="__span-2-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkPostInit</span><span class="p">;</span>
-</span><span id="__span-2-4"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
-</span><span id="__span-2-5"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.project.ProjectKBean</span><span class="p">;</span>
-</span><span id="__span-2-6">
-</span><span id="__span-2-7"><span class="kd">class</span> <span class="nc">Custom</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-8">
-</span><span id="__span-2-9"><span class="w">    </span><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">"If true, tests whose class name ends with 'IT' are skipped"</span><span class="p">)</span>
-</span><span id="__span-2-10"><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="n">skipIT</span><span class="p">;</span>
-</span><span id="__span-2-11">
-</span><span id="__span-2-12"><span class="w">    </span><span class="nd">@JkPostInit</span><span class="p">(</span><span class="n">required</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span>
-</span><span id="__span-2-13"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">postInit</span><span class="p">(</span><span class="n">ProjectKBean</span><span class="w"> </span><span class="n">projectKBean</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-14"><span class="w">        </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">project</span><span class="p">.</span><span class="na">flatFacade</span><span class="p">.</span><span class="na">addTestExcludeSuffixIf</span><span class="p">(</span><span class="n">skipIT</span><span class="p">,</span><span class="w"> </span><span class="s">"IT"</span><span class="p">);</span>
-</span><span id="__span-2-15"><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-2-16">
-</span><span id="__span-2-17"><span class="w">    </span><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">"Prints the version of the project"</span><span class="p">)</span>
-</span><span id="__span-2-18"><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">showVersion</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-19"><span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">load</span><span class="p">(</span><span class="n">ProjectKBean</span><span class="p">.</span><span class="na">class</span><span class="p">).</span><span class="na">project</span><span class="p">.</span><span class="na">getVersion</span><span class="p">());</span>
-</span><span id="__span-2-20"><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-2-21"><span class="p">}</span>
+<div class="language-java highlight"><span class="filename">jeka-src/Custom.java</span><pre><span></span><code><span id="__span-6-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.project.JkProject</span><span class="p">;</span>
+</span><span id="__span-6-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDoc</span><span class="p">;</span>
+</span><span id="__span-6-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkPostInit</span><span class="p">;</span>
+</span><span id="__span-6-4"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
+</span><span id="__span-6-5"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.project.ProjectKBean</span><span class="p">;</span>
+</span><span id="__span-6-6">
+</span><span id="__span-6-7"><span class="kd">class</span> <span class="nc">Custom</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-6-8">
+</span><span id="__span-6-9"><span class="w">    </span><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">"If true, tests whose class name ends with 'IT' are skipped"</span><span class="p">)</span>
+</span><span id="__span-6-10"><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="n">skipIT</span><span class="p">;</span>
+</span><span id="__span-6-11">
+</span><span id="__span-6-12"><span class="w">    </span><span class="nd">@JkPostInit</span><span class="p">(</span><span class="n">required</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span>
+</span><span id="__span-6-13"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">postInit</span><span class="p">(</span><span class="n">ProjectKBean</span><span class="w"> </span><span class="n">projectKBean</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-6-14"><span class="w">        </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">project</span><span class="p">.</span><span class="na">flatFacade</span><span class="p">.</span><span class="na">addTestExcludeSuffixIf</span><span class="p">(</span><span class="n">skipIT</span><span class="p">,</span><span class="w"> </span><span class="s">"IT"</span><span class="p">);</span>
+</span><span id="__span-6-15"><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-6-16">
+</span><span id="__span-6-17"><span class="w">    </span><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">"Prints the version of the project"</span><span class="p">)</span>
+</span><span id="__span-6-18"><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">showVersion</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-6-19"><span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">load</span><span class="p">(</span><span class="n">ProjectKBean</span><span class="p">.</span><span class="na">class</span><span class="p">).</span><span class="na">project</span><span class="p">.</span><span class="na">getVersion</span><span class="p">());</span>
+</span><span id="__span-6-20"><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-6-21"><span class="p">}</span>
 </span></code></pre></div>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1">jeka<span class="w"> </span>project:<span class="w"> </span><span class="nb">test</span><span class="w"> </span>custom:<span class="w"> </span><span class="nv">skipIT</span><span class="o">=</span><span class="nb">true</span>
-</span><span id="__span-3-2">jeka<span class="w"> </span>custom:<span class="w"> </span>showVersion
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1">jeka<span class="w"> </span>project:<span class="w"> </span><span class="nb">test</span><span class="w"> </span>custom:<span class="w"> </span><span class="nv">skipIT</span><span class="o">=</span><span class="nb">true</span>
+</span><span id="__span-7-2">jeka<span class="w"> </span>custom:<span class="w"> </span>showVersion
 </span></code></pre></div>
 <p><code>@JkDoc</code> texts appear in <code>jeka custom: --doc</code>.</p>
 <h2 id="call-other-kbeans-from-a-command">Call Other KBeans from a Command<a class="headerlink" href="#call-other-kbeans-from-a-command" title="Permanent link">&para;</a></h2>
 <p>Inject the KBeans you need with <code>@JkInject</code>, then call their methods:</p>
-<div class="language-java highlight"><span class="filename">jeka-src/Build.java</span><pre><span></span><code><span id="__span-4-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDoc</span><span class="p">;</span>
-</span><span id="__span-4-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkInject</span><span class="p">;</span>
-</span><span id="__span-4-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
-</span><span id="__span-4-4"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.project.ProjectKBean</span><span class="p">;</span>
-</span><span id="__span-4-5"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.tooling.maven.MavenKBean</span><span class="p">;</span>
-</span><span id="__span-4-6">
-</span><span id="__span-4-7"><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">"A simple example to illustrate KBean concept."</span><span class="p">)</span>
-</span><span id="__span-4-8"><span class="kd">class</span> <span class="nc">Build</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-4-9">
-</span><span id="__span-4-10"><span class="w">    </span><span class="nd">@JkInject</span>
-</span><span id="__span-4-11"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">ProjectKBean</span><span class="w"> </span><span class="n">projectKBean</span><span class="p">;</span>
-</span><span id="__span-4-12">
-</span><span id="__span-4-13"><span class="w">    </span><span class="nd">@JkInject</span>
-</span><span id="__span-4-14"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">MavenKBean</span><span class="w"> </span><span class="n">mavenKBean</span><span class="p">;</span>
-</span><span id="__span-4-15">
-</span><span id="__span-4-16"><span class="w">    </span><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">"Clean, compile, test, create jar files, and publish them."</span><span class="p">)</span>
-</span><span id="__span-4-17"><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">packPublish</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-4-18"><span class="w">        </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">clean</span><span class="p">();</span>
-</span><span id="__span-4-19"><span class="w">        </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">test</span><span class="p">();</span>
-</span><span id="__span-4-20"><span class="w">        </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">pack</span><span class="p">();</span>
-</span><span id="__span-4-21"><span class="w">        </span><span class="n">mavenKBean</span><span class="p">.</span><span class="na">publishLocal</span><span class="p">();</span>
-</span><span id="__span-4-22"><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-4-23">
-</span><span id="__span-4-24"><span class="p">}</span>
+<div class="language-java highlight"><span class="filename">jeka-src/Build.java</span><pre><span></span><code><span id="__span-8-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDoc</span><span class="p">;</span>
+</span><span id="__span-8-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkInject</span><span class="p">;</span>
+</span><span id="__span-8-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
+</span><span id="__span-8-4"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.project.ProjectKBean</span><span class="p">;</span>
+</span><span id="__span-8-5"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.tooling.maven.MavenKBean</span><span class="p">;</span>
+</span><span id="__span-8-6">
+</span><span id="__span-8-7"><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">"A simple example to illustrate KBean concept."</span><span class="p">)</span>
+</span><span id="__span-8-8"><span class="kd">class</span> <span class="nc">Build</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-8-9">
+</span><span id="__span-8-10"><span class="w">    </span><span class="nd">@JkInject</span>
+</span><span id="__span-8-11"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">ProjectKBean</span><span class="w"> </span><span class="n">projectKBean</span><span class="p">;</span>
+</span><span id="__span-8-12">
+</span><span id="__span-8-13"><span class="w">    </span><span class="nd">@JkInject</span>
+</span><span id="__span-8-14"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">MavenKBean</span><span class="w"> </span><span class="n">mavenKBean</span><span class="p">;</span>
+</span><span id="__span-8-15">
+</span><span id="__span-8-16"><span class="w">    </span><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">"Clean, compile, test, create jar files, and publish them."</span><span class="p">)</span>
+</span><span id="__span-8-17"><span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">packPublish</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-8-18"><span class="w">        </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">clean</span><span class="p">();</span>
+</span><span id="__span-8-19"><span class="w">        </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">test</span><span class="p">();</span>
+</span><span id="__span-8-20"><span class="w">        </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">pack</span><span class="p">();</span>
+</span><span id="__span-8-21"><span class="w">        </span><span class="n">mavenKBean</span><span class="p">.</span><span class="na">publishLocal</span><span class="p">();</span>
+</span><span id="__span-8-22"><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-8-23">
+</span><span id="__span-8-24"><span class="p">}</span>
 </span></code></pre></div>
 <p>Both KBeans are created and initialized with <code>Build</code>. <code>jeka build: packPublish</code> then runs them in sequence. The
 publication needs a module id and a version:</p>
-<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-5-1"><span class="na">@project.moduleId</span><span class="o">=</span><span class="s">org.acme:my-lib</span>
-</span><span id="__span-5-2"><span class="na">@project.version</span><span class="o">=</span><span class="s">1.0.0-SNAPSHOT</span>
+<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-9-1"><span class="na">@project.moduleId</span><span class="o">=</span><span class="s">org.acme:my-lib</span>
+</span><span id="__span-9-2"><span class="na">@project.version</span><span class="o">=</span><span class="s">1.0.0-SNAPSHOT</span>
 </span></code></pre></div>
 <p>A version without <code>-SNAPSHOT</code> can be published only once: the next publication fails with
 <code>The main artifact already exist</code>.</p>
 <p>To get a KBean only when a command needs it, call <code>load(Class)</code>. It initializes the KBean if it is not yet:</p>
-<div class="language-java highlight"><pre><span></span><code><span id="__span-6-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDoc</span><span class="p">;</span>
-</span><span id="__span-6-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.tooling.nativeimage.NativeKBean</span><span class="p">;</span>
-</span><span id="__span-6-3">
-</span><span id="__span-6-4"><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">"Compiles application to native executable"</span><span class="p">)</span>
-</span><span id="__span-6-5"><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">createNativeExec</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-6-6"><span class="w">    </span><span class="n">load</span><span class="p">(</span><span class="n">NativeKBean</span><span class="p">.</span><span class="na">class</span><span class="p">).</span><span class="na">compile</span><span class="p">();</span>
-</span><span id="__span-6-7"><span class="p">}</span>
+<div class="language-java highlight"><pre><span></span><code><span id="__span-10-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDoc</span><span class="p">;</span>
+</span><span id="__span-10-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.tooling.nativeimage.NativeKBean</span><span class="p">;</span>
+</span><span id="__span-10-3">
+</span><span id="__span-10-4"><span class="nd">@JkDoc</span><span class="p">(</span><span class="s">"Compiles application to native executable"</span><span class="p">)</span>
+</span><span id="__span-10-5"><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">createNativeExec</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-10-6"><span class="w">    </span><span class="n">load</span><span class="p">(</span><span class="n">NativeKBean</span><span class="p">.</span><span class="na">class</span><span class="p">).</span><span class="na">compile</span><span class="p">();</span>
+</span><span id="__span-10-7"><span class="p">}</span>
 </span></code></pre></div>
 <p><code>find(Class)</code> returns the KBean only if it is already initialized, as an <code>Optional</code>:</p>
-<div class="language-java highlight"><pre><span></span><code><span id="__span-7-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.tooling.docker.DockerKBean</span><span class="p">;</span>
-</span><span id="__span-7-2">
-</span><span id="__span-7-3"><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">cleanup</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-7-4"><span class="w">    </span><span class="n">find</span><span class="p">(</span><span class="n">DockerKBean</span><span class="p">.</span><span class="na">class</span><span class="p">).</span><span class="na">ifPresent</span><span class="p">(</span><span class="n">dockerKBean</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-7-5"><span class="w">        </span><span class="c1">// Do something</span>
-</span><span id="__span-7-6"><span class="w">    </span><span class="p">});</span>
-</span><span id="__span-7-7"><span class="p">}</span>
+<div class="language-java highlight"><pre><span></span><code><span id="__span-11-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.tooling.docker.DockerKBean</span><span class="p">;</span>
+</span><span id="__span-11-2">
+</span><span id="__span-11-3"><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">cleanup</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-11-4"><span class="w">    </span><span class="n">find</span><span class="p">(</span><span class="n">DockerKBean</span><span class="p">.</span><span class="na">class</span><span class="p">).</span><span class="na">ifPresent</span><span class="p">(</span><span class="n">dockerKBean</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-11-5"><span class="w">        </span><span class="c1">// Do something</span>
+</span><span id="__span-11-6"><span class="w">    </span><span class="p">});</span>
+</span><span id="__span-11-7"><span class="p">}</span>
 </span></code></pre></div>
 <h2 id="customize-the-published-pom">Customize the Published POM<a class="headerlink" href="#customize-the-published-pom" title="Permanent link">&para;</a></h2>
 <p>See <a href="../publish/#customize-the-published-pom-in-java">Customize the Published POM in Java</a>.</p>
 <h2 id="use-the-eclipse-compiler">Use the Eclipse Compiler<a class="headerlink" href="#use-the-eclipse-compiler" title="Permanent link">&para;</a></h2>
 <p>JeKa compiles with any JSR 199 compiler. Set the compiler of the project:</p>
-<div class="language-java highlight"><span class="filename">jeka-src/Custom.java</span><pre><span></span><code><span id="__span-8-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.project.JkProject</span><span class="p">;</span>
-</span><span id="__span-8-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDep</span><span class="p">;</span>
-</span><span id="__span-8-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkPostInit</span><span class="p">;</span>
-</span><span id="__span-8-4"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
-</span><span id="__span-8-5"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.project.ProjectKBean</span><span class="p">;</span>
-</span><span id="__span-8-6"><span class="kn">import</span><span class="w"> </span><span class="nn">org.eclipse.jdt.internal.compiler.tool.EclipseCompiler</span><span class="p">;</span>
-</span><span id="__span-8-7">
-</span><span id="__span-8-8"><span class="nd">@JkDep</span><span class="p">(</span><span class="s">"org.eclipse.jdt:ecj:3.42.0"</span><span class="p">)</span>
-</span><span id="__span-8-9"><span class="kd">class</span> <span class="nc">Custom</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-8-10">
-</span><span id="__span-8-11"><span class="w">    </span><span class="nd">@JkPostInit</span><span class="p">(</span><span class="n">required</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span>
-</span><span id="__span-8-12"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">postInit</span><span class="p">(</span><span class="n">ProjectKBean</span><span class="w"> </span><span class="n">projectKBean</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-8-13"><span class="w">        </span><span class="n">JkProject</span><span class="w"> </span><span class="n">project</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">project</span><span class="p">;</span>
-</span><span id="__span-8-14"><span class="w">        </span><span class="n">project</span><span class="p">.</span><span class="na">compilerToolChain</span><span class="p">.</span><span class="na">setCompileTool</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">EclipseCompiler</span><span class="p">());</span>
-</span><span id="__span-8-15">
-</span><span id="__span-8-16"><span class="w">        </span><span class="c1">// You may pass additional options to the compiler</span>
-</span><span id="__span-8-17"><span class="w">        </span><span class="n">project</span><span class="p">.</span><span class="na">compilation</span><span class="p">.</span><span class="na">addJavaCompilerOptions</span><span class="p">(</span><span class="s">"-nowarn"</span><span class="p">);</span>
-</span><span id="__span-8-18"><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-8-19"><span class="p">}</span>
+<div class="language-java highlight"><span class="filename">jeka-src/Custom.java</span><pre><span></span><code><span id="__span-12-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.project.JkProject</span><span class="p">;</span>
+</span><span id="__span-12-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkDep</span><span class="p">;</span>
+</span><span id="__span-12-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkPostInit</span><span class="p">;</span>
+</span><span id="__span-12-4"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
+</span><span id="__span-12-5"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.project.ProjectKBean</span><span class="p">;</span>
+</span><span id="__span-12-6"><span class="kn">import</span><span class="w"> </span><span class="nn">org.eclipse.jdt.internal.compiler.tool.EclipseCompiler</span><span class="p">;</span>
+</span><span id="__span-12-7">
+</span><span id="__span-12-8"><span class="nd">@JkDep</span><span class="p">(</span><span class="s">"org.eclipse.jdt:ecj:3.42.0"</span><span class="p">)</span>
+</span><span id="__span-12-9"><span class="kd">class</span> <span class="nc">Custom</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-12-10">
+</span><span id="__span-12-11"><span class="w">    </span><span class="nd">@JkPostInit</span><span class="p">(</span><span class="n">required</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span>
+</span><span id="__span-12-12"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">postInit</span><span class="p">(</span><span class="n">ProjectKBean</span><span class="w"> </span><span class="n">projectKBean</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-12-13"><span class="w">        </span><span class="n">JkProject</span><span class="w"> </span><span class="n">project</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">projectKBean</span><span class="p">.</span><span class="na">project</span><span class="p">;</span>
+</span><span id="__span-12-14"><span class="w">        </span><span class="n">project</span><span class="p">.</span><span class="na">compilerToolChain</span><span class="p">.</span><span class="na">setCompileTool</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">EclipseCompiler</span><span class="p">());</span>
+</span><span id="__span-12-15">
+</span><span id="__span-12-16"><span class="w">        </span><span class="c1">// You may pass additional options to the compiler</span>
+</span><span id="__span-12-17"><span class="w">        </span><span class="n">project</span><span class="p">.</span><span class="na">compilation</span><span class="p">.</span><span class="na">addJavaCompilerOptions</span><span class="p">(</span><span class="s">"-nowarn"</span><span class="p">);</span>
+</span><span id="__span-12-18"><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-12-19"><span class="p">}</span>
 </span></code></pre></div>
 <p>Check that it is used with <code>jeka project: compile --verbose</code>: the compilation of the project logs
 <code>Compile in-process with org.eclipse.jdt.internal.compiler.tool.EclipseCompiler.</code> (<code>jeka-src</code> is still compiled
@@ -2894,12 +3037,12 @@ with <code>javac</code>).</p>
 <h2 id="pass-options-to-the-jeka-src-compiler">Pass Options to the jeka-src Compiler<a class="headerlink" href="#pass-options-to-the-jeka-src-compiler" title="Permanent link">&para;</a></h2>
 <p>JeKa compiles <code>jeka-src</code> before running. Pass options to the Java compiler with <code>@JkCompileOption</code>, on any class of
 <code>jeka-src</code>:</p>
-<div class="language-java highlight"><span class="filename">jeka-src/Script.java</span><pre><span></span><code><span id="__span-9-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkCompileOption</span><span class="p">;</span>
-</span><span id="__span-9-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
-</span><span id="__span-9-3">
-</span><span id="__span-9-4"><span class="nd">@JkCompileOption</span><span class="p">(</span><span class="s">"-Xlint:-options"</span><span class="p">)</span>
-</span><span id="__span-9-5"><span class="kd">class</span> <span class="nc">Script</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-9-6"><span class="p">}</span>
+<div class="language-java highlight"><span class="filename">jeka-src/Script.java</span><pre><span></span><code><span id="__span-13-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkCompileOption</span><span class="p">;</span>
+</span><span id="__span-13-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
+</span><span id="__span-13-3">
+</span><span id="__span-13-4"><span class="nd">@JkCompileOption</span><span class="p">(</span><span class="s">"-Xlint:-options"</span><span class="p">)</span>
+</span><span id="__span-13-5"><span class="kd">class</span> <span class="nc">Script</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-13-6"><span class="p">}</span>
 </span></code></pre></div>
 
 

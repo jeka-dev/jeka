@@ -2778,7 +2778,9 @@ a <code>-SNAPSHOT</code> version (a build from source), the plugin can't be reso
 </span></code></pre></div>
 <p><code>jeka.version</code> pins the JeKa version that builds the project: <code>jeka</code>, or <code>./jeka</code> which needs no install, downloads it
 on first use. <code>jeka.classpath</code> keeps the plugin on the classpath for every command, and <code>@springboot=on</code> activates it:
-it makes <code>project: pack</code> create a bootable JAR.</p>
+it makes <code>project: pack</code> create a bootable JAR, and compiles the Java code with <code>-parameters</code>, as the Spring Boot plugins of
+Maven and Gradle do. Spring reads parameter names by reflection: <code>@PathVariable long id</code> works without repeating the
+name, and without setting <code>@project.compilation.compilerOptions</code> (needed before JeKa 0.12.1).</p>
 <p>The dependencies import the Spring Boot BOM, which gives the versions of the starters (empty sections omitted):</p>
 <div class="language-ini highlight"><span class="filename">jeka.project.deps</span><pre><span></span><code><span id="__span-3-1"><span class="k">[version]</span>
 </span><span id="__span-3-2"><span class="na">org.springframework.boot</span><span class="o">:</span><span class="s">spring-boot-dependencies:4.2.0@pom</span>

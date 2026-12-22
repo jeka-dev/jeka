@@ -2805,6 +2805,10 @@ does for its own checks. Include every input in the checksum, including the tool
 </span><span id="__span-2-7"><span class="w">    </span><span class="n">stamp</span><span class="p">.</span><span class="na">write</span><span class="p">(</span><span class="n">checksum</span><span class="p">);</span>
 </span><span id="__span-2-8"><span class="p">}</span>
 </span></code></pre></div>
+<p><code>.jeka-work</code> survives <code>--clean</code>, which deletes only <code>jeka-output</code>: in the example above, an <code>outputDir</code> located in
+<code>jeka-output</code> is generated again after a <code>--clean</code>. If the work is expensive, keep a copy of its result in <code>.jeka-work</code> too,
+in a folder named after your tool (e.g. <code>.jeka-work/my-generator/</code>), and restore it from there. <code>--clean-work</code> (<code>-cw</code>)
+deletes this cache. In Java code, the folder name is <code>JkLocator.JEKA_WORK_PATH</code>.</p>
 <p><code>JkProject</code> already skips Java compilation when its inputs are unchanged (see the
 <a href="../kbeans-project/#common-options">Project KBean</a>): generated sources that are rewritten identically don't trigger a
 compilation.</p>

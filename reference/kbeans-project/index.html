@@ -1650,6 +1650,73 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#outdated-dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Outdated Dependencies
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Outdated Dependencies">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#upgrade" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Upgrade
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sbom" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        SBOM
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="SBOM">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#embedded-in-the-jar" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Embedded in the jar
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#publish" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Publish
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#extending-with-plugins" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2729,6 +2796,73 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#outdated-dependencies" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Outdated Dependencies
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Outdated Dependencies">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#upgrade" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Upgrade
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sbom" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        SBOM
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="SBOM">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#embedded-in-the-jar" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Embedded in the jar
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#publish" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Publish
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#extending-with-plugins" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2849,6 +2983,18 @@ For a faster loop, run single steps, e.g. <code>jeka project: test</code> or <co
 <tr>
 <td style="text-align: left;"><code>depTree</code></td>
 <td style="text-align: left;">Prints the resolved dependency tree to the console.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>depOutdated</code></td>
+<td style="text-align: left;">Lists the dependencies having a newer version, and where their version is declared.</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>depUpgrade</code></td>
+<td style="text-align: left;">Writes the newer versions in the files declaring them (<code>jeka.project.deps</code>, <code>jeka.properties</code>, <code>@JkDep</code>).</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>sbom</code></td>
+<td style="text-align: left;">Writes the CycloneDX SBOM of the runtime dependencies.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>runJar</code></td>
@@ -3026,6 +3172,72 @@ the main classes. Set <code>compilation.modulePathIfModular=false</code> to keep
 <p>Dependencies in <code>[processor]</code> are passed to the compiler via <code>-processorpath</code>, keeping them off the compile and runtime classpaths.
 The annotations used in your code must therefore also be declared in <code>[compile]</code> or <code>[compile-only]</code>.
 Generated sources are written to: <code>jeka-output/generated-sources/java/annotation-processors</code>.</p>
+<h2 id="outdated-dependencies">Outdated Dependencies<a class="headerlink" href="#outdated-dependencies" title="Permanent link">&para;</a></h2>
+<p><code>jeka project: depOutdated</code> lists the dependencies having a newer version, as <code>mvn versions:display-dependency-updates</code>
+or Gradle's versions plugin:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1">Dependency                        Current     Patch   Minor   Major       Declared in
+</span><span id="__span-4-2">org.junit:junit-bom               5.10.0      5.10.5  5.14.5  6.1.3       jeka.project.deps:2 (bom)
+</span><span id="__span-4-3">com.google.guava:guava            32.1.3-jre  -       -       33.8.0-jre  jeka.project.deps:5
+</span><span id="__span-4-4">org.slf4j:slf4j-api               2.0.9       2.0.20  -       -           jeka.properties:4
+</span><span id="__span-4-5">dev.jeka:jeka-core                0.11.80     0.11.83 0.12.0  -           jeka.properties:1 (build)
+</span></code></pre></div>
+<ul>
+<li>It covers the compile, runtime and test dependencies, the BOMs (a dependency whose version comes from a BOM is
+  not listed: its BOM is), <code>jeka.version</code>, the versioned entries of <code>jeka.classpath</code> and the <code>@JkDep</code> of <code>jeka-src</code>.</li>
+<li>It reads the versions from the repositories of the project: a company Nexus or Artifactory works as for resolution,
+  with its credentials.</li>
+<li><em>Declared in</em> is the line that holds the version, in <code>jeka.project.deps</code>, <code>jeka.properties</code> (also for a
+  <code>${property}</code> used in <code>jeka.project.deps</code>) or a <code>jeka-src</code> file. <code>code</code> means that the version is set by code.</li>
+<li>Unstable versions (alpha, beta, RC, milestone, snapshot...) are not proposed, unless <code>depUpdates.includeUnstable=true</code>.
+  When the current version has a qualifier, as <code>-jre</code>, only versions with the same qualifier are proposed.</li>
+<li>It writes <code>jeka-output/outdated-dependencies.json</code>, for CI. With <code>depUpdates.failOn=MINOR</code> (or <code>PATCH</code>, <code>MAJOR</code>), it
+  fails when a dependency has an update of this level or higher.</li>
+</ul>
+<h3 id="upgrade">Upgrade<a class="headerlink" href="#upgrade" title="Permanent link">&para;</a></h3>
+<p><code>jeka project: depUpgrade</code> writes the newer versions found by <code>depOutdated</code>, up to <code>depUpdates.level</code> (<code>MINOR</code> by default), in
+the files declaring them: <code>jeka.project.deps</code>, <code>jeka.properties</code> and the <code>@JkDep</code> of <code>jeka-src</code>. It changes the
+version only: comments, order and formatting are kept. The versions set by code are listed, to upgrade by hand. The
+changes are also written in <code>jeka-output/dependency-upgrades.md</code>, ready for a merge request description.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1">jeka<span class="w"> </span>project:<span class="w"> </span>depUpgrade<span class="w">                           </span><span class="c1"># latest minor or patch versions</span>
+</span><span id="__span-5-2">jeka<span class="w"> </span>project:<span class="w"> </span>depUpgrade<span class="w"> </span>depUpdates.level<span class="o">=</span>PATCH<span class="w">    </span><span class="c1"># latest patch versions only</span>
+</span></code></pre></div>
+<p>Rules restrict the updates of both <code>depOutdated</code> and <code>depUpgrade</code>. Set them in <code>jeka.properties</code>, or for all the projects of
+a company in a shared <code>global.properties</code> or a convention plugin:</p>
+<div class="language-properties highlight"><pre><span></span><code><span id="__span-6-1"><span class="na">@project.depUpdates.ignore</span><span class="o">=</span><span class="s">com.acme:*, org.springframework.boot:*   # never updated</span>
+</span><span id="__span-6-2"><span class="na">@project.depUpdates.patchOnly</span><span class="o">=</span><span class="s">org.hibernate.orm:*                # patch updates only</span>
+</span><span id="__span-6-3"><span class="na">@project.depUpdates.minorOnly</span><span class="o">=</span><span class="s">io.netty:*                         # minor updates at most</span>
+</span><span id="__span-6-4"><span class="na">@project.depUpdates.excludeVersions</span><span class="o">=</span><span class="s">.*-jre8.*                    # versions never proposed</span>
+</span></code></pre></div>
+<p>A scheduled CI job can run <code>jeka project: depUpgrade</code> then open a merge request with the changed files, and
+<code>jeka-output/dependency-upgrades.md</code> as description.</p>
+<h2 id="sbom">SBOM<a class="headerlink" href="#sbom" title="Permanent link">&para;</a></h2>
+<p><code>jeka project: sbom</code> writes the <a href="https://cyclonedx.org/">CycloneDX</a> SBOM (Software Bill of Materials, specification
+1.6, JSON) of the runtime dependencies in <code>jeka-output/&lt;name&gt;-cyclonedx.json</code>, as the CycloneDX Maven and Gradle
+plugins do:</p>
+<ul>
+<li>the project as main component (<code>@project.moduleId</code> and version), JeKa as the tool;</li>
+<li>one component per resolved module, with its <a href="https://github.com/package-url/purl-spec">purl</a>, the SHA-256 and SHA-1
+  of its file, and its licenses, read from its POM or a parent POM in the JeKa cache (as SPDX ids when known);</li>
+<li>the dependency graph, telling direct from transitive dependencies.</li>
+</ul>
+<p>With <code>sbom.reproducible=true</code>, it has no timestamp and a serial number computed from its content: the same
+dependencies give the same file.</p>
+<h3 id="embedded-in-the-jar">Embedded in the jar<a class="headerlink" href="#embedded-in-the-jar" title="Permanent link">&para;</a></h3>
+<p>With <code>@project.sbom.embed=true</code>, the compilation also writes the SBOM in the classes, at
+<code>META-INF/sbom/application.cdx.json</code>. The jar holds it, and so do the Docker and Jib images built from it: the SBOM
+travels with the application. This SBOM is always reproducible, so that it doesn't make the jar change at each build.</p>
+<p>This is the location that Spring Boot Actuator reads: with <code>management.endpoints.web.exposure.include=sbom</code>, a Spring
+Boot application built by JeKa serves its SBOM at <code>/actuator/sbom/application</code>.</p>
+<h3 id="publish">Publish<a class="headerlink" href="#publish" title="Permanent link">&para;</a></h3>
+<p>To publish it next to the jar, with classifier <code>cyclonedx</code>:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1">jeka<span class="w"> </span>project:<span class="w"> </span>pack<span class="w"> </span>sbom<span class="w"> </span>maven:<span class="w"> </span>publish<span class="w"> </span>-D@maven.pub.extraArtifacts<span class="o">=</span>cyclonedx.json
+</span></code></pre></div>
+<p>To send it to <a href="https://dependencytrack.org/">Dependency-Track</a>, which follows the vulnerabilities of the published
+versions:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1">curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s2">"</span><span class="nv">$DT_URL</span><span class="s2">/api/v1/bom"</span><span class="w"> </span>-H<span class="w"> </span><span class="s2">"X-Api-Key: </span><span class="nv">$DT_API_KEY</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-8-2"><span class="w">     </span>-F<span class="w"> </span><span class="s2">"autoCreate=true"</span><span class="w"> </span>-F<span class="w"> </span><span class="s2">"projectName=my-app"</span><span class="w"> </span>-F<span class="w"> </span><span class="s2">"projectVersion=1.0.0"</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-8-3"><span class="w">     </span>-F<span class="w"> </span><span class="s2">"bom=@jeka-output/com.acme.my-app-cyclonedx.json"</span>
+</span></code></pre></div>
 <h2 id="extending-with-plugins">Extending with Plugins<a class="headerlink" href="#extending-with-plugins" title="Permanent link">&para;</a></h2>
 <p><code>ProjectKBean</code> is designed to be extensible. Many JeKa plugins interact with it to add specific capabilities:</p>
 <ul>
@@ -3236,6 +3448,42 @@ See <a href="../plugins/#official-plugins">Official Plugins</a> for the full lis
 <td>If true, '-g' is passed to javac, so that class files hold all debugging information, local variables included, as Maven and Gradle do. Not passed when 'compilerOptions' already holds a '-g' variant (-g:none, -g:lines...). If false, javac uses its default: -g:source,lines.</td>
 </tr>
 <tr>
+<td>depUpdates.includeUnstable [boolean]</td>
+<td>If true, proposes unstable versions too (alpha, beta, RC, milestone, snapshot...).</td>
+</tr>
+<tr>
+<td>depUpdates.failOn [enum:JkVersionUpdateFinder$Level]</td>
+<td>If set, 'depOutdated' fails when a dependency has an update of this level or higher.</td>
+</tr>
+<tr>
+<td>depUpdates.level [enum:JkVersionUpdateFinder$Level]</td>
+<td>Highest level of the updates written by 'depUpgrade'.</td>
+</tr>
+<tr>
+<td>depUpdates.ignore [String]</td>
+<td>Comma-separated modules never updated, as 'com.acme:<em>, org.springframework.boot:</em>'.</td>
+</tr>
+<tr>
+<td>depUpdates.patchOnly [String]</td>
+<td>Comma-separated modules limited to patch updates, as 'org.hibernate.orm:*'.</td>
+</tr>
+<tr>
+<td>depUpdates.minorOnly [String]</td>
+<td>Comma-separated modules limited to minor updates.</td>
+</tr>
+<tr>
+<td>depUpdates.excludeVersions [String]</td>
+<td>Regular expression on the versions never proposed, as '.<em>-jre8.</em>'.</td>
+</tr>
+<tr>
+<td>sbom.reproducible [boolean]</td>
+<td>If true, the SBOM has no timestamp, and a serial number computed from its content: the same dependencies give the same file.</td>
+</tr>
+<tr>
+<td>sbom.embed [boolean]</td>
+<td>If true, the compilation also writes the SBOM in the classes, at 'META-INF/sbom/application.cdx.json': the jars, and the Docker and Jib images built from them, hold it. Spring Boot Actuator serves it at '/actuator/sbom'. This SBOM is reproducible, so that it doesn't make the jar change at each build.</td>
+</tr>
+<tr>
 <td>outputFile [Path]</td>
 <td>The output file for the xml dependency description.</td>
 </tr>
@@ -3279,12 +3527,20 @@ See <a href="../plugins/#official-plugins">Official Plugins</a> for the full lis
 <td>Performs compilation and resource processing.</td>
 </tr>
 <tr>
+<td>depOutdated</td>
+<td>Lists the dependencies having a newer version (latest patch, minor and major), and where their version is declared: compile, runtime and test dependencies, BOMs, 'jeka.version', versioned 'jeka.classpath' entries and @JkDep of jeka-src. Reads the repositories of the project. Also writes jeka-output/outdated-dependencies.json.</td>
+</tr>
+<tr>
 <td>depTree</td>
 <td>Displays resolved dependency trees on console. Combine with 'scope' to narrow analysis.</td>
 </tr>
 <tr>
 <td>depTreeAsXml</td>
 <td>Displays resolved dependency trees as xml, on console.</td>
+</tr>
+<tr>
+<td>depUpgrade</td>
+<td>Writes the newer versions found by 'depOutdated', up to 'depUpdates.level', in the files declaring them: jeka.project.deps, jeka.properties and @JkDep of jeka-src. Lists the versions set by code, left unchanged. Also writes the changes in jeka-output/dependency-upgrades.md.</td>
 </tr>
 <tr>
 <td>e2eTest</td>
@@ -3309,6 +3565,10 @@ See <a href="../plugins/#official-plugins">Official Plugins</a> for the full lis
 <tr>
 <td>runMain</td>
 <td>Runs the compiled classes.</td>
+</tr>
+<tr>
+<td>sbom</td>
+<td>Writes the CycloneDX SBOM (Software Bill of Materials) of the runtime dependencies in jeka-output/<name>-cyclonedx.json: components with purl, hashes and licenses, and the dependency graph. Publish it with '@maven.pub.extraArtifacts=cyclonedx.json'.</td>
 </tr>
 <tr>
 <td>scaffold</td>
