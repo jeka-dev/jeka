@@ -1,4 +1,15 @@
-# Next release
+# 0.12.1
+
+JeKa now ships its whole documentation for AI agents, readable offline with `jeka --llms`, and takes care of your
+dependencies: list and upgrade the outdated ones, write an SBOM, find the known vulnerabilities. Two new plugins,
+`spotless` and `owasp`, and Spring Boot projects are compiled with `-parameters`.
+
+## Upgrade notes
+
+- **Spring Boot projects are compiled with `-parameters`**, as with Maven and Gradle. Jackson can then read the names of
+  constructor parameters, and use a constructor with arguments where it used the no-arg one. If a JSON deserialization
+  fails after upgrading, annotate that constructor with `@JsonCreator(mode = JsonCreator.Mode.DISABLED)`.
+- Nothing else to change from 0.12.0. From an older version, read the upgrade notes of 0.12.0 first.
 
 ## Improvements
 
