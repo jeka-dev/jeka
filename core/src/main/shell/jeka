@@ -82,6 +82,7 @@ declare PROP_VALUE
 # Global variables are preferred over passing all arguments
 # in method call, cause they are too many.
 declare MAVEN_CENTRAL="https://repo.maven.apache.org/maven2"
+declare MAVEN_CENTRAL_SNAPSHOTS="https://central.sonatype.com/repository/maven-snapshots"
 declare DEFAULT_JAVA_VERSION="21"
 # Value of jeka.java.version. Not named JAVA_VERSION, an env var exported by the official Java Docker images.
 declare REQUESTED_JAVA_VERSION=""
@@ -1563,6 +1564,37 @@ compute_BASE_DIR() {
 }
 
 #######################################
+# Computes the version in the file names of a SNAPSHOT: 'master-SNAPSHOT' gives 'master-20261222.093000-1' in a
+# repository that stores its snapshots with timestamped file names, as its maven-metadata.xml says.
+# Globals:
+#   none
+# Arguments:
+#   $1 : the url of the directory of the version
+#   $2 : the version
+#   $3 : optional value of the Authorization header
+# Outputs:
+#   Write the version to stdout: the one passed when it isn't timestamped, or the metadata can't be read
+#######################################
+snapshot_file_version() {
+  local metadata=""
+  if [ -x "$(command -v curl)" ]; then
+    metadata=$(curl ${3:+ -H "Authorization: $3"} -sLf --retry 6 --max-time 60 "$1/maven-metadata.xml" 2>/dev/null)
+  elif [ -x "$(command -v wget)" ]; then
+    # No redirection with credentials: wget would send them to the host of the redirection
+    metadata=$(wget ${3:+ --max-redirect=0 --header "Authorization: $3"} -q -T 60 -O - "$1/maven-metadata.xml" 2>/dev/null)
+  fi
+  metadata=$(printf '%s' "$metadata" | tr -d ' \r\n\t')
+  if [[ "$metadata" =~ \<timestamp\>([0-9.]+)\</timestamp\> ]]; then
+    local timestamp=${BASH_REMATCH[1]}
+    if [[ "$metadata" =~ \<buildNumber\>([0-9]+)\</buildNumber\> ]]; then
+      echo "${2%-SNAPSHOT}-$timestamp-${BASH_REMATCH[1]}"
+      return 0
+    fi
+  fi
+  echo "$2"
+}
+
+#######################################
 # Computes the location of JeKa distribution directory according the JeKa version
 # used for the current BASE DIR. This may implies to download the distribution.
 # Global Vars:
@@ -1599,14 +1631,19 @@ compute_JEKA_DIST_DIR() {
         # select download repo
         local jeka_repo
         if [[ "$jeka_version" == *"-SNAPSHOT" ]]; then
-          jeka_repo="https://oss.sonatype.org/content/repositories/snapshots"
+          jeka_repo=$MAVEN_CENTRAL_SNAPSHOTS
         else
           jeka_repo=$MAVEN_CENTRAL
         fi
         compute_DISTRIB_REPO "$base_dir" "$jeka_repo"
         jeka_repo="${DISTRIB_REPO%/}"  # 'https://host/' would give 'https://host//dev/...'
-        local url=$jeka_repo/dev/jeka/jeka-core/$jeka_version/jeka-core-$jeka_version-distrib.zip
         local auth_header="$DISTRIB_AUTH_HEADER"
+        local version_url=$jeka_repo/dev/jeka/jeka-core/$jeka_version
+        local file_version=$jeka_version
+        if [[ "$jeka_version" == *"-SNAPSHOT" ]]; then
+          file_version=$(snapshot_file_version "$version_url" "$jeka_version" "$auth_header")
+        fi
+        local url=$version_url/jeka-core-$file_version-distrib.zip
 
         # When set, the distribution is used only if it has this checksum
         local distrib_sha256

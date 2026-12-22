@@ -1,4 +1,5 @@
-# A push to the master branch triggers build, test, and publish for Jeka on OSSRH.
+# A push to the master branch triggers build, test, and publish of master-SNAPSHOT in the snapshot repository of
+# Maven Central: https://central.sonatype.com/repository/maven-snapshots/ (kept 90 days).
 # It also updates Jeka's documentation on the landing page.
 
 # If the last commit has a tag, versioned artifacts will be published to Maven Central using the tag name.
@@ -114,19 +115,6 @@ jobs:
       run: |
         jeka -cb=core -cp=plugins/plugins.sonarqube/jeka-output/classes sonarqube: run --inspect --stacktrace --verbose
 
-    - name: Publish to OSSRH snapshot
-      if: false
-      env:
-        JEKA_REPOS_PUBLISH_USERNAME: ${{ secrets.OSSRH_USER }}
-        JEKA_REPOS_PUBLISH_PASSWORD: ${{ secrets.OSSRH_PWD }}
-        JEKA_GPG_SECRET_KEY: ${{ secrets.GPG_SECRET_KEY}}
-        JEKA_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        PACKAGES_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
-        GITHUB_BRANCH: ${{ github.ref }}
-      run: |
-        jeka maven: publish -D@nexus=on -D@nexus.readTimeout=90000 -cp=plugins/plugins.nexus/jeka-output/classes --inspect --stacktrace
-
     - name: Publish to Central Portal
       if: steps.changes.outputs.build == 'true' && (startsWith(github.ref, 'refs/tags/'))
       env:
@@ -205,3 +193,13 @@ jobs:
       with:
         path: ~/.jeka/cache
         key: ${{ steps.restore-jeka-cache.outputs.cache-primary-key }}
+
+    # Last step: a failure (snapshots not enabled for the namespace, repository down) doesn't prevent the others.
+    # Timestamped file names, as Maven does. Snapshots need no signature.
+    - name: Publish snapshot to Maven Central snapshots
+      if: steps.changes.outputs.build == 'true' && github.ref == 'refs/heads/master'
+      env:
+        JEKA_REPOS_PUBLISH_USERNAME: ${{ secrets.CENTRAL_PORTAL_USERNAME }}
+        JEKA_REPOS_PUBLISH_PASSWORD: ${{ secrets.CENTRAL_PORTAL_PASSWORD }}
+      run: |
+        jeka maven: publish -Djeka.repos.publish=https://central.sonatype.com/repository/maven-snapshots -Djeka.repos.publish.unique-snapshot=true --stacktrace
