@@ -97,6 +97,7 @@ public final class SpringbootKBean extends KBean {
 
     @JkDoc("Adapts project: creates Bootable JAR on #pack, " +
             "adds Springboot Maven repositories to dependency resolutions, " +
+            "compiles with '-parameters', " +
             "and forces tests to run in separated process.")
     @JkPostInit
     private void postInit(ProjectKBean projectKBean) {

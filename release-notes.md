@@ -35,6 +35,9 @@
 
 ## Fixes
 
+- `springboot` plugin: the project is compiled with `-parameters`, as with the Spring Boot plugins of Maven and Gradle.
+  Without it, Spring failed on parameters bound by name, as `@PathVariable long id` (`Name for argument of type [long]
+  not specified`). `@project.compilation.compilerOptions=-parameters` is no longer needed.
 - Tests run in a forked JVM: what shutdown hooks write once the tests are done (e.g. a Spring context closing its data
   source and Tomcat) is no longer shown, unless the progress style shows the test output (`FULL`, as with `--debug`)
   ([#657](https://github.com/jeka-dev/jeka/issues/657)).

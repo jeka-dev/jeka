@@ -22,6 +22,7 @@ import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
 import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.war.JkWarProjectAdapter;
 import dev.jeka.core.api.project.JkProject;
+import dev.jeka.core.api.project.JkProjectCompilation;
 import dev.jeka.core.api.project.JkProjectPackaging;
 import dev.jeka.core.api.system.JkLog;
 
@@ -56,6 +57,8 @@ public final class JkSpringbootProject {
 
     static final String BOM_COORDINATE = "org.springframework.boot:spring-boot-dependencies:";
 
+    private static final String PARAMETERS_OPTION = "-parameters";
+
     private final JkProject project;
 
 
@@ -71,8 +74,9 @@ public final class JkSpringbootProject {
     }
 
     /**
-     * Configures the underlying project for Spring Boot: tests run in a forked process, the main class is the one
-     * annotated with <code>@SpringBootApplication</code>, and packaging creates the specified artifacts instead of
+     * Configures the underlying project for Spring Boot: production and test code is compiled with
+     * <code>-parameters</code>, tests run in a forked process, the main class is the one annotated with
+     * <code>@SpringBootApplication</code>, and packaging creates the specified artifacts instead of
      * the regular jar. If no artifact is requested, the manifest is just copied into the class directory, which
      * suits building container images from the exploded application.
      *
@@ -83,6 +87,10 @@ public final class JkSpringbootProject {
      */
     public JkSpringbootProject configure(boolean createBootJar, boolean createWarFile,
                           boolean createOriginalJar) {
+
+        // Spring reads parameter names by reflection, e.g. for '@PathVariable long id'
+        keepParameterNames(project.compilation);
+        keepParameterNames(project.test.compilation);
 
         // run tests in forked mode
         project.test.processor.setFork(true);
@@ -128,6 +136,12 @@ public final class JkSpringbootProject {
         });
 
         return this;
+    }
+
+    private static void keepParameterNames(JkProjectCompilation compilation) {
+        if (!compilation.getExtraJavaCompilerOptions().contains(PARAMETERS_OPTION)) {
+            compilation.addJavaCompilerOptions(PARAMETERS_OPTION);
+        }
     }
 
     /**
