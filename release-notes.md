@@ -6,7 +6,10 @@ dependencies: list and upgrade the outdated ones, write an SBOM, find the known 
 
 ## Upgrade notes
 
-- From 0.12.0, no change is required. From an older version, read the upgrade notes of 0.12.0 first.
+- **Spring Boot projects are compiled with `-parameters`**, as with Maven and Gradle. Jackson can then read the names of
+  constructor parameters, and use a constructor with arguments where it used the no-arg one. If a JSON deserialization
+  fails after upgrading, annotate that constructor with `@JsonCreator(mode = JsonCreator.Mode.DISABLED)`.
+- Nothing else to change from 0.12.0. From an older version, read the upgrade notes of 0.12.0 first.
 
 ## Improvements
 
