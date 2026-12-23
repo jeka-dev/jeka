@@ -18,6 +18,9 @@ class CentralportalCustom extends KBean {
     private void postInit(ProjectKBean projectKBean) {
         projectKBean.project.compilation.dependencies
                 .add(JkLocator.getJekaJarPath());
+        projectKBean.project.flatFacade.dependencies.test
+                .add("org.junit.platform:junit-platform-launcher:1.12.0")
+                .add("org.junit.jupiter:junit-jupiter:5.12.0");
     }
 
 }

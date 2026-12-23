@@ -34,7 +34,7 @@ import java.util.stream.Collectors;
 
 /**
  * Not part of the public API.<br/>
- * A class loader holding the libraries embedded in the JeKa jar (such as Bouncy Castle or Gson), which are extracted
+ * A class loader holding the libraries embedded in the JeKa jar (such as Bouncy Castle), which are extracted
  * to the JeKa cache on first use.
  */
 public class EmbeddedClassloader {

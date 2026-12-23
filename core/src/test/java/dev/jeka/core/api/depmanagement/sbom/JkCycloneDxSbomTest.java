@@ -47,7 +47,7 @@ class JkCycloneDxSbomTest {
         JkResolvedDependencyNode tree = JkResolvedDependencyNode.ofRoot(List.of(text, lwjgl, lang));
 
         String json = sbom().toJson(tree);
-        Map<String, Object> bom = Json.of().parse(json, Map.class);
+        Map<String, Object> bom = Json.parseObject(json);
 
         assertEquals("CycloneDX", bom.get("bomFormat"));
         assertEquals("1.6", bom.get("specVersion"));

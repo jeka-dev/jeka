@@ -1,5 +1,12 @@
 # Next release
 
+## Improvements
+
+- JeKa no longer downloads Gson: a small internal reader and writer handles the JSON it needs, for the SBOM, the reports of
+  `depOutdated`, the GraalVM metadata and the `centralportal` plugin. In JSON files, characters such as `=`, `&` or `<` are
+  now written as they are, no longer as `\u003d`: the serial number of a reproducible SBOM may differ from the one written
+  by 0.12.1.
+
 ## Fixes
 
 - Tests: in a forked JVM (the default), the context class loader is now the one that loads the tests, as with Maven and

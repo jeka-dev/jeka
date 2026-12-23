@@ -474,7 +474,7 @@ public class JkNativeCompilation {
             return List.of();
         }
         try {
-            List<Object> entries = Json.of().parse(JkPathFile.of(indexFile).readAsString(), List.class);
+            List<Object> entries = Json.parseArray(JkPathFile.of(indexFile).readAsString());
             return entries.stream()
                     .filter(Map.class::isInstance)
                     .map(entry -> IndexEntry.of((Map<String, Object>) entry))
