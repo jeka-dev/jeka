@@ -14,6 +14,7 @@
 
 - `JkPathFile.copyToDir` and `JkPathTree.importFiles` copy files taken from a zip (`JkZipTree`): they failed with a
   `ProviderMismatchException`.
+- `project: depOutdated` and `depUpgrade` no longer fail with a `StackOverflowError` on an extremely long version.
 
 # 0.12.2
 

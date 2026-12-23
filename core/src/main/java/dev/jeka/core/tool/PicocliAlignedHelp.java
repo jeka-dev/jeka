@@ -18,8 +18,6 @@ package dev.jeka.core.tool;
 
 import dev.jeka.core.tool.CommandLine.Help;
 import dev.jeka.core.tool.CommandLine.Help.Ansi.Text;
-import dev.jeka.core.tool.CommandLine.Help.Column;
-import dev.jeka.core.tool.CommandLine.Help.TextTable;
 import dev.jeka.core.tool.CommandLine.Model.CommandSpec;
 import dev.jeka.core.tool.CommandLine.Model.OptionSpec;
 import dev.jeka.core.tool.CommandLine.Model.PositionalParamSpec;

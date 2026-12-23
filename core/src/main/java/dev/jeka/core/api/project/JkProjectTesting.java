@@ -17,7 +17,6 @@
 package dev.jeka.core.api.project;
 
 import dev.jeka.core.api.system.JkLocator;
-import dev.jeka.core.api.system.JkException;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.function.JkRunnables;
