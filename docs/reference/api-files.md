@@ -84,7 +84,8 @@ An immutable `java.nio.file.PathMatcher` based on `java.nio.file` glob pattern o
 
 ## `JkZipTree` 
 Same as `JkPathTree` but using a zip file instead of a directory. It allows you to manipulate a zip file
-  as a regular folder. 
+  as a regular folder. Close it after use, in a try-with-resources statement: see
+  [Extract Files from a Zip](../how-to/customize-build.md#extract-files-from-a-zip).
 
 ## `JkPathTreeSet` 
 An Immutable set of `JkPathTree`. Helpful to define a set of sources/resources and create jar/zip files.

@@ -1,5 +1,5 @@
 ---
-description: "Customize a build with Java code in jeka-src: configure the project, add a custom task that generates resources, download a file with its checksum, add commands and settings, call other KBeans, change the compiler."
+description: "Customize a build with Java code in jeka-src: configure the project, add a custom task that generates resources, download a file with its checksum, extract files from a zip, add commands and settings, call other KBeans, change the compiler."
 ---
 
 # Customize a Build in Java
@@ -39,7 +39,10 @@ The `JkProject` API is described in the [Project API](../reference/api-project.m
 
 To run your own code as part of the build, insert an action in the compilation. This one embeds generated resources in
 the jar: the Markdown files of `src/main/help`, and an index of their names. `@custom=on` in `jeka.properties` activates
-it, and no extra command is needed:
+it, and no extra command is needed.
+
+Only `postInit`, which plugs the action in, depends on JeKa. The action is plain Java: use the JDK or any library
+([`@JkDep`](../reference/kbeans.md)) in it, and the `Jk*` classes only where they save code.
 
 ```java title="jeka-src/Custom.java"
 import dev.jeka.core.api.file.JkPathFile;
@@ -116,23 +119,48 @@ action as above, or from a command:
 ```java
 import dev.jeka.core.api.file.JkPathFile;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 private Path download(String url, String sha256) {
-    JkPathFile file = JkPathFile.of(getBaseDir().resolve(".jeka-work/downloads/" + sha256));
-    if (!file.exists()) {
-        file.fetchContentFrom(url);
+    Path file = getBaseDir().resolve(".jeka-work/downloads/" + sha256);
+    if (!Files.exists(file)) {
+        // Under another name until it is complete and checked
+        JkPathFile part = JkPathFile.of(file.resolveSibling(sha256 + ".part")).fetchContentFrom(url);
+        String actual = part.checksum("SHA-256");
+        if (!sha256.equals(actual)) {
+            throw new IllegalStateException("Expected SHA-256 " + sha256 + " for " + url + " but got " + actual);
+        }
+        part.move(file);
     }
-    String actual = file.checksum("SHA-256");
-    if (!sha256.equals(actual)) {
-        file.deleteIfExists();
-        throw new IllegalStateException("Expected SHA-256 " + sha256 + " for " + url + " but got " + actual);
-    }
-    return file.get();
+    return file;
 }
 ```
 
-Read the content of a zip file with [`JkZipTree`](../reference/api-files.md#jkziptree).
+`fetchContentFrom` creates the parent directories, follows redirects, and fails on an HTTP error such as 404.
+
+## Extract Files from a Zip
+
+Open the zip as a tree of files, select some with a pattern, and copy them. This puts the fonts of any directory of the
+zip directly in `targetDir`:
+
+```java
+import dev.jeka.core.api.file.JkPathFile;
+import dev.jeka.core.api.file.JkZipTree;
+
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+
+private void extractFonts(Path zipFile, Path targetDir) {
+    try (JkZipTree zip = JkZipTree.of(zipFile)) {
+        zip.andMatching("**/*.ttf", "*.ttf").getFiles()
+                .forEach(font -> JkPathFile.of(font).copyToDir(targetDir, StandardCopyOption.REPLACE_EXISTING));
+    }
+}
+```
+
+`copyToDir` creates `targetDir` when it doesn't exist. It copies from a zip with a JeKa version newer than 0.12.2. To keep
+the directories of the zip, use `zip.andMatching("**/*.ttf").copyTo(targetDir)`.
 
 ## Change a Default that Users Can Override
 
