@@ -13,13 +13,21 @@ jobs:
         with: { java-version: 21, distribution: temurin }
       - shell: bash
         run: bash bootstrap.sh project: pack
-      - name: New scripts
+      - name: Compile the tests
         shell: cmd
-        run: core\jeka-output\distrib\bin\jeka.bat -cb=core project: test "test.includePatterns=.*ShellUpdateTest"
+        run: core\jeka-output\distrib\bin\jeka.bat -cb=core project: test "test.includePatterns=.*LlmsGuideTest"
+      - name: New scripts
+        shell: bash
+        run: |
+          L=$(find core/libs ~/.jeka/cache -name 'junit-*.jar' -o -name 'opentest4j*.jar' -o -name 'apiguardian*.jar' | sed 's#^/c/#C:/#' | tr '\n' ';')
+          echo "CP=core/jeka-output/classes;core/jeka-output/test-classes;$L" >> $GITHUB_ENV
+          java -cp "core/jeka-output/classes;core/jeka-output/test-classes;$L" .github/tmp/RunTest.java e2e.ShellUpdateTest
       - name: Former scripts, must fail
         if: ${{ !cancelled() }}
         shell: bash
         run: |
           B=core/jeka-output/distrib/bin
           for f in jeka-update.ps1 jeka.bat; do git show origin/master:core/src/main/shell/$f > $B/$f; done
-          cmd //c "core\\jeka-output\\distrib\\bin\\jeka.bat -cb=core project: test test.includePatterns=.*ShellUpdateTest" && exit 1 || echo "Failed as expected"
+          java -cp "$CP" .github/tmp/RunTest.java e2e.ShellUpdateTest && exit 1 || echo "Failed as expected"
+          # only the 429 handled: does it replace the installed version?
+          sed 's/if (requestCounts/if (false \&\& requestCounts/' /dev/null
