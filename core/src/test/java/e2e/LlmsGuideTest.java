@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 /**
  * 'jeka --llms' prints the guide for AI agents shipped in the distribution, with no network access (#677).
@@ -40,6 +41,33 @@ class LlmsGuideTest {
         String unknown = run(baseDir, "--llms no-such-topic", 1);
         Assertions.assertTrue(unknown.contains("Unknown topic"), unknown);
 
+        JkPathTree.of(baseDir).deleteRoot();
+    }
+
+    // The guide must first tell how to create a project, with commands that work
+    @Test
+    void llms_startsWithScaffold_commandsWork() throws Exception {
+        Path baseDir = Files.createTempDirectory("jk-llms-start");
+        String summary = run(baseDir, "--llms", 0);
+
+        int start = summary.indexOf("\n## ");
+        Assertions.assertTrue(summary.startsWith("\n## Start here\n", start), "First section: " + summary);
+        String section = summary.substring(start, summary.indexOf("\n## ", start + 1));
+        List<String> commands = section.lines().filter(line -> line.startsWith("jeka "))
+                .map(line -> line.substring("jeka ".length()).replaceFirst("\\s+#.*", "")).toList();
+        Assertions.assertEquals(List.of("-cp=dev.jeka:springboot-plugin springboot: project: scaffold",
+                "project: scaffold", "project: build --clean", "project: runJar"), commands);
+
+        String output = "";
+        for (String command : commands.subList(1, commands.size())) {  // Spring Boot: see the tests of its plugin
+            JkProcResult result = executor.prepareJeka(false, baseDir, command)
+                    .setFailOnError(false).setCollectStdout(true).setCollectStderr(true).exec();
+            String commandOutput = result.getStdoutAsString() + result.getStderrAsString();
+            Assertions.assertEquals(0, result.getExitCode(), command + ":\n" + commandOutput);
+            output += commandOutput;
+        }
+        Assertions.assertTrue(output.contains("jeka.project.deps") && output.contains("src/main/java/app/Main.java"),
+                "Lists the created files: " + output);
         JkPathTree.of(baseDir).deleteRoot();
     }
 

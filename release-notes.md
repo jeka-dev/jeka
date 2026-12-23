@@ -2,6 +2,9 @@
 
 ## Improvements
 
+- `jeka --llms` starts with the commands creating a project, and what to change in the generated files, so that an AI agent
+  can start without reading the documentation. The build of JeKa fails if this section is missing or not the first one.
+- `project: scaffold` and `jekasrc: scaffold` list the files they created; `project: scaffold` also gives the next command.
 - JeKa no longer downloads Gson: a small internal reader and writer handles the JSON it needs, for the SBOM, the reports of
   `depOutdated`, the GraalVM metadata and the `centralportal` plugin. In JSON files, characters such as `=`, `&` or `<` are
   now written as they are, no longer as `\u003d`: the serial number of a reproducible SBOM may differ from the one written
