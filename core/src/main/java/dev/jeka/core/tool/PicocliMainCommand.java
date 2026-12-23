@@ -54,7 +54,7 @@ import java.util.stream.Collectors;
         },
         header = {
             "Build and execute Java applications from source code.",
-            "AI agents: run @|yellow jeka --llms |@ first. It tells how to create, build and run a project, offline."
+            "AI agents: start with @|yellow jeka --llms|@, which tells how to create, build and customize a project."
         },
         description = {
             "",
@@ -78,7 +78,8 @@ import java.util.stream.Collectors;
         footer = {
             "",
             "Execute @|yellow jeka --doc |@     to display available KBean commands.",
-            "Execute @|yellow jeka --inspect |@ to display runtime setup information."
+            "Execute @|yellow jeka --inspect |@ to display runtime setup information.",
+            "AI agents: run @|yellow jeka --llms |@ for a complete guide to JeKa, offline and matching this version."
         },
         optionListHeading = "Options:%n",
         subcommandsRepeatable = true,

@@ -557,8 +557,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         @JkDoc("Generate libs sub-folders for hosting local libraries")
         private boolean generateLibsFolders = false;
 
-        @JkDoc("The kind of project to scaffold. EMPTY: no sample code and no 'jeka-src/Custom.java', " +
-                "also for Spring Boot.")
+        @JkDoc("The kind of project to generate. EMPTY generates no sample code, neither in the sources nor in jeka-src.")
         private JkProjectScaffold.Kind kind = JkProjectScaffold.Kind.REGULAR;
 
         /**

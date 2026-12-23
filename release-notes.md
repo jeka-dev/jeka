@@ -1,13 +1,21 @@
-# Next release
+# 0.12.3
+
+Less to read before creating a project, for people and AI agents: `scaffold` shows what it generated, and `jeka --llms` is
+shorter. Snapshots of JeKa are published again, and files can be copied out of a zip.
+
+## Upgrade notes
+
+- Nothing to change from 0.12.2.
 
 ## Improvements
 
 - `jeka --llms` starts with the commands creating a project, and what to change in the generated files, so that an AI agent
   can start without reading the documentation. The build of JeKa fails if this section is missing or not the first one.
-- `project: scaffold` and `jekasrc: scaffold` list the files they created; `project: scaffold` also prints the generated
+- `project: scaffold` and `jekasrc: scaffold` list the files they created; `project: scaffold` also displays the generated
   `jeka.properties` and `jeka.project.deps`, and gives the next command.
-- `scaffold.kind=EMPTY` also applies to Spring Boot projects: no sample code and no `jeka-src/Custom.java`. It was ignored.
-- `jeka --llms` is shorter: it names the topics, and `jeka --llms topics` describes them. `jeka --help` points to it first.
+- `scaffold.kind=EMPTY` also applies to Spring Boot projects: no sample code is generated.
+- `jeka --llms` is shorter: it has a complete Spring Boot example, and only the names of the topics. `jeka --llms topics`
+  describes them. `jeka --help` mentions `jeka --llms` in its first lines.
 - `jeka --llms` tells that custom build steps are plain Java, and where to find examples to copy. The page
   [Customize a Build in Java](docs/how-to/customize-build.md) shows how to extract files from a zip, and downloads a file
   under a temporary name until its checksum is verified.

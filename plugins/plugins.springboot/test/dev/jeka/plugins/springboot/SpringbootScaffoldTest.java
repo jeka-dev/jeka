@@ -81,12 +81,12 @@ public class SpringbootScaffoldTest {
         assertFalse(Files.exists(baseDir.resolve("src/test/java/app")));
         assertFalse(Files.exists(baseDir.resolve(JkLocator.JEKA_SRC_DIR).resolve("Custom.java")));
         assertTrue(Files.exists(baseDir.resolve("src/main/resources/application.properties")));
+
         String props = JkPathFile.of(baseDir.resolve(JkLocator.PROPERTIES_FILE)).readAsString();
         assertTrue(props.contains("@springboot=on"), props);
-        assertFalse(props.contains("@custom"), props);
-        String deps = JkPathFile.of(baseDir.resolve("jeka.project.deps")).readAsString();
+        assertFalse(props.contains("@custom=on"), props);
+        String deps = JkPathFile.of(baseDir.resolve(JkProject.PROJECT_DEPENDENCIES_FILE)).readAsString();
         assertTrue(deps.contains("spring-boot-starter-webmvc"), deps);
-
         JkPathTree.of(baseDir).deleteRoot();
     }
 

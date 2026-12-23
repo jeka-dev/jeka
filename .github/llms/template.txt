@@ -14,43 +14,39 @@ jeka -cp=dev.jeka:springboot-plugin springboot: project: scaffold   # Spring Boo
 jeka project: scaffold                                              # any other Java application
 ```
 
-The command lists the files it creates, and prints `jeka.properties` and `jeka.project.deps`: no need to open them. To
-write all the code yourself, add `scaffold.kind=EMPTY`: no sample code, and no `jeka-src/Custom.java`. Without Spring Boot,
-also add then `@project.pack.jarType=FAT` and `@project.pack.detectMainClass=true` to `jeka.properties`, for a runnable jar.
+Add `scaffold.kind=EMPTY` at the end to get no sample code to delete (`src/*/java/app`, and `jeka-src/Custom.java` with its
+line `@custom=on` in `jeka.properties`). Without Spring Boot, then add `@project.pack.jarType=FAT` and
+`@project.pack.detectMainClass=true` to `jeka.properties` for a runnable jar. The command displays the two files to change. For a Spring Boot application using
+Java 21 and a database, they become:
 
-Then change the generated files:
+```properties
+# jeka.properties: keep the generated 'jeka.version'
+jeka.java.version=21
+jeka.classpath=dev.jeka:springboot-plugin
+jeka.kbean.default=project
+@springboot=on
+@project.moduleId=org.acme:shop
+```
 
-- `jeka.properties`: `jeka.java.version` is the Java version. It also holds the plugins and settings.
-- `jeka.project.deps`: one dependency per line, `group:name:version`, under `[compile]`, `[runtime]` or `[test]`. Leave the
-  version out when a BOM of `[version]` sets it. For example, the scaffolded Spring Boot application with security and a
-  PostgreSQL database:
+```ini
+# jeka.project.deps: 'group:name:version', without the version when a BOM of [version] sets it
+[version]
+org.springframework.boot:spring-boot-dependencies:4.2.1@pom
+[compile]
+org.springframework.boot:spring-boot-starter-webmvc
+org.springframework.boot:spring-boot-starter-jdbc
+[runtime]
+org.postgresql:postgresql
+[test]
+org.springframework.boot:spring-boot-starter-webmvc-test
+```
 
-  ```ini
-  [version]
-  org.springframework.boot:spring-boot-dependencies:4.2.1@pom
-
-  [compile]
-  org.springframework.boot:spring-boot-starter-webmvc
-  org.springframework.boot:spring-boot-starter-security
-
-  [runtime]
-  org.postgresql:postgresql
-
-  [test]
-  org.springframework.boot:spring-boot-starter-webmvc-test
-  ```
-
-- `src/main/java/app`, `src/test/java/app`: sample code to replace.
-- `jeka-src/Custom.java`: Java code of the build. Not needed? Delete it with the line `@custom=on` of `jeka.properties`.
+The jar is then `jeka-output/org.acme.shop.jar`, runnable with `java -jar`.
 
 ```shell
 jeka project: build --clean   # run the tests and create the jar, in jeka-output
 jeka project: runJar          # run the jar
 ```
-
-The jar is `jeka-output/<name of the directory>.jar`, or `jeka-output/<group>.<name>.jar` with
-`@project.moduleId=<group>:<name>` in `jeka.properties`. It runs alone, with `java -jar`. JeKa downloads the JDK of
-`jeka.java.version`: none has to be installed.
 
 To move an existing Maven project to JeKa, read `jeka --llms how-to/migrate-from-maven` instead.
 

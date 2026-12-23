@@ -35,13 +35,13 @@ class SpringbootScaffold {
     private static final String DEFAULT_SPRINGBOOT_VERSION = "4.2.0";
 
     /**
-     * Customizes the project scaffold: adds the plugin, the Spring Boot BOM and web dependencies, and sample
-     * code unless the kind of the scaffold is {@link JkProjectScaffold.Kind#EMPTY}.
+     * Customizes the project scaffold: adds the plugin, the Spring Boot BOM and web dependencies, and sample code
+     * unless the kind of the scaffold is <code>EMPTY</code>.
      */
     public static void customize(JkProjectScaffold projectScaffold) {
 
         boolean sampleCode = projectScaffold.getTemplate() != JkProjectScaffold.Kind.EMPTY;
-        projectScaffold.setKind(JkProjectScaffold.Kind.EMPTY);
+        projectScaffold.setKind(JkProjectScaffold.Kind.EMPTY);  // the sample code is the one below
 
         // Add springboot-plugin to jeka.classpath
         projectScaffold.addJekaPropValue(JkConstants.CLASSPATH_PROP + "=dev.jeka:springboot-plugin");
@@ -71,7 +71,6 @@ class SpringbootScaffold {
         projectScaffold.versionDeps.add(JkSpringbootProject.BOM_COORDINATE + lastSpringbootVersion + "@pom");
 
         projectScaffold.addFileEntry(projectScaffold.getResRelPath() + "/application.properties", "");
-
         if (!sampleCode) {
             return;
         }
