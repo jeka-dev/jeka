@@ -695,6 +695,10 @@ class JekaDistrib {
     # repository of 'jeka.repos.download': a URL, with the credentials of 'jeka.repos.download', or a name, with the
     # URL and the credentials of 'jeka.repos.<name>', as JeKa reads them.
     $distRepo = "https://repo.maven.apache.org/maven2"
+    $isSnapshot = $jekaVersion.EndsWith("-SNAPSHOT")
+    if ($isSnapshot) {
+      $distRepo = "https://central.sonatype.com/repository/maven-snapshots"
+    }
     $credPrefix = "jeka.repos.download"
     $specificDistRepo = $this.props.GetInterpolatedValue("jeka.distrib.repo")
     if (![String]::IsNullOrWhiteSpace($specificDistRepo)) {
@@ -713,8 +717,8 @@ class JekaDistrib {
       }
     }
     $distRepo = $distRepo.TrimEnd('/')  # 'https://host/' would give 'https://host//dev/...'
-    $url = "$distRepo/dev/jeka/jeka-core/$jekaVersion/jeka-core-$jekaVersion-distrib.zip"
-    $zipExtractor = [ZipExtractor]::new($url, $distDir)
+    $versionUrl = "$distRepo/dev/jeka/jeka-core/$jekaVersion"
+    $zipExtractor = [ZipExtractor]::new("$versionUrl/jeka-core-$jekaVersion-distrib.zip", $distDir)
 
     # When set, the distribution is used only if it has this checksum
     $distSha256 = $this.props.GetValue("jeka.distrib.sha256")
@@ -743,8 +747,34 @@ class JekaDistrib {
       }
     }
 
+    if ($isSnapshot) {
+      $fileVersion = $this.SnapshotFileVersion($versionUrl, $jekaVersion, $zipExtractor.authorisationHeader)
+      $zipExtractor.url = "$versionUrl/jeka-core-$fileVersion-distrib.zip"
+    }
+
     $zipExtractor.Extract()
     return "$distDir\bin"
+  }
+
+  # Version in the file names of a SNAPSHOT: 'master-SNAPSHOT' gives 'master-20261222.093000-1' in a repository that
+  # stores its snapshots with timestamped file names, as its maven-metadata.xml says. Otherwise, the version itself.
+  hidden [string] SnapshotFileVersion([string]$versionUrl, [string]$version, [string]$authHeader) {
+    $webClient = [System.Net.WebClient]::new()
+    try {
+      if (![String]::IsNullOrWhiteSpace($authHeader)) {
+        $webClient.Headers.Add("Authorization", $authHeader)
+      }
+      [xml]$metadata = $webClient.DownloadString("$versionUrl/maven-metadata.xml").TrimStart([char]0xFEFF)
+      $snapshot = $metadata.metadata.versioning.snapshot
+      if ($snapshot.timestamp -and $snapshot.buildNumber) {
+        return $version.Substring(0, $version.Length - "SNAPSHOT".Length) + $snapshot.timestamp + "-" + $snapshot.buildNumber
+      }
+    } catch {
+      # No metadata: file names are not timestamped
+    } finally {
+      $webClient.Dispose()
+    }
+    return $version
   }
 
   [string] GetJar() {

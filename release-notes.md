@@ -5,6 +5,10 @@
 - `jeka --llms` starts with the commands creating a project, and what to change in the generated files, so that an AI agent
   can start without reading the documentation. The build of JeKa fails if this section is missing or not the first one.
 - `project: scaffold` and `jekasrc: scaffold` list the files they created; `project: scaffold` also gives the next command.
+- Snapshots are published again: each push to `master` publishes `master-SNAPSHOT`, JeKa and its plugins, in the
+  [snapshot repository of Maven Central](https://central.sonatype.com/repository/maven-snapshots/). The launchers find a
+  `-SNAPSHOT` version there, also in a repository storing timestamped file names
+  ([how to use it](docs/how-to/network-ci.md#use-a-snapshot-of-jeka)).
 
 ## Fixes
 
