@@ -36,7 +36,7 @@ For a faster loop, run single steps, e.g. `jeka project: test` or `jeka project:
 
 | Method | Description |
 | :--- | :--- |
-| `scaffold` | Creates a new project structure and build script skeleton. |
+| `scaffold` | Creates a new project structure and build script skeleton, and prints the generated `jeka.properties` and `jeka.project.deps`. `scaffold.kind=EMPTY` generates neither sample code nor `jeka-src/Custom.java`. |
 | `clean` | Deletes the `jeka-output` directory. |
 | `compile` | Compiles source code and processes resources. |
 | `test` | Compiles and executes unit tests (e.g., JUnit 5). |

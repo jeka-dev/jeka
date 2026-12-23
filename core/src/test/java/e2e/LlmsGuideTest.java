@@ -28,6 +28,8 @@ class LlmsGuideTest {
         Assertions.assertTrue(summary.contains("`reference/kbeans-project`"), summary);
         Assertions.assertFalse(summary.contains("jeka-llms-page"), "Summary only");
 
+        // Agents read the whole summary before anything else
+        Assertions.assertTrue(summary.length() < 9_000, "Summary of " + summary.length() + " characters");
         String topics = run(baseDir, "--llms topics", 0);
         Assertions.assertTrue(topics.contains("- `reference/kbeans-project` ("), "Describes the topics: " + topics);
 
