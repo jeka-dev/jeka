@@ -1,5 +1,10 @@
 # Next release
 
+## Upgrade notes
+
+- On Windows, `jeka-update` of JeKa 0.12.1 and before doesn't replace the installed version (see below). To upgrade, run
+  the installation command again: `iex "& { $(iwr -useb https://jeka.dev/install.ps1) } install"`.
+
 ## Improvements
 
 - JeKa no longer downloads Gson: a small internal reader and writer handles the JSON it needs, for the SBOM, the reports of
@@ -12,6 +17,12 @@
 - Tests: in a forked JVM (the default), the context class loader is now the one that loads the tests, as with Maven and
   Gradle. Proxies of non-public interfaces failed with `non-public interface is not defined by the given loader`, e.g. for
   a package-private Spring Data repository ([#694](https://github.com/jeka-dev/jeka/issues/694)).
+- `jeka-update` retries when Maven Central throttles (HTTP 429), and fails with a clear message when it can't find the
+  last version. It installs the guide for AI agents where `jeka --llms` reads it.
+- `jeka-update` on Windows replaces the installed version: it put the new one in `bin\bin`, and left the former one in
+  use. It also works with PowerShell 7.
+- `jeka` launched from PowerShell 7 no longer fails with `Get-FileHash is not recognized` when it downloads a JDK or a
+  distribution.
 
 # 0.12.1
 
