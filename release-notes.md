@@ -1,3 +1,16 @@
+# 0.12.3
+
+## Upgrade notes
+
+- JeKa now runs with the fast JIT compiler of the JVM only (see below). If a very large build gets slower, set
+  `JEKA_OPTS="-XX:TieredStopAtLevel=4"` to restore the former behaviour.
+
+## Improvements
+
+- Commands start faster: the JVM running JeKa uses its fast JIT compiler only (`-XX:TieredStopAtLevel=1`). On a small
+  project, `project: info` and an up-to-date `project: pack` take about 15 % less time. Programs run with `-p` and forked
+  tests are not concerned ([#699](https://github.com/jeka-dev/jeka/issues/699)).
+
 # 0.12.2
 
 A bug-fix release: `jeka-update` works on Windows and when Maven Central throttles, `jeka` runs from PowerShell 7, and

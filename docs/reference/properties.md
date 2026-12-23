@@ -55,6 +55,11 @@ are read by the launcher script, which only accepts their exact name in the envi
 the upper case form (`JEKA_JAVA_VERSION`). With the upper case form, `jeka --inspect` lists the value, but JeKa runs
 with the JDK selected without it, and projects compile for that JDK.
 
+The `JEKA_OPTS` environment variable is not a property: the launcher reads it, and passes its options to the JVM running
+JeKa, as in `JEKA_OPTS="-Xmx2g -Dmy.prop=value"`. Quotes group words. The versions after 0.12.2 put
+`-XX:TieredStopAtLevel=1` before these options, for a faster startup. `JEKA_OPTS="-XX:TieredStopAtLevel=4"` restores the
+standard JIT compilation of the JVM: see [Speed Up Very Large Builds](../how-to/network-ci.md#speed-up-very-large-builds).
+
 JeKa also provides these properties, to use in other values (`${jeka.platform.os}`):
 
 | Property | Values |

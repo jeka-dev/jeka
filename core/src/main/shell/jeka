@@ -1627,10 +1627,12 @@ compute_JEKA_DIST_DIR() {
 
 ## Splits the JVM options of the JEKA_OPTS environment variable in words, as split_words does
 ## (quotes group words, e.g. JEKA_OPTS='-Xmx1g "-Dfoo=a b"').
+## JeKa runs with the C1 compiler only, as most commands are too short for C2 to pay off. The option comes first, so that
+## JEKA_OPTS can override it: the JVM keeps the last value.
 ## Returns value in JEKA_OPTS_ARGS
 compute_JEKA_OPTS_ARGS() {
   split_words "${JEKA_OPTS:-}"
-  JEKA_OPTS_ARGS=("${SPLIT_WORDS[@]}")
+  JEKA_OPTS_ARGS=("-XX:TieredStopAtLevel=1" "${SPLIT_WORDS[@]}")
 }
 
 ## Execute Jeka. Call `exec_jeka $base_dir`.

@@ -1052,7 +1052,13 @@ function ExecJekaEngine {
   $jekaDistrib = [JekaDistrib]::new($props, $cacheDir)
   $jekaJar = $jekaDistrib.GetJar()
   $classpath = "$baseDir\jeka-boot\*;$jekaJar"
-  $jekaOpts = if ($Env:JEKA_OPTS) { [Props]::ParseCommandLine($Env:JEKA_OPTS) } else { @() }
+
+  # JeKa runs with the C1 compiler only, as most commands are too short for C2 to pay off. The option comes first, so that
+  # JEKA_OPTS can override it: the JVM keeps the last value.
+  $jekaOpts = @("-XX:TieredStopAtLevel=1")
+  if ($Env:JEKA_OPTS) {
+    $jekaOpts += [Props]::ParseCommandLine($Env:JEKA_OPTS)
+  }
   $baseDirProp = "-Djeka.current.basedir=$baseDir"
   & "$javaCmd" @jekaOpts "$baseDirProp" -cp "$classpath" "dev.jeka.core.tool.Main" $cmdLineArgs
 }
