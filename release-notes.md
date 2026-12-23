@@ -1,4 +1,7 @@
-# Next release
+# 0.12.2
+
+A bug-fix release: `jeka-update` works on Windows and when Maven Central throttles, `jeka` runs from PowerShell 7, and
+forked tests get the right context class loader. JeKa also no longer downloads Gson.
 
 ## Upgrade notes
 
