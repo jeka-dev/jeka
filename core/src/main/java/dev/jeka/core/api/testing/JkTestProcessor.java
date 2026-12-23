@@ -725,7 +725,7 @@ public final class JkTestProcessor {
             JkProgressStyle[] styleHolder = new JkProgressStyle[1];
             JkTestResult result = data.launch((behavior, selection) -> {
                 styleHolder[0] = behavior.getProgressStyle();
-                return JkInternalJunitDoer.instance(Collections.emptyList()).launch(behavior, selection);
+                return JkInternalJunitDoer.forkedInstance().launch(behavior, selection);
             });
             IOUtils.serialize(result, Paths.get(data.resultFile));
             style = styleHolder[0];
@@ -751,7 +751,7 @@ public final class JkTestProcessor {
     static JkProgressStyle runDispatched(Args data) {
         return data.launch((behavior, selection) -> {
             try (TestForkClient client = TestForkClient.connect(data.dispatch)) {
-                JkInternalJunitDoer.instance(Collections.emptyList())
+                JkInternalJunitDoer.forkedInstance()
                         .launchDispatched(behavior, selection, client);
                 return behavior.getProgressStyle();
             } catch (IOException e) {

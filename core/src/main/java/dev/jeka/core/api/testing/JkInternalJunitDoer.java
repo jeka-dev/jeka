@@ -19,6 +19,7 @@ package dev.jeka.core.api.testing;
 import dev.jeka.core.internal.java.EmbeddedClassloader;
 
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -30,12 +31,22 @@ public interface JkInternalJunitDoer {
      * Returns an instance loaded in a class loader made of the embedded libraries plus the specified extra paths.
      */
     static JkInternalJunitDoer instance(List<Path> extraPaths) {
+        return create(EmbeddedClassloader.ofMainEmbeddedLibs(extraPaths));
+    }
+
+    /**
+     * Returns an instance for a forked JVM, where the tests are on the classpath of the JVM. The context class loader
+     * of the tests is the one that loads them, as with Maven and Gradle: libraries define proxies in it (e.g. Spring
+     * Data), which fails for a non-public interface when it is another class loader.
+     */
+    static JkInternalJunitDoer forkedInstance() {
+        return create(EmbeddedClassloader.ofMainEmbeddedLibs(Collections.emptyList())
+                .withContextClassLoader(ClassLoader.getSystemClassLoader()));
+    }
+
+    private static JkInternalJunitDoer create(EmbeddedClassloader classloader) {
         String implClass = "dev.jeka.core.internal.testing.embedded.junitplatform.JunitPlatformDoer";
-
-        return EmbeddedClassloader.ofMainEmbeddedLibs(extraPaths)
-                .createCrossClassloaderProxy(JkInternalJunitDoer.class, implClass, "of");
-
-
+        return classloader.createCrossClassloaderProxy(JkInternalJunitDoer.class, implClass, "of");
     }
 
     /**

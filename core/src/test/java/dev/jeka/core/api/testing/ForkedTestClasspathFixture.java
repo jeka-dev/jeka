@@ -19,6 +19,8 @@ package dev.jeka.core.api.testing;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
+import java.lang.reflect.Proxy;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /*
@@ -31,6 +33,19 @@ class ForkedTestClasspathFixture {
     @Test
     void buildLibrariesAreNotVisible() {
         assertThrows(ClassNotFoundException.class, () -> Class.forName("com.tngtech.archunit.ArchConfiguration"));
+    }
+
+    // Libraries define proxies in the context class loader, as Spring Data for its repositories
+    @Test
+    void nonPublicInterface_canBeProxiedInTheContextClassLoader() {
+        ClassLoader contextClassLoader = Thread.currentThread().getContextClassLoader();
+        assertSame(getClass().getClassLoader(), contextClassLoader);
+        Object proxy = Proxy.newProxyInstance(contextClassLoader, new Class<?>[] {NonPublic.class},
+                (target, method, args) -> null);
+        assertInstanceOf(NonPublic.class, proxy);
+    }
+
+    interface NonPublic {
     }
 
 }

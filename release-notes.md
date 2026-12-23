@@ -1,3 +1,11 @@
+# Next release
+
+## Fixes
+
+- Tests: in a forked JVM (the default), the context class loader is now the one that loads the tests, as with Maven and
+  Gradle. Proxies of non-public interfaces failed with `non-public interface is not defined by the given loader`, e.g. for
+  a package-private Spring Data repository ([#694](https://github.com/jeka-dev/jeka/issues/694)).
+
 # 0.12.1
 
 JeKa now ships its whole documentation for AI agents, readable offline with `jeka --llms`, and takes care of your
