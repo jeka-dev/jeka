@@ -12,6 +12,8 @@
 
 ## Fixes
 
+- A repository given by its URL with a username and a password (`jeka.repos.publish=https://…`) receives the `Authorization`
+  header once: it was sent twice, which some servers refuse with HTTP 400, such as the snapshot repository of Maven Central.
 - `JkPathFile.copyToDir` and `JkPathTree.importFiles` copy files taken from a zip (`JkZipTree`): they failed with a
   `ProviderMismatchException`.
 

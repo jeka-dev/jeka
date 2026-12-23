@@ -18,10 +18,12 @@ package dev.jeka.core.internal.depmanagement.engine;
 
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkRepo;
+import dev.jeka.core.api.depmanagement.JkRepoProperties;
 import dev.jeka.core.api.depmanagement.JkTransitivity;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactId;
 import dev.jeka.core.api.depmanagement.artifact.JkArtifactLocator;
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
+import dev.jeka.core.api.system.JkProperties;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,6 +36,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -99,6 +102,27 @@ class HttpPublishTest {
             assertEquals("Basic dXNlcjpwYXNz", request.headers().get("Authorization"), request.toString());
             assertEquals("abc", request.headers().get("X-Token"), request.toString());
         }
+    }
+
+    @Test
+    void repoFromUrlProperty_authorizationHeaderSentOnce() {
+        String property = "jeka.repos.publish";
+        JkRepo repo = JkRepoProperties.of(JkProperties.ofMap(Map.of(
+                property, nativeServer.url(), property + ".username", "user", property + ".password", "pass")))
+                .getPublishRepository().getRepos().get(0);
+
+        assertEquals(List.of("Basic dXNlcjpwYXNz"), authorizationHeaders(repo));
+    }
+
+    @Test
+    void authorizationHeaderOfRepo_replacesCredentials() {
+        JkRepo repo = repo(nativeServer).setCredentials("user", "pass").setHttpHeaders("Authorization", "Bearer abc");
+
+        assertEquals(List.of("Bearer abc"), authorizationHeaders(repo));
+    }
+
+    private static List<String> authorizationHeaders(JkRepo repo) {
+        return RepoClient.newRequest(repo, repo.getUrl() + "/a.txt").GET().build().headers().allValues("Authorization");
     }
 
     @Test
