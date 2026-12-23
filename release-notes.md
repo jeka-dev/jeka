@@ -1,3 +1,10 @@
+# Next release
+
+## Improvements
+
+- New external plugin: [`pmd`](https://github.com/jeka-dev/pmd-plugin) finds common programming flaws in Java sources with
+  PMD, and can import its rules from the quality profile of a SonarQube project.
+
 # 0.12.2
 
 A bug-fix release: `jeka-update` works on Windows and when Maven Central throttles, `jeka` runs from PowerShell 7, and
