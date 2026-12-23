@@ -16,8 +16,8 @@ jeka project: scaffold                                              # any other 
 
 Add `scaffold.kind=EMPTY` at the end to get no sample code to delete (`src/*/java/app`, and `jeka-src/Custom.java` with its
 line `@custom=on` in `jeka.properties`). Without Spring Boot, then add `@project.pack.jarType=FAT` and
-`@project.pack.detectMainClass=true` to `jeka.properties` for a runnable jar. The command displays the two files to change. For a Spring Boot application using
-Java 21 and a database, they become:
+`@project.pack.detectMainClass=true` to `jeka.properties` for a runnable jar. The command displays the two files to change.
+For a Spring Boot application using Java 21 and a database, they become:
 
 ```properties
 # jeka.properties: keep the generated 'jeka.version'
