@@ -69,11 +69,20 @@ final class LlmsGuide {
         return new LlmsGuide(content);
     }
 
-    // The guide of the running installation: the distribution holds the jar in 'bin/' and the guide in 'doc/'
+    // The guide of the running installation
     static Path installedFile() {
-        Path home = JkLocator.getJekaHomeDir();
+        return installedFile(JkLocator.getJekaHomeDir());
+    }
+
+    /*
+     * The distribution holds the jar in 'bin/' and the guide in 'doc/'. The 'jeka-update' of JeKa 0.12.1 and before
+     * puts it next to the jar: this one is used first, as the one in 'doc/' may then be of a former version.
+     */
+    static Path installedFile(Path home) {
         Path parent = home.getParent();
-        return (parent == null ? home : parent).resolve(RELATIVE_PATH);
+        Path file = (parent == null ? home : parent).resolve(RELATIVE_PATH);
+        Path nextToJar = home.resolve(file.getFileName());
+        return Files.isRegularFile(nextToJar) ? nextToJar : file;
     }
 
     String summary() {

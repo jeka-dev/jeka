@@ -151,7 +151,8 @@ public final class JkPathFile {
      * Copies this file to the specified directory. If the specified directory does not exist, it is created.
      */
     public JkPathFile copyToDir(Path dir, CopyOption ... options) {
-        Path target = dir.resolve(this.path.getFileName());
+        // As a string: the file may be in another file system than the directory, such as a zip
+        Path target = dir.resolve(this.path.getFileName().toString());
         if (!Files.exists(dir)) {
             PathUtils.createDirectories(dir);
         }

@@ -5,6 +5,26 @@
 - `jeka --llms` starts with the commands creating a project, and what to change in the generated files, so that an AI agent
   can start without reading the documentation. The build of JeKa fails if this section is missing or not the first one.
 - `project: scaffold` and `jekasrc: scaffold` list the files they created; `project: scaffold` also gives the next command.
+
+## Fixes
+
+- `JkPathFile.copyToDir` and `JkPathTree.importFiles` copy files taken from a zip (`JkZipTree`): they failed with a
+  `ProviderMismatchException`.
+
+# 0.12.2
+
+A bug-fix release: `jeka-update` works on Windows and when Maven Central throttles, `jeka` runs from PowerShell 7, and
+forked tests get the right context class loader. JeKa also no longer downloads Gson.
+
+## Upgrade notes
+
+- On Windows, `jeka-update` of JeKa 0.12.1 and before doesn't replace the installed version (see below). To upgrade, run
+  the installation command again: `iex "& { $(iwr -useb https://jeka.dev/install.ps1) } install"`.
+
+## Improvements
+
+- New external plugin: [`pmd`](https://github.com/jeka-dev/pmd-plugin) finds common programming flaws in Java sources with
+  PMD, and can import its rules from the quality profile of a SonarQube project.
 - JeKa no longer downloads Gson: a small internal reader and writer handles the JSON it needs, for the SBOM, the reports of
   `depOutdated`, the GraalVM metadata and the `centralportal` plugin. In JSON files, characters such as `=`, `&` or `<` are
   now written as they are, no longer as `\u003d`: the serial number of a reproducible SBOM may differ from the one written
@@ -15,6 +35,12 @@
 - Tests: in a forked JVM (the default), the context class loader is now the one that loads the tests, as with Maven and
   Gradle. Proxies of non-public interfaces failed with `non-public interface is not defined by the given loader`, e.g. for
   a package-private Spring Data repository ([#694](https://github.com/jeka-dev/jeka/issues/694)).
+- `jeka-update` retries when Maven Central throttles (HTTP 429), and fails with a clear message when it can't find the
+  last version. It installs the guide for AI agents where `jeka --llms` reads it.
+- `jeka-update` on Windows replaces the installed version: it put the new one in `bin\bin`, and left the former one in
+  use. It also works with PowerShell 7.
+- `jeka` launched from PowerShell 7 no longer fails with `Get-FileHash is not recognized` when it downloads a JDK or a
+  distribution.
 
 # 0.12.1
 
