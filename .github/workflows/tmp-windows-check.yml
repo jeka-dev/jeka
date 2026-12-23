@@ -12,10 +12,12 @@ jobs:
       - uses: actions/setup-java@v5
         with: { java-version: 21, distribution: temurin }
       - shell: bash
-        run: bash bootstrap.sh project: pack
+        run: |
+          bash bootstrap.sh project: pack
       - name: Compile the tests
         shell: cmd
-        run: core\jeka-output\distrib\bin\jeka.bat -cb=core project: test "test.includePatterns=.*LlmsGuideTest"
+        run: |
+          core\jeka-output\distrib\bin\jeka.bat -cb=core project: test "test.includePatterns=.*LlmsGuideTest"
       - name: New scripts
         shell: bash
         run: |
@@ -29,5 +31,15 @@ jobs:
           B=core/jeka-output/distrib/bin
           for f in jeka-update.ps1 jeka.bat; do git show origin/master:core/src/main/shell/$f > $B/$f; done
           java -cp "$CP" .github/tmp/RunTest.java e2e.ShellUpdateTest && exit 1 || echo "Failed as expected"
-          # only the 429 handled: does it replace the installed version?
-          sed 's/if (requestCounts/if (false \&\& requestCounts/' /dev/null
+      - name: Former jeka-update without throttling, on an existing installation
+        if: ${{ !cancelled() }}
+        shell: powershell
+        run: |
+          curl.exe -sLf -o distrib.zip https://github.com/jeka-dev/jeka/releases/download/0.12.1/distrib.zip
+          $p = Start-Process python -ArgumentList ".github/tmp/fake.py 8123 0 distrib.zip" -PassThru
+          Start-Sleep 3
+          $h = "$env:RUNNER_TEMP\h"; $null = mkdir "$h\bin"; "former" | Set-Content "$h\bin\jeka.ps1"; $env:JEKA_USER_HOME = $h
+          (git show origin/master:core/src/main/shell/jeka-update.ps1 | Out-String).Replace("https://repo1.maven.org/maven2", "http://127.0.0.1:8123") -replace "(?m)^ +Add-Path .*$", "" | Set-Content old.ps1
+          "y" | powershell -ExecutionPolicy ByPass -File old.ps1
+          Stop-Process $p
+          "TREE"; Get-ChildItem $h -Recurse | % { $_.FullName }; "jeka.ps1 length: " + (Get-Item "$h\bin\jeka.ps1").Length
