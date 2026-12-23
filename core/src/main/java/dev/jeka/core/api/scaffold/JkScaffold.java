@@ -272,6 +272,17 @@ public abstract class JkScaffold {
         }
     }
 
+    /**
+     * Displays the content of the specified file if this scaffold has created it: the user, or the coding agent, sees
+     * what to change without opening it.
+     */
+    protected final void logContentIfCreated(Path file) {
+        if (createdFiles.contains(relativePath(file))) {
+            String content = JkPathFile.of(file).readAsString().strip().replace("\r\n", "\n");
+            JkLog.info("%s:\n  %s", relativePath(file), content.replace("\n", "\n  "));
+        }
+    }
+
     private void trackCreation(Path file, Runnable creation) {
         boolean absent = !Files.exists(file, LinkOption.NOFOLLOW_LINKS);
         creation.run();

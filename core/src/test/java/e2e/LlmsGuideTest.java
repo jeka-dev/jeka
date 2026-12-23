@@ -28,6 +28,9 @@ class LlmsGuideTest {
         Assertions.assertTrue(summary.contains("`reference/kbeans-project`"), summary);
         Assertions.assertFalse(summary.contains("jeka-llms-page"), "Summary only");
 
+        String topics = run(baseDir, "--llms topics", 0);
+        Assertions.assertTrue(topics.contains("- `reference/kbeans-project` ("), "Describes the topics: " + topics);
+
         String page = run(baseDir, "--llms kbeans-project", 0);
         Assertions.assertTrue(page.contains("reference/kbeans-project"), page);
         Assertions.assertTrue(page.contains("jeka project: --doc"), "Points to the KBean doc: " + page);
@@ -68,6 +71,8 @@ class LlmsGuideTest {
         }
         Assertions.assertTrue(output.contains("jeka.project.deps") && output.contains("src/main/java/app/Main.java"),
                 "Lists the created files: " + output);
+        Assertions.assertTrue(output.contains("jeka.kbean.default=project") && output.contains("[compile]"),
+                "Displays the files to change: " + output);
         JkPathTree.of(baseDir).deleteRoot();
     }
 

@@ -59,7 +59,8 @@ public final class JkProjectScaffold extends JkScaffold {
     public static final String MIX_SOURCES_RES = "@project.layout.mixSourcesAndResources=true";
 
     /**
-     * The kind of project to scaffold.
+     * The kind of project to scaffold. <code>EMPTY</code> generates no sample code, neither in the sources nor in
+     * <i>jeka-src</i>.
      */
     public enum Kind {
         REGULAR, PLUGIN, EMPTY
@@ -214,6 +215,8 @@ public final class JkProjectScaffold extends JkScaffold {
         }
         generateReadme();
         logCreatedFiles();
+        logContentIfCreated(project.getBaseDir().resolve(JkLocator.PROPERTIES_FILE));
+        logContentIfCreated(project.getBaseDir().resolve(JkProject.PROJECT_DEPENDENCIES_FILE));
         JkLog.info("Next: change the code, then run 'jeka project: build' to test it and create the jar.");
         JkLog.endTask("Project generated.");
     }
