@@ -5,7 +5,31 @@
 > repository. It is a single zero-dependency jar under 2 MB, plus `jeka` launcher scripts, and downloads the JDK each
 > project needs.
 
-Key facts for working with JeKa:
+## Start here
+
+Create a new project with one of these commands, in an empty directory. It builds as is, no need to read more before:
+
+```shell
+jeka -cp=dev.jeka:springboot-plugin springboot: project: scaffold   # Spring Boot application
+jeka project: scaffold                                              # any other Java application
+```
+
+Then change the generated files:
+
+- `jeka.properties`: `jeka.java.version` is the Java version. It also holds the plugins and settings.
+- `jeka.project.deps`: one dependency per line, `group:name:version`, under `[compile]`, `[runtime]` or `[test]`. Leave the
+  version out when a BOM of `[version]` sets it, as for the Spring Boot starters.
+- `src/main/java/app`, `src/test/java/app`: sample code to replace.
+- `jeka-src/Custom.java`: Java code of the build. Not needed? Delete it with the line `@custom=on` of `jeka.properties`.
+
+```shell
+jeka project: build --clean   # run the tests and create the jar, in jeka-output
+jeka project: runJar          # run the jar
+```
+
+To move an existing Maven project to JeKa, read `jeka --llms how-to/migrate-from-maven` instead.
+
+## Key facts
 
 - **KBeans** are the unit of behavior: a Java class extending `KBean` exposes public methods as commands and public
   fields as settings. The class name without the `KBean` suffix is its name: `ProjectKBean` is `project`.
@@ -16,6 +40,9 @@ Key facts for working with JeKa:
   Properties are inherited from the `jeka.properties` of parent directories.
 - **Dependencies** go in `jeka.project.deps` (projects) or in `@JkDep` annotations of `jeka-src` code (scripts and
   jeka-src mode). Build code lives in `jeka-src/`.
+- **Spring Boot:** with `jeka.classpath=dev.jeka:springboot-plugin` and `@springboot=on`, `jeka project: pack` creates a
+  bootable jar, and the Java code of the project is compiled with `-parameters`: don't add this compiler option (needed
+  before 0.12.1, and still not set for code in `jeka-src/`).
 - **Two build modes:** `project` for Maven/Gradle-like projects (`src/main/java`, `src/test/java`), `jekasrc` for a
   codebase kept in `jeka-src/` alone, between a script and a project.
 - **Dependency engine:** JeKa's own engine, relying on the JDK only, resolves dependencies as Maven does and
@@ -58,7 +85,7 @@ Offline, an installed `jeka` prints the same documentation, for its own version:
 - [Code Quality and Coverage](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/quality.md): Measure test coverage with JaCoCo, run a SonarQube analysis in the build, and fail the build when the quality gate is not met.
 - [Docker and Native Images](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/docker-native.md): Build a Docker image of an application, compile it to a GraalVM native executable, and build a small native image.
 - [Multi-Module Builds](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/multi-module.md): Build several modules together: lay them out, share settings and dependency versions, run commands on all modules, in parallel, or on one, and share build code.
-- [Customize a Build in Java](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/customize-build.md): Customize a build with Java code in jeka-src: configure the project, add commands and settings, call other KBeans, change the compiler.
+- [Customize a Build in Java](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/customize-build.md): Customize a build with Java code in jeka-src: configure the project, add a custom task that generates resources, download a file with its checksum, add commands and settings, call other KBeans, change the compiler.
 - [Write a KBean or a Plugin](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/write-kbean.md): Write a KBean, document it, run and debug it from the IDE, package KBeans as a plugin others add to their classpath, and share build conventions across projects.
 - [Make an Application Source-Runnable](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/source-runnable.md): Make an application built with JeKa, Maven, Gradle or another tool runnable and installable from its Git repository.
 - [Migrate a Maven Project](https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/migrate-from-maven.md): Convert a single-module or multi-module Maven project to JeKa, step by step, and compare the result with the Maven build.
@@ -151,6 +178,7 @@ Plugins add KBeans; add them with `jeka.classpath=dev.jeka:<name>-plugin`. `jeka
 - [javafx](https://github.com/jeka-dev/javafx-plugin): `dev.jeka:javafx-plugin`. Build and run JavaFX applications. External plugin, versioned on its own.
 - [spotbugs](https://github.com/jeka-dev/spotbugs-plugin): `dev.jeka:spotbugs-plugin`. Run SpotBugs static analysis on compiled bytecode. External plugin, versioned on its own.
 - [checkstyle](https://github.com/jeka-dev/checkstyle-plugin): `dev.jeka:checkstyle-plugin`. Check Java code style with Checkstyle (XML/HTML reports, violation threshold). External plugin, versioned on its own.
+- [pmd](https://github.com/jeka-dev/pmd-plugin): `dev.jeka:pmd-plugin`. Find common programming flaws in Java sources with PMD (XML/HTML reports, violation threshold, import of SonarQube rules). External plugin, versioned on its own.
 - [pitest](https://github.com/jeka-dev/pitest-plugin): `dev.jeka:pitest-plugin`. Mutation testing with PIT (pitest), with mutation score and coverage thresholds. External plugin, versioned on its own.
 - [android](https://github.com/jeka-dev/android-plugin): `dev.jeka:android-plugin`. Experimental, not released yet: build Android libraries (AAR) and apps (APK, AAB) without Android Studio. External plugin, versioned on its own.
 ## Help

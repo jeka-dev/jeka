@@ -1,6 +1,6 @@
 # Known Bugs
 
-Bugs found but not fixed yet. Last updated on 2026-12-17; `git log -- KNOWN_BUGS.md` gives the history.
+Bugs found but not fixed yet. Last updated on 2026-12-22; `git log -- KNOWN_BUGS.md` gives the history.
 
 - Read this before diagnosing a failure or documenting a feature: the problem may already be known.
 - Don't fix an entry as a side effect of another task. Report it instead.
@@ -18,6 +18,24 @@ Bugs found but not fixed yet. Last updated on 2026-12-17; `git log -- KNOWN_BUGS
   `@native.metadataRepoExcludedModules=org.springdoc:springdoc-openapi-starter-webmvc-ui`. Evidence: *reproduced*
   with Maven and Gradle in the build benchmark (#495), and with JeKa (`native: compile` of a scaffolded Spring Boot
   4.2.0 app with springdoc 3.2.1, macOS arm64, repository 1.1.18).
+- **A JavaFX application packaged by `bundle: pack` doesn't start** (`NoClassDefFoundError:
+  javafx/application/Application`), although the build passes. Cause: the project's `--module-path` is passed to jpackage,
+  but not the modules of `project.jpmsModules.getAddModules()`, so the JavaFX modules are missing from the runtime image;
+  the jlink path (`jlinkProjectOptions`) passes them. Where: `BundleKBean.setProjectOptions`
+  (`core/src/main/java/dev/jeka/core/tool/builtins/project/BundleKBean.java`). Workaround: `@bundle.customJre=true`, or
+  `@bundle.jpackage.options.all.--add-modules=javafx.graphics,javafx.base,javafx.controls,javafx.fxml`. Evidence:
+  *plugin-developer agent*, on 0.12.0 and on the 0.12.1 candidate, with `samples/sample-1` of javafx-plugin (Linux, JDK 25,
+  `--type=app-image`).
+- **`@bundle.jpackage.options.all.--add-modules=JDEPS-COMPUTE` fails** with `Module JDEPS-COMPUTE not found`, though
+  `docs/reference/kbeans-bundle.md` documents it. Cause: the computed modules are added, then the literal
+  `--add-modules JDEPS-COMPUTE` is passed too, with the user's options. Where: `BundleKBean.setProjectOptions` and
+  `JpackageOptions.toOptions()`. Workaround: list the modules, or `@bundle.customJre=true`. Evidence: *plugin-developer
+  agent*, on 0.12.0 and on the 0.12.1 candidate, with the same sample; not checked on a project without JavaFX.
+- **A Spring Boot application written in `jeka-src` is not compiled with `-parameters`**: `@PathVariable long id` without
+  a name gives an HTTP 500 (`Name for argument of type [long] not specified`), while it works in a project. Cause: the
+  option is only added to the compilations of the `JkProject`. Where: `JkSpringbootProject.configure`; the `jekasrc` path
+  of `SpringbootKBean` has no equivalent. Workaround: name the parameter, `@PathVariable("id")`. Evidence:
+  *sample-maintainer agent*, on 0.12.0 and on the 0.12.1 candidate, with `working-examples/springboot-base`.
 
 ## Dependency management
 

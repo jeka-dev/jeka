@@ -1,5 +1,5 @@
 ---
-description: "Customize a build with Java code in jeka-src: configure the project, add commands and settings, call other KBeans, change the compiler."
+description: "Customize a build with Java code in jeka-src: configure the project, add a custom task that generates resources, download a file with its checksum, add commands and settings, call other KBeans, change the compiler."
 ---
 
 # Customize a Build in Java
@@ -34,6 +34,105 @@ class Custom extends KBean {
 Change the `JkProject`, not the fields of `ProjectKBean`: the KBean has already copied its fields into the project
 when `@JkPostInit` methods run. `required = true` initializes the `project` KBean even when the command doesn't name it.
 The `JkProject` API is described in the [Project API](../reference/api-project.md).
+
+## Add a Custom Task to the Build
+
+To run your own code as part of the build, insert an action in the compilation. This one embeds generated resources in
+the jar: the Markdown files of `src/main/help`, and an index of their names. `@custom=on` in `jeka.properties` activates
+it, and no extra command is needed:
+
+```java title="jeka-src/Custom.java"
+import dev.jeka.core.api.file.JkPathFile;
+import dev.jeka.core.api.file.JkPathTree;
+import dev.jeka.core.api.project.JkProjectCompilation;
+import dev.jeka.core.api.system.JkLog;
+import dev.jeka.core.tool.JkPostInit;
+import dev.jeka.core.tool.KBean;
+import dev.jeka.core.tool.builtins.project.ProjectKBean;
+
+import java.nio.file.Path;
+import java.util.List;
+
+class Custom extends KBean {
+
+    @JkPostInit(required = true)
+    private void postInit(ProjectKBean projectKBean) {
+        JkProjectCompilation compilation = projectKBean.project.compilation;
+
+        // jeka-output/generated-resources. Absolute: a relative path is resolved against the base directory
+        Path generatedDir = compilation.layout.resolveGeneratedResourceDir().toAbsolutePath();
+        compilation.layout.addResources(generatedDir);
+        compilation.preCompileActions.insertBefore("generate-help", JkProjectCompilation.RESOURCES_PROCESS_ACTION,
+                () -> generateHelp(generatedDir.resolve("help")));
+    }
+
+    private void generateHelp(Path helpDir) {
+        JkPathTree pages = JkPathTree.of(getBaseDir().resolve("src/main/help")).andMatching("**.md");
+        JkPathTree.of(helpDir).createIfNotExists().deleteContent();   // nothing left from the previous build
+        pages.copyTo(helpDir);
+        List<String> names = pages.stream().excludeDirectories().relativizeFromRoot()
+                .map(path -> path.toString().replace('\\', '/'))
+                .sorted()
+                .toList();
+        JkPathFile.of(helpDir.resolve("index.txt")).write(String.join("\n", names));
+        JkLog.info("%s help pages embedded.", names.size());
+    }
+}
+```
+
+```bash
+jeka project: pack
+```
+
+```text
+Task: generate-help
+      2 help pages embedded.
+Task: process-resources
+Task: compile-java-sources
+      1 Java source files compiled successfully.
+Task: create-jar
+      Jar created at: jeka-output/org.acme.demo.jar
+```
+
+The application reads them from the classpath, at `/help/index.txt`. In a Spring Boot application, generate them in
+`static/help` to have them served at `/help/`.
+
+Where to plug an action, on `project.compilation` (or `project.test.compilation` for the test code):
+
+| To | Use |
+|---|---|
+| Generate resources | `preCompileActions.insertBefore(name, JkProjectCompilation.RESOURCES_PROCESS_ACTION, action)`, as above |
+| Generate Java sources | `addSourceGenerator(name, dir -> ...)`: `dir` is compiled with the other sources |
+| Change the compiled classes | `postCompileActions.append(name, action)` |
+
+An action added to one of these lists runs on each build, and the Java sources are then always compiled. To skip an
+expensive action, see [Skip work when inputs are unchanged](../reference/api-files.md#skip-work-when-inputs-are-unchanged).
+
+## Download a File with Its Checksum
+
+Download a file once, check its SHA-256, and keep it in `.jeka-work`, which survives `--clean`. Call this method from an
+action as above, or from a command:
+
+```java
+import dev.jeka.core.api.file.JkPathFile;
+
+import java.nio.file.Path;
+
+private Path download(String url, String sha256) {
+    JkPathFile file = JkPathFile.of(getBaseDir().resolve(".jeka-work/downloads/" + sha256));
+    if (!file.exists()) {
+        file.fetchContentFrom(url);
+    }
+    String actual = file.checksum("SHA-256");
+    if (!sha256.equals(actual)) {
+        file.deleteIfExists();
+        throw new IllegalStateException("Expected SHA-256 " + sha256 + " for " + url + " but got " + actual);
+    }
+    return file.get();
+}
+```
+
+Read the content of a zip file with [`JkZipTree`](../reference/api-files.md#jkziptree).
 
 ## Change a Default that Users Can Override
 

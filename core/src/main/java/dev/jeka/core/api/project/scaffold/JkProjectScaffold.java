@@ -213,6 +213,8 @@ public final class JkProjectScaffold extends JkScaffold {
             generateLibsFolders();
         }
         generateReadme();
+        logCreatedFiles();
+        JkLog.info("Next: change the code, then run 'jeka project: build' to test it and create the jar.");
         JkLog.endTask("Project generated.");
     }
 
@@ -281,14 +283,14 @@ public final class JkProjectScaffold extends JkScaffold {
             Path breakingChangeFile = project.getBaseDir().resolve("breaking_versions.txt");
             String text = "## Next line means plugin 2.4.0.RC11 is not compatible with Jeka 0.9.0.RELEASE and above\n" +
                     "## 2.4.0.RC11 : 0.9.0.RELEASE   (remove this comment and leading '##' to be effective)";
-            writeIfAbsent(breakingChangeFile, text);
+            generate(breakingChangeFile, text);
 
             String pluginCode = IOUtils.read(JkProjectScaffold.class.getResource("plugin-class.snippet"));
-            writeIfAbsent(sourceDir.resolve("your/basepackage/XxxxxKBean.java"), pluginCode);
+            generate(sourceDir.resolve("your/basepackage/XxxxxKBean.java"), pluginCode);
 
             // JeKa doesn't scan the jars of its classpath: they declare their KBeans
             Path resourceDir = project.compilation.layout.resolveResources().toList().get(0).getRoot();
-            writeIfAbsent(resourceDir.resolve(JarPacker.KBEAN_DECLARATION_ENTRY),
+            generate(resourceDir.resolve(JarPacker.KBEAN_DECLARATION_ENTRY),
                     "# KBeans provided by this plugin: one fully qualified class name per line\n" +
                     "your.basepackage.XxxxxKBean\n");
 
@@ -297,10 +299,10 @@ public final class JkProjectScaffold extends JkScaffold {
 
         } else if (kind == Kind.REGULAR) {
             String mainClass = IOUtils.read(JkProjectScaffold.class.getResource("main-class.snippet"));
-            writeIfAbsent(sourceDir.resolve("app/Main.java"), mainClass);
+            generate(sourceDir.resolve("app/Main.java"), mainClass);
 
             String testClass = IOUtils.read(JkProjectScaffold.class.getResource("test-class.snippet"));
-            writeIfAbsent(testSourceDir.resolve("app/MainTest.java"), testClass);
+            generate(testSourceDir.resolve("app/MainTest.java"), testClass);
         }
     }
 
@@ -309,7 +311,7 @@ public final class JkProjectScaffold extends JkScaffold {
      */
     private JkProjectScaffold generateLibsFolders() {
         Path libs = project.getBaseDir().resolve(JkProject.PROJECT_LIBS_DIR);
-        writeIfAbsent(libs.resolve("readme.txt"),
+        generate(libs.resolve("readme.txt"),
                 IOUtils.read(JkProjectScaffold.class.getResource("libs-readme.txt")));
         PathUtils.createDirectories(libs.resolve("compile"));
         PathUtils.createDirectories(libs.resolve("compile-only"));
@@ -343,7 +345,7 @@ public final class JkProjectScaffold extends JkScaffold {
         }
         String content = sb.toString();
         Path depsFile = project.getBaseDir().resolve(JkProject.PROJECT_DEPENDENCIES_FILE);
-        if (!writeIfAbsent(depsFile, content)) {
+        if (!generate(depsFile, content)) {
             List<String> existingLines = PathUtils.readAllLines(depsFile).stream().map(String::trim).toList();
             warnMissingLines(depsFile, content.lines()
                     .filter(line -> !line.isBlank() && !line.startsWith("#") && !line.startsWith("["))

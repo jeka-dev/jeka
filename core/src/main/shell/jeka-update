@@ -25,6 +25,9 @@ set -e
 
 # declare MAVEN_REPO="https://oss.sonatype.org/content/repositories/snapshots"
 declare MAVEN_REPO="https://repo1.maven.org/maven2"
+# Retries the transient errors, such as HTTP 429 when Maven Central throttles: waits 1 s, then twice as long at each
+# retry (or as the Retry-After header says), about two minutes in all
+declare CURL_RETRY="--retry 7 --retry-max-time 180"
 declare MANUAL_NOTICE="https://jeka-dev.github.io/jeka/installation/"
 
 
@@ -38,7 +41,7 @@ download_and_unpack() {
 
   ## download
   if [ -x "$(command -v curl)" ]; then
-    curl -sLf --fail --show-error -o "$temp_file" "$url"
+    curl -sLf --fail --show-error $CURL_RETRY -o "$temp_file" "$url"
   elif [ -x "$(command -v wget)" ]; then
     wget -q -O "$temp_file" "$url"
   else
@@ -52,11 +55,16 @@ download_and_unpack() {
       gzip -cd "$temp_file" | tar xf - -C "$dir"
   else
     unzip -q -o -j "$temp_file" -d "$dir"
+    # The guide printed by 'jeka --llms' is read from 'doc', next to the directory of the jeka script
+    if [ -f "$dir/llms-full.txt" ]; then
+      mkdir -p "$(dirname "$dir")/doc"
+      mv -f "$dir/llms-full.txt" "$(dirname "$dir")/doc/llms-full.txt"
+    fi
     # 'unzip' restores the modes stored in the archive as is: some distributions store 'rwxrwxrwx' for scripts
     local entry
     unzip -Z1 "$temp_file" | while IFS= read -r entry; do
       case "$entry" in
-        */) ;;
+        */|doc/*) ;;
         *) chmod go-w "$dir/${entry##*/}" ;;
       esac
     done
@@ -80,7 +88,16 @@ compute_LAST_VERSION() {
   #url="http://search.maven.org/solrsearch/select?q=g:$group_id+AND+a:$artifact_id&rows=1&wt=json"
   #LAST_VERSION=$(curl -sL "$url" | sed -n 's|.*"latestVersion":"\([^"]*\)".*|\1|p')
   url="https://repo1.maven.org/maven2/dev/jeka/jeka-core/maven-metadata.xml"
-  LAST_VERSION=$(curl -sL "$url" | awk -F'[<>]' '/<latest>/ {print $3}')
+  local metadata
+  if ! metadata=$(curl -sLf --show-error $CURL_RETRY "$url"); then
+    echo "Error: can't get the last version of JeKa from $url. Please try again later." 1>&2
+    exit 1
+  fi
+  LAST_VERSION=$(echo "$metadata" | awk -F'[<>]' '/<latest>/ {print $3}')
+  if [ "$LAST_VERSION" == "" ]; then
+    echo "Error: no version of JeKa found in $url" 1>&2
+    exit 1
+  fi
 }
 
 compute_LAST_RELEASE() {

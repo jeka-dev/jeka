@@ -281,7 +281,8 @@ public abstract class JkAbstractPathTree<T extends JkAbstractPathTree<T>> {
         createIfNotExists();
         Iterable<Path> paths = PathUtils.disambiguate(files);
         for (final Path file : paths) {
-            PathUtils.copy(file, getRoot().resolve(file.getFileName()), copyOptions);
+            // As a string: the file may be in another file system than this tree, such as a zip
+            PathUtils.copy(file, getRoot().resolve(file.getFileName().toString()), copyOptions);
         }
         return (T) this;
     }

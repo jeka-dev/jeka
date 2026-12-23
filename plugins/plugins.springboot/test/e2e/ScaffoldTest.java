@@ -64,6 +64,22 @@ class ScaffoldTest {
         runChecker.run();
     }
 
+    // The Spring Boot command of 'jeka --llms', first thing an AI agent reads
+    @Test
+    void scaffold_commandOfTheGuideForAgents_ok() {
+        Path dir = PathUtils.createTempDirectory("jeka-llms-");
+        String guide = executor.prepareJeka(false, dir, "--llms").setCollectStdout(true).exec().getStdoutAsString();
+        String prefix = "jeka -cp=dev.jeka:springboot-plugin ";
+        String command = guide.lines().filter(line -> line.startsWith(prefix)).findFirst()
+                .orElseThrow(() -> new AssertionError("No Spring Boot scaffold command in the guide: " + guide));
+        RunChecker runChecker = new RunChecker();
+        runChecker.scaffoldCmd = scaffoldArgs(command.substring(prefix.length()).replaceFirst("\\s+#.*", ""));
+        runChecker.buildCmd = withJavaVersionArgs("project: build --clean");
+        runChecker.runCmd = withJavaVersionArgs("project: runJar");
+        runChecker.run();
+        JkPathTree.of(dir).deleteRoot();
+    }
+
     @Test
     void scaffold_simpleLayoutProject_ok() {
         RunChecker runChecker = new RunChecker();

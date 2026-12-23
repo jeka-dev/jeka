@@ -1,6 +1,11 @@
 package dev.jeka.core.tool;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -49,6 +54,24 @@ class LlmsGuideTest {
         assertTrue(guide.page("how-to/tests").endsWith("Tests page."), "Exact topic wins");
         assertNull(guide.page("tests"), "Ambiguous");
         assertNull(guide.page("nothing"));
+    }
+
+    @Test
+    void installedFile_nextToJar_usedFirst(@TempDir Path dir) throws IOException {
+        Path home = Files.createDirectories(dir.resolve("bin"));
+        Path inDoc = Files.createDirectories(dir.resolve("doc")).resolve("llms-full.txt");
+        assertEquals(inDoc, LlmsGuide.installedFile(home), "Expected place, when missing");
+        Files.writeString(inDoc, "former version");
+        assertEquals(inDoc, LlmsGuide.installedFile(home));
+
+        // As the 'jeka-update' of JeKa 0.12.1 leaves it
+        Path nextToJar = Files.writeString(home.resolve("llms-full.txt"), "new version");
+        assertEquals(nextToJar, LlmsGuide.installedFile(home));
+    }
+
+    @Test
+    void installedFile_homeWithoutParent_readInHome() {
+        assertEquals(Path.of("no-such-home", "doc", "llms-full.txt"), LlmsGuide.installedFile(Path.of("no-such-home")));
     }
 
 }

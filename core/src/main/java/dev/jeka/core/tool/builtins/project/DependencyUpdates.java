@@ -83,7 +83,7 @@ final class DependencyUpdates {
     void outdated(Level failOn) {
         List<Row> rows = find();
         Path report = project.getOutputDir().resolve(REPORT_FILE);
-        JkPathFile.of(report).createIfNotExists().write(Json.of().toJson(toJsonList(rows)));
+        JkPathFile.of(report).createIfNotExists().write(Json.toJson(toJsonList(rows)));
         if (rows.isEmpty()) {
             JkLog.info("All dependencies are up to date.");
             return;

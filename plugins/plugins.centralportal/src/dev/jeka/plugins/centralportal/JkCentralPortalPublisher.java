@@ -182,7 +182,7 @@ public class JkCentralPortalPublisher {
         }
 
         // Read the response
-        StatusResponse statusResponse = Json.of().parse(response.getBody(), StatusResponse.class);
+        StatusResponse statusResponse = StatusResponse.of(Json.parseObject(response.getBody()));
         JkLog.verbose("Deployment status for %s: %s ", deploymentId, statusResponse.deploymentState);
         return statusResponse;
     }
@@ -231,9 +231,30 @@ public class JkCentralPortalPublisher {
         /** The errors reported for the deployment. */
         public Map<String, Object> errors = new HashMap<>();
 
+        @SuppressWarnings("unchecked")
+        static StatusResponse of(Map<String, Object> json) {
+            StatusResponse result = new StatusResponse();
+            result.deploymentId = (String) json.get("deploymentId");
+            result.deploymentName = (String) json.get("deploymentName");
+            result.deploymentState = (String) json.get("deploymentState");
+            if (json.get("purls") instanceof List<?> purls) {
+                result.purls = (List<String>) purls;
+            }
+            if (json.get("errors") instanceof Map<?, ?> errors) {
+                result.errors = (Map<String, Object>) errors;
+            }
+            return result;
+        }
+
         @Override
         public String toString() {
-            return Json.of().toJson(this);
+            Map<String, Object> json = new LinkedHashMap<>();
+            json.put("deploymentId", deploymentId);
+            json.put("deploymentName", deploymentName);
+            json.put("deploymentState", deploymentState);
+            json.put("purls", purls);
+            json.put("errors", errors);
+            return Json.toJson(json);
         }
 
         /**

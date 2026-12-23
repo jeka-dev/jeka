@@ -243,6 +243,7 @@ These are maintained in their own repository:
 - [JavaFX Plugin](https://github.com/jeka-dev/javafx-plugin)
 - [SpotBugs Plugin](https://github.com/jeka-dev/spotbugs-plugin)
 - [Checkstyle Plugin](https://github.com/jeka-dev/checkstyle-plugin)
+- [PMD Plugin](https://github.com/jeka-dev/pmd-plugin)
 - [PIT Plugin](https://github.com/jeka-dev/pitest-plugin) (mutation testing)
 - [Android Plugin](https://github.com/jeka-dev/android-plugin) (experimental: builds Android Studio projects, not yet released)
 

@@ -113,7 +113,21 @@ final class LlmsGuideMaker {
     private String intro() {
         String template = read(repoDir.resolve(".github/llms/template.txt"));
         int end = template.indexOf("\nThe documentation site is");
-        return (end < 0 ? template : template.substring(0, end)).strip();
+        String intro = (end < 0 ? template : template.substring(0, end)).strip();
+        checkStartsWithScaffold(intro);
+        return intro;
+    }
+
+    // An agent must find how to create a project before anything else: otherwise it reads the docs first, which costs
+    // tokens (benchmark of issue #676). Fails the build rather than shipping a guide that lost it.
+    static void checkStartsWithScaffold(String intro) {
+        Matcher firstSection = Pattern.compile("^## (.+)\\n([\\s\\S]*?)(?=^## |\\z)", Pattern.MULTILINE).matcher(intro);
+        if (!firstSection.find() || !firstSection.group(1).equals("Start here")
+                || !firstSection.group(2).contains("\njeka project: scaffold")
+                || !firstSection.group(2).contains("\njeka -cp=dev.jeka:springboot-plugin springboot: project: scaffold")) {
+            throw new IllegalStateException("The first section of .github/llms/template.txt must be '## Start here', "
+                    + "with the commands creating a Java project and a Spring Boot one.");
+        }
     }
 
     private List<Page> pages() {

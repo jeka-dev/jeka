@@ -22,7 +22,9 @@ import dev.jeka.core.api.tooling.git.JkGit;
 import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.internal.utils.SystemUtils;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 class SdkmanPublisher {
 
@@ -105,7 +107,7 @@ class SdkmanPublisher {
 
     private static void request(String method, String sdkmanUrl, String candidateUrl, String version) {
         JkLog.info("Posting Jeka %s to %s...", version, sdkmanUrl);
-        String body = Json.of().toJson(new Body(version, candidateUrl));
+        String body = Json.toJson(body(version, candidateUrl));
         HttpRequest.of(sdkmanUrl, method)
                 .addHeader("Consumer-Key", System.getenv(CONSUMER_KEY_ENV_VAR))
                 .addHeader("Consumer-Token", System.getenv(TOKEN_ENV_VAR))
@@ -116,17 +118,12 @@ class SdkmanPublisher {
                 .assertNoError();
     }
 
-    private static class Body {
-
-        final String candidate = CANDIDATE;
-
-        final String version;
-
-        final String url;
-
-        public Body(String version, String url) {
-            this.version = version;
-            this.url = url;
-        }
+    // Without url when null
+    private static Map<String, Object> body(String version, String url) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("candidate", CANDIDATE);
+        result.put("version", version);
+        result.put("url", url);
+        return result;
     }
 }

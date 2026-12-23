@@ -60,10 +60,53 @@ function Get-JekaUserHome {
 
 function Get-LastVersion() {
   $metadataUrl = "https://repo1.maven.org/maven2/dev/jeka/jeka-core/maven-metadata.xml"
-  $xmlContent = Invoke-WebRequest -Uri $metadataUrl
-  $xml = [xml]$xmlContent
+  $metadataFile = [System.IO.Path]::GetTempFileName()
+  [Downloader]::Download($metadataUrl, $metadataFile)
+  $xml = [xml](Get-Content -Path $metadataFile -Raw)
+  Remove-Item -Path $metadataFile
   $latestVersion = $xml.metadata.versioning.latest
+  if ([string]::IsNullOrEmpty($latestVersion)) {
+    Exit-Error "No version of JeKa found in $metadataUrl"
+  }
   return $latestVersion
+}
+
+class Downloader {
+
+  # Retries the transient errors, such as HTTP 429 when Maven Central throttles: waits 1 s, then twice as long at each
+  # retry, about two minutes in all
+  static [void] Download([string]$url, [string]$file) {
+    $maxRetries = 7
+    $delay = 1
+    for ($retry = 0; $true; $retry++) {
+      $webClient = New-Object System.Net.WebClient
+      try {
+        $webClient.DownloadFile($url, $file)
+        return
+      } catch {
+        $status = [Downloader]::HttpStatus($_.Exception)
+        $transient = ($status -eq 408) -or ($status -eq 429) -or ($status -ge 500)
+        if (!$transient -or ($retry -ge $maxRetries)) {
+          throw "Download of $url failed: $($_.Exception.GetBaseException().Message)"
+        }
+        [Console]::Error.WriteLine("HTTP $status from $url, retry in $delay s")
+      } finally {
+        $webClient.Dispose()
+      }
+      Start-Sleep -Seconds $delay
+      $delay = $delay * 2
+    }
+  }
+
+  # Returns 0 if the error is not an HTTP response
+  hidden static [int] HttpStatus([Exception]$exception) {
+    for ($e = $exception; $null -ne $e; $e = $e.InnerException) {
+      if (($e -is [System.Net.WebException]) -and ($e.Response -is [System.Net.HttpWebResponse])) {
+        return [int]$e.Response.StatusCode
+      }
+    }
+    return 0
+  }
 }
 
 class CmdLineArgs {
@@ -124,8 +167,18 @@ class ZipExtractor {
     Remove-Item -Path $tempDir
     Expand-Archive -Path $zipFile -DestinationPath $tempDir -Force
     $subDirs = Get-ChildItem -Path $tempDir -Directory
-    $root = $tempDir + "\" + $subDirs[0]
-    Move-Item -Path $root -Destination $this.dir -Force
+    $root = $subDirs[0].FullName
+    # Copies over the files of the installed version: moving the directory would put it inside the existing one
+    $null = [System.IO.Directory]::CreateDirectory($this.dir)
+    Copy-Item -Path (Join-Path $root "*") -Destination $this.dir -Recurse -Force
+
+    # The guide printed by 'jeka --llms' is read from 'doc', next to the directory of the jeka script
+    $guide = Join-Path $tempDir "doc\llms-full.txt"
+    if (Test-Path -LiteralPath $guide) {
+      $docDir = Join-Path (Split-Path -Parent $this.dir) "doc"
+      $null = [System.IO.Directory]::CreateDirectory($docDir)
+      Copy-Item -LiteralPath $guide -Destination $docDir -Force
+    }
     Remove-Item -Path $zipFile
     Remove-Item -Path $tempDir -Recurse
   }
@@ -138,9 +191,7 @@ class ZipExtractor {
 
   hidden [string] Download() {
     $downloadFile = [System.IO.Path]::GetTempFileName() + ".zip"
-    $webClient = New-Object System.Net.WebClient
-    $webClient.DownloadFile($this.url, $downloadFile)
-    $webClient.Dispose()
+    [Downloader]::Download($this.url, $downloadFile)
     return $downloadFile
   }
 }

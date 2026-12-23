@@ -54,5 +54,6 @@ Without `@sonarqube=on`, the plugin is on the classpath but `checkQuality` doesn
 ## Other Checkers
 
 Other plugins check the code: [Checkstyle](https://github.com/jeka-dev/checkstyle-plugin),
-[SpotBugs](https://github.com/jeka-dev/spotbugs-plugin), [PIT mutation testing](https://github.com/jeka-dev/pitest-plugin).
+[PMD](https://github.com/jeka-dev/pmd-plugin), [SpotBugs](https://github.com/jeka-dev/spotbugs-plugin),
+[PIT mutation testing](https://github.com/jeka-dev/pitest-plugin).
 `jeka --doc-plugins` lists them all.
