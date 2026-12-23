@@ -16,75 +16,256 @@
 
 package dev.jeka.core.internal.marshalling.json;
 
-import dev.jeka.core.api.depmanagement.JkCoordinateFileProxy;
-import dev.jeka.core.api.java.JkClassLoader;
-import dev.jeka.core.internal.java.ChildFirstClassLoader;
-import dev.jeka.core.api.system.JkProperties;
-import dev.jeka.core.internal.utils.ReflectUtils;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
- * Serializes objects to JSON and parses JSON into objects.<p>
- * The implementation relies on Gson, resolved and loaded in a dedicated class loader at the first call of
- * {@link #of()}, so it does not conflict with another Gson version of the classpath.
+ * Minimal JSON reader and writer, without third-party library. It handles {@link Map}, {@link Collection}, {@link String},
+ * {@link Number}, {@link Boolean} and <code>null</code>, not other Java classes.
  */
-public interface Json {
+public final class Json {
 
-    /**
-     * Returns the shared {@link Json} instance.
-     */
-    static Json of() {
-        return Json.Cache.get(JkProperties.ofStandardProperties());
+    private final String text;
+
+    private int pos;
+
+    private Json(String text) {
+        this.text = text;
     }
 
     /**
-     * Parses a JSON string and converts it into an object of the specified type.
+     * Parses a JSON object. Numbers are mapped to {@link Double}, and the order of the keys is kept.
      *
-     * @param <T> the type of the object to return
-     * @param json the JSON string to be parsed
-     * @param valueType the class representing the type of the object to return. It can be <code>Map</code>,
-     *                  which gives a <code>Map&lt;String, Object&gt;</code> where numbers are mapped to <code>Double</code>.
-     * @return an object of the specified type, created from the JSON string
+     * @throws IllegalArgumentException if the text is not a valid JSON object.
      */
-    <T> T parse(String json, Class<T> valueType);
-
-    /**
-     * Converts the given object into its JSON string representation.
-     *
-     * @param value the object to be serialized to JSON
-     * @return a JSON string representing the given object
-     */
-    String toJson(Object value);
-
-    /**
-     * Holds the single instance of {@link Json}. Not part of the public API.
-     */
-    class Cache {
-
-        private Cache() {
-            // Not meant to be instantiated
+    @SuppressWarnings("unchecked")
+    public static Map<String, Object> parseObject(String json) {
+        if (parse(json) instanceof Map<?, ?> map) {
+            return (Map<String, Object>) map;
         }
+        throw new IllegalArgumentException("Invalid JSON: an object is expected");
+    }
 
-        private static Json CACHED_INSTANCE;
+    /**
+     * Parses a JSON array.
+     *
+     * @see #parseObject(String)
+     */
+    @SuppressWarnings("unchecked")
+    public static List<Object> parseArray(String json) {
+        if (parse(json) instanceof List<?> list) {
+            return (List<Object>) list;
+        }
+        throw new IllegalArgumentException("Invalid JSON: an array is expected");
+    }
 
-        private static Json get(JkProperties properties) {
-            if (CACHED_INSTANCE != null) {
-                return CACHED_INSTANCE;
+    /**
+     * Writes the specified value as JSON, on a single line. The entries of a map whose value is <code>null</code> are
+     * left out.
+     *
+     * @throws IllegalArgumentException if the value holds an object of a type not handled.
+     */
+    public static String toJson(Object value) {
+        StringBuilder out = new StringBuilder();
+        write(value, out);
+        return out.toString();
+    }
+
+    private static void write(Object value, StringBuilder out) {
+        if (value instanceof String string) {
+            writeString(string, out);
+        } else if (value instanceof Map<?, ?> map) {
+            String separator = "";
+            out.append('{');
+            for (Map.Entry<?, ?> entry : map.entrySet()) {
+                if (entry.getValue() != null) {
+                    out.append(separator);
+                    writeString(String.valueOf(entry.getKey()), out);
+                    out.append(':');
+                    write(entry.getValue(), out);
+                    separator = ",";
+                }
             }
-            String implClass = "dev.jeka.core.internal.marshalling.json.embedded.gson.JsonImpl";
-
-            // Another version of Gson may be present on the classpath.
-            // For this library version we need to create a dedicated classloader
-            // with child-first strategy.
-            JkCoordinateFileProxy gsonJar = JkCoordinateFileProxy.ofStandardRepos(properties,
-                    "com.google.code.gson:gson:2.13.1");
-            ClassLoader parentClassloader = Json.class.getClassLoader();
-            ChildFirstClassLoader childFirstClassLoader = ChildFirstClassLoader.of(gsonJar.get(),
-                    parentClassloader);
-            Class<?> clazz = JkClassLoader.of(childFirstClassLoader).load(implClass);
-            CACHED_INSTANCE = ReflectUtils.invokeStaticMethod(clazz, "of");
-
-            return CACHED_INSTANCE;
+            out.append('}');
+        } else if (value instanceof Collection<?> collection) {
+            String separator = "";
+            out.append('[');
+            for (Object item : collection) {
+                out.append(separator);
+                write(item, out);
+                separator = ",";
+            }
+            out.append(']');
+        } else if (value == null || value instanceof Boolean
+                || value instanceof Number number && Double.isFinite(number.doubleValue())) {
+            out.append(value);
+        } else {
+            throw new IllegalArgumentException("Cannot write as JSON: " + value + " (" + value.getClass().getName() + ")");
         }
+    }
 
+    private static void writeString(String string, StringBuilder out) {
+        out.append('"');
+        for (char c : string.toCharArray()) {
+            switch (c) {
+                case '"', '\\' -> out.append('\\').append(c);
+                case '\n' -> out.append("\\n");
+                case '\r' -> out.append("\\r");
+                case '\t' -> out.append("\\t");
+                default -> {
+                    if (c < ' ') {
+                        out.append(String.format("\\u%04x", (int) c));
+                    } else {
+                        out.append(c);
+                    }
+                }
+            }
+        }
+        out.append('"');
+    }
+
+    private static Object parse(String text) {
+        Json parser = new Json(text);
+        Object result = parser.value();
+        if (parser.peek() != 0) {
+            throw parser.error("end of text expected");
+        }
+        return result;
+    }
+
+    private Object value() {
+        char c = peek();
+        return switch (c) {
+            case '{' -> object();
+            case '[' -> array();
+            case '"' -> string();
+            case 't' -> literal("true", true);
+            case 'f' -> literal("false", false);
+            case 'n' -> literal("null", null);
+            default -> number();
+        };
+    }
+
+    private Map<String, Object> object() {
+        Map<String, Object> result = new LinkedHashMap<>();
+        expect('{');
+        if (!skip('}')) {
+            do {
+                peek();
+                String key = string();
+                expect(':');
+                result.put(key, value());
+            } while (skip(','));
+            expect('}');
+        }
+        return result;
+    }
+
+    private List<Object> array() {
+        List<Object> result = new ArrayList<>();
+        expect('[');
+        if (!skip(']')) {
+            do {
+                result.add(value());
+            } while (skip(','));
+            expect(']');
+        }
+        return result;
+    }
+
+    private String string() {
+        expect('"');
+        StringBuilder result = new StringBuilder();
+        while (true) {
+            char c = next();
+            if (c == '"') {
+                return result.toString();
+            }
+            if (c < ' ') {
+                throw error("control character in a string");
+            }
+            result.append(c == '\\' ? escaped() : c);
+        }
+    }
+
+    private char escaped() {
+        char c = next();
+        return switch (c) {
+            case '"', '\\', '/' -> c;
+            case 'b' -> '\b';
+            case 'f' -> '\f';
+            case 'n' -> '\n';
+            case 'r' -> '\r';
+            case 't' -> '\t';
+            case 'u' -> {
+                int code = 0;
+                for (int i = 0; i < 4; i++) {
+                    int digit = Character.digit(next(), 16);
+                    if (digit < 0) {
+                        throw error("4 hexadecimal digits expected");
+                    }
+                    code = code * 16 + digit;
+                }
+                yield (char) code;
+            }
+            default -> throw error("unknown escape sequence");
+        };
+    }
+
+    private Double number() {
+        int start = pos;
+        while (pos < text.length() && "+-.eE0123456789".indexOf(text.charAt(pos)) >= 0) {
+            pos++;
+        }
+        String number = text.substring(start, pos);
+        if (!number.matches("-?(0|[1-9][0-9]*)([.][0-9]+)?([eE][+-]?[0-9]+)?")) {
+            pos = start;
+            throw error("value expected");
+        }
+        return Double.valueOf(number);
+    }
+
+    private Object literal(String literal, Object value) {
+        if (!text.startsWith(literal, pos)) {
+            throw error("value expected");
+        }
+        pos += literal.length();
+        return value;
+    }
+
+    // The next character that is not a white space, without consuming it, or 0 at the end of the text
+    private char peek() {
+        while (pos < text.length() && " \t\r\n".indexOf(text.charAt(pos)) >= 0) {
+            pos++;
+        }
+        return pos < text.length() ? text.charAt(pos) : 0;
+    }
+
+    private boolean skip(char expected) {
+        if (peek() != expected) {
+            return false;
+        }
+        pos++;
+        return true;
+    }
+
+    private void expect(char expected) {
+        if (!skip(expected)) {
+            throw error("'" + expected + "' expected");
+        }
+    }
+
+    private char next() {
+        if (pos >= text.length()) {
+            throw error("unexpected end of text");
+        }
+        return text.charAt(pos++);
+    }
+
+    private IllegalArgumentException error(String message) {
+        return new IllegalArgumentException("Invalid JSON at position " + pos + ": " + message);
     }
 }

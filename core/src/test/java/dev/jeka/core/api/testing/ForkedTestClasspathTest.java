@@ -39,7 +39,7 @@ class ForkedTestClasspathTest {
 
     static final String CALLBACK_RAN_PROP = "jeka.test.callbackRan";
 
-    private static final String FIXTURE = "dev/jeka/core/api/testing/ForkedTestClasspathFixture.class";
+    private static final String FIXTURE = "dev/jeka/core/api/testing/ForkedTestClasspathFixture";
 
     // The classpath of this JVM plays the one running JeKa. The fork must see only the test classpath, yet run the
     // discovery configurer defined in a class out of it, as a lambda of jeka-src.
@@ -52,9 +52,11 @@ class ForkedTestClasspathTest {
                 .orElseThrow(() -> new AssertionError("ArchUnit should be on the classpath of the core tests"));
         Path fixtureRoot = PathUtils.createTempDirectory("jeka-fork-classpath-test-");
         try {
-            Path fixture = fixtureRoot.resolve(FIXTURE);
-            Files.createDirectories(fixture.getParent());
-            Files.copy(testClasses.resolve(FIXTURE), fixture);
+            for (String classFile : List.of(FIXTURE + ".class", FIXTURE + "$NonPublic.class")) {
+                Path fixture = fixtureRoot.resolve(classFile);
+                Files.createDirectories(fixture.getParent());
+                Files.copy(testClasses.resolve(classFile), fixture);
+            }
             List<Path> testClasspath = JkClassLoader.ofCurrent().getClasspath().toList().stream()
                     .map(path -> path.toAbsolutePath().normalize())
                     .filter(path -> !path.equals(testClasses))
@@ -81,7 +83,7 @@ class ForkedTestClasspathTest {
             }
 
             // Run only if the discovery configurer ran in the fork
-            assertEquals(1, result.getTestCount().getSucceeded(), result.getFailures() + "\n" + log);
+            assertEquals(2, result.getTestCount().getSucceeded(), result.getFailures() + "\n" + log);
         } finally {
             PathUtils.deleteIfExistsSafely(fixtureRoot);
         }

@@ -34,15 +34,19 @@ import java.util.stream.Collectors;
 
 /**
  * Not part of the public API.<br/>
- * A class loader holding the libraries embedded in the JeKa jar (such as Bouncy Castle or Gson), which are extracted
+ * A class loader holding the libraries embedded in the JeKa jar (such as Bouncy Castle), which are extracted
  * to the JeKa cache on first use.
  */
 public class EmbeddedClassloader {
 
     private final ClassLoader classLoader;
 
-    private EmbeddedClassloader(ClassLoader classLoader) {
+    // The context class loader of the calls to the objects of this class loader
+    private final ClassLoader contextClassLoader;
+
+    private EmbeddedClassloader(ClassLoader classLoader, ClassLoader contextClassLoader) {
         this.classLoader = classLoader;
+        this.contextClassLoader = contextClassLoader;
     }
 
     /**
@@ -55,7 +59,15 @@ public class EmbeddedClassloader {
     }
 
     private static EmbeddedClassloader of(ClassLoader classLoader) {
-        return new EmbeddedClassloader(classLoader);
+        return new EmbeddedClassloader(classLoader, classLoader);
+    }
+
+    /**
+     * Returns the same class loader, with calls to its objects run with the specified context class loader, instead of
+     * this one.
+     */
+    public EmbeddedClassloader withContextClassLoader(ClassLoader contextClassLoader) {
+        return new EmbeddedClassloader(classLoader, contextClassLoader);
     }
 
     /**
@@ -153,7 +165,7 @@ public class EmbeddedClassloader {
     @SuppressWarnings("unchecked")
     private <T> T invokeInstanceMethod(Object object, Method method, Object... args) {
         ClassLoader preciousClassLoader = Thread.currentThread().getContextClassLoader();
-        Thread.currentThread().setContextClassLoader(classLoader);
+        Thread.currentThread().setContextClassLoader(contextClassLoader);
         try {
             final Object returned = ReflectUtils.invoke(object, method, args);
             return (T) returned;
@@ -168,7 +180,7 @@ public class EmbeddedClassloader {
     private <T> T invokeStaticMethod(String className, String methodName,
                                     Object... args) {
         ClassLoader preciousClassLoader = Thread.currentThread().getContextClassLoader();
-        Thread.currentThread().setContextClassLoader(classLoader);
+        Thread.currentThread().setContextClassLoader(contextClassLoader);
         try {
             final Class<?> clazz = get().load(className);
             return (T) ReflectUtils.invokeStaticMethod(clazz, methodName, args);
