@@ -1,5 +1,10 @@
 # Next release
 
+## Upgrade notes
+
+- On Windows, `jeka-update` of JeKa 0.12.1 and before doesn't replace the installed version (see below). To upgrade, run
+  the installation command again: `iex "& { $(iwr -useb https://jeka.dev/install.ps1) } install"`.
+
 ## Fixes
 
 - `jeka-update` retries when Maven Central throttles (HTTP 429), and fails with a clear message when it can't find the
