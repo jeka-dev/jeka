@@ -5,7 +5,31 @@
 > repository. It is a single zero-dependency jar under 2 MB, plus `jeka` launcher scripts, and downloads the JDK each
 > project needs.
 
-Key facts for working with JeKa:
+## Start here
+
+Create a new project with one of these commands, in an empty directory. It builds as is, no need to read more before:
+
+```shell
+jeka -cp=dev.jeka:springboot-plugin springboot: project: scaffold   # Spring Boot application
+jeka project: scaffold                                              # any other Java application
+```
+
+Then change the generated files:
+
+- `jeka.properties`: `jeka.java.version` is the Java version. It also holds the plugins and settings.
+- `jeka.project.deps`: one dependency per line, `group:name:version`, under `[compile]`, `[runtime]` or `[test]`. Leave the
+  version out when a BOM of `[version]` sets it, as for the Spring Boot starters.
+- `src/main/java/app`, `src/test/java/app`: sample code to replace.
+- `jeka-src/Custom.java`: Java code of the build. Not needed? Delete it with the line `@custom=on` of `jeka.properties`.
+
+```shell
+jeka project: build --clean   # run the tests and create the jar, in jeka-output
+jeka project: runJar          # run the jar
+```
+
+To move an existing Maven project to JeKa, read `jeka --llms how-to/migrate-from-maven` instead.
+
+## Key facts
 
 - **KBeans** are the unit of behavior: a Java class extending `KBean` exposes public methods as commands and public
   fields as settings. The class name without the `KBean` suffix is its name: `ProjectKBean` is `project`.

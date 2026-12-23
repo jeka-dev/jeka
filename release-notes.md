@@ -1,5 +1,11 @@
 # Next release
 
+## Improvements
+
+- `jeka --llms` starts with the commands creating a project, and what to change in the generated files, so that an AI agent
+  can start without reading the documentation. The build of JeKa fails if this section is missing or not the first one.
+- `project: scaffold` and `jekasrc: scaffold` list the files they created; `project: scaffold` also gives the next command.
+
 ## Fixes
 
 - `JkPathFile.copyToDir` and `JkPathTree.importFiles` copy files taken from a zip (`JkZipTree`): they failed with a

@@ -134,6 +134,7 @@ public final class JkJekasrcScaffold extends JkScaffold {
         customizers.accept(this);
         super.run();
         generateReadme();
+        logCreatedFiles();
         JkLog.endTask("Base generated.");
     }
 

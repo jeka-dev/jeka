@@ -83,6 +83,10 @@ def plugins_markdown():
 
 def llms_txt():
     template = (ROOT / '.github/llms/template.txt').read_text()
+    # Same check as LlmsGuideMaker.java, for the guide shipped with JeKa
+    first_section = re.split(r'^## ', template, flags=re.M)[1]
+    if not first_section.startswith('Start here\n') or 'jeka project: scaffold' not in first_section:
+        raise SystemExit("template.txt: the first section must be '## Start here', with the scaffold commands.")
     text = template.replace('{{NAV}}', nav_markdown(ROOT / 'docs')).replace('{{PLUGINS}}', plugins_markdown())
     return re.sub(r'\n{3,}', '\n\n', text)
 
