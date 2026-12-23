@@ -9,28 +9,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
-      - uses: actions/setup-java@v5
-        with: { java-version: 21, distribution: temurin }
-      - shell: bash
-        run: |
-          bash bootstrap.sh project: pack
-      - name: Compile the tests
-        shell: cmd
-        run: |
-          core\jeka-output\distrib\bin\jeka.bat -cb=core project: test "test.includePatterns=.*LlmsGuideTest"
-      - name: New scripts
-        shell: bash
-        run: |
-          L=$(find core/libs ~/.jeka/cache -name 'junit-*.jar' -o -name 'opentest4j*.jar' -o -name 'apiguardian*.jar' | sed 's#^/c/#C:/#' | tr '\n' ';')
-          echo "CP=core/jeka-output/classes;core/jeka-output/test-classes;$L" >> $GITHUB_ENV
-          java -cp "core/jeka-output/classes;core/jeka-output/test-classes;$L" .github/tmp/RunTest.java e2e.ShellUpdateTest
-      - name: Former scripts, must fail
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          B=core/jeka-output/distrib/bin
-          for f in jeka-update.ps1 jeka.bat; do git show origin/master:core/src/main/shell/$f > $B/$f; done
-          java -cp "$CP" .github/tmp/RunTest.java e2e.ShellUpdateTest && exit 1 || echo "Failed as expected"
       - name: Former jeka-update without throttling, on an existing installation
         if: ${{ !cancelled() }}
         shell: powershell
@@ -40,6 +18,7 @@ jobs:
           Start-Sleep 3
           $h = "$env:RUNNER_TEMP\h"; $null = mkdir "$h\bin"; "former" | Set-Content "$h\bin\jeka.ps1"; $env:JEKA_USER_HOME = $h
           (git show origin/master:core/src/main/shell/jeka-update.ps1 | Out-String).Replace("https://repo1.maven.org/maven2", "http://127.0.0.1:8123") -replace "(?m)^ +Add-Path .*$", "" | Set-Content old.ps1
-          "y" | powershell -ExecutionPolicy ByPass -File old.ps1
+          cmd /c "echo y| powershell -ExecutionPolicy ByPass -File old.ps1 2>&1"
+          "exit $LASTEXITCODE"
           Stop-Process $p
           "TREE"; Get-ChildItem $h -Recurse | % { $_.FullName }; "jeka.ps1 length: " + (Get-Item "$h\bin\jeka.ps1").Length
