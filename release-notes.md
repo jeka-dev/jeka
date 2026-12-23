@@ -1,4 +1,11 @@
-# Next release
+# 0.12.3
+
+Less to read before creating a project, for people and AI agents: `scaffold` shows what it generated, and `jeka --llms` is
+shorter. Snapshots of JeKa are published again, and files can be copied out of a zip.
+
+## Upgrade notes
+
+- Nothing to change from 0.12.2.
 
 ## Improvements
 
