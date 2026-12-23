@@ -17,7 +17,7 @@ jobs:
           $p = Start-Process python -ArgumentList ".github/tmp/fake.py 8123 0 distrib.zip" -PassThru
           Start-Sleep 3
           $h = "$env:RUNNER_TEMP\h"; $null = mkdir "$h\bin"; "former" | Set-Content "$h\bin\jeka.ps1"; $env:JEKA_USER_HOME = $h
-          (git show origin/master:core/src/main/shell/jeka-update.ps1 | Out-String).Replace("https://repo1.maven.org/maven2", "http://127.0.0.1:8123") -replace "(?m)^ +Add-Path .*$", "" | Set-Content old.ps1
+          (git show origin/master:core/src/main/shell/jeka-update.ps1 | Out-String).Replace("https://repo1.maven.org/maven2", "http://127.0.0.1:8123").Replace("Read-Host", "'y'") -replace "(?m)^ +Add-Path .*$", "" | Set-Content old.ps1
           cmd /c "echo y| powershell -ExecutionPolicy ByPass -File old.ps1 2>&1"
           "exit $LASTEXITCODE"
           Stop-Process $p
