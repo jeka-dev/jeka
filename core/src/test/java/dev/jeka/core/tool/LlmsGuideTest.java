@@ -69,4 +69,9 @@ class LlmsGuideTest {
         assertEquals(nextToJar, LlmsGuide.installedFile(home));
     }
 
+    @Test
+    void installedFile_homeWithoutParent_readInHome() {
+        assertEquals(Path.of("no-such-home", "doc", "llms-full.txt"), LlmsGuide.installedFile(Path.of("no-such-home")));
+    }
+
 }
