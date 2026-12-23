@@ -1,3 +1,10 @@
+# Next release
+
+## Fixes
+
+- `JkPathFile.copyToDir` and `JkPathTree.importFiles` copy files taken from a zip (`JkZipTree`): they failed with a
+  `ProviderMismatchException`.
+
 # 0.12.2
 
 A bug-fix release: `jeka-update` works on Windows and when Maven Central throttles, `jeka` runs from PowerShell 7, and

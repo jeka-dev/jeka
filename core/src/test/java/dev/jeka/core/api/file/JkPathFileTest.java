@@ -2,6 +2,7 @@ package dev.jeka.core.api.file;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -48,5 +49,32 @@ class JkPathFileTest {
         Assertions.assertEquals("a\nb\n", new String(Files.readAllBytes(target), StandardCharsets.UTF_8));
         Files.delete(source);
         Files.delete(target);
+    }
+
+    @Test
+    void copyToDir_fileOfZip_copiedOnDisk(@TempDir Path dir) throws Exception {
+        Path target = dir.resolve("target");
+        try (JkZipTree zip = JkZipTree.of(zipWithEntry(dir))) {
+            JkPathFile.of(zip.get("icons/book.svg")).copyToDir(target);
+        }
+        Assertions.assertEquals("<svg/>", Files.readString(target.resolve("book.svg")));
+    }
+
+    @Test
+    void importFiles_fileOfZip_copiedOnDisk(@TempDir Path dir) throws Exception {
+        Path target = Files.createDirectory(dir.resolve("target"));
+        try (JkZipTree zip = JkZipTree.of(zipWithEntry(dir))) {
+            JkPathTree.of(target).importFiles(List.of(zip.get("icons/book.svg")));
+        }
+        Assertions.assertEquals("<svg/>", Files.readString(target.resolve("book.svg")));
+    }
+
+    private static Path zipWithEntry(Path dir) throws Exception {
+        Path content = dir.resolve("content");
+        Files.createDirectories(content.resolve("icons"));
+        Files.writeString(content.resolve("icons/book.svg"), "<svg/>");
+        Path zip = dir.resolve("icons.zip");
+        JkPathTree.of(content).zipTo(zip);
+        return zip;
     }
 }
