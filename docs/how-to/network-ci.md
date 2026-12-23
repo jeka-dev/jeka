@@ -85,7 +85,7 @@ jeka.version=master-SNAPSHOT
 jeka.repos.download=https://central.sonatype.com/repository/maven-snapshots, mavenCentral
 ```
 
-This needs a `jeka` command newer than 0.12.0. The launcher downloads the distribution once: to get a newer snapshot,
+This needs a `jeka` command newer than 0.12.2. The launcher downloads the distribution once: to get a newer snapshot,
 delete `~/.jeka/cache/distributions/master-SNAPSHOT`.
 
 ### Check the Distribution Checksum

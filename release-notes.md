@@ -5,6 +5,10 @@
 - `jeka --llms` starts with the commands creating a project, and what to change in the generated files, so that an AI agent
   can start without reading the documentation. The build of JeKa fails if this section is missing or not the first one.
 - `project: scaffold` and `jekasrc: scaffold` list the files they created; `project: scaffold` also gives the next command.
+- Snapshots are published again: each push to `master` publishes `master-SNAPSHOT`, JeKa and its plugins, in the
+  [snapshot repository of Maven Central](https://central.sonatype.com/repository/maven-snapshots/). The launchers find a
+  `-SNAPSHOT` version there, also in a repository storing timestamped file names
+  ([how to use it](docs/how-to/network-ci.md#use-a-snapshot-of-jeka)).
 
 ## Fixes
 
@@ -74,10 +78,6 @@ dependencies: list and upgrade the outdated ones, write an SBOM, find the known 
   and `@JkDep`, keeping comments and formatting, and lists the versions set by code. Rules shared by `depOutdated` and
   `depUpgrade`: `depUpdates.ignore`, `depUpdates.patchOnly`, `depUpdates.minorOnly`, `depUpdates.excludeVersions`
   ([#670](https://github.com/jeka-dev/jeka/issues/670)).
-- Snapshots are published again: each push to `master` publishes `master-SNAPSHOT`, JeKa and its plugins, in the
-  [snapshot repository of Maven Central](https://central.sonatype.com/repository/maven-snapshots/). The launchers find a
-  `-SNAPSHOT` version there, also in a repository storing timestamped file names
-  ([how to use it](docs/how-to/network-ci.md#use-a-snapshot-of-jeka)).
 - New plugin [spotless](plugins/plugins.spotless/README.md): checks and fixes the formatting of the Java sources with
   Spotless (google-java-format or palantir-java-format, unused imports, import order, license header):
   `jeka.classpath=dev.jeka:spotless-plugin`, `@spotless=on`, then `spotless: check` or `spotless: apply`. The check
