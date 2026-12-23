@@ -70,6 +70,27 @@ public class SpringbootScaffoldTest {
     }
 
     @Test
+    public void scaffoldProject_empty_noSampleCode() {
+        Path baseDir = PathUtils.createTempDirectory("jk-test-");
+        JkProjectScaffold.of(JkProject.of().setBaseDir(baseDir))
+                .setKind(JkProjectScaffold.Kind.EMPTY)
+                .addCustomizer(SpringbootScaffold::customize)
+                .run();
+
+        assertFalse(Files.exists(baseDir.resolve("src/main/java/app")));
+        assertFalse(Files.exists(baseDir.resolve("src/test/java/app")));
+        assertFalse(Files.exists(baseDir.resolve(JkLocator.JEKA_SRC_DIR).resolve("Custom.java")));
+        assertTrue(Files.exists(baseDir.resolve("src/main/resources/application.properties")));
+        String props = JkPathFile.of(baseDir.resolve(JkLocator.PROPERTIES_FILE)).readAsString();
+        assertTrue(props.contains("@springboot=on"), props);
+        assertFalse(props.contains("@custom"), props);
+        String deps = JkPathFile.of(baseDir.resolve("jeka.project.deps")).readAsString();
+        assertTrue(deps.contains("spring-boot-starter-webmvc"), deps);
+
+        JkPathTree.of(baseDir).deleteRoot();
+    }
+
+    @Test
     public void scaffoldProject_regularWithSimpleLayout_ok() {
         Path baseDir = PathUtils.createTempDirectory("jk-test-");
         JkProject project = JkProject.of().setBaseDir(baseDir);

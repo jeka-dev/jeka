@@ -35,19 +35,23 @@ class SpringbootScaffold {
     private static final String DEFAULT_SPRINGBOOT_VERSION = "4.2.0";
 
     /**
-     * Customizes the project scaffold: adds the plugin, the Spring Boot BOM and web dependencies, and sample code.
+     * Customizes the project scaffold: adds the plugin, the Spring Boot BOM and web dependencies, and sample
+     * code unless the kind of the scaffold is {@link JkProjectScaffold.Kind#EMPTY}.
      */
     public static void customize(JkProjectScaffold projectScaffold) {
 
+        boolean sampleCode = projectScaffold.getTemplate() != JkProjectScaffold.Kind.EMPTY;
         projectScaffold.setKind(JkProjectScaffold.Kind.EMPTY);
 
         // Add springboot-plugin to jeka.classpath
         projectScaffold.addJekaPropValue(JkConstants.CLASSPATH_PROP + "=dev.jeka:springboot-plugin");
         projectScaffold.addJekaPropValue(JkConstants.KBEAN_DEFAULT_PROP + "=project");
         projectScaffold.addJekaPropsContent("\n");
-        projectScaffold.addJekaPropValue("@custom=on");
+        if (sampleCode) {
+            projectScaffold.addJekaPropValue("@custom=on");
+            projectScaffold.addCustomKbeanFileEntry();
+        }
         projectScaffold.addJekaPropValue("@springboot=on");
-        projectScaffold.addCustomKbeanFileEntry();
 
         String lastSpringbootVersion = projectScaffold.findLatestStableVersion(
                 JkSpringModules.Boot.STARTER_PARENT.toColonNotation(),
@@ -66,6 +70,12 @@ class SpringbootScaffold {
         projectScaffold.testDeps.add("org.springframework.boot:spring-boot-starter-webmvc-test");
         projectScaffold.versionDeps.add(JkSpringbootProject.BOM_COORDINATE + lastSpringbootVersion + "@pom");
 
+        projectScaffold.addFileEntry(projectScaffold.getResRelPath() + "/application.properties", "");
+
+        if (!sampleCode) {
+            return;
+        }
+
         // Add sample code
         String basePackage = "app";
 
@@ -73,9 +83,6 @@ class SpringbootScaffold {
         String pack = projectScaffold.getSrcRelPath() + "/" + basePackage;
         projectScaffold.addFileEntry(pack + "/Application.java", readSnippet("Application.java"));
         projectScaffold.addFileEntry(pack + "/Controller.java", readSnippet("Controller.java"));
-
-        // -- resources
-        projectScaffold.addFileEntry(projectScaffold.getResRelPath() + "/application.properties", "");
 
         // -- test
         pack = projectScaffold.getTestRelPath() + "/" + basePackage;

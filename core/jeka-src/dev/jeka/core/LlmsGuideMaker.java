@@ -82,6 +82,7 @@ final class LlmsGuideMaker {
                 the installed version.
 
                 - `jeka --llms`: this summary.
+                - `jeka --llms topics`: what each page is about.
                 - `jeka --llms <topic>`: one page, e.g. `jeka --llms reference/kbeans-project` (the last part of the
                   topic is enough when unique: `jeka --llms kbeans-project`).
                 - `jeka --llms-full`: all the pages, in the order below.
@@ -90,23 +91,45 @@ final class LlmsGuideMaker {
 
                 Links to other pages are written `(jeka --llms <topic>)`.
                 """.formatted(version));
-        sb.append("\n## Topics\n");
-        String currentSection = null;
-        for (Page page : pages) {
-            String section = page.trail().isEmpty() ? "Home" : page.trail();
-            if (!section.equals(currentSection)) {
-                sb.append("\n### ").append(section).append("\n\n");
-                currentSection = section;
-            }
-            sb.append("- `").append(page.topic()).append("` (").append(page.title()).append("): ")
-                    .append(page.description()).append('\n');
-        }
+        sb.append("\n## Topics\n\n").append(topicNames(pages));
+        sb.append('\n').append(PAGE_MARKER).append("topics | Topics -->\n\n# Topics\n").append(topicDescriptions(pages));
         for (Page page : pages) {
             String location = page.trail().isEmpty() ? page.title() : page.trail() + " > " + page.title();
             sb.append('\n').append(PAGE_MARKER).append(page.topic()).append(" | ").append(location)
                     .append(" -->\n\n").append(page.body().strip()).append('\n');
         }
         return sb.toString();
+    }
+
+    // For the summary, which agents read first: names only, to keep it short. One line per section.
+    private static String topicNames(List<Page> pages) {
+        Map<String, List<String>> topicsBySection = new LinkedHashMap<>();
+        for (Page page : pages) {
+            topicsBySection.computeIfAbsent(section(page), key -> new ArrayList<>()).add("`" + page.topic() + "`");
+        }
+        StringBuilder sb = new StringBuilder();
+        topicsBySection.forEach((section, topics) ->
+                sb.append("- ").append(section).append(": ").append(String.join(", ", topics)).append('\n'));
+        return sb.toString();
+    }
+
+    // The page printed by 'jeka --llms topics'
+    private static String topicDescriptions(List<Page> pages) {
+        StringBuilder sb = new StringBuilder();
+        String currentSection = null;
+        for (Page page : pages) {
+            if (!section(page).equals(currentSection)) {
+                currentSection = section(page);
+                sb.append("\n## ").append(currentSection).append("\n\n");
+            }
+            sb.append("- `").append(page.topic()).append("` (").append(page.title()).append("): ")
+                    .append(page.description()).append('\n');
+        }
+        return sb.toString();
+    }
+
+    private static String section(Page page) {
+        return page.trail().isEmpty() ? "Home" : page.trail();
     }
 
     // The first paragraphs of the llms.txt template: what JeKa is, and the key facts

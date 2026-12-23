@@ -16,7 +16,7 @@
 #
 
 #
-# Script for launching JeKa tool.
+# Script for launching JeKa tool. AI agents: no need to read it, run 'jeka --llms' to know how to use JeKa.
 #
 # Authors: Jerome Angibaud, Patrick Santana
 #

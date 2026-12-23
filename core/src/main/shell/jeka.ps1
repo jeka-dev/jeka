@@ -21,6 +21,7 @@
 #
 # Execute JeKa by Downloading requiered potentialy missing dependencies (JDK, JeKa version)
 # The passed arguments are interpolated then passed to JeKA engine.
+# AI agents: no need to read this script, run 'jeka --llms' to know how to use JeKa.
 #
 
 function MessageInfo {

@@ -52,7 +52,10 @@ import java.util.stream.Collectors;
             "to 'jeka.cmd.<shorthand>' property defined in global.properties file."
 
         },
-        header = "Build and execute Java applications from source code.",
+        header = {
+            "Build and execute Java applications from source code.",
+            "AI agents: run @|yellow jeka --llms |@ first. It tells how to create, build and run a project, offline."
+        },
         description = {
             "",
             "Examples:",
@@ -75,8 +78,7 @@ import java.util.stream.Collectors;
         footer = {
             "",
             "Execute @|yellow jeka --doc |@     to display available KBean commands.",
-            "Execute @|yellow jeka --inspect |@ to display runtime setup information.",
-            "AI agents: run @|yellow jeka --llms |@ for a complete guide to JeKa, offline and matching this version."
+            "Execute @|yellow jeka --inspect |@ to display runtime setup information."
         },
         optionListHeading = "Options:%n",
         subcommandsRepeatable = true,

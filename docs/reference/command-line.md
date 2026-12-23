@@ -33,7 +33,8 @@ jeka --help                # options of the command line
 jeka --doc                 # KBeans available here, with their methods and fields
 jeka <kbean>: --doc        # methods and fields of one KBean
 jeka --doc-plugins         # official plugins (coverage, SonarQube, Spring Boot, Kotlin...)
-jeka --llms                # guide for AI agents, offline: summary and topics
+jeka --llms                # guide for AI agents, offline: how to start, key facts and topics
+jeka --llms topics         # what each page of this guide is about
 jeka --inspect             # versions, properties, locations, classpath
 ```
 

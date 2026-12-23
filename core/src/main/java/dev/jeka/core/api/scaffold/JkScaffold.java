@@ -272,6 +272,19 @@ public abstract class JkScaffold {
         }
     }
 
+    /**
+     * Prints the content of the specified files, relative to the base dir, that this scaffold has created: the ones to
+     * change first, so that the user, or the coding agent, doesn't have to open them.
+     */
+    protected final void logCreatedContent(String... relativePaths) {
+        for (String path : relativePaths) {
+            if (createdFiles.contains(path)) {
+                String content = JkPathFile.of(baseDir.resolve(path)).readAsString().strip();
+                JkLog.info("%s:\n  %s", path, content.replace("\n", "\n  "));
+            }
+        }
+    }
+
     private void trackCreation(Path file, Runnable creation) {
         boolean absent = !Files.exists(file, LinkOption.NOFOLLOW_LINKS);
         creation.run();

@@ -67,7 +67,8 @@ jeka -cp=dev.jeka:springboot-plugin project: scaffold springboot:
 ```
 
 This command downloads the plugin, in the same version as JeKa, and initializes a Spring Boot project in the current working directory.
-The scaffolded project contains workable code and configuration based on the latest Spring-Boot version.
+The scaffolded project contains workable code and configuration based on the latest Spring-Boot version. Add
+`scaffold.kind=EMPTY` to get the configuration only, without sample code.
 
 
 
