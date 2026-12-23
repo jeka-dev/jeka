@@ -5,6 +5,9 @@
 - `jeka --llms` starts with the commands creating a project, and what to change in the generated files, so that an AI agent
   can start without reading the documentation. The build of JeKa fails if this section is missing or not the first one.
 - `project: scaffold` and `jekasrc: scaffold` list the files they created; `project: scaffold` also gives the next command.
+- `jeka --llms` tells that custom build steps are plain Java, and where to find examples to copy. The page
+  [Customize a Build in Java](docs/how-to/customize-build.md) shows how to extract files from a zip, and downloads a file
+  under a temporary name until its checksum is verified.
 - Snapshots are published again: each push to `master` publishes `master-SNAPSHOT`, JeKa and its plugins, in the
   [snapshot repository of Maven Central](https://central.sonatype.com/repository/maven-snapshots/). The launchers find a
   `-SNAPSHOT` version there, also in a repository storing timestamped file names
@@ -16,6 +19,7 @@
   header once: it was sent twice, which some servers refuse with HTTP 400, such as the snapshot repository of Maven Central.
 - `JkPathFile.copyToDir` and `JkPathTree.importFiles` copy files taken from a zip (`JkZipTree`): they failed with a
   `ProviderMismatchException`.
+- `JkPathFile.fetchContentFrom` no longer creates an empty file, nor empties an existing one, when the URL cannot be opened.
 - `project: depOutdated` and `depUpgrade` no longer fail with a `StackOverflowError` on an extremely long version.
 
 # 0.12.2

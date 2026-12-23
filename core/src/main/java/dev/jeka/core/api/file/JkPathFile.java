@@ -176,10 +176,11 @@ public final class JkPathFile {
 
     /**
      * Copies the content of the specified URL into this file, replacing its previous content.
-     * The file is created if it does not exist.
+     * The file is created if it does not exist, with its parent directories. If the URL cannot be opened, the file is
+     * left as it was.
      */
     public JkPathFile fetchContentFrom(URL url) {
-        createIfNotExists();
+        PathUtils.createDirectories(path.toAbsolutePath().getParent());
         IOUtils.copyUrlToFile(url, this.path);
         return this;
     }

@@ -265,11 +265,9 @@ public final class IOUtils {
      * Copies the content of the given URL to the specified file, replacing its content.
      */
     public static void copyUrlToFile(URL url, Path file) {
-        if (!Files.exists(file)) {
-            PathUtils.createFile(file);
-        }
-        try (OutputStream fileOutputStream = Files.newOutputStream(file);
-                final InputStream inputStream = url.openStream()){
+        // The URL first: when it cannot be read, the file is neither created nor emptied
+        try (final InputStream inputStream = url.openStream();
+                OutputStream fileOutputStream = Files.newOutputStream(file)) {
             copy(inputStream, fileOutputStream);
         } catch (final IOException e) {
             throw new UncheckedIOException(e);

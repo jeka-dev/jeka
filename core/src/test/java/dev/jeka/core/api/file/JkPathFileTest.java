@@ -6,6 +6,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.io.UncheckedIOException;
+import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -67,6 +69,26 @@ class JkPathFileTest {
             JkPathTree.of(target).importFiles(List.of(zip.get("icons/book.svg")));
         }
         Assertions.assertEquals("<svg/>", Files.readString(target.resolve("book.svg")));
+    }
+
+    @Test
+    void fetchContentFrom_createsFileAndParents(@TempDir Path dir) throws Exception {
+        Path source = Files.writeString(dir.resolve("source.txt"), "content");
+        JkPathFile file = JkPathFile.of(dir.resolve("a/b/target.txt")).fetchContentFrom(source.toUri().toURL());
+        Assertions.assertEquals("content", Files.readString(file.get()));
+    }
+
+    @Test
+    void fetchContentFrom_unreadableUrl_fileLeftAsItWas(@TempDir Path dir) throws Exception {
+        URL missing = dir.resolve("missing.txt").toUri().toURL();
+        Path absent = dir.resolve("absent.txt");
+        Path existing = Files.writeString(dir.resolve("existing.txt"), "previous");
+
+        Assertions.assertThrows(UncheckedIOException.class, () -> JkPathFile.of(absent).fetchContentFrom(missing));
+        Assertions.assertThrows(UncheckedIOException.class, () -> JkPathFile.of(existing).fetchContentFrom(missing));
+
+        Assertions.assertFalse(Files.exists(absent));
+        Assertions.assertEquals("previous", Files.readString(existing));
     }
 
     private static Path zipWithEntry(Path dir) throws Exception {
