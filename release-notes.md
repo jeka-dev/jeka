@@ -1,3 +1,14 @@
+# Next release
+
+## Fixes
+
+- `jeka-update` retries when Maven Central throttles (HTTP 429), and fails with a clear message when it can't find the
+  last version. It installs the guide for AI agents where `jeka --llms` reads it.
+- `jeka-update` on Windows replaces the installed version: it put the new one in `bin\bin`, and left the former one in
+  use. It also works with PowerShell 7.
+- `jeka` launched from PowerShell 7 no longer fails with `Get-FileHash is not recognized` when it downloads a JDK or a
+  distribution.
+
 # 0.12.1
 
 JeKa now ships its whole documentation for AI agents, readable offline with `jeka --llms`, and takes care of your
