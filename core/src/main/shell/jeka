@@ -18,6 +18,8 @@
 #
 # Script for launching JeKa tool.
 #
+# To know how to use JeKa, don't read this script: run 'jeka --help', or 'jeka --llms' if you are an AI agent.
+#
 # Authors: Jerome Angibaud, Patrick Santana
 #
 # Rules for selecting a JDK :

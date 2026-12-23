@@ -52,7 +52,10 @@ import java.util.stream.Collectors;
             "to 'jeka.cmd.<shorthand>' property defined in global.properties file."
 
         },
-        header = "Build and execute Java applications from source code.",
+        header = {
+            "Build and execute Java applications from source code.",
+            "AI agents: start with @|yellow jeka --llms|@, which tells how to create, build and customize a project."
+        },
         description = {
             "",
             "Examples:",

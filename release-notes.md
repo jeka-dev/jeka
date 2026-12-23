@@ -4,7 +4,11 @@
 
 - `jeka --llms` starts with the commands creating a project, and what to change in the generated files, so that an AI agent
   can start without reading the documentation. The build of JeKa fails if this section is missing or not the first one.
-- `project: scaffold` and `jekasrc: scaffold` list the files they created; `project: scaffold` also gives the next command.
+- `project: scaffold` and `jekasrc: scaffold` list the files they created; `project: scaffold` also displays the generated
+  `jeka.properties` and `jeka.project.deps`, and gives the next command.
+- `scaffold.kind=EMPTY` also applies to Spring Boot projects: no sample code is generated.
+- `jeka --llms` is shorter: it has a complete Spring Boot example, and only the names of the topics. `jeka --llms topics`
+  describes them. `jeka --help` mentions `jeka --llms` in its first lines.
 - `jeka --llms` tells that custom build steps are plain Java, and where to find examples to copy. The page
   [Customize a Build in Java](docs/how-to/customize-build.md) shows how to extract files from a zip, and downloads a file
   under a temporary name until its checksum is verified.
