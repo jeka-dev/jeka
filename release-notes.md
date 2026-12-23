@@ -1,5 +1,8 @@
 # 0.12.3
 
+Less to read before creating a project, for people and AI agents: `scaffold` shows what it generated, and `jeka --llms` is
+shorter. Commands start faster, snapshots of JeKa are published again, and files can be copied out of a zip.
+
 ## Upgrade notes
 
 - JeKa now runs with the fast JIT compiler of the JVM only (see below). If a very large build gets slower, set
@@ -10,6 +13,29 @@
 - Commands start faster: the JVM running JeKa uses its fast JIT compiler only (`-XX:TieredStopAtLevel=1`). On a small
   project, `project: info` and an up-to-date `project: pack` take about 15 % less time. Programs run with `-p` and forked
   tests are not concerned ([#699](https://github.com/jeka-dev/jeka/issues/699)).
+- `jeka --llms` starts with the commands creating a project, and what to change in the generated files, so that an AI agent
+  can start without reading the documentation. The build of JeKa fails if this section is missing or not the first one.
+- `project: scaffold` and `jekasrc: scaffold` list the files they created; `project: scaffold` also displays the generated
+  `jeka.properties` and `jeka.project.deps`, and gives the next command.
+- `scaffold.kind=EMPTY` also applies to Spring Boot projects: no sample code is generated.
+- `jeka --llms` is shorter: it has a complete Spring Boot example, and only the names of the topics. `jeka --llms topics`
+  describes them. `jeka --help` mentions `jeka --llms` in its first lines.
+- `jeka --llms` tells that custom build steps are plain Java, and where to find examples to copy. The page
+  [Customize a Build in Java](docs/how-to/customize-build.md) shows how to extract files from a zip, and downloads a file
+  under a temporary name until its checksum is verified.
+- Snapshots are published again: each push to `master` publishes `master-SNAPSHOT`, JeKa and its plugins, in the
+  [snapshot repository of Maven Central](https://central.sonatype.com/repository/maven-snapshots/). The launchers find a
+  `-SNAPSHOT` version there, also in a repository storing timestamped file names
+  ([how to use it](docs/how-to/network-ci.md#use-a-snapshot-of-jeka)).
+
+## Fixes
+
+- A repository given by its URL with a username and a password (`jeka.repos.publish=https://…`) receives the `Authorization`
+  header once: it was sent twice, which some servers refuse with HTTP 400, such as the snapshot repository of Maven Central.
+- `JkPathFile.copyToDir` and `JkPathTree.importFiles` copy files taken from a zip (`JkZipTree`): they failed with a
+  `ProviderMismatchException`.
+- `JkPathFile.fetchContentFrom` no longer creates an empty file, nor empties an existing one, when the URL cannot be opened.
+- `project: depOutdated` and `depUpgrade` no longer fail with a `StackOverflowError` on an extremely long version.
 
 # 0.12.2
 

@@ -97,6 +97,9 @@ public abstract class JkScaffold {
 
     private UnaryOperator<String> jekaPropCustomizer = s -> s;
 
+    // Files written by this scaffold, relative to the base dir
+    private final Set<String> createdFiles = new TreeSet<>();
+
     /**
      * Creates a scaffold generating files in the specified folder, and looking up versions in the specified
      * repositories.
@@ -242,9 +245,55 @@ public abstract class JkScaffold {
 
         PathUtils.createDirectories(jekaSrc);
         createJekaProps();  // Create 'jeka.properties' file
-        createOrUpdateGitIgnore();  // Create .gitignore
-        ShellScripts.copy(baseDir, false);   // Shell scripts
-        fileEntries.forEach(extraEntry -> extraEntry.write(baseDir));
+        trackCreation(baseDir.resolve(".gitignore"), this::createOrUpdateGitIgnore);  // Create .gitignore
+        trackCreation(baseDir.resolve("jeka"), () ->
+                trackCreation(baseDir.resolve("jeka.ps1"), () -> ShellScripts.copy(baseDir, false)));  // Shell scripts
+        fileEntries.forEach(extraEntry ->
+                trackCreation(baseDir.resolve(extraEntry.relativePath), () -> extraEntry.write(baseDir)));
+    }
+
+    /**
+     * Writes the specified file as {@link #writeIfAbsent(Path, String)}, and adds it to the files listed by
+     * {@link #logCreatedFiles()}.
+     *
+     * @return <code>true</code> if the file has been written.
+     */
+    protected final boolean generate(Path file, String content) {
+        trackCreation(file, () -> writeIfAbsent(file, content));
+        return createdFiles.contains(relativePath(file));
+    }
+
+    /**
+     * Tells the user, or the coding agent, which files this scaffold has created: no need to look for them.
+     */
+    protected final void logCreatedFiles() {
+        if (!createdFiles.isEmpty()) {
+            JkLog.info("Created files:\n  %s", String.join("\n  ", createdFiles));
+        }
+    }
+
+    /**
+     * Displays the content of the specified file if this scaffold has created it: the user, or the coding agent, sees
+     * what to change without opening it.
+     */
+    protected final void logContentIfCreated(Path file) {
+        if (createdFiles.contains(relativePath(file))) {
+            String content = JkPathFile.of(file).readAsString().strip().replace("\r\n", "\n");
+            JkLog.info("%s:\n  %s", relativePath(file), content.replace("\n", "\n  "));
+        }
+    }
+
+    private void trackCreation(Path file, Runnable creation) {
+        boolean absent = !Files.exists(file, LinkOption.NOFOLLOW_LINKS);
+        creation.run();
+        if (absent && Files.exists(file)) {
+            createdFiles.add(relativePath(file));
+        }
+    }
+
+    private String relativePath(Path file) {
+        return baseDir.toAbsolutePath().normalize().relativize(file.toAbsolutePath().normalize()).toString()
+                .replace('\\', '/');
     }
 
     /**
@@ -261,11 +310,11 @@ public abstract class JkScaffold {
                     Matcher.quoteReplacement(". The Maven or Gradle files (" + fileList
                             + ") are kept, but\nJeKa doesn't read them: change the build in the JeKa files.\n"));
         }
-        writeIfAbsent(baseDir.resolve("AGENTS.md"), agentsContent);
+        generate(baseDir.resolve("AGENTS.md"), agentsContent);
         Path dirName = baseDir.toAbsolutePath().normalize().getFileName();
         String projectName = dirName == null ? "" : dirName.toString();
         String readme = readResource(JkScaffold.class, "README.md").replace("${projectName}", projectName);
-        writeIfAbsent(baseDir.resolve("README.md"), readme);
+        generate(baseDir.resolve("README.md"), readme);
     }
 
     /**
@@ -415,7 +464,7 @@ public abstract class JkScaffold {
         String interpolated = interpolateLastVersionOf(fileContent, 0, downloadRepos());
 
         Path jekaPropsFile = baseDir.resolve(JkLocator.PROPERTIES_FILE);
-        if (!writeIfAbsent(jekaPropsFile, interpolated)) {
+        if (!generate(jekaPropsFile, interpolated)) {
             completeJekaProps(jekaPropsFile, interpolated);
         }
     }

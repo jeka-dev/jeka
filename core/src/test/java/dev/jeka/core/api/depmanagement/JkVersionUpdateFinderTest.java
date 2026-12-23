@@ -77,6 +77,13 @@ class JkVersionUpdateFinderTest {
     }
 
     @Test
+    void veryLongVersion_doesNotOverflowTheStack() {
+        String version = "1" + ".1".repeat(100_000);
+        assertTrue(JkVersionUpdateFinder.isUnstable("1.0-rc" + version));
+        assertEquals(Level.MAJOR, JkVersionUpdateFinder.levelOf(v(version), v("2")).orElseThrow());
+    }
+
+    @Test
     void levelOf() {
         assertEquals(Level.PATCH, JkVersionUpdateFinder.levelOf(v("1.2.3"), v("1.2.4")).orElseThrow());
         assertEquals(Level.PATCH, JkVersionUpdateFinder.levelOf(v("1.2"), v("1.2.1")).orElseThrow());

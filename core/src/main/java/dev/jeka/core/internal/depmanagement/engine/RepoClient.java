@@ -720,9 +720,10 @@ final class RepoClient {
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(url)).timeout(REQUEST_TIMEOUT);
         JkRepo.JkRepoCredentials credentials = repo.getCredentials();
         if (credentials != null && credentials.toAuthorizationHeader() != null) {
-            builder.header("Authorization", credentials.toAuthorizationHeader());
+            builder.setHeader("Authorization", credentials.toAuthorizationHeader());
         }
-        repo.getHttpHeaders().forEach(builder::header);
+        // Not 'header', which adds a value: some servers answer HTTP 400 to two Authorization headers
+        repo.getHttpHeaders().forEach(builder::setHeader);
         return builder;
     }
 

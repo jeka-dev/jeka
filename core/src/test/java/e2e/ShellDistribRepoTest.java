@@ -24,6 +24,7 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -135,6 +136,72 @@ class ShellDistribRepoTest {
             String output = result.getStdoutAsString() + result.getStderrAsString();
             Assertions.assertEquals(0, result.getExitCode(), output);
             Assertions.assertEquals(2, requestCount.get(), output);
+        } finally {
+            server.stop(0);
+            JkPathTree.of(distribCacheDir).deleteRootIfExists();
+            JkPathTree.of(baseDir).deleteRoot();
+        }
+    }
+
+    @Test
+    void distribDownload_snapshotWithTimestampedFiles_downloadsFileOfMetadata() throws Exception {
+        String metadata = "<metadata>\n  <versioning>\n    <snapshot>\n      <timestamp>20261222.093000</timestamp>\n"
+                + "      <buildNumber>7</buildNumber>\n    </snapshot>\n  </versioning>\n</metadata>\n";
+        assertSnapshotFileDownloaded(metadata, "-20261222.093000-7");
+    }
+
+    @Test
+    void distribDownload_snapshotWithoutMetadata_downloadsSnapshotFile() throws Exception {
+        assertSnapshotFileDownloaded(null, "-SNAPSHOT");
+    }
+
+    // The server only holds the distribution under the expected file name
+    private void assertSnapshotFileDownloaded(String metadata, String expectedSuffix) throws Exception {
+        Path baseDir = Files.createTempDirectory("jk-shell-distrib-snapshot");
+        String baseVersion = "0.0.1-snapshot-test-" + System.nanoTime();
+        String version = baseVersion + "-SNAPSHOT";
+        Path distribCacheDir = JkLocator.getCacheDir().resolve("distributions").resolve(version);
+
+        // A distribution holding the JeKa jar under test
+        Path coreJar = executor.getJekaShellPath().resolveSibling("dev.jeka.jeka-core.jar");
+        ByteArrayOutputStream zip = new ByteArrayOutputStream();
+        try (ZipOutputStream zipOut = new ZipOutputStream(zip)) {
+            zipOut.putNextEntry(new ZipEntry("bin/dev.jeka.jeka-core.jar"));
+            zipOut.write(Files.readAllBytes(coreJar));
+            zipOut.closeEntry();
+        }
+        String dir = "/my-repo/dev/jeka/jeka-core/" + version + "/";
+        String distribPath = dir + "jeka-core-" + baseVersion + expectedSuffix + "-distrib.zip";
+        List<String> credentials = Collections.synchronizedList(new ArrayList<>());
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/my-repo/", exchange -> {
+            String path = exchange.getRequestURI().getPath();
+            credentials.add(exchange.getRequestHeaders().getFirst("Authorization"));
+            byte[] body = path.equals(distribPath) ? zip.toByteArray()
+                    : metadata != null && path.equals(dir + "maven-metadata.xml") ? metadata.getBytes() : null;
+            exchange.sendResponseHeaders(body == null ? 404 : 200, body == null ? -1 : body.length);
+            if (body != null) {
+                exchange.getResponseBody().write(body);
+            }
+            exchange.close();
+        });
+        server.start();
+        try {
+            Files.writeString(baseDir.resolve("jeka.properties"), "jeka.version=" + version + "\n"
+                    + "jeka.distrib.repo=http://127.0.0.1:" + server.getAddress().getPort() + "/my-repo\n"
+                    + "jeka.repos.download.username=me\njeka.repos.download.password=secret\n");
+
+            JkProcResult result = executor.prepareJeka(false, baseDir, "--version")
+                    .addEnv("jeka.distrib.location", "")
+                    .setFailOnError(false)
+                    .setCollectStderr(true)
+                    .setCollectStdout(true)
+                    .exec();
+
+            String output = result.getStdoutAsString() + result.getStderrAsString();
+            Assertions.assertEquals(0, result.getExitCode(), output);
+            String basic = "Basic " + Base64.getEncoder().encodeToString("me:secret".getBytes());
+            Assertions.assertEquals(List.of(basic, basic), credentials);
         } finally {
             server.stop(0);
             JkPathTree.of(distribCacheDir).deleteRootIfExists();

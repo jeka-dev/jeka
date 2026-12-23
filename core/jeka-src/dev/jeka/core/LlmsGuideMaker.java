@@ -82,6 +82,7 @@ final class LlmsGuideMaker {
                 the installed version.
 
                 - `jeka --llms`: this summary.
+                - `jeka --llms topics`: what each page of the list below is about.
                 - `jeka --llms <topic>`: one page, e.g. `jeka --llms reference/kbeans-project` (the last part of the
                   topic is enough when unique: `jeka --llms kbeans-project`).
                 - `jeka --llms-full`: all the pages, in the order below.
@@ -91,16 +92,23 @@ final class LlmsGuideMaker {
                 Links to other pages are written `(jeka --llms <topic>)`.
                 """.formatted(version));
         sb.append("\n## Topics\n");
+        // The names only: the descriptions, three quarters of the summary, are in a page of their own
+        StringBuilder topics = new StringBuilder("# Topics\n");
         String currentSection = null;
         for (Page page : pages) {
             String section = page.trail().isEmpty() ? "Home" : page.trail();
             if (!section.equals(currentSection)) {
-                sb.append("\n### ").append(section).append("\n\n");
+                sb.append("\n- ").append(section).append(": ");
+                topics.append("\n## ").append(section).append("\n\n");
                 currentSection = section;
+            } else {
+                sb.append(", ");
             }
-            sb.append("- `").append(page.topic()).append("` (").append(page.title()).append("): ")
+            sb.append('`').append(page.topic()).append('`');
+            topics.append("- `").append(page.topic()).append("` (").append(page.title()).append("): ")
                     .append(page.description()).append('\n');
         }
+        sb.append("\n\n").append(PAGE_MARKER).append("topics | Topics -->\n\n").append(topics);
         for (Page page : pages) {
             String location = page.trail().isEmpty() ? page.title() : page.trail() + " > " + page.title();
             sb.append('\n').append(PAGE_MARKER).append(page.topic()).append(" | ").append(location)
@@ -113,7 +121,21 @@ final class LlmsGuideMaker {
     private String intro() {
         String template = read(repoDir.resolve(".github/llms/template.txt"));
         int end = template.indexOf("\nThe documentation site is");
-        return (end < 0 ? template : template.substring(0, end)).strip();
+        String intro = (end < 0 ? template : template.substring(0, end)).strip();
+        checkStartsWithScaffold(intro);
+        return intro;
+    }
+
+    // An agent must find how to create a project before anything else: otherwise it reads the docs first, which costs
+    // tokens (benchmark of issue #676). Fails the build rather than shipping a guide that lost it.
+    static void checkStartsWithScaffold(String intro) {
+        Matcher firstSection = Pattern.compile("^## (.+)\\n([\\s\\S]*?)(?=^## |\\z)", Pattern.MULTILINE).matcher(intro);
+        if (!firstSection.find() || !firstSection.group(1).equals("Start here")
+                || !firstSection.group(2).contains("\njeka project: scaffold")
+                || !firstSection.group(2).contains("\njeka -cp=dev.jeka:springboot-plugin springboot: project: scaffold")) {
+            throw new IllegalStateException("The first section of .github/llms/template.txt must be '## Start here', "
+                    + "with the commands creating a Java project and a Spring Boot one.");
+        }
     }
 
     private List<Page> pages() {

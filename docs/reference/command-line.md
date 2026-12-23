@@ -48,7 +48,7 @@ Options start with `-` and can be placed anywhere on the command line. `jeka --h
 | `--doc` | Display the documentation of the default KBean, or of a KBean given as `<kbean>: --doc`. |
 | `--doc-md` | Same as `--doc`, as Markdown. |
 | `--doc-plugins` | List the official plugins, with their KBean name, Maven coordinate and documentation URL. |
-| `--llms [<topic>]` | Display the guide for AI agents shipped with the installation: its summary and topics, or the page of a topic, as `jeka --llms kbeans-project`. It is this documentation, for the installed version, and works offline. |
+| `--llms [<topic>]` | Display the guide for AI agents shipped with the installation: its summary and the names of its topics, or the page of a topic, as `jeka --llms kbeans-project`. `jeka --llms topics` describes each topic. It is this documentation, for the installed version, and works offline. |
 | `--llms-full` | Display the whole guide for AI agents: all the pages of this documentation. |
 | `-i`, `--inspect` | Display the runtime setup: versions, properties, locations, classpaths, KBeans. |
 | `-c`, `--clean` | Delete the `jeka-output` directory before running. |

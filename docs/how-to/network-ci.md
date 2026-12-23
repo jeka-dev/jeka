@@ -75,6 +75,19 @@ With `jeka.repos.download` left unset, JeKa downloads dependencies from Maven Ce
 launcher, though, sends them to the repository it downloads the distribution from: keep `jeka.distrib.repo` set, or
 remove these lines, or they go to Maven Central with the next JeKa version to download.
 
+### Use a Snapshot of JeKa
+
+Each push to the `master` branch of JeKa publishes `master-SNAPSHOT`, JeKa and its plugins, in the snapshot repository of
+Maven Central, which keeps snapshots 90 days. To try a fix before its release:
+
+```properties title="jeka.properties"
+jeka.version=master-SNAPSHOT
+jeka.repos.download=https://central.sonatype.com/repository/maven-snapshots, mavenCentral
+```
+
+This needs a `jeka` command newer than 0.12.2. The launcher downloads the distribution once: to get a newer snapshot,
+delete `~/.jeka/cache/distributions/master-SNAPSHOT`.
+
 ### Check the Distribution Checksum
 
 To refuse a distribution that was tampered with, set the SHA-256 checksum of its zip:

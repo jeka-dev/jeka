@@ -19,7 +19,6 @@ package dev.jeka.core.tool;
 import dev.jeka.core.api.depmanagement.JkVersionProvider;
 import dev.jeka.core.api.file.JkPathMatcher;
 import dev.jeka.core.api.system.JkInfo;
-import dev.jeka.core.api.system.JkLocator;
 
 /**
  * Constants about JeKa file layout and standard property names.

@@ -16,11 +16,9 @@
 
 package dev.jeka.core.api.depmanagement;
 
-import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.internal.utils.AssertUtils;
 import dev.jeka.core.internal.utils.StringUtils;
 
-import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;

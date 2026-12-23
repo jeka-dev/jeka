@@ -108,10 +108,11 @@ public final class JkVersionUpdateFinder {
     // A qualifier marking a version as unstable, as '-alpha1', '.Beta2', '-RC1', '-M3', '-SNAPSHOT', '-ea+12'
     private static final Pattern UNSTABLE = Pattern.compile(
             "(?i)(^|[.\\-_+])(alpha|beta|rc|cr|m|milestone|preview|pre|snapshot|ea|dev|incubating|nightly)"
-                    + "([.\\-_]?\\d+)*([.\\-_+].*)?$");
+                    + "\\d*+($|[.\\-_+])");
 
-    // The leading numeric parts of a version, and the rest
-    private static final Pattern NUMERIC_PREFIX = Pattern.compile("^(\\d+(?:\\.\\d+)*)(.*)$");
+    // The leading numeric parts of a version, and the rest. Possessive, as a greedy group overflows the stack on a very
+    // long version.
+    private static final Pattern NUMERIC_PREFIX = Pattern.compile("^(\\d++(?:\\.\\d++)*+)(.*)$");
 
     private final JkRepoSet repos;
 

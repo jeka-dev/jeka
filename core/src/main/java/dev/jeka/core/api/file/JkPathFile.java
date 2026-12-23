@@ -151,7 +151,8 @@ public final class JkPathFile {
      * Copies this file to the specified directory. If the specified directory does not exist, it is created.
      */
     public JkPathFile copyToDir(Path dir, CopyOption ... options) {
-        Path target = dir.resolve(this.path.getFileName());
+        // As a string: the file may be in another file system than the directory, such as a zip
+        Path target = dir.resolve(this.path.getFileName().toString());
         if (!Files.exists(dir)) {
             PathUtils.createDirectories(dir);
         }
@@ -175,10 +176,11 @@ public final class JkPathFile {
 
     /**
      * Copies the content of the specified URL into this file, replacing its previous content.
-     * The file is created if it does not exist.
+     * The file is created if it does not exist, with its parent directories. If the URL cannot be opened, the file is
+     * left as it was.
      */
     public JkPathFile fetchContentFrom(URL url) {
-        createIfNotExists();
+        PathUtils.createDirectories(path.toAbsolutePath().getParent());
         IOUtils.copyUrlToFile(url, this.path);
         return this;
     }

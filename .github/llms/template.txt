@@ -5,7 +5,51 @@
 > repository. It is a single zero-dependency jar under 2 MB, plus `jeka` launcher scripts, and downloads the JDK each
 > project needs.
 
-Key facts for working with JeKa:
+## Start here
+
+Create a new project with one of these commands, in an empty directory. It builds as is, no need to read more before:
+
+```shell
+jeka -cp=dev.jeka:springboot-plugin springboot: project: scaffold   # Spring Boot application
+jeka project: scaffold                                              # any other Java application
+```
+
+Add `scaffold.kind=EMPTY` at the end to get no sample code to delete (`src/*/java/app`, and `jeka-src/Custom.java` with its
+line `@custom=on` in `jeka.properties`). The command displays the two files to change. For a Spring Boot application using
+Java 21 and a database, they become:
+
+```properties
+# jeka.properties: keep the generated 'jeka.version'
+jeka.java.version=21
+jeka.classpath=dev.jeka:springboot-plugin
+jeka.kbean.default=project
+@springboot=on
+@project.moduleId=org.acme:shop
+```
+
+```ini
+# jeka.project.deps: 'group:name:version', without the version when a BOM of [version] sets it
+[version]
+org.springframework.boot:spring-boot-dependencies:4.2.1@pom
+[compile]
+org.springframework.boot:spring-boot-starter-webmvc
+org.springframework.boot:spring-boot-starter-jdbc
+[runtime]
+org.postgresql:postgresql
+[test]
+org.springframework.boot:spring-boot-starter-webmvc-test
+```
+
+The jar is then `jeka-output/org.acme.shop.jar`, runnable with `java -jar`.
+
+```shell
+jeka project: build --clean   # run the tests and create the jar, in jeka-output
+jeka project: runJar          # run the jar
+```
+
+To move an existing Maven project to JeKa, read `jeka --llms how-to/migrate-from-maven` instead.
+
+## Key facts
 
 - **KBeans** are the unit of behavior: a Java class extending `KBean` exposes public methods as commands and public
   fields as settings. The class name without the `KBean` suffix is its name: `ProjectKBean` is `project`.
@@ -21,6 +65,9 @@ Key facts for working with JeKa:
   before 0.12.1, and still not set for code in `jeka-src/`).
 - **Two build modes:** `project` for Maven/Gradle-like projects (`src/main/java`, `src/test/java`), `jekasrc` for a
   codebase kept in `jeka-src/` alone, between a script and a project.
+- **Custom build steps** are plain Java, in `jeka-src/Custom.java`: use the JDK or any library, JeKa's own API is optional.
+  Only a few lines plug the step in the build. `jeka --llms how-to/customize-build` has them, with examples to copy:
+  generate resources, download a file and check its SHA-256, extract files from a zip.
 - **Dependency engine:** JeKa's own engine, relying on the JDK only, resolves dependencies as Maven does and
   publishes to Maven repositories. Ivy is no longer supported.
 - **Maven coordinates:** `dev.jeka:jeka-core`; plugins are `dev.jeka:<name>-plugin`.
