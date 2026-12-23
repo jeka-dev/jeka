@@ -85,7 +85,7 @@ network position, a PR from a fork, an issue text, a file in the project?), then
    permissions of created files and temp files (secrets readable by others); writes outside the project from a crafted
    `jeka.properties`.
 7. **Deserialization and parsing.** Java serialization, XML parsers without XXE protection (POM, Maven metadata,
-   IntelliJ files), Gson with polymorphic types, `ScriptEngine` or dynamic class loading from untrusted input.
+   IntelliJ files), `ScriptEngine` or dynamic class loading from untrusted input.
 8. **Embedded and plugin dependencies.** The jars of `core/libs`, `core/jeka-boot` and the dependencies of the internal
    plugins: known CVEs, and whether the vulnerable code is reachable from JeKa.
 9. **GitHub Actions** (`.github/workflows/`). `pull_request_target` or `workflow_run` checking out fork code;

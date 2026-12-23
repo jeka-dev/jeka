@@ -195,10 +195,10 @@ public final class JkCycloneDxSbom {
         bom.put("dependencies", dependencyList);
 
         String serialNumber = reproducible
-                ? "urn:uuid:" + UUID.nameUUIDFromBytes(Json.of().toJson(bom).getBytes(StandardCharsets.UTF_8))
+                ? "urn:uuid:" + UUID.nameUUIDFromBytes(Json.toJson(bom).getBytes(StandardCharsets.UTF_8))
                 : "urn:uuid:" + UUID.randomUUID();
         bom.put("serialNumber", serialNumber);
-        return Json.of().toJson(bom);
+        return Json.toJson(bom);
     }
 
     private void visit(JkResolvedDependencyNode node, String parentRef,
