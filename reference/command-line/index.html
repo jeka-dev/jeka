@@ -2675,8 +2675,9 @@
 </span><span id="__span-2-2">jeka<span class="w"> </span>--doc<span class="w">                 </span><span class="c1"># KBeans available here, with their methods and fields</span>
 </span><span id="__span-2-3">jeka<span class="w"> </span>&lt;kbean&gt;:<span class="w"> </span>--doc<span class="w">        </span><span class="c1"># methods and fields of one KBean</span>
 </span><span id="__span-2-4">jeka<span class="w"> </span>--doc-plugins<span class="w">         </span><span class="c1"># official plugins (coverage, SonarQube, Spring Boot, Kotlin...)</span>
-</span><span id="__span-2-5">jeka<span class="w"> </span>--llms<span class="w">                </span><span class="c1"># guide for AI agents, offline: summary and topics</span>
-</span><span id="__span-2-6">jeka<span class="w"> </span>--inspect<span class="w">             </span><span class="c1"># versions, properties, locations, classpath</span>
+</span><span id="__span-2-5">jeka<span class="w"> </span>--llms<span class="w">                </span><span class="c1"># guide for AI agents, offline: how to start, key facts and topics</span>
+</span><span id="__span-2-6">jeka<span class="w"> </span>--llms<span class="w"> </span>topics<span class="w">         </span><span class="c1"># what each page of this guide is about</span>
+</span><span id="__span-2-7">jeka<span class="w"> </span>--inspect<span class="w">             </span><span class="c1"># versions, properties, locations, classpath</span>
 </span></code></pre></div>
 <h2 id="options">Options<a class="headerlink" href="#options" title="Permanent link">&para;</a></h2>
 <p>Options start with <code>-</code> and can be placed anywhere on the command line. <code>jeka --help</code> lists them.</p>
@@ -2710,7 +2711,7 @@
 </tr>
 <tr>
 <td><code>--llms [&lt;topic&gt;]</code></td>
-<td>Display the guide for AI agents shipped with the installation: its summary and topics, or the page of a topic, as <code>jeka --llms kbeans-project</code>. It is this documentation, for the installed version, and works offline.</td>
+<td>Display the guide for AI agents shipped with the installation: its summary and the names of its topics, or the page of a topic, as <code>jeka --llms kbeans-project</code>. <code>jeka --llms topics</code> describes each topic. It is this documentation, for the installed version, and works offline.</td>
 </tr>
 <tr>
 <td><code>--llms-full</code></td>

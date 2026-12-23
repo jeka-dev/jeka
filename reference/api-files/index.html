@@ -2823,7 +2823,8 @@ compilation.</p>
   Used by <code>JkPathTree</code> to filter in/out files according name patterns.</p>
 <h2 id="jkziptree"><code>JkZipTree</code><a class="headerlink" href="#jkziptree" title="Permanent link">&para;</a></h2>
 <p>Same as <code>JkPathTree</code> but using a zip file instead of a directory. It allows you to manipulate a zip file
-  as a regular folder. </p>
+  as a regular folder. Close it after use, in a try-with-resources statement: see
+  <a href="../../how-to/customize-build/#extract-files-from-a-zip">Extract Files from a Zip</a>.</p>
 <h2 id="jkpathtreeset"><code>JkPathTreeSet</code><a class="headerlink" href="#jkpathtreeset" title="Permanent link">&para;</a></h2>
 <p>An Immutable set of <code>JkPathTree</code>. Helpful to define a set of sources/resources and create jar/zip files.</p>
 <h2 id="jkresourceprocessor"><code>JkResourceProcessor</code><a class="headerlink" href="#jkresourceprocessor" title="Permanent link">&para;</a></h2>

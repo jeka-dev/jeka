@@ -2946,7 +2946,7 @@ For a faster loop, run single steps, e.g. <code>jeka project: test</code> or <co
 <tbody>
 <tr>
 <td style="text-align: left;"><code>scaffold</code></td>
-<td style="text-align: left;">Creates a new project structure and build script skeleton.</td>
+<td style="text-align: left;">Creates a new project structure and build script skeleton, and prints the generated <code>jeka.properties</code> and <code>jeka.project.deps</code>. <code>scaffold.kind=EMPTY</code> generates neither sample code nor <code>jeka-src/Custom.java</code>.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>clean</code></td>
@@ -3377,7 +3377,7 @@ See <a href="../plugins/#official-plugins">Official Plugins</a> for the full lis
 </tr>
 <tr>
 <td>scaffold.kind [enum:JkProjectScaffold$Kind]</td>
-<td>The template used for scaffolding the build class.</td>
+<td>The kind of project to generate. EMPTY generates no sample code, neither in the sources nor in jeka-src.</td>
 </tr>
 <tr>
 <td>scaffold.jekaVersion [String]</td>

@@ -2651,6 +2651,10 @@ scaffolds, so that the project builds on a machine without JeKa installed.</p>
 <li>Otherwise, starts <code>dev.jeka.core.tool.Main</code> on the selected JDK, with the JARs of a <code>jeka-boot</code> folder, if any, on
    the classpath. The <code>JEKA_OPTS</code> environment variable passes options to this JVM, such as <code>-Xmx1g</code>.</li>
 </ol>
+<p>The versions after 0.12.2 start this JVM with <code>-XX:TieredStopAtLevel=1</code>: it compiles bytecode with C1, its fast JIT
+compiler, and never with C2, which optimizes more but takes longer. Most commands end before C2 pays off. This applies to
+what runs inside the JeKa JVM, such as in-process Java compilation, but not to programs run with <code>-p</code> nor to forked test
+JVMs. To use C2 again, see <a href="../how-to/network-ci/#speed-up-very-large-builds">Speed Up Very Large Builds</a>.</p>
 <h2 id="inside-the-jeka-jar">Inside the JeKa Jar<a class="headerlink" href="#inside-the-jeka-jar" title="Permanent link">&para;</a></h2>
 <p>The jar has three groups of packages:</p>
 <ul>

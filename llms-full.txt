@@ -2888,7 +2888,10 @@ The `JkProject` API is described in the [Project API](../reference/api-project.m
 
 To run your own code as part of the build, insert an action in the compilation. This one embeds generated resources in
 the jar: the Markdown files of `src/main/help`, and an index of their names. `@custom=on` in `jeka.properties` activates
-it, and no extra command is needed:
+it, and no extra command is needed.
+
+Only `postInit`, which plugs the action in, depends on JeKa. The action is plain Java: use the JDK or any library
+([`@JkDep`](../reference/kbeans.md)) in it, and the `Jk*` classes only where they save code.
 
 ```java title="jeka-src/Custom.java"
 import dev.jeka.core.api.file.JkPathFile;
@@ -2965,23 +2968,48 @@ action as above, or from a command:
 ```java
 import dev.jeka.core.api.file.JkPathFile;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 private Path download(String url, String sha256) {
-    JkPathFile file = JkPathFile.of(getBaseDir().resolve(".jeka-work/downloads/" + sha256));
-    if (!file.exists()) {
-        file.fetchContentFrom(url);
+    Path file = getBaseDir().resolve(".jeka-work/downloads/" + sha256);
+    if (!Files.exists(file)) {
+        // Under another name until it is complete and checked
+        JkPathFile part = JkPathFile.of(file.resolveSibling(sha256 + ".part")).fetchContentFrom(url);
+        String actual = part.checksum("SHA-256");
+        if (!sha256.equals(actual)) {
+            throw new IllegalStateException("Expected SHA-256 " + sha256 + " for " + url + " but got " + actual);
+        }
+        part.move(file);
     }
-    String actual = file.checksum("SHA-256");
-    if (!sha256.equals(actual)) {
-        file.deleteIfExists();
-        throw new IllegalStateException("Expected SHA-256 " + sha256 + " for " + url + " but got " + actual);
-    }
-    return file.get();
+    return file;
 }
 ```
 
-Read the content of a zip file with [`JkZipTree`](../reference/api-files.md#jkziptree).
+`fetchContentFrom` creates the parent directories, follows redirects, and fails on an HTTP error such as 404.
+
+## Extract Files from a Zip
+
+Open the zip as a tree of files, select some with a pattern, and copy them. This puts the fonts of any directory of the
+zip directly in `targetDir`:
+
+```java
+import dev.jeka.core.api.file.JkPathFile;
+import dev.jeka.core.api.file.JkZipTree;
+
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+
+private void extractFonts(Path zipFile, Path targetDir) {
+    try (JkZipTree zip = JkZipTree.of(zipFile)) {
+        zip.andMatching("**/*.ttf", "*.ttf").getFiles()
+                .forEach(font -> JkPathFile.of(font).copyToDir(targetDir, StandardCopyOption.REPLACE_EXISTING));
+    }
+}
+```
+
+`copyToDir` creates `targetDir` when it doesn't exist. It copies from a zip with a JeKa version newer than 0.12.2. To keep
+the directories of the zip, use `zip.andMatching("**/*.ttf").copyTo(targetDir)`.
 
 ## Change a Default that Users Can Override
 
@@ -3904,6 +3932,19 @@ With `jeka.repos.download` left unset, JeKa downloads dependencies from Maven Ce
 launcher, though, sends them to the repository it downloads the distribution from: keep `jeka.distrib.repo` set, or
 remove these lines, or they go to Maven Central with the next JeKa version to download.
 
+### Use a Snapshot of JeKa
+
+Each push to the `master` branch of JeKa publishes `master-SNAPSHOT`, JeKa and its plugins, in the snapshot repository of
+Maven Central, which keeps snapshots 90 days. To try a fix before its release:
+
+```properties title="jeka.properties"
+jeka.version=master-SNAPSHOT
+jeka.repos.download=https://central.sonatype.com/repository/maven-snapshots, mavenCentral
+```
+
+This needs a `jeka` command newer than 0.12.2. The launcher downloads the distribution once: to get a newer snapshot,
+delete `~/.jeka/cache/distributions/master-SNAPSHOT`.
+
 ### Check the Distribution Checksum
 
 To refuse a distribution that was tampered with, set the SHA-256 checksum of its zip:
@@ -3963,6 +4004,18 @@ jeka.cmd._append=-Dhttps.proxyHost=proxy.my.company -Dhttps.proxyPort=8080 -Dhtt
 Plain `https.proxyHost=...` lines in `global.properties` are not used. The `JAVA_TOOL_OPTIONS` environment variable
 works too. JeKa passes these properties on to the JVMs it starts, such as the test JVM. JeKa sends no credentials to the proxy when
 it downloads dependencies: a proxy that requires authentication must let them through.
+
+## Speed Up Very Large Builds
+
+JeKa runs with the fast JIT compiler of the JVM only (C1), which suits most builds. A build that spends minutes compiling
+or testing inside the JeKa JVM may run faster with the standard JIT compilation. Try it, and compare the durations:
+
+```bash
+export JEKA_OPTS="-XX:TieredStopAtLevel=4"
+jeka project: build
+```
+
+Forked compilations and tests don't need it: their JVMs already use the standard JIT compilation.
 
 ## Cache Downloads in GitHub Actions
 
@@ -4936,6 +4989,11 @@ On each run, the script:
 6. Otherwise, starts `dev.jeka.core.tool.Main` on the selected JDK, with the JARs of a `jeka-boot` folder, if any, on
    the classpath. The `JEKA_OPTS` environment variable passes options to this JVM, such as `-Xmx1g`.
 
+The versions after 0.12.2 start this JVM with `-XX:TieredStopAtLevel=1`: it compiles bytecode with C1, its fast JIT
+compiler, and never with C2, which optimizes more but takes longer. Most commands end before C2 pays off. This applies to
+what runs inside the JeKa JVM, such as in-process Java compilation, but not to programs run with `-p` nor to forked test
+JVMs. To use C2 again, see [Speed Up Very Large Builds](how-to/network-ci.md#speed-up-very-large-builds).
+
 ## Inside the JeKa Jar
 
 The jar has three groups of packages:
@@ -5012,7 +5070,8 @@ jeka --help                # options of the command line
 jeka --doc                 # KBeans available here, with their methods and fields
 jeka <kbean>: --doc        # methods and fields of one KBean
 jeka --doc-plugins         # official plugins (coverage, SonarQube, Spring Boot, Kotlin...)
-jeka --llms                # guide for AI agents, offline: summary and topics
+jeka --llms                # guide for AI agents, offline: how to start, key facts and topics
+jeka --llms topics         # what each page of this guide is about
 jeka --inspect             # versions, properties, locations, classpath
 ```
 
@@ -5027,7 +5086,7 @@ Options start with `-` and can be placed anywhere on the command line. `jeka --h
 | `--doc` | Display the documentation of the default KBean, or of a KBean given as `<kbean>: --doc`. |
 | `--doc-md` | Same as `--doc`, as Markdown. |
 | `--doc-plugins` | List the official plugins, with their KBean name, Maven coordinate and documentation URL. |
-| `--llms [<topic>]` | Display the guide for AI agents shipped with the installation: its summary and topics, or the page of a topic, as `jeka --llms kbeans-project`. It is this documentation, for the installed version, and works offline. |
+| `--llms [<topic>]` | Display the guide for AI agents shipped with the installation: its summary and the names of its topics, or the page of a topic, as `jeka --llms kbeans-project`. `jeka --llms topics` describes each topic. It is this documentation, for the installed version, and works offline. |
 | `--llms-full` | Display the whole guide for AI agents: all the pages of this documentation. |
 | `-i`, `--inspect` | Display the runtime setup: versions, properties, locations, classpaths, KBeans. |
 | `-c`, `--clean` | Delete the `jeka-output` directory before running. |
@@ -5107,6 +5166,11 @@ Exception: `jeka.version`, `jeka.distrib.location`, `jeka.java.version`, `jeka.j
 are read by the launcher script, which only accepts their exact name in the environment (`jeka.java.version=21`), not
 the upper case form (`JEKA_JAVA_VERSION`). With the upper case form, `jeka --inspect` lists the value, but JeKa runs
 with the JDK selected without it, and projects compile for that JDK.
+
+The `JEKA_OPTS` environment variable is not a property: the launcher reads it, and passes its options to the JVM running
+JeKa, as in `JEKA_OPTS="-Xmx2g -Dmy.prop=value"`. Quotes group words. The versions after 0.12.2 put
+`-XX:TieredStopAtLevel=1` before these options, for a faster startup. `JEKA_OPTS="-XX:TieredStopAtLevel=4"` restores the
+standard JIT compilation of the JVM: see [Speed Up Very Large Builds](../how-to/network-ci.md#speed-up-very-large-builds).
 
 JeKa also provides these properties, to use in other values (`${jeka.platform.os}`):
 
@@ -5450,7 +5514,7 @@ For a faster loop, run single steps, e.g. `jeka project: test` or `jeka project:
 
 | Method | Description |
 | :--- | :--- |
-| `scaffold` | Creates a new project structure and build script skeleton. |
+| `scaffold` | Creates a new project structure and build script skeleton, and prints the generated `jeka.properties` and `jeka.project.deps`. `scaffold.kind=EMPTY` generates neither sample code nor `jeka-src/Custom.java`. |
 | `clean` | Deletes the `jeka-output` directory. |
 | `compile` | Compiles source code and processes resources. |
 | `test` | Compiles and executes unit tests (e.g., JUnit 5). |
@@ -5720,7 +5784,7 @@ See [Official Plugins](plugins.md#official-plugins) for the full list, or run `j
 |test.skipIfUpToDate [boolean] |If true, tests are not run again when their classes, classpath, selection and JVM options are unchanged since their last successful run, and their report is still there. Set to false for tests reading files outside their classpath. |
 |test.progress [enum:JkTestProcessor$JkProgressStyle] |The style to use to show test execution progress. |
 |scaffold.generateLibsFolders [boolean] |Generate libs sub-folders for hosting local libraries. |
-|scaffold.kind [enum:JkProjectScaffold$Kind] |The template used for scaffolding the build class. |
+|scaffold.kind [enum:JkProjectScaffold$Kind] |The kind of project to generate. EMPTY generates no sample code, neither in the sources nor in jeka-src. |
 |scaffold.jekaVersion [String] |Set a specific jeka.version to include in jeka.properties. NO: no jeka.version specified, [EMPTY]: last version found in Maven Central. |
 |scaffold.jekaLocation [String] |Set a specific jeka.distrib.location to include in jeka.properties. |
 |scaffold.jekaDistribRepo [String] |Set a specific jeka.distrib.repo to include in jeka.properties. |
@@ -7332,7 +7396,8 @@ An immutable `java.nio.file.PathMatcher` based on `java.nio.file` glob pattern o
 
 ## `JkZipTree` 
 Same as `JkPathTree` but using a zip file instead of a directory. It allows you to manipulate a zip file
-  as a regular folder. 
+  as a regular folder. Close it after use, in a try-with-resources statement: see
+  [Extract Files from a Zip](../how-to/customize-build.md#extract-files-from-a-zip).
 
 ## `JkPathTreeSet` 
 An Immutable set of `JkPathTree`. Helpful to define a set of sources/resources and create jar/zip files.

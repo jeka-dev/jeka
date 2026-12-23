@@ -2870,6 +2870,10 @@
 are read by the launcher script, which only accepts their exact name in the environment (<code>jeka.java.version=21</code>), not
 the upper case form (<code>JEKA_JAVA_VERSION</code>). With the upper case form, <code>jeka --inspect</code> lists the value, but JeKa runs
 with the JDK selected without it, and projects compile for that JDK.</p>
+<p>The <code>JEKA_OPTS</code> environment variable is not a property: the launcher reads it, and passes its options to the JVM running
+JeKa, as in <code>JEKA_OPTS="-Xmx2g -Dmy.prop=value"</code>. Quotes group words. The versions after 0.12.2 put
+<code>-XX:TieredStopAtLevel=1</code> before these options, for a faster startup. <code>JEKA_OPTS="-XX:TieredStopAtLevel=4"</code> restores the
+standard JIT compilation of the JVM: see <a href="../../how-to/network-ci/#speed-up-very-large-builds">Speed Up Very Large Builds</a>.</p>
 <p>JeKa also provides these properties, to use in other values (<code>${jeka.platform.os}</code>):</p>
 <table>
 <thead>
