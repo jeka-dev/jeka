@@ -148,6 +148,18 @@ Plain `https.proxyHost=...` lines in `global.properties` are not used. The `JAVA
 works too. JeKa passes these properties on to the JVMs it starts, such as the test JVM. JeKa sends no credentials to the proxy when
 it downloads dependencies: a proxy that requires authentication must let them through.
 
+## Speed Up Very Large Builds
+
+JeKa runs with the fast JIT compiler of the JVM only (C1), which suits most builds. A build that spends minutes compiling
+or testing inside the JeKa JVM may run faster with the standard JIT compilation. Try it, and compare the durations:
+
+```bash
+export JEKA_OPTS="-XX:TieredStopAtLevel=4"
+jeka project: build
+```
+
+Forked compilations and tests don't need it: their JVMs already use the standard JIT compilation.
+
 ## Cache Downloads in GitHub Actions
 
 A CI runner starts with an empty `~/.jeka/cache`. Save and restore it with the

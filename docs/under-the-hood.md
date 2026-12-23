@@ -27,6 +27,11 @@ On each run, the script:
 6. Otherwise, starts `dev.jeka.core.tool.Main` on the selected JDK, with the JARs of a `jeka-boot` folder, if any, on
    the classpath. The `JEKA_OPTS` environment variable passes options to this JVM, such as `-Xmx1g`.
 
+The versions after 0.12.2 start this JVM with `-XX:TieredStopAtLevel=1`: it compiles bytecode with C1, its fast JIT
+compiler, and never with C2, which optimizes more but takes longer. Most commands end before C2 pays off. This applies to
+what runs inside the JeKa JVM, such as in-process Java compilation, but not to programs run with `-p` nor to forked test
+JVMs. To use C2 again, see [Speed Up Very Large Builds](how-to/network-ci.md#speed-up-very-large-builds).
+
 ## Inside the JeKa Jar
 
 The jar has three groups of packages:

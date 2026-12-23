@@ -1,14 +1,18 @@
 # 0.12.3
 
 Less to read before creating a project, for people and AI agents: `scaffold` shows what it generated, and `jeka --llms` is
-shorter. Snapshots of JeKa are published again, and files can be copied out of a zip.
+shorter. Commands start faster, snapshots of JeKa are published again, and files can be copied out of a zip.
 
 ## Upgrade notes
 
-- Nothing to change from 0.12.2.
+- JeKa now runs with the fast JIT compiler of the JVM only (see below). If a very large build gets slower, set
+  `JEKA_OPTS="-XX:TieredStopAtLevel=4"` to restore the former behaviour.
 
 ## Improvements
 
+- Commands start faster: the JVM running JeKa uses its fast JIT compiler only (`-XX:TieredStopAtLevel=1`). On a small
+  project, `project: info` and an up-to-date `project: pack` take about 15 % less time. Programs run with `-p` and forked
+  tests are not concerned ([#699](https://github.com/jeka-dev/jeka/issues/699)).
 - `jeka --llms` starts with the commands creating a project, and what to change in the generated files, so that an AI agent
   can start without reading the documentation. The build of JeKa fails if this section is missing or not the first one.
 - `project: scaffold` and `jekasrc: scaffold` list the files they created; `project: scaffold` also displays the generated
