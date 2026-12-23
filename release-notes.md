@@ -1,10 +1,3 @@
-# Next release
-
-## Improvements
-
-- New external plugin: [`pmd`](https://github.com/jeka-dev/pmd-plugin) finds common programming flaws in Java sources with
-  PMD, and can import its rules from the quality profile of a SonarQube project.
-
 # 0.12.2
 
 A bug-fix release: `jeka-update` works on Windows and when Maven Central throttles, `jeka` runs from PowerShell 7, and
@@ -17,6 +10,8 @@ forked tests get the right context class loader. JeKa also no longer downloads G
 
 ## Improvements
 
+- New external plugin: [`pmd`](https://github.com/jeka-dev/pmd-plugin) finds common programming flaws in Java sources with
+  PMD, and can import its rules from the quality profile of a SonarQube project.
 - JeKa no longer downloads Gson: a small internal reader and writer handles the JSON it needs, for the SBOM, the reports of
   `depOutdated`, the GraalVM metadata and the `centralportal` plugin. In JSON files, characters such as `=`, `&` or `<` are
   now written as they are, no longer as `\u003d`: the serial number of a reproducible SBOM may differ from the one written
