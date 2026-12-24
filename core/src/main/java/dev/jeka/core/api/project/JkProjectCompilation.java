@@ -235,7 +235,11 @@ public class JkProjectCompilation {
                     .addText("inputs", inputDigest(runCompileSpec))
                     .addText("written-by-actions", JkPathTree.of(classDir).checksum("SHA-256"))
                     .get();
-            boolean upToDate = setAside
+
+            // An action may have added compile or post-compile actions, which may change the classes
+            boolean checkApplicable = isUpToDateCheckApplicable();
+            boolean upToDate = checkApplicable
+                    && setAside
                     && stored.get(0).equals(inputDigest)
                     && stored.get(1).equals(outputDigest(previousClassDir))
                     && JkPathTree.of(previousClassDir).containFiles();
@@ -253,7 +257,9 @@ public class JkProjectCompilation {
                 compileActions.run();
                 postCompileActions.run();
             }
-            CompilationFingerprint.write(fingerprintFile, inputDigest, outputDigest(classDir));
+            if (checkApplicable) {
+                CompilationFingerprint.write(fingerprintFile, inputDigest, outputDigest(classDir));
+            }
         } finally {
             runCompileSpec = null;
             JkPathTree.of(previousClassDir).deleteRoot();
@@ -544,6 +550,7 @@ public class JkProjectCompilation {
                 .addText("forked", project.compilerToolChain.isCompilationForked(javaVersion, compileSpec))
                 .addText("running-jdk", System.getProperty("java.home"))
                 .addText("options", String.join(" ", options))
+                .addText("skip-java-compilation", skipJavaCompilation)
                 .addTreeContents("sources", compileSpec.getSources())
                 .addTreeContents("resources", layout.resolveResources())
                 .addClasspath("classpath", compileSpec.getClasspath())

@@ -294,6 +294,38 @@ class JkProjectCompilationTest {
         assertTrue(compiles(config));
     }
 
+    @Test
+    void run_preCompileActionAddingPostCompileAction_alwaysRunsPostCompileAction() throws Exception {
+        writeSources();
+        Consumer<JkProject> noPostAction = project ->
+                project.compilation.preCompileActions.append("custom", () -> {});
+        AtomicInteger postRuns = new AtomicInteger();
+        Consumer<JkProject> addsPostAction = project -> project.compilation.preCompileActions.append("custom", () ->
+                project.compilation.postCompileActions.append("custom-post", postRuns::incrementAndGet));
+        assertTrue(compiles(noPostAction));
+        assertFalse(compiles(noPostAction));
+
+        assertTrue(compiles(addsPostAction));
+        assertEquals(1, postRuns.get());
+        assertTrue(compiles(addsPostAction));
+        assertEquals(2, postRuns.get());
+
+        // The classes may have been changed by the post-compile action
+        assertTrue(compiles(noPostAction));
+    }
+
+    @Test
+    void run_javaCompilationNoLongerSkipped_compiles() throws Exception {
+        writeSources();
+        JkProject project = project();
+        project.compilation.setSkipJavaCompilation(true);
+        project.compilation.run();
+        assertFalse(Files.exists(classDir(project).resolve("A.class")));
+
+        project().compilation.run();
+        assertTrue(Files.exists(classDir(project).resolve("A.class")));
+    }
+
     // Runs the compilation of a new project, and returns whether the Java sources were compiled
     @Test
     void run_classWrittenByPreCompileAction_isUsedByJavaSourcesOfMainAndTests() throws Exception {
