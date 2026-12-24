@@ -1,3 +1,10 @@
+# Next release
+
+## Improvements
+
+- The page [Customize a Build in Java](docs/how-to/customize-build.md) shows how to generate Java sources, and how to run code
+  once the jar is created.
+
 # 0.12.3
 
 Less to read before creating a project, for people and AI agents: `scaffold` shows what it generated, and `jeka --llms` is

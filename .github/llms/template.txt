@@ -68,7 +68,8 @@ To move an existing Maven project to JeKa, read `jeka --llms how-to/migrate-from
   codebase kept in `jeka-src/` alone, between a script and a project.
 - **Custom build steps** are plain Java, in `jeka-src/Custom.java`: use the JDK or any library, JeKa's own API is optional.
   Only a few lines plug the step in the build. `jeka --llms how-to/customize-build` has them, with examples to copy:
-  generate resources, download a file and check its SHA-256, extract files from a zip.
+  generate resources or Java sources, run code once the jar is created, download a file and check its SHA-256, extract
+  files from a zip.
 - **Dependency engine:** JeKa's own engine, relying on the JDK only, resolves dependencies as Maven does and
   publishes to Maven repositories. Ivy is no longer supported.
 - **Maven coordinates:** `dev.jeka:jeka-core`; plugins are `dev.jeka:<name>-plugin`.

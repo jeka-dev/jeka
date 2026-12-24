@@ -1,5 +1,5 @@
 ---
-description: "Customize a build with Java code in jeka-src: configure the project, add a custom task that generates resources, download a file with its checksum, extract files from a zip, add commands and settings, call other KBeans, change the compiler."
+description: "Customize a build with Java code in jeka-src: configure the project, add a custom task that generates resources or Java sources, or runs once the jar is created, download a file with its checksum, extract files from a zip, add commands and settings, call other KBeans, change the compiler."
 ---
 
 # Customize a Build in Java
@@ -100,16 +100,103 @@ Task: create-jar
 The application reads them from the classpath, at `/help/index.txt`. In a Spring Boot application, generate them in
 `static/help` to have them served at `/help/`.
 
-Where to plug an action, on `project.compilation` (or `project.test.compilation` for the test code):
+Where to plug an action, on the `JkProject`. For the test code, use `test.compilation` instead of `compilation`:
 
 | To | Use |
 |---|---|
-| Generate resources | `preCompileActions.insertBefore(name, JkProjectCompilation.RESOURCES_PROCESS_ACTION, action)`, as above |
-| Generate Java sources | `addSourceGenerator(name, dir -> ...)`: `dir` is compiled with the other sources |
-| Change the compiled classes | `postCompileActions.append(name, action)` |
+| Generate resources | `compilation.preCompileActions.insertBefore(name, JkProjectCompilation.RESOURCES_PROCESS_ACTION, action)`, as above |
+| Generate Java sources | `compilation.addSourceGenerator(name, dir -> ...)`, see [below](#generate-java-sources) |
+| Change the compiled classes | `compilation.postCompileActions.append(name, action)` |
+| Use the jar, or create other files | `pack.actions.append(name, action)`, see [below](#run-code-once-the-jar-is-created) |
 
-An action added to one of these lists runs on each build, and the Java sources are then always compiled. To skip an
-expensive action, see [Skip work when inputs are unchanged](../reference/api-files.md#skip-work-when-inputs-are-unchanged).
+An action that throws an exception fails the build. They all run on each build. With an
+action added to `preCompileActions` or `postCompileActions`, the Java sources are always compiled; with a source
+generator, only when a source changed. To skip an expensive action, see [Skip work when inputs are unchanged](../reference/api-files.md#skip-work-when-inputs-are-unchanged).
+
+## Generate Java Sources
+
+Register a source generator. JeKa runs it before the compilation, with the directory to write in, and compiles this
+directory with the other sources. This one gives the version of the project to the application:
+
+```java title="jeka-src/Custom.java"
+import dev.jeka.core.api.file.JkPathFile;
+import dev.jeka.core.api.project.JkProject;
+import dev.jeka.core.tool.JkPostInit;
+import dev.jeka.core.tool.KBean;
+import dev.jeka.core.tool.builtins.project.ProjectKBean;
+
+import java.nio.file.Path;
+
+class Custom extends KBean {
+
+    @JkPostInit(required = true)
+    private void postInit(ProjectKBean projectKBean) {
+        JkProject project = projectKBean.project;
+        project.compilation.addSourceGenerator("build-info", dir -> generateBuildInfo(project, dir));
+    }
+
+    private void generateBuildInfo(JkProject project, Path dir) {
+        // The path follows the package. 'write' creates the parent directories
+        JkPathFile.of(dir.resolve("org/acme/BuildInfo.java")).write("""
+                package org.acme;
+
+                public class BuildInfo {
+                    public static final String VERSION = "%s";
+                }
+                """.formatted(project.getVersion()));
+    }
+}
+```
+
+`dir` is `jeka-output/generated-sources/java/build-info`, named after the generator: the sources of the project are not
+touched. The code of the project uses `BuildInfo` as any other class. `dir` keeps the files of the previous build until
+`--clean`: when the names of the generated files vary, empty it first with
+`JkPathTree.of(dir).createIfNotExists().deleteContent()`.
+
+## Run Code Once the Jar Is Created
+
+Append an action to `project.pack.actions`: they run in order, and the first one creates the jar.
+`project.artifactLocator.getMainArtifactPath()` gives the path of this jar, in its final form (a bootable jar with the
+Spring Boot plugin). This action gathers the jar and a start script in `jeka-output/dist`:
+
+```java title="jeka-src/Custom.java"
+import dev.jeka.core.api.file.JkPathFile;
+import dev.jeka.core.api.project.JkProject;
+import dev.jeka.core.tool.JkPostInit;
+import dev.jeka.core.tool.KBean;
+import dev.jeka.core.tool.builtins.project.ProjectKBean;
+
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+
+class Custom extends KBean {
+
+    @JkPostInit(required = true)
+    private void postInit(ProjectKBean projectKBean) {
+        JkProject project = projectKBean.project;
+        project.pack.actions.append("create-dist", () -> createDist(project.artifactLocator.getMainArtifactPath()));
+    }
+
+    private void createDist(Path jar) {
+        Path dist = jar.resolveSibling("dist");
+        JkPathFile.of(jar).copyToDir(dist, StandardCopyOption.REPLACE_EXISTING);
+        JkPathFile.of(dist.resolve("start.sh")).write("java -jar " + jar.getFileName() + "\n");
+    }
+}
+```
+
+```bash
+jeka project: pack
+```
+
+```text
+Task: create-jar
+      Jar created at: jeka-output/org.acme.demo.jar
+Task: create-dist
+```
+
+The action runs on each `pack` or `build`, also when the jar is up to date and not created again. To run an action before
+the jar is created, use `project.pack.actions.insertBefore(name, JkProjectPackaging.CREATE_JAR_ACTION, action)`.
 
 ## Download a File with Its Checksum
 
@@ -159,7 +246,7 @@ private void extractFonts(Path zipFile, Path targetDir) {
 }
 ```
 
-`copyToDir` creates `targetDir` when it doesn't exist. It copies from a zip with a JeKa version newer than 0.12.2. To keep
+`copyToDir` creates `targetDir` when it doesn't exist. It copies from a zip since JeKa 0.12.3. To keep
 the directories of the zip, use `zip.andMatching("**/*.ttf").copyTo(targetDir)`.
 
 ## Change a Default that Users Can Override
