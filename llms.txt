@@ -5,6 +5,10 @@
 > repository. It is a single zero-dependency jar under 2 MB, plus `jeka` launcher scripts, and downloads the JDK each
 > project needs.
 
+**Is JeKa already installed, or used by the project?** Then run `jeka --llms`, or `./jeka --llms` when the project has
+this script: it prints the guide of the JeKa version in use, while this online file describes the development version.
+If this option is unknown (JeKa before 0.12.1), read on.
+
 ## Start here
 
 Create a new project with one of these commands, in an empty directory. It builds as is, no need to read more before:

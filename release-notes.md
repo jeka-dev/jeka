@@ -10,6 +10,8 @@
   compiler. This also applies to `@project.sbom.embed=true` and to the `kotlin` plugin, for the Java sources: Kotlin sources
   are still compiled each time. Compile actions added by the build and post-compile actions still turn the check off
   ([#709](https://github.com/jeka-dev/jeka/issues/709)).
+- The online `llms.txt` and `llms-full.txt` first tell AI agents to run `jeka --llms` when JeKa is installed, as this guide
+  is the one of the version in use.
 
 # 0.12.3
 

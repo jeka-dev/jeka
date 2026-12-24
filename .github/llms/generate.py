@@ -19,6 +19,11 @@ ROOT = Path(__file__).resolve().parents[2]
 RAW = 'https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/'
 PLUGINS_PROPS = ROOT / 'core/src/main/java/dev/jeka/core/tool/official-plugins.properties'
 
+# Only in the files published online: the guide shipped with JeKa (LlmsGuideMaker.java) always has the right version.
+VERSION_NOTE = """**Is JeKa already installed, or used by the project?** Then run `jeka --llms`, or `./jeka --llms` when the project has
+this script: it prints the guide of the JeKa version in use, while this online file describes {version}.
+If this option is unknown (JeKa before 0.12.1), read on."""
+
 
 class _Loader(yaml.SafeLoader):
     """Reads mkdocs.yml, ignoring its Python tags (e.g. !!python/name:...)."""
@@ -83,16 +88,19 @@ def plugins_markdown():
 
 def llms_txt():
     template = (ROOT / '.github/llms/template.txt').read_text()
+    online_note = VERSION_NOTE.format(version='the development version')
     # Same check as LlmsGuideMaker.java, for the guide shipped with JeKa
     first_section = re.split(r'^## ', template, flags=re.M)[1]
     if not first_section.startswith('Start here\n') or 'jeka project: scaffold' not in first_section:
         raise SystemExit("template.txt: the first section must be '## Start here', with the scaffold commands.")
+    template = template.replace('## Start here\n', f'{online_note}\n\n## Start here\n', 1)
     text = template.replace('{{NAV}}', nav_markdown(ROOT / 'docs')).replace('{{PLUGINS}}', plugins_markdown())
     return re.sub(r'\n{3,}', '\n\n', text)
 
 
 def llms_full(docs_dir):
     parts = [(ROOT / '.github/llms/template.txt').read_text().split('\n\n')[0].strip(),
+             VERSION_NOTE.format(version='the latest release'),
              'The whole JeKa documentation, page after page, in the order of the site navigation.']
     for trail, title, target in walk(nav()):
         if target.startswith('http'):
