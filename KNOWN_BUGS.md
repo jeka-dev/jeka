@@ -36,13 +36,6 @@ Bugs found but not fixed yet. Last updated on 2026-12-24; `git log -- KNOWN_BUGS
   option is only added to the compilations of the `JkProject`. Where: `JkSpringbootProject.configure`; the `jekasrc` path
   of `SpringbootKBean` has no equivalent. Workaround: name the parameter, `@PathVariable("id")`. Evidence:
   *sample-maintainer agent*, on 0.12.0 and on the 0.12.1 candidate, with `working-examples/springboot-base`.
-- **With the kotlin plugin, a Java source using a Kotlin class of the same project doesn't compile** (`cannot find symbol`);
-  the reverse, Kotlin using Java, works. Cause: Kotlin sources are compiled first, in the class directory, but this
-  directory is not on the classpath of javac. Where: `JkKotlinJvm.configureProject`
-  (`plugins/plugins.kotlin/src/dev/jeka/plugins/kotlin/JkKotlinJvm.java`), which adds it for the Kotlin tests only.
-  Workaround: `project.compilation.dependencies.add(project.compilation.layout.resolveClassDir().toAbsolutePath())` in a
-  `@JkPostInit` method. Evidence: *reproduced* on master (c512ab8), Kotlin 2.5.0, with a class of `src/main/java` calling
-  one of `src/main/kotlin`; the workaround was run too.
 
 ## Dependency management
 
