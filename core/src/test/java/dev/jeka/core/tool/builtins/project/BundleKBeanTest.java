@@ -1,7 +1,10 @@
 package dev.jeka.core.tool.builtins.project;
 
 import dev.jeka.core.api.java.JkJavaVersion;
+import dev.jeka.core.api.project.JkProject;
+import dev.jeka.core.api.system.JkProcess;
 import dev.jeka.core.internal.java.tools.Jpackage;
+import dev.jeka.core.internal.utils.SystemUtils;
 import dev.jeka.core.tool.KBeanTestLoader;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -10,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -92,6 +96,99 @@ class BundleKBeanTest {
         assertTrue(modulePath.get(0).contains(modDir.toString()), modulePath.toString());
         List<String> addModules = jpackage.findOptionValues("--add-modules").orElseThrow();
         assertTrue(addModules.get(0).contains("java.logging"), addModules.toString());
+    }
+
+    // As the javafx plugin does: declares a module path, and the modules to add
+    @Test
+    void pack_projectHasModules_appFindsThemAndTheDefaultJdkModules() throws Exception {
+        Path baseDir = tempDir.toRealPath();
+        BundleKBean bundle = loadAppUsingModule(baseDir, "");
+        bundle.pack();
+        assertEquals("fxlib=true java.sql=true", runBundledApp(baseDir));
+    }
+
+    @Test
+    void pack_projectHasModulesAndJdepsCompute_appFindsThem() throws Exception {
+        Path baseDir = tempDir.toRealPath();
+        BundleKBean bundle = loadAppUsingModule(baseDir,
+                "@bundle.jpackage.options.all.--add-modules=JDEPS-COMPUTE,java.xml\n");
+        bundle.pack();
+        assertEquals("fxlib=true java.sql=false", runBundledApp(baseDir));
+        String release = Files.readString(findFile(baseDir.resolve("jeka-output/app"), "release"));
+        assertTrue(release.contains("java.xml"), release);
+        assertTrue(release.contains("java.logging"), release);
+    }
+
+    @Test
+    void pack_jdepsComputeWithoutModulePath_bundlesComputedModules() throws Exception {
+        Path baseDir = tempDir.toRealPath();
+        write(baseDir.resolve("jeka.properties"), "@project=on\n@project.pack.mainClass=app.Main\n@bundle=on\n"
+                + APP_IMAGE_PROPS + "@bundle.jpackage.options.all.--add-modules=JDEPS-COMPUTE\n");
+        writeMain(baseDir);
+        KBeanTestLoader.load(baseDir, BundleKBean.class).pack();
+        String release = Files.readString(findFile(baseDir.resolve("jeka-output/app"), "release"));
+        assertTrue(release.contains("java.logging"), release);
+        assertFalse(release.contains("java.sql"), release);
+    }
+
+    @Test
+    void pack_customJreAndJdepsCompute_isIgnored() throws Exception {
+        String release = packAndReadRelease(tempDir.toRealPath(),
+                "@bundle.jpackage.options.all.--add-modules=JDEPS-COMPUTE\n");
+        assertTrue(release.contains("java.logging"), release);
+    }
+
+    private static final String APP_IMAGE_PROPS = "@bundle.jpackage.options.all.--type=app-image\n"
+            + "@bundle.jpackage.options.all.--name=app\n"
+            + "@bundle.jpackage.options.windows.--win-console=\n";
+
+    // The 'fxlib' module is only on the module path, not in the runtime libs
+    private BundleKBean loadAppUsingModule(Path baseDir, String extraProps) throws Exception {
+        Path lib = baseDir.resolve("lib-fx");
+        write(lib.resolve("src/main/java/module-info.java"), "module fxlib { exports fxlib; }");
+        write(lib.resolve("src/main/java/fxlib/Lib.java"), "package fxlib; public class Lib { }");
+        JkProject libProject = JkProject.of().setBaseDir(lib);
+        libProject.pack.run();
+        Path libJar = libProject.artifactLocator.getMainArtifactPath().toAbsolutePath();
+
+        write(baseDir.resolve("jeka.properties"), "@project=on\n@project.pack.mainClass=app.Main\n@bundle=on\n"
+                + APP_IMAGE_PROPS + extraProps);
+        write(baseDir.resolve("src/main/java/app/Main.java"), """
+                package app;
+                public class Main {
+                    public static void main(String[] args) {
+                        java.util.logging.Logger.getGlobal();
+                        System.out.println("fxlib=" + new fxlib.Lib().getClass().getModule().isNamed()
+                            + " java.sql=" + ModuleLayer.boot().findModule("java.sql").isPresent());
+                    }
+                }
+                """);
+        BundleKBean bundle = KBeanTestLoader.load(baseDir, BundleKBean.class);
+        JkProject project = bundle.getRunbase().load(ProjectKBean.class).project;
+        project.compilation.dependencies.add(libJar);
+        project.jpmsModules.modulePathCustomizer.append(paths -> paths.add(libJar));
+        project.jpmsModules.addModulesCustomizer.append(modules -> modules.add("fxlib"));
+        return bundle;
+    }
+
+    private static String runBundledApp(Path baseDir) throws Exception {
+        Path launcher = findFile(baseDir.resolve("jeka-output"), SystemUtils.IS_WINDOWS ? "app.exe" : "app");
+        return JkProcess.of(launcher).setCollectStdout(true).exec().getStdoutAsString().trim();
+    }
+
+    private static Path findFile(Path dir, String name) throws Exception {
+        Path root = SystemUtils.IS_MACOS && !Files.exists(dir) ? Path.of(dir + ".app") : dir;
+        try (Stream<Path> files = Files.walk(root)) {
+            return files.filter(file -> file.getFileName().toString().equals(name))
+                    .filter(Files::isRegularFile)
+                    .findFirst().orElseThrow();
+        }
+    }
+
+    private static void writeMain(Path baseDir) throws Exception {
+        write(baseDir.resolve("src/main/java/app/Main.java"),
+                "package app; public class Main { public static void main(String[] args) { "
+                        + "java.util.logging.Logger.getGlobal(); } }");
     }
 
     private static String packAndReadRelease(Path baseDir, String extraProps) throws Exception {

@@ -97,7 +97,15 @@ Use `JDEPS-COMPUTE` to automatically detect required JPMS modules:
 @bundle.jpackage.options.all.--add-modules=JDEPS-COMPUTE
 ```
 
-This analyzes the main JAR and its dependencies to determine which modules are needed. It has no effect when `customJre=true`.
+This analyzes the classes of the main JAR to determine which modules are needed. It has no effect when `customJre=true`.
+The runtime dependencies are not analyzed: add the modules they need after it, separated by commas, as
+`JDEPS-COMPUTE,java.sql`.
+
+### Applications Using Modules, as JavaFX
+
+The modules declared in `project.jpmsModules`, as the `javafx` plugin does, are added to the bundled runtime. Without
+`--add-modules`, it also holds the JDK modules that *jpackage* includes by default. With `--add-modules`, it holds only the
+modules listed there, those of the project, and the ones they require.
 
 ### Programmatic Configuration
 

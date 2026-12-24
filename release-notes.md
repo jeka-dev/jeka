@@ -23,6 +23,10 @@
 - `jeka -r ./my-project project: pack`, run from the directory above a multi-module project, no longer fails with
   `No runbase ... found` when a module depends on another one. `JkRunbase.findRunbase` also finds the runbases in this case
   ([#715](https://github.com/jeka-dev/jeka/issues/715)).
+- `bundle: pack` includes the modules of the project in the bundled application: a JavaFX application no longer needs
+  `@bundle.customJre=true` to start (it failed with `NoClassDefFoundError: javafx/application/Application`).
+- `@bundle.jpackage.options.all.--add-modules=JDEPS-COMPUTE` works again: it failed with
+  `Module JDEPS-COMPUTE not found`. It accepts other modules too, as `JDEPS-COMPUTE,java.sql`.
 
 # 0.12.3
 
