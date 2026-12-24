@@ -28,8 +28,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Tells whether jeka-src needs to be recompiled, by comparing a hash of its sources, the Java version and the
- * compilation classpath with those stored in <code>.jeka-work</code> by the previous compilation.
+ * Tells whether jeka-src needs to be recompiled, by comparing a hash of its sources, the Java version, the default
+ * compiler options and the compilation classpath with those stored in <code>.jeka-work</code> by the previous compilation.
  */
 class EngineCompilationUpdateTracker {
 
@@ -109,7 +109,7 @@ class EngineCompilationUpdateTracker {
 
     private String hashString() {
         String md5 = JkPathTree.of(baseDir.resolve(JkLocator.JEKA_SRC_DIR)).checksum("md5");
-        return md5 + ":" + JkJavaVersion.ofCurrent();
+        return md5 + ":" + JkJavaVersion.ofCurrent() + ":" + String.join(" ", Engine.JEKA_SRC_JAVA_OPTIONS);
     }
 
     private JkPathFile flagFile() {
