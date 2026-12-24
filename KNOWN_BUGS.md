@@ -18,12 +18,6 @@ Bugs found but not fixed yet. Last updated on 2026-12-24; `git log -- KNOWN_BUGS
   `@native.metadataRepoExcludedModules=org.springdoc:springdoc-openapi-starter-webmvc-ui`. Evidence: *reproduced*
   with Maven and Gradle in the build benchmark (#495), and with JeKa (`native: compile` of a scaffolded Spring Boot
   4.2.0 app with springdoc 3.2.1, macOS arm64, repository 1.1.18).
-- **`bundle: pack` with `@bundle.customJre=true` fails when a runtime dependency is a module requiring another dependency**
-  (`FindException: Module fxlib not found, required by bm`). Cause: `jdeps` analyzes each jar alone, with only
-  `project.jpmsModules` as module path. Where: `BundleKBean.computeModules`
-  (`core/src/main/java/dev/jeka/core/tool/builtins/project/BundleKBean.java`). Workaround: list the modules with
-  `@bundle.jlink.options.all.--add-modules`, or don't use `customJre`. Evidence: *reproduced* on master (0d5ff90e6), Linux,
-  JDK 21, with two small modular jars; not run with published libraries.
 - **A Spring Boot application written in `jeka-src` is not compiled with `-parameters`**: `@PathVariable long id` without
   a name gives an HTTP 500 (`Name for argument of type [long] not specified`), while it works in a project. Cause: the
   option is only added to the compilations of the `JkProject`. Where: `JkSpringbootProject.configure`; the `jekasrc` path

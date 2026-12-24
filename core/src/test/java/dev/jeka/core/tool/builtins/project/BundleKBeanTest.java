@@ -138,18 +138,55 @@ class BundleKBeanTest {
         assertTrue(release.contains("java.logging"), release);
     }
 
+    // As logback, a module requiring slf4j
+    @Test
+    void pack_customJreAndDependencyRequiringAnotherOne_bundlesTheirJdkModules() throws Exception {
+        Path baseDir = tempDir.toRealPath();
+        Path api = createLib(baseDir, "api", "module api { exports api; }",
+                "package api; public class Api { }");
+        Path impl = createLib(baseDir, "impl", "module impl { requires api; requires java.sql; exports impl; }",
+                "package impl; public class Impl { public api.Api api; public java.sql.Connection connection; }", api);
+        write(baseDir.resolve("jeka.properties"), "@project=on\n@project.pack.mainClass=app.Main\n@bundle=on\n"
+                + "@bundle.customJre=true\n" + APP_IMAGE_PROPS);
+        write(baseDir.resolve("src/main/java/app/Main.java"), """
+                package app;
+                public class Main {
+                    public static void main(String[] args) {
+                        System.out.println(new impl.Impl().connection + " "
+                            + ModuleLayer.boot().findModule("java.sql").isPresent());
+                    }
+                }
+                """);
+        BundleKBean bundle = KBeanTestLoader.load(baseDir, BundleKBean.class);
+        bundle.getRunbase().load(ProjectKBean.class).project.compilation.dependencies.add(api).add(impl);
+        bundle.pack();
+        assertEquals("null true", runBundledApp(baseDir));
+        String release = Files.readString(baseDir.resolve("jeka-output/jlink/custom-jre/release"));
+        assertFalse(release.contains("java.desktop"), release);
+    }
+
+    private static Path createLib(Path baseDir, String name, String moduleInfo, String source, Path... deps)
+            throws Exception {
+        Path dir = baseDir.resolve("lib-" + name);
+        String className = Character.toUpperCase(name.charAt(0)) + name.substring(1);
+        write(dir.resolve("src/main/java/module-info.java"), moduleInfo);
+        write(dir.resolve("src/main/java/" + name + "/" + className + ".java"), source);
+        JkProject project = JkProject.of().setBaseDir(dir);
+        for (Path dep : deps) {
+            project.compilation.dependencies.add(dep);
+        }
+        project.pack.run();
+        return project.artifactLocator.getMainArtifactPath().toAbsolutePath();
+    }
+
     private static final String APP_IMAGE_PROPS = "@bundle.jpackage.options.all.--type=app-image\n"
             + "@bundle.jpackage.options.all.--name=app\n"
             + "@bundle.jpackage.options.windows.--win-console=\n";
 
     // The 'fxlib' module is only on the module path, not in the runtime libs
     private BundleKBean loadAppUsingModule(Path baseDir, String extraProps) throws Exception {
-        Path lib = baseDir.resolve("lib-fx");
-        write(lib.resolve("src/main/java/module-info.java"), "module fxlib { exports fxlib; }");
-        write(lib.resolve("src/main/java/fxlib/Lib.java"), "package fxlib; public class Lib { }");
-        JkProject libProject = JkProject.of().setBaseDir(lib);
-        libProject.pack.run();
-        Path libJar = libProject.artifactLocator.getMainArtifactPath().toAbsolutePath();
+        Path libJar = createLib(baseDir, "fxlib", "module fxlib { exports fxlib; }",
+                "package fxlib; public class Fxlib { }");
 
         write(baseDir.resolve("jeka.properties"), "@project=on\n@project.pack.mainClass=app.Main\n@bundle=on\n"
                 + APP_IMAGE_PROPS + extraProps);
@@ -158,7 +195,7 @@ class BundleKBeanTest {
                 public class Main {
                     public static void main(String[] args) {
                         java.util.logging.Logger.getGlobal();
-                        System.out.println("fxlib=" + new fxlib.Lib().getClass().getModule().isNamed()
+                        System.out.println("fxlib=" + new fxlib.Fxlib().getClass().getModule().isNamed()
                             + " java.sql=" + ModuleLayer.boot().findModule("java.sql").isPresent());
                     }
                 }
