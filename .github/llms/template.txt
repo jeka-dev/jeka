@@ -50,6 +50,37 @@ jeka project: runJar          # run the jar
 
 To move an existing Maven project to JeKa, read `jeka --llms how-to/migrate-from-maven` instead.
 
+## Add your own code to the build
+
+It is plain Java, in `jeka-src/Custom.java`, activated by `@custom=on` in `jeka.properties`. These are the hook points:
+
+```java
+import dev.jeka.core.api.project.*;
+import dev.jeka.core.tool.*;
+import dev.jeka.core.tool.builtins.project.ProjectKBean;
+import java.nio.file.Path;
+
+@JkDep("org.commonmark:commonmark:0.24.0")   // library of the build only: not in the jar of the application
+class Custom extends KBean {
+
+    @JkPostInit(required = true)
+    private void postInit(ProjectKBean projectKBean) {
+        JkProject project = projectKBean.project;
+        // Before the compilation: write Java sources under 'dir', they are compiled with the others
+        project.compilation.addSourceGenerator("my-sources", (Path dir) -> { });
+        // Before the resources are copied: write files in a directory declared with 'compilation.layout.addResources(dir)'
+        project.compilation.preCompileActions.insertBefore("my-resources",
+                JkProjectCompilation.RESOURCES_PROCESS_ACTION, () -> { });
+        // Once the jar is in its final form
+        Path jar = project.artifactLocator.getMainArtifactPath();
+        project.pack.actions.append("my-task", () -> { });
+    }
+}
+```
+
+They run on each build, also when the classes and the jar are up to date, and an exception fails the build.
+`jeka --llms how-to/customize-build` has complete examples, and tells when each hook runs: no need to read the sources.
+
 ## Key facts
 
 - **KBeans** are the unit of behavior: a Java class extending `KBean` exposes public methods as commands and public
@@ -66,10 +97,6 @@ To move an existing Maven project to JeKa, read `jeka --llms how-to/migrate-from
   before 0.12.1, and still not set for code in `jeka-src/`).
 - **Two build modes:** `project` for Maven/Gradle-like projects (`src/main/java`, `src/test/java`), `jekasrc` for a
   codebase kept in `jeka-src/` alone, between a script and a project.
-- **Custom build steps** are plain Java, in `jeka-src/Custom.java`: use the JDK or any library, JeKa's own API is optional.
-  Only a few lines plug the step in the build. `jeka --llms how-to/customize-build` has them, with examples to copy:
-  generate resources or Java sources, run code once the jar is created, download a file and check its SHA-256, extract
-  files from a zip.
 - **Dependency engine:** JeKa's own engine, relying on the JDK only, resolves dependencies as Maven does and
   publishes to Maven repositories. Ivy is no longer supported.
 - **Maven coordinates:** `dev.jeka:jeka-core`; plugins are `dev.jeka:<name>-plugin`.

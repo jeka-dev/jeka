@@ -1,5 +1,5 @@
 ---
-description: "Customize a build with Java code in jeka-src: configure the project, add a custom task that generates resources or Java sources, or runs once the jar is created, download a file with its checksum, extract files from a zip, add commands and settings, call other KBeans, change the compiler."
+description: "Customize a build with Java code in jeka-src: configure the project, add a custom task that generates resources or Java sources, or runs once the jar is created, use a library in it, download a file with its checksum, extract files from a zip, add commands and settings, call other KBeans, change the compiler."
 ---
 
 # Customize a Build in Java
@@ -109,8 +109,16 @@ Where to plug an action, on the `JkProject`. For the test code, use `test.compil
 | Change the compiled classes | `compilation.postCompileActions.append(name, action)` |
 | Use the jar, or create other files | `pack.actions.append(name, action)`, see [below](#run-code-once-the-jar-is-created) |
 
-An action that throws an exception fails the build. They all run on each build. With an
-action added to `preCompileActions` or `postCompileActions`, the Java sources are always compiled; with a source
+What you can rely on:
+
+- The order is: source generators, `preCompileActions`, compilation, `postCompileActions`, then `pack.actions`. In each
+  list, actions run in the order they were added, one at a time.
+- They run on each build, also when the classes and the jar are up to date. `project: compile` and `project: test` don't
+  run `pack.actions`; `project: runJar` runs them only when the jar doesn't exist yet.
+- An action that throws an exception fails the build, with the message of the exception.
+- The directories given by JeKa may hold the files of the previous build, until `--clean`.
+
+With an action added to `preCompileActions` or `postCompileActions`, the Java sources are always compiled; with a source
 generator, only when a source changed. To skip an expensive action, see [Skip work when inputs are unchanged](../reference/api-files.md#skip-work-when-inputs-are-unchanged).
 
 ## Generate Java Sources
@@ -198,6 +206,45 @@ Task: create-dist
 The action runs on each `pack` or `build`, also when the jar is up to date and not created again. To run an action before
 the jar is created, use `project.pack.actions.insertBefore(name, JkProjectPackaging.CREATE_JAR_ACTION, action)`.
 
+## Use a Library in a Custom Task
+
+Declare it with `@JkDep` on the class that uses it, as many times as needed. JeKa downloads it with its transitive
+dependencies to compile and run `jeka-src`. It is neither on the classpath of the application nor in its jar. This action
+converts `CHANGELOG.md` to HTML with commonmark, and embeds the result in the jar:
+
+```java title="jeka-src/Custom.java"
+import dev.jeka.core.api.file.JkPathFile;
+import dev.jeka.core.api.project.JkProjectCompilation;
+import dev.jeka.core.tool.JkDep;
+import dev.jeka.core.tool.JkPostInit;
+import dev.jeka.core.tool.KBean;
+import dev.jeka.core.tool.builtins.project.ProjectKBean;
+import org.commonmark.parser.Parser;
+import org.commonmark.renderer.html.HtmlRenderer;
+
+import java.nio.file.Path;
+
+@JkDep("org.commonmark:commonmark:0.24.0")
+class Custom extends KBean {
+
+    @JkPostInit(required = true)
+    private void postInit(ProjectKBean projectKBean) {
+        JkProjectCompilation compilation = projectKBean.project.compilation;
+        Path generatedDir = compilation.layout.resolveGeneratedResourceDir().toAbsolutePath();
+        compilation.layout.addResources(generatedDir);
+        compilation.preCompileActions.insertBefore("changelog", JkProjectCompilation.RESOURCES_PROCESS_ACTION,
+                () -> convert(getBaseDir().resolve("CHANGELOG.md"), generatedDir.resolve("changelog.html")));
+    }
+
+    private void convert(Path markdown, Path html) {
+        String text = JkPathFile.of(markdown).readAsString();
+        JkPathFile.of(html).write(HtmlRenderer.builder().build().render(Parser.builder().build().parse(text)));
+    }
+}
+```
+
+The other classes of `jeka-src` can use the library too. When a task grows, move its code to a class of its own there.
+
 ## Download a File with Its Checksum
 
 Download a file once, check its SHA-256, and keep it in `.jeka-work`, which survives `--clean`. Call this method from an
@@ -224,7 +271,9 @@ private Path download(String url, String sha256) {
 }
 ```
 
-`fetchContentFrom` creates the parent directories, follows redirects, and fails on an HTTP error such as 404.
+`fetchContentFrom` creates the parent directories, follows redirects, and fails on an HTTP error such as 404. The other
+methods of `JkPathFile` are `readAsString()`, `readAsLines()`, `write(String)`, `write(byte[])`, `copyToDir(dir)`,
+`move(target)`, `deleteIfExists()`, `exists()` and `get()`, which returns the `Path`.
 
 ## Extract Files from a Zip
 
