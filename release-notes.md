@@ -17,6 +17,9 @@
 
 - Java sources are compiled again once `project.compilation.setSkipJavaCompilation(true)` is removed from a build: with
   resources in the project, the compilation could be skipped as up to date, leaving no class.
+- With the `kotlin` plugin, Java sources can use the Kotlin classes of the same project: the compilation failed with
+  `cannot find symbol`. More generally, Java sources can use the classes that a pre-compile action writes in the class
+  directory.
 
 # 0.12.3
 

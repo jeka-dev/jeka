@@ -327,6 +327,61 @@ class JkProjectCompilationTest {
     }
 
     // Runs the compilation of a new project, and returns whether the Java sources were compiled
+    @Test
+    void run_classWrittenByPreCompileAction_isUsedByJavaSourcesOfMainAndTests() throws Exception {
+        write("src/main/java/UseLib.java", "public class UseLib { String s = Lib.hello(); }");
+        write("src/test/java/UseTestLib.java", "public class UseTestLib { String s = TestLib.hello() + new UseLib(); }");
+        JkProject project = projectWithCompiledLibs();
+        project.compilation.run();
+        project.test.compilation.run();
+        Path useLib = classDir(project).resolve("UseLib.class");
+        assertTrue(Files.exists(testClassDir(project).resolve("UseTestLib.class")));
+
+        // The dependencies are not changed
+        assertTrue(project.compilation.dependencies.get().getEntries().isEmpty());
+
+        // Still skipped when nothing changed
+        FileTime time = Files.getLastModifiedTime(useLib);
+        projectWithCompiledLibs().compilation.run();
+        assertEquals(time, Files.getLastModifiedTime(useLib));
+
+        // A class of the previous compilation is not used
+        Files.delete(baseDir.resolve("src/main/java/UseLib.java"));
+        write("src/main/java/Other.java", "public class Other { UseLib useLib; }");
+        assertThrows(IllegalStateException.class, () -> projectWithCompiledLibs().compilation.run());
+    }
+
+    @Test
+    void run_classWrittenByPreCompileActionAndProjectDeclaringProcessor_compiles() throws Exception {
+        write("src/main/resources/META-INF/services/javax.annotation.processing.Processor", "MyProcessor");
+        write("src/main/java/MyProcessor.java", """
+                public class MyProcessor extends javax.annotation.processing.AbstractProcessor {
+                    String s = Lib.hello();
+                    public boolean process(java.util.Set<? extends javax.lang.model.element.TypeElement> annotations,
+                            javax.annotation.processing.RoundEnvironment env) { return false; }
+                }
+                """);
+        JkProject project = projectWithCompiledLibs();
+        project.compilation.run();
+        assertTrue(Files.exists(classDir(project).resolve("MyProcessor.class")));
+    }
+
+    // A pre-compile action writes a class in the class dir, as the kotlin plugin does
+    private JkProject projectWithCompiledLibs() {
+        JkProject project = project();
+        project.compilation.preCompileActions.append("lib", () -> compileLib("Lib", classDir(project)));
+        project.test.compilation.preCompileActions.append("lib", () -> compileLib("TestLib", testClassDir(project)));
+        return project;
+    }
+
+    private void compileLib(String name, Path classDir) {
+        Path source = baseDir.resolve("other-language/" + name + ".java");
+        write(source, "public class " + name + " { public static String hello() { return \"hello\"; } }");
+        int code = javax.tools.ToolProvider.getSystemJavaCompiler()
+                .run(null, null, null, "-d", classDir.toString(), source.toString());
+        assertEquals(0, code);
+    }
+
     private boolean compiles(Consumer<JkProject> config) {
         JkProject project = project();
         config.accept(project);

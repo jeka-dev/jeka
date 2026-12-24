@@ -576,6 +576,7 @@ public class JkProjectCompilation {
                     .setProcessorPath(processorPath.toList().isEmpty() ? classpath : processorPath);
         } else {
             compileSpec.setClasspath(classpath).setProcessorPath(processorPath);
+            addClassesOfPreCompileActions(compileSpec, classpath, processorPath);
         }
         compileSpec
             .setSources(layout.resolveSources().and(getGeneratedSourceDirs().toArray(new Path[0])))
@@ -587,6 +588,28 @@ public class JkProjectCompilation {
             compileSpec.addOptions("-verbose");
         }
         return compileSpec;
+    }
+
+    // Pre-compile actions may write classes in the class dir, as the 'kotlin' plugin does: Java sources can use them.
+    // With only the default action, the classes found here are those of the previous compilation. With the module path,
+    // javac already looks in its output dir.
+    private void addClassesOfPreCompileActions(JkJavaCompileSpec compileSpec, JkPathSequence classpath,
+                                               JkPathSequence processorPath) {
+        Path classDir = layout.resolveClassDir().toAbsolutePath().normalize();
+        if (hasOnlyDefaultPreCompileActions()
+                || !JkPathTree.of(classDir).andMatching("**/*.class", "*.class").containFiles()) {
+            return;
+        }
+        compileSpec.setClasspath(classpath.andPrepend(List.of(classDir)));
+
+        // Without processor path, javac looks for processors in the classpath: it would find the one that this
+        // project declares, before compiling it.
+        boolean declaresProcessor = Files.exists(
+                classDir.resolve("META-INF/services/javax.annotation.processing.Processor"));
+        if (declaresProcessor && processorPath.toList().isEmpty()) {
+            compileSpec.setProcessorPath(classpath.toList().isEmpty()
+                    ? List.of(getGeneratedSourcesForAnnoProcessors()) : classpath);
+        }
     }
 
     private List<String> debugInfoOptions() {
