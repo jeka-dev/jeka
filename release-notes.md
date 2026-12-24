@@ -13,6 +13,12 @@
 - The online `llms.txt` and `llms-full.txt` first tell AI agents to run `jeka --llms` when JeKa is installed, as this guide
   is the one of the version in use.
 
+## Fixes
+
+- With the `kotlin` plugin, Java sources can use the Kotlin classes of the same project: the compilation failed with
+  `cannot find symbol`. More generally, Java sources can use the classes that a pre-compile action writes in the class
+  directory.
+
 # 0.12.3
 
 Less to read before creating a project, for people and AI agents: `scaffold` shows what it generated, and `jeka --llms` is
