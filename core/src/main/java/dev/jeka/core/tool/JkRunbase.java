@@ -250,8 +250,7 @@ public final class JkRunbase {
      * @return The runbase found, or an empty optional if there is none.
      */
     public Optional<JkRunbase> findRunbase(String name) {
-        Path masterRelativePath = this.relBaseDir().resolve(name).normalize();
-        return MASTER.runbaseGraph().findRunbase(masterRelativePath.toString());
+        return MASTER.runbaseGraph().findRunbase(this.baseDir.resolve(name));
     }
 
     /**
@@ -259,8 +258,7 @@ public final class JkRunbase {
      * in its KBeans.
      */
     public List<JkRunbase> getInjectedRunbases() {
-        Path masterRelativePath = this.relBaseDir();
-        return MASTER.runbaseGraph().getInjectedRunbases(masterRelativePath.toString());
+        return MASTER.runbaseGraph().getInjectedRunbases(this.baseDir);
     }
 
     /**
@@ -288,7 +286,7 @@ public final class JkRunbase {
     public Optional<JkRunbase> findChildRunbase(String name) {
         AssertUtils.state(MASTER.getBaseDir().equals(this.getBaseDir()),
                 "%s", LOAD_CHILDREN_ON_PARENT_ONLY);
-        return runbaseGraph().findRunbase(name);
+        return runbaseGraph().findRunbase(this.baseDir.resolve(name));
     }
 
     /**
