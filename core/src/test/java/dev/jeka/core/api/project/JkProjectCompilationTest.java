@@ -1,13 +1,21 @@
 package dev.jeka.core.api.project;
 
+import dev.jeka.core.api.file.JkPathTree;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -92,6 +100,219 @@ class JkProjectCompilationTest {
         project.compilation.postCompileActions.append("custom", () -> {});
         project.compilation.run();
         assertNotEquals(aTime, Files.getLastModifiedTime(aClass));
+    }
+
+    @Test
+    void run_customPreCompileActionUnchanged_skipsCompilation() throws Exception {
+        writeSources();
+        AtomicInteger runs = new AtomicInteger();
+        Consumer<JkProject> config = project -> project.compilation.preCompileActions.append("custom", () -> {
+            runs.incrementAndGet();
+            write(classDir(project).resolve("generated.txt"), "generated");
+        });
+        assertTrue(compiles(config));
+        FileTime aTime = Files.getLastModifiedTime(classDir(project()).resolve("A.class"));
+
+        assertFalse(compiles(config));
+        assertEquals(2, runs.get());
+        assertEquals(aTime, Files.getLastModifiedTime(classDir(project()).resolve("A.class")));
+        assertEquals("generated", Files.readString(classDir(project()).resolve("generated.txt")));
+        assertEquals("hello", Files.readString(classDir(project()).resolve("res.txt")));
+        assertFalse(Files.exists(classDir(project()).resolveSibling("classes-previous")));
+    }
+
+    @Test
+    void run_customPreCompileActionAndSourceChanged_recompilesOnceAndRunsActionOnce() throws Exception {
+        writeSources();
+        AtomicInteger runs = new AtomicInteger();
+        Consumer<JkProject> config = project ->
+                project.compilation.preCompileActions.append("custom", runs::incrementAndGet);
+        compiles(config);
+        Files.delete(baseDir.resolve("src/main/java/B.java"));
+        assertTrue(compiles(config));
+        assertEquals(2, runs.get());
+        assertFalse(Files.exists(classDir(project()).resolve("B.class")));
+        assertFalse(compiles(config));
+    }
+
+    @Test
+    void run_customPreCompileActionAndClassDeleted_recompiles() throws Exception {
+        writeSources();
+        Consumer<JkProject> config = project ->
+                project.compilation.preCompileActions.append("custom", () -> {});
+        compiles(config);
+        Files.delete(classDir(project()).resolve("B.class"));
+        assertTrue(compiles(config));
+        assertTrue(Files.exists(classDir(project()).resolve("B.class")));
+    }
+
+    @Test
+    void run_sourceGeneratedByActionChanged_recompiles() throws Exception {
+        writeSources();
+        AtomicReference<String> body = new AtomicReference<>("int a;");
+        AtomicInteger runs = new AtomicInteger();
+        Consumer<JkProject> config = project -> {
+            Path dir = baseDir.resolve("jeka-output/my-sources");
+            project.compilation.layout.addSources(dir);
+            project.compilation.preCompileActions.append("custom", () -> {
+                runs.incrementAndGet();
+                write(dir.resolve("Gen.java"), "public class Gen { " + body.get() + " }");
+            });
+        };
+        assertTrue(compiles(config));
+        assertFalse(compiles(config));
+
+        body.set("int b;");
+        assertTrue(compiles(config));
+        assertEquals("b", loadedFieldName("Gen"));
+        assertEquals(3, runs.get());
+        assertFalse(compiles(config));
+    }
+
+    @Test
+    void run_resourceGeneratedByActionChangedOrRemoved_updatesClassDir() throws Exception {
+        writeSources();
+        AtomicReference<String> content = new AtomicReference<>("1");
+        Consumer<JkProject> config = project -> {
+            Path dir = baseDir.resolve("jeka-output/my-resources");
+            project.compilation.layout.addResources(dir);
+            project.compilation.preCompileActions.insertBefore("custom",
+                    JkProjectCompilation.RESOURCES_PROCESS_ACTION, () -> {
+                        JkPathTree.of(dir).createIfNotExists().deleteContent();
+                        if (content.get() != null) {
+                            write(dir.resolve("gen.txt"), content.get());
+                        }
+                    });
+        };
+        checkGeneratedFile(config, content);
+    }
+
+    // The files written in the class dir are not part of the resources, and are not deleted by the action
+    @Test
+    void run_fileWrittenInClassDirByActionChangedOrRemoved_updatesClassDir() throws Exception {
+        writeSources();
+        AtomicReference<String> content = new AtomicReference<>("1");
+        checkGeneratedFile(project -> project.compilation.preCompileActions.append("custom", () -> {
+            if (content.get() != null) {
+                write(classDir(project).resolve("gen.txt"), content.get());
+            }
+        }), content);
+    }
+
+    private void checkGeneratedFile(Consumer<JkProject> config, AtomicReference<String> content) throws Exception {
+        Path generated = classDir(project()).resolve("gen.txt");
+        assertTrue(compiles(config));
+        assertFalse(compiles(config));
+
+        content.set("2");
+        assertTrue(compiles(config));
+        assertEquals("2", Files.readString(generated));
+        assertFalse(compiles(config));
+
+        content.set(null);
+        assertTrue(compiles(config));
+        assertFalse(Files.exists(generated));
+        assertTrue(Files.exists(classDir(project()).resolve("A.class")));
+        assertFalse(compiles(config));
+    }
+
+    @Test
+    void run_compilerOptionAddedByAction_recompilesOnlyWhenItChanges() throws Exception {
+        writeSources();
+        AtomicReference<String> option = new AtomicReference<>("-g:none");
+        Consumer<JkProject> config = project -> project.compilation.preCompileActions.append("custom",
+                () -> project.compilation.addJavaCompilerOptions(option.get()));
+        assertTrue(compiles(config));
+        assertFalse(compiles(config));
+        option.set("-g");
+        assertTrue(compiles(config));
+        assertFalse(compiles(config));
+    }
+
+    @Test
+    void run_customPreCompileActionAndFailedCompilation_compilesAgain() throws Exception {
+        writeSources();
+        Consumer<JkProject> config = project ->
+                project.compilation.preCompileActions.append("custom", () -> {});
+        compiles(config);
+        write("src/main/java/B.java", "public class B { not java }");
+        assertThrows(IllegalStateException.class, () -> compiles(config));
+        assertThrows(IllegalStateException.class, () -> compiles(config));
+
+        // Back to the sources of the first build, whose fingerprint must be gone
+        write("src/main/java/B.java", "public class B { }");
+        assertTrue(compiles(config));
+        assertTrue(Files.exists(classDir(project()).resolve("B.class")));
+        assertFalse(compiles(config));
+    }
+
+    @Test
+    void run_customPreCompileActionFails_compilesAgain() throws Exception {
+        writeSources();
+        AtomicBoolean fail = new AtomicBoolean();
+        Consumer<JkProject> config = project -> project.compilation.preCompileActions.append("custom", () -> {
+            if (fail.get()) {
+                throw new IllegalStateException("custom failure");
+            }
+        });
+        compiles(config);
+        fail.set(true);
+        assertThrows(IllegalStateException.class, () -> compiles(config));
+        fail.set(false);
+        assertTrue(compiles(config));
+        assertTrue(Files.exists(classDir(project()).resolve("A.class")));
+    }
+
+    @Test
+    void run_sourceModifiedWhileCompiling_isCompiledByNextBuild() throws Exception {
+        writeSources();
+        AtomicBoolean modify = new AtomicBoolean(true);
+        Consumer<JkProject> config = project -> {
+            project.compilation.preCompileActions.append("custom", () -> {});
+            Runnable compile = project.compilation.compileActions.getRunnable(0);
+            project.compilation.compileActions.replaceOrAppend(JkProjectCompilation.JAVA_SOURCES_COMPILE_ACTION, () -> {
+                compile.run();
+                if (modify.getAndSet(false)) {
+                    write(baseDir.resolve("src/main/java/B.java"), "public class B { int late; }");
+                }
+            });
+        };
+        assertTrue(compiles(config));
+        assertTrue(compiles(config));
+        assertEquals("late", loadedFieldName("B"));
+        assertFalse(compiles(config));
+    }
+
+    @Test
+    void run_postCompileActionWithCustomPreCompileAction_alwaysRecompiles() throws Exception {
+        writeSources();
+        Consumer<JkProject> config = project -> {
+            project.compilation.preCompileActions.append("custom", () -> {});
+            project.compilation.postCompileActions.append("custom-post", () -> {});
+        };
+        assertTrue(compiles(config));
+        assertTrue(compiles(config));
+    }
+
+    // Runs the compilation of a new project, and returns whether the Java sources were compiled
+    private boolean compiles(Consumer<JkProject> config) {
+        JkProject project = project();
+        config.accept(project);
+        AtomicBoolean compiled = new AtomicBoolean();
+        Runnable compile = project.compilation.compileActions.getRunnable(0);
+        project.compilation.compileActions.replaceOrAppend(JkProjectCompilation.JAVA_SOURCES_COMPILE_ACTION, () -> {
+            compiled.set(true);
+            compile.run();
+        });
+        project.compilation.run();
+        return compiled.get();
+    }
+
+    private String loadedFieldName(String className) throws Exception {
+        URL[] urls = {classDir(project()).toUri().toURL()};
+        try (URLClassLoader loader = new URLClassLoader(urls)) {
+            return loader.loadClass(className).getDeclaredFields()[0].getName();
+        }
     }
 
     @Test
@@ -182,10 +403,17 @@ class JkProjectCompilationTest {
         write("src/test/java/ATest.java", "public class ATest { A a; B b; }");
     }
 
-    private void write(String relPath, String content) throws IOException {
-        Path file = baseDir.resolve(relPath);
-        Files.createDirectories(file.getParent());
-        Files.writeString(file, content);
+    private void write(String relPath, String content) {
+        write(baseDir.resolve(relPath), content);
+    }
+
+    private static void write(Path file, String content) {
+        try {
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, content);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
 }

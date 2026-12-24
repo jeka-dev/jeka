@@ -30,7 +30,9 @@ import dev.jeka.core.api.java.JkJavaVersion;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.PathUtils;
 
+import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
@@ -173,6 +175,10 @@ public class JkProjectCompilation {
             fullRun();
             return;
         }
+        if (!hasOnlyDefaultPreCompileActions()) {
+            runWithCustomPreCompileActions();
+            return;
+        }
         generateSources();
         Path fingerprintFile = fingerprintFile();
         try {
@@ -181,7 +187,7 @@ public class JkProjectCompilation {
             List<String> stored = CompilationFingerprint.read(fingerprintFile);
             boolean upToDate = stored.size() == 2
                     && stored.get(0).equals(inputDigest)
-                    && stored.get(1).equals(outputDigest())
+                    && stored.get(1).equals(outputDigest(layout.resolveClassDir()))
                     && JkPathTree.of(layout.resolveClassDir()).containFiles();
 
             // Deleted first, so a failure leaves no fingerprint
@@ -189,17 +195,90 @@ public class JkProjectCompilation {
             if (upToDate) {
                 // Resources are processed again, as interpolated values are not part of the fingerprint.
                 preCompileActions.run();
-                JkLog.startTask(JAVA_SOURCES_COMPILE_ACTION + taskSuffix());
-                JkLog.info("Nothing to compile: classes are up to date.");
-                JkLog.endTask();
+                logNothingToCompile();
             } else {
                 cleanAndCompile();
             }
-            CompilationFingerprint.write(fingerprintFile, inputDigest, outputDigest());
+            CompilationFingerprint.write(fingerprintFile, inputDigest, outputDigest(layout.resolveClassDir()));
         } finally {
             runCompileSpec = null;
         }
         done = true;
+    }
+
+    // What the added actions read is unknown, so they always run, in an empty class dir as for a full compilation.
+    // Then, everything the compiler reads is known: if it is the same as for the previous compilation, the previous
+    // class dir, set aside meanwhile, is put back. It holds what a compilation would give, without the files that
+    // the actions no longer write.
+    private void runWithCustomPreCompileActions() {
+        Path classDir = layout.resolveClassDir();
+        Path previousClassDir = classDir.resolveSibling(classDir.getFileName() + "-previous");
+        Path fingerprintFile = fingerprintFile();
+        List<String> stored = CompilationFingerprint.read(fingerprintFile);
+
+        // Deleted first, so a failure leaves no fingerprint
+        CompilationFingerprint.delete(fingerprintFile);
+        generateSources();
+        JkPathTree.of(previousClassDir).deleteRoot();   // left by an interrupted build
+        try {
+            boolean setAside = stored.size() == 2 && moveDir(classDir, previousClassDir);
+            if (setAside) {
+                JkPathTree.of(classDir).createIfNotExists();
+            } else {
+                JkPathTree.of(classDir).deleteContent();
+            }
+            preCompileActions.run();
+
+            // Computed before compiling: a source modified while the compiler runs is compiled by the next build
+            runCompileSpec = compileSpec();
+            String inputDigest = CompilationFingerprint.of()
+                    .addText("inputs", inputDigest(runCompileSpec))
+                    .addText("written-by-actions", JkPathTree.of(classDir).checksum("SHA-256"))
+                    .get();
+            boolean upToDate = setAside
+                    && stored.get(0).equals(inputDigest)
+                    && stored.get(1).equals(outputDigest(previousClassDir))
+                    && JkPathTree.of(previousClassDir).containFiles();
+            if (upToDate) {
+                JkPathTree.of(classDir).deleteRoot();
+                upToDate = moveDir(previousClassDir, classDir);
+                if (!upToDate) {
+                    JkPathTree.of(classDir).createIfNotExists();
+                    preCompileActions.run();
+                }
+            }
+            if (upToDate) {
+                logNothingToCompile();
+            } else {
+                compileActions.run();
+                postCompileActions.run();
+            }
+            CompilationFingerprint.write(fingerprintFile, inputDigest, outputDigest(classDir));
+        } finally {
+            runCompileSpec = null;
+            JkPathTree.of(previousClassDir).deleteRoot();
+        }
+        done = true;
+    }
+
+    // Returns false if the directory can't be moved, e.g. when another process uses it on Windows
+    private static boolean moveDir(Path dir, Path target) {
+        if (!Files.isDirectory(dir, LinkOption.NOFOLLOW_LINKS)) {
+            return false;
+        }
+        try {
+            Files.move(dir, target);
+            return true;
+        } catch (IOException e) {
+            JkLog.verbose("Cannot move %s to %s: %s", dir, target, e);
+            return false;
+        }
+    }
+
+    private void logNothingToCompile() {
+        JkLog.startTask(JAVA_SOURCES_COMPILE_ACTION + taskSuffix());
+        JkLog.info("Nothing to compile: classes are up to date.");
+        JkLog.endTask();
     }
 
     private void fullRun() {
@@ -241,8 +320,12 @@ public class JkProjectCompilation {
      * sources, resources, classpath, processor path, compiler options, Java version and compiled classes.
      * When something changed, all sources are compiled again.
      * <p>
-     * The check applies only when the pre-compile, compile and post-compile actions are the default ones, as
-     * the inputs of other actions are unknown. Default is <code>true</code>.
+     * Actions added to {@link #preCompileActions} run on each build, in an empty class directory, as their inputs
+     * are unknown. Java compilation is then skipped if they changed nothing for the compiler: neither the items
+     * above, nor the files written in the class directory before the compilation.
+     * <p>
+     * The check does not apply when {@link #compileActions} are not the default ones, or when there are
+     * {@link #postCompileActions}, as these actions may change the classes. Default is <code>true</code>.
      */
     public JkProjectCompilation setSkipIfUpToDate(boolean skipIfUpToDate) {
         this.skipIfUpToDate = skipIfUpToDate;
@@ -435,9 +518,12 @@ public class JkProjectCompilation {
 
     private boolean isUpToDateCheckApplicable() {
         return skipIfUpToDate
-                && preCompileActions.getRunnableNames().equals(List.of(RESOURCES_PROCESS_ACTION))
                 && compileActions.getRunnableNames().equals(List.of(JAVA_SOURCES_COMPILE_ACTION))
                 && postCompileActions.getSize() == 0;
+    }
+
+    private boolean hasOnlyDefaultPreCompileActions() {
+        return preCompileActions.getRunnableNames().equals(List.of(RESOURCES_PROCESS_ACTION));
     }
 
     private Path fingerprintFile() {
@@ -466,9 +552,9 @@ public class JkProjectCompilation {
                 .get();
     }
 
-    private String outputDigest() {
+    private static String outputDigest(Path classDir) {
         return CompilationFingerprint.of()
-                .addTreeAttributes("classes", layout.resolveClassDir())
+                .addTreeAttributes("classes", classDir)
                 .get();
     }
 

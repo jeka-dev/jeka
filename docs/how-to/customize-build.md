@@ -118,8 +118,13 @@ What you can rely on:
 - An action that throws an exception fails the build, with the message of the exception.
 - The directories given by JeKa may hold the files of the previous build, until `--clean`.
 
-With an action added to `preCompileActions` or `postCompileActions`, the Java sources are always compiled; with a source
-generator, only when a source changed. To skip an expensive action, see [Skip work when inputs are unchanged](../reference/api-files.md#skip-work-when-inputs-are-unchanged).
+With a source generator or an action added to `preCompileActions`, the Java sources are compiled only when something
+changed for the compiler: a source, a resource, the classpath, an option, or a file written by the action in the class
+directory. So write the same content when nothing changed: a generated file holding the time of the build makes the
+sources compiled each time. With an action added to `postCompileActions`, the Java sources are always compiled.
+
+To skip an expensive action, see
+[Skip work when inputs are unchanged](../reference/api-files.md#skip-work-when-inputs-are-unchanged).
 
 ## Generate Java Sources
 
