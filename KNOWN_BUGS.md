@@ -24,18 +24,6 @@ Bugs found but not fixed yet. Last updated on 2026-12-24; `git log -- KNOWN_BUGS
   of `SpringbootKBean` has no equivalent. Workaround: name the parameter, `@PathVariable("id")`. Evidence:
   *sample-maintainer agent*, on 0.12.0 and on the 0.12.1 candidate, with `working-examples/springboot-base`.
 
-## Dependency management
-
-- **The in-memory resolution cache ignores the resolution parameters.** With `setUseInMemoryCache(true)` (as the
-  resolver of `JkProject`), resolving the same dependencies twice on one resolver with other parameters (conflict
-  resolver, `setKotlinPlatforms`, `setPreferredPackagings`) returns the result of the first call. Cause: `cachedResults`
-  is keyed on the dependencies only, and changing the parameters doesn't clear it (`setRepos` does). Where:
-  `JkDependencyResolver.resolve` and `cachedResult`
-  (`core/src/main/java/dev/jeka/core/api/depmanagement/resolution/JkDependencyResolver.java`). Workaround: change the
-  parameters before the first resolution, or use another resolver. Evidence: *from source*, found by known-bug-fixer
-  while fixing the same defect of the file system cache; no caller in core or the plugins is known to change the
-  parameters between two resolutions.
-
 ## Not bugs, but to plan
 
 - To plan: with a single test JVM, the XML report is per test engine (`TEST-junit-jupiter.xml`), not per test class

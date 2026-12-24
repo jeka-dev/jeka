@@ -48,7 +48,8 @@ import static dev.jeka.core.internal.utils.StringUtils.pluralize;
  *
  * Results can be cached at 2 levels, both disabled by default:
  * <ul>
- *     <li>In memory: stores the complete result tree, so the same dependencies are not resolved twice in a run.</li>
+ *     <li>In memory: stores the complete result tree, so the same dependencies are not resolved twice in a run with
+ *     the same parameters.</li>
  *     <li>On the file system: stores the resolved files, so they persist from one run to another
  *     (only for the <code>resolveFiles</code> methods).</li>
  * </ul>
@@ -70,7 +71,7 @@ public final class JkDependencyResolver  {
 
     private JkRepoSet repos = JkRepoSet.of();
 
-    private final Map<JkQualifiedDependencySet, SoftReference<JkResolveResult>> cachedResults = new HashMap<>();
+    private final Map<CacheKey, SoftReference<JkResolveResult>> cachedResults = new HashMap<>();
 
     private boolean useInMemoryCache;
 
@@ -196,10 +197,11 @@ public final class JkDependencyResolver  {
 
     /**
      * Sets the module and version the resolution is made for. It is the root of the resolved dependency tree,
-     * and the underlying dependency engine may use it to cache the resolution.
+     * and the underlying dependency engine may use it to cache the resolution. Clears the in-memory cache.
      */
     public JkDependencyResolver setModuleHolder(JkCoordinate versionedModule) {
         this.moduleHolder = versionedModule;
+        this.cachedResults.clear();
         return this;
     }
 
@@ -288,7 +290,8 @@ public final class JkDependencyResolver  {
         if (qualifiedDependencies.getEntries().isEmpty()) {
             return JkResolveResult.ofRoot(moduleHolder);
         }
-        JkResolveResult resolveResult = cachedResult(qualifiedDependencies);
+        CacheKey cacheKey = new CacheKey(qualifiedDependencies, resolutionSettings(params));
+        JkResolveResult resolveResult = cachedResult(cacheKey);
         if (resolveResult == null) {
             String msgSuffix = StringUtils.isBlank(purpose) ? "" : " for " + purpose;
             JkLog.info("Resolving dependencies%s...", msgSuffix);
@@ -298,9 +301,9 @@ public final class JkDependencyResolver  {
             System.out.print(JkAnsi.of().cursorUp(1));
             System.out.print(JkAnsi.of().eraseLine(JkAnsi.EraseKind.ALL));
 
-            // Cached under the requested dependencies, the key read above, and before customization
+            // Cached under the requested dependencies and parameters, the key read above, and before customization
             if (useInMemoryCache) {
-                this.cachedResults.put(qualifiedDependencies, new SoftReference<>(resolveResult));
+                this.cachedResults.put(cacheKey, new SoftReference<>(resolveResult));
             }
         }
 
@@ -311,11 +314,11 @@ public final class JkDependencyResolver  {
         return resolveResult;
     }
 
-    private JkResolveResult cachedResult(JkQualifiedDependencySet qualifiedDependencies) {
+    private JkResolveResult cachedResult(CacheKey cacheKey) {
         if (!useInMemoryCache) {
             return null;
         }
-        SoftReference<JkResolveResult> reference = cachedResults.get(qualifiedDependencies);
+        SoftReference<JkResolveResult> reference = cachedResults.get(cacheKey);
         return reference == null ? null : reference.get();
     }
 
@@ -527,10 +530,7 @@ public final class JkDependencyResolver  {
         StringBuilder context = new StringBuilder(qualifiedDependencies.md5());
         effectiveRepos().getRepos().forEach(repo -> context.append('|').append(repo.getUrl()));
         context.append('|').append(JkLocator.getJekaRepositoryCacheDir().toAbsolutePath().normalize());
-        context.append('|').append(params.getConflictResolver())
-                .append('|').append(params.getKotlinPlatforms())
-                .append('|').append(params.getPreferredPackagings())
-                .append('|').append(params.isFailOnDependencyResolutionError());
+        resolutionSettings(params).forEach(setting -> context.append('|').append(setting));
         context.append('|').append(jekaBuildId());
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
@@ -538,6 +538,13 @@ public final class JkDependencyResolver  {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    // The parameters changing the result of a resolution, part of the key of both caches. Copied, as the parameters are
+    // mutable. The customizers are not part of them: they apply to the results read from the in-memory cache too.
+    private static List<Object> resolutionSettings(JkResolutionParameters params) {
+        return List.of(params.getConflictResolver(), params.getKotlinPlatforms(), params.getPreferredPackagings(),
+                params.isFailOnDependencyResolutionError());
     }
 
     // A snapshot version, as 'master-SNAPSHOT' for local builds, changes from one build to another: its jar date too
@@ -575,6 +582,9 @@ public final class JkDependencyResolver  {
         }
         JkVersionProvider versionProvider = result.getVersionProvider();
         return result.withVersionProvider(versionProvider.withResolvedBoms(this.repos));
+    }
+
+    private record CacheKey(JkQualifiedDependencySet dependencies, List<Object> resolutionSettings) {
     }
 
 }
