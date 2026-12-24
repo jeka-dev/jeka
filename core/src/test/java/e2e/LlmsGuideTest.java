@@ -64,8 +64,8 @@ class LlmsGuideTest {
         List<String> commands = section.lines().filter(line -> line.startsWith("jeka "))
                 .map(line -> line.substring("jeka ".length()).replaceFirst("\\s+#.*", "")).toList();
         Assertions.assertEquals(List.of("-cp=dev.jeka:springboot-plugin springboot: project: scaffold "
-                        + "scaffold.kind=EMPTY scaffold.javaVersion=21 moduleId=org.acme:shop",
-                "project: scaffold scaffold.javaVersion=21 moduleId=org.acme:shop", "project: build --clean", "project: runJar"), commands);
+                        + "scaffold.kind=EMPTY scaffold.javaVersion=21",
+                "project: scaffold scaffold.javaVersion=21", "project: build --clean", "project: runJar"), commands);
 
         String output = "";
         for (String command : commands.subList(1, commands.size())) {  // Spring Boot: see the tests of its plugin
@@ -79,9 +79,8 @@ class LlmsGuideTest {
                 "Lists the created files: " + output);
         Assertions.assertTrue(output.contains("jeka.kbean.default=project") && output.contains("[compile]"),
                 "Displays the files to change: " + output);
-        Assertions.assertTrue(output.contains("jeka.java.version=21") && output.contains("@project.moduleId=org.acme:shop"),
-                "Uses the options: " + output);
-        Assertions.assertTrue(Files.exists(baseDir.resolve("jeka-output/org.acme.shop.jar")), output);
+        Assertions.assertTrue(output.contains("jeka.java.version=21"), "Uses the options: " + output);
+        Assertions.assertTrue(Files.exists(baseDir.resolve("jeka-output/" + baseDir.getFileName() + ".jar")), output);
         JkPathTree.of(baseDir).deleteRoot();
     }
 

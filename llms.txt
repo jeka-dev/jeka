@@ -12,13 +12,13 @@ If this option is unknown (JeKa before 0.12.1), read on.
 ## Start here
 
 This section is enough to create and build a project: no need to search the full guide, nor to read the launcher script.
-Run one of these commands in an empty directory, with your Java version and your `group:name`:
+Run one of these commands in an empty directory, with your Java version:
 
 ```shell
 # Spring Boot application, without sample code
-jeka -cp=dev.jeka:springboot-plugin springboot: project: scaffold scaffold.kind=EMPTY scaffold.javaVersion=21 moduleId=org.acme:shop
+jeka -cp=dev.jeka:springboot-plugin springboot: project: scaffold scaffold.kind=EMPTY scaffold.javaVersion=21
 # Any other Java application, with a sample class and its test
-jeka project: scaffold scaffold.javaVersion=21 moduleId=org.acme:shop
+jeka project: scaffold scaffold.javaVersion=21
 ```
 
 The command displays the generated `jeka.properties`, which is ready to use, and `jeka.project.deps`, where you add your
@@ -41,7 +41,8 @@ org.springframework.boot:spring-boot-starter-webmvc-test
 `scaffold.kind=EMPTY` also works without Spring Boot: then add `@project.pack.jarType=FAT` and
 `@project.pack.detectMainClass=true` to `jeka.properties` for a runnable jar.
 
-The jar is `jeka-output/org.acme.shop.jar`, runnable with `java -jar`.
+The jar is `jeka-output/<name of the directory>.jar`, runnable with `java -jar`. To publish it, or to name it otherwise,
+set `@project.moduleId=org.acme:shop` in `jeka.properties`: it becomes `org.acme.shop.jar`.
 
 ```shell
 jeka project: build --clean   # run the tests and create the jar, in jeka-output

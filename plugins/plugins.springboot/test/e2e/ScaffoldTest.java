@@ -77,8 +77,7 @@ class ScaffoldTest {
         runChecker.scaffoldCmd = scaffoldArgs(command.substring(prefix.length()).replaceFirst("\\s+#.*", ""));
         runChecker.afterScaffold = baseDir -> {
             String props = JkPathFile.of(baseDir.resolve("jeka.properties")).readAsString();
-            AssertUtils.state(props.contains("jeka.java.version=21") && props.contains("@project.moduleId=org.acme:shop"),
-                    "Options of the command not found in jeka.properties:\n%s", props);
+            AssertUtils.state(props.contains("jeka.java.version=21"), "Options of the command not found in jeka.properties:\n%s", props);
             JkPathFile.of(baseDir.resolve("src/main/java/org/acme/shop/Application.java")).write("""
                     package org.acme.shop;
 
