@@ -34,7 +34,9 @@ class InstallJekaTest {
 
     private static final String IMAGE_NAME = "jk-test-install-ubuntu";
 
-    private static final Path DOCKER_DIR = dockerDir();
+    private static final Path DOCKER_DIR = findDir("core/src/test/java/e2e/docker_context");
+
+    private static final Path SHELL_DIR = findDir("core/src/main/shell");
 
     private static final boolean NO_CACHE = false;
 
@@ -52,12 +54,13 @@ class InstallJekaTest {
 
     @Test
     void installJeka_ok() {
-        // build an image of an empty ubuntu distribution, and install jeka wia curl
+        // build an image of an empty ubuntu distribution, and install jeka with the jeka-update script
         JkDocker.of().addParams("build")
                 .addParamsIf(NO_CACHE, "--no-cache")
                 .addParamsAsCmdLine("--build-arg CACHEBUST=%s", Instant.now())
-                .addParamsAsCmdLine("--progress=plain -t %s .", IMAGE_NAME)
-                .setWorkingDir(DOCKER_DIR)
+                .addParamsAsCmdLine("--progress=plain -t %s", IMAGE_NAME)
+                .addParams("-f", DOCKER_DIR.resolve("Dockerfile").toAbsolutePath().toString(), ".")
+                .setWorkingDir(SHELL_DIR)
                 .setInheritIO(true)
                 .exec();
 
@@ -70,14 +73,13 @@ class InstallJekaTest {
         }
     }
 
-    private static Path dockerDir() {
-        String candidate = "core/src/test/java/e2e/docker_context";
-        Path dockerDir = Paths.get(candidate);
-        if (!Files.isDirectory(dockerDir)) {
-            dockerDir = Paths.get("../" + candidate);
+    private static Path findDir(String candidate) {
+        Path dir = Paths.get(candidate);
+        if (!Files.isDirectory(dir)) {
+            dir = Paths.get("../" + candidate);
         }
-        AssertUtils.state(Files.exists(dockerDir), "%s does not exist", dockerDir);
-        return dockerDir;
+        AssertUtils.state(Files.exists(dir), "%s does not exist", dir);
+        return dir;
     }
 
 }

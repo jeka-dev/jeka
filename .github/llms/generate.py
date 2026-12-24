@@ -3,7 +3,8 @@
     python .github/llms/generate.py            # writes llms.txt at the repo root
     python .github/llms/generate.py --check    # fails if llms.txt is not up to date (CI)
     python .github/llms/generate.py --full <docs dir> <output file>
-                                               # writes llms-full.txt: every page of the nav, in nav order
+                                               # writes llms-full.txt: every page of the nav, in nav order.
+                                               # Both paths must be in the repo
 
 llms.txt is .github/llms/template.txt, where {{NAV}} is replaced by the pages of the mkdocs.yml nav, with the
 'description' of their front matter, and {{PLUGINS}} by the official plugins of official-plugins.properties.
@@ -110,9 +111,17 @@ def llms_full(docs_dir):
     return '\n\n'.join(parts) + '\n'
 
 
+def path_in_repo(arg):
+    path = Path(arg).resolve()
+    if not path.is_relative_to(ROOT):
+        raise SystemExit(f'{arg}: not in {ROOT}')
+    return path
+
+
 def main(args):
     if args[:1] == ['--full']:
-        Path(args[2]).write_text(llms_full(Path(args[1])))
+        docs_dir, output = path_in_repo(args[1]), path_in_repo(args[2])
+        output.write_text(llms_full(docs_dir))
         return
     target = ROOT / 'llms.txt'
     content = llms_txt()

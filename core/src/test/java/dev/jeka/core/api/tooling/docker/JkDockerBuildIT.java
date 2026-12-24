@@ -76,7 +76,7 @@ class JkDockerBuildIT {
         if (!JkDocker.of().isPresent()) {
             return;
         }
-        final Path certFile = Paths.get(JkDockerBuildIT.class.getResource("my-cert.jks").toURI());
+        final Path certFile = Paths.get(JkDockerBuildIT.class.getResource("my-cert.crt").toURI());
         final Path jarFile = Paths.get(JkDockerBuildIT.class.getResource("hello-jeka.jar").toURI());
         JkLog.setDecorator(JkLog.Style.INDENT);
 
@@ -88,8 +88,8 @@ class JkDockerBuildIT {
                 .add("WORKDIR /app")
                 .addEntrypoint("java", "-jar", "/app/my-app.jar")
                 .moveCursorBeforeUserNonRoot()
-                .addCopy(certFile, "/app/my-cert.jks")
-                .add("RUN keytool -import -file /app/my-cert.jks -keystore $JAVA_HOME/lib/security/cacerts -storepass changeit");
+                .addCopy(certFile, "/app/my-cert.crt")
+                .add("RUN keytool -import -noprompt -file /app/my-cert.crt -keystore $JAVA_HOME/lib/security/cacerts -storepass changeit");
         System.out.println(dockerBuild.renderDockerfile());
         Path contextDir = PathUtils.createTempDirectory("jk-docker-ctx");
         String imageName = "jk-test-java-from-scratch";

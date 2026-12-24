@@ -28,11 +28,7 @@ jobs:
           java-version: "21"
           distribution: "temurin"
 
-      - name: Install JeKa
-        run: |
-          curl -sL https://jeka.dev/install.sh | bash -s - install check
-          echo "$HOME/.jeka/bin" >> $GITHUB_PATH
-
+      # JeKa is compiled from the checked out sources: nothing downloaded is executed next to the secrets
       - name: Run triage agent
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -42,4 +38,4 @@ jobs:
           ISSUE_BODY:        ${{ github.event.issue.body }}
           ISSUE_AUTHOR:      ${{ github.event.issue.user.login }}
           REPO:              ${{ github.repository }}
-        run: "jeka triage: run"
+        run: "bash bootstrap.sh triage: run"
