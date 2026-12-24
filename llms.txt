@@ -22,7 +22,8 @@ jeka project: scaffold scaffold.javaVersion=21 moduleId=org.acme:shop
 ```
 
 The command displays the generated `jeka.properties`, which is ready to use, and `jeka.project.deps`, where you add your
-dependencies. Then write your code in `src/main/java` and `src/test/java`. With a database, `jeka.project.deps` becomes:
+dependencies. Then write your code in `src/main/java` and `src/test/java`: the Spring Boot project builds once it has an
+application class. With a database, `jeka.project.deps` becomes:
 
 ```ini
 # jeka.project.deps: 'group:name:version', without the version when a BOM of [version] sets it

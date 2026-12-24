@@ -34,6 +34,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 /**
  * End-to-end tests about scaffolding.
@@ -74,6 +75,33 @@ class ScaffoldTest {
                 .orElseThrow(() -> new AssertionError("No Spring Boot scaffold command in the guide: " + guide));
         RunChecker runChecker = new RunChecker();
         runChecker.scaffoldCmd = scaffoldArgs(command.substring(prefix.length()).replaceFirst("\\s+#.*", ""));
+        runChecker.afterScaffold = baseDir -> {
+            String props = JkPathFile.of(baseDir.resolve("jeka.properties")).readAsString();
+            AssertUtils.state(props.contains("jeka.java.version=21") && props.contains("@project.moduleId=org.acme:shop"),
+                    "Options of the command not found in jeka.properties:\n%s", props);
+            JkPathFile.of(baseDir.resolve("src/main/java/org/acme/shop/Application.java")).write("""
+                    package org.acme.shop;
+
+                    import org.springframework.boot.SpringApplication;
+                    import org.springframework.boot.autoconfigure.SpringBootApplication;
+                    import org.springframework.web.bind.annotation.GetMapping;
+                    import org.springframework.web.bind.annotation.RestController;
+
+                    @SpringBootApplication
+                    @RestController
+                    public class Application {
+
+                        public static void main(String[] args) {
+                            SpringApplication.run(Application.class, args);
+                        }
+
+                        @GetMapping("/")
+                        String hello() {
+                            return "Hello";
+                        }
+                    }
+                    """);
+        };
         runChecker.buildCmd = withJavaVersionArgs("project: build --clean");
         runChecker.runCmd = withJavaVersionArgs("project: runJar");
         runChecker.run();
@@ -127,6 +155,7 @@ class ScaffoldTest {
 
     private class RunChecker {
         String scaffoldCmd;
+        Consumer<Path> afterScaffold = baseDir -> {};
         String buildCmd;
         String runCmd;
         boolean cleanup = true;
@@ -140,6 +169,7 @@ class ScaffoldTest {
             executor.runWithDistribJekaShell(path, scaffoldCmd);
             String jekaPropsContent = JkPathFile.of(path.resolve("jeka.properties")).readAsString();
             JkLog.info(jekaPropsContent);
+            afterScaffold.accept(path);
             executor.runWithDistribJekaShell(path, buildCmd);
 
             if (runCmd != null) {
