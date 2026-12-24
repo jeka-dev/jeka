@@ -1,4 +1,8 @@
-# Next release
+# 0.12.4
+
+Mostly a bug-fix release: JavaFX applications packaged with `bundle: pack` start, Java sources can use the Kotlin classes of
+the same project, and multi-module builds run from another directory. Builds that generate sources or resources also
+compile less.
 
 ## Improvements
 
