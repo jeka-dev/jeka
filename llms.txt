@@ -95,7 +95,7 @@ They run on each build, also when the classes and the jar are up to date, and an
   jeka-src mode). Build code lives in `jeka-src/`.
 - **Spring Boot:** with `jeka.classpath=dev.jeka:springboot-plugin` and `@springboot=on`, `jeka project: pack` creates a
   bootable jar, and the Java code of the project is compiled with `-parameters`: don't add this compiler option (needed
-  before 0.12.1, and still not set for code in `jeka-src/`).
+  before 0.12.1, and before 0.12.4 for code in `jeka-src/`).
 - **Two build modes:** `project` for Maven/Gradle-like projects (`src/main/java`, `src/test/java`), `jekasrc` for a
   codebase kept in `jeka-src/` alone, between a script and a project.
 - **Dependency engine:** JeKa's own engine, relying on the JDK only, resolves dependencies as Maven does and
