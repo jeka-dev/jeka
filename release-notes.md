@@ -9,9 +9,9 @@ compile less.
 - The page [Customize a Build in Java](docs/how-to/customize-build.md) shows how to generate Java sources, and how to run code
   once the jar is created. It also shows how to use a library in a custom task, and tells when each hook runs.
 - `jeka --llms` shows the hook points of the build in a short class to copy.
-- `scaffold.javaVersion=21` sets the Java version of the generated project, and `project: scaffold` writes the `moduleId` given
-  in the command line to `jeka.properties`. `jeka --llms` starts with a single command using them, which leaves only
-  dependencies and code to write.
+- `scaffold.javaVersion=21` sets the Java version of the generated project. `jeka --llms` starts with a single command using
+  it, which leaves only dependencies and code to write.
+- `project: scaffold` writes the `moduleId` given in the command line to `jeka.properties`: it was ignored.
 - `jeka --version` tells AI agents, on the standard error, to run `jeka --llms`.
 - Builds adding an action to `project.compilation.preCompileActions`, e.g. to generate resources, no longer compile the Java
   sources each time: the actions still run on each build, then the compilation is skipped if they changed nothing for the
