@@ -12,14 +12,20 @@ import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.internal.utils.SystemUtils;
 import dev.jeka.core.tool.*;
 
+import java.lang.module.FindException;
+import java.lang.module.ModuleDescriptor;
+import java.lang.module.ModuleFinder;
+import java.lang.module.ModuleReference;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 
 @JkDoc("""
@@ -41,6 +47,9 @@ public final class BundleKBean extends KBean {
     public static final String JPACKAGE_TEMP_DIR_NAME = "jpackage-input";
 
     private static final String ADD_MODULES = "--add-modules";
+
+    // The JDK modules that jpackage takes when no module is specified
+    private static final String ALL_DEFAULT = "ALL-DEFAULT";
 
     private static final String MODULE_PATH = "--module-path";
 
@@ -99,7 +108,7 @@ public final class BundleKBean extends KBean {
         setProjectOptions(jkJpackage, jar);
 
         // Add extra options
-        jpackageOptions.forEach(jkJpackage::addOptions);
+        extraJpackageOptions().forEach(jkJpackage::addOptions);
 
 
         if (customJre) {
@@ -298,14 +307,42 @@ public final class BundleKBean extends KBean {
         if (includeRuntimeLibs) {
             jars.addAll(projectKBean.project.pack.resolveRuntimeDependenciesAsFiles());
         }
-        Jdeps jdeps = jdeps();
         return jars.stream()
                 .filter(Files::isRegularFile)
-                .flatMap(jar -> jdeps.getModuleDeps(jar, modulePath).stream())
+                .flatMap(jar -> moduleDeps(jar, modulePath).stream())
                 .map(String::trim)
                 .filter(module -> !module.isEmpty())
                 .distinct()
                 .toList();
+    }
+
+    // The modules of the JDK and of the module path that the specified jar needs. jdeps fails on a jar being a module when
+    // the modules it requires are not on the module path, as for the runtime libs: its descriptor lists them.
+    private List<String> moduleDeps(Path jar, JkPathSequence modulePath) {
+        Optional<ModuleDescriptor> descriptor = findModuleDescriptor(jar);
+        if (descriptor.isEmpty()) {
+            return jdeps().getModuleDeps(jar, modulePath);
+        }
+        ModuleFinder projectModules = ModuleFinder.of(modulePath.toList().toArray(Path[]::new));
+        return descriptor.get().requires().stream()
+                .filter(requires -> !requires.modifiers().contains(ModuleDescriptor.Requires.Modifier.STATIC))
+                .map(ModuleDescriptor.Requires::name)
+                .filter(name -> ModuleFinder.ofSystem().find(name).isPresent() || projectModules.find(name).isPresent())
+                .sorted()
+                .toList();
+    }
+
+    // Empty if the jar has no module-info.class
+    private static Optional<ModuleDescriptor> findModuleDescriptor(Path jar) {
+        try {
+            return ModuleFinder.of(jar).findAll().stream()
+                    .map(ModuleReference::descriptor)
+                    .filter(descriptor -> !descriptor.isAutomatic())
+                    .findFirst();
+        } catch (FindException e) {   // e.g. no module name can be derived from the file name
+            JkLog.debug("%s is not read as a module: %s", jar, e.getMessage());
+            return Optional.empty();
+        }
     }
 
     private Path customJrePath() {
@@ -351,19 +388,73 @@ public final class BundleKBean extends KBean {
             jkPackage.addOptions(MODULE_PATH, projectModulePath.toPath());
         }
 
-        if (JDEPS.equals(jpackage.options.getEffectiveOption(ADD_MODULES))
-                && !customJre) {
-            List<String> addModules = jdeps().getModuleDeps(project.artifactLocator.getMainArtifactPath(), projectModulePath);
-
-            if (JkLog.isDebug()) {
-                JkLog.debug("Detected Modules by JDeps:", addModules);
-                JkLog.debug("List of modules present in JDK:");
-                ModuleLayer.boot()
-                        .modules()
-                        .forEach(m -> JkLog.debug(m.getName()));
+        // jpackage doesn't accept modules along with the custom JRE, which already holds them
+        if (!customJre) {
+            List<String> addModules = jpackageModules(projectModulePath);
+            if (!addModules.isEmpty()) {
+                jkPackage.addOptions(ADD_MODULES, String.join(",", addModules));
             }
-            jkPackage.addOptions(ADD_MODULES, String.join(",", addModules));
         }
+    }
+
+    // The modules of the runtime image: those set by the user, where JDEPS is replaced by the computed ones, and those
+    // of the project. Empty to let jpackage take its default ones.
+    private List<String> jpackageModules(JkPathSequence projectModulePath) {
+        List<String> userModules = userModules();
+        Set<String> result = new LinkedHashSet<>();
+        for (String module : userModules) {
+            if (JDEPS.equals(module)) {
+                List<String> computed = moduleDeps(mainJar(), projectModulePath);
+                JkLog.debug("Modules detected by jdeps: %s", computed);
+                result.addAll(computed);
+            } else {
+                result.add(module);
+            }
+        }
+        result.addAll(projectKBean.project.jpmsModules.getAddModules());
+
+        // Without it, the JDK modules that jpackage takes by default would be missing. It must be the last one:
+        // jpackage ignores it when it is followed by another module.
+        if (!result.isEmpty() && (userModules.isEmpty() || result.remove(ALL_DEFAULT))) {
+            result.add(ALL_DEFAULT);
+        }
+        result.remove("");
+        return List.copyOf(result);
+    }
+
+    // The values of the '--add-modules' jpackage options
+    private List<String> userModules() {
+        List<String> result = new LinkedList<>();
+        for (String[] options : jpackageOptions) {
+            for (int i = 0; i < options.length - 1; i++) {
+                if (ADD_MODULES.equals(options[i])) {
+                    result.addAll(Arrays.stream(options[i + 1].split(",")).map(String::trim).toList());
+                }
+            }
+        }
+        return result;
+    }
+
+    // The jpackage options set by the user, without '--add-modules', which is among the project options. With a custom
+    // JRE, it is only removed when it asks for computed modules, so that jpackage tells that it is not accepted.
+    private List<String[]> extraJpackageOptions() {
+        if (customJre && !userModules().contains(JDEPS)) {
+            return jpackageOptions;
+        }
+        List<String[]> result = new LinkedList<>();
+        for (String[] options : jpackageOptions) {
+            List<String> kept = new LinkedList<>();
+            for (int i = 0; i < options.length; i++) {
+                boolean isAddModulesValue = i > 0 && ADD_MODULES.equals(options[i - 1]);
+                if (!ADD_MODULES.equals(options[i]) && !isAddModulesValue) {
+                    kept.add(options[i]);
+                }
+            }
+            if (!kept.isEmpty()) {
+                result.add(kept.toArray(String[]::new));
+            }
+        }
+        return result;
     }
 
     private void createInputDir(Path inputDir, Path jar) {
