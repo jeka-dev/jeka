@@ -66,6 +66,11 @@ class PicocliHelp {
         printStream.println(JkInfo.getJekaVersion());  // no need of carriage return
     }
 
+    // On stderr: scripts read the version on stdout
+    static void printVersionHint(PrintStream printStream) {
+        printStream.println("AI agents: run 'jeka --llms', which tells how to create, build and customize a project.");
+    }
+
     static void printCmdHelp(JkPathSequence classpath,
                              KBeanResolution kbeanResolution,
                              JkProperties props,

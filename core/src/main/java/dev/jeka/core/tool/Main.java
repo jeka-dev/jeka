@@ -237,6 +237,7 @@ public class Main {
         }
         if (cmdArgs.isVersionHelpRequested()) {
             PicocliHelp.printVersionHelp(System.out);
+            PicocliHelp.printVersionHint(System.err);
             return 0;
         }
         if (cmdArgs.isLlmsRequested()) {

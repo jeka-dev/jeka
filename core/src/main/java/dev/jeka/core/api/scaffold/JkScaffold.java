@@ -87,6 +87,8 @@ public abstract class JkScaffold {
 
     private String jekaDistribLocation;
 
+    private String javaVersion = JkJavaVersion.LAST_LTS.toString();
+
     private String jekaPropsContent = "";
 
     // Properties explicitly requested by the user, to add to jeka.properties even if it already exists
@@ -168,6 +170,17 @@ public abstract class JkScaffold {
      */
     public JkScaffold setJekaVersion(String jekaVersion) {
         this.jekaVersion = jekaVersion;
+        return this;
+    }
+
+    /**
+     * Sets the Java version, written as <code>jeka.java.version</code>. Initial value is the last LTS version. A blank
+     * version is ignored.
+     */
+    public JkScaffold setJavaVersion(String javaVersion) {
+        if (!StringUtils.isBlank(javaVersion)) {
+            this.javaVersion = javaVersion.trim();
+        }
         return this;
     }
 
@@ -452,7 +465,7 @@ public abstract class JkScaffold {
             if (!StringUtils.isBlank(this.jekaDistribRepo)) {
                 sb.append("jeka.distrib.repo=").append(jekaDistribRepo).append("\n");
             }
-            sb.append("jeka.java.version=").append(JkJavaVersion.LAST_LTS).append("\n");
+            sb.append("jeka.java.version=").append(javaVersion).append("\n");
 
             if (!StringUtils.isBlank(this.jekaPropsContent)) {
                 String content = jekaPropsContent.replace("\\n", "\n");

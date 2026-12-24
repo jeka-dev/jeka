@@ -33,6 +33,9 @@ public class ScaffoldOptions {
             "[EMPTY]: last version found in Maven Central.")
     private String jekaVersion;
 
+    @JkDoc("Set the jeka.java.version to include in jeka.properties. [EMPTY]: the last LTS version.")
+    private String javaVersion;
+
     @JkDoc("Set a specific jeka.distrib.location to include in jeka.properties.")
     private String jekaLocation;
 
@@ -63,6 +66,7 @@ public class ScaffoldOptions {
             Arrays.stream(extraJekaProps.split(",")).forEach(scaffold::addRequestedJekaPropValue);
             scaffold
                     .setJekaVersion(jekaVersion)
+                    .setJavaVersion(javaVersion)
                     .setJekaDistribLocation(jekaLocation)
                     .setJekaDistribRepo(jekaDistribRepo);
         }
