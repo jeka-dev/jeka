@@ -80,7 +80,9 @@ These properties can be set via command line (e.g., `project: javaVersion=21`) o
 
 `compile` and `test` skip Java compilation when sources, resources, classpath, compiler options, Java version and
 compiled classes are unchanged since the previous run. When one of them changed, all sources are compiled again.
-The check is not applied when a plugin or the build adds its own compilation actions (e.g. Kotlin).
+Actions added to `preCompileActions` by the build or a plugin run on each build. Then, the compilation is skipped if they
+changed neither these inputs nor the files they write in the class directory. The check is not applied when the build or a
+plugin adds a compile or post-compile action, as it may change the classes.
 Use `--clean` or `compilation.skipIfUpToDate=false` to force a full compilation.
 
 In the same way, `test` does not run the tests again when they passed last time and their classes and classpath

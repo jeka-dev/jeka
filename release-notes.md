@@ -5,6 +5,11 @@
 - The page [Customize a Build in Java](docs/how-to/customize-build.md) shows how to generate Java sources, and how to run code
   once the jar is created. It also shows how to use a library in a custom task, and tells when each hook runs.
 - `jeka --llms` shows the hook points of the build in a short class to copy.
+- Builds adding an action to `project.compilation.preCompileActions`, e.g. to generate resources, no longer compile the Java
+  sources each time: the actions still run on each build, then the compilation is skipped if they changed nothing for the
+  compiler. This also applies to `@project.sbom.embed=true` and to the `kotlin` plugin, for the Java sources: Kotlin sources
+  are still compiled each time. Compile actions added by the build and post-compile actions still turn the check off
+  ([#709](https://github.com/jeka-dev/jeka/issues/709)).
 - The online `llms.txt` and `llms-full.txt` first tell AI agents to run `jeka --llms` when JeKa is installed, as this guide
   is the one of the version in use.
 
