@@ -26,8 +26,12 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.lang.reflect.Constructor;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+
+import javax.tools.ToolProvider;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -90,6 +94,36 @@ class EngineJekaSrcCompileTest {
         Files.delete(classpathFile);
         assertDoesNotThrow(() -> newEngine(dir).resolveClassPaths());
         assertTrue(Files.exists(classpathFile), "Not written again: " + classpathFile);
+    }
+
+    // Spring finds the name of '@PathVariable long id' this way
+    @Test
+    void compile_parameterNamesKept() throws Exception {
+        Path dir = baseDir.toRealPath();
+        write(dir.resolve("jeka.properties"), "");
+        write(dir.resolve("jeka-src/app/Controller.java"),
+                "package app; public class Controller { public void get(long id) {} }");
+        newEngine(dir).resolveClassPaths();
+        assertEquals("id", parameterName(dir));
+
+        // Classes compiled by a former version of JeKa, without the option, are compiled again
+        Path source = dir.resolve("jeka-src/app/Controller.java");
+        Path classDir = dir.resolve(JkLocator.JEKA_SRC_CLASSES_DIR);
+        assertEquals(0, ToolProvider.getSystemJavaCompiler().run(null, null, null, "-d", classDir.toString(),
+                source.toString()));
+        assertEquals("arg0", parameterName(dir));
+        Path hashFile = dir.resolve(JkLocator.JEKA_WORK_PATH).resolve("jeka-src-hash.txt");
+        String hash = Files.readString(hashFile);
+        Files.writeString(hashFile, hash.substring(0, hash.lastIndexOf(':')));
+        newEngine(dir).resolveClassPaths();
+        assertEquals("id", parameterName(dir));
+    }
+
+    private static String parameterName(Path dir) throws Exception {
+        URL[] urls = {dir.resolve(JkLocator.JEKA_SRC_CLASSES_DIR).toUri().toURL()};
+        try (URLClassLoader loader = new URLClassLoader(urls, null)) {
+            return loader.loadClass("app.Controller").getMethod("get", long.class).getParameters()[0].getName();
+        }
     }
 
     // A new engine for each run: Engine.of returns the same one for a base dir, within a JVM

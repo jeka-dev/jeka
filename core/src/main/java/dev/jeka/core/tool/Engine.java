@@ -59,6 +59,10 @@ import java.util.stream.Collectors;
  */
 class Engine {
 
+    // '-parameters': frameworks as Spring read the parameter names by reflection, and an application can be written in
+    // jeka-src. Plugins can't add options: they are loaded after this compilation.
+    static final List<String> JEKA_SRC_JAVA_OPTIONS = List.of("-proc:full", "-parameters");
+
     private static final String UNDERSCORE_PATTERN = "**/_*";
 
     // Replaced by 'jeka.classpath': still detected, to fail with a clear message
@@ -472,7 +476,7 @@ class Engine {
                 .setClasspath(classpath.and(jekaSrcClassDir)) // for handling compiled kotlin code
                 .setOutputDir(jekaSrcClassDir)
                 .setSources(jekaSource.toSet())
-                .addOptions("-proc:full")
+                .addOptions(JEKA_SRC_JAVA_OPTIONS)
                 .addOptions(compileOptions);
         if (javaCompileSpec.getSources().containFiles() && ToolProvider.getSystemJavaCompiler() == null) {
             throw new JkException(NO_JDK_MSG);

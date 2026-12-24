@@ -18,11 +18,6 @@ Bugs found but not fixed yet. Last updated on 2026-12-24; `git log -- KNOWN_BUGS
   `@native.metadataRepoExcludedModules=org.springdoc:springdoc-openapi-starter-webmvc-ui`. Evidence: *reproduced*
   with Maven and Gradle in the build benchmark (#495), and with JeKa (`native: compile` of a scaffolded Spring Boot
   4.2.0 app with springdoc 3.2.1, macOS arm64, repository 1.1.18).
-- **A Spring Boot application written in `jeka-src` is not compiled with `-parameters`**: `@PathVariable long id` without
-  a name gives an HTTP 500 (`Name for argument of type [long] not specified`), while it works in a project. Cause: the
-  option is only added to the compilations of the `JkProject`. Where: `JkSpringbootProject.configure`; the `jekasrc` path
-  of `SpringbootKBean` has no equivalent. Workaround: name the parameter, `@PathVariable("id")`. Evidence:
-  *sample-maintainer agent*, on 0.12.0 and on the 0.12.1 candidate, with `working-examples/springboot-base`.
 
 ## Not bugs, but to plan
 
