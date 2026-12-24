@@ -20,9 +20,6 @@
 - With the `kotlin` plugin, Java sources can use the Kotlin classes of the same project: the compilation failed with
   `cannot find symbol`. More generally, Java sources can use the classes that a pre-compile action writes in the class
   directory.
-
-## Fixes
-
 - `jeka -r ./my-project project: pack`, run from the directory above a multi-module project, no longer fails with
   `No runbase ... found` when a module depends on another one. `JkRunbase.findRunbase` also finds the runbases in this case
   ([#715](https://github.com/jeka-dev/jeka/issues/715)).
