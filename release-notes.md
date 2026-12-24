@@ -13,6 +13,11 @@
 - The online `llms.txt` and `llms-full.txt` first tell AI agents to run `jeka --llms` when JeKa is installed, as this guide
   is the one of the version in use.
 
+## Fixes
+
+- Java sources are compiled again once `project.compilation.setSkipJavaCompilation(true)` is removed from a build: with
+  resources in the project, the compilation could be skipped as up to date, leaving no class.
+
 # 0.12.3
 
 Less to read before creating a project, for people and AI agents: `scaffold` shows what it generated, and `jeka --llms` is
