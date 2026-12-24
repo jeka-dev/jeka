@@ -17,6 +17,7 @@
 package dev.jeka.core.api.depmanagement.resolution;
 
 import dev.jeka.core.internal.depmanagement.engine.DependencyResolver;
+import dev.jeka.core.api.depmanagement.JkCoordinate;
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkFileSystemDependency;
 import dev.jeka.core.api.depmanagement.JkRepo;
@@ -38,6 +39,8 @@ import java.util.function.UnaryOperator;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JkDependencyResolverCacheTest {
 
@@ -80,6 +83,75 @@ class JkDependencyResolverCacheTest {
         JkDependencySet deps = JkDependencySet.of().and(group + ":lib:1.0");
 
         assertSame(resolver.resolve(deps), resolver.resolve(deps));
+    }
+
+    // The cache was keyed on the dependencies only: the result of the first parameters was returned for the others
+    @Test
+    void resolve_inMemoryCacheOtherParams_resolvesAgain() {
+        JkDependencyResolver resolver = resolver().setUseInMemoryCache(true);
+        JkDependencySet deps = JkDependencySet.of().and(group + ":lib:1.0");
+        JkResolveResult first = resolver.resolve(deps, JkResolutionParameters.of());
+
+        for (UnaryOperator<JkResolutionParameters> change : paramChanges()) {
+            JkResolveResult changed = resolver.resolve(deps, change.apply(JkResolutionParameters.of()));
+            assertNotSame(first, changed);
+            assertSame(changed, resolver.resolve(deps, change.apply(JkResolutionParameters.of())));
+        }
+
+        // Equal parameters hit the cache, whatever the instance
+        assertSame(first, resolver.resolve(deps, JkResolutionParameters.of()));
+    }
+
+    // The default parameters are mutable: they may change between two resolutions
+    @Test
+    void resolve_inMemoryCacheDefaultParamsModified_resolvesAgain() {
+        JkDependencyResolver resolver = resolver().setUseInMemoryCache(true);
+        JkDependencySet deps = JkDependencySet.of().and(group + ":lib:1.0");
+        JkResolveResult first = resolver.resolve(deps);
+
+        resolver.getDefaultParams().setConflictResolver(JkResolutionParameters.JkConflictResolver.STRICT);
+        assertNotSame(first, resolver.resolve(deps));
+    }
+
+    // A conflict accepted by the first resolution was accepted by the strict one too
+    @Test
+    void resolve_inMemoryCacheThenStrict_failsOnConflict() throws IOException {
+        writeModule("lib", "2.0", "jar", "");
+        writeModule("user1", "1.0", "jar", dependencyOnLib("1.0"));
+        writeModule("user2", "1.0", "jar", dependencyOnLib("2.0"));
+        JkDependencyResolver resolver = resolver().setUseInMemoryCache(true);
+        JkDependencySet deps = JkDependencySet.of().and(group + ":user1:1.0").and(group + ":user2:1.0");
+
+        resolver.resolve(deps);
+
+        JkResolutionParameters strict = JkResolutionParameters.of()
+                .setConflictResolver(JkResolutionParameters.JkConflictResolver.STRICT);
+        assertThrows(IllegalStateException.class, () -> resolver.resolve(deps, strict));
+    }
+
+    // A resolution tolerating errors, as the one of the IDE support, hid the missing dependency from the next ones
+    @Test
+    void resolve_inMemoryCacheOfTolerantResolution_nextOneFailsOnMissingDependency() {
+        JkDependencyResolver resolver = resolver().setUseInMemoryCache(true);
+        JkDependencySet deps = JkDependencySet.of().and(group + ":missing:1.0");
+
+        JkResolveResult tolerant = resolver.resolve(deps,
+                JkResolutionParameters.of().setFailOnDependencyResolutionError(false));
+
+        assertTrue(tolerant.getErrorReport().hasErrors());
+        assertThrows(IllegalStateException.class, () -> resolver.resolve(deps));
+    }
+
+    @Test
+    void setModuleHolder_inMemoryCache_nextTreeHasTheNewRoot() {
+        JkDependencyResolver resolver = resolver().setUseInMemoryCache(true);
+        JkDependencySet deps = JkDependencySet.of().and(group + ":lib:1.0");
+        resolver.resolve(deps);
+
+        JkCoordinate holder = JkCoordinate.of(group + ":holder:1.0");
+        resolver.setModuleHolder(holder);
+        assertEquals(holder.getModuleId(),
+                resolver.resolve(deps).getDependencyTree().getModuleInfo().getModuleId());
     }
 
     @Test
@@ -205,13 +277,7 @@ class JkDependencyResolverCacheTest {
     // parameters, or of JeKa, reused the classpath resolved before, so a fix of the resolution didn't reach a project
     @Test
     void resolveFiles_fileSystemCacheOtherParams_resolvesAgain() throws IOException {
-        List<UnaryOperator<JkResolutionParameters>> changes = List.of(
-                params -> params.setConflictResolver(JkResolutionParameters.JkConflictResolver.STRICT),
-                params -> params.setKotlinPlatforms(JkResolutionParameters.KOTLIN_PLATFORM_ANDROID,
-                        JkResolutionParameters.KOTLIN_PLATFORM_JVM),
-                params -> params.setPreferredPackagings("aar"),
-                params -> params.setFailOnDependencyResolutionError(false));
-        for (UnaryOperator<JkResolutionParameters> change : changes) {
+        for (UnaryOperator<JkResolutionParameters> change : paramChanges()) {
             assertEquals(2, cacheFileCount(JkResolutionParameters.of(), change.apply(JkResolutionParameters.of()),
                     () -> {}));
         }
@@ -248,6 +314,21 @@ class JkDependencyResolverCacheTest {
         } finally {
             JkPathTree.of(cacheDir).deleteRoot();
         }
+    }
+
+    // One change for each parameter having an effect on the resolution
+    private static List<UnaryOperator<JkResolutionParameters>> paramChanges() {
+        return List.of(
+                params -> params.setConflictResolver(JkResolutionParameters.JkConflictResolver.STRICT),
+                params -> params.setKotlinPlatforms(JkResolutionParameters.KOTLIN_PLATFORM_ANDROID,
+                        JkResolutionParameters.KOTLIN_PLATFORM_JVM),
+                params -> params.setPreferredPackagings("aar"),
+                params -> params.setFailOnDependencyResolutionError(false));
+    }
+
+    private String dependencyOnLib(String version) {
+        return String.format("<dependencies><dependency><groupId>%s</groupId><artifactId>lib</artifactId>"
+                + "<version>%s</version></dependency></dependencies>", group, version);
     }
 
     private JkDependencyResolver resolver() {

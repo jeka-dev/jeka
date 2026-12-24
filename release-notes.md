@@ -37,6 +37,9 @@ compile less.
   `Module JDEPS-COMPUTE not found`. It accepts other modules too, as `JDEPS-COMPUTE,java.sql`.
 - `bundle: pack` with `@bundle.customJre=true` no longer fails when a dependency is a Java module requiring another
   dependency (`FindException: Module ... not found`).
+- A dependency resolver caching its results in memory, as the one of a project, resolves again when the resolution
+  parameters or the module holder change: it returned the first result. So a missing dependency, tolerated when generating
+  the IDE files, could go unnoticed in the rest of the same command.
 - A Spring Boot application written in `jeka-src` no longer fails on `@PathVariable long id` (`Name for argument of type
   [long] not specified`): the Java code of `jeka-src` is compiled with `-parameters`.
 
