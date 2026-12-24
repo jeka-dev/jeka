@@ -36,12 +36,9 @@ import java.util.stream.Collectors;
  */
 class RunbaseGraph {
 
-    private final Node root;
-
     private final List<Node> children;
 
-    private RunbaseGraph(Node root, List<Node> children) {
-        this.root = root;
+    private RunbaseGraph(List<Node> children) {
         this.children = children;
     }
 
@@ -65,14 +62,14 @@ class RunbaseGraph {
             }
         }
 
-        Node root = new Node(runbase, rootInjectedNodes);
-        return new RunbaseGraph(root, sortedChildren);
+        new Node(runbase, rootInjectedNodes);   // registers itself in Node.ALL
+        return new RunbaseGraph(sortedChildren);
     }
 
     // Flat rungraph to use when running in admin mode
     static RunbaseGraph ofAdmin(JkRunbase runbase) {
-        Node root = new Node(runbase, List.of());
-        return new RunbaseGraph(root, List.of());
+        new Node(runbase, List.of());   // registers itself in Node.ALL
+        return new RunbaseGraph(List.of());
     }
 
 
@@ -119,13 +116,8 @@ class RunbaseGraph {
         return !this.children.isEmpty();
     }
 
-    JkRunbase getRunbase(String baseDirRelPath) {
-        Node node = getNode(baseDirRelPath);
-        return node.runbase;
-    }
-
-    List<JkRunbase> getInjectedRunbases(String baseDirRelPath) {
-        Node theNode = getNode(baseDirRelPath);
+    List<JkRunbase> getInjectedRunbases(Path baseDir) {
+        Node theNode = getNode(baseDir);
         return theNode.getInjectedNodes().stream()
                 .map(Node::getRunbase)
                 .collect(Collectors.toList());
@@ -145,21 +137,26 @@ class RunbaseGraph {
         return Collections.emptyList();
     }
 
-    Optional<JkRunbase> findRunbase(String baseDirRelPath) {
-        return findNode(baseDirRelPath).map(Node::getRunbase);
+    Optional<JkRunbase> findRunbase(Path baseDir) {
+        return findNode(baseDir).map(Node::getRunbase);
     }
 
-    private Optional<Node> findNode(String baseDirRelPath) {
+    // A relative base dir is relative to the working dir, which may differ from the base dir of the parent runbase
+    private static Optional<Node> findNode(Path baseDir) {
+        Path absoluteBaseDir = absolute(baseDir);
         return Node.ALL.stream()
-                .filter(node -> root.runbase.getBaseDir().resolve(baseDirRelPath).normalize()
-                        .equals(node.runbase.getBaseDir()))
+                .filter(node -> absoluteBaseDir.equals(absolute(node.runbase.getBaseDir())))
                 .findFirst();
     }
 
-    private Node getNode(String baseDirRelPath) {
-        return findNode(baseDirRelPath)
+    private Node getNode(Path baseDir) {
+        return findNode(baseDir)
                 .orElseThrow(() -> new JkException("No runbase '%s' found among %s.",
-                        root.runbase.getBaseDir().resolve(baseDirRelPath).normalize(), childBaseDirs()));
+                        absolute(baseDir), childBaseDirs()));
+    }
+
+    private static Path absolute(Path path) {
+        return path.toAbsolutePath().normalize();
     }
 
     private List<Path> childBaseDirs() {

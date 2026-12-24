@@ -9,9 +9,11 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import dev.jeka.core.api.depmanagement.JkDependencySet;
 import dev.jeka.core.api.depmanagement.JkRepoSet;
+import dev.jeka.core.api.file.JkPathTree;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -118,6 +120,35 @@ class InjectedRunbaseTest {
         JkRunbase a = runbase.getChildRunbases().get(0);
         assertEquals("g:a", a.find(dev.jeka.core.tool.builtins.project.ProjectKBean.class)
                 .orElseThrow().project.getModuleId().toString());
+    }
+
+    // As 'jeka -r ./parent ...', run from the directory above
+    @Test
+    void findRunbase_baseDirUnderWorkingDir_ok() throws IOException {
+        Path outputDir = Files.createDirectories(Path.of("jeka-output").toAbsolutePath());
+        Path dir = Files.createTempDirectory(outputDir, "runbase-test-");
+        try {
+            write(dir.resolve("jeka.properties"), "_jeka.child-bases=app, lib\n");
+            write(dir.resolve("app/jeka.properties"), "@project=on\n");
+            write(dir.resolve("app/jeka.project.deps"), "[compile]\n../lib\n");
+            write(dir.resolve("lib/jeka.properties"), "@project=on\n");
+            Engine engine = Engine.of(true, dir, JkRepoSet.ofLocal(), JkDependencySet.of());
+            engine.resolveKBeans();
+            Engines.registerMaster(engine);
+            Thread.currentThread().setContextClassLoader(
+                    new AppendableClassloader(engine.getClasspathSetupResult().runClasspath));
+            JkRunbase runbase = engine.getOrCreateRunbase(new KBeanAction.Container(), true);
+
+            JkRunbase app = runbase.findChildRunbase("app").orElseThrow();
+            JkRunbase lib = runbase.findRunbase("lib").orElseThrow();
+            assertEquals(dir.resolve("lib"), lib.getBaseDir());
+            assertSame(lib, app.findRunbase("../lib").orElseThrow());
+            assertSame(runbase, app.findRunbase("..").orElseThrow());
+            assertTrue(runbase.findRunbase("missing").isEmpty());
+            assertEquals(List.of(lib), app.getInjectedRunbases());
+        } finally {
+            JkPathTree.of(dir).deleteRoot();
+        }
     }
 
     @Test
