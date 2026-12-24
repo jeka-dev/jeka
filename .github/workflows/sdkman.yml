@@ -43,7 +43,7 @@ jobs:
       env:
         VERSION: ${{ inputs.version }}
       run: |
-        curl -sSfL -o "$RUNNER_TEMP/jeka.zip" \
+        curl --proto '=https' -sSfL -o "$RUNNER_TEMP/jeka.zip" \
           "https://repo.maven.apache.org/maven2/dev/jeka/jeka-core/$VERSION/jeka-core-$VERSION-distrib.zip"
         unzip -q "$RUNNER_TEMP/jeka.zip" -d "$RUNNER_TEMP/jeka"
         chmod +x "$RUNNER_TEMP/jeka/bin/jeka"

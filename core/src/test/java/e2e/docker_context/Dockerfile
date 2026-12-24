@@ -18,5 +18,7 @@ USER nonroot
 
 ARG CACHEBUST=1apt
 WORKDIR /home/nonroot
-RUN curl -s https://raw.githubusercontent.com/jeka-dev/jeka/0.11.x/dev.jeka.core/src/main/shell/jeka-update | bash -s - install check
+# The build context is core/src/main/shell: this tests the script of the current sources
+COPY jeka-update /tmp/jeka-update
+RUN bash /tmp/jeka-update install check
 
