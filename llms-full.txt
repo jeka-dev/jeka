@@ -1,5 +1,9 @@
 # JeKa
 
+**Is JeKa already installed, or used by the project?** Then run `jeka --llms`, or `./jeka --llms` when the project has
+this script: it prints the guide of the JeKa version in use, while this online file describes the latest release.
+If this option is unknown (JeKa before 0.12.1), read on.
+
 The whole JeKa documentation, page after page, in the order of the site navigation.
 
 <!-- Page: Home (https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/index.md) -->
@@ -2949,16 +2953,155 @@ Task: create-jar
 The application reads them from the classpath, at `/help/index.txt`. In a Spring Boot application, generate them in
 `static/help` to have them served at `/help/`.
 
-Where to plug an action, on `project.compilation` (or `project.test.compilation` for the test code):
+Where to plug an action, on the `JkProject`. For the test code, use `test.compilation` instead of `compilation`:
 
 | To | Use |
 |---|---|
-| Generate resources | `preCompileActions.insertBefore(name, JkProjectCompilation.RESOURCES_PROCESS_ACTION, action)`, as above |
-| Generate Java sources | `addSourceGenerator(name, dir -> ...)`: `dir` is compiled with the other sources |
-| Change the compiled classes | `postCompileActions.append(name, action)` |
+| Generate resources | `compilation.preCompileActions.insertBefore(name, JkProjectCompilation.RESOURCES_PROCESS_ACTION, action)`, as above |
+| Generate Java sources | `compilation.addSourceGenerator(name, dir -> ...)`, see [below](#generate-java-sources) |
+| Change the compiled classes | `compilation.postCompileActions.append(name, action)` |
+| Use the jar, or create other files | `pack.actions.append(name, action)`, see [below](#run-code-once-the-jar-is-created) |
 
-An action added to one of these lists runs on each build, and the Java sources are then always compiled. To skip an
-expensive action, see [Skip work when inputs are unchanged](../reference/api-files.md#skip-work-when-inputs-are-unchanged).
+What you can rely on:
+
+- The order is: source generators, `preCompileActions`, compilation, `postCompileActions`, then `pack.actions`. In each
+  list, actions run in the order they were added, one at a time.
+- They run on each build, also when the classes and the jar are up to date. `project: compile` and `project: test` don't
+  run `pack.actions`; `project: runJar` runs them only when the jar doesn't exist yet.
+- An action that throws an exception fails the build, with the message of the exception.
+- The directories given by JeKa may hold the files of the previous build, until `--clean`.
+
+With a source generator or an action added to `preCompileActions`, the Java sources are compiled only when something
+changed for the compiler: a source, a resource, the classpath, an option, or a file written by the action in the class
+directory. So write the same content when nothing changed: a generated file holding the time of the build makes the
+sources compiled each time. With an action added to `postCompileActions`, the Java sources are always compiled.
+
+To skip an expensive action, see
+[Skip work when inputs are unchanged](../reference/api-files.md#skip-work-when-inputs-are-unchanged).
+
+## Generate Java Sources
+
+Register a source generator. JeKa runs it before the compilation, with the directory to write in, and compiles this
+directory with the other sources. This one gives the version of the project to the application:
+
+```java title="jeka-src/Custom.java"
+import dev.jeka.core.api.file.JkPathFile;
+import dev.jeka.core.api.project.JkProject;
+import dev.jeka.core.tool.JkPostInit;
+import dev.jeka.core.tool.KBean;
+import dev.jeka.core.tool.builtins.project.ProjectKBean;
+
+import java.nio.file.Path;
+
+class Custom extends KBean {
+
+    @JkPostInit(required = true)
+    private void postInit(ProjectKBean projectKBean) {
+        JkProject project = projectKBean.project;
+        project.compilation.addSourceGenerator("build-info", dir -> generateBuildInfo(project, dir));
+    }
+
+    private void generateBuildInfo(JkProject project, Path dir) {
+        // The path follows the package. 'write' creates the parent directories
+        JkPathFile.of(dir.resolve("org/acme/BuildInfo.java")).write("""
+                package org.acme;
+
+                public class BuildInfo {
+                    public static final String VERSION = "%s";
+                }
+                """.formatted(project.getVersion()));
+    }
+}
+```
+
+`dir` is `jeka-output/generated-sources/java/build-info`, named after the generator: the sources of the project are not
+touched. The code of the project uses `BuildInfo` as any other class. `dir` keeps the files of the previous build until
+`--clean`: when the names of the generated files vary, empty it first with
+`JkPathTree.of(dir).createIfNotExists().deleteContent()`.
+
+## Run Code Once the Jar Is Created
+
+Append an action to `project.pack.actions`: they run in order, and the first one creates the jar.
+`project.artifactLocator.getMainArtifactPath()` gives the path of this jar, in its final form (a bootable jar with the
+Spring Boot plugin). This action gathers the jar and a start script in `jeka-output/dist`:
+
+```java title="jeka-src/Custom.java"
+import dev.jeka.core.api.file.JkPathFile;
+import dev.jeka.core.api.project.JkProject;
+import dev.jeka.core.tool.JkPostInit;
+import dev.jeka.core.tool.KBean;
+import dev.jeka.core.tool.builtins.project.ProjectKBean;
+
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+
+class Custom extends KBean {
+
+    @JkPostInit(required = true)
+    private void postInit(ProjectKBean projectKBean) {
+        JkProject project = projectKBean.project;
+        project.pack.actions.append("create-dist", () -> createDist(project.artifactLocator.getMainArtifactPath()));
+    }
+
+    private void createDist(Path jar) {
+        Path dist = jar.resolveSibling("dist");
+        JkPathFile.of(jar).copyToDir(dist, StandardCopyOption.REPLACE_EXISTING);
+        JkPathFile.of(dist.resolve("start.sh")).write("java -jar " + jar.getFileName() + "\n");
+    }
+}
+```
+
+```bash
+jeka project: pack
+```
+
+```text
+Task: create-jar
+      Jar created at: jeka-output/org.acme.demo.jar
+Task: create-dist
+```
+
+The action runs on each `pack` or `build`, also when the jar is up to date and not created again. To run an action before
+the jar is created, use `project.pack.actions.insertBefore(name, JkProjectPackaging.CREATE_JAR_ACTION, action)`.
+
+## Use a Library in a Custom Task
+
+Declare it with `@JkDep` on the class that uses it, as many times as needed. JeKa downloads it with its transitive
+dependencies to compile and run `jeka-src`. It is neither on the classpath of the application nor in its jar. This action
+converts `CHANGELOG.md` to HTML with commonmark, and embeds the result in the jar:
+
+```java title="jeka-src/Custom.java"
+import dev.jeka.core.api.file.JkPathFile;
+import dev.jeka.core.api.project.JkProjectCompilation;
+import dev.jeka.core.tool.JkDep;
+import dev.jeka.core.tool.JkPostInit;
+import dev.jeka.core.tool.KBean;
+import dev.jeka.core.tool.builtins.project.ProjectKBean;
+import org.commonmark.parser.Parser;
+import org.commonmark.renderer.html.HtmlRenderer;
+
+import java.nio.file.Path;
+
+@JkDep("org.commonmark:commonmark:0.24.0")
+class Custom extends KBean {
+
+    @JkPostInit(required = true)
+    private void postInit(ProjectKBean projectKBean) {
+        JkProjectCompilation compilation = projectKBean.project.compilation;
+        Path generatedDir = compilation.layout.resolveGeneratedResourceDir().toAbsolutePath();
+        compilation.layout.addResources(generatedDir);
+        compilation.preCompileActions.insertBefore("changelog", JkProjectCompilation.RESOURCES_PROCESS_ACTION,
+                () -> convert(getBaseDir().resolve("CHANGELOG.md"), generatedDir.resolve("changelog.html")));
+    }
+
+    private void convert(Path markdown, Path html) {
+        String text = JkPathFile.of(markdown).readAsString();
+        JkPathFile.of(html).write(HtmlRenderer.builder().build().render(Parser.builder().build().parse(text)));
+    }
+}
+```
+
+The other classes of `jeka-src` can use the library too. When a task grows, move its code to a class of its own there.
 
 ## Download a File with Its Checksum
 
@@ -2986,7 +3129,9 @@ private Path download(String url, String sha256) {
 }
 ```
 
-`fetchContentFrom` creates the parent directories, follows redirects, and fails on an HTTP error such as 404.
+`fetchContentFrom` creates the parent directories, follows redirects, and fails on an HTTP error such as 404. The other
+methods of `JkPathFile` are `readAsString()`, `readAsLines()`, `write(String)`, `write(byte[])`, `copyToDir(dir)`,
+`move(target)`, `deleteIfExists()`, `exists()` and `get()`, which returns the `Path`.
 
 ## Extract Files from a Zip
 
@@ -3008,7 +3153,7 @@ private void extractFonts(Path zipFile, Path targetDir) {
 }
 ```
 
-`copyToDir` creates `targetDir` when it doesn't exist. It copies from a zip with a JeKa version newer than 0.12.2. To keep
+`copyToDir` creates `targetDir` when it doesn't exist. It copies from a zip since JeKa 0.12.3. To keep
 the directories of the zip, use `zip.andMatching("**/*.ttf").copyTo(targetDir)`.
 
 ## Change a Default that Users Can Override
@@ -5514,7 +5659,7 @@ For a faster loop, run single steps, e.g. `jeka project: test` or `jeka project:
 
 | Method | Description |
 | :--- | :--- |
-| `scaffold` | Creates a new project structure and build script skeleton, and prints the generated `jeka.properties` and `jeka.project.deps`. `scaffold.kind=EMPTY` generates neither sample code nor `jeka-src/Custom.java`. |
+| `scaffold` | Creates a new project structure and build script skeleton, and prints the generated `jeka.properties` and `jeka.project.deps`. `scaffold.kind=EMPTY` generates neither sample code nor `jeka-src/Custom.java`, `scaffold.javaVersion=21` sets the Java version, and `moduleId=org.acme:shop` is kept in `jeka.properties`. |
 | `clean` | Deletes the `jeka-output` directory. |
 | `compile` | Compiles source code and processes resources. |
 | `test` | Compiles and executes unit tests (e.g., JUnit 5). |
@@ -5558,7 +5703,9 @@ These properties can be set via command line (e.g., `project: javaVersion=21`) o
 
 `compile` and `test` skip Java compilation when sources, resources, classpath, compiler options, Java version and
 compiled classes are unchanged since the previous run. When one of them changed, all sources are compiled again.
-The check is not applied when a plugin or the build adds its own compilation actions (e.g. Kotlin).
+Actions added to `preCompileActions` by the build or a plugin run on each build. Then, the compilation is skipped if they
+changed neither these inputs nor the files they write in the class directory. The check is not applied when the build or a
+plugin adds a compile or post-compile action, as it may change the classes.
 Use `--clean` or `compilation.skipIfUpToDate=false` to force a full compilation.
 
 In the same way, `test` does not run the tests again when they passed last time and their classes and classpath
@@ -5786,6 +5933,7 @@ See [Official Plugins](plugins.md#official-plugins) for the full list, or run `j
 |scaffold.generateLibsFolders [boolean] |Generate libs sub-folders for hosting local libraries. |
 |scaffold.kind [enum:JkProjectScaffold$Kind] |The kind of project to generate. EMPTY generates no sample code, neither in the sources nor in jeka-src. |
 |scaffold.jekaVersion [String] |Set a specific jeka.version to include in jeka.properties. NO: no jeka.version specified, [EMPTY]: last version found in Maven Central. |
+|scaffold.javaVersion [String] |Set the jeka.java.version to include in jeka.properties. [EMPTY]: the last LTS version. |
 |scaffold.jekaLocation [String] |Set a specific jeka.distrib.location to include in jeka.properties. |
 |scaffold.jekaDistribRepo [String] |Set a specific jeka.distrib.repo to include in jeka.properties. |
 |scaffold.extraJekaProps [String] |Comma separated string representing properties to add to jeka.properties. If this file already exists, they are appended to it, except the ones already declared. |
@@ -5958,6 +6106,7 @@ The `postInit` method customizes the build. Add `@custom=on` to *jeka.properties
 |gitVersioning.tagPrefix [String] |Some prefer to prefix version tags like 'v1.3.1' instead of simply using '1.3.1'. In such cases, this value can be set to 'v' or any other chosen prefix. |
 |scaffold.kind [enum:JkJekasrcScaffold$Kind] |Kind of Jeka base to generate. |
 |scaffold.jekaVersion [String] |Set a specific jeka.version to include in jeka.properties. NO: no jeka.version specified, [EMPTY]: last version found in Maven Central. |
+|scaffold.javaVersion [String] |Set the jeka.java.version to include in jeka.properties. [EMPTY]: the last LTS version. |
 |scaffold.jekaLocation [String] |Set a specific jeka.distrib.location to include in jeka.properties. |
 |scaffold.jekaDistribRepo [String] |Set a specific jeka.distrib.repo to include in jeka.properties. |
 |scaffold.extraJekaProps [String] |Comma separated string representing properties to add to jeka.properties. If this file already exists, they are appended to it, except the ones already declared. |
@@ -6255,7 +6404,15 @@ Use `JDEPS-COMPUTE` to automatically detect required JPMS modules:
 @bundle.jpackage.options.all.--add-modules=JDEPS-COMPUTE
 ```
 
-This analyzes the main JAR and its dependencies to determine which modules are needed. It has no effect when `customJre=true`.
+This analyzes the classes of the main JAR to determine which modules are needed. It has no effect when `customJre=true`.
+The runtime dependencies are not analyzed: add the modules they need after it, separated by commas, as
+`JDEPS-COMPUTE,java.sql`.
+
+### Applications Using Modules, as JavaFX
+
+The modules declared in `project.jpmsModules`, as the `javafx` plugin does, are added to the bundled runtime. Without
+`--add-modules`, it also holds the JDK modules that *jpackage* includes by default. With `--add-modules`, it holds only the
+modules listed there, those of the project, and the ones they require.
 
 ### Programmatic Configuration
 

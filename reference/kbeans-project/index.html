@@ -2946,7 +2946,7 @@ For a faster loop, run single steps, e.g. <code>jeka project: test</code> or <co
 <tbody>
 <tr>
 <td style="text-align: left;"><code>scaffold</code></td>
-<td style="text-align: left;">Creates a new project structure and build script skeleton, and prints the generated <code>jeka.properties</code> and <code>jeka.project.deps</code>. <code>scaffold.kind=EMPTY</code> generates neither sample code nor <code>jeka-src/Custom.java</code>.</td>
+<td style="text-align: left;">Creates a new project structure and build script skeleton, and prints the generated <code>jeka.properties</code> and <code>jeka.project.deps</code>. <code>scaffold.kind=EMPTY</code> generates neither sample code nor <code>jeka-src/Custom.java</code>, <code>scaffold.javaVersion=21</code> sets the Java version, and <code>moduleId=org.acme:shop</code> is kept in <code>jeka.properties</code>.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>clean</code></td>
@@ -3106,7 +3106,9 @@ For a faster loop, run single steps, e.g. <code>jeka project: test</code> or <co
 </div>
 <p><code>compile</code> and <code>test</code> skip Java compilation when sources, resources, classpath, compiler options, Java version and
 compiled classes are unchanged since the previous run. When one of them changed, all sources are compiled again.
-The check is not applied when a plugin or the build adds its own compilation actions (e.g. Kotlin).
+Actions added to <code>preCompileActions</code> by the build or a plugin run on each build. Then, the compilation is skipped if they
+changed neither these inputs nor the files they write in the class directory. The check is not applied when the build or a
+plugin adds a compile or post-compile action, as it may change the classes.
 Use <code>--clean</code> or <code>compilation.skipIfUpToDate=false</code> to force a full compilation.</p>
 <p>In the same way, <code>test</code> does not run the tests again when they passed last time and their classes and classpath
 (class folders by content, jars by size and date), selection, and test JVM are unchanged: a change that leaves the
@@ -3382,6 +3384,10 @@ See <a href="../plugins/#official-plugins">Official Plugins</a> for the full lis
 <tr>
 <td>scaffold.jekaVersion [String]</td>
 <td>Set a specific jeka.version to include in jeka.properties. NO: no jeka.version specified, [EMPTY]: last version found in Maven Central.</td>
+</tr>
+<tr>
+<td>scaffold.javaVersion [String]</td>
+<td>Set the jeka.java.version to include in jeka.properties. [EMPTY]: the last LTS version.</td>
 </tr>
 <tr>
 <td>scaffold.jekaLocation [String]</td>
