@@ -23,6 +23,9 @@ class LlmsGuideTest {
         String help = run(baseDir, "--help", 0);
         Assertions.assertTrue(help.contains("jeka --llms"), help);
 
+        String version = run(baseDir, "--version", 0);
+        Assertions.assertTrue(version.contains("jeka --llms"), version);
+
         String summary = run(baseDir, "--llms", 0);
         Assertions.assertTrue(summary.contains("How to read this guide"), summary);
         Assertions.assertTrue(summary.contains("`reference/kbeans-project`"), summary);
@@ -60,8 +63,9 @@ class LlmsGuideTest {
         String section = summary.substring(start, summary.indexOf("\n## ", start + 1));
         List<String> commands = section.lines().filter(line -> line.startsWith("jeka "))
                 .map(line -> line.substring("jeka ".length()).replaceFirst("\\s+#.*", "")).toList();
-        Assertions.assertEquals(List.of("-cp=dev.jeka:springboot-plugin springboot: project: scaffold",
-                "project: scaffold", "project: build --clean", "project: runJar"), commands);
+        Assertions.assertEquals(List.of("-cp=dev.jeka:springboot-plugin springboot: project: scaffold "
+                        + "scaffold.kind=EMPTY scaffold.javaVersion=21 moduleId=org.acme:shop",
+                "project: scaffold scaffold.javaVersion=21 moduleId=org.acme:shop", "project: build --clean", "project: runJar"), commands);
 
         String output = "";
         for (String command : commands.subList(1, commands.size())) {  // Spring Boot: see the tests of its plugin
@@ -75,6 +79,9 @@ class LlmsGuideTest {
                 "Lists the created files: " + output);
         Assertions.assertTrue(output.contains("jeka.kbean.default=project") && output.contains("[compile]"),
                 "Displays the files to change: " + output);
+        Assertions.assertTrue(output.contains("jeka.java.version=21") && output.contains("@project.moduleId=org.acme:shop"),
+                "Uses the options: " + output);
+        Assertions.assertTrue(Files.exists(baseDir.resolve("jeka-output/org.acme.shop.jar")), output);
         JkPathTree.of(baseDir).deleteRoot();
     }
 

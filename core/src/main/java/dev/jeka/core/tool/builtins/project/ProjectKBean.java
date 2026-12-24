@@ -573,6 +573,7 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
             // Scaffold project structure including build class
             JkProjectScaffold jkProjectScaffold = (JkProjectScaffold) scaffold;
             jkProjectScaffold.setKind(kind);
+            jkProjectScaffold.setModuleId(moduleId);
             jkProjectScaffold.setUseSimpleStyle(ProjectKBean.this.layout.style == JkCompileLayout.Style.SIMPLE);
             jkProjectScaffold.setMixSourcesAndResources(ProjectKBean.this.layout.mixSourcesAndResources);
 

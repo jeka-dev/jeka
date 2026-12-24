@@ -27,6 +27,7 @@ import dev.jeka.core.api.system.JkInfo;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.IOUtils;
 import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.StringUtils;
 
 import java.io.InputStream;
 import java.nio.file.Path;
@@ -100,6 +101,8 @@ public final class JkProjectScaffold extends JkScaffold {
 
     private boolean generateLibsFolders;
 
+    private String moduleId;
+
     private Kind kind = Kind.REGULAR;
 
     private final JkConsumers<JkProjectScaffold> customizers = JkConsumers.of();
@@ -167,6 +170,15 @@ public final class JkProjectScaffold extends JkScaffold {
      */
     public JkProjectScaffold setGenerateLibsFolders(boolean generateLibsFolders) {
         this.generateLibsFolders = generateLibsFolders;
+        return this;
+    }
+
+    /**
+     * Sets the module id, written as <code>@project.moduleId</code> in <i>jeka.properties</i>. If blank, it is not
+     * written.
+     */
+    public JkProjectScaffold setModuleId(String moduleId) {
+        this.moduleId = moduleId;
         return this;
     }
 
@@ -241,6 +253,9 @@ public final class JkProjectScaffold extends JkScaffold {
      * the specified template.
      */
     private void postConfigureScaffold() {
+        if (!StringUtils.isBlank(moduleId)) {
+            addRequestedJekaPropValue("@project.moduleId=" + moduleId);
+        }
         if (useSimpleStyle) {
             project.flatFacade.setLayoutStyle(JkCompileLayout.Style.SIMPLE);
             addJekaPropValue(SIMPLE_STYLE_PROP);

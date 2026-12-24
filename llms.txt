@@ -11,26 +11,19 @@ If this option is unknown (JeKa before 0.12.1), read on.
 
 ## Start here
 
-Create a new project with one of these commands, in an empty directory. It builds as is, no need to read more before:
+This section is enough to create and build a project: no need to search the full guide, nor to read the launcher script.
+Run one of these commands in an empty directory, with your Java version and your `group:name`:
 
 ```shell
-jeka -cp=dev.jeka:springboot-plugin springboot: project: scaffold   # Spring Boot application
-jeka project: scaffold                                              # any other Java application
+# Spring Boot application, without sample code
+jeka -cp=dev.jeka:springboot-plugin springboot: project: scaffold scaffold.kind=EMPTY scaffold.javaVersion=21 moduleId=org.acme:shop
+# Any other Java application, with a sample class and its test
+jeka project: scaffold scaffold.javaVersion=21 moduleId=org.acme:shop
 ```
 
-Add `scaffold.kind=EMPTY` at the end to get no sample code to delete (`src/*/java/app`, and `jeka-src/Custom.java` with its
-line `@custom=on` in `jeka.properties`). Without Spring Boot, then add `@project.pack.jarType=FAT` and
-`@project.pack.detectMainClass=true` to `jeka.properties` for a runnable jar. The command displays the two files to change.
-For a Spring Boot application using Java 21 and a database, they become:
-
-```properties
-# jeka.properties: keep the generated 'jeka.version'
-jeka.java.version=21
-jeka.classpath=dev.jeka:springboot-plugin
-jeka.kbean.default=project
-@springboot=on
-@project.moduleId=org.acme:shop
-```
+The command displays the generated `jeka.properties`, which is ready to use, and `jeka.project.deps`, where you add your
+dependencies. Then write your code in `src/main/java` and `src/test/java`: the Spring Boot project builds once it has an
+application class. With a database, `jeka.project.deps` becomes:
 
 ```ini
 # jeka.project.deps: 'group:name:version', without the version when a BOM of [version] sets it
@@ -45,7 +38,10 @@ org.postgresql:postgresql
 org.springframework.boot:spring-boot-starter-webmvc-test
 ```
 
-The jar is then `jeka-output/org.acme.shop.jar`, runnable with `java -jar`.
+`scaffold.kind=EMPTY` also works without Spring Boot: then add `@project.pack.jarType=FAT` and
+`@project.pack.detectMainClass=true` to `jeka.properties` for a runnable jar.
+
+The jar is `jeka-output/org.acme.shop.jar`, runnable with `java -jar`.
 
 ```shell
 jeka project: build --clean   # run the tests and create the jar, in jeka-output

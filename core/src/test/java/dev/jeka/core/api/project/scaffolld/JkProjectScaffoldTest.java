@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -163,6 +164,23 @@ class JkProjectScaffoldTest {
         assertFalse(Files.exists(baseDir.resolve(JkLocator.JEKA_SRC_DIR).resolve("Custom.java")));
         assertFalse(jekaContent.contains("@custom=on"), jekaContent);
 
+        JkPathTree.of(baseDir).deleteRoot();
+    }
+
+    @Test
+    void scaffold_javaVersionAndModuleId_writtenOnce() {
+        Path baseDir = PathUtils.createTempDirectory("jk-test-");
+        for (String moduleId : List.of("org.acme:shop", "org.acme:other")) {  // the second run keeps the existing values
+            JkProjectScaffold scaffold = JkProjectScaffold.of(JkProject.of().setBaseDir(baseDir))
+                    .setKind(JkProjectScaffold.Kind.EMPTY).setModuleId(moduleId);
+            scaffold.setJavaVersion("21").setJekaVersion(JkProjectScaffold.UNSPECIFIED_JEKA_VERSION);
+            scaffold.run();
+            List<String> lines = JkPathFile.of(baseDir.resolve(JkLocator.PROPERTIES_FILE)).readAsLines();
+            assertEquals(List.of("jeka.java.version=21"),
+                    lines.stream().filter(line -> line.startsWith("jeka.java.version")).toList());
+            assertEquals(List.of("@project.moduleId=org.acme:shop"),
+                    lines.stream().filter(line -> line.startsWith("@project.moduleId")).toList());
+        }
         JkPathTree.of(baseDir).deleteRoot();
     }
 
