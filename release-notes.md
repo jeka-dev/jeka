@@ -5,6 +5,8 @@
 - The page [Customize a Build in Java](docs/how-to/customize-build.md) shows how to generate Java sources, and how to run code
   once the jar is created. It also shows how to use a library in a custom task, and tells when each hook runs.
 - `jeka --llms` shows the hook points of the build in a short class to copy.
+- The online `llms.txt` and `llms-full.txt` first tell AI agents to run `jeka --llms` when JeKa is installed, as this guide
+  is the one of the version in use.
 
 # 0.12.3
 
