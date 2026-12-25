@@ -1,6 +1,8 @@
 # Built with Zensical (https://zensical.org), which reads this MkDocs-format file. The classic variant keeps
 # the look of Material for MkDocs; "modern" is the newer look.
 site_name: JeKa Build Tool
+# Needed for the sitemap and the canonical links: without it, the sitemap is empty.
+site_url: https://jeka-dev.github.io/jeka/
 theme:
     name: material
     variant: classic
