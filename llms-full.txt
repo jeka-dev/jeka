@@ -27,7 +27,7 @@ repository.
 A Java project with its tests and a fat JAR is configured by two files:
 
 ```properties title="jeka.properties"
-jeka.version=0.11.79
+jeka.version=0.12.4
 jeka.java.version=25
 
 @project.pack.jarType=FAT
@@ -131,26 +131,26 @@ The manual installation is straightforward and may help when script installation
 ### With Maven
 
 If Maven is installed, it can download the distribution instead of the first step above. The distribution is the
-artifact `dev.jeka:jeka-core:<version>:zip:distrib`: pick the version in the coordinate, here `0.11.79`, among those
+artifact `dev.jeka:jeka-core:<version>:zip:distrib`: pick the version in the coordinate, here `0.12.4`, among those
 listed on [Maven Central](https://central.sonatype.com/artifact/dev.jeka/jeka-core/versions).
 
 ```bash
-mvn dependency:copy "-Dartifact=dev.jeka:jeka-core:0.11.79:zip:distrib" "-DoutputDirectory=."
+mvn dependency:copy "-Dartifact=dev.jeka:jeka-core:0.12.4:zip:distrib" "-DoutputDirectory=."
 ```
 
-This downloads *jeka-core-0.11.79-distrib.zip* in the current directory, from the repositories of Maven's
+This downloads *jeka-core-0.12.4-distrib.zip* in the current directory, from the repositories of Maven's
 *settings.xml*: a corporate mirror of Maven Central works too. Keep the quotes: PowerShell needs them.
 
 Unzip it in `[USER HOME]/.jeka`, which puts the scripts and the JeKa jar in `[USER HOME]/.jeka/bin`:
 
 ```bash
-unzip -o jeka-core-0.11.79-distrib.zip -d ~/.jeka
+unzip -o jeka-core-0.12.4-distrib.zip -d ~/.jeka
 ```
 
 In PowerShell:
 
 ```powershell
-Expand-Archive jeka-core-0.11.79-distrib.zip -DestinationPath $HOME\.jeka -Force
+Expand-Archive jeka-core-0.12.4-distrib.zip -DestinationPath $HOME\.jeka -Force
 ```
 
 Then follow the remaining steps: `PATH`, and `chmod` on macOS and Linux.
@@ -925,7 +925,7 @@ Resources go in `src/main/resources` and `src/test/resources`. The build writes 
 The build settings are in `jeka.properties`:
 
 ```properties title="jeka.properties"
-jeka.version=0.11.79
+jeka.version=0.12.4
 jeka.java.version=25
 
 jeka.kbean.default=project
@@ -1440,7 +1440,7 @@ generates a Spring Boot application. Without a version, the plugin takes the one
 a `-SNAPSHOT` version (a build from source), the plugin can't be resolved, and JeKa fails with
 `Artifact dev.jeka:springboot-plugin:...-SNAPSHOT ... not found`. Give the latest released version instead, listed on
 [Maven Central](https://central.sonatype.com/artifact/dev.jeka/springboot-plugin/versions), e.g.
-`-cp=dev.jeka:springboot-plugin:0.11.79`.
+`-cp=dev.jeka:springboot-plugin:0.12.4`.
 
 ```text
 .
@@ -1463,7 +1463,7 @@ a `-SNAPSHOT` version (a build from source), the plugin can't be resolved, and J
 ```
 
 ```properties title="jeka.properties"
-jeka.version=0.11.79
+jeka.version=0.12.4
 jeka.java.version=25
 
 jeka.classpath=dev.jeka:springboot-plugin
@@ -2373,7 +2373,7 @@ jeka.classpath=dev.jeka:jacoco-plugin
 ```
 
 Without a version, a `dev.jeka:` plugin takes the version of the JeKa running the build; write
-`dev.jeka:jacoco-plugin:0.11.79` to pin it, e.g. when your `jeka` is not a released version.
+`dev.jeka:jacoco-plugin:0.12.4` to pin it, e.g. when your `jeka` is not a released version.
 
 `jeka project: test` and `jeka project: build` then run the tests with the JaCoCo agent. The reports go to
 `jeka-output/jacoco`: `html/index.html` to read, `jacoco.xml` for SonarQube. See the
@@ -3895,7 +3895,7 @@ See [jeka.project.deps](../reference/api-project.md#jeka.project.deps) for the c
 Replace the content of *jeka.properties*, keeping the generated `jeka.version`:
 
 ```properties title="jeka.properties"
-jeka.version=0.11.68
+jeka.version=0.12.4
 jeka.java.version=21
 jeka.kbean.default=project
 
@@ -4051,7 +4051,7 @@ it from another repository, or from a folder:
 ```properties title="jeka.properties"
 jeka.distrib.repo=https://my.company/repo
 # or a folder holding an unpacked distribution (its bin/ folder and LICENSE), which ignores jeka.version
-jeka.distrib.location=/opt/jeka/0.11.81
+jeka.distrib.location=/opt/jeka/0.12.4
 ```
 
 The first repository of `jeka.repos.download` can be a URL or a name, such as those written by
@@ -4095,13 +4095,13 @@ delete `~/.jeka/cache/distributions/master-SNAPSHOT`.
 To refuse a distribution that was tampered with, set the SHA-256 checksum of its zip:
 
 ```properties title="jeka.properties"
-jeka.distrib.sha256=<sha256 of jeka-core-0.11.81-distrib.zip>
+jeka.distrib.sha256=<sha256 of jeka-core-0.12.4-distrib.zip>
 ```
 
 Maven Central publishes only the SHA-1 of the zip. Compute the SHA-256 from a copy you trust:
 
 ```bash
-shasum -a 256 jeka-core-0.11.81-distrib.zip       # Windows: certutil -hashfile jeka-core-0.11.81-distrib.zip SHA256
+shasum -a 256 jeka-core-0.12.4-distrib.zip       # Windows: certutil -hashfile jeka-core-0.12.4-distrib.zip SHA256
 ```
 
 A wrong value stops the launcher with `Checksum mismatch for <url>`, followed by the expected and actual checksums.
@@ -4319,7 +4319,7 @@ A field described in these docs, but reported as not matching any field, may be 
 `jeka.version` in `jeka.properties` pins it, whichever `jeka` you call. Raise `jeka.version`, or try the installed
 JeKa with `jeka -Djeka.version=. <your command>`. If that JeKa is not a released version (`jeka --version` prints a
 `-SNAPSHOT`), pin the `dev.jeka:` plugins of `jeka.classpath` to a released version, as
-`dev.jeka:jacoco-plugin:0.11.79`: without a version, they take the one of JeKa, which Maven Central doesn't have.
+`dev.jeka:jacoco-plugin:0.12.4`: without a version, they take the one of JeKa, which Maven Central doesn't have.
 
 ## Git Versioning Needs a Git Repository with at Least One Commit
 
@@ -7320,7 +7320,7 @@ jeka setup: updateLocalScripts
 This only copies the two scripts, without printing anything. To download and run JeKa, the scripts also need the
 version in the project's *jeka.properties* (`jekasrc: scaffold` and `project: scaffold` write it):
 ```properties title="jeka.properties"
-jeka.version=0.11.81
+jeka.version=0.12.4
 ```
 Use the version the project must be built with: the one printed by `jeka --version`, or the latest release, listed
 on [Maven Central](https://central.sonatype.com/artifact/dev.jeka/jeka-core/versions). Without it, `./jeka` fails
@@ -8373,7 +8373,7 @@ The commands, files and properties you use every day. Each line links to the det
 
 | Property | Sets | See |
 |---|---|---|
-| `jeka.version=0.11.79` | The JeKa version | [Properties](reference/properties.md#standard-properties) |
+| `jeka.version=0.12.4` | The JeKa version | [Properties](reference/properties.md#standard-properties) |
 | `jeka.java.version=25` | The JDK | [JDK Selection](concepts/properties.md#jdk-selection) |
 | `jeka.kbean.default=project` | The default KBean | [Default KBean](reference/kbeans.md#default-kbean) |
 | `jeka.classpath=dev.jeka:jacoco-plugin` | Plugins | [Plugins](reference/plugins.md) |

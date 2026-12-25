@@ -2854,7 +2854,7 @@ resolved with the previous repositories. The empty cache holds no JDK either: pu
 it from another repository, or from a folder:</p>
 <div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-3-1"><span class="na">jeka.distrib.repo</span><span class="o">=</span><span class="s">https://my.company/repo</span>
 </span><span id="__span-3-2"><span class="c1"># or a folder holding an unpacked distribution (its bin/ folder and LICENSE), which ignores jeka.version</span>
-</span><span id="__span-3-3"><span class="na">jeka.distrib.location</span><span class="o">=</span><span class="s">/opt/jeka/0.11.81</span>
+</span><span id="__span-3-3"><span class="na">jeka.distrib.location</span><span class="o">=</span><span class="s">/opt/jeka/0.12.4</span>
 </span></code></pre></div>
 <p>The first repository of <code>jeka.repos.download</code> can be a URL or a name, such as those written by
 <a href="../../reference/kbeans-setup/#import-maven-settings"><code>setup: importMavenSettings</code></a>: the launcher then uses the URL and
@@ -2882,10 +2882,10 @@ Maven Central, which keeps snapshots 90 days. To try a fix before its release:</
 delete <code>~/.jeka/cache/distributions/master-SNAPSHOT</code>.</p>
 <h3 id="check-the-distribution-checksum">Check the Distribution Checksum<a class="headerlink" href="#check-the-distribution-checksum" title="Permanent link">&para;</a></h3>
 <p>To refuse a distribution that was tampered with, set the SHA-256 checksum of its zip:</p>
-<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-7-1"><span class="na">jeka.distrib.sha256</span><span class="o">=</span><span class="s">&lt;sha256 of jeka-core-0.11.81-distrib.zip&gt;</span>
+<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-7-1"><span class="na">jeka.distrib.sha256</span><span class="o">=</span><span class="s">&lt;sha256 of jeka-core-0.12.4-distrib.zip&gt;</span>
 </span></code></pre></div>
 <p>Maven Central publishes only the SHA-1 of the zip. Compute the SHA-256 from a copy you trust:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1">shasum<span class="w"> </span>-a<span class="w"> </span><span class="m">256</span><span class="w"> </span>jeka-core-0.11.81-distrib.zip<span class="w">       </span><span class="c1"># Windows: certutil -hashfile jeka-core-0.11.81-distrib.zip SHA256</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1">shasum<span class="w"> </span>-a<span class="w"> </span><span class="m">256</span><span class="w"> </span>jeka-core-0.12.4-distrib.zip<span class="w">       </span><span class="c1"># Windows: certutil -hashfile jeka-core-0.12.4-distrib.zip SHA256</span>
 </span></code></pre></div>
 <p>A wrong value stops the launcher with <code>Checksum mismatch for &lt;url&gt;</code>, followed by the expected and actual checksums.</p>
 <p>The checksum is checked when the launcher downloads the zip. A distribution already in

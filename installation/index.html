@@ -2839,17 +2839,17 @@ On Ubuntu, install tools with:
 </ul>
 <h3 id="with-maven">With Maven<a class="headerlink" href="#with-maven" title="Permanent link">&para;</a></h3>
 <p>If Maven is installed, it can download the distribution instead of the first step above. The distribution is the
-artifact <code>dev.jeka:jeka-core:&lt;version&gt;:zip:distrib</code>: pick the version in the coordinate, here <code>0.11.79</code>, among those
+artifact <code>dev.jeka:jeka-core:&lt;version&gt;:zip:distrib</code>: pick the version in the coordinate, here <code>0.12.4</code>, among those
 listed on <a href="https://central.sonatype.com/artifact/dev.jeka/jeka-core/versions">Maven Central</a>.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1">mvn<span class="w"> </span>dependency:copy<span class="w"> </span><span class="s2">"-Dartifact=dev.jeka:jeka-core:0.11.79:zip:distrib"</span><span class="w"> </span><span class="s2">"-DoutputDirectory=."</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1">mvn<span class="w"> </span>dependency:copy<span class="w"> </span><span class="s2">"-Dartifact=dev.jeka:jeka-core:0.12.4:zip:distrib"</span><span class="w"> </span><span class="s2">"-DoutputDirectory=."</span>
 </span></code></pre></div>
-<p>This downloads <em>jeka-core-0.11.79-distrib.zip</em> in the current directory, from the repositories of Maven's
+<p>This downloads <em>jeka-core-0.12.4-distrib.zip</em> in the current directory, from the repositories of Maven's
 <em>settings.xml</em>: a corporate mirror of Maven Central works too. Keep the quotes: PowerShell needs them.</p>
 <p>Unzip it in <code>[USER HOME]/.jeka</code>, which puts the scripts and the JeKa jar in <code>[USER HOME]/.jeka/bin</code>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1">unzip<span class="w"> </span>-o<span class="w"> </span>jeka-core-0.11.79-distrib.zip<span class="w"> </span>-d<span class="w"> </span>~/.jeka
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1">unzip<span class="w"> </span>-o<span class="w"> </span>jeka-core-0.12.4-distrib.zip<span class="w"> </span>-d<span class="w"> </span>~/.jeka
 </span></code></pre></div>
 <p>In PowerShell:</p>
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-7-1"><span class="nb">Expand-Archive</span> <span class="n">jeka-core</span><span class="p">-</span><span class="n">0</span><span class="p">.</span><span class="n">11</span><span class="p">.</span><span class="n">79-distrib</span><span class="p">.</span><span class="n">zip</span> <span class="n">-DestinationPath</span> <span class="nv">$HOME</span><span class="p">\.</span><span class="n">jeka</span> <span class="n">-Force</span>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-7-1"><span class="nb">Expand-Archive</span> <span class="n">jeka-core</span><span class="p">-</span><span class="n">0</span><span class="p">.</span><span class="n">12</span><span class="p">.</span><span class="n">4-distrib</span><span class="p">.</span><span class="n">zip</span> <span class="n">-DestinationPath</span> <span class="nv">$HOME</span><span class="p">\.</span><span class="n">jeka</span> <span class="n">-Force</span>
 </span></code></pre></div>
 <p>Then follow the remaining steps: <code>PATH</code>, and <code>chmod</code> on macOS and Linux.</p>
 <h2 id="reuse-your-jdks-and-maven-repositories">Reuse Your JDKs and Maven Repositories<a class="headerlink" href="#reuse-your-jdks-and-maven-repositories" title="Permanent link">&para;</a></h2>
