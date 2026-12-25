@@ -21,7 +21,7 @@ repository.
 A Java project with its tests and a fat JAR is configured by two files:
 
 ```properties title="jeka.properties"
-jeka.version=0.11.79
+jeka.version=0.12.4
 jeka.java.version=25
 
 @project.pack.jarType=FAT

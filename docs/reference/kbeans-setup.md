@@ -192,7 +192,7 @@ jeka setup: updateLocalScripts
 This only copies the two scripts, without printing anything. To download and run JeKa, the scripts also need the
 version in the project's *jeka.properties* (`jekasrc: scaffold` and `project: scaffold` write it):
 ```properties title="jeka.properties"
-jeka.version=0.11.81
+jeka.version=0.12.4
 ```
 Use the version the project must be built with: the one printed by `jeka --version`, or the latest release, listed
 on [Maven Central](https://central.sonatype.com/artifact/dev.jeka/jeka-core/versions). Without it, `./jeka` fails

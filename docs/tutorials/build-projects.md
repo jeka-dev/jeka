@@ -39,7 +39,7 @@ Resources go in `src/main/resources` and `src/test/resources`. The build writes 
 The build settings are in `jeka.properties`:
 
 ```properties title="jeka.properties"
-jeka.version=0.11.79
+jeka.version=0.12.4
 jeka.java.version=25
 
 jeka.kbean.default=project

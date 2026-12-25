@@ -49,7 +49,7 @@ it from another repository, or from a folder:
 ```properties title="jeka.properties"
 jeka.distrib.repo=https://my.company/repo
 # or a folder holding an unpacked distribution (its bin/ folder and LICENSE), which ignores jeka.version
-jeka.distrib.location=/opt/jeka/0.11.81
+jeka.distrib.location=/opt/jeka/0.12.4
 ```
 
 The first repository of `jeka.repos.download` can be a URL or a name, such as those written by
@@ -93,13 +93,13 @@ delete `~/.jeka/cache/distributions/master-SNAPSHOT`.
 To refuse a distribution that was tampered with, set the SHA-256 checksum of its zip:
 
 ```properties title="jeka.properties"
-jeka.distrib.sha256=<sha256 of jeka-core-0.11.81-distrib.zip>
+jeka.distrib.sha256=<sha256 of jeka-core-0.12.4-distrib.zip>
 ```
 
 Maven Central publishes only the SHA-1 of the zip. Compute the SHA-256 from a copy you trust:
 
 ```bash
-shasum -a 256 jeka-core-0.11.81-distrib.zip       # Windows: certutil -hashfile jeka-core-0.11.81-distrib.zip SHA256
+shasum -a 256 jeka-core-0.12.4-distrib.zip       # Windows: certutil -hashfile jeka-core-0.12.4-distrib.zip SHA256
 ```
 
 A wrong value stops the launcher with `Checksum mismatch for <url>`, followed by the expected and actual checksums.

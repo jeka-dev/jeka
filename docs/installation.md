@@ -62,26 +62,26 @@ The manual installation is straightforward and may help when script installation
 ### With Maven
 
 If Maven is installed, it can download the distribution instead of the first step above. The distribution is the
-artifact `dev.jeka:jeka-core:<version>:zip:distrib`: pick the version in the coordinate, here `0.11.79`, among those
+artifact `dev.jeka:jeka-core:<version>:zip:distrib`: pick the version in the coordinate, here `0.12.4`, among those
 listed on [Maven Central](https://central.sonatype.com/artifact/dev.jeka/jeka-core/versions).
 
 ```bash
-mvn dependency:copy "-Dartifact=dev.jeka:jeka-core:0.11.79:zip:distrib" "-DoutputDirectory=."
+mvn dependency:copy "-Dartifact=dev.jeka:jeka-core:0.12.4:zip:distrib" "-DoutputDirectory=."
 ```
 
-This downloads *jeka-core-0.11.79-distrib.zip* in the current directory, from the repositories of Maven's
+This downloads *jeka-core-0.12.4-distrib.zip* in the current directory, from the repositories of Maven's
 *settings.xml*: a corporate mirror of Maven Central works too. Keep the quotes: PowerShell needs them.
 
 Unzip it in `[USER HOME]/.jeka`, which puts the scripts and the JeKa jar in `[USER HOME]/.jeka/bin`:
 
 ```bash
-unzip -o jeka-core-0.11.79-distrib.zip -d ~/.jeka
+unzip -o jeka-core-0.12.4-distrib.zip -d ~/.jeka
 ```
 
 In PowerShell:
 
 ```powershell
-Expand-Archive jeka-core-0.11.79-distrib.zip -DestinationPath $HOME\.jeka -Force
+Expand-Archive jeka-core-0.12.4-distrib.zip -DestinationPath $HOME\.jeka -Force
 ```
 
 Then follow the remaining steps: `PATH`, and `chmod` on macOS and Linux.

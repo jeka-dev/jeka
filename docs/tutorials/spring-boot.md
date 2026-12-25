@@ -27,7 +27,7 @@ generates a Spring Boot application. Without a version, the plugin takes the one
 a `-SNAPSHOT` version (a build from source), the plugin can't be resolved, and JeKa fails with
 `Artifact dev.jeka:springboot-plugin:...-SNAPSHOT ... not found`. Give the latest released version instead, listed on
 [Maven Central](https://central.sonatype.com/artifact/dev.jeka/springboot-plugin/versions), e.g.
-`-cp=dev.jeka:springboot-plugin:0.11.79`.
+`-cp=dev.jeka:springboot-plugin:0.12.4`.
 
 ```text
 .
@@ -50,7 +50,7 @@ a `-SNAPSHOT` version (a build from source), the plugin can't be resolved, and J
 ```
 
 ```properties title="jeka.properties"
-jeka.version=0.11.79
+jeka.version=0.12.4
 jeka.java.version=25
 
 jeka.classpath=dev.jeka:springboot-plugin

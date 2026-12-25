@@ -45,7 +45,7 @@ The commands, files and properties you use every day. Each line links to the det
 
 | Property | Sets | See |
 |---|---|---|
-| `jeka.version=0.11.79` | The JeKa version | [Properties](reference/properties.md#standard-properties) |
+| `jeka.version=0.12.4` | The JeKa version | [Properties](reference/properties.md#standard-properties) |
 | `jeka.java.version=25` | The JDK | [JDK Selection](concepts/properties.md#jdk-selection) |
 | `jeka.kbean.default=project` | The default KBean | [Default KBean](reference/kbeans.md#default-kbean) |
 | `jeka.classpath=dev.jeka:jacoco-plugin` | Plugins | [Plugins](reference/plugins.md) |

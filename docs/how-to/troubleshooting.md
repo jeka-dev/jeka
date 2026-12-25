@@ -42,7 +42,7 @@ A field described in these docs, but reported as not matching any field, may be 
 `jeka.version` in `jeka.properties` pins it, whichever `jeka` you call. Raise `jeka.version`, or try the installed
 JeKa with `jeka -Djeka.version=. <your command>`. If that JeKa is not a released version (`jeka --version` prints a
 `-SNAPSHOT`), pin the `dev.jeka:` plugins of `jeka.classpath` to a released version, as
-`dev.jeka:jacoco-plugin:0.11.79`: without a version, they take the one of JeKa, which Maven Central doesn't have.
+`dev.jeka:jacoco-plugin:0.12.4`: without a version, they take the one of JeKa, which Maven Central doesn't have.
 
 ## Git Versioning Needs a Git Repository with at Least One Commit
 
