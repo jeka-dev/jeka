@@ -1,4 +1,7 @@
-# Next release
+# 0.12.5
+
+Fixes for Windows: Maven and Gradle applications run from their Git repository, and JeKa installs a JDK and
+runs applications from PowerShell 7.
 
 ## Improvements
 
