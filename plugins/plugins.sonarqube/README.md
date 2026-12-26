@@ -1,3 +1,5 @@
+<img src="../../docs/images/plugins/sonarqube.png" alt="Sonarqube + JeKa" width="360">
+
 # Sonarqube Plugin for JeKa
 Runs Sonarqube analysis and checks quality gates.
 

@@ -1,3 +1,5 @@
+<img src="../../docs/images/plugins/nodejs.png" alt="Node.js + JeKa" width="360">
+
 # Node.js Plugin for JeKa
 
 Handles building a Node.js project.

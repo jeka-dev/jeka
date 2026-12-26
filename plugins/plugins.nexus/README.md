@@ -1,3 +1,5 @@
+<img src="../../docs/images/plugins/nexus.png" alt="Nexus (repo) + JeKa" width="360">
+
 # Nexus (repo) Plugin for JeKa
 
 ## Initialization

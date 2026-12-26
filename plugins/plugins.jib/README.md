@@ -1,3 +1,5 @@
+<img src="../../docs/images/plugins/jib.png" alt="Jib + JeKa" width="360">
+
 # Jib Plugin for JeKa
 
 Builds container images of a JeKa project with [Jib](https://github.com/GoogleContainerTools/jib), without a Docker

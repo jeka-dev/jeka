@@ -1,3 +1,5 @@
+<img src="../../docs/images/plugins/spotless.png" alt="Spotless + JeKa" width="360">
+
 # Spotless Plugin for JeKa
 
 Checks and fixes the formatting of the Java sources of a project with [Spotless](https://github.com/diffplug/spotless),

@@ -1,3 +1,5 @@
+<img src="../../docs/images/plugins/protobuf.png" alt="Protobuf + JeKa" width="360">
+
 # Protobuf Plugin for JeKa
 
 Compiles Protocol Buffers (`.proto`) files to Java sources, with the official `protoc` compiler.

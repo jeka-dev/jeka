@@ -1,3 +1,5 @@
+<img src="../../docs/images/plugins/springboot.png" alt="Spring-Boot + JeKa" width="360">
+
 # Spring-Boot Plugin for JeKa
 
 Adapt `project` or `jekasrc` KBean for Spring-Boot:

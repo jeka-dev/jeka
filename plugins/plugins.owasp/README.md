@@ -1,3 +1,5 @@
+<img src="../../docs/images/plugins/owasp.png" alt="OWASP Dependency-Check + JeKa" width="360">
+
 # OWASP Dependency-Check Plugin for JeKa
 
 Finds the known vulnerabilities (CVE) of the dependencies of a project with

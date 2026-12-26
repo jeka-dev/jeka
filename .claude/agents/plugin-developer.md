@@ -44,7 +44,12 @@ mention the difference in the report. What they share today:
 - `jeka-src/<Name>Custom.java`: adds the JeKa jar (`JkLocator.getJekaJarPath()`) to compile dependencies, replaces it by
   the `core` module in IntelliJ, sets the POM name and description.
 - `jeka.properties`: `@project.moduleId=dev.jeka:<name>-plugin` and the `@maven.pub.metadata.*` it needs.
-- `README.md`: what it does, how to add it (`jeka.classpath`, `@<name>=on`), its properties and commands, an example.
+- `README.md`: the plugin's banner first (see below), then what it does, how to add it (`jeka.classpath`, `@<name>=on`), its
+  properties and commands, an example.
+- `docs/images/plugins/<name>.png`: the banner, the technology's logo + JeKa's, made with `.github/plugin-banners/banner.py`
+  (its header tells how; `--text "Name"` when the technology has no logo). Internal plugins open their README with
+  `<img src="../../docs/images/plugins/<name>.png" alt="<Technology> + JeKa" width="360">`, external ones with the same image
+  at `https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/images/plugins/<name>.png`.
 - Picked up automatically by the root build (`_jeka.child-bases=core, plugins/*`), its tests, the BOM and the publication.
 - To add an internal plugin, also update:
   - `official-plugins.properties`, and its row in the "Official Plugins" tables of `docs/reference/plugins.md`;
