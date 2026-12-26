@@ -1,5 +1,6 @@
 package dev.jeka.core.tool.builtins.tooling.nativeimage;
 
+import dev.jeka.core.api.depmanagement.JkRepo;
 import dev.jeka.core.api.system.JkException;
 import dev.jeka.core.api.tooling.nativeimage.JkNativeCompilation;
 import dev.jeka.core.internal.tooling.RunnableJar;
@@ -95,6 +96,31 @@ class NativeKBeanWrappedJarTest {
 
         JkException e = assertThrows(JkException.class, nativeKBean::compile);
         assertTrue(e.getMessage().contains("app-1.0.jar has no Main-Class"), e.getMessage());
+    }
+
+    @Test
+    void compile_noJarProduced_fails() {
+        NativeKBean nativeKBean = nativeKBean().setWrappedOutputDir(baseDir);
+
+        JkException e = assertThrows(JkException.class, nativeKBean::compile);
+        assertTrue(e.getMessage().contains("No jar to compile"), e.getMessage());
+    }
+
+    // The repository comes from a local file repo, and provides nothing for the merged library
+    @Test
+    void info_wrappedJar_usesItsMergedLibraries() throws IOException {
+        Path outputDir = Files.createDirectories(baseDir.resolve("out"));
+        Files.move(writeJar("app.jar", Map.of(MANIFEST, RUNNABLE,
+                "META-INF/maven/org.example/lib/pom.properties", "groupId=org.example\nartifactId=lib\nversion=1.2\n")),
+                outputDir.resolve("app.jar"));
+        Path repoDir = baseDir.resolve("repo");
+        NativeKBeanMetadataRepoVersionTest.writeMetadataRepoZip(repoDir, "9.9.19");
+        NativeKBean nativeKBean = nativeKBean().setWrappedOutputDir(outputDir);
+        nativeKBean.useMetadataRepo = true;
+        nativeKBean.metadataRepoVersion = "9.9.19";
+        nativeKBean.getRunbase().getBuildable().getDependencyResolver().setRepos(JkRepo.of(repoDir).toSet());
+
+        assertDoesNotThrow(nativeKBean::info);
     }
 
     private NativeKBean nativeKBean() {
