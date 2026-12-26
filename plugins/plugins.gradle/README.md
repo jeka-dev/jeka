@@ -41,7 +41,7 @@ Then run:
 jeka -p
 ```
 
-JeKa invokes `wrapPackage`, which runs `gradle clean build -x test`, empties `jeka-output/`, copies the produced JAR
+JeKa invokes `wrapPackage`, which runs `gradle --no-daemon clean build -x test`, empties `jeka-output/`, copies the produced JAR
 from `build/libs/` (or `<appModule>/build/libs/`) there, and runs it.
 
 > **Requirement:** The Gradle build must produce an executable fat JAR (with `Main-Class` set in the manifest).
@@ -69,9 +69,9 @@ See [sample/](sample/) for a complete working example.
 
 | Task          | Description                                                                                                                                   |
 |---------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
-| `wrap`        | Runs Gradle using the arguments defined in `args`.                                                                                            |
-| `wrapPackage` | Runs `clean build -x test`, empties `jeka-output/`, and copies produced artifacts from `build/libs/` (or `<appModule>/build/libs/`) there. |
-| `wrapNative`  | Runs `nativeCompile -x test` and copies the native executable from `build/native/nativeCompile/` to `jeka-output/`. Requires GraalVM and `org.graalvm.buildtools.native`. |
+| `wrap`        | Runs Gradle with `--no-daemon` and the arguments defined in `args`.                                                                                            |
+| `wrapPackage` | Runs `--no-daemon clean build -x test`, empties `jeka-output/`, and copies produced artifacts from `build/libs/` (or `<appModule>/build/libs/`) there. |
+| `wrapNative`  | Runs `--no-daemon nativeCompile -x test` and copies the native executable from `build/native/nativeCompile/` to `jeka-output/`. Requires GraalVM and `org.graalvm.buildtools.native`. |
 
 ## Programmatic Usage
 

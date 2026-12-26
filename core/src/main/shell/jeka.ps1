@@ -808,7 +808,8 @@ class ZipExtractor {
     Expand-Archive -Path $zipFile -DestinationPath $partDir -Force
     Remove-Item -Path $zipFile
     $subDirs = Get-ChildItem -Path $partDir -Directory
-    $root = "$partDir\$($subDirs[0])"
+    # FullName: as a string, a directory is its name in Windows PowerShell 5.1, but its full path in PowerShell 7
+    $root = $subDirs[0].FullName
     MessageVerbose "Moving downloaded JDK $root to $($this.dir)"
     $this.MoveIntoPlace($root)
     Remove-Item -Path $partDir -Recurse -Force
@@ -1126,7 +1127,8 @@ function ExecProg {
     [array]$jvmOptions = ReadJvmOptions -progDir $progDir
     Write-Verbose "Run Java program $progFile with args $argLine"
 
-    & "$javaCmd" $jvmOptions -jar "$sypPropArgs" "$progFile" $sanitizedProgArgs
+    # Not quoted: PowerShell 7 passes an empty string as an argument, and several properties would become a single one
+    & "$javaCmd" $jvmOptions $sypPropArgs -jar "$progFile" $sanitizedProgArgs
   }
 }
 

@@ -97,7 +97,7 @@ jeka.classpath=dev.jeka:gradle-plugin
 jeka.program.build=gradle: wrapPackage
 ```
 
-`wrapPackage` runs `gradle clean build -x test`, empties `jeka-output/`, and copies the files of `build/libs/` there, where JeKa runs the JAR.
+`wrapPackage` runs `gradle --no-daemon clean build -x test`, empties `jeka-output/`, and copies the files of `build/libs/` there, where JeKa runs the JAR.
 
 For multi-module projects, specify which sub-module contains the application:
 ```properties

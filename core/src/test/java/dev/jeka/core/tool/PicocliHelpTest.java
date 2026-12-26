@@ -209,7 +209,8 @@ class PicocliHelpTest {
     void kbeanHelp_initAndHooks_gatheredByKBean() {
         String help = PicocliHelp.kbeanHelp(JkBeanDescription.of(HooksKBean.class, false))
                 .getUsageMessage(CommandLine.Help.Ansi.OFF)
-                .replaceAll("\u001B\\[[;\\d]*m", "");
+                .replaceAll("\u001B\\[[;\\d]*m", "")
+                .replace("\r\n", "\n");
 
         String activation = help.substring(help.indexOf("On activation"));
         assertTrue(activation.contains("      HooksKBean    Registers ${foo}.\n"

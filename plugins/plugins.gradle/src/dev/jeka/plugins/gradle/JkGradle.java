@@ -66,7 +66,10 @@ public final class JkGradle extends JkAbstractProcess<JkGradle> {
     // The wrapper if present, otherwise the 'gradle' of the PATH
     static String gradleCmd(Path workingDir) {
         if (SystemUtils.IS_WINDOWS) {
-            return Files.exists(workingDir.resolve("gradlew.bat")) ? "gradlew.bat" : "gradle";
+            // Absolute: Windows looks for a relative command in the directory JeKa is launched from, not in workingDir
+            // The extension of 'gradle.bat' is needed: Windows only completes a command with '.exe'
+            Path wrapper = workingDir.resolve("gradlew.bat").toAbsolutePath().normalize();
+            return Files.exists(wrapper) ? wrapper.toString() : "gradle.bat";
         }
         return Files.exists(workingDir.resolve("gradlew")) ? "./gradlew" : "gradle";
     }

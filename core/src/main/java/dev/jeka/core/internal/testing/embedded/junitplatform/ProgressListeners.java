@@ -426,7 +426,8 @@ class ProgressListeners {
     }
 
     private static String statusSymbol(TestExecutionResult.Status status) {
-        if (SystemUtils.CONSOLE == null) {
+        // The Windows console, not in UTF-8 by default, shows the symbols as odd characters
+        if (SystemUtils.CONSOLE == null || SystemUtils.IS_WINDOWS) {
             if (status == TestExecutionResult.Status.ABORTED) {
                 return "o";
             }

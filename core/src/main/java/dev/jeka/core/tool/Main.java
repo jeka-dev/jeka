@@ -446,7 +446,9 @@ public class Main {
     }
 
     private static void displayDuration(long startTs) {
-        System.out.println("\nTotal Duration \u23F1 " + TimeUtils.formatMillis(System.currentTimeMillis() - startTs));
+        // The Windows console, not in UTF-8 by default, shows the symbol as odd characters
+        String label = SystemUtils.IS_WINDOWS ? "Total Duration: " : "Total Duration \u23F1 ";
+        System.out.println("\n" + label + TimeUtils.formatMillis(System.currentTimeMillis() - startTs));
     }
 
     /*
