@@ -50,10 +50,18 @@ from `build/libs/` (or `<appModule>/build/libs/`) there, and runs it.
 > of a Spring Boot build, and `-sources.jar` or `-javadoc.jar`. With JeKa 0.11.71 or older, which doesn't skip
 > `-plain.jar`, disable it with `jar { enabled = false }`.
 
-For native builds (requires GraalVM and the `org.graalvm.buildtools.native` plugin):
+To get a native executable, without changing the Gradle build:
+
+```bash
+jeka gradle: wrapPackage native: compile
+```
+
+JeKa compiles the fat JAR produced by Gradle, and downloads GraalVM if needed. `jeka app: install … runtime=NATIVE` does the
+same. Spring Boot applications can't be compiled this way: they need the `org.graalvm.buildtools.native` plugin in the Gradle
+build, called with `wrapNative`:
 
 ```properties
-jeka.program.build.native=gradle: wrapNative appModule=app -Djeka.java.distrib=graalvm -Djeka.java.version=21
+jeka.program.build.native=gradle: wrapNative appModule=app -Djeka.java.distrib=graalvm -Djeka.java.version=25
 ```
 
 See [sample/](sample/) for a complete working example.

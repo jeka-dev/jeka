@@ -29,6 +29,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.jar.JarOutputStream;
+import java.util.zip.ZipEntry;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
@@ -46,6 +48,7 @@ class GradleKBeanE2eTest {
             if [ -f no-output ]; then exit 0; fi
             mkdir -p build/libs app/build/libs
             echo root > build/libs/root-1.0.jar
+            if [ -f built.jar ]; then cp built.jar build/libs/root-1.0.jar; fi
             echo app > app/build/libs/app-1.0.jar
             """;
 
@@ -126,6 +129,21 @@ class GradleKBeanE2eTest {
         assertNotEquals(0, result.getExitCode());
         String output = result.getStdoutAsString() + result.getStderrAsString();
         assertTrue(output.contains("No output files found in"), output);
+    }
+
+    // The jar has no main class: the error tells which jar 'native: compile' takes, without running native-image
+    @Test
+    void wrapPackage_thenNativeCompile_takesTheJarOfGradle() throws IOException {
+        try (JarOutputStream jar = new JarOutputStream(Files.newOutputStream(baseDir.resolve("built.jar")))) {
+            jar.putNextEntry(new ZipEntry("app.txt"));
+            jar.closeEntry();
+        }
+
+        JkProcResult result = jeka("gradle: wrapPackage native: compile");
+
+        assertNotEquals(0, result.getExitCode());
+        String output = result.getStdoutAsString() + result.getStderrAsString();
+        assertTrue(output.contains("root-1.0.jar has no Main-Class"), output);
     }
 
     @Test

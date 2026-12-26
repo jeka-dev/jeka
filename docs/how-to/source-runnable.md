@@ -21,7 +21,8 @@ When running or installing a remote application, JeKa clones the repository and 
 For native execution (or when `runtime=NATIVE`), JeKa:
 
 1. Tries to execute the command specified in `jeka.program.build.native`.
-2. If missing, it uses `jeka.program.build` followed by `native: compile`.
+2. If missing, it uses `jeka.program.build` followed by `native: compile`. For a Maven or Gradle project, this compiles
+   [the JAR they produced](#compile-a-maven-or-gradle-application-to-native).
 3. If both are missing, it runs `native: compile`.
 
 JeKa then looks in the `jeka-output` directory to run the resulting JAR or native binary.
@@ -37,8 +38,6 @@ jeka.java.version=21
 # Delegate build to Maven wrapper
 jeka.program.build=maven: wrapPackage
 
-# Optional: use this for native builds. Set the GraalVM version used to build the native executable.
-jeka.program.build.native=maven: wrapPackage args="-Pnative" -Djeka.java.distrib=graalvm -Djeka.java.version=25
 ```
 
 For multi-module projects, specify which module contains the application:
@@ -79,7 +78,6 @@ jeka.program.bundle.dist=target/dist
       </executions>
     </plugin>
     ```
-3. **Native support (optional)**: Add `native-maven-plugin` in a Maven profile.
 
 See a complete example at [demo-maven-multimodule](https://github.com/jeka-dev/demo-maven-multimodule).
 
@@ -108,11 +106,6 @@ jeka.program.build=gradle: wrapPackage appModule=app
     `wrapPackage` comes with JeKa 0.11.72. With JeKa 0.11.71 or older, use `gradle: wrapBuild`,
     which does the same and no longer exists in recent versions.
 
-For native execution (requires GraalVM), add `jeka.program.build.native`:
-```properties
-jeka.program.build.native=gradle: wrapNative appModule=app -Djeka.java.distrib=graalvm -Djeka.java.version=21
-```
-
 **Requirements:**
 
 1. **Gradle wrapper**: Include `gradlew` / `gradlew.bat` in your repository (to make the build fully portable).
@@ -134,15 +127,37 @@ Make the build produce a single runnable JAR in `build/libs/`: JeKa runs the fir
 `-plain.jar` of a Spring Boot build, and `-sources.jar` or `-javadoc.jar`. With JeKa 0.11.71 or older, which doesn't skip
 `-plain.jar`, disable it with `jar { enabled = false }`.
 
-3. **Native support (optional)**: Add the GraalVM Native Build Tools plugin in the application module:
+See a complete example at [plugins/plugins.gradle/sample](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.gradle/sample).
 
-```groovy
-plugins {
-    id 'org.graalvm.buildtools.native' version '0.10.3'
-}
+## Compile a Maven or Gradle Application to Native
+
+With JeKa 0.12.5 or later, the Maven or Gradle build needs no native configuration: JeKa compiles the fat JAR it produces,
+and downloads GraalVM if needed. The `jeka.program.build` property above is enough to install the application as a native
+executable:
+```shell
+jeka app: install repo=https://github.com/my-org/my-app runtime=NATIVE
 ```
 
-See a complete example at [plugins/plugins.gradle/sample](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.gradle/sample).
+From the project, to try it:
+```shell
+jeka gradle: wrapPackage native: compile
+```
+
+JeKa applies the [GraalVM reachability metadata](../reference/kbeans-native.md) of the libraries merged in the JAR. It finds
+them from their `META-INF/maven/**/pom.properties` files: keep these files in the JAR. A library built without Maven has
+none, so its metadata of the repository isn't applied. Set the options of the compilation in `jeka.properties`, for example
+`@native.includeAllResources=true` if the application reads resources.
+
+An application that needs its framework to prepare the native compilation, such as Spring Boot, can't be compiled from its JAR.
+Use the GraalVM plugin of the build in this case (`native-maven-plugin` in a Maven profile, or
+`org.graalvm.buildtools.native` in Gradle), and tell JeKa how to call it:
+```properties
+# Maven
+jeka.program.build.native=maven: wrapPackage args="-Pnative" -Djeka.java.distrib=graalvm -Djeka.java.version=25
+
+# Gradle
+jeka.program.build.native=gradle: wrapNative appModule=app -Djeka.java.distrib=graalvm -Djeka.java.version=25
+```
 
 ## Use a Custom Build Command
 

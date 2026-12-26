@@ -21,6 +21,7 @@ import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
 import dev.jeka.core.api.system.JkProperties;
+import dev.jeka.core.internal.tooling.RunnableJar;
 import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.internal.utils.SystemUtils;
@@ -96,10 +97,7 @@ class AppBuilder {
     // As the 'jeka' scripts do: skips the jars that Maven, Gradle or a publication create besides the runnable one
     // non-private for testing
     static Path findRunnableJar(Path dir) {
-        return PathUtils.listDirectChildren(dir).stream()
-                .filter(Files::isRegularFile)
-                .filter(path -> isRunnableJarCandidate(path.getFileName().toString()))
-                .findFirst().orElseThrow(() ->
+        return RunnableJar.findIn(dir).orElseThrow(() ->
                         new IllegalStateException("Cannot find .jar file in directory " + dir));
     }
 
@@ -129,14 +127,6 @@ class AppBuilder {
     private static boolean isSharedLibrary(Path path) {
         String fileName = path.getFileName().toString();
         return fileName.endsWith(".dylib") || fileName.endsWith(".so") || fileName.endsWith(".dll");
-    }
-
-    private static boolean isRunnableJarCandidate(String fileName) {
-        return fileName.endsWith(".jar")
-                && !fileName.endsWith("-sources.jar")
-                && !fileName.endsWith("-javadoc.jar")
-                && !fileName.endsWith("-plain.jar")  // Spring Boot Gradle plugin
-                && !fileName.startsWith("original-");  // maven-shade-plugin
     }
 
     private static Path findFirst(Path dir, String ext) {

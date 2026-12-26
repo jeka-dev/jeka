@@ -31,6 +31,15 @@ This command:
 2. Creates a native executable from the compiled classes and the runtime dependencies, downloading GraalVM if needed
 3. Places the executable in the output directory (same location as the jar, but without `.jar` extension)
 
+### Maven and Gradle Builds
+
+After `maven: wrapPackage` or `gradle: wrapPackage`, `native: compile` compiles the fat JAR they produced. The Maven or Gradle
+build needs no native configuration:
+```shell
+jeka maven: wrapPackage native: compile
+```
+See [Compile a Maven or Gradle Application to Native](../how-to/source-runnable.md#compile-a-maven-or-gradle-application-to-native).
+
 ### Configuration
 
 Configure the KBean through `jeka.properties` or programmatically in your KBean class.

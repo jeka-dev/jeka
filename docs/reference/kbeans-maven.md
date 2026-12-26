@@ -37,6 +37,7 @@ Build with Maven and copy the content of the *target* directory to *jeka-output*
 ```shell
 jeka maven: wrapPackage
 jeka maven: wrapPackage appModule=app args="-Pnative"
+jeka maven: wrapPackage native: compile   # compiles the produced fat JAR to a native executable
 ```
 `wrapPackage` runs `clean package` without tests. In multi-module Maven projects, `appModule` is the module containing the application.
 See [Source-Runnable Applications](../how-to/source-runnable.md#make-a-maven-project-runnable).

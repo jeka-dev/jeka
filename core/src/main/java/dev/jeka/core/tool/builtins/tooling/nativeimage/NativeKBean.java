@@ -20,14 +20,17 @@ import dev.jeka.core.api.depmanagement.JkCoordinate;
 import dev.jeka.core.api.depmanagement.JkDepSuggest;
 import dev.jeka.core.api.depmanagement.resolution.JkResolveResult;
 import dev.jeka.core.api.project.JkBuildable;
+import dev.jeka.core.api.system.JkException;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.tooling.nativeimage.JkNativeCompilation;
+import dev.jeka.core.internal.tooling.RunnableJar;
 import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.*;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Set;
@@ -45,6 +48,8 @@ public class NativeKBean extends KBean {
     private Supplier<List<Path>> aotAssetDirs = Collections::emptyList;
 
     private Supplier<String> defaultMetadataRepoVersion = () -> null;
+
+    private Path wrappedOutputDir;
 
     @JkDoc("Extra arguments to pass to native-image compiler.")
     public String args;
@@ -85,9 +90,14 @@ public class NativeKBean extends KBean {
     }
 
     @JkDoc("Creates a native image from the project's compiled classes and runtime dependencies." +
-            "\nCompiles the classes first if needed.")
-
+            "\nCompiles the classes first if needed." +
+            "\nAfter 'maven: wrapPackage' or 'gradle: wrapPackage', compiles the jar they produced instead: the Maven or " +
+            "Gradle build needs no native configuration.")
     public void compile() {
+        if (wrappedOutputDir != null) {
+            buildWrappedJar();
+            return;
+        }
         JkBuildable buildable = getRunbase().getBuildable();
         buildable.compileIfNeeded();
         build(buildable);
@@ -102,10 +112,15 @@ public class NativeKBean extends KBean {
             JkLog.info("The reachability metadata repository is not used (useMetadataRepo=false).");
             return;
         }
-        JkResolveResult resolveResult = buildable.resolveRuntimeDependencies();
-        JkNativeCompilation nativeCompilation = JkNativeCompilation.ofClasspath(resolveResult.getFiles().toList());
-        configureReachabilityMetadata(nativeCompilation, buildable,
-                resolveResult.getDependencyTree().getDescendantModuleCoordinates());
+        JkNativeCompilation nativeCompilation;
+        if (wrappedOutputDir != null) {
+            nativeCompilation = createNativeCompilationOfJar(findWrappedJar());
+        } else {
+            JkResolveResult resolveResult = buildable.resolveRuntimeDependencies();
+            nativeCompilation = JkNativeCompilation.ofClasspath(resolveResult.getFiles().toList());
+            configureReachabilityMetadata(nativeCompilation, buildable,
+                    resolveResult.getDependencyTree().getDescendantModuleCoordinates());
+        }
         Path extractDir = nativeCompilation.reachabilityMetadata.getExtractDir();
         List<Path> folders = nativeCompilation.getAotMetadataRepoPaths();
         StringBuilder sb = new StringBuilder();
@@ -138,6 +153,15 @@ public class NativeKBean extends KBean {
      */
     public NativeKBean setDefaultMetadataRepoVersion(Supplier<String> defaultMetadataRepoVersion) {
         this.defaultMetadataRepoVersion = defaultMetadataRepoVersion;
+        return this;
+    }
+
+    /**
+     * Makes {@link #compile()} compile the runnable jar of the specified directory, instead of the classes and
+     * dependencies of this base. For KBeans that delegate the build to another tool, as Maven or Gradle.
+     */
+    public NativeKBean setWrappedOutputDir(Path wrappedOutputDir) {
+        this.wrappedOutputDir = wrappedOutputDir;
         return this;
     }
 
@@ -176,16 +200,55 @@ public class NativeKBean extends KBean {
         classpath.addAll(depsAsFiles);
         classpath.addAll(0, this.aotAssetDirs.get());
         JkNativeCompilation nativeCompilation = JkNativeCompilation.ofClasspath(classpath);
+        configureOptions(nativeCompilation, buildable::getMainClass);
+        configureReachabilityMetadata(nativeCompilation, buildable, depsAsCoordinates);
+        return nativeCompilation;
+    }
+
+    private void configureOptions(JkNativeCompilation nativeCompilation, Supplier<String> mainClass) {
         if (!StringUtils.isBlank(this.args)) {
             nativeCompilation.addExtraParams(StringUtils.parseCommandline(this.args));
         }
         if (this.includeMainClassArg) {
-            nativeCompilation.setMainClass(buildable.getMainClass());
+            nativeCompilation.setMainClass(mainClass.get());
         }
         nativeCompilation.setIncludeAllResources(this.includeAllResources);
         nativeCompilation.setStaticLinkage(staticLink);
-        configureReachabilityMetadata(nativeCompilation, buildable, depsAsCoordinates);
+    }
+
+    private Path findWrappedJar() {
+        return RunnableJar.findIn(wrappedOutputDir).orElseThrow(() ->
+                new JkException("No jar to compile to native found in %s.", wrappedOutputDir));
+    }
+
+    // Non-private for testing
+    JkNativeCompilation createNativeCompilationOfJar(Path jar) {
+        if (RunnableJar.hasNestedJars(jar)) {
+            throw new JkException("%s holds its libraries as nested jars, as Spring Boot does: native-image can't read them. " +
+                    "Use the native support of the Maven or Gradle build instead, declared in 'jeka.program.build.native'.", jar);
+        }
+        String mainClass = RunnableJar.mainClassOf(jar);
+        if (includeMainClassArg && StringUtils.isBlank(mainClass)) {
+            throw new JkException("%s has no Main-Class in its manifest: it can't be compiled to native. " +
+                    "Make the Maven or Gradle build produce a runnable jar, including its libraries.", jar);
+        }
+        JkNativeCompilation nativeCompilation = JkNativeCompilation.ofClasspath(List.of(jar));
+        configureOptions(nativeCompilation, () -> mainClass);
+        configureReachabilityMetadata(nativeCompilation, getRunbase().getBuildable(),
+                new LinkedHashSet<>(RunnableJar.mergedLibrariesOf(jar)));
         return nativeCompilation;
+    }
+
+    private void buildWrappedJar() {
+        JkLog.startTask("compile-native");
+        Path jar = findWrappedJar();
+        make(createNativeCompilationOfJar(jar), jar);
+        JkLog.endTask();
+    }
+
+    private static void make(JkNativeCompilation nativeCompilation, Path jar) {
+        String pathString = StringUtils.substringBeforeLast(jar.toString(), ".jar");
+        nativeCompilation.make(Paths.get(pathString.replace('\\', '/')));
     }
 
     private void configureReachabilityMetadata(JkNativeCompilation nativeCompilation, JkBuildable buildable,
@@ -203,9 +266,7 @@ public class NativeKBean extends KBean {
     private void build(JkBuildable buildable) {
         JkLog.startTask("compile-native");  // For proper log rendering, task must start before native compilation creation, as this has a sub-task
         JkNativeCompilation nativeCompilation = createNativeCompilation(buildable);
-        String pathString = buildable.getMainJarPath().toString();
-        pathString = StringUtils.substringBeforeLast(pathString, ".jar");
-        nativeCompilation.make(Paths.get(pathString.replace('\\', '/')));
+        make(nativeCompilation, buildable.getMainJarPath());
         JkLog.endTask();
     }
 

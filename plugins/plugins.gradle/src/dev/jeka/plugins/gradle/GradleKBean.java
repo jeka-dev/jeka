@@ -24,6 +24,7 @@ import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.JkDoc;
 import dev.jeka.core.tool.JkDocUrl;
 import dev.jeka.core.tool.KBean;
+import dev.jeka.core.tool.builtins.tooling.nativeimage.NativeKBean;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -48,11 +49,13 @@ public class GradleKBean extends KBean {
     }
 
     @JkDoc("Calls Gradle 'clean build' (skipping tests, without daemon) from JeKa, empties jeka-output, then copies produced " +
-            "artifacts from build/libs/ (or <appModule>/build/libs/) there, where 'jeka -p' finds the jar to run.")
+            "artifacts from build/libs/ (or <appModule>/build/libs/) there, where 'jeka -p' finds the jar to run. " +
+            "Followed by 'native: compile', makes this jar a native executable.")
     public void wrapPackage() {
         // As 'clean' does for build/: a jar of a previous version must not be run by 'jeka -p'
         wrapAndCopy(JkGradleProject::getBuildLibsDir, true, "Check Gradle configuration.",
                 "clean", "build", "-x", "test");
+        find(NativeKBean.class).ifPresent(nativeKBean -> nativeKBean.setWrappedOutputDir(getOutputDir()));
     }
 
     @JkDoc("Calls Gradle 'nativeCompile' (skipping tests, without daemon) from JeKa and copies the native executable from " +
