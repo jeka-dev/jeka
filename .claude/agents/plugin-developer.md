@@ -149,8 +149,11 @@ Also check that the internal plugins still build and pass their tests on the JeK
 External plugin versions are **`<lowestJekaVersion>-<n>`**, e.g. `0.11.59-0`. JeKa compares them correctly
 (`0.11.8-1 < 0.11.38-0 < 0.11.59-0 < 0.11.59-1 < 0.11.60-0`), which `breaking_versions.txt` relies on.
 This form is mandatory for every external plugin, from its first release. The tag is the version, as is: no `v` prefix
-(`0.12.0-0`, never `v0.12.0-0`), since the tag names the version published on Maven Central. The Maven Central badge of the
-READMEs shows a `v` that shields.io adds: it isn't in the version.
+(`0.12.0-0`, never `v0.12.0-0`), since the tag names the version published on Maven Central.
+
+In the READMEs, the Maven Central badge shows the version as is too. The `maven-central/v` badge of shields.io adds a `v`:
+use this one instead, with the plugin's name:
+`https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Frepo1.maven.org%2Fmaven2%2Fdev%2Fjeka%2F<name>-plugin%2Fmaven-metadata.xml&query=%2F%2Frelease&label=maven-central&color=orange`
 
 - **`<lowestJekaVersion>`** is the JeKa the release is built with, `jeka.version` of the repo. A plugin built with a
   JeKa relies on it (it compiles against its API and is packed by it), so it declares it as its lowest compatible
