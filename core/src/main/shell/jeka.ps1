@@ -1127,7 +1127,8 @@ function ExecProg {
     [array]$jvmOptions = ReadJvmOptions -progDir $progDir
     Write-Verbose "Run Java program $progFile with args $argLine"
 
-    & "$javaCmd" $jvmOptions -jar "$sypPropArgs" "$progFile" $sanitizedProgArgs
+    # Not quoted: PowerShell 7 passes an empty string as an argument, and several properties would become a single one
+    & "$javaCmd" $jvmOptions $sypPropArgs -jar "$progFile" $sanitizedProgArgs
   }
 }
 

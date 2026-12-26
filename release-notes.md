@@ -11,7 +11,8 @@
 
 - On Windows, Maven and Gradle applications run from their Git repository (`jeka -r <url> -p`) or installed with
   `app: install` now build: JeKa didn't find their wrapper (`mvnw.cmd`, `gradlew.bat`) when launched from another directory.
-- On Windows with PowerShell 7, `jeka.ps1` downloads and installs a JDK again: it failed with `Cannot move item`.
+- On Windows with PowerShell 7, `jeka.ps1` installs a JDK (it failed with `Cannot move item`), and `jeka -p` runs JAR files
+  (it failed with `Unable to access jarfile`).
 
 # 0.12.4
 
