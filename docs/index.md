@@ -8,6 +8,8 @@ JeKa is a build tool for Java. You configure it with properties, and write build
 It builds projects as Maven or Gradle do, runs Java code as scripts, and runs applications straight from their Git
 repository.
 
+New to JeKa? See the demos and an overview on [jeka.dev](https://jeka.dev/).
+
 - **One small jar.** JeKa is a single zero-dependency jar under 2 MB, plus a `jeka` launcher script.
 - **No setup.** Each project pins its JeKa and JDK versions; JeKa downloads them on first run.
 - **Plain Java when needed.** Build logic is Java code in `jeka-src`, with full IDE support.
