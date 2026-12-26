@@ -83,8 +83,6 @@ put the update in your report instead. End your report with one line: `KNOWN_BUG
   git-ignored `PERF_AUDIT.md`).
   `community-manager` (drafts release announcements for GitHub Discussions, Foojay, Show HN and short posts, and a
   landing page PR on `jeka-dev/site`; never publishes).
-  `breaking-012` (implements the `[Breaking – 0.12 only]` API cleanup issues, one at a time, with PRs to the `0.12`
-  branch only, never to `master`).
 - `.claude/RULES.md`: rules common to all agents (workspace, isolated JeKa home, autonomy, merging, end of report).
 - `.claude/DOC_STYLE.md`: conventions of the documentation pages (kinds of pages, page opening, examples, vocabulary).
 - `.claude/skills/`: `/doc-cycle` (naive → doc-writer → naive), `/doc-overhaul` (doc-architect → user approval →
