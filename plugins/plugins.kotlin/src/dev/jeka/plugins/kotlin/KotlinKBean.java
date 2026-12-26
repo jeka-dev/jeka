@@ -87,7 +87,8 @@ public class KotlinKBean extends KBean {
                 .orElse(Paths.get(testSourceDir)));
     }
 
-    @JkDoc("Adds Kotlin source compilation and Kotlin standard library to dependencies")
+    @JkDoc("Compiles the Kotlin sources, main and test, with the compiler plugins and presets set in the fields, " +
+            "and adds the Kotlin standard library to the dependencies.")
     @JkPostInit(required = true)
     private void postInit(ProjectKBean projectKBean) {
         if (configureProject) {
@@ -99,7 +100,7 @@ public class KotlinKBean extends KBean {
         handlePluginOptions();
     }
 
-    @JkDoc("Generates specific .idea/kotlinc.xml with relevant values")
+    @JkDoc("Generates .idea/kotlinc.xml, with the Kotlin version and compiler options, on 'intellij: sync'.")
     @JkPostInit
     private void postInit(IntellijKBean intellijKBean) {
         String kotlinVersion = getKotlinVersion();

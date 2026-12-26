@@ -33,6 +33,8 @@ import java.util.stream.Collectors;
  */
 class PicocliHelp {
 
+    private static final int MAX_KBEAN_NAME_WIDTH = 20;
+
     private PicocliHelp() {
         // Not meant to be instantiated
     }
@@ -140,7 +142,6 @@ class PicocliHelp {
 
         }
         main.usageMessage()
-                .autoWidth(true)
                 .customSynopsis(synopsis.toArray(new String[0]));
         if (beanDescription != null && !beanDescription.beanMethods.isEmpty()) {
             main.usageMessage().commandListHeading(JkAnsi.colorize(JkAnsi.Color.MAGENTA, "Methods\n"));
@@ -240,24 +241,13 @@ class PicocliHelp {
             synopsis.addAll(descLines);
         }
 
-        // Pre Init
-        if (!beanDescription.preInitInfos.isEmpty()) {
-            synopsis.add("\n" + JkAnsi.colorize(JkAnsi.Color.MAGENTA, "Pre-initialize (on activation)"));
-            beanDescription.preInitInfos.forEach(info -> synopsis.add(initInfoLine(info)));
-        }
-
-        // Init: the KBean's own init() method
-        if (!StringUtils.isBlank(beanDescription.initDescription)) {
-            synopsis.add("\n" + JkAnsi.colorize(JkAnsi.Color.MAGENTA, "Initialize (on activation)"));
-            for (String line : PicocliCommands.escapeVariables(beanDescription.initDescription).trim().split("\n")) {
-                synopsis.add("      " + line);
-            }
-        }
-
-        // PostInit
-        if (!beanDescription.postInitInfos.isEmpty()) {
-            synopsis.add("\n" + JkAnsi.colorize(JkAnsi.Color.MAGENTA, "Post-initialize (on activation)"));
-            beanDescription.postInitInfos.forEach(info -> synopsis.add(initInfoLine(info)));
+        // What init(), @JkPreInit and @JkPostInit methods do
+        main.usageMessage().autoWidth(true);
+        List<JkBeanDescription.ActivationEffect> effects = beanDescription.activationEffects();
+        if (!effects.isEmpty()) {
+            synopsis.add("\n" + JkAnsi.colorize(JkAnsi.Color.MAGENTA, "On activation")
+                    + " (@" + shortName + "=on)");
+            synopsis.addAll(activationLines(effects, main.usageMessage().width()));
         }
 
         // Fields
@@ -265,20 +255,57 @@ class PicocliHelp {
             synopsis.add("\n" + JkAnsi.colorize(JkAnsi.Color.MAGENTA, "Fields"));
         }
         main.usageMessage()
-                .autoWidth(true)
                 .customSynopsis(synopsis.toArray(new String[0]))
                 .commandListHeading(JkAnsi.colorize(JkAnsi.Color.MAGENTA, "Methods") + "\n");
         return PicocliAlignedHelp.apply(new CommandLine(main).setUsageHelpAutoWidth(true));
     }
 
-    private static String initInfoLine(JkBeanDescription.InitMethodInfo info) {
+    // One block per KBean: its name, then the descriptions in a column of their own. The lines are wrapped here, as
+    // picocli would continue them at the start of the line.
+    private static List<String> activationLines(List<JkBeanDescription.ActivationEffect> effects, int width) {
+        int nameWidth = effects.stream()
+                .mapToInt(effect -> effect.kbeanClass().getSimpleName().length())
+                .filter(length -> length <= MAX_KBEAN_NAME_WIDTH)
+                .max().orElse(0);
+        String margin = " ".repeat(6);
+        int descriptionWidth = Math.max(20, width - margin.length() - nameWidth - 3);
+        List<String> result = new LinkedList<>();
+        for (JkBeanDescription.ActivationEffect effect : effects) {
+            String name = effect.kbeanClass().getSimpleName();
+            List<String> lines = new LinkedList<>();
+            effect.descriptions().forEach(description ->
+                    description.lines().forEach(line -> lines.addAll(wrap(line, descriptionWidth))));
 
-        // The trailing space separates long KBean names from the description
-        String kbeanName = JkAnsi.colorize(JkAnsi.Color.YELLOW, info.targetKBean.getSimpleName()) + " ";
-        // A hook without @JkDoc only shows the KBean it acts on
-        String description = info.description == null ? ""
-                : PicocliCommands.escapeVariables(info.description);
-        return "      " + StringUtils.padEnd(kbeanName, 26, ' ') + description;
+            // Picocli markup, not ANSI codes, which it would count in the line width
+            String coloredName = "@|yellow " + name + "|@";
+            if (lines.isEmpty() || name.length() > nameWidth) {  // too long for the column: alone on its line
+                result.add(margin + coloredName);
+            } else {
+                result.add(margin + coloredName + " ".repeat(nameWidth - name.length() + 2)
+                        + PicocliCommands.escapeVariables(lines.remove(0)));
+            }
+            lines.forEach(line -> result.add(line.isEmpty() ? ""
+                    : margin + " ".repeat(nameWidth + 2) + PicocliCommands.escapeVariables(line)));
+        }
+        return result;
+    }
+
+    // Wraps a line on its spaces. The next lines keep its indentation, and align with the text of a list item.
+    private static List<String> wrap(String line, int width) {
+        String text = line.stripLeading();
+        String indent = " ".repeat(line.length() - text.length());
+        String nextIndent = text.startsWith("- ") ? indent + "  " : indent;
+        List<String> result = new LinkedList<>();
+        StringBuilder current = new StringBuilder(indent);
+        for (String word : text.split(" ")) {
+            if (!current.toString().isBlank() && current.length() + word.length() > width) {
+                result.add(current.toString().stripTrailing());
+                current = new StringBuilder(nextIndent);
+            }
+            current.append(word).append(" ");
+        }
+        result.add(current.toString().stripTrailing());
+        return result;
     }
 
     private static JkBeanDescription kbeanDescription(JkPathSequence classpath,

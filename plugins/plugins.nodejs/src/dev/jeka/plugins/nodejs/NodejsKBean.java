@@ -142,7 +142,7 @@ public class NodejsKBean extends KBean {
     }
 
     @JkDoc("Prepends the Node.js build to `pack` actions in order to embed js build in JAR," +
-            " appends js tests to `test` actions, and copies the existing js build after each compilation")
+            " appends js tests to `test` actions, and copies the existing js build after each compilation.")
     @JkPostInit(required = true)
     private void postInit(ProjectKBean projectKBean) {
         if (configureProject) {

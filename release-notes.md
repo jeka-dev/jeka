@@ -2,8 +2,8 @@
 
 ## Improvements
 
-- `jeka <kbean>: --doc` shows what the `init()` method of the KBean does, when it has a `@JkDoc`. The texts of the `openapi`,
-  `protobuf`, `nexus`, `sonarqube` and `springboot` plugins tell what their activation (`@<name>=on`) changes in the build.
+- `jeka <kbean>: --doc` gathers in one section, "On activation", what `@<kbean>=on` does: the `@JkDoc` texts of the `init()`,
+  `@JkPreInit` and `@JkPostInit` methods, by KBean they act on. The texts of the plugins are completed.
 
 # 0.12.4
 
