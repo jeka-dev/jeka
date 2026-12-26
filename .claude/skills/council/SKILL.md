@@ -1,84 +1,84 @@
 ---
 name: council
-description: Convoque un conseil de cinq relecteurs IA aux points de vue opposés pour trancher une question marketing sur JeKa. À utiliser quand Jerome hésite entre plusieurs messages, demande quoi mettre en avant sur une landing page, quoi publier maintenant, ou « est-ce que je peux dire ça ? », et avant de soumettre à validation une annonce rédigée par l'agent community manager. Ne pas utiliser pour une simple correction de texte ou une question factuelle.
+description: Convenes a council of five AI reviewers with opposing viewpoints to settle a marketing question about JeKa. Use when the user hesitates between several messages, asks what to put forward on a landing page, what to publish now, or "can I say that?" (« est-ce que je peux dire ça ? »), and before submitting an announcement drafted by the community-manager agent for approval. Not for a simple text correction or a factual question. Argument - the question, or the text to review.
 ---
 
-# Conseil marketing JeKa
+# JeKa marketing council
 
-Cible actuelle : les développeurs Java, pas les décideurs.
+Current target audience: Java developers, not decision makers.
 
-## 1. Cadrer
+## 1. Frame the question
 
-Écris un dossier court, identique pour tous les membres :
+Write a short brief, identical for all members:
 
-- la question, en une phrase ;
-- le texte ou les options à juger, mot pour mot ;
-- le support (landing page, GitHub Discussions, Foojay, Show HN, LinkedIn, Mastodon, autre) ;
-- les faits vérifiables utiles : README, documentation, résultats de benchmarks, avec le chemin ou l'URL de chacun.
+- the question, in one sentence;
+- the text or the options to judge, word for word;
+- the channel (landing page, GitHub Discussions, Foojay, Show HN, LinkedIn, Mastodon, other);
+- the useful verifiable facts: README, documentation, benchmark results, with the path or URL of each.
 
-Lis les sources avant d'écrire le dossier. N'y mets pas ta propre préférence : elle orienterait les avis. S'il manque une information qui changerait la réponse, demande-la. En exécution autonome, note-la comme hypothèse et continue.
+Read the sources before writing the brief. Leave your own preference out: it would steer the opinions. If information that would change the answer is missing, ask for it. When running unattended, record it as an assumption and go on.
 
-## 2. Premier tour : avis indépendants
+## 2. First round: independent opinions
 
-Lance cinq sous-agents en parallèle, dans un même message. Chacun reçoit le dossier, son rôle ci-dessous et le format de réponse. Aucun ne voit les autres avis.
+Launch five subagents in parallel, in a single message. Each one gets the brief, its role below and the answer format. None sees the other opinions.
 
-### Le dev Maven
-Dix ans de Maven. Trouve le XML lourd, mais tient à un build prévisible, à l'écosystème de plugins et au support de son IDE. Cherche la raison de ne pas changer. Demande : « Qu'est-ce que j'y gagne, concrètement, sur mon projet ? »
+### The Maven developer
+Ten years of Maven. Finds XML heavy, but values a predictable build, the plugin ecosystem and the support of their IDE. Looks for the reason not to switch. Asks: "What do I gain, concretely, on my project?"
 
-### Le dev Gradle
-Fatigué des builds lents et d'un DSL qu'il comprend à moitié, mais habitué au cache et à l'incrémental. A déjà payé une migration et n'en veut pas une deuxième pour rien. Demande : « En quoi ce sera différent cette fois ? »
+### The Gradle developer
+Tired of slow builds and of a DSL they half understand, but used to the cache and to incremental builds. Has already paid for one migration and doesn't want a second one for nothing. Asks: "How will it be different this time?"
 
-### Le gardien de la crédibilité
-Vérifie chaque affirmation, une par une, dans les sources. Classe chacune : prouvée (avec la source), à nuancer (avec la reformulation), ou à retirer. Refuse les chiffres sans méthode publiée, les superlatifs, les comparaisons injustes avec Maven ou Gradle, et toute adoption ou référence utilisateur non établie.
+### The credibility keeper
+Checks every claim, one by one, against the sources. Classifies each as: proven (with the source), to qualify (with the rewording), or to remove. Rejects figures without a published method, superlatives, unfair comparisons with Maven or Gradle, and any adoption or user reference that is not established.
 
-### Le growth
-Cherche l'angle qui donne envie d'essayer et de partager. Juge la différenciation, le moment de publier, le canal et l'appel à l'action. Doit proposer au moins une accroche concrète. Teste notamment l'angle « build tool pour agents IA », sans le favoriser d'office.
+### The growth marketer
+Looks for the angle that makes people want to try and share. Judges the differentiation, the timing, the channel and the call to action. Must propose at least one concrete hook. Tests in particular the "build tool for AI agents" angle, without favoring it by default.
 
-### Le lecteur pressé
-Scrolle sur X ou Reddit et accorde trois secondes. Ne lit d'abord que le titre et la première phrase, puis dit ce qu'il a compris, s'il continue, et le mot précis où il décroche. Signale tout ce qui sonne comme de la pub.
+### The hurried reader
+Scrolls through a feed and grants three seconds. First reads only the title and the first sentence, then says what they understood, whether they go on, and the exact word where they drop out. Flags everything that sounds like advertising.
 
-### Format de réponse (200 mots maximum)
+### Answer format (200 words maximum)
 
-1. Verdict : une phrase.
-2. Raison principale.
-3. Ce qui me ferait changer d'avis.
-4. Modification concrète proposée, avec le texte exact.
+1. Verdict: one sentence.
+2. Main reason.
+3. What would change my mind.
+4. Concrete change proposed, with the exact text.
 
-Consigne à donner à chacun : reste dans ton rôle, prends position, n'essaie pas d'être équilibré.
+Instruction to give to each: stay in your role, take a stand, don't try to be balanced.
 
-## 3. Deuxième tour : relecture anonyme
+## 3. Second round: anonymous review
 
-Retire les noms de rôle et tout indice évident, mélange l'ordre et nomme les avis A à E. Lance cinq nouveaux sous-agents en parallèle, un par rôle, avec le dossier et les cinq avis. Chacun répond en 120 mots maximum :
+Remove the role names and any obvious clue, shuffle the order and name the opinions A to E. Launch five new subagents in parallel, one per role, with the brief and the five opinions. Each answers in 120 words maximum:
 
-- classement des avis, du plus utile au moins utile ;
-- l'erreur ou l'oubli le plus grave qu'il a repéré ;
-- sa position finale, et si elle a changé.
+- ranking of the opinions, from most to least useful;
+- the most serious error or omission they spotted;
+- their final position, and whether it changed.
 
-Saute ce tour si la question est mineure ou si les cinq avis concordent déjà, et dis-le dans la synthèse.
+Skip this round if the question is minor or if the five opinions already agree, and say so in the synthesis.
 
-## 4. Synthèse
+## 4. Synthesis
 
-C'est la session principale qui la rédige. Ne fais pas une moyenne : tranche.
+The main session writes it. Don't average: decide.
 
-- Une affirmation que le gardien juge « à retirer » ne figure pas dans le texte recommandé, même si les quatre autres l'aiment. Seule une source vérifiable lève ce blocage.
-- Un argument solide porté par un seul membre peut l'emporter sur la majorité.
-- Les membres sont le même modèle dans des rôles différents : leur accord n'est pas une preuve et ne remplace pas de vrais retours de développeurs.
+- A claim that the credibility keeper classifies as "to remove" does not appear in the recommended text, even if the four others like it. Only a verifiable source lifts this veto.
+- A solid argument held by a single member can win over the majority.
+- The members are the same model in different roles: their agreement is not evidence, and does not replace real feedback from developers.
 
-Réponds dans la langue de la question, avec :
+Answer in the language of the question, with:
 
-1. **Recommandation** : une ou deux phrases.
-2. **Texte proposé** : prêt à l'emploi, dans la langue du support.
-3. **Pourquoi** : les deux ou trois arguments décisifs.
-4. **Désaccord restant** : qui n'est pas convaincu et pourquoi.
-5. **À vérifier** : affirmations sans preuve suffisante.
+1. **Recommendation**: one or two sentences.
+2. **Proposed text**: ready to use, in the language of the channel.
+3. **Why**: the two or three decisive arguments.
+4. **Remaining disagreement**: who is not convinced, and why.
+5. **To check**: claims without sufficient evidence.
 
-Ne montre les avis complets que si on te les demande.
+Show the full opinions only when asked.
 
-## Avec l'agent `community-manager`
+## With the `community-manager` agent
 
-Les agents ne peuvent pas en lancer d'autres : c'est la session principale qui enchaîne les deux.
+Agents can't launch each other: the main session chains the two.
 
-- Lance d'abord `community-manager`, qui rédige les brouillons. Puis passe au conseil le brouillon, le canal et les sources.
-- Un seul passage du conseil par brouillon.
-- Joins à la demande de validation le texte proposé, le désaccord restant et les points à vérifier.
-- Ne publie jamais sur la seule base de l'avis du conseil : la validation de Jerome reste obligatoire.
+- First launch `community-manager`, which writes the drafts. Then give the council the draft, the channel and the sources.
+- One council run per draft.
+- Attach the proposed text, the remaining disagreement and the points to check to the approval request.
+- Never publish on the council's opinion alone: the user's approval remains mandatory.
