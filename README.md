@@ -61,8 +61,8 @@ file. When no plugin does what you need, write it in plain Java in your repo's `
 agent write it: no plugin project to set up, nothing to publish.
 
 **Made for fresh machines.** JeKa fetches the exact JDK, GraalVM and Node.js versions a build needs, so a new CI
-runner, a container or an AI agent's sandbox builds with nothing preinstalled. Agents learn it from `jeka --help` and
-read little: about 2.3k tokens of build output over a typical test loop, against 4.2k with Gradle and 253k with Maven.
+runner, a container or an AI agent's sandbox builds with nothing preinstalled. Agents learn it from `jeka --help`, which
+documents the installed version.
 
 **Ship from source, no binaries.** `jeka -r <repo> -p <args>` clones an application from Git and builds it on the
 first run, with the JDK it needs, then reuses the build. `jeka app: install` turns it into a command on your `PATH`, as
@@ -158,11 +158,23 @@ builds the same Spring Boot 4.2 microservice with Maven, JeKa, Gradle and Mill, 
 | Cold start: first test run in a fresh sandbox             | 14.9 s | **11.0 s** | 27.7 s | 19.7 s |
 | JVM Docker image: GitHub Actions, no cache                | 53 s   | **15 s**  | 60 s   | 33 s   |
 | JAR build, warm: workstation, caches and daemons warm     | 5.4 s  | 4.3 s     | **4.0 s** | 7.1 s |
-| Build output read by an agent over a typical test loop    | ≈ 253k tokens | **≈ 2.3k** | ≈ 4.2k | ≈ 601k |
 
 No tool wins everywhere. Once warm, Gradle is fastest to compile, build the JAR and rerun tests after an edit, and Mill
 answers fastest on the shortest commands: both keep a daemon in memory. JeKa runs without one, and leads whenever
 nothing is warm yet: a new CI runner, a new sandbox.
+
+**In the hands of an AI agent.** In a [second open benchmark](https://jeka-dev.github.io/benchmark-agent-dev-loop/),
+Claude Code creates a Spring Boot application, then makes it evolve, in 8 steps, starting with empty caches. Median time of
+a whole session, over 5 runs per tool and model:
+
+|            | Maven | JeKa      | Gradle |
+|------------|-------|-----------|--------|
+| Opus 5.6   | 803 s | **639 s** | 715 s  |
+| Sonnet 5.6 | 751 s | **608 s** | 789 s  |
+
+Read it with its limits: few runs, whose ranges overlap, one small application, and three steps out of eight asking for
+custom build logic, which suits JeKa. JeKa sessions also used the most tokens (2.25M with Opus, against 1.76M
+with Maven and 1.61M with Gradle, mostly cache reads), for a similar cost.
 
 ## 🚀 Get Started
 
