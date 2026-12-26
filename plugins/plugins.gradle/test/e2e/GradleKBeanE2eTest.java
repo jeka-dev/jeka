@@ -77,7 +77,7 @@ class GradleKBeanE2eTest {
     void wrapPackage_rootModule_buildsWithoutTestsAndCopiesRootJar() throws IOException {
         runJeka("gradle: wrapPackage args=--offline");
 
-        assertEquals("clean|build|-x|test|--offline|", Files.readString(baseDir.resolve("gradle-args.txt")));
+        assertEquals("--no-daemon|clean|build|-x|test|--offline|", Files.readString(baseDir.resolve("gradle-args.txt")));
         assertFalse(Files.readString(baseDir.resolve("gradle-java-home.txt")).isBlank(),
                 "JAVA_HOME should be passed to Gradle");
         assertTrue(Files.exists(baseDir.resolve("jeka-output/root-1.0.jar")));
@@ -88,7 +88,7 @@ class GradleKBeanE2eTest {
     void wrapPackage_appModule_copiesAppModuleJar() throws IOException {
         runJeka("gradle: wrapPackage appModule=app");
 
-        assertEquals("clean|build|-x|test|", Files.readString(baseDir.resolve("gradle-args.txt")));
+        assertEquals("--no-daemon|clean|build|-x|test|", Files.readString(baseDir.resolve("gradle-args.txt")));
         assertTrue(Files.exists(baseDir.resolve("jeka-output/app-1.0.jar")));
         assertFalse(Files.exists(baseDir.resolve("jeka-output/root-1.0.jar")));
     }

@@ -42,12 +42,12 @@ public class GradleKBean extends KBean {
             "Defaults to root module if not specified.")
     public String appModule;
 
-    @JkDoc("Runs Gradle from JeKa using the arguments from 'args' field.")
+    @JkDoc("Runs Gradle from JeKa, without daemon, using the arguments from 'args' field.")
     public void wrap() {
         doWrap(JkGradleProject.of(getBaseDir()));
     }
 
-    @JkDoc("Calls Gradle 'clean build' (skipping tests) from JeKa, empties jeka-output, then copies produced " +
+    @JkDoc("Calls Gradle 'clean build' (skipping tests, without daemon) from JeKa, empties jeka-output, then copies produced " +
             "artifacts from build/libs/ (or <appModule>/build/libs/) there, where 'jeka -p' finds the jar to run.")
     public void wrapPackage() {
         // As 'clean' does for build/: a jar of a previous version must not be run by 'jeka -p'
@@ -55,7 +55,7 @@ public class GradleKBean extends KBean {
                 "clean", "build", "-x", "test");
     }
 
-    @JkDoc("Calls Gradle 'nativeCompile' (skipping tests) from JeKa and copies the native executable from " +
+    @JkDoc("Calls Gradle 'nativeCompile' (skipping tests, without daemon) from JeKa and copies the native executable from " +
             "build/native/nativeCompile/ to jeka-output. Requires GraalVM as the current JDK and the " +
             "org.graalvm.buildtools.native plugin.")
     public void wrapNative() {
@@ -96,6 +96,9 @@ public class GradleKBean extends KBean {
                 .addEnv("PATH", newPath)
                 .addEnv("JAVA_HOME", JkJavaProcess.CURRENT_JAVA_HOME.toString())
                 .addEnv("GRAALVM_HOME", JkJavaProcess.CURRENT_JAVA_HOME.toString())
+                // One-off builds, on the JDK selected by JeKa: the daemon of another JDK can't be reused, and a new one would
+                // stay in memory for hours. 'args' comes after, so '--daemon' there wins.
+                .addParams("--no-daemon")
                 .addParams(arguments)
                 .addParamsAsCmdLine(args)
                 .exec();

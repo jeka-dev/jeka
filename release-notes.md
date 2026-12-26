@@ -4,6 +4,8 @@
 
 - `jeka <kbean>: --doc` gathers in one section, "On activation", what `@<kbean>=on` does: the `@JkDoc` texts of the `init()`,
   `@JkPreInit` and `@JkPostInit` methods, by KBean they act on. The texts of the plugins are completed.
+- The `gradle` KBean always runs Gradle with `--no-daemon`: its builds are one-off, on the JDK selected by JeKa, and they no
+  longer leave a daemon in memory. `args=--daemon` brings it back.
 
 ## Bug Fixes
 

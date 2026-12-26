@@ -59,6 +59,6 @@ jeka -p
 ```
 
 JeKa will invoke `gradle: wrapPackage appModule=app`, which:
-1. Runs `gradle clean build -x test` from the project root
+1. Runs `gradle --no-daemon clean build -x test` from the project root
 2. Copies the fat JAR from `app/build/libs/` to `jeka-output/`
 3. Runs the resulting JAR
