@@ -154,8 +154,10 @@ public final class Mvn extends JkAbstractProcess<Mvn> {
     // Non-private for testing
     static String mvnCmd(Path workingDir, boolean windows, Predicate<String> exist) {
         if (windows) {
-            if (Files.exists(workingDir.resolve("mvnw.cmd"))) {
-                return "mvnw.cmd";
+            // Absolute: Windows looks for a relative command in the directory JeKa is launched from, not in workingDir
+            Path wrapper = workingDir.resolve("mvnw.cmd").toAbsolutePath().normalize();
+            if (Files.exists(wrapper)) {
+                return wrapper.toString();
             }
             if (exist.test("mvn.bat")) {
                 return "mvn.bat";

@@ -1,6 +1,8 @@
 package dev.jeka.core.internal.tooling.maven;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
@@ -34,7 +36,20 @@ class MvnTest {
         Files.createFile(dir.resolve("mvnw"));
         Files.createFile(dir.resolve("mvnw.cmd"));
         assertEquals("./mvnw", Mvn.mvnCmd(dir, false, cmd -> true));
-        assertEquals("mvnw.cmd", Mvn.mvnCmd(dir, true, cmd -> true));
+        assertEquals(dir.resolve("mvnw.cmd").toAbsolutePath().normalize().toString(),
+                Mvn.mvnCmd(dir, true, cmd -> true));
+    }
+
+    // The tests don't run in the directory of the wrapper, as 'jeka -r' doesn't
+    @Test
+    @EnabledOnOs(OS.WINDOWS)
+    void exec_windowsWrapperOfAnotherDir_runs(@TempDir Path tempDir) throws Exception {
+        Path dir = Files.createDirectory(tempDir.resolve("my project"));
+        Files.writeString(dir.resolve("mvnw.cmd"), "@echo %*> maven-args.txt\r\n");
+
+        Mvn.of(dir).addParams("clean", "package").exec();
+
+        assertEquals("clean package", Files.readString(dir.resolve("maven-args.txt")).trim());
     }
 
 }

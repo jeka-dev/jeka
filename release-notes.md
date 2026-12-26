@@ -5,6 +5,11 @@
 - `jeka <kbean>: --doc` gathers in one section, "On activation", what `@<kbean>=on` does: the `@JkDoc` texts of the `init()`,
   `@JkPreInit` and `@JkPostInit` methods, by KBean they act on. The texts of the plugins are completed.
 
+## Bug Fixes
+
+- On Windows, Maven and Gradle applications run from their Git repository (`jeka -r <url> -p`) or installed with
+  `app: install` now build: JeKa didn't find their wrapper (`mvnw.cmd`, `gradlew.bat`) when launched from another directory.
+
 # 0.12.4
 
 Mostly a bug-fix release: JavaFX applications packaged with `bundle: pack` start, Java sources can use the Kotlin classes of

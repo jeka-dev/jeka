@@ -53,7 +53,8 @@ class JkGradleProjectTest {
         Files.writeString(baseDir.resolve("build.gradle"), "");
         Files.writeString(baseDir.resolve(SystemUtils.IS_WINDOWS ? "gradlew.bat" : "gradlew"), "");
         JkGradleProject project = JkGradleProject.of(baseDir);
-        String wrapper = SystemUtils.IS_WINDOWS ? "gradlew.bat" : "./gradlew";
+        String wrapper = SystemUtils.IS_WINDOWS
+                ? baseDir.resolve("gradlew.bat").toAbsolutePath().normalize().toString() : "./gradlew";
 
         assertEquals(List.of(wrapper, "build"), project.build().getParams());
         assertEquals(List.of(wrapper, "clean", "build"), project.cleanBuild().getParams());
@@ -72,6 +73,19 @@ class JkGradleProjectTest {
         JkGradle.of(baseDir).addParams("tasks", "--all").exec();
 
         assertEquals("tasks|--all|", Files.readString(baseDir.resolve("gradle-args.txt")));
+    }
+
+    // The tests don't run in the directory of the wrapper, as 'jeka -r' doesn't
+    @Test
+    void exec_windowsWrapperOfAnotherDir_runs() throws IOException {
+        Assumptions.assumeTrue(SystemUtils.IS_WINDOWS);
+        Path dir = Files.createDirectory(baseDir.resolve("my project"));
+        Files.writeString(dir.resolve("build.gradle"), "");
+        Files.writeString(dir.resolve("gradlew.bat"), "@echo %*> gradle-args.txt\r\n");
+
+        JkGradle.of(dir).addParams("clean", "build", "-x", "test").exec();
+
+        assertEquals("clean build -x test", Files.readString(dir.resolve("gradle-args.txt")).trim());
     }
 
 }
