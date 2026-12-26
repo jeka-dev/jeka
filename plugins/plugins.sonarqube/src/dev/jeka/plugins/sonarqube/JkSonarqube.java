@@ -294,7 +294,7 @@ public final class JkSonarqube {
         gateResponse.assertNoError();
         String status = extractJsonValue(gateResponse.getBody(), "status");
         boolean result = !status.equals("ERROR");
-        JkLog.info("Result: %s", result? "✅ Ok" : "❌ Fail");
+        JkLog.info("Result: %s", result ? "Ok" : "Fail");
         JkLog.endTask();
         return new QualityGateResponse(result, gateResponse.getBody());
     }

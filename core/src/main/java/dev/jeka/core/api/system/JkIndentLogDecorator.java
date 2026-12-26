@@ -48,7 +48,8 @@ public final class JkIndentLogDecorator extends JkLog.JkLogDecorator {
 
     private static final String ERROR = JkAnsi.of().fg(JkAnsi.Color.RED).a("Error: ").reset().toString();
 
-    private static final String DURATION = "⏱ ";
+    // The Windows console, not in UTF-8 by default, shows the symbol as odd characters
+    private static final String DURATION = SystemUtils.IS_WINDOWS ? "Duration: " : "⏱ ";
 
     static final byte LINE_SEPARATOR = 10;
 

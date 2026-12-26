@@ -160,7 +160,8 @@ class Catalog {
         if (text.length() <= width) {
             return text;
         }
-        return text.substring(0, width - 1) + "…";
+        String ellipsis = SystemUtils.IS_WINDOWS ? "..." : "…";  // the Windows console is not in UTF-8 by default
+        return text.substring(0, width - ellipsis.length()) + ellipsis;
     }
 
     private static Map<String, AppInfo> appEntries(JkProperties properties) {

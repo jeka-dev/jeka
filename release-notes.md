@@ -13,6 +13,7 @@
   `app: install` now build: JeKa didn't find their wrapper (`mvnw.cmd`, `gradlew.bat`) when launched from another directory.
 - On Windows with PowerShell 7, `jeka.ps1` installs a JDK (it failed with `Cannot move item`), and `jeka -p` runs JAR files
   (it failed with `Unable to access jarfile`).
+- On Windows, durations and test results no longer show odd characters: the symbols (`⏱`, `✓`…) are replaced by plain text.
 
 # 0.12.4
 

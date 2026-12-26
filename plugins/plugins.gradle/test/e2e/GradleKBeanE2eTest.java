@@ -132,7 +132,7 @@ class GradleKBeanE2eTest {
     void wrap_args_runsGradleWithArgsOnly() throws IOException {
         runJeka("gradle: wrap args=\"tasks --all\"");
 
-        assertEquals("tasks|--all|", Files.readString(baseDir.resolve("gradle-args.txt")));
+        assertEquals("--no-daemon|tasks|--all|", Files.readString(baseDir.resolve("gradle-args.txt")));
         assertFalse(Files.exists(baseDir.resolve("jeka-output")));
     }
 

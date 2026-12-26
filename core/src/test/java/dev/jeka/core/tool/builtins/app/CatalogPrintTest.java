@@ -70,7 +70,7 @@ class CatalogPrintTest {
         String line = catalog.listLines("mycat", 60).get(3);
 
         assertEquals(60, line.length(), line);
-        assertTrue(line.endsWith("…"), line);
+        assertTrue(line.endsWith("…") || line.endsWith("..."), line);
     }
 
     @Test
