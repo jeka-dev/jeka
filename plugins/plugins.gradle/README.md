@@ -1,3 +1,5 @@
+<img src="../../docs/images/plugins/gradle.png" alt="Gradle + JeKa" width="360">
+
 # Gradle Plugin for JeKa
 
 A plugin to execute Gradle projects from JeKa, in the same way the built-in `maven` KBean wraps Maven builds:

@@ -1,3 +1,5 @@
+<img src="../../docs/images/plugins/kotlin.png" alt="Kotlin JVM + JeKa" width="360">
+
 # Kotlin JVM Plugin for JeKa
 
 Add Kotlin compilation capability to `project` KBean.

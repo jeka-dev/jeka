@@ -1,3 +1,5 @@
+<img src="../../docs/images/plugins/openapi.png" alt="OpenAPI + JeKa" width="360">
+
 # OpenAPI Plugin for JeKa
 
 Generates code from [OpenAPI](https://www.openapis.org/) definitions.

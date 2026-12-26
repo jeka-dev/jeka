@@ -1,3 +1,5 @@
+<img src="../../docs/images/plugins/jacoco.png" alt="Jacoco + JeKa" width="360">
+
 # Jacoco Plugin for JeKa
 
 A plugin to integrate the [Jacoco](https://www.eclemma.org/jacoco) coverage tool with JeKa.

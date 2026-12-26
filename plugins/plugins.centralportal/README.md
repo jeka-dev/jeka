@@ -1,3 +1,5 @@
+<img src="../../docs/images/plugins/centralportal.png" alt="Central Portal + JeKa" width="360">
+
 # Central Portal Plugin for JeKa
 
 This plugin allows to publish project artefacts on Maven Central via [Central Portal](https://central.sonatype.com/)

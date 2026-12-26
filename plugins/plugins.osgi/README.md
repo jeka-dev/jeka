@@ -1,3 +1,5 @@
+<img src="../../docs/images/plugins/osgi.png" alt="OSGi + JeKa" width="360">
+
 # OSGi Plugin for JeKa
 
 Makes the jar of a project an OSGi bundle: adds `Bundle-SymbolicName`, `Bundle-Version`, `Export-Package`,
