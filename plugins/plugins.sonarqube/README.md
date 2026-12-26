@@ -10,7 +10,7 @@ The properties prefixed with 'sonar.', such as '-Dsonar.host.url=http://myserver
 
 | Post-initialised KBean | Description                                  |
 |------------------------|----------------------------------------------|
-| ProjectKBean           | Adds Sonarqube analysis to quality checkers. |
+| ProjectKBean           | Adds the SonarQube analysis to the quality checks of the project, and the quality gate if `gate` is true. |
 
 
 **This KBean exposes the following fields:**

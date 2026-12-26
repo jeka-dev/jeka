@@ -1,3 +1,10 @@
+# Next release
+
+## Improvements
+
+- `jeka <kbean>: --doc` gathers in one section, "On activation", what `@<kbean>=on` does: the `@JkDoc` texts of the `init()`,
+  `@JkPreInit` and `@JkPostInit` methods, by KBean they act on. The texts of the plugins are completed.
+
 # 0.12.4
 
 Mostly a bug-fix release: JavaFX applications packaged with `bundle: pack` start, Java sources can use the Kotlin classes of

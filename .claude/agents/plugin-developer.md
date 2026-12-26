@@ -40,7 +40,11 @@ mention the difference in the report. What they share today:
   the KBean is not found. Check that the built jar holds it.
 - `src/dev/jeka/plugins/<name>/<Name>KBean.java`: the KBean, with a class-level `@JkDoc` (first line = one-sentence summary
   shown by `jeka --doc`) and `@JkDocUrl("https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.<name>")`.
-  Public fields and methods documented with `@JkDoc`. A `Jk<Name>` class for programmatic use when it makes sense.
+  Public fields and methods documented with `@JkDoc`. So is each initialization method that does something
+  (`init()`, `@JkPreInit`, `@JkPostInit`), saying in one sentence what it changes in the build: `--doc` gathers
+  them under "On activation", and the README says the same. The text covers everything the method does, not only what it changes in the KBean it
+  receives: `--doc` shows that KBean's name next to it. No configuration in a constructor: the fields aren't set yet,
+  and `@JkDoc` doesn't apply there. Move it to `init()`. A `Jk<Name>` class for programmatic use when it makes sense.
 - `jeka-src/<Name>Custom.java`: adds the JeKa jar (`JkLocator.getJekaJarPath()`) to compile dependencies, replaces it by
   the `core` module in IntelliJ, sets the POM name and description.
 - `jeka.properties`: `@project.moduleId=dev.jeka:<name>-plugin` and the `@maven.pub.metadata.*` it needs.

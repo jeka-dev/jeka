@@ -49,7 +49,8 @@ public class ProtobufKBean extends KBean {
     @JkDepSuggest(versionOnly = true, hint = "com.google.protobuf:protobuf-java:")
     public String protobufVersion = JkProtoc.DEFAULT_VERSION;
 
-    @JkDoc("Adds Protobuf source generator")
+    @JkDoc("Generates Java sources from the .proto files before each compilation of the project, " +
+            "and adds protobuf-java to its compile dependencies.")
     @JkPostInit
     private void postInit(ProjectKBean projectKBean) {
         JkProtobuf.of()

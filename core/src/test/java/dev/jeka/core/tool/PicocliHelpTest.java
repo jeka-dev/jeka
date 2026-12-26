@@ -192,7 +192,7 @@ class PicocliHelpTest {
                 .getUsageMessage(CommandLine.Help.Ansi.OFF)
                 .replaceAll("\u001B\\[[;\\d]*m", "");
 
-        assertTrue(help.contains("Pre-initialize (on activation)"), help);
+        assertTrue(help.contains("On activation (@"), help);
         assertTrue(help.contains("AVeryLongNameForATargetedKBean"), help);
         assertFalse(help.contains("Undocumented."), help);  // A hook without @JkDoc shows no description
     }
@@ -202,6 +202,61 @@ class PicocliHelpTest {
         @JkPreInit
         private static void preInit(AVeryLongNameForATargetedKBean kbean) {
             // Only its presence in the help is tested
+        }
+    }
+
+    @Test
+    void kbeanHelp_initAndHooks_gatheredByKBean() {
+        String help = PicocliHelp.kbeanHelp(JkBeanDescription.of(HooksKBean.class, false))
+                .getUsageMessage(CommandLine.Help.Ansi.OFF)
+                .replaceAll("\u001B\\[[;\\d]*m", "");
+
+        String activation = help.substring(help.indexOf("On activation"));
+        assertTrue(activation.contains("      HooksKBean    Registers ${foo}.\n"
+                + "                    Second line.\n"
+                + "      ATargetKBean  Before.\n"
+                + "                    After, "), help);
+        assertTrue(activation.lines().allMatch(line -> line.length() <= 80), help);
+        assertEquals(activation.indexOf("ATargetKBean"), activation.lastIndexOf("ATargetKBean"), help);
+    }
+
+    @Test
+    void kbeanHelp_undocumentedInit_notListed() {
+        String help = PicocliHelp.kbeanHelp(JkBeanDescription.of(UndocumentedInitKBean.class, false))
+                .getUsageMessage(CommandLine.Help.Ansi.OFF);
+
+        assertFalse(help.contains("On activation"), help);
+    }
+
+    public static class HooksKBean extends KBean {
+
+        @JkDoc("Registers ${foo}.\nSecond line.")
+        @Override
+        protected void init() {
+            // Only its doc is tested
+        }
+
+        @JkDoc("Before.")
+        @JkPreInit
+        private static void preInit(ATargetKBean kbean) {
+            // Only its doc is tested
+        }
+
+        @JkDoc("After, with a description long enough to be wrapped on several lines of the help, each aligned.")
+        @JkPostInit
+        private void postInit(ATargetKBean kbean) {
+            // Only its doc is tested
+        }
+    }
+
+    public static class ATargetKBean extends KBean {
+    }
+
+    public static class UndocumentedInitKBean extends KBean {
+
+        @Override
+        protected void init() {
+            // Only its absence from the help is tested
         }
     }
 

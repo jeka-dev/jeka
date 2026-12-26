@@ -35,6 +35,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Describes the methods, fields and initialization methods that a KBean exposes, as found by reflection.
@@ -190,8 +191,8 @@ public final class JkBeanDescription {
     }
 
     /**
-     * Generates Markdown content describing the KBean: its synopsis as header, then tables for its
-     * pre-initializations, initialization, post-initializations, fields and methods.
+     * Generates Markdown content describing the KBean: its synopsis as header, then tables for what its activation
+     * does, its fields and its methods.
      *
      * @return The Markdown content, split into a header and a body.
      */
@@ -201,27 +202,14 @@ public final class JkBeanDescription {
         header.append(this.synopsisDetail);
 
         StringBuilder body = new StringBuilder();
-        if (!preInitInfos.isEmpty()) {
+        List<ActivationEffect> effects = activationEffects();
+        if (!effects.isEmpty()) {
             body.append("\n\n");
-            body.append("**This KBean pre-initializes the following KBeans:**\n\n");
-            body.append("|Pre-initialized KBean  |Description  |\n");
+            body.append("**On activation, as with `@").append(KBean.name(kbeanClass)).append("=on`, this KBean acts on:**\n\n");
+            body.append("|KBean  |Description  |\n");
             body.append(TABLE_HEADER_SEPARATOR);
-            this.preInitInfos.forEach(info -> body.append(preInitContent(info)));
-        }
-
-        if (!StringUtils.isBlank(this.initDescription)) {
-            body.append("\n\n");
-            body.append("|KBean Initialisation  |\n");
-            body.append("|--------|\n");
-            body.append(String.format("|%s |%n", oneLiner(this.initDescription)));
-        }
-
-        if (!postInitInfos.isEmpty()) {
-            body.append("\n\n");
-            body.append("**This KBean post-initializes the following KBeans:**\n\n");
-            body.append("|Post-initialised KBean   |Description  |\n");
-            body.append(TABLE_HEADER_SEPARATOR);
-            this.postInitInfos.forEach(info -> body.append(preInitContent(info)));
+            effects.forEach(effect -> body.append(String.format("|%s |%s |%n",
+                    effect.kbeanClass.getSimpleName(), oneLiner(String.join("\n", effect.descriptions)))));
         }
 
         if (!beanFields.isEmpty()) {
@@ -257,12 +245,6 @@ public final class JkBeanDescription {
         return String.format("|%s |%s |%n",
                 beanMethod.name,
                 oneLiner(beanMethod.description));
-    }
-
-    private static String preInitContent(InitMethodInfo preInitInfo) {
-        return String.format("|%s |%s |%n",
-                preInitInfo.targetKBean.getSimpleName(),
-                oneLiner(preInitInfo.description));
     }
 
     private static String oneLiner(String original) {
@@ -423,6 +405,37 @@ public final class JkBeanDescription {
         return ReflectUtils.getDeclaredFieldsWithAnnotation(clazz,true).stream()
                 .filter(KBean::isPropertyField)
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * What the activation of the KBean does, gathered from the {@link JkDoc} of its <code>init()</code>,
+     * {@link JkPreInit} and {@link JkPostInit} methods: first on itself, then on each other KBean, by name.
+     */
+    List<ActivationEffect> activationEffects() {
+        Map<Class<?>, List<String>> byKBean = new TreeMap<>(Comparator
+                .comparing((Class<?> clazz) -> !clazz.equals(kbeanClass))
+                .thenComparing(Class::getSimpleName)
+                .thenComparing(Class::getName));
+        if (!StringUtils.isBlank(initDescription)) {
+            byKBean.computeIfAbsent(kbeanClass, key -> new LinkedList<>()).add(initDescription.stripTrailing());
+        }
+        Stream.concat(preInitInfos.stream(), postInitInfos.stream())
+                .filter(info -> info.targetKBean != null)
+                .forEach(info -> {
+                    List<String> descriptions = byKBean.computeIfAbsent(info.targetKBean, key -> new LinkedList<>());
+                    if (!StringUtils.isBlank(info.description)) {
+                        descriptions.add(info.description.stripTrailing());
+                    }
+                });
+        return byKBean.entrySet().stream()
+                .map(entry -> new ActivationEffect(entry.getKey(), entry.getValue()))
+                .toList();
+    }
+
+    /**
+     * What the activation of a KBean does on a given KBean. No description when the methods have no {@link JkDoc}.
+     */
+    record ActivationEffect(Class<?> kbeanClass, List<String> descriptions) {
     }
 
     private static String getInitDescription(Class<?> clazz) {

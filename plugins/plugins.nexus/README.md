@@ -42,7 +42,7 @@ _____________________________
 
 |Post-initialised KBean   |Description  |
 |-------|-------------|
-|MavenKBean |Wraps Maven publish repo with Nexus autoclose trigger. |
+|MavenKBean |Closes and releases the Nexus staging repositories once the artifacts are published. |
 
 
 **This KBean exposes the following fields:**

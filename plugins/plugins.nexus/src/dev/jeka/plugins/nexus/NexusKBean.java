@@ -43,7 +43,7 @@ public class NexusKBean extends KBean {
 
     private final JkConsumers<JkNexusRepos> nexusReposConfigurators = JkConsumers.of();
 
-    @JkDoc("Wraps Maven publish repo with Nexus autoclose trigger")
+    @JkDoc("Closes and releases the Nexus staging repositories once the artifacts are published.")
     @JkPostInit
     private void postInit(MavenKBean mavenKBean) {
         JkMavenPublication mavenPublication = mavenKBean.getPublication();

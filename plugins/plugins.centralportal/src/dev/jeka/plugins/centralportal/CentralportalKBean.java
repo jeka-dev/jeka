@@ -59,6 +59,7 @@ public class CentralportalKBean extends KBean {
 
     private String deploymentId;
 
+    @JkDoc("Initializes it, as it holds what is published. Changes nothing in the build.")
     @JkPostInit(required = true)
     private void postInit(MavenKBean mavenKBean) {}
 
