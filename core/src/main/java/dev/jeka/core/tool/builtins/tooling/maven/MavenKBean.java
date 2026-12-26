@@ -33,6 +33,7 @@ import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.*;
 import dev.jeka.core.tool.builtins.project.ProjectKBean;
 import dev.jeka.core.tool.builtins.tooling.git.GitVersioning;
+import dev.jeka.core.tool.builtins.tooling.nativeimage.NativeKBean;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -92,7 +93,8 @@ public final class MavenKBean extends KBean {
     }
 
     @JkDoc("Calls Maven 'clean package' (skipping tests) from Jeka, empties jeka-output, then copies the produced " +
-            "artifacts there, where 'jeka -p' finds the jar to run.")
+            "artifacts there, where 'jeka -p' finds the jar to run. Followed by 'native: compile', makes this jar a " +
+            "native executable.")
     public void wrapPackage() {
         MavenProject mvnRootModule = MavenProject.of(getBaseDir());
         MavenProject mvnAppModule = mvnRootModule;
@@ -114,6 +116,7 @@ public final class MavenKBean extends KBean {
                     JkLog.verbose("Copying file %s to %s ", file, getOutputDir());
                     JkPathFile.of(file).copyToDir(this.getOutputDir(), StandardCopyOption.REPLACE_EXISTING);
                 });
+        find(NativeKBean.class).ifPresent(nativeKBean -> nativeKBean.setWrappedOutputDir(getOutputDir()));
     }
 
     private void doWrap(MavenProject mavenProject, String... arguments) {

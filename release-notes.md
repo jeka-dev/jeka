@@ -1,7 +1,7 @@
 # 0.12.5
 
-Fixes for Windows: Maven and Gradle applications run from their Git repository, and JeKa installs a JDK and
-runs applications from PowerShell 7.
+Maven and Gradle applications compile to native executables without any native configuration in their build. On Windows, they
+run from their Git repository, and JeKa installs a JDK and runs applications from PowerShell 7.
 
 ## Improvements
 
@@ -9,6 +9,9 @@ runs applications from PowerShell 7.
   `@JkPreInit` and `@JkPostInit` methods, by KBean they act on. The texts of the plugins are completed.
 - The `gradle` KBean always runs Gradle with `--no-daemon`: its builds are one-off, on the JDK selected by JeKa, and they no
   longer leave a daemon in memory. `args=--daemon` brings it back.
+- `maven: wrapPackage native: compile` and `gradle: wrapPackage native: compile` compile the fat JAR of a Maven or Gradle build
+  to a native executable: the build needs no GraalVM plugin. `app: install runtime=NATIVE` does the same. Spring Boot
+  applications still need the GraalVM plugin of their build.
 
 ## Bug Fixes
 

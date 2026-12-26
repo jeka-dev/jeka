@@ -75,7 +75,7 @@ class NativeKBeanMetadataRepoVersionTest {
     }
 
     // Writes an empty metadata repository zip as org.graalvm.buildtools:graalvm-reachability-metadata:repository:zip
-    private static void writeMetadataRepoZip(Path repoDir, String version) throws IOException {
+    static void writeMetadataRepoZip(Path repoDir, String version) throws IOException {
         Path dir = repoDir.resolve("org/graalvm/buildtools/graalvm-reachability-metadata/" + version);
         Files.createDirectories(dir);
         Files.writeString(dir.resolve("graalvm-reachability-metadata-" + version + ".pom"),
