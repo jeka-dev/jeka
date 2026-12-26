@@ -40,6 +40,10 @@ jeka.classpath=dev.jeka:jacoco-plugin
 @jacoco.htmlReport=true
 ```
 
+`@jacoco=on` [initializes the
+plugin](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) automatically, on every
+run of `jeka`: the tests of the project run with the JaCoCo agent, which measures their coverage.
+
 The agent is added to the tests of `jeka project: test` and of the full build `jeka project: build`. 
 With the SonarQube plugin activated, `project: build` then sends the coverage report to SonarQube.
 

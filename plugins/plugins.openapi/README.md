@@ -29,7 +29,6 @@ following the below example:
 # Import this plugin into JeKa classpath
 jeka.classpath=dev.jeka:openapi-plugin
 
-# By activating this plugin, project will automatically generate openapi code prior compilation.
 @openapi=on
 
 # Specifying the cli version is optional
@@ -63,6 +62,10 @@ jeka.classpath=dev.jeka:openapi-plugin
   --library resttemplate \
   --additional-properties useJakartaEe=true
 ```
+
+`@openapi=on` [initializes the
+plugin](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) automatically, on every
+run of `jeka`: the code is generated from the OpenAPI definitions before each compilation of the project.
 
 !!! Note:
     Intellij JeKa plugin provides auto-completion to suggest options and values.

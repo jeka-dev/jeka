@@ -48,6 +48,11 @@ jeka.classpath=dev.jeka:protobuf-plugin
 @protobuf.extraProtocOptions=--include_std_types
 ```
 
+`@protobuf=on` [initializes the
+plugin](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) automatically, on every
+run of `jeka`: Java sources are generated from the `.proto` files before each compilation of the project, and
+`protobuf-java` is added to its compile dependencies.
+
 Then `jeka project: compile` generates the Java sources in `jeka-output/generated-sources/java/protobuf`, and
 compiles them with the project.
 

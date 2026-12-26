@@ -31,6 +31,10 @@ jeka.classpath=dev.jeka:kotlin-plugin
 @kotlin.preset.0=SPRING
 ```
 
+`@kotlin=on` [initializes the
+plugin](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) automatically, on every
+run of `jeka`: the Kotlin sources of the project, main and test, are compiled along with the Java ones.
+
 ### Configuring for Spring-Boot
 
 To configure a Spring-Boot project compiled with Kotlin, You just need to set the `jeka.properties`file as following:

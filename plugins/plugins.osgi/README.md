@@ -29,6 +29,10 @@ jeka.classpath=dev.jeka:osgi-plugin
 @osgi.instructions.Bundle-Name=Acme library
 ```
 
+`@osgi=on` [initializes the
+plugin](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) automatically, on every
+run of `jeka`: the OSGi headers are added to the manifest each time the jar of the project is created.
+
 Then `jeka project: pack` creates `jeka-output/com.acme.acme-lib.jar` with a manifest holding:
 
 ```

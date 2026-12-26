@@ -33,6 +33,11 @@ jeka.classpath=dev.jeka:owasp-plugin
 @owasp.failOnCvss=7
 ```
 
+`@owasp=on` [initializes the
+plugin](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) automatically, on every
+run of `jeka`: `owasp: check` also runs with the quality checks of the project, in `jeka project: checkQuality` and
+`jeka project: build`.
+
 Then:
 
 ```shell
@@ -40,8 +45,7 @@ jeka owasp: check
 ```
 
 It lists the vulnerabilities found, writes the reports in `jeka-output/owasp`, and fails when one reaches
-`failOnCvss`. Once activated with `@owasp=on`, the check also runs with the quality checks of the project: `jeka
-project: checkQuality` and `jeka project: build`.
+`failOnCvss`.
 
 ## Properties
 

@@ -46,6 +46,8 @@ mention the difference in the report. What they share today:
 - `jeka.properties`: `@project.moduleId=dev.jeka:<name>-plugin` and the `@maven.pub.metadata.*` it needs.
 - `README.md`: the plugin's banner first (see below), then what it does, how to add it (`jeka.classpath`, `@<name>=on`), its
   properties and commands, an example.
+  When it is activated with `@<name>=on`, say right under the example that this line initializes the plugin automatically,
+  on every run, and what this changes in the build (read its `@JkPostInit` methods). Same sentence as the other READMEs.
 - `docs/images/plugins/<name>.png`: the banner, the technology's logo + JeKa's, made with `.github/plugin-banners/banner.py`
   (its header tells how; `--text "Name"` when the technology has no logo). Internal plugins open their README with
   `<img src="../../docs/images/plugins/<name>.png" alt="<Technology> + JeKa" width="360">`, external ones with the same image

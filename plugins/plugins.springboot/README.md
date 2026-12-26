@@ -87,6 +87,11 @@ jeka.classpath=dev.jeka:springboot-plugin
 @springboot.createWarFile=true
 ```
 
+`@springboot=on` [initializes the
+plugin](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) automatically, on every
+run of `jeka`: the project gets a bootable JAR, the `-parameters` compiler option, the exposed ports of its Docker images
+and the AOT processing of its native executables.
+
 With `createWarFile=true`, `project: pack` creates both the bootable JAR and the WAR file. 
 For now, it also runs the tests, and may display a harmless `jeka-war... is empty or does not exists` warning.
 

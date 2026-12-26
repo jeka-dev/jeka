@@ -70,6 +70,11 @@ jeka.classpath=dev.jeka:sonarqube-plugin
 @sonarqube.gate=true
 ```
 
+`@sonarqube=on` [initializes the
+plugin](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) automatically, on every
+run of `jeka`: the analysis runs with the quality checks of the project, in `jeka project: checkQuality` and
+`jeka project: build`.
+
 Then `jeka project: build` (clean, compile, test, pack) runs the analysis in its `checkQuality` step, as `mvn verify sonar:sonar` would.
 Without `@sonarqube=on`, `project: build` doesn't run the analysis: run it explicitly with `jeka project: test pack sonarqube: run`.
 

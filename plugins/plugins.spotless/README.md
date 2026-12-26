@@ -23,15 +23,17 @@ jeka.classpath=dev.jeka:spotless-plugin
 @spotless=on
 ```
 
+`@spotless=on` [initializes the
+plugin](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) automatically, on every
+run of `jeka`: `spotless: check` also runs with the quality checks of the project, so that `jeka project: checkQuality`
+and `jeka project: build` fail on an unformatted source.
+
 Then:
 
 ```shell
 jeka spotless: check    # fails if a source is not formatted, and lists the files to format
 jeka spotless: apply    # formats the sources
 ```
-
-Once activated with `@spotless=on`, the check also runs with the quality checks of the project: `jeka project:
-checkQuality` and `jeka project: build` fail on an unformatted source.
 
 To choose the steps:
 

@@ -69,6 +69,10 @@ jeka.classpath=dev.jeka:nodejs-plugin
 @nodejs.testCmd=npm install, npm run test-headless
 ```
 
+`@nodejs=on` [initializes the
+plugin](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) automatically, on every
+run of `jeka`: the JS application is built and tested along with the project, and can be embedded in its JAR.
+
 With `@nodejs.configureProject=true`, `project: test` runs `testCmd` and `project: pack` then runs `buildCmd`.
 As the tests run first, `testCmd` starts with `npm install`: on a fresh clone, the dependencies are not installed yet.
 Each compilation copies the existing JS build output again into the class directory, so `native: compile` and

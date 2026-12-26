@@ -21,6 +21,11 @@ jeka.classpath=dev.jeka:nexus-plugin
 @nexus.readTimeout=90000
 ```
 
+`@nexus=on` [initializes the
+plugin](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) automatically, on every
+run of `jeka`: once artifacts are published with the `maven` KBean, the Nexus staging repositories are closed and
+released.
+
 ## Programmatic Usage
 
 You can use directly `JkNexusRepos` class for lower-level access.
