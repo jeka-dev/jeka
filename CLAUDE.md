@@ -53,6 +53,10 @@ python .github/llms/generate.py   # regenerates llms.txt; CI fails when it is st
 `official-plugins.properties`: never edit it by hand, edit `.github/llms/template.txt` for the rest. The release
 deploys `llms-full.txt`, every page of the enriched docs in one file, with the site.
 
+The site is published by each release. To put a docs correction online before, once it is on `master`, run
+`gh workflow run publish-docs.yml --ref master`. It publishes all the docs of `master`: first check with
+`git diff <last release tag> origin/master -- docs mkdocs.yml` that they document nothing unreleased.
+
 ## Known Bugs
 
 Read [KNOWN_BUGS.md](KNOWN_BUGS.md) before diagnosing a failure or documenting a feature. It lists pending bugs with their

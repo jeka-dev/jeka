@@ -112,6 +112,10 @@ runs `sample-maintainer` and `plugin-developer` in a validation mode that change
 The caller may ask for less (e.g. "don't merge") or more, for one run. Never tag, publish, create a release, or change
 repository settings.
 
+One exception: an agent or session allowed to merge may put a docs correction online, once it is on `master`, with the
+`publish-docs.yml` workflow, after the check described in `CLAUDE.md` (nothing unreleased in the docs). If the check
+fails or is unclear, don't publish: say so in the report.
+
 ### Issues
 
 When you start working on a GitHub issue of `jeka-dev/jeka` (or of a plugin or sample repository), assign it to the

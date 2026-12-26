@@ -21,7 +21,8 @@ To render it locally:
    ```
    The documentation will be served at `http://localhost:8000`.
 
-The published documentation is regenerated on each release.
+The published documentation is regenerated on each release. Between two releases, maintainers can publish the docs of
+`master` with the [Publish Docs](.github/workflows/publish-docs.yml) workflow.
 
 ### Modules
 
