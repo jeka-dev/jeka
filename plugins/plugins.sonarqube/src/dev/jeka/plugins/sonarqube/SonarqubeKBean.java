@@ -92,7 +92,7 @@ public class SonarqubeKBean extends KBean {
         }
     }
 
-    @JkDoc("Adds Sonarqube analysis to quality checkers")
+    @JkDoc("Adds the SonarQube analysis to the quality checks of the project, and the quality gate if 'gate' is true.")
     @JkPostInit(required = true)
     private void postInit(ProjectKBean projectKBean) {
         projectKBean.project.qualityCheck.add("sonarqube", () -> {

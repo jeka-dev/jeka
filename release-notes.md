@@ -1,3 +1,10 @@
+# Next release
+
+## Improvements
+
+- `jeka <kbean>: --doc` shows what the `init()` method of the KBean does, when it has a `@JkDoc`. The texts of the `openapi`,
+  `protobuf`, `nexus`, `sonarqube` and `springboot` plugins tell what their activation (`@<name>=on`) changes in the build.
+
 # 0.12.4
 
 Mostly a bug-fix release: JavaFX applications packaged with `bundle: pack` start, Java sources can use the Kotlin classes of

@@ -95,10 +95,9 @@ public final class SpringbootKBean extends KBean {
                 .setProgressDisplayer(JkTestProcessor.JkProgressStyle.STEP);
     }
 
-    @JkDoc("Adapts project: creates Bootable JAR on #pack, " +
-            "adds Springboot Maven repositories to dependency resolutions, " +
-            "compiles with '-parameters', " +
-            "and forces tests to run in separated process.")
+    @JkDoc("Creates a bootable JAR on #pack, detects the main class annotated with '@SpringBootApplication', " +
+            "compiles with '-parameters', runs tests in a separate process, adds the Spring repository set by " +
+            "'springRepo', and makes 'project: scaffold' create a Spring Boot application.")
     @JkPostInit
     private void postInit(ProjectKBean projectKBean) {
         projectKBean.getProjectScaffold().addCustomizer(SpringbootScaffold::customize);
@@ -110,10 +109,8 @@ public final class SpringbootKBean extends KBean {
         }
     }
 
-    @JkDoc("Adapts jekasrc KBean: " +
-            "creates Bootable JAR on #pack, " +
-            "adds Springboot Maven repositories to dependency resolutions, " +
-            "forces tests to run in separated process.")
+    @JkDoc("Without a project: creates a bootable JAR on #pack, detects the main class annotated with " +
+            "'@SpringBootApplication', and makes 'jekasrc: scaffold' create a Spring Boot application.")
     @JkPostInit
     private void postInit(JekasrcKBean jekasrcKBean) {
         if (find(ProjectKBean.class).isPresent()) {
@@ -140,7 +137,8 @@ public final class SpringbootKBean extends KBean {
         dockerKBean.customizeNativeImage(this::customizeDockerBuild);
     }
 
-    @JkDoc("Adds Springboot AOT step when building native executable.")
+    @JkDoc("Adds the Spring Boot AOT step when building a native executable, and applies the reachability metadata " +
+            "of the Native Build Tools version managed by Spring Boot, as Maven and Gradle do.")
     @JkPostInit
     private void postInit(NativeKBean nativeKBean) {
         nativeKBean.includeMainClassArg = false;

@@ -30,10 +30,10 @@ jeka.classpath=dev.jeka:springboot-plugin dev.jeka:jib-plugin
 
 | Post-initialised KBean | Description                                                                                                                                               |
 |------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| JekasrcKBean              | Adapts jekasrc KBean: creates Bootable JAR on #pack, adds Springboot Maven repositories to dependency resolutions, forces tests to run in separated process. |
+| JekasrcKBean           | Without a project: creates a bootable JAR on `#pack`, detects the main class annotated with `@SpringBootApplication`, and makes `jekasrc: scaffold` create a Spring Boot application. |
 | DockerKBean            | Adds exposed ports to the built images.                                                                                                                   |
 | NativeKBean            | Adds Springboot AOT step when building native executable, and applies the reachability metadata repository of the Native Build Tools version managed by Spring Boot, as Maven and Gradle do. |
-| ProjectKBean           | Adapts project: creates Bootable JAR on #pack, adds Springboot Maven repositories to dependency resolutions, compiles with `-parameters`, and forces tests to run in separated process.|
+| ProjectKBean           | Creates a bootable JAR on `#pack`, detects the main class annotated with `@SpringBootApplication`, compiles with `-parameters`, runs tests in a separate process, adds the Spring repository set by `springRepo`, and makes `project: scaffold` create a Spring Boot application. |
 
 
 **This KBean exposes the following fields:**

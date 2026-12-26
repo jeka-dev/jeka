@@ -17,7 +17,7 @@ Supported platforms are those Maven Central publishes `protoc` for: Linux (`x86_
 
 | Post-initialised KBean | Description                     |
 |------------------------|---------------------------------|
-| ProjectKBean           | Adds Protobuf source generator. |
+| ProjectKBean           | Generates Java sources from the `.proto` files before each compilation of the project, and adds `protobuf-java` to its compile dependencies. |
 
 
 **This KBean exposes the following fields:**

@@ -246,6 +246,14 @@ class PicocliHelp {
             beanDescription.preInitInfos.forEach(info -> synopsis.add(initInfoLine(info)));
         }
 
+        // Init: the KBean's own init() method
+        if (!StringUtils.isBlank(beanDescription.initDescription)) {
+            synopsis.add("\n" + JkAnsi.colorize(JkAnsi.Color.MAGENTA, "Initialize (on activation)"));
+            for (String line : PicocliCommands.escapeVariables(beanDescription.initDescription).trim().split("\n")) {
+                synopsis.add("      " + line);
+            }
+        }
+
         // PostInit
         if (!beanDescription.postInitInfos.isEmpty()) {
             synopsis.add("\n" + JkAnsi.colorize(JkAnsi.Color.MAGENTA, "Post-initialize (on activation)"));

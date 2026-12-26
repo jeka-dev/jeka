@@ -87,6 +87,7 @@ public class OpenapiKBean extends KBean {
         sourceGenerators().forEach(generator -> generator.generate(project, generatedSourceDir));
     }
 
+    @JkDoc("Generates the code from the OpenAPI definitions before each compilation of the project.")
     @JkPostInit
     private void postInit(ProjectKBean projectKBean) {
         if (configureProject) {

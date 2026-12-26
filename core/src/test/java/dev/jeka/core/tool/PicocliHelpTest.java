@@ -206,6 +206,40 @@ class PicocliHelpTest {
     }
 
     @Test
+    void kbeanHelp_documentedInit_listed() {
+        String help = PicocliHelp.kbeanHelp(JkBeanDescription.of(DocumentedInitKBean.class, false))
+                .getUsageMessage(CommandLine.Help.Ansi.OFF)
+                .replaceAll("\u001B\\[[;\\d]*m", "");
+
+        assertTrue(help.contains("Initialize (on activation)\n      Registers ${foo}.\n      Second line."), help);
+    }
+
+    @Test
+    void kbeanHelp_undocumentedInit_notListed() {
+        String help = PicocliHelp.kbeanHelp(JkBeanDescription.of(UndocumentedInitKBean.class, false))
+                .getUsageMessage(CommandLine.Help.Ansi.OFF);
+
+        assertFalse(help.contains("(on activation)"), help);
+    }
+
+    public static class DocumentedInitKBean extends KBean {
+
+        @JkDoc("Registers ${foo}.\nSecond line.")
+        @Override
+        protected void init() {
+            // Only its doc is tested
+        }
+    }
+
+    public static class UndocumentedInitKBean extends KBean {
+
+        @Override
+        protected void init() {
+            // Only its absence from the help is tested
+        }
+    }
+
+    @Test
     void mainHelp_optionsWithShortNamesOfAnyLength_aligned() {
         String help = PicocliCommands.mainCommandLine().getUsageMessage(CommandLine.Help.Ansi.OFF);
 
