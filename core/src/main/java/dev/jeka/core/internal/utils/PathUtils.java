@@ -29,8 +29,10 @@ import java.nio.file.FileSystem;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.FileAttribute;
 import java.nio.file.attribute.FileTime;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -352,11 +354,11 @@ public final class PathUtils {
         if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) {
             return;
         }
-        if (Files.isDirectory(path)) {
+        if (Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) {  // The content of a linked directory is not ours
             listDirectChildren(path).forEach(sub -> deleteQuietly(sub, ignoreDeleteError));
         }
         try {
-            Files.delete(path);
+            deleteEvenIfReadOnly(path);
         } catch (IOException e) {
             if (ignoreDeleteError) {
                 JkLog.debug("Cannot delete " + path + ". Cause : " + e.getMessage());
@@ -367,14 +369,41 @@ public final class PathUtils {
         }
     }
 
-    /**
-     * Delegates to {@link Files#delete(Path)}, throwing only unchecked exceptions.
-     */
-    public static void deleteFile(Path path) {
+    // Windows refuses to delete a read-only file, as those that git creates in '.git/objects'
+    private static void deleteEvenIfReadOnly(Path path) throws IOException {
         try {
             Files.delete(path);
-        } catch (final IOException e) {
-            throw new UncheckedIOException(e);
+        } catch (AccessDeniedException e) {
+            if (!isOnWindowsDisk(path)) {
+                throw e;
+            }
+            Files.setAttribute(path, "dos:readonly", false, LinkOption.NOFOLLOW_LINKS);
+            Files.delete(path);
+        }
+    }
+
+    private static boolean isOnWindowsDisk(Path path) {
+        return SystemUtils.IS_WINDOWS && path.getFileSystem() == FileSystems.getDefault();
+    }
+
+    /**
+     * Same as {@link Files#delete(Path)}, throwing only unchecked exceptions. On Windows, also deletes read-only files,
+     * and waits up to 2 seconds for a file used by another program, as an antivirus scanning it.
+     */
+    public static void deleteFile(Path path) {
+        int retries = isOnWindowsDisk(path) ? 10 : 0;
+        while (true) {
+            try {
+                deleteEvenIfReadOnly(path);
+                return;
+            } catch (NoSuchFileException | DirectoryNotEmptyException e) {
+                throw new UncheckedIOException(e);
+            } catch (IOException e) {
+                if (retries-- == 0) {
+                    throw new UncheckedIOException(e);
+                }
+                LockSupport.parkNanos(Duration.ofMillis(200).toNanos());
+            }
         }
     }
 

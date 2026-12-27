@@ -16,6 +16,7 @@
 
 package dev.jeka.core.tool.builtins.app;
 
+import dev.jeka.core.api.system.JkException;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.tooling.git.JkGit;
 import dev.jeka.core.internal.utils.SystemUtils;
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.RandomAccessFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -220,4 +222,25 @@ class AppManagerTest {
         }
         Assertions.assertTrue(names.contains("summit"), names.toString());
     }
+
+    @Test
+    void deleteFormerClone_fileUsedOnWindows_namesIt(@TempDir Path dir) throws Exception {
+        Assumptions.assumeTrue(SystemUtils.IS_WINDOWS, "Other systems delete the files in use");
+        Path clone = Files.createDirectories(dir.resolve("clone"));
+        Path used = Files.createFile(clone.resolve("used.txt"));
+        try (RandomAccessFile ignored = new RandomAccessFile(used.toFile(), "rw")) {
+            JkException e = Assertions.assertThrows(JkException.class, () -> AppManager.deleteFormerClone(clone));
+            Assertions.assertTrue(e.getMessage().contains("used.txt"), e.getMessage());
+        }
+
+        AppManager.deleteFormerClone(clone);
+
+        Assertions.assertFalse(Files.exists(clone));
+    }
+
+    @Test
+    void deleteFormerClone_none_doesNothing(@TempDir Path dir) {
+        Assertions.assertDoesNotThrow(() -> AppManager.deleteFormerClone(dir.resolve("clone")));
+    }
+
 }
