@@ -20,6 +20,7 @@ import dev.jeka.core.api.system.JkException;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.tooling.git.JkGit;
 import dev.jeka.core.internal.utils.SystemUtils;
+import dev.jeka.core.tool.KBeanTestLoader;
 import dev.jeka.core.tool.builtins.project.BundleKBean;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
@@ -260,6 +261,25 @@ class AppManagerTest {
         AppInfo appInfo = appManager.getAppInfo("zapp");
         Assertions.assertEquals(first.substring(0, 7), appInfo.repoAndTag.tag);
         Assertions.assertEquals("pinned to this commit", appInfo.updateInfo);
+        Assertions.assertEquals(1, appManager.getAppVersionsForRepo(JkGit.of(clone).getRemoteUrl()).size());
+    }
+
+    @Test
+    void update_pinnedApp_keepsItsCommit() throws Exception {
+        Path remote = Files.createDirectories(tempDir.resolve("remote"));
+        git(remote, "init", "--quiet");
+        String first = commit(remote, "first");
+        Files.writeString(appDir.resolve("zapp"), AppBuilder.SHE_BANG + "\n");
+        Path clone = Files.createDirectories(tempDir.resolve("git-apps/zapp"));
+        AppManager.cloneRepo(new RepoAndTag(remote.toUri().toString(), first), clone);
+        commit(remote, "second");
+        AppKBean appKBean = KBeanTestLoader.load(Files.createDirectories(tempDir.resolve("base")).toRealPath(), AppKBean.class);
+        appKBean.setAppManager(appManager);
+        appKBean.name = "zapp";
+
+        appKBean.update();
+
+        Assertions.assertEquals(first, JkGit.of(clone).getCurrentCommit());
     }
 
     @Test

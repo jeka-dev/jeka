@@ -84,6 +84,7 @@ class AppManager {
     }
 
     // non-private for testing
+    @SuppressWarnings("java:S1192")  // The words of the git commands are clearer than constants
     static void cloneRepo(RepoAndTag repoAndTag, Path repoDir) {
         if (repoAndTag.isCommit()) {  // 'git clone' accepts branches and tags only
             git(repoDir, "init", "--quiet");
