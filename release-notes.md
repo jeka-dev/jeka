@@ -11,6 +11,10 @@ run from their Git repository, and JeKa installs a JDK and runs applications fro
   longer leave a daemon in memory. `args=--daemon` brings it back.
 - `jeka -r <url>#<commit>` and `app: install repo=<url>#<commit>` run and install a given commit, with its full hash. Unlike a
   tag, it can't be moved to other code.
+- The `openapi` plugin launches a generator only when its spec, its options or its version changed. Otherwise, it restores the
+  last generated sources, even after `--clean`: on a small project, a build with nothing changed takes 0.4 s instead of 1.3 s,
+  without any daemon. A spec at a URL or split in several files is still generated at each build. `@openapi.useCache=false`
+  turns this off.
 - `maven: wrapPackage native: compile` and `gradle: wrapPackage native: compile` compile the fat JAR of a Maven or Gradle build
   to a native executable: the build needs no GraalVM plugin. `app: install runtime=NATIVE` does the same. Spring Boot
   applications still need the GraalVM plugin of their build.

@@ -21,6 +21,7 @@ import dev.jeka.core.api.project.JkProjectSourceGenerator;
 import dev.jeka.core.api.system.JkLog;
 
 import java.nio.file.Path;
+import java.util.Optional;
 
 /**
  * A {@link JkProjectSourceGenerator} to be added to projects needing an openApi source
@@ -29,6 +30,8 @@ import java.nio.file.Path;
 public final class JkOpenApiSourceGenerator implements JkProjectSourceGenerator {
 
     private String cliVersion = JkOpenApiGeneratorCli.DEFAULT_CLI_VERSION;
+
+    private boolean useCache = true;
 
     /**
      * Represents a pre-configured instance of {@link JkOpenapiGenerateBuilder}
@@ -75,6 +78,15 @@ public final class JkOpenApiSourceGenerator implements JkProjectSourceGenerator 
         return this;
     }
 
+    /**
+     * Sets whether the last generated sources, kept in <code>.jeka-work/openapi</code>, are restored instead of
+     * launching the generator when the spec and the options are unchanged. Default is <code>true</code>.
+     */
+    public JkOpenApiSourceGenerator setUseCache(boolean useCache) {
+        this.useCache = useCache;
+        return this;
+    }
+
     @Override
     public String getDirName() {
         return "openapi";
@@ -82,6 +94,16 @@ public final class JkOpenApiSourceGenerator implements JkProjectSourceGenerator 
 
     @Override
     public void generate(JkProject project, Path generatedSourceDir) {
+        Optional<String> key = useCache ? GenerationCache.keyOf(openapiCmd.build(), cliVersion, "") : Optional.empty();
+        if (key.isPresent()) {
+            GenerationCache.of(project).restoreOrGenerate(openapiCmd.cacheId(), key.get(), generatedSourceDir,
+                    dir -> generateIn(project, dir));
+        } else {
+            generateIn(project, generatedSourceDir);
+        }
+    }
+
+    private void generateIn(JkProject project, Path generatedSourceDir) {
         JkOpenApiGeneratorCli cli = JkOpenApiGeneratorCli.of(project.dependencyResolver.getRepos(), cliVersion);
         JkOpenapiGenerateBuilder cmd = openapiCmd.copy()
                 .add(JkOpenapiGenerateBuilder.OUTPUT_PATH, generatedSourceDir.toString())

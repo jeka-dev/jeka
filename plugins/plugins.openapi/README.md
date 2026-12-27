@@ -88,6 +88,25 @@ Generators write the generation date in the sources by default, e.g. in `@Genera
 each build. To have the date, use `@openapi.gen.config.<key>.additionalProperties.hideGenerationTimestamp=false`, or
 set this property in the `--additional-properties` of a `cmdLine` or in the configuration file of the generator.
 
+### Cache of the generated sources
+
+A generator is launched only when something changed: its spec, its options, `cliVersion`, or the version of the plugin.
+Otherwise, its last generated sources are restored from `.jeka-work/openapi`, even after `--clean`.
+
+The generator is always launched when the plugin can't know all its inputs:
+
+- the spec is at a URL, or refers to other files;
+- an option refers to another file or directory (`config`, `template-dir`...), or is unknown to the plugin;
+- the sources are generated in a directory of your own (`outputDir`, or `--output`).
+
+To always launch the generators, set `@openapi.useCache=false`, or for a single run:
+
+```shell
+jeka project: compile openapi: useCache=false
+```
+
+With a `JkOpenApiSourceGenerator`, call `setUseCache(false)`. `--clean-work` deletes the cache.
+
 ## Display openapi help
 
 All available options can be listed using the provided methods:

@@ -46,6 +46,10 @@ public class OpenapiKBean extends KBean {
     @JkDoc("If true, the specified cmdLine will be run to generate sources at compile time")
     public boolean configureProject = true;
 
+    @JkDoc("If true, a generator is not launched when its spec and options are unchanged: its last generated sources are " +
+            "restored from .jeka-work/openapi. Set to false to always launch it.")
+    public boolean useCache = true;
+
     @JkDoc("The generation configuration container, keys can be anything meaningful for you ar just digits as 0,1,...")
     @JkSuggest({"0", "1", "2"})
     public final GeneratorOption gen = new GeneratorOption();
@@ -104,14 +108,14 @@ public class OpenapiKBean extends KBean {
         for (String key : gen.cmdLine.getKeys()) {
             JkLog.verbose("OpenApi generator command line %s", key);
             String cmdLine = gen.cmdLine.get(key);
-            result.add(new CmdLineSourceGenerator(key, cliVersion, cmdLine,
-                    CmdLineSourceGenerator.requestsTests(cmdLine), !someGenerateTests));
+            result.add(new CmdLineSourceGenerator("cmdLine-" + key, key, cliVersion, cmdLine,
+                    CmdLineSourceGenerator.requestsTests(cmdLine), !someGenerateTests, useCache));
         }
         for (String key : gen.config.getKeys()) {
             JkLog.verbose("OpenApi generator config %s", key);
             Config config = gen.config.get(key);
-            result.add(new CmdLineSourceGenerator(key, cliVersion, config.toCmdLine(), config.generateTest,
-                    !someGenerateTests));
+            result.add(new CmdLineSourceGenerator("config-" + key, key, cliVersion, config.toCmdLine(),
+                    config.generateTest, !someGenerateTests, useCache));
         }
         return result;
     }
