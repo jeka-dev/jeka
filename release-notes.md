@@ -18,6 +18,8 @@ run from their Git repository, and JeKa installs a JDK and runs applications fro
 - `maven: wrapPackage native: compile` and `gradle: wrapPackage native: compile` compile the fat JAR of a Maven or Gradle build
   to a native executable: the build needs no GraalVM plugin. `app: install runtime=NATIVE` does the same. Spring Boot
   applications still need the GraalVM plugin of their build.
+- `centralportal: publishAll` publishes all the modules of a multi-module build to Maven Central in a single deployment: all of
+  them, or none. It counts once in the monthly limits of Maven Central, instead of once per module.
 
 ## Bug Fixes
 

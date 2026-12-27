@@ -19,6 +19,7 @@ package dev.jeka.plugins.centralportal;
 import dev.jeka.core.api.crypto.JkFileSigner;
 import dev.jeka.core.api.crypto.gpg.JkGpgSigner;
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
+import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.tool.JkDoc;
 import dev.jeka.core.tool.JkDocUrl;
@@ -27,11 +28,15 @@ import dev.jeka.core.tool.JkPropValue;
 import dev.jeka.core.tool.KBean;
 import dev.jeka.core.tool.builtins.tooling.maven.MavenKBean;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @JkDoc("Plugin for publishing artifacts to Maven Central.\n" +
-        "Run `jeka centralportal: publish` to publish artifacts.")
+        "Run `jeka centralportal: publish` to publish artifacts, " +
+        "or `jeka centralportal: publishAll` to publish all the modules of a multi-module build together.")
 @JkDocUrl("https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.centralportal")
 public class CentralportalKBean extends KBean {
 
@@ -65,21 +70,74 @@ public class CentralportalKBean extends KBean {
 
     @JkDoc("Publishes artifacts to Maven Central.")
     public void publish() {
-
-        MavenKBean mavenKBean = this.load(MavenKBean.class);
-        JkMavenPublication publication = mavenKBean.getPublication();
+        JkMavenPublication publication = this.load(MavenKBean.class).getPublication();
         if (publication.getVersion().isSnapshot()) {
             JkLog.info("Current version %s is SNAPSHOT: won't publish to Central Portal", publication.getVersion());
             return;
         }
         JkLog.startTask("Publishing artifacts to Central Portal");
-        Path tempDir = getOutputDir().resolve("portalcentral");
-        JkFileSigner signer = JkGpgSigner.ofAsciiKey(signingKey, signingKeyPassphrase);
-        JkCentralPortalBundler bundleMaker = JkCentralPortalBundler.of(tempDir, signer);
-        Path zipPath = getOutputDir().resolve("centralportal-bundle-" + publication.getModuleId().getName()
-                + "-" + publication.getVersion() + ".zip");
-        bundleMaker.bundle(publication, zipPath);
+        upload(bundle(List.of(publication), publication.getModuleId().getName() + "-" + publication.getVersion()));
+        JkLog.endTask();
+    }
 
+    @JkDoc("In a multi-module build, publishes the artifacts of all the modules to Maven Central in a single deployment: " +
+            "all of them are published, or none.")
+    public void publishAll() {
+        if (!isParentBase()) {
+            JkLog.info("Nothing to do in this module: the parent base publishes all the modules together.");
+            return;
+        }
+        List<JkMavenPublication> publications = new ArrayList<>();
+        getRunbase().findChildren(CentralportalKBean.class)
+                .forEach(child -> child.addPublicationTo(publications));
+        this.addPublicationTo(publications);
+        if (publications.isEmpty()) {
+            JkLog.info("No module to publish to Central Portal.");
+            return;
+        }
+        JkLog.startTask("Publishing %s modules to Central Portal", publications.size());
+        upload(bundle(publications, "all"));
+        JkLog.endTask();
+    }
+
+    private void addPublicationTo(List<JkMavenPublication> publications) {
+        JkMavenPublication publication = this.load(MavenKBean.class).getPublication();
+        String baseName = getRunbase().getRelativeBaseDirName().isEmpty() ? "parent base"
+                : getRunbase().getRelativeBaseDirName();
+        if (publication.getModuleId() == null) {
+            JkLog.info("%s has no module ID: won't publish it to Central Portal", baseName);
+        } else if (publication.getVersion().isSnapshot()) {
+            JkLog.info("Version %s of %s is SNAPSHOT: won't publish it to Central Portal", publication.getVersion(),
+                    baseName);
+        } else {
+            publications.add(publication);
+        }
+    }
+
+    // Child bases are accessible from the parent base only
+    private boolean isParentBase() {
+        try {
+            getRunbase().getChildRunbases();
+            return true;
+        } catch (IllegalStateException e) {
+            return false;
+        }
+    }
+
+    private Path bundle(List<JkMavenPublication> publications, String bundleName) {
+        JkFileSigner signer = JkGpgSigner.ofAsciiKey(signingKey, signingKeyPassphrase);
+        Path zipPath = getOutputDir().resolve("centralportal-bundle-" + bundleName + ".zip");
+
+        // A release can't be published twice in a repository: without this, a new try after a failure would need '--clean'
+        Path tempRepo = getOutputDir().resolve("portalcentral");
+        if (Files.exists(tempRepo)) {
+            JkPathTree.of(tempRepo).deleteRoot();
+        }
+        JkCentralPortalBundler.of(tempRepo, signer).bundle(publications, zipPath);
+        return zipPath;
+    }
+
+    private void upload(Path zipPath) {
         JkCentralPortalPublisher publisher = JkCentralPortalPublisher.of(username, password);
         deploymentId = publisher.publish(zipPath, automatic);
         JkLog.info("Bundle " + zipPath + " uploaded on Central Portal server.");
@@ -94,12 +152,11 @@ public class CentralportalKBean extends KBean {
             publisher.waitUntilPublishing(deploymentId, timeout);
             JkLog.info("Publication successful.");
         }
-        JkLog.endTask();
     }
 
     /**
-     * Returns the deployment id that Central Portal gave to the bundle uploaded by {@link #publish()}.
-     * Returns <code>null</code> if {@link #publish()} has not run or skipped the publication
+     * Returns the deployment id that Central Portal gave to the bundle uploaded by {@link #publish()} or
+     * {@link #publishAll()}. Returns <code>null</code> if none of them has run, or if nothing was published
      * (for a snapshot version).
      */
     public String getDeploymentId() {
