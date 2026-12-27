@@ -106,7 +106,8 @@ The skills that chain agents (`.claude/skills/`) keep these rights for each agen
 found in `KNOWN_BUGS.md` with a PR it merges, `/sonar-cycle` does the same with the SonarCloud bugs it confirms (it never
 writes to SonarCloud), and `/doc-cycle` adds them to `KNOWN_BUGS.md` in the checkout, uncommitted. `/release-prep` records the regressions it
 finds the same way as `/sample-cycle`, merges the upgrade PRs the user chooses (when asked to upgrade), and leaves the release notes PR open; it
-runs `sample-maintainer` and `plugin-developer` in a validation mode that changes nothing.
+runs `sample-maintainer` and `plugin-developer` in a validation mode that changes nothing. When asked for `agent-bench`, it pushes a
+branch to `jeka-dev/benchmark-agent-dev-loop`, starts its workflow once the user agreed to the cost, and leaves the PR of the results open.
 
 The caller may ask for less (e.g. "don't merge") or more, for one run. Never tag, publish, create a release, or change
 repository settings.
