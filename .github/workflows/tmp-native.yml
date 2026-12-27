@@ -19,33 +19,56 @@ jobs:
           $env:PATH = "$bin;$env:USERPROFILE\.jeka\apps;$env:PATH"
           $u = "https://github.com/jeka-dev/demo-gradle-jeka"
           Set-Content -Encoding ascii C:\y.txt "y`r`ny"
-          function Go($title, $cmd, $n) {
-            Write-Host "######## $title"
-            cmd /c "$cmd > C:\o.txt 2>&1 < C:\y.txt"
+          $script:i = 0
+          function Go($title, $dir, $cmd, $n) {
+            $script:i++; $o = "C:\o$($script:i).txt"
+            Push-Location -LiteralPath $dir
+            cmd /c "$cmd > $o 2>&1 < C:\y.txt"
             $c = $LASTEXITCODE
-            Get-Content C:\o.txt -Tail $n; Write-Host "exit $c"
+            Pop-Location
+            $d = if (Select-String -Path $o -Pattern "Starting a Gradle Daemon" -Quiet) { "daemon" } else { "" }
+            Write-Host "######## [exit $c] $title $d"
+            if ($c -ne 0) { Get-Content $o | Where-Object { $_ -match "gradlew|Error|ERROR|rror=|annot|introuvable|not find" } | Select-Object -First 8 }
+            elseif ($n) { Get-Content $o -Tail $n }
           }
-          $root = "$PWD"
-          Go "NO PLUGIN PUBLISHED" "jeka.bat app: install repo=$u name=qr runtime=JVM" 14
-          Go "PUBLISH LOCAL" "jeka.bat maven: publishLocal" 8
-          $jar = Get-ChildItem "$env:USERPROFILE\.jeka\maven-publish-dir\dev\jeka\gradle-plugin" -Recurse -Filter *.jar | Where-Object { $_.Name -notmatch 'sources|javadoc' }
-          $jar | ForEach-Object { Write-Host $_.FullName }
-          Copy-Item $jar[0].FullName C:\new.jar
+          New-Item -ItemType Directory -Force C:\work, "C:\my work\a b", D:\other, "C:\Users\Jean Du Pont\.jeka" | Out-Null
+          $h = "$env:USERPROFILE\.jeka"
+          Go "publishLocal" "$PWD" "jeka.bat maven: publishLocal" 0
+          $new = (Get-ChildItem "$h\maven-publish-dir\dev\jeka\gradle-plugin" -Recurse -Filter *.jar | Where-Object { $_.Name -notmatch 'sources|javadoc' })[0].FullName
+          Copy-Item $new C:\new.jar
           Invoke-WebRequest https://repo.maven.apache.org/maven2/dev/jeka/gradle-plugin/0.12.4/gradle-plugin-0.12.4.jar -OutFile C:\old.jar -UseBasicParsing
-          $jar | ForEach-Object { Copy-Item C:\old.jar $_.FullName -Force }
-          Go "STALE PLUGIN" "jeka.bat app: install repo=$u name=qr runtime=JVM" 14
-          $jar | ForEach-Object { Copy-Item C:\new.jar $_.FullName -Force }
-          Remove-Item "$env:USERPROFILE\.jeka\cache\maven-repo\dev\jeka" -Recurse -Force -ErrorAction SilentlyContinue
-          Go "NEW PLUGIN" "jeka.bat app: install repo=$u name=qr runtime=JVM" 8
-          Go "RUN" "qr Hello" 8
-          $clone = "$env:USERPROFILE\.jeka\cache\git\apps\qr"
+          function Dirs($label) {
+            foreach ($d in "C:\work", "C:\my work\a b", "D:\other", "$env:USERPROFILE", "C:\") {
+              Go "$label  -ru  from $d" $d "jeka.bat -ru $u -p Hello" 0
+            }
+            Go "$label  install from C:\work" "C:\work" "jeka.bat app: install repo=$u name=qr runtime=JVM" 0
+          }
+          Copy-Item C:\old.jar $new -Force
+          Write-Host "==== core of today, gradle plugin of 0.12.4"
+          Go "OLD -ru from C:\work" "C:\work" "jeka.bat -ru $u -p Hello" 0
+          Go "OLD install from C:\work" "C:\work" "jeka.bat app: install repo=$u name=qr runtime=JVM" 0
+          & "$h\cache\git\apps\qr\gradlew.bat" -p "$h\cache\git\apps\qr" --stop | Out-Null
+          Copy-Item C:\new.jar $new -Force
+          Write-Host "==== core and gradle plugin of today"
+          Dirs "NEW"
+          Go "qr" "D:\other" "qr Hello" 6
+          Push-Location C:\work; git clone -q $u cl; Pop-Location
+          Go "in a clone: gradle: wrapPackage" "C:\work\cl" "jeka.bat gradle: wrapPackage" 0
+          Go "in a clone: -p" "C:\work\cl" "jeka.bat -p Hello" 0
+          Go "local dir: -r cl" "C:\work" "jeka.bat -r cl gradle: wrapPackage" 0
+          Go "local dir: -r absolute, D:" "D:\other" "jeka.bat -r C:\work\cl gradle: wrapPackage" 0
+          $clone = "$h\cache\git\apps\qr"
           $p = Start-Process ping -ArgumentList "-n","1500","127.0.0.1" -WorkingDirectory $clone -PassThru -WindowStyle Hidden
-          Go "CAN'T RMDIR (check)" "mkdir C:\zz & rmdir /s /q $clone & dir /b /a $clone" 4
-          Go "NATIVE, PROGRAM IN CLONE" "jeka.bat app: install repo=$u name=qr runtime=NATIVE" 10
-          Go "RUN NATIVE" "qr Hello-native" 20
-          Go "-r" "jeka.bat -r $u -p Hello" 4
-          $c2 = (Get-ChildItem "$env:USERPROFILE\.jeka\cache\git" -Directory | Where-Object { $_.Name -match 'demo-gradle' })[0].FullName
+          Go "rmdir of a dir in use (must stay)" "C:\work" "rmdir $clone\.git\hooks /s /q & mkdir C:\zz & dir /b $clone" 2
+          Go "NATIVE install, program in clone" "C:\work" "jeka.bat app: install repo=$u name=qr runtime=NATIVE" 3
+          Go "qr native" "D:\other" "qr Hello-native" 0
+          $c2 = @(Get-ChildItem "$h\cache\git" -Directory | Where-Object { $_.Name -match 'demo-gradle' })[0].FullName
           $p2 = Start-Process ping -ArgumentList "-n","1500","127.0.0.1" -WorkingDirectory $c2 -PassThru -WindowStyle Hidden
-          Go "-ru PROGRAM IN CLONE" "jeka.bat -ru $u -p Hello-again" 10
-          Stop-Process $p.Id, $p2.Id
+          Go "-ru, program in clone" "C:\work" "jeka.bat -ru $u -p Hello-again" 0
+          Stop-Process -Id $p.Id, $p2.Id
+          Write-Host "==== user name with spaces"
+          Copy-Item "$h\maven-publish-dir" "C:\Users\Jean Du Pont\.jeka\" -Recurse
+          $env:JEKA_USER_HOME = "C:\Users\Jean Du Pont\.jeka"
+          Go "SPACES -ru" "C:\my work\a b" "jeka.bat -ru $u -p Hello" 0
+          Go "SPACES install" "D:\other" "jeka.bat app: install repo=$u name=qr2 runtime=JVM" 0
           exit 0
