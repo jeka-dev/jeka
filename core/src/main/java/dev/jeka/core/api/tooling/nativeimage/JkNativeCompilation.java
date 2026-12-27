@@ -345,10 +345,11 @@ public class JkNativeCompilation {
 
     /*
      * Runs the process with the specified params, passed in a temporary argument file when they are too long
-     * for a command line. Non-private for testing.
+     * for a command line, and always on Windows. Non-private for testing.
      */
     static JkProcResult exec(JkProcess process, List<String> params) {
-        if (String.join(" ", params).length() <= 2048) {  // error thrown when cmd line is too large
+        // On Windows, native-image is a .cmd file: cmd.exe would interpret '^' and '|', as in the regex of the resources
+        if (!SystemUtils.IS_WINDOWS && String.join(" ", params).length() <= 2048) {
             return process.addParams(params).exec();
         }
         Path argFile = PathUtils.createTempFile("jeka-native-image-cp", ".txt");
