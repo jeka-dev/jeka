@@ -86,6 +86,24 @@ jeka -cb=core project: test      # run core tests
 jeka project: test pack          # compile, test and package core and plugins
 ```
 
+To try the local build on another project, note that a project whose `jeka.properties` sets `jeka.version` runs that
+version, even with your local `jeka` first in the `PATH` (`jeka --version` in its folder shows which one). Add
+`-Djeka.version=.` to run the `jeka` of your `PATH` instead (see
+[`jeka.version`](docs/reference/properties.md#standard-properties)):
+
+```shell
+jeka -Djeka.version=. --version                                # prints master-SNAPSHOT
+jeka -Djeka.version=. -r https://github.com/jeka-dev/demo-gradle-jeka -p "Hello"
+```
+
+The `dev.jeka:` plugins that the project declares without a version, as `jeka.classpath=dev.jeka:gradle-plugin`, then
+take the version of the local build, `master-SNAPSHOT`, which no remote repository has. Publish them to the JeKa local
+repository (`~/.jeka/maven-publish-dir`), where JeKa finds them, from the repository root:
+
+```shell
+jeka project: pack maven: publishLocal
+```
+
 To run a single test class:
 ```shell
 jeka -cb=core project: test "-D@project.test.includePatterns=.*PackageCyclicDependencyTest"
