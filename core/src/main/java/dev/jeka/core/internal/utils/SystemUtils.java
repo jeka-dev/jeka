@@ -68,7 +68,40 @@ public final class SystemUtils {
      */
     public static final Console CONSOLE = terminalConsole();
 
+    /**
+     * <code>true</code> if symbols such as '⏱' or '✓' can be printed. On Windows, this needs an output in UTF-8, and a
+     * terminal whose font has these symbols, as Windows Terminal: the classic console shows squares.
+     */
+    public static final boolean SYMBOLS_SUPPORTED = supportsSymbols(IS_WINDOWS, System.getProperty("stdout.encoding"),
+            CONSOLE != null, System.getenv());
+
     private static final Class UNSAFE_CLASS = JkClassLoader.ofCurrent().findClass("sun.misc.Unsafe").orElse(null);
+
+    /**
+     * Returns the specified symbol if it can be printed, otherwise the specified text.
+     */
+    public static String symbolOr(String symbol, String text) {
+        return symbolOr(SYMBOLS_SUPPORTED, symbol, text);
+    }
+
+    // Non-private for testing.
+    static String symbolOr(boolean supported, String symbol, String text) {
+        return supported ? symbol : text;
+    }
+
+    // Non-private for testing.
+    static boolean supportsSymbols(boolean windows, String outputEncoding, boolean terminal, Map<String, String> env) {
+        if (!windows) {
+            return true;
+        }
+        if (!"UTF-8".equalsIgnoreCase(outputEncoding)) {
+            return false;
+        }
+        return !terminal  // Redirected, with an encoding chosen explicitly: an IDE
+                || env.containsKey("WT_SESSION")         // Windows Terminal
+                || env.containsKey("TERM_PROGRAM")       // VS Code and others
+                || env.containsKey("TERMINAL_EMULATOR"); // JetBrains IDEs
+    }
 
     // From JDK 22, System.console() returns a console even when the standard streams are redirected
     private static Console terminalConsole() {

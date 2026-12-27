@@ -19,7 +19,8 @@ run from their Git repository, and JeKa installs a JDK and runs applications fro
   `app: install` now build: JeKa didn't find their wrapper (`mvnw.cmd`, `gradlew.bat`) when launched from another directory.
 - On Windows with PowerShell 7, `jeka.ps1` installs a JDK (it failed with `Cannot move item`), and `jeka -p` runs JAR files
   (it failed with `Unable to access jarfile`).
-- On Windows, durations and test results no longer show odd characters: the symbols (`⏱`, `✓`…) are replaced by plain text.
+- On Windows, accents and symbols (`⏱`, `✓`…) no longer show as odd characters: `jeka.ps1` sets the console to UTF-8 while JeKa
+  runs. The consoles that can't show the symbols get plain text instead.
 
 # 0.12.4
 

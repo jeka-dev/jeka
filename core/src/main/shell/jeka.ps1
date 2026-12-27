@@ -1072,6 +1072,27 @@ function IsRunnableJar([string]$jarFile) {
   }
 }
 
+# Both encodings: Java takes the one of the input for its output
+function Set-ConsoleEncoding([System.Text.Encoding]$encoding) {
+  try { [Console]::OutputEncoding = $encoding } catch { }
+  try { [Console]::InputEncoding = $encoding } catch { }
+}
+
+# Returns the encoding to put back, or $null if there is no console to change
+function Set-Utf8Console {
+  if ([Console]::IsOutputRedirected) {
+    return $null
+  }
+  try {
+    # Not read from [Console]::OutputEncoding: it ignores a 'chcp' run before in the same session
+    $current = [System.Text.Encoding]::GetEncoding([int]((chcp.com) -replace '\D', ''))
+  } catch {
+    return $null
+  }
+  Set-ConsoleEncoding (New-Object System.Text.UTF8Encoding $false)
+  return $current
+}
+
 function ExecJekaEngine {
   param(
     [string]$baseDir,
@@ -1093,7 +1114,15 @@ function ExecJekaEngine {
     $jekaOpts += [Props]::ParseCommandLine($Env:JEKA_OPTS)
   }
   $baseDirProp = "-Djeka.current.basedir=$baseDir"
-  & "$javaCmd" @jekaOpts "$baseDirProp" -cp "$classpath" "dev.jeka.core.tool.Main" $cmdLineArgs
+  # JeKa writes in UTF-8. The programs run with '-p' don't always: they get the encoding of the console back.
+  $consoleEncoding = Set-Utf8Console
+  try {
+    & "$javaCmd" @jekaOpts "$baseDirProp" -cp "$classpath" "dev.jeka.core.tool.Main" $cmdLineArgs
+  } finally {
+    if ($null -ne $consoleEncoding) {
+      Set-ConsoleEncoding $consoleEncoding
+    }
+  }
 }
 
 function ReadJvmOptions{
