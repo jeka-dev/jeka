@@ -20,11 +20,14 @@ Git repository. No XML, no DSL: standard needs go in a properties file, the rest
 
 - **< 2 MB**: a single zero-dependency JAR, no daemon.
 - **11.0 s**: first test run in a fresh sandbox (Maven 14.9 s, Mill 19.7 s, Gradle 27.7 s).
-- **15 s**: JVM Docker image on a fresh CI runner (Mill 33 s, Maven 53 s, Gradle 60 s).
+- **4.3 s**: warm JAR build with its tests, no daemon (Gradle 4.0 s with its daemon, 11.2 s without; Maven 5.4 s,
+  Mill 7.1 s).
 
 ## 👀 What It Looks Like
 
-The complete build of a Spring Boot microservice: 12 lines, where Maven needs 51 and Gradle 35.
+The complete build of a Spring Boot microservice: 12 lines. The
+[same build](https://github.com/jeka-dev/benchmark-jeka-maven-gradle/tree/master/minimal-builds) takes 22 with Gradle and
+45 with Maven.
 
 ```properties
 # jeka.properties
@@ -151,12 +154,13 @@ class Task extends KBean {
 ## ⚡ Fast from the First Command
 
 No daemon to start, nothing to warm up. An [open benchmark](https://jeka-dev.github.io/benchmark-jeka-maven-gradle/)
-builds the same Spring Boot 4.2 microservice with Maven, JeKa, Gradle and Mill, each with its defaults.
+builds the same Spring Boot 4.2 microservice with Maven, JeKa, Gradle and Mill, each with its defaults, except for the
+Docker image: all of them build it with Jib, to compare the same thing.
 
 |                                                           | Maven  | JeKa      | Gradle | Mill   |
 |-----------------------------------------------------------|--------|-----------|--------|--------|
 | Cold start: first test run in a fresh sandbox             | 14.9 s | **11.0 s** | 27.7 s | 19.7 s |
-| JVM Docker image: GitHub Actions, no cache                | 53 s   | **15 s**  | 60 s   | 33 s   |
+| JVM Docker image with Jib: GitHub Actions, no cache       | 21 s   | **16 s**  | 34 s   | 33 s   |
 | JAR build, warm: workstation, caches and daemons warm     | 5.4 s  | 4.3 s     | **4.0 s** | 7.1 s |
 
 No tool wins everywhere. Once warm, Gradle is fastest to compile, build the JAR and rerun tests after an edit, and Mill
