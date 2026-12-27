@@ -126,25 +126,45 @@ class BaseDirResolver {
     $repoUrl = $this.SubstringBeforeHash()
     MessageInfo "Git clone $repoUrl"
 
-    # Arguments as an array, not a command string: a path with spaces stays one argument
-    $gitArgs = @('clone', '--quiet', '-c', 'advice.detachedHead=false', '--depth', '1')
-    if (-not [string]::IsNullOrEmpty($branch)) {
-      $gitArgs += @('--branch', $branch)
+    # Arguments as arrays, not command strings: a path with spaces stays one argument
+    if ($branch -match '^[0-9a-fA-F]{40}$') {
+      # A single commit: 'git clone' accepts branches and tags only
+      $gitCommands = @(
+        @('init', '--quiet', $path),
+        @('-C', $path, 'remote', 'add', 'origin', $repoUrl),
+        @('-C', $path, 'fetch', '--quiet', '--no-tags', '--depth', '1', 'origin', $branch),
+        @('-C', $path, '-c', 'advice.detachedHead=false', 'checkout', '--quiet', 'FETCH_HEAD')
+      )
+    } else {
+      $gitArgs = @('clone', '--quiet', '-c', 'advice.detachedHead=false', '--depth', '1')
+      if (-not [string]::IsNullOrEmpty($branch)) {
+        $gitArgs += @('--branch', $branch)
+      }
+      $gitArgs += @($repoUrl, $path)
+      $gitCommands = @(,$gitArgs)
     }
-    $gitArgs += @($repoUrl, $path)
 
     # Windows PowerShell 5.1 turns what a native command writes on stderr into errors, which stop the script as
     # $ErrorActionPreference is 'Stop': a git warning would make the clone fail. The exit code of git tells it.
     # Assigned here, the preference applies to this method only.
     $ErrorActionPreference = 'Continue'
     # Lines of stderr come as error records: an empty one would print as its exception type
-    & git @gitArgs 2>&1 | ForEach-Object {
-      if ($_ -is [System.Management.Automation.ErrorRecord]) { MessageInfo $_.Exception.Message } else { MessageInfo "$_" }
+    $exitCode = 0
+    foreach ($gitCommand in $gitCommands) {
+      & git @gitCommand 2>&1 | ForEach-Object {
+        if ($_ -is [System.Management.Automation.ErrorRecord]) { MessageInfo $_.Exception.Message } else { MessageInfo "$_" }
+      }
+      $exitCode = $LASTEXITCODE
+      if ($exitCode -ne 0) {
+        break
+      }
     }
-    $exitCode = $LASTEXITCODE
     if ($exitCode -ne 0) {
       # Otherwise, the next run would take the partial clone as the cached one
       Remove-Item -Path $path -Recurse -Force -ErrorAction SilentlyContinue
+      if ($branch -match '^[0-9a-fA-F]{7,39}$') {
+        MessageInfo "If '$branch' is a commit, give its full hash (40 characters)."
+      }
       throw "Git clone of $repoUrl failed with exit code $exitCode."
     }
   }

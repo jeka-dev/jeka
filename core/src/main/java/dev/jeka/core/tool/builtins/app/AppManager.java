@@ -77,14 +77,50 @@ class AppManager {
         JkLog.info("Cloning to %s...", repoDir);
         deleteFormerClone(repoDir);
         PathUtils.createDirectories(repoDir);
+        cloneRepo(repoAndTag, repoDir);
+
+        JkLog.info("Build app...");
+        buildAndInstall(appName, repoDir, runtimeMode);
+    }
+
+    // non-private for testing
+    static void cloneRepo(RepoAndTag repoAndTag, Path repoDir) {
+        if (repoAndTag.isCommit()) {  // 'git clone' accepts branches and tags only
+            git(repoDir, "init", "--quiet");
+            git(repoDir, "remote", "add", "origin", repoAndTag.repoUrl);
+            git(repoDir, "fetch", "--quiet", "--no-tags", "--depth", "1", "origin", repoAndTag.tag);
+            git(repoDir, "-c", "advice.detachedHead=false", "checkout", "--quiet", "FETCH_HEAD");
+            return;
+        }
         JkGit.of(repoDir)
             .addParams("clone", "--quiet", "-c", "advice.detachedHead=false", "--depth", "1")
             .addParamsIf(repoAndTag.hasTag(), "--branch", repoAndTag.tag)
             .addParams(repoAndTag.repoUrl, repoDir.toString())
             .exec();
+    }
 
-        JkLog.info("Build app...");
-        buildAndInstall(appName, repoDir, runtimeMode);
+    private static void git(Path repoDir, String... params) {
+        JkGit.of(repoDir).addParams(params).exec();
+    }
+
+    /**
+     * Returns the commit the app is pinned to, or empty if it has been installed from a tag or a branch.
+     */
+    Optional<String> findPinnedCommit(String appName) {
+        return findPinnedCommit(repoDir(appName));
+    }
+
+    private Optional<String> findPinnedCommit(Path repoDir) {
+        JkGit git = JkGit.of(repoDir);
+        boolean pinned = getTag(repoDir).isEmpty() && git.findCurrentBranch().isEmpty();
+        return pinned ? Optional.of(git.getCurrentCommit()) : Optional.empty();
+    }
+
+    // The version shown to the user
+    private String versionLabel(Path repoDir) {
+        return getTag(repoDir).map(GitTag::toString)
+                .or(() -> findPinnedCommit(repoDir).map(commit -> commit.substring(0, 7)))
+                .orElseGet(() -> "<" + JkGit.of(repoDir).findCurrentBranch().orElse(null) + ">");
     }
 
     // non-private for testing
@@ -167,7 +203,9 @@ class AppManager {
         boolean isVersion = optionalTag.map(GitTag::isVersion).orElse(false);
         String status;
         try {
-            if (isVersion) {
+            if (findPinnedCommit(repoDir).isPresent()) {
+                status = "pinned to this commit";
+            } else if (isVersion) {
                 TagBucket tagBucket = getRemoteTagBucketFromGitUrl(remoteRepoUrl);
                 if (tagBucket.isLatestVersion(optionalTag.get().value)) {
                     status = "up-to-date";
@@ -188,8 +226,7 @@ class AppManager {
             JkLog.warn("Failed to get info from remote repo %s.", remoteRepoUrl);
             status = "?";
         }
-        String tagValue = optionalTag.map(GitTag::toString).orElse("<" + git.findCurrentBranch().orElse(null) + ">");
-        RepoAndTag repoAndTag = new RepoAndTag(remoteRepoUrl, tagValue);
+        RepoAndTag repoAndTag = new RepoAndTag(remoteRepoUrl, versionLabel(repoDir));
         return AppInfo.of(appName, repoAndTag, isNative, status);
     }
 
@@ -263,9 +300,8 @@ class AppManager {
             if (git.isOnGitRepo()) {
                 String remoteRepoUrl = git.getRemoteUrl();
                 if (Objects.equals(remoteRepoUrl, repoUrl)) {
-                    String tag = getTag(repoDir).map(GitTag::toString).orElse("<" + git.findCurrentBranch().orElse(null) + ">");
                     boolean isNative = isNative(appName);
-                    result.add(new AppVersion(appName, tag, isNative));
+                    result.add(new AppVersion(appName, versionLabel(repoDir), isNative));
                 }
             }
         }

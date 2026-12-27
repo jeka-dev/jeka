@@ -243,4 +243,46 @@ class AppManagerTest {
         Assertions.assertDoesNotThrow(() -> AppManager.deleteFormerClone(dir.resolve("clone")));
     }
 
+    @Test
+    void cloneRepo_commit_isPinned() throws Exception {
+        Path remote = Files.createDirectories(tempDir.resolve("remote"));
+        git(remote, "init", "--quiet");
+        String first = commit(remote, "first");
+        commit(remote, "second");
+        String url = remote.toUri().toString();
+        Files.writeString(appDir.resolve("zapp"), AppBuilder.SHE_BANG + "\n");
+        Path clone = Files.createDirectories(tempDir.resolve("git-apps/zapp"));
+
+        AppManager.cloneRepo(new RepoAndTag(url, first), clone);
+
+        Assertions.assertEquals("first", Files.readString(clone.resolve("file.txt")));
+        Assertions.assertEquals(first, appManager.findPinnedCommit("zapp").orElse(null));
+        AppInfo appInfo = appManager.getAppInfo("zapp");
+        Assertions.assertEquals(first.substring(0, 7), appInfo.repoAndTag.tag);
+        Assertions.assertEquals("pinned to this commit", appInfo.updateInfo);
+    }
+
+    @Test
+    void cloneRepo_noTag_isNotPinned() throws Exception {
+        Path remote = Files.createDirectories(tempDir.resolve("remote"));
+        git(remote, "init", "--quiet");
+        commit(remote, "first");
+        Path clone = Files.createDirectories(tempDir.resolve("git-apps/zapp"));
+
+        AppManager.cloneRepo(new RepoAndTag(remote.toUri().toString(), null), clone);
+
+        Assertions.assertTrue(appManager.findPinnedCommit("zapp").isEmpty());
+    }
+
+    private static String commit(Path repo, String content) throws Exception {
+        Files.writeString(repo.resolve("file.txt"), content);
+        git(repo, "add", "-A");
+        git(repo, "-c", "user.name=test", "-c", "user.email=test@test", "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", content);
+        return JkGit.of(repo).getCurrentCommit();
+    }
+
+    private static void git(Path repo, String... params) {
+        JkGit.of(repo).addParams(params).exec();
+    }
+
 }

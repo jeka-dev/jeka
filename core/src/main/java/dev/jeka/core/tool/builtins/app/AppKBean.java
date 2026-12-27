@@ -59,7 +59,8 @@ public class AppKBean extends KBean {
     @JkDoc("Specifies the name of the app to install, update or uninstall.")
     public String name;
 
-    @JkDoc("Git tag to install, or '@' for the last commit of the default branch. When set, no version is asked.")
+    @JkDoc("Git tag to install, the full hash of a commit, or '@' for the last commit of the default branch. " +
+            "When set, no version is asked.")
     public String tag;
 
     @JkDoc("If true, 'uninstall' does not fail when no app has the specified name.")
@@ -305,6 +306,12 @@ public class AppKBean extends KBean {
             throw new JkException("No app named '%s' found. Installed apps: %s", appName,
                     appManager.installedAppNames());
         }
+        Optional<String> pinnedCommit = appManager.findPinnedCommit(appName);
+        if (pinnedCommit.isPresent()) {
+            JkLog.info("App %s is pinned to commit %s: it is not updated. To change its version, uninstall it, then install " +
+                    "it again.", appName, pinnedCommit.get());
+            return;
+        }
         Optional<GitTag> optionalGitTag = appManager.getCurrentTag(appName);
         boolean updated;
 
@@ -534,7 +541,15 @@ public class AppKBean extends KBean {
             JkLog.info(LAST_COMMIT_WILL_BE_INSTALLED, JkAnsi.colorize(JkAnsi.Color.MAGENTA, branch));
             return new RepoAndTag(remoteUrl, null);
         }
+        if (RepoAndTag.isCommit(requestedTag)) {
+            JkLog.info("Commit %s will be installed.", JkAnsi.colorize(JkAnsi.Color.MAGENTA, requestedTag));
+            return new RepoAndTag(remoteUrl, requestedTag);
+        }
         if (!tagBucket.hasTag(requestedTag)) {
+            if (requestedTag.matches("[0-9a-fA-F]{7,39}")) {
+                throw new JkException("No tag '%s' found in %s. If it is a commit, give its full hash (40 characters).",
+                        requestedTag, remoteUrl);
+            }
             throw new JkException("No tag '%s' found in %s. Available tags: %s", requestedTag, remoteUrl,
                     tagBucket.tags.stream().map(JkGit.Tag::getName).toList());
         }
