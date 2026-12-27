@@ -26,7 +26,8 @@ run from their Git repository, and JeKa installs a JDK and runs applications fro
 - On Windows, `jeka.version=master-SNAPSHOT` downloads the snapshot of JeKa: it failed with `(403) Forbidden`.
 - On Windows, `native: compile` works with `@native.includeAllResources=true`: `native-image` failed with error code 255.
 - On Windows, `app: install` deletes the former clone of an application more reliably: it waits for the files briefly used by
-  another program, and names the one that stays locked. `JkPathTree.deleteRoot()` and `deleteContent()` delete read-only files.
+  another program, and names the one that stays locked. A directory that can't be deleted, as the current one of a terminal, is
+  no longer an error, once empty: `app: install` and `jeka -ru` clone into it. `JkPathTree.deleteRoot()` and `deleteContent()` delete read-only files.
 - `intellij: sync` writes the same files on every machine: `modules.xml` no longer gets paths with `\` on Windows, which also
   listed a module twice, and `.iml` files no longer contain absolute paths to the jars of other modules or of the user home.
 
