@@ -579,6 +579,7 @@ class Jdks {
   # Keep in sync with 'find_jdk_package' of the jeka bash script
   hidden [hashtable] FindPackage([string]$query) {
     $webClient = New-Object System.Net.WebClient
+    $webClient.Headers.Add("User-Agent", "jeka")  # the snapshot repository of Maven Central refuses requests without it
     try {
       $packages = $webClient.DownloadString("https://api.foojay.io/disco/v3.0/packages?$query") | ConvertFrom-Json
       $id = [string]$packages.result[0].id
@@ -762,6 +763,7 @@ class JekaDistrib {
   # stores its snapshots with timestamped file names, as its maven-metadata.xml says. Otherwise, the version itself.
   hidden [string] SnapshotFileVersion([string]$versionUrl, [string]$version, [string]$authHeader) {
     $webClient = [System.Net.WebClient]::new()
+    $webClient.Headers.Add("User-Agent", "jeka")  # the snapshot repository of Maven Central refuses requests without it
     try {
       if (![String]::IsNullOrWhiteSpace($authHeader)) {
         $webClient.Headers.Add("Authorization", $authHeader)
@@ -845,6 +847,7 @@ class ZipExtractor {
   hidden [string] Download() {
     $downloadFile = [System.IO.Path]::GetTempFileName() + ".zip"
     $webClient = New-Object System.Net.WebClient
+    $webClient.Headers.Add("User-Agent", "jeka")  # the snapshot repository of Maven Central refuses requests without it
     if (![String]::IsNullOrWhiteSpace($this.authorisationHeader)) {
       $webClient.Headers.Add("Authorization", $this.authorisationHeader)
     }
