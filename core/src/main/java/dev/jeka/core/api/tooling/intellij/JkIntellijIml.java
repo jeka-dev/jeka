@@ -742,8 +742,8 @@ public final class JkIntellijIml {
     }
 
     /**
-     * Converts paths into IntelliJ URLs, using the <code>$MODULE_DIR$</code> and <code>$JEKA_CACHE_DIR$</code>
-     * path variables when possible.
+     * Converts paths into IntelliJ URLs, using the <code>$MODULE_DIR$</code>, <code>$JEKA_CACHE_DIR$</code> and
+     * <code>$USER_HOME$</code> path variables when possible, as IntelliJ does: the file is then the same on every machine.
      */
     public class PathUrlResolver {
 
@@ -785,7 +785,23 @@ public final class JkIntellijIml {
                         return Paths.get(entryKey)
                                 .resolve(entry.getValue().toAbsolutePath().relativize(normalized));
                     })
-                    .orElse(normalized);
+                    .orElseGet(() -> substitutes.isEmpty() ? normalized : outOfModulePath(takeJekaSrcInAccount, normalized));
+        }
+
+        // A file neither in the module nor in the JeKa cache, as the jar built by another module of the project
+        private Path outOfModulePath(boolean takeJekaSrcInAccount, Path file) {
+            Path absoluteModuleDir = moduleDir.toAbsolutePath().normalize();
+            Path userHome = Paths.get(System.getProperty("user.home")).toAbsolutePath().normalize();
+            Path commonDir = absoluteModuleDir;
+            while (commonDir != null && !file.startsWith(commonDir)) {
+                commonDir = commonDir.getParent();
+            }
+            boolean sameTree = commonDir != null && commonDir.getNameCount() > 0 && !userHome.startsWith(commonDir);
+            if (sameTree) {
+                String root = (isForJekaSrc && takeJekaSrcInAccount) ? "$MODULE_DIR$/.." : "$MODULE_DIR$";
+                return Paths.get(root).resolve(absoluteModuleDir.relativize(file));
+            }
+            return file.startsWith(userHome) ? Paths.get("$USER_HOME$").resolve(userHome.relativize(file)) : file;
         }
     }
 

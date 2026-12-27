@@ -587,13 +587,13 @@
         <orderEntry exported="" scope="TEST" type="module-library">
             <library>
                 <CLASSES>
-                    <root url="jar:///Users/jerome/IdeaProjects/jeka/plugins/plugins.springboot/jeka-output/dev.jeka.springboot-plugin.jar!/"/>
+                    <root url="jar://$MODULE_DIR$/../../plugins/plugins.springboot/jeka-output/dev.jeka.springboot-plugin.jar!/"/>
                 </CLASSES>
                 <JAVADOC>
-                    <root url="jar:///Users/jerome/IdeaProjects/jeka/plugins/plugins.springboot/jeka-output/dev.jeka.springboot-plugin-javadoc.jar!/"/>
+                    <root url="jar://$MODULE_DIR$/../../plugins/plugins.springboot/jeka-output/dev.jeka.springboot-plugin-javadoc.jar!/"/>
                 </JAVADOC>
                 <SOURCES>
-                    <root url="jar:///Users/jerome/IdeaProjects/jeka/plugins/plugins.springboot/jeka-output/dev.jeka.springboot-plugin-sources.jar!/"/>
+                    <root url="jar://$MODULE_DIR$/../../plugins/plugins.springboot/jeka-output/dev.jeka.springboot-plugin-sources.jar!/"/>
                 </SOURCES>
             </library>
         </orderEntry>

@@ -17,7 +17,9 @@
 package dev.jeka.core.api.tooling.intellij;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -48,4 +50,23 @@ class JkIntellijImlContentTest {
         assertEquals("17", jdk.getJdkName());
         assertFalse(jdk.isInherited());
     }
+
+    @Test
+    void ideaPath_outOfModule_hasNoMachineSpecificPath(@TempDir Path tempDir) throws IOException {
+        Path project = tempDir.toRealPath().resolve("project");
+        Path home = Path.of(System.getProperty("user.home")).toAbsolutePath();
+        JkIntellijIml iml = JkIntellijIml.of().setModuleDir(project.resolve("samples/basic"));
+        JkIntellijIml.PathUrlResolver resolver = iml.pathUrlResolver;
+        Path siblingJar = project.resolve("core/jeka-output/core.jar");
+        assertTrue(resolver.ideaPath(false, siblingJar).endsWith(siblingJar.toString().replace('\\', '/') + "!/"),
+                "absolute without path variables");
+
+        resolver.setPathSubstitute(home.resolve(".jeka/cache"));
+
+        assertEquals("jar://$MODULE_DIR$/lib/a.jar!/", resolver.ideaPath(false, project.resolve("samples/basic/lib/a.jar")));
+        assertEquals("jar://$JEKA_CACHE_DIR$/a.jar!/", resolver.ideaPath(false, home.resolve(".jeka/cache/a.jar")));
+        assertEquals("jar://$MODULE_DIR$/../../core/jeka-output/core.jar!/", resolver.ideaPath(false, siblingJar));
+        assertEquals("jar://$USER_HOME$/.m2/a.jar!/", resolver.ideaPath(false, home.resolve(".m2/a.jar")));
+    }
+
 }

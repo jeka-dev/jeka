@@ -96,30 +96,29 @@ public class IntellijModulesXml {
     }
 
     /**
-     * Adds the specified .iml file to the modules, if it is not already listed.
+     * Adds the specified .iml file to the modules, if it is not already listed. An entry written with '\\' by a former
+     * version of JeKa on Windows is replaced.
      *
      * @param imlFile The .iml file, absolute or relative to the project dir.
      */
     public void addImlIfNeeded(Path imlFile) {
-        String moduleRelPath = imlFile.toString();
-        if (imlFile.isAbsolute()) {
-            moduleRelPath = projectBaseDir.relativize(imlFile).toString();
+        String filePath = PROJECT_DIR_PREFIX + relativePath(imlFile);
+        List<String> sameFile = getModules().stream()
+                .map(module -> module.filePath)
+                .filter(path -> filePath.equals(withSlashes(path)))
+                .toList();
+        if (sameFile.equals(List.of(filePath))) {
+            return;
         }
-        String relPath = moduleRelPath;
-        boolean present = getModules().stream()
-                .anyMatch(module -> module.filePath.equals(PROJECT_DIR_PREFIX + relPath));
-        if (!present) {
-            Path moduleXmlPath = projectBaseDir.resolve(MODULES_XML_PATH);
-            PathUtils.createFileSafely(moduleXmlPath);
-            DomDocument doc = DomDocument.parse(projectBaseDir.resolve(MODULES_XML_PATH));
-            DomElement modulesEl = doc.root().get(COMPONENT).get(MODULES);
-            Element element = doc.getW3cDocument().createElement(MODULE);
-            element.setAttribute(FILEPATH, PROJECT_DIR_PREFIX + moduleRelPath);
-            element.setAttribute("fileurl", "file://$PROJECT_DIR$/" + moduleRelPath);
-
-            modulesEl.getW3cElement().appendChild(element);
-            doc.save(moduleXmlPath);
-        }
+        Path moduleXmlPath = projectBaseDir.resolve(MODULES_XML_PATH);
+        PathUtils.createFileSafely(moduleXmlPath);
+        DomDocument doc = DomDocument.parse(moduleXmlPath);
+        removeEntries(doc, filePath);
+        Element element = doc.getW3cDocument().createElement(MODULE);
+        element.setAttribute(FILEPATH, filePath);
+        element.setAttribute("fileurl", "file://" + filePath);
+        doc.root().get(COMPONENT).get(MODULES).getW3cElement().appendChild(element);
+        doc.save(moduleXmlPath);
     }
 
     /**
@@ -128,22 +127,32 @@ public class IntellijModulesXml {
      * @param imlFile The .iml file, absolute or relative to the project dir.
      */
     public void removeIfNeeded(Path imlFile) {
-        String moduleRelPath = imlFile.toString();
-        if (imlFile.isAbsolute()) {
-            moduleRelPath = projectBaseDir.relativize(imlFile).toString();
-        }
-        String relPath = moduleRelPath;
+        String filePath = PROJECT_DIR_PREFIX + relativePath(imlFile);
         boolean present = getModules().stream()
-                .anyMatch(module -> module.filePath.equals(PROJECT_DIR_PREFIX + relPath));
+                .anyMatch(module -> filePath.equals(withSlashes(module.filePath)));
         if (present) {
             Path moduleXmlPath = projectBaseDir.resolve(MODULES_XML_PATH);
-            DomDocument doc = DomDocument.parse(projectBaseDir.resolve(MODULES_XML_PATH));
-            doc.root().get(COMPONENT).get(MODULES).children(MODULE).stream()
-                            .filter(child -> child.attr(FILEPATH).equals(PROJECT_DIR_PREFIX + relPath))
-                            .forEach(DomElement::remove);
+            DomDocument doc = DomDocument.parse(moduleXmlPath);
+            removeEntries(doc, filePath);
             PathUtils.deleteQuietly(moduleXmlPath, true);
             doc.save(moduleXmlPath);
         }
+    }
+
+    private static void removeEntries(DomDocument doc, String filePath) {
+        doc.root().get(COMPONENT).get(MODULES).children(MODULE).stream()
+                .filter(child -> filePath.equals(withSlashes(child.attr(FILEPATH))))
+                .forEach(DomElement::remove);
+    }
+
+    private String relativePath(Path imlFile) {
+        Path relative = imlFile.isAbsolute() ? projectBaseDir.relativize(imlFile) : imlFile;
+        return withSlashes(relative.toString());
+    }
+
+    // IntelliJ writes the paths of its files with '/' on every OS
+    private static String withSlashes(String path) {
+        return path.replace('\\', '/');
     }
 
     public String findModuleName(Path modulePath) {
@@ -171,7 +180,7 @@ public class IntellijModulesXml {
         }
 
         Path getModulePath() {
-            String resolvedImlPath = filePath.replace("$PROJECT_DIR$", projectBaseDir.toString());
+            String resolvedImlPath = withSlashes(filePath).replace("$PROJECT_DIR$", projectBaseDir.toString());
             Path imlPath = Paths.get(resolvedImlPath);
             Path candidate = imlPath.getParent();
             if (".idea".equals(candidate.getFileName().toString())) {
@@ -181,7 +190,7 @@ public class IntellijModulesXml {
         }
 
         String getModuleName() {
-            return StringUtils.substringBeforeLast(Paths.get(filePath).getFileName().toString(), ".iml");
+            return StringUtils.substringBeforeLast(Paths.get(withSlashes(filePath)).getFileName().toString(), ".iml");
         }
     }
 
