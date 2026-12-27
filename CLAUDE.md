@@ -91,7 +91,7 @@ put the update in your report instead. End your report with one line: `KNOWN_BUG
   issues (project `dev.jeka.jeka-core`), records the real bugs in `KNOWN_BUGS.md`, has security-auditor check the
   vulnerabilities and known-bug-fixer fix the bugs. `/release-prep` runs the checks before a
   release (full build, docs, samples and external plugins on the candidate, fixes, release notes; version upgrades
-  only with the `upgrade` argument) and
+  only with the `upgrade` argument, AI agent benchmark only with `agent-bench`) and
   reports go / no-go; it never creates the release. `/council` has five reviewers with opposing viewpoints judge a
   marketing question or an announcement draft; it never publishes. Agents can't launch each other: the session
   running the skill passes each one what the previous one found.

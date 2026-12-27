@@ -1,6 +1,6 @@
 ---
 name: release-prep
-description: Prepares a JeKa release - runs every JeKa test, the docs build, the samples of the docs and the external plugins on the release candidate, fixes the regressions found, and drafts the release notes - then reports go / no-go. Upgrades the third-party versions first only when asked. Never creates the release. Use before releasing JeKa. Arguments (optional) - the version to release (otherwise proposed), `upgrade` to also upgrade the third-party versions, and `skip=<steps>` (e.g. `skip=samples,plugins`) to leave out steps.
+description: Prepares a JeKa release - runs every JeKa test, the docs build, the samples of the docs and the external plugins on the release candidate, fixes the regressions found, and drafts the release notes - then reports go / no-go. Upgrades the third-party versions first, and measures what the candidate costs an AI agent, only when asked. Never creates the release. Use before releasing JeKa. Arguments (optional) - the version to release (otherwise proposed), `upgrade` to also upgrade the third-party versions, `agent-bench` to also run the AI agent benchmark (spends the user's Claude subscription), and `skip=<steps>` (e.g. `skip=samples,plugins`) to leave out steps.
 ---
 
 # Release preparation
@@ -12,9 +12,9 @@ steps you run.
 The result is a **go / no-go report** and a **release notes PR** left open. You never tag, publish, create the GitHub
 release or merge the release notes: the user does, after reading the report.
 
-Steps: `checks`, `upgrade`, `build`, `docs`, `samples`, `plugins`, `fix`, `notes`. `upgrade` is optional: run it only if
-the arguments include `upgrade`, otherwise report it as "not requested". Leave out the steps named in `skip=`, and say in
-the report which were skipped: a skipped check is not a passed one.
+Steps: `checks`, `upgrade`, `build`, `docs`, `samples`, `plugins`, `agent-bench`, `fix`, `notes`. `upgrade` and
+`agent-bench` are optional: run each one only if the arguments include its name, otherwise report it as "not requested".
+Leave out the steps named in `skip=`, and say in the report which were skipped: a skipped check is not a passed one.
 
 Chain the steps without asking for a go, except where a step below says to ask. Stop only on an error that makes the
 next steps pointless (no disk space, master broken), and report it.
@@ -101,7 +101,9 @@ directory:
 
 A failure is a blocker, as a broken docs build.
 
-## 5. Samples and plugins, on the candidate
+## 5. Samples, plugins and agent benchmark, on the candidate
+
+If `agent-bench` is requested, start the benchmark first: see the end of this step.
 
 Launch the `sample-maintainer` and `plugin-developer` agents **in parallel** (one message, two Agent calls). Both
 normally work on the latest JeKa *release*: for this run, they work on the candidate, in **validation mode**. Their
@@ -123,6 +125,57 @@ prompts give:
 - "End your report with the parts required by `.claude/RULES.md`."
 
 Write their reports to the reports directory as `samples.md` and `plugins.md`.
+
+### Agent benchmark (optional)
+
+Only if the arguments include `agent-bench`. It tells whether JeKa gets easier or harder to use for an AI agent: a naive
+agent creates an application and makes it evolve, on the candidate. Its results are noisy and it is expensive: it is meant
+to run from time to time, and when a new model or a new major version of Claude Code comes out. **It never blocks the
+release.** Start it before the agents above, so that it runs meanwhile.
+
+It runs on GitHub Actions, with the *Benchmark* workflow of
+[`jeka-dev/benchmark-agent-dev-loop`](https://github.com/jeka-dev/benchmark-agent-dev-loop). Read its README first.
+
+1. **Previous run**: clone the repository in `<run>/bench`. In `results`, take the last campaign with the model and effort to
+   measure (by default those of the last full run, in the *web closed* series), and the last **full run**, with the three tools.
+   Pilots don't count. Their `campaign.json` must have the same Claude Code version, steps, files and limits as `config.json`.
+2. **Tools**: `jeka` alone, Maven and Gradle being taken from the last full run. If its model, Claude Code version, steps,
+   limits, or versions of Maven and Gradle are not those of this run, its figures can't be reused: run `jeka maven gradle`.
+3. **Candidate**: it is not released, so the workflow builds it from the commit in `config.json`. On a new branch
+   `candidate/<version>` of the clone, set `jeka_source.ref` to the full commit of the candidate, and `jeka_source.version` to the
+   version to release (see step 7). Change nothing else: `bench.py` refuses to complete a campaign whose configuration
+   changed. Commit and push the branch, not `main`.
+   `jeka_snapshot.ref` is the alternative, to measure `master-SNAPSHOT` as published on Maven Central: its image is not
+   built if the published snapshot comes from another commit.
+4. **Ask the user** before starting it: it spends their Claude subscription (`CLAUDE_CODE_OAUTH_TOKEN` secret of that
+   repository). Give the model, the number of sessions, and the cost and time to expect, from the `runs.csv` of the previous
+   run. For scale, with 0.12.4 and Opus 5.6 at medium effort: about $12 at API prices for 5 JeKa sessions, $35 for the 15
+   sessions of the three tools, which took one hour with 4 at a time. No answer or a refusal: don't start it, report it as
+   "not run", and go on.
+5. Start it on the branch, with a new campaign name, then note the run id and don't wait for it:
+
+   ```shell
+   gh workflow run benchmark.yml -R jeka-dev/benchmark-agent-dev-loop --ref candidate/<version> \
+     -f campaign=<version>-rc-<short commit>-<model>-<effort> -f runs=5 -f tools=jeka -f series=closed \
+     -f model=<model id> -f effort=<effort> -f parallel=4 -f jeka_source=true -f jeka_snapshot=false
+   ```
+
+   Its last job commits the results to the branch. If runs are missing (API error, usage limit of the subscription), start it
+   again with the same values: only the missing ones run. It spends no more than what the user accepted.
+6. **Compare**, before the final report: write `agent-benchmark.md` in the reports directory, with the commit measured, the
+   model, the effort, the Claude Code version, the campaigns compared, and a table of tokens, time, turns and
+   successful runs: median (min – max) of JeKa in the previous run and on the candidate, the change, then Maven and
+   Gradle, saying from which campaign. If the previous run is not comparable (see 1), give the figures without the change
+   and without looking for a regression.
+   Times come from shared runners, and a candidate built from source downloads slightly less than a release: read them with caution.
+7. A **clear regression** is a median of tokens or time above the highest run of the previous campaign, or a run that fails
+   while all succeeded before. List it under "Not blocking", with the link to the transcript of the run concerned
+   (`results/<campaign>/closed/jeka/run-<n>/<step>/transcript.jsonl`) and what it shows. It is not a regression for
+   "6. Fix the regressions": don't record or fix it there.
+8. Open a PR with the branch on the benchmark repository, so that the next release can compare with it. Don't merge it.
+
+If "6. Fix the regressions" changes the candidate, don't run it again: the report says which commit was measured. A run still going at the end
+is reported as "not finished", with its URL.
 
 ## 6. Fix the regressions
 
@@ -161,14 +214,14 @@ Commit `Prepare the <version> release notes`, push, and open a PR. **Don't merge
 
 ## Final report
 
-1. **Verdict**: **GO** if every step run passed, otherwise **NO-GO** with the blockers. Then a table: step, result
-   (passed / failed / skipped / not requested / not run), details or report path. The Windows run of step 3 has its
-   own row, with its URL.
+1. **Verdict**: **GO** if every step run passed, `agent-bench` left aside, otherwise **NO-GO** with the blockers. Then a
+   table: step, result (passed / failed / skipped / not requested / not run), details or report path. The Windows run of step 3 has its
+   own row, with its URL. So has `agent-bench`, with the path of `agent-benchmark.md` and the URL of its run.
 2. **Candidate**: commit, version, and the technologies upgraded in step 2 (from `upgrade.md`), or "upgrade not
    requested".
 3. **Blockers**: the regressions still there, the candidate blockers of `KNOWN_BUGS.md`, the failed checks.
-4. **Not blocking**: failures caused by a sample or plugin itself, or by the environment. Point out those to handle
-   after the release.
+4. **Not blocking**: failures caused by a sample or plugin itself, or by the environment, and
+   the clear regressions of the agent benchmark, with their transcript. Point out those to handle after the release.
 5. **Decisions needed** and **PRs left open**, from all the steps, in one list, starting with the release notes PR and
    the version.
 6. **To release**, only on GO: the steps the user runs, without running them yourself:
