@@ -303,7 +303,10 @@ public abstract class JkAbstractPathTree<T extends JkAbstractPathTree<T>> {
 
     /**
      * Deletes the files and folders of this tree that match its filter. The root is kept, and so are
-     * folders that are not empty after the deletion. On Windows, read-only files are deleted too, as on other systems.
+     * folders that are not empty after the deletion.
+     * <p>
+     * On Windows, read-only files are deleted too, as on other systems, and a file used by another program is waited for
+     * up to 2 seconds. The deletion fails if the file is still in use.
      */
     public T deleteContent() {
         if (!Files.exists(getRoot())) {
@@ -342,7 +345,10 @@ public abstract class JkAbstractPathTree<T extends JkAbstractPathTree<T>> {
 
     /**
      * Deletes the root directory of this tree, with all its content, whatever the filter.
-     * Does nothing if the root does not exist. On Windows, read-only files are deleted too, as on other systems.
+     * Does nothing if the root does not exist.
+     * <p>
+     * On Windows, read-only files are deleted too, as on other systems, and a file used by another program is waited for
+     * up to 2 seconds. The deletion fails if the file is still in use.
      */
     public T deleteRoot() {
         if (!Files.exists(getRoot())) {
