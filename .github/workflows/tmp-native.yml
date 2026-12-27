@@ -1,0 +1,51 @@
+name: tmp-native
+on: { push: { branches: [tmp-native-windows] } }
+jobs:
+  native:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with: { java-version: 21, distribution: temurin }
+      - shell: bash
+        run: |
+          bash bootstrap.sh project: pack
+      - shell: powershell
+        run: |
+          $ErrorActionPreference = "Continue"
+          $ProgressPreference = "SilentlyContinue"
+          $bin = "$PWD\core\jeka-output\distrib\bin"
+          $env:PATH = "$bin;$env:USERPROFILE\.jeka\apps;$env:PATH"
+          $u = "https://github.com/jeka-dev/demo-gradle-jeka"
+          Set-Content -Encoding ascii C:\y.txt "y`r`ny"
+          function Go($title, $cmd, $n) {
+            Write-Host "######## $title"
+            cmd /c "$cmd > C:\o.txt 2>&1 < C:\y.txt"
+            $c = $LASTEXITCODE
+            Get-Content C:\o.txt -Tail $n; Write-Host "exit $c"
+          }
+          $root = "$PWD"
+          Go "NO PLUGIN PUBLISHED" "jeka.bat app: install repo=$u name=qr runtime=JVM" 14
+          Go "PUBLISH LOCAL" "jeka.bat maven: publishLocal" 8
+          $jar = Get-ChildItem "$env:USERPROFILE\.jeka\maven-publish-dir\dev\jeka\gradle-plugin" -Recurse -Filter *.jar | Where-Object { $_.Name -notmatch 'sources|javadoc' }
+          $jar | ForEach-Object { Write-Host $_.FullName }
+          Copy-Item $jar[0].FullName C:\new.jar
+          Invoke-WebRequest https://repo.maven.apache.org/maven2/dev/jeka/gradle-plugin/0.12.4/gradle-plugin-0.12.4.jar -OutFile C:\old.jar -UseBasicParsing
+          $jar | ForEach-Object { Copy-Item C:\old.jar $_.FullName -Force }
+          Go "STALE PLUGIN" "jeka.bat app: install repo=$u name=qr runtime=JVM" 14
+          $jar | ForEach-Object { Copy-Item C:\new.jar $_.FullName -Force }
+          Remove-Item "$env:USERPROFILE\.jeka\cache\maven-repo\dev\jeka" -Recurse -Force -ErrorAction SilentlyContinue
+          Go "NEW PLUGIN" "jeka.bat app: install repo=$u name=qr runtime=JVM" 8
+          Go "RUN" "qr Hello" 8
+          $clone = "$env:USERPROFILE\.jeka\cache\git\apps\qr"
+          $p = Start-Process ping -ArgumentList "-n","1500","127.0.0.1" -WorkingDirectory $clone -PassThru -WindowStyle Hidden
+          Go "CAN'T RMDIR (check)" "mkdir C:\zz & rmdir /s /q $clone & dir /b /a $clone" 4
+          Go "NATIVE, PROGRAM IN CLONE" "jeka.bat app: install repo=$u name=qr runtime=NATIVE" 10
+          Go "RUN NATIVE" "qr Hello-native" 20
+          Go "-r" "jeka.bat -r $u -p Hello" 4
+          $c2 = (Get-ChildItem "$env:USERPROFILE\.jeka\cache\git" -Directory | Where-Object { $_.Name -match 'demo-gradle' })[0].FullName
+          $p2 = Start-Process ping -ArgumentList "-n","1500","127.0.0.1" -WorkingDirectory $c2 -PassThru -WindowStyle Hidden
+          Go "-ru PROGRAM IN CLONE" "jeka.bat -ru $u -p Hello-again" 10
+          Stop-Process $p.Id, $p2.Id
+          exit 0
