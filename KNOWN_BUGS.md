@@ -1,6 +1,6 @@
 # Known Bugs
 
-Bugs found but not fixed yet. Last updated on 2026-12-26; `git log -- KNOWN_BUGS.md` gives the history.
+Bugs found but not fixed yet. Last updated on 2026-12-27; `git log -- KNOWN_BUGS.md` gives the history.
 
 - Read this before diagnosing a failure or documenting a feature: the problem may already be known.
 - Don't fix an entry as a side effect of another task. Report it instead.
@@ -18,15 +18,6 @@ Bugs found but not fixed yet. Last updated on 2026-12-26; `git log -- KNOWN_BUGS
   `@native.metadataRepoExcludedModules=org.springdoc:springdoc-openapi-starter-webmvc-ui`. Evidence: *reproduced*
   with Maven and Gradle in the build benchmark (#495), and with JeKa (`native: compile` of a scaffolded Spring Boot
   4.2.0 app with springdoc 3.2.1, macOS arm64, repository 1.1.18).
-
-## Console output
-
-- **On Windows, accented characters printed by JeKa or a KBean show as odd characters** (`├®` for `é`) in a console that
-  isn't in UTF-8, the default. `JkIndentLogDecorator.init` creates its `PrintStream`s without charset, so they write UTF-8,
-  whatever `stdout.encoding`. Using `targetOut.charset()` would fix the console, but check first who reads the output as
-  UTF-8 when it is redirected (IDE plugin, tests), and `MarginStream`, which skips UTF-8 continuation bytes when it counts
-  columns. The symbols of JeKa (`⏱`, `✓`…) are already replaced by plain text on Windows. Workaround: `chcp 65001`.
-  Evidence: *reproduced* on Linux with `-Dstdout.encoding=Cp850`.
 
 ## Not bugs, but to plan
 

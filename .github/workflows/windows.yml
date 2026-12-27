@@ -104,6 +104,11 @@ jobs:
         run: |
           core\jeka-output\distrib\bin\jeka.bat -cp=core/libs/compile-only/jansi-3.30.4.jar project: test --stacktrace
 
+      - name: Characters shown in the consoles
+        if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
+        shell: pwsh
+        run: .github/windows-console-test.ps1
+
       # The end-to-end tests launch the jeka command, so on Windows they test jeka.ps1 itself: distribution
       # download, version selection, installation.
       - name: End-to-end tests of core and plugins

@@ -160,7 +160,7 @@ class Catalog {
         if (text.length() <= width) {
             return text;
         }
-        String ellipsis = SystemUtils.IS_WINDOWS ? "..." : "…";  // the Windows console is not in UTF-8 by default
+        String ellipsis = SystemUtils.symbolOr("…", "...");
         return text.substring(0, width - ellipsis.length()) + ellipsis;
     }
 

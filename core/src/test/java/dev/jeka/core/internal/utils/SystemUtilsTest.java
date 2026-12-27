@@ -16,9 +16,12 @@
 
 package dev.jeka.core.internal.utils;
 
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SystemUtilsTest {
 
@@ -29,6 +32,30 @@ class SystemUtilsTest {
         assertEquals(200, SystemUtils.terminalWidth("abc", () -> "40 200"));
         assertEquals(120, SystemUtils.terminalWidth(null, () -> null));
         assertEquals(120, SystemUtils.terminalWidth("0", () -> "garbage"));
+    }
+
+    @Test
+    void supportsSymbols_windows_needsUtf8AndACapableTerminal() {
+        Map<String, String> windowsTerminal = Map.of("WT_SESSION", "id");
+
+        assertTrue(SystemUtils.supportsSymbols(true, "UTF-8", true, windowsTerminal));
+        assertTrue(SystemUtils.supportsSymbols(true, "UTF-8", true, Map.of("TERM_PROGRAM", "vscode")));
+        assertTrue(SystemUtils.supportsSymbols(true, "UTF-8", true, Map.of("TERMINAL_EMULATOR", "JetBrains-JediTerm")));
+        assertTrue(SystemUtils.supportsSymbols(true, "UTF-8", false, Map.of()), "output of an IDE");
+        assertFalse(SystemUtils.supportsSymbols(true, "UTF-8", true, Map.of()), "classic console");
+        assertFalse(SystemUtils.supportsSymbols(true, "cp850", true, windowsTerminal));
+        assertFalse(SystemUtils.supportsSymbols(true, null, false, Map.of()));
+    }
+
+    @Test
+    void symbolOr_unsupported_returnsText() {
+        assertEquals("⏱", SystemUtils.symbolOr(true, "⏱", "Duration:"));
+        assertEquals("Duration:", SystemUtils.symbolOr(false, "⏱", "Duration:"));
+    }
+
+    @Test
+    void supportsSymbols_otherSystems_always() {
+        assertTrue(SystemUtils.supportsSymbols(false, null, true, Map.of()));
     }
 
 }
