@@ -416,4 +416,16 @@ class JkPathTreeTest {
         return root;
     }
 
+    // Git creates read-only files in '.git/objects'. Windows refuses to delete them.
+    @Test
+    void deleteRoot_readOnlyFile_deletesAll(@TempDir Path tempDir) throws IOException {
+        Path root = tempDir.resolve("clone");
+        Path pack = Files.createFile(Files.createDirectories(root.resolve(".git/objects")).resolve("pack"));
+        assertTrue(pack.toFile().setReadOnly());
+
+        JkPathTree.of(root).deleteRoot();
+
+        assertFalse(Files.exists(root));
+    }
+
 }

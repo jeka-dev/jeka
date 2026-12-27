@@ -109,6 +109,10 @@ class BaseDirResolver {
       if ($this.updateFlag) {
         MessageInfo "Deleting the cached clone $path, to clone $($this.SubstringBeforeHash()) again (-u option)"
         Remove-Item -Path $path -Recurse -Force -ErrorAction SilentlyContinue
+        if (Test-Path $path) {
+          Exit-Error ("Cannot delete $path. Close the programs that use it (terminal, IDE, Gradle daemon...), " +
+                  "then try again.")
+        }
         $this.GitClone($path)
       }
     } else {

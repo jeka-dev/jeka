@@ -22,6 +22,8 @@ run from their Git repository, and JeKa installs a JDK and runs applications fro
 - On Windows, accents and symbols (`⏱`, `✓`…) no longer show as odd characters: `jeka.ps1` sets the console to UTF-8 while JeKa
   runs. The consoles that can't show the symbols get plain text instead.
 - On Windows, `jeka.version=master-SNAPSHOT` downloads the snapshot of JeKa: it failed with `(403) Forbidden`.
+- On Windows, `app: install` deletes the former clone of an application more reliably: it waits for the files briefly used by
+  another program, and names the one that stays locked. `JkPathTree.deleteRoot()` and `deleteContent()` delete read-only files.
 - `intellij: sync` writes the same files on every machine: `modules.xml` no longer gets paths with `\` on Windows, which also
   listed a module twice, and `.iml` files no longer contain absolute paths to the jars of other modules or of the user home.
 

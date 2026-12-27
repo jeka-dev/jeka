@@ -2,6 +2,7 @@ package dev.jeka.core.internal.utils;
 
 import dev.jeka.core.api.file.JkPathMatcher;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.net.URL;
@@ -10,6 +11,7 @@ import java.nio.file.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 public class PathUtilsTest {
@@ -90,6 +92,30 @@ public class PathUtilsTest {
         Path otherDrive = Paths.get("Q:\\some\\dir");
         assertEquals(otherDrive, PathUtils.relativizeIfPossible(Paths.get("C:\\work"), otherDrive));
         assertEquals(otherDrive, PathUtils.relativizeFromWorkingDir(otherDrive));
+    }
+
+    // Git creates read-only files in '.git/objects'. Windows refuses to delete them.
+    @Test
+    void deleteQuietly_readOnlyFile_deletesDir(@TempDir Path tempDir) throws IOException {
+        Path dir = Files.createDirectories(tempDir.resolve("clone/objects"));
+        assertTrue(Files.createFile(dir.resolve("pack")).toFile().setReadOnly());
+
+        PathUtils.deleteQuietly(tempDir.resolve("clone"), false);
+
+        assertFalse(Files.exists(tempDir.resolve("clone")));
+    }
+
+    @Test
+    void deleteQuietly_linkToDir_keepsItsContent(@TempDir Path tempDir) throws IOException {
+        assumeFalse(SystemUtils.IS_WINDOWS, "Creating a link needs a privilege on Windows");
+        Path target = Files.createFile(Files.createDirectories(tempDir.resolve("target")).resolve("file"));
+        Path dir = Files.createDirectories(tempDir.resolve("clone"));
+        Files.createSymbolicLink(dir.resolve("link"), target.getParent());
+
+        PathUtils.deleteQuietly(dir, false);
+
+        assertFalse(Files.exists(dir));
+        assertTrue(Files.exists(target));
     }
 
 }

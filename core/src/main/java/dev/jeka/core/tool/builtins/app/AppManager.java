@@ -17,9 +17,10 @@
 package dev.jeka.core.tool.builtins.app;
 
 import dev.jeka.core.api.file.JkPathFile;
+import dev.jeka.core.api.file.JkPathTree;
+import dev.jeka.core.api.system.JkException;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkLog;
-import dev.jeka.core.api.system.JkProcess;
 import dev.jeka.core.api.tooling.git.JkGit;
 import dev.jeka.core.internal.utils.*;
 import dev.jeka.core.tool.builtins.project.BundleKBean;
@@ -74,11 +75,7 @@ class AppManager {
     void install(String appName, RepoAndTag repoAndTag, RuntimeMode runtimeMode) {
         Path repoDir = repoDir(appName);
         JkLog.info("Cloning to %s...", repoDir);
-        if (Files.exists(repoDir) && SystemUtils.IS_WINDOWS) {
-            // We need to use this command on windows otherwise java file deletion fails on git indexes.
-            JkProcess.of("cmd", "/c", "rmdir", "/s", "/q", repoDir.toString()).run();
-        }
-        PathUtils.deleteQuietly(repoDir, false);
+        deleteFormerClone(repoDir);
         PathUtils.createDirectories(repoDir);
         JkGit.of(repoDir)
             .addParams("clone", "--quiet", "-c", "advice.detachedHead=false", "--depth", "1")
@@ -88,6 +85,16 @@ class AppManager {
 
         JkLog.info("Build app...");
         buildAndInstall(appName, repoDir, runtimeMode);
+    }
+
+    // non-private for testing
+    static void deleteFormerClone(Path repoDir) {
+        try {
+            JkPathTree.of(repoDir).deleteRoot();
+        } catch (UncheckedIOException e) {
+            throw new JkException("Cannot delete the former clone %s: %s%nClose the programs that use it (terminal, IDE, " +
+                    "Gradle daemon...), then try again.", repoDir, e.getCause().getMessage());
+        }
     }
 
     void updateWithTag(String appName, String tag) {
