@@ -198,6 +198,16 @@ public class JkOpenapiGenerateBuilder {
         return result;
     }
 
+    // Identifies in the cache a generator that has no name, by the options deciding which files it writes: two generators
+    // of a project must not share an entry.
+    String cacheId() {
+        int index = args.indexOf(GENERATOR_NAME);
+        String generatorName = index < 0 ? "" : args.get(index + 1).replaceAll("[^A-Za-z0-9-]", "_") + "-";
+        List<String> parts = new LinkedList<>(args);
+        parts.add(globalProperties.toString());
+        return generatorName + GenerationCache.sha256(parts).substring(0, 12);
+    }
+
     private JkOpenapiGenerateBuilder setStartingOption(String optionName, String optionValue) {
         int optionIndex = this.args.indexOf(optionName);
         if (optionIndex < 0) {

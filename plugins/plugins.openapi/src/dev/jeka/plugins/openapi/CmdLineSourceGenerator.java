@@ -27,6 +27,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 // Source Generator from pure command line. Needed only for command expressed through properties.
 class CmdLineSourceGenerator implements JkProjectSourceGenerator {
@@ -34,6 +35,9 @@ class CmdLineSourceGenerator implements JkProjectSourceGenerator {
     private static final String NO_TESTS = "modelTests=false,apiTests=false";
 
     private static final String HIDE_TIMESTAMP = "hideGenerationTimestamp";
+
+    // Identifies the generator in the cache: the same name can be used for a config and for a command line
+    private final String id;
 
     private final String name;
 
@@ -48,13 +52,17 @@ class CmdLineSourceGenerator implements JkProjectSourceGenerator {
     // dir, so this is true only if none of them generates tests.
     private final boolean deleteTests;
 
-    CmdLineSourceGenerator(String name, String cliVersion, String command, boolean generateTests,
-                           boolean deleteTests) {
+    private final boolean useCache;
+
+    CmdLineSourceGenerator(String id, String name, String cliVersion, String command, boolean generateTests,
+                           boolean deleteTests, boolean useCache) {
+        this.id = id;
         this.command = command;
         this.cliVersion = cliVersion;
         this.name = name;
         this.generateTests = generateTests;
         this.deleteTests = deleteTests;
+        this.useCache = useCache;
     }
 
     @Override
@@ -64,23 +72,34 @@ class CmdLineSourceGenerator implements JkProjectSourceGenerator {
 
     @Override
     public void generate(JkProject project, Path generatedSourceDir) {
-        JkLog.info("Generating OpenApi " + name);
-        JkOpenApiGeneratorCli cmd = JkOpenApiGeneratorCli.of(project.dependencyResolver.getRepos(), cliVersion);
-        String effectiveCmdLine = command;
         List<String> args = StringUtils.parseCommandlineAsList(command);
         boolean outputInGeneratedSourceDir = !args.contains(JkOpenapiGenerateBuilder.OUTPUT_PATH);
-        if (outputInGeneratedSourceDir) {
-            effectiveCmdLine = effectiveCmdLine  + " " + JkOpenapiGenerateBuilder.OUTPUT_PATH + " " + generatedSourceDir;
+        Optional<String> key = useCache
+                ? GenerationCache.keyOf(args, cliVersion, "tests=" + generateTests + "," + deleteTests) : Optional.empty();
+        if (key.isPresent()) {
+            GenerationCache.of(project).restoreOrGenerate(id, key.get(), generatedSourceDir,
+                    dir -> generate(project, args, dir, true));
+        } else {
+            generate(project, args, generatedSourceDir, outputInGeneratedSourceDir);
         }
-        effectiveCmdLine = effectiveCmdLine + " " + JkOpenapiGenerateBuilder.ADDITIONAL_PROPERTIES
-                + "=sourceFolder=/";
+    }
+
+    private void generate(JkProject project, List<String> args, Path generatedSourceDir,
+                          boolean outputInGeneratedSourceDir) {
+        JkLog.info("Generating OpenApi " + name);
+        JkOpenApiGeneratorCli cmd = JkOpenApiGeneratorCli.of(project.dependencyResolver.getRepos(), cliVersion);
+        List<String> effectiveArgs = new ArrayList<>(args);
+        if (outputInGeneratedSourceDir) {
+            effectiveArgs.addAll(List.of(JkOpenapiGenerateBuilder.OUTPUT_PATH, generatedSourceDir.toString()));
+        }
+        effectiveArgs.add(JkOpenapiGenerateBuilder.ADDITIONAL_PROPERTIES + "=sourceFolder=/");
         if (!generateTests && !command.contains(NO_TESTS)) {
-            effectiveCmdLine = effectiveCmdLine + " " + JkOpenapiGenerateBuilder.GLOBAL_PROPERTY + " " + NO_TESTS;
+            effectiveArgs.addAll(List.of(JkOpenapiGenerateBuilder.GLOBAL_PROPERTY, NO_TESTS));
         }
         if (JkLog.isDebug() && !args.contains("--verbose")) {
-            effectiveCmdLine = effectiveCmdLine + " --verbose";
+            effectiveArgs.add("--verbose");
         }
-        cmd.exec(hideTimestampByDefault(StringUtils.parseCommandlineAsList(effectiveCmdLine)));
+        cmd.exec(hideTimestampByDefault(effectiveArgs));
 
         // Keep only java sources
         JkPathTree.of(generatedSourceDir).andMatching(false, "**/*java").deleteContent();

@@ -29,7 +29,10 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.attribute.FileTime;
+import java.time.Instant;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * The generated sources are compiled as main sources, so they must not contain the generator's tests,
@@ -175,8 +178,9 @@ class GeneratedSourcesTest {
 
     // Identical sources are not compiled again.
     @Test
-    void generate_twice_sameSources() throws Exception {
+    void generate_twiceWithoutCache_sameSources() throws Exception {
         writeProperties("""
+                @openapi.useCache=false
                 @openapi.gen.config.0.inputSpec=%s
                 @openapi.gen.config.0.generatorName=spring
                 @openapi.gen.config.0.generationPackage=org.example.server
@@ -194,6 +198,53 @@ class GeneratedSourcesTest {
     }
 
     @Test
+    void generate_cache_launchesOnlyWhatChanged() throws Exception {
+        Path clientSpec = Files.writeString(baseDir.resolve("client.yaml"), SPEC);
+        writeProperties("""
+                @openapi.gen.config.0.inputSpec=%s
+                @openapi.gen.config.0.generatorName=spring
+                @openapi.gen.config.0.generationPackage=org.example.server
+                @openapi.gen.cmdLine.my-client=generate -g java \\
+                  --api-package org.example.client --model-package org.example.client -i %s
+                """.formatted(specPath, clientSpec.toString().replace('\\', '/')));
+
+        Assertions.assertEquals(List.of("my-client", "0"), launchedGenerators());
+        String first = javaSourcesChecksum();
+
+        Assertions.assertEquals(List.of(), launchedGenerators());
+        Assertions.assertEquals(List.of(), launchedGenerators("--clean"));
+        Assertions.assertEquals(first, javaSourcesChecksum());
+
+        // The content counts, not the timestamp
+        Files.setLastModifiedTime(clientSpec, FileTime.from(Instant.now().plusSeconds(60)));
+        Assertions.assertEquals(List.of(), launchedGenerators());
+
+        // Only the generator whose spec changed, and the file of the former schema is deleted
+        assertGenerated("org/example/client/Pet.java");
+        Files.writeString(clientSpec, SPEC.replace("Pet:", "Animal:").replace("schemas/Pet'", "schemas/Animal'"));
+        Assertions.assertEquals(List.of("my-client"), launchedGenerators());
+        assertGenerated("org/example/client/Animal.java");
+        Assertions.assertFalse(Files.exists(generatedDir.resolve("org/example/client/Pet.java")));
+        assertGenerated("org/example/server/Pet.java");
+
+        Assertions.assertEquals(List.of("my-client", "0"), launchedGenerators("cliVersion=7.12.0"));
+        Assertions.assertEquals(List.of("my-client", "0"), launchedGenerators("useCache=false"));
+    }
+
+    @Test
+    void generate_failure_notCached() throws Exception {
+        writeProperties("""
+                @openapi.gen.config.0.inputSpec=%s
+                @openapi.gen.config.0.generatorName=java
+                """.formatted(specPath));
+        Files.writeString(baseDir.resolve("pets.yaml"), "not a spec");
+
+        Assertions.assertNotEquals(0, runJeka("openapi:", "generate"));
+        Assertions.assertFalse(Files.exists(baseDir.resolve(".jeka-work/openapi/config-0/key.txt")));
+        Assertions.assertFalse(Files.exists(baseDir.resolve(".jeka-work/openapi/config-0/new")));
+    }
+
+    @Test
     void generate_timestampAskedFor_writesIt() throws Exception {
         writeProperties("""
                 @openapi.gen.config.0.inputSpec=%s
@@ -208,9 +259,10 @@ class GeneratedSourcesTest {
     }
 
     @Test
-    void generateSources_programmaticTwice_sameSources() {
+    void generateSources_programmaticTwiceWithoutCache_sameSources() {
         JkProject project = JkProject.of().setBaseDir(baseDir);
-        JkOpenApi.ofDefaultVersion().addSpringbootServerGenerator(project, specPath, "org.example.server");
+        JkOpenApi.ofDefaultVersion().addSpringbootServerGenerator(project, specPath, "org.example.server")
+                .setUseCache(false);
 
         project.compilation.generateSources();
         String first = javaSourcesChecksum();
@@ -230,6 +282,75 @@ class GeneratedSourcesTest {
         assertGenerated("org/example/server/PetsApi.java");
         Assertions.assertFalse(Files.exists(generatedDir.resolve("src/test")),
                 "Generated tests found in " + generatedDir.resolve("src/test"));
+    }
+
+    // Two generators without name in the same project, one of them writing only models
+    @Test
+    void generateSources_programmaticWithCache_restores() throws Exception {
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        JkOpenApi openApi = JkOpenApi.ofDefaultVersion();
+        openApi.addSpringbootServerGenerator(project, specPath, "org.example.server");
+        openApi.addSourceGenerator(project, "java", specPath, "org.example.client")
+                .openapiCmd.addGlobalProperties("models", "");
+        project.compilation.generateSources();
+        String first = javaSourcesChecksum();
+        Path cache = baseDir.resolve(".jeka-work/openapi");
+        Path marker;
+        try (Stream<Path> files = Files.walk(cache)) {
+            marker = files.filter(file -> file.endsWith("org/example/server/PetsApi.java")).findFirst().orElseThrow();
+        }
+        JkPathTree.of(generatedDir).deleteRoot();
+
+        project.compilation.generateSources();
+
+        Assertions.assertEquals(first, javaSourcesChecksum());
+        assertGenerated("org/example/server/PetsApi.java");
+        assertGenerated("org/example/client/RestPet.java");
+
+        // Proves that the sources come from the cache
+        Files.writeString(marker, "from cache");
+        project.compilation.generateSources();
+        Assertions.assertEquals("from cache", Files.readString(generatedDir.resolve("org/example/server/PetsApi.java")));
+    }
+
+    // The same key in 'config' and 'cmdLine', and tests asked for: they are cached with the rest
+    @Test
+    void generate_cacheWithTests_sameKeyInConfigAndCmdLine() throws Exception {
+        writeProperties("""
+                @openapi.gen.config.0.inputSpec=%s
+                @openapi.gen.config.0.generatorName=spring
+                @openapi.gen.config.0.generationPackage=org.example.server
+                @openapi.gen.config.0.generateTest=true
+                @openapi.gen.cmdLine.0=generate -g java \\
+                  --api-package org.example.client --model-package org.example.client -i %s
+                """.formatted(specPath, specPath));
+
+        Assertions.assertEquals(List.of("0", "0"), launchedGenerators());
+        String first = javaSourcesChecksum();
+        Assertions.assertEquals(List.of(), launchedGenerators("--clean"));
+
+        Assertions.assertEquals(first, javaSourcesChecksum());
+        assertGenerated("src/test/java/org/example/server/OpenApiGeneratorApplicationTests.java");
+        assertGenerated("org/example/client/PetsApi.java");
+    }
+
+    // A spec split in two files: a change of the second one must not be missed
+    @Test
+    void generate_specInSeveralFiles_alwaysLaunched() throws Exception {
+        Path schemas = Files.writeString(baseDir.resolve("schemas.yaml"),
+                "Cat:\n  type: object\n  properties:\n    name:\n      type: string\n");
+        Files.writeString(baseDir.resolve("pets.yaml"), SPEC.replace("'#/components/schemas/Pet'", "'schemas.yaml#/Cat'"));
+        writeProperties("""
+                @openapi.gen.config.0.inputSpec=%s
+                @openapi.gen.config.0.generatorName=java
+                @openapi.gen.config.0.generationPackage=org.example.client
+                """.formatted(specPath));
+
+        Assertions.assertEquals(List.of("0"), launchedGenerators());
+        Files.writeString(schemas, Files.readString(schemas).replace("name:", "nickname:"));
+        Assertions.assertEquals(List.of("0"), launchedGenerators());
+
+        Assertions.assertTrue(Files.readString(generatedDir.resolve("org/example/client/Cat.java")).contains("nickname"));
     }
 
     private void writeProperties(String openapiProperties) throws Exception {
@@ -252,6 +373,23 @@ class GeneratedSourcesTest {
                 .setFailOnError(false)
                 .exec()
                 .getExitCode();
+    }
+
+    // Runs 'openapi: generate' and returns the names of the generators launched, as logged
+    private List<String> launchedGenerators(String... args) {
+        String output = JkJavaProcess.ofJava("dev.jeka.core.tool.Main")
+                .setClasspath(List.of(JkLocator.getJekaJarPath()))
+                .addJavaOptions("-Djeka.current.basedir=" + baseDir)
+                .setWorkingDir(baseDir)
+                .addParams("openapi:", "generate")
+                .addParams(args)
+                .setCollectStdout(true)
+                .setCollectStderr(true)
+                .exec()
+                .getStdoutAsString();
+        return output.lines().filter(line -> line.contains("Generating OpenApi "))
+                .map(line -> line.substring(line.indexOf("Generating OpenApi ") + "Generating OpenApi ".length()).trim())
+                .toList();
     }
 
     // Only the Java files: the generator also writes metadata that differ between a first and a second run.
