@@ -124,10 +124,12 @@ class AppManager {
                 .orElseGet(() -> "<" + JkGit.of(repoDir).findCurrentBranch().orElse(null) + ">");
     }
 
+    // The directory itself stays: git clones into an empty one, and Windows doesn't delete the current directory of a
+    // program (terminal, IDE, Gradle daemon...).
     // non-private for testing
     static void deleteFormerClone(Path repoDir) {
         try {
-            JkPathTree.of(repoDir).deleteRoot();
+            JkPathTree.of(repoDir).deleteContent();
         } catch (UncheckedIOException e) {
             throw new JkException("Cannot delete the former clone %s: %s%nClose the programs that use it (terminal, IDE, " +
                     "Gradle daemon...), then try again.", repoDir, e.getCause().getMessage());

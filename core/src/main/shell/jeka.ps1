@@ -105,11 +105,13 @@ class BaseDirResolver {
       return $this.url
     }
     $path = $this.cacheDir + "\git\" + $this.FolderName()
-    if ([System.IO.Directory]::Exists($path)) {
+    # git clones into an empty directory: the one a failed clone left, or that Windows doesn't delete because it is the
+    # current directory of a program
+    if ($this.HasContent($path)) {
       if ($this.updateFlag) {
         MessageInfo "Deleting the cached clone $path, to clone $($this.SubstringBeforeHash()) again (-u option)"
         Remove-Item -Path $path -Recurse -Force -ErrorAction SilentlyContinue
-        if (Test-Path $path) {
+        if ($this.HasContent($path)) {
           Exit-Error ("Cannot delete $path. Close the programs that use it (terminal, IDE, Gradle daemon...), " +
                   "then try again.")
         }
@@ -119,6 +121,11 @@ class BaseDirResolver {
       $this.GitClone($path)
     }
     return $path
+  }
+
+  hidden [bool] HasContent([string]$path) {
+    return [System.IO.Directory]::Exists($path) -and
+            [System.IO.Directory]::GetFileSystemEntries($path).Length -gt 0
   }
 
   hidden [void] GitClone([string]$path) {

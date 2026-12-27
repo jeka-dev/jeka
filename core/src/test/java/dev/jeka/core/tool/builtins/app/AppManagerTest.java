@@ -236,7 +236,28 @@ class AppManagerTest {
 
         AppManager.deleteFormerClone(clone);
 
-        Assertions.assertFalse(Files.exists(clone));
+        Assertions.assertEquals(0, clone.toFile().list().length);
+    }
+
+    @Test
+    void deleteFormerClone_currentDirOfAProgram_canCloneAgain() throws Exception {
+        Path remote = Files.createDirectories(tempDir.resolve("remote"));
+        git(remote, "init", "--quiet");
+        commit(remote, "first");
+        Path clone = Files.createDirectories(tempDir.resolve("clone"));
+        Files.writeString(clone.resolve("former.txt"), "former");
+        ProcessBuilder program = SystemUtils.IS_WINDOWS ?
+                new ProcessBuilder("ping", "-n", "60", "127.0.0.1") : new ProcessBuilder("sleep", "60");
+        Process process = program.directory(clone.toFile()).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+        try {
+            AppManager.deleteFormerClone(clone);
+            AppManager.cloneRepo(new RepoAndTag(remote.toUri().toString(), null), clone);
+        } finally {
+            process.destroyForcibly().waitFor();
+        }
+
+        Assertions.assertFalse(Files.exists(clone.resolve("former.txt")));
+        Assertions.assertTrue(Files.exists(clone.resolve(".git")));
     }
 
     @Test

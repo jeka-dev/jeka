@@ -1527,7 +1527,8 @@ compute_base_dir_from_resolved_remote_arg() {
     rm -rf "$result"
     clone_msg="Cloning again"
   fi
-  if [ ! -d "$result" ]; then
+  # git clones into an empty directory, as the one a failed clone may leave
+  if [ ! -d "$result" ] || [ -z "$(ls -A "$result")" ]; then
       local quiet_flag="--quiet"
       if [ "$IS_VERBOSE" != "" ]; then
         quiet_flag=""
