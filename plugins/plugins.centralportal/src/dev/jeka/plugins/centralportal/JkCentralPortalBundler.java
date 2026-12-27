@@ -24,6 +24,9 @@ import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.internal.utils.PathUtils;
 
 import java.nio.file.Path;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
  * Creates the bundle to upload to Maven Central through the Central Portal: a zip of the Maven publication
@@ -70,21 +73,53 @@ public class JkCentralPortalBundler {
      * the local repository, then zips the published files into the specified path.
      *
      * @param mavenPublication the Maven publication to bundle. It is not modified.
-     * @param bundlePath the path of the zip file to create
+     * @param bundlePath the path of the zip file to create. An existing file is replaced.
      */
     public void bundle(JkMavenPublication mavenPublication, Path bundlePath) {
-        JkMavenPublication publication = mavenPublication.copy();
-        publication.setRepos(centralPortalLocalRepo().toSet());
-        publication.setDefaultSigner(signer);
-        publication.publish();
-        JkModuleId moduleId = mavenPublication.getModuleId();
-        String group = moduleId.getGroup();
-        String name = moduleId.getName();
-        String pathString = group.replace('.', '/') + "/" + name + "/" + publication.getVersion();
-        JkPathTree.of(localTempRepo).andMatching(pathString + "/*").zipTo(bundlePath);
+        bundle(List.of(mavenPublication), bundlePath);
+    }
+
+    /**
+     * Bundles several Maven publications in a single zip, to publish them with a single deployment. Each one is
+     * treated as {@link #bundle(JkMavenPublication, Path)} does.
+     *
+     * @param mavenPublications the Maven publications to bundle. They are not modified.
+     * @param bundlePath the path of the zip file to create. An existing file is replaced.
+     * @throws IllegalArgumentException if there is no publication, or if two of them have the same module and version
+     */
+    public void bundle(List<JkMavenPublication> mavenPublications, Path bundlePath) {
+        Set<String> versionDirs = new LinkedHashSet<>();
+        for (JkMavenPublication publication : mavenPublications) {
+            JkModuleId moduleId = publication.getModuleId();
+            if (!versionDirs.add(versionDir(publication))) {
+                throw new IllegalArgumentException("Several publications have the same module ID and version: "
+                        + moduleId + ":" + publication.getVersion());
+            }
+        }
+        if (versionDirs.isEmpty()) {
+            throw new IllegalArgumentException("No publication to bundle.");
+        }
+        for (JkMavenPublication mavenPublication : mavenPublications) {
+            JkMavenPublication publication = mavenPublication.copy();
+            publication.setRepos(centralPortalLocalRepo().toSet());
+            publication.setDefaultSigner(signer);
+            publication.publish();
+        }
+
+        // 'zipTo' would add the files to those of a former bundle
+        PathUtils.deleteIfExists(bundlePath);
+        JkPathTree.of(localTempRepo)
+                .andMatching(true, versionDirs.stream().map(dir -> dir + "/*").toList())
+                .zipTo(bundlePath);
         if (tempDir) {
             PathUtils.deleteQuietly(localTempRepo, true);
         }
+    }
+
+    // The path of the published files in a Maven repository, without the metadata, that Central Portal writes itself
+    private static String versionDir(JkMavenPublication publication) {
+        JkModuleId moduleId = publication.getModuleId();
+        return moduleId.getGroup().replace('.', '/') + "/" + moduleId.getName() + "/" + publication.getVersion();
     }
 
     /**

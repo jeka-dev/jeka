@@ -10,6 +10,15 @@ Execute:
 ```shell
 jeka -cp=dev.jeka:centralportal-plugin project: build centralportal: publish
 ```
+In a multi-module build, publish all the modules in a single deployment:
+```shell
+jeka -cp=dev.jeka:centralportal-plugin project: build centralportal: publishAll
+```
+All the modules are published, or none. It also counts as a single publish operation in the
+[monthly limits of Maven Central](https://central.sonatype.org/publish/maven-central-publishing-limits/), while `publish`
+makes one per module. The parent base is published too if it has a module ID, e.g. for a BOM. Modules without module ID,
+with a `SNAPSHOT` version, or with `@centralportal=off` are left out.
+
 The credentials and signing keys are expected to be found in the following environment variables:
 
 - `JEKA_CENTRAL_PORTAL_USERNAME`: The username to connect to *Central Portal*.
@@ -56,7 +65,8 @@ Source Code: [Visit here](src/dev/jeka/plugins/centralportal/CentralportalKBean.
 
 Plugin for publishing artifacts to Maven Central.
 
-Run `jeka centralportal: publish` to publish artifacts.
+Run `jeka centralportal: publish` to publish artifacts, or `jeka centralportal: publishAll` to publish all the modules of a
+multi-module build together.
 
 
 **This KBean post-initializes the following KBeans:**
@@ -83,3 +93,4 @@ Run `jeka centralportal: publish` to publish artifacts.
 |Method  |Description  |
 |--------|-------------|
 |publish |Publishes artifacts to Maven Central. |
+|publishAll |In a multi-module build, publishes the artifacts of all the modules to Maven Central in a single deployment: all of them are published, or none. |

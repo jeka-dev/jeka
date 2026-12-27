@@ -114,6 +114,9 @@ jeka.classpath=dev.jeka:centralportal-plugin
 ```shell
 jeka project: pack centralportal: publish
 ```
+In a multi-module build, `centralportal: publishAll` publishes all the modules in a single deployment. It counts once in the
+[monthly limits of Maven Central](https://central.sonatype.org/publish/maven-central-publishing-limits/), instead of once per module.
+
 Credentials and signing key are read from environment variables. See the plugin documentation.
 
 ## Publish a BOM of a Multi-Module Build

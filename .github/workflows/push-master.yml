@@ -123,7 +123,8 @@ jobs:
         JEKA_CENTRAL_PORTAL_SIGN_KEY: ${{ secrets.GPG_SECRET_KEY}}
         JEKA_CENTRAL_PORTAL_SIGN_KEY_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
       run: |
-        jeka centralportal: publish -cp=plugins/plugins.centralportal/jeka-output/classes --inspect --stacktrace
+        # A single deployment for all the modules: Maven Central limits the number of publications per month
+        jeka centralportal: publishAll -cp=plugins/plugins.centralportal/jeka-output/classes --inspect --stacktrace
 
     - name: Publish to DockerHub
       if: steps.changes.outputs.build == 'true' && (github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/'))
