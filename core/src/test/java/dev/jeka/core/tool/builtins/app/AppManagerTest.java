@@ -20,6 +20,7 @@ import dev.jeka.core.api.system.JkException;
 import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.tooling.git.JkGit;
 import dev.jeka.core.internal.utils.SystemUtils;
+import dev.jeka.core.tool.KBeanTestLoader;
 import dev.jeka.core.tool.builtins.project.BundleKBean;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Assumptions;
@@ -241,6 +242,67 @@ class AppManagerTest {
     @Test
     void deleteFormerClone_none_doesNothing(@TempDir Path dir) {
         Assertions.assertDoesNotThrow(() -> AppManager.deleteFormerClone(dir.resolve("clone")));
+    }
+
+    @Test
+    void cloneRepo_commit_isPinned() throws Exception {
+        Path remote = Files.createDirectories(tempDir.resolve("remote"));
+        git(remote, "init", "--quiet");
+        String first = commit(remote, "first");
+        commit(remote, "second");
+        String url = remote.toUri().toString();
+        Files.writeString(appDir.resolve("zapp"), AppBuilder.SHE_BANG + "\n");
+        Path clone = Files.createDirectories(tempDir.resolve("git-apps/zapp"));
+
+        AppManager.cloneRepo(new RepoAndTag(url, first), clone);
+
+        Assertions.assertEquals("first", Files.readString(clone.resolve("file.txt")));
+        Assertions.assertEquals(first, appManager.findPinnedCommit("zapp").orElse(null));
+        AppInfo appInfo = appManager.getAppInfo("zapp");
+        Assertions.assertEquals(first.substring(0, 7), appInfo.repoAndTag.tag);
+        Assertions.assertEquals("pinned to this commit", appInfo.updateInfo);
+        Assertions.assertEquals(1, appManager.getAppVersionsForRepo(JkGit.of(clone).getRemoteUrl()).size());
+    }
+
+    @Test
+    void update_pinnedApp_keepsItsCommit() throws Exception {
+        Path remote = Files.createDirectories(tempDir.resolve("remote"));
+        git(remote, "init", "--quiet");
+        String first = commit(remote, "first");
+        Files.writeString(appDir.resolve("zapp"), AppBuilder.SHE_BANG + "\n");
+        Path clone = Files.createDirectories(tempDir.resolve("git-apps/zapp"));
+        AppManager.cloneRepo(new RepoAndTag(remote.toUri().toString(), first), clone);
+        commit(remote, "second");
+        AppKBean appKBean = KBeanTestLoader.load(Files.createDirectories(tempDir.resolve("base")).toRealPath(), AppKBean.class);
+        appKBean.setAppManager(appManager);
+        appKBean.name = "zapp";
+
+        appKBean.update();
+
+        Assertions.assertEquals(first, JkGit.of(clone).getCurrentCommit());
+    }
+
+    @Test
+    void cloneRepo_noTag_isNotPinned() throws Exception {
+        Path remote = Files.createDirectories(tempDir.resolve("remote"));
+        git(remote, "init", "--quiet");
+        commit(remote, "first");
+        Path clone = Files.createDirectories(tempDir.resolve("git-apps/zapp"));
+
+        AppManager.cloneRepo(new RepoAndTag(remote.toUri().toString(), null), clone);
+
+        Assertions.assertTrue(appManager.findPinnedCommit("zapp").isEmpty());
+    }
+
+    private static String commit(Path repo, String content) throws Exception {
+        Files.writeString(repo.resolve("file.txt"), content);
+        git(repo, "add", "-A");
+        git(repo, "-c", "user.name=test", "-c", "user.email=test@test", "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", content);
+        return JkGit.of(repo).getCurrentCommit();
+    }
+
+    private static void git(Path repo, String... params) {
+        JkGit.of(repo).addParams(params).exec();
     }
 
 }

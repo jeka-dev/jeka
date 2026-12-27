@@ -84,6 +84,18 @@ class AppKBeanTest {
         Assertions.assertTrue(e.getMessage().contains("1.1"), e.getMessage());
     }
 
+    @Test
+    void repoAndTagFromOption_commit_needsFullHash() {
+        TagBucket tagBucket = TagBucket.ofValues(java.util.List.of("1.0"));
+        String commit = "5cde11fc5304e9100ed8bc017d0ff2a201b7b0c3";
+
+        Assertions.assertTrue(AppKBean.repoAndTagFromOption(commit, "https://x/y.git", tagBucket, "main").isCommit());
+
+        JkException e = Assertions.assertThrows(JkException.class,
+                () -> AppKBean.repoAndTagFromOption("5cde11f", "https://x/y.git", tagBucket, "main"));
+        Assertions.assertTrue(e.getMessage().contains("full hash"), e.getMessage());
+    }
+
     private static void withInput(String input, Runnable runnable) {
         InputStream originalIn = System.in;
         System.setIn(new ByteArrayInputStream(input.getBytes()));

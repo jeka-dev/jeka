@@ -58,6 +58,23 @@ class ShellRemoteTest  {
         Assertions.assertEquals("ok" + System.lineSeparator(), output);
     }
 
+    // The commit of the tag 0.0.1
+    @Test
+    void sampleItTest_commit_displayOk() {
+        String url = "https://github.com/jeka-dev/sample-for-integration-test.git#eb4c5b4180ca8d4529d7d769927a2ce4a6219d7a";
+        String output = prepareJeka("-ru %s ok", url).exec().getStdoutAsString();
+        Assertions.assertEquals("ok" + System.lineSeparator(), output);
+    }
+
+    @Test
+    void sampleItTest_unknownCommit_failsWithoutKeepingClone() {
+        String url = "https://github.com/jeka-dev/sample-for-integration-test.git#" + "0".repeat(39) + "1";
+        for (int i = 0; i < 2; i++) {  // A clone left by the first run would make the second one succeed
+            JkProcResult result = prepareJeka("-r %s ok", url).setFailOnError(false).exec();
+            Assertions.assertNotEquals(0, result.getExitCode());
+        }
+    }
+
     @Test
     void sampleItTest_specificJdk_displayOk() {
         String javaVersion = "20";

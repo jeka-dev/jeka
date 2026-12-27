@@ -1451,6 +1451,24 @@ assert_dir_exits() {
 }
 
 #######################################
+# Clones a single commit of a git repo: 'git clone' accepts branches and tags only.
+# Arguments:
+#   $1 : the git url
+#   $2 : the full hash of the commit
+#   $3 : the directory to create
+#######################################
+clone_commit() {
+  if ! { git init --quiet "$3" &&
+      git -C "$3" remote add origin "$1" &&
+      git -C "$3" fetch --quiet --no-tags --depth 1 origin "$2" &&
+      git -C "$3" -c advice.detachedHead=false checkout --quiet FETCH_HEAD; }; then
+    rm -rf "$3"   # otherwise, the next run would take it as the cached clone
+    echo "Can't get the commit $2 of $1" >&2
+    exit 1
+  fi
+}
+
+#######################################
 # Computes the base directory according the value of '-r' option.
 # If the -r refers to a git repo url, then returns the dir where the repo is cloned.
 # Global Vars:
@@ -1494,7 +1512,10 @@ compute_base_dir_from_resolved_remote_arg() {
   local git_tag
   git_tag=$(substring_after_hash "$remote_path")
   local branch_args=""
-  if [ "$git_tag" != "" ]; then
+  local is_commit=false
+  if [[ "$git_tag" =~ ^[0-9a-fA-F]{40}$ ]]; then
+    is_commit=true
+  elif [ "$git_tag" != "" ]; then
     branch_args="--branch $git_tag"
   fi
   local cache_dir_name
@@ -1512,9 +1533,18 @@ compute_base_dir_from_resolved_remote_arg() {
         quiet_flag=""
       fi
       info "$clone_msg $git_url into $result  ..."
-      # $quiet_flag and $branch_args are not doubled-quoted on purpose (they may contains 0 or 2 args)
-      # shellcheck disable=SC2086
-      git clone $quiet_flag -c advice.detachedHead=false --depth 1 $branch_args "$git_url" "$result"
+      if [ "$is_commit" == "true" ]; then
+        clone_commit "$git_url" "$git_tag" "$result"
+      else
+        # $quiet_flag and $branch_args are not doubled-quoted on purpose (they may contains 0 or 2 args)
+        # shellcheck disable=SC2086
+        if ! git clone $quiet_flag -c advice.detachedHead=false --depth 1 $branch_args "$git_url" "$result"; then
+          if [[ "$git_tag" =~ ^[0-9a-fA-F]{7,39}$ ]]; then
+            echo "If '$git_tag' is a commit, give its full hash (40 characters)." >&2
+          fi
+          exit 1
+        fi
+      fi
   else
       debug "Cache directory $result already exists. Won't clone or update."
   fi

@@ -9,6 +9,8 @@ run from their Git repository, and JeKa installs a JDK and runs applications fro
   `@JkPreInit` and `@JkPostInit` methods, by KBean they act on. The texts of the plugins are completed.
 - The `gradle` KBean always runs Gradle with `--no-daemon`: its builds are one-off, on the JDK selected by JeKa, and they no
   longer leave a daemon in memory. `args=--daemon` brings it back.
+- `jeka -r <url>#<commit>` and `app: install repo=<url>#<commit>` run and install a given commit, with its full hash. Unlike a
+  tag, it can't be moved to other code.
 - `maven: wrapPackage native: compile` and `gradle: wrapPackage native: compile` compile the fat JAR of a Maven or Gradle build
   to a native executable: the build needs no GraalVM plugin. `app: install runtime=NATIVE` does the same. Spring Boot
   applications still need the GraalVM plugin of their build.

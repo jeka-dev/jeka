@@ -32,10 +32,22 @@ class RepoAndTag {
 
     final String repoUrl;
 
+    /** A tag, or the full hash of a commit. */
     final String tag;
 
     boolean hasTag() {
         return !StringUtils.isBlank(this.tag);  // check on nullity fails
+    }
+
+    /**
+     * Returns whether the tag is actually the full hash of a commit.
+     */
+    boolean isCommit() {
+        return isCommit(tag);
+    }
+
+    static boolean isCommit(String value) {
+        return value != null && value.matches("[0-9a-fA-F]{40}");
     }
 
     @Override

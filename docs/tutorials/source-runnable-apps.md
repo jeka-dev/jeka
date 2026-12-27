@@ -35,6 +35,13 @@ You can run a specific version of an application by appending a tag name to the 
 jeka -r https://github.com/jeka-dev/demo-cowsay#0.0.6 -p "Hello JeKa!"
 ```
 
+A tag can be moved to other code. To always run the code you have reviewed, give the full hash of a commit instead
+(40 characters, JeKa 0.12.5 or later):
+
+```bash
+jeka -r https://github.com/jeka-dev/demo-cowsay#COMMIT_HASH -p "Hello JeKa!"
+```
+
 ## Trust a Repository
 
 Only run applications from sources you trust, as they execute code on your machine. 
@@ -104,7 +111,10 @@ JeKa may ask for:
 - The version, if the repository has tags: press *Enter* for the proposed tag, type another tag, or `@` for the last commit.
 - The name of the application, unless set with `name=...` or if installed from a catalog.
 
-These questions need a terminal: without it, the command fails. The `#tag` suffix is for `jeka -r` only, not for `repo=`.
+These questions need a terminal: without it, the command fails.
+
+To choose the version beforehand, append `#` and a tag, or the full hash of a commit, to the URL. An application installed from
+a commit stays on it: `app: update` doesn't change it.
 
 Or use a shorthand for applications listed in a [catalog](#find-applications-in-catalogs):
 ```bash
