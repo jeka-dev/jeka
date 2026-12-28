@@ -518,6 +518,51 @@ class NativeDependencyResolverTest {
     }
 
     @Test
+    void resolve_moduleOfAnotherPlatform_isReplacedByTheOneOfThePreferredPlatform() throws IOException {
+        // As androidx.datastore:datastore-preferences:1.1.7: 'prefs' leads to the Android module of 'core', and to
+        // its JVM one through the POM of a library without Android module. They hold the same classes.
+        String marker = "<!-- " + PomLoader.GRADLE_METADATA_MARKER + " -->";
+        pom("core", "1.0", marker);
+        Files.writeString(versionDir("core", "1.0").resolve("core-1.0.module"), """
+                {"component": {"group": "%s", "module": "core", "version": "1.0"}, "variants": [
+                  {"name": "jvmRuntimeElements-published", "attributes": {"org.gradle.usage": "java-runtime",
+                   "org.jetbrains.kotlin.platform.type": "jvm"},
+                   "available-at": {"group": "%s", "module": "core-jvm", "version": "1.0"}},
+                  {"name": "androidRuntimeElements-published", "attributes": {"org.gradle.usage": "java-runtime",
+                   "org.jetbrains.kotlin.platform.type": "androidJvm"},
+                   "available-at": {"group": "%s", "module": "core-android", "version": "1.0"}}
+                ]}
+                """.formatted(g, g, g));
+        for (String platform : List.of("jvm", "android")) {
+            String name = "core-" + platform;
+            pom(name, "1.0", marker + "<dependencies>" + dep("only-" + platform, "1.0") + "</dependencies>");
+            jar(name, "1.0");
+            Files.writeString(versionDir(name, "1.0").resolve(name + "-1.0.module"), """
+                    {"component": {"url": "../../core/1.0/core-1.0.module", "group": "%s", "module": "core",
+                     "version": "1.0"}, "variants": [{"name": "runtimeElements",
+                     "attributes": {"org.gradle.usage": "java-runtime"}, "files": []}]}
+                    """.formatted(g));
+            module("only-" + platform, "1.0");
+        }
+        module("jvm-lib", "1.0", dep("core-jvm", "1.0"));
+        module("prefs", "1.0", dep("core-android", "1.0"), dep("jvm-lib", "1.0"));
+        JkResolutionParameters android = JkResolutionParameters.of().setKotlinPlatforms(
+                JkResolutionParameters.KOTLIN_PLATFORM_ANDROID, JkResolutionParameters.KOTLIN_PLATFORM_JVM);
+
+        List<String> expected = List.of("core-android-1.0.jar", "jvm-lib-1.0.jar", "only-android-1.0.jar");
+        assertEquals(expected, fileNames(resolver().resolve(null,
+                JkQualifiedDependencySet.of(deps("jvm-lib:1.0")), android)));
+        assertEquals(List.of("core-android-1.0.jar", "jvm-lib-1.0.jar", "only-android-1.0.jar", "prefs-1.0.jar"),
+                fileNames(resolver().resolve(null, JkQualifiedDependencySet.of(deps("prefs:1.0")), android)));
+
+        // On the JVM, nothing changes, and a module declared directly is kept
+        assertEquals(List.of("core-jvm-1.0.jar", "jvm-lib-1.0.jar", "only-jvm-1.0.jar"),
+                fileNames(resolve(deps("jvm-lib:1.0"))));
+        assertEquals(List.of("core-jvm-1.0.jar", "only-jvm-1.0.jar"), fileNames(resolver().resolve(null,
+                JkQualifiedDependencySet.of(deps("core-jvm:1.0")), android)));
+    }
+
+    @Test
     void resolve_platformModule_raisesAnOlderOccurrenceOfItsRootModule() throws IOException {
         // As androidx.room:room-runtime-android, depending on annotation-jvm:1.9.1, and core-runtime on
         // annotation:1.1.0, published before annotation was a Kotlin Multiplatform library

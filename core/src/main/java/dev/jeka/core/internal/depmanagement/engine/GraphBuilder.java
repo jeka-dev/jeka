@@ -332,7 +332,10 @@ final class GraphBuilder {
         if (!pom.gradleMetadata()) {
             return pom.dependencies();
         }
-        GradleModuleMetadata.Content platformModules = gradleMetadata(node);
+        GradleModuleMetadata.Content platformModules = metadataOfOtherPlatform(node);
+        if (platformModules == null) {
+            platformModules = gradleMetadata(node);
+        }
         if (platformModules == null || platformModules.selected() == null
                 || isSameArtifact(platformModules.selected(), node)) {
             return pom.dependencies();
@@ -359,21 +362,43 @@ final class GraphBuilder {
                 });
     }
 
-    private GradleModuleMetadata.Content gradleMetadata(Node node) {
-        return gradleMetadataCache.computeIfAbsent(node.coordinate().toString(),
-                key -> Optional.ofNullable(readGradleMetadata(node))).orElse(null);
+    // For the module of a Kotlin platform that is not the preferred one, the metadata of its root module: it is then
+    // replaced as the root module would be. POMs name the module of a platform where the Gradle module metadata names
+    // the root module: when a library has no Android module, the POM of its JVM one leads to the JVM modules of
+    // libraries that have an Android one, as androidx.datastore:datastore-core-jvm. Both would hold the same classes.
+    // A module declared directly is kept: this is the choice of the user.
+    private GradleModuleMetadata.Content metadataOfOtherPlatform(Node node) {
+        GradleModuleMetadata.Content own = gradleMetadata(node);
+        if (node.direct || own == null || own.root() == null) {
+            return null;
+        }
+        ArtifactRef root = own.root();
+        GradleModuleMetadata.Content rootMetadata = gradleMetadata(root.groupId(), root.artifactId(), root.version());
+        String module = node.groupId + ":" + node.artifactId;
+        return rootMetadata != null && rootMetadata.selected() != null && rootMetadata.all().contains(module)
+                && !rootMetadata.preferred().contains(module) ? rootMetadata : null;
     }
 
-    private GradleModuleMetadata.Content readGradleMetadata(Node node) {
-        RepoClient.Fetch fetch = repoClient.fetch(new ArtifactRef(node.groupId, node.artifactId, node.version,
-                null, "module"));
+    private GradleModuleMetadata.Content gradleMetadata(Node node) {
+        return gradleMetadata(node.groupId, node.artifactId, node.version);
+    }
+
+    private GradleModuleMetadata.Content gradleMetadata(String groupId, String artifactId, String version) {
+        String key = groupId + ":" + artifactId + ":" + version;
+        return gradleMetadataCache.computeIfAbsent(key,
+                k -> Optional.ofNullable(readGradleMetadata(groupId, artifactId, version))).orElse(null);
+    }
+
+    private GradleModuleMetadata.Content readGradleMetadata(String groupId, String artifactId, String version) {
+        RepoClient.Fetch fetch = repoClient.fetch(new ArtifactRef(groupId, artifactId, version, null, "module"));
         if (!fetch.found()) {
             return null;
         }
         try {
             return GradleModuleMetadata.read(Files.readString(fetch.file()), kotlinPlatforms);
         } catch (IOException | RuntimeException e) {
-            JkLog.warn("Cannot read the Gradle module metadata of %s: %s", node, e.getMessage());
+            JkLog.warn("Cannot read the Gradle module metadata of %s:%s:%s: %s", groupId, artifactId, version,
+                    e.getMessage());
             return null;
         }
     }
