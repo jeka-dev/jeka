@@ -519,6 +519,16 @@ class NativeDependencyResolverTest {
 
     @Test
     void resolve_moduleOfAnotherPlatform_isReplacedByTheOneOfThePreferredPlatform() throws IOException {
+        checkModuleOfAnotherPlatform("\"org.jetbrains.kotlin.platform.type\": \"androidJvm\"");
+    }
+
+    @Test
+    void resolve_androidVariantWithJvmPlatform_isToldApartByItsEnvironment() throws IOException {
+        checkModuleOfAnotherPlatform(
+                "\"org.jetbrains.kotlin.platform.type\": \"jvm\", \"org.gradle.jvm.environment\": \"android\"");
+    }
+
+    private void checkModuleOfAnotherPlatform(String androidAttributes) throws IOException {
         // As androidx.datastore:datastore-preferences:1.1.7: 'prefs' leads to the Android module of 'core', and to
         // its JVM one through the POM of a library without Android module. They hold the same classes.
         String marker = "<!-- " + PomLoader.GRADLE_METADATA_MARKER + " -->";
@@ -529,10 +539,10 @@ class NativeDependencyResolverTest {
                    "org.jetbrains.kotlin.platform.type": "jvm"},
                    "available-at": {"group": "%s", "module": "core-jvm", "version": "1.0"}},
                   {"name": "androidRuntimeElements-published", "attributes": {"org.gradle.usage": "java-runtime",
-                   "org.jetbrains.kotlin.platform.type": "androidJvm"},
+                   %s},
                    "available-at": {"group": "%s", "module": "core-android", "version": "1.0"}}
                 ]}
-                """.formatted(g, g, g));
+                """.formatted(g, g, androidAttributes, g));
         for (String platform : List.of("jvm", "android")) {
             String name = "core-" + platform;
             pom(name, "1.0", marker + "<dependencies>" + dep("only-" + platform, "1.0") + "</dependencies>");
