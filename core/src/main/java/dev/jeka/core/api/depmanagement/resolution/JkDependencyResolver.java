@@ -29,6 +29,7 @@ import dev.jeka.core.api.system.JkProperties;
 import dev.jeka.core.internal.utils.AssertUtils;
 import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.internal.utils.StringUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.lang.ref.SoftReference;
 import java.nio.charset.StandardCharsets;
@@ -294,12 +295,19 @@ public final class JkDependencyResolver  {
         JkResolveResult resolveResult = cachedResult(cacheKey);
         if (resolveResult == null) {
             String msgSuffix = StringUtils.isBlank(purpose) ? "" : " for " + purpose;
-            JkLog.info("Resolving dependencies%s...", msgSuffix);
+            // On a terminal, the line is erased once done. Elsewhere, as in a file or for an AI agent, nothing can be
+            // erased: it would stay, once per resolution.
+            boolean erasable = SystemUtils.CONSOLE != null;
+            if (erasable) {
+                JkLog.info("Resolving dependencies%s...", msgSuffix);
+            } else {
+                JkLog.verbose("Resolving dependencies%s...", msgSuffix);
+            }
             resolveResult = doResolve(qualifiedDependencies, params);
-
-            // Erase the last line
-            System.out.print(JkAnsi.of().cursorUp(1));
-            System.out.print(JkAnsi.of().eraseLine(JkAnsi.EraseKind.ALL));
+            if (erasable) {
+                System.out.print(JkAnsi.of().cursorUp(1));
+                System.out.print(JkAnsi.of().eraseLine(JkAnsi.EraseKind.ALL));
+            }
 
             // Cached under the requested dependencies and parameters, the key read above, and before customization
             if (useInMemoryCache) {

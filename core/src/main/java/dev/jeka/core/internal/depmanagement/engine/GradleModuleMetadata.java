@@ -16,6 +16,8 @@
 
 package dev.jeka.core.internal.depmanagement.engine;
 
+import dev.jeka.core.api.depmanagement.resolution.JkResolutionParameters;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -30,6 +32,8 @@ import java.util.Set;
  * constraints of the runtime variant.
  */
 final class GradleModuleMetadata {
+
+    private static final String JVM_ENVIRONMENT_ATTRIBUTE = "org.gradle.jvm.environment";
 
     private static final String PLATFORM_ATTRIBUTE = "org.jetbrains.kotlin.platform.type";
 
@@ -91,7 +95,7 @@ final class GradleModuleMetadata {
                         && availableAt.get(GROUP) instanceof String group
                         && availableAt.get(MODULE) instanceof String module
                         && (platform == null || variantMap.get("attributes") instanceof Map<?, ?> attributes
-                                && platform.equals(attributes.get(PLATFORM_ATTRIBUTE)))) {
+                                && platform.equals(platform(attributes)))) {
                     result.add(group + ":" + module);
                 }
             }
@@ -206,6 +210,15 @@ final class GradleModuleMetadata {
         return null;
     }
 
+    // The Android variants of some libraries have the 'jvm' platform, as their JVM ones: only the environment tells them
+    // apart
+    private static Object platform(Map<?, ?> attributes) {
+        Object platform = attributes.get(PLATFORM_ATTRIBUTE);
+        return JkResolutionParameters.KOTLIN_PLATFORM_JVM.equals(platform)
+                && "android".equals(attributes.get(JVM_ENVIRONMENT_ATTRIBUTE))
+                ? JkResolutionParameters.KOTLIN_PLATFORM_ANDROID : platform;
+    }
+
     // The best variant of the specified platform, held by another module ('available-at'), or null
     private static Map<?, ?> platformVariant(List<?> variants, String platform) {
         Map<?, ?> best = null;
@@ -214,7 +227,7 @@ final class GradleModuleMetadata {
             if (variant instanceof Map<?, ?> variantMap
                     && variantMap.get(AVAILABLE_AT) instanceof Map<?, ?>
                     && variantMap.get("attributes") instanceof Map<?, ?> attributes
-                    && platform.equals(attributes.get(PLATFORM_ATTRIBUTE))) {
+                    && platform.equals(platform(attributes))) {
                 int score = score(variantMap, attributes);
                 if (score > bestScore) {
                     best = variantMap;
