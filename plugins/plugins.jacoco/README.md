@@ -28,6 +28,19 @@ It also includes utility classes to programmatically configure projects.
 
 Source code: [View the source](src/dev/jeka/plugins/jacoco/JacocoKBean.java)
 
+## Initialization
+
+**Required.** The plugin has no effect on the build until it is initialized. Having it in `jeka.classpath`, or setting its
+properties, is not enough. Either:
+
+- add `@jacoco=on` to *jeka.properties*, to [initialize it](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) on every run of `jeka`;
+- or name it on the command line, to initialize it for that run only: `jeka project: test jacoco:`.
+
+| Command | Without initialization | With initialization |
+|---|---|---|
+| `jeka project: test` | Runs the tests, without coverage. | Runs the tests with the JaCoCo agent, and writes the coverage reports in `jeka-output/jacoco`. |
+| `jeka project: build` | Same: no coverage. | Same: coverage reports written. With the SonarQube plugin initialized too, they are sent to SonarQube. |
+
 ## Configuration Example
 
 ```properties
@@ -40,9 +53,7 @@ jeka.classpath=dev.jeka:jacoco-plugin
 @jacoco.htmlReport=true
 ```
 
-`@jacoco=on` [initializes the
-plugin](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) automatically, on every
-run of `jeka`: the tests of the project run with the JaCoCo agent, which measures their coverage.
+`@jacoco=on` is required: see [Initialization](#initialization).
 
 The agent is added to the tests of `jeka project: test` and of the full build `jeka project: build`. 
 With the SonarQube plugin activated, `project: build` then sends the coverage report to SonarQube.

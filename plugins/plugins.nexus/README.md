@@ -4,8 +4,18 @@
 
 ## Initialization
 
-This plugin registers a post-publication action in *MavenKBean*, if present.
-The action sends a *"close"* message to the repositories and waits until it is processed.
+**Optional.** Its own methods work without it. Initialize the plugin to run it as part of the project build. Either:
+
+- add `@nexus=on` to *jeka.properties*, to [initialize it](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) on every run of `jeka`;
+- or name it on the command line, to initialize it for that run only: `jeka maven: publish nexus:`.
+
+| Command | Without initialization | With initialization |
+|---|---|---|
+| `jeka maven: publish` | Publishes the artifacts. The staging repositories stay open: close and release them yourself. | Publishes the artifacts, then closes the staging repositories, waits until it is done, and releases them. |
+| `jeka maven: nexus: closeAndRelease` | Closes and releases the repositories left open by a previous run. | Same. |
+
+`closeAndRelease` needs the `maven` KBean, which knows the repository: without `maven:` on the command line or `@maven=on`,
+it logs `No MavenKBean found` and does nothing.
 
 ## Configuration
 
@@ -20,11 +30,6 @@ jeka.classpath=dev.jeka:nexus-plugin
 @nexus.closeTimeout=600
 @nexus.readTimeout=90000
 ```
-
-`@nexus=on` [initializes the
-plugin](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) automatically, on every
-run of `jeka`: once artifacts are published with the `maven` KBean, the Nexus staging repositories are closed and
-released.
 
 ## Programmatic Usage
 

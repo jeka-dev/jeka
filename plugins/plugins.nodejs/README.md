@@ -52,6 +52,21 @@ Resources:
 - KBean Source Code: [View here](src/dev/jeka/plugins/nodejs/NodejsKBean.java).
 - Example Project: [Spring Boot + Angular](https://github.com/jeka-dev/demo-project-springboot-angular/tree/master)
 
+## Initialization
+
+**Required to build the JS application with the project, along with `@nodejs.configureProject=true`**, which is `false` by
+default. `@nodejs=on` alone doesn't build anything. Having the plugin in `jeka.classpath` is not enough either.
+
+`@nodejs=on` [initializes the plugin](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) on every run of `jeka`. To
+initialize it for a single run, name it on the command line: `jeka project: pack nodejs: configureProject=true`.
+
+| Command | Without initialization | With initialization |
+|---|---|---|
+| `jeka project: test` | Runs the Java tests only. | With `configureProject=true`, also runs `testCmd`. |
+| `jeka project: pack` | Packs the Java project only. | With `configureProject=true`, runs `buildCmd` first, and embeds its output in the JAR if `targetResourceDir` is set. |
+| `jeka nodejs: build`, `test`, `pack` | Work if `configureProject=true`: naming `nodejs` initializes it. Fail otherwise. | Same. |
+| `jeka nodejs: exec` | Runs `cmdLine`. Needs no `configureProject`. | Same. |
+
 ## Configuration Example
 
 ```properties
@@ -69,9 +84,7 @@ jeka.classpath=dev.jeka:nodejs-plugin
 @nodejs.testCmd=npm install, npm run test-headless
 ```
 
-`@nodejs=on` [initializes the
-plugin](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) automatically, on every
-run of `jeka`: the JS application is built and tested along with the project, and can be embedded in its JAR.
+`@nodejs=on` is required: see [Initialization](#initialization).
 
 With `@nodejs.configureProject=true`, `project: test` runs `testCmd` and `project: pack` then runs `buildCmd`.
 As the tests run first, `testCmd` starts with `npm install`: on a fresh clone, the dependencies are not installed yet.

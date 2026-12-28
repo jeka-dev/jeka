@@ -32,6 +32,18 @@ gpg --armor --export-secret-keys MY_KEY
 ```
 The string key should contain *-----BEGIN PGP PRIVATE KEY BLOCK-----* header and *-----END PGP PRIVATE KEY BLOCK-----* footer.
 
+## Initialization
+
+**Not needed.** `@centralportal=on` changes nothing in the build. With the plugin in `jeka.classpath`, call its methods: naming it on
+the command line [initializes it](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized).
+
+| Command | Without initialization | With initialization |
+|---|---|---|
+| `jeka centralportal: publish` | Publishes to Maven Central. | Same. |
+| `jeka maven: publish` | Publishes to the repositories of the `maven` KBean, not through Central Portal. | Same. |
+
+`@centralportal=off` has an effect: in a multi-module build, it leaves the module out of `publish` and `publishAll`.
+
 ## Configuration
 
 Only Maven metadata for the published artifacts are required.

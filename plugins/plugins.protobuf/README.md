@@ -35,6 +35,18 @@ Resources:
   - How to use Protocol Buffers: [Visit here](https://protobuf.dev/)
   - Versions of protoc: [Maven Central](https://repo1.maven.org/maven2/com/google/protobuf/protoc/)
 
+## Initialization
+
+**Required.** The plugin has no effect on the build until it is initialized. Having it in `jeka.classpath`, or setting its
+properties, is not enough. Either:
+
+- add `@protobuf=on` to *jeka.properties*, to [initialize it](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) on every run of `jeka`;
+- or name it on the command line, to initialize it for that run only: `jeka project: compile protobuf:`.
+
+| Command | Without initialization | With initialization |
+|---|---|---|
+| `jeka project: compile` | Ignores the `.proto` files: code using the generated classes doesn't compile. | Generates the Java sources from the `.proto` files, then compiles them. Adds `protobuf-java` to the compile dependencies. |
+
 ## Configure Example
 
 ```properties
@@ -48,10 +60,7 @@ jeka.classpath=dev.jeka:protobuf-plugin
 @protobuf.extraProtocOptions=--include_std_types
 ```
 
-`@protobuf=on` [initializes the
-plugin](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) automatically, on every
-run of `jeka`: Java sources are generated from the `.proto` files before each compilation of the project, and
-`protobuf-java` is added to its compile dependencies.
+`@protobuf=on` is required: see [Initialization](#initialization).
 
 Then `jeka project: compile` generates the Java sources in `jeka-output/generated-sources/java/protobuf`, and
 compiles them with the project.

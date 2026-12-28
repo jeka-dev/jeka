@@ -43,6 +43,16 @@ tagged `latest` for a snapshot version. `buildToRegistry` needs `@jib.imageName`
 
 The main class is detected, or set with `@project.pack.mainClass`.
 
+## Initialization
+
+**Not needed.** `@jib=on` changes nothing in the build. With the plugin in `jeka.classpath`, call its methods: naming it on
+the command line [initializes it](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized).
+
+| Command | Without initialization | With initialization |
+|---|---|---|
+| `jeka jib: buildToRegistry` | Builds and pushes the image, compiling the project if needed. | Same. |
+| `jeka project: pack`, `project: build` | Don't build the image. | Same: build it with a `jib:` method. |
+
 ## Registry Credentials
 
 Without credentials set, Jib uses those of the Docker configuration (`~/.docker/config.json`, written by `docker login`)

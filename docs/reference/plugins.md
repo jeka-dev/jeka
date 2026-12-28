@@ -39,10 +39,45 @@ declaration.
     KBean name, Maven coordinate and documentation URL. `jeka --doc` only lists the KBeans already on the classpath.
     The list comes from [official-plugins.properties](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/official-plugins.properties).
 
+## Initialize a Plugin
+
+Adding a plugin to the classpath makes its methods available. It changes the build only once it is *initialized*, by either:
+
+- `@<kbean>=on` in `jeka.properties`, as `@jacoco=on`: on every run;
+- its name on the command line, as `jeka project: test jacoco:`: for this run only.
+
+Setting its properties, as `@jacoco.htmlReport=true`, doesn't initialize it. See
+[Which KBeans Are Initialized](../concepts/kbean-lifecycle.md#which-kbeans-are-initialized).
+
+| Plugin | `@<kbean>=on` | What initialization does |
+|---|---|---|
+| `jacoco` | Required | Runs the tests with the JaCoCo agent, and writes the coverage reports. |
+| `springboot` | Required | Creates bootable jars, compiles with `-parameters`, adapts tests, scaffolding, Docker images and native executables. |
+| `kotlin` | Required | Compiles the Kotlin sources of the project. They are ignored without it. |
+| `nodejs` | Required, with `@nodejs.configureProject=true` | Builds and tests the JS application with the project. |
+| `protobuf` | Required | Generates Java sources from the `.proto` files before each compilation. |
+| `osgi` | Required | Adds the OSGi headers to the jar of the project. |
+| `javafx` | Required | Adds the JavaFX libraries of your platform, and runs the application with the JavaFX modules. |
+| `android` | Required | Compiles against the Android SDK, and creates the AAR or the APK. |
+| `openapi` | Optional | Generates the code before each compilation. Without it, run `openapi: generate`. |
+| `sonarqube` | Optional | Adds the analysis to `project: checkQuality` and `project: build`. Without it, run `sonarqube: run`. |
+| `spotless` | Optional | Adds the format check to `project: checkQuality` and `project: build`. Without it, run `spotless: check`. |
+| `owasp` | Optional | Adds the analysis to `project: checkQuality` and `project: build`. Without it, run `owasp: check`. |
+| `checkstyle` | Optional | Adds the check to `project: checkQuality` and `project: build`. Without it, run `checkstyle: check`. |
+| `pmd` | Optional | Adds the check to `project: checkQuality` and `project: build`. Without it, run `pmd: check`. |
+| `spotbugs` | Optional | Runs SpotBugs after each compilation. Without it, run `spotbugs: run`. |
+| `nexus` | Optional | Closes and releases the staging repositories after `maven: publish`. Without it, run `maven: nexus: closeAndRelease`. |
+| `centralportal` | Not needed | Nothing: run `centralportal: publish`. |
+| `gradle` | Not needed | Nothing: run `gradle: wrapPackage`. |
+| `jib` | Not needed | Nothing: run `jib: buildToRegistry`. |
+| `pitest` | Not needed | Nothing: run `pitest: run`. |
+
+The README of each plugin compares its commands with and without initialization.
+
 ## Official Plugins
 
 Official plugins are KBeans published on Maven Central, under the `dev.jeka` group. Add one to the classpath as shown above,
-then activate its KBean in `jeka.properties` (e.g. `@jacoco=on`) or invoke it from the command line (e.g. `jacoco: --doc`).
+then [initialize it](#initialize-a-plugin) if it needs to be. `jeka jacoco: --doc` shows its documentation.
 
 Plugins released with JeKa take the version of the JeKa running them: no version is needed.
 

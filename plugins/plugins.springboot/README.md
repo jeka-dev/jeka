@@ -74,6 +74,24 @@ The scaffolded project contains workable code and configuration based on the lat
 
 
 
+## Initialization
+
+**Required.** The plugin has no effect on the build until it is initialized. Having it in `jeka.classpath`, or setting its
+properties, is not enough. Either:
+
+- add `@springboot=on` to *jeka.properties*, to [initialize it](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) on every run of `jeka`;
+- or name it on the command line, to initialize it for that run only: `jeka project: pack springboot:`.
+
+| Command | Without initialization | With initialization |
+|---|---|---|
+| `jeka project: pack` | Creates a plain jar, without the dependencies. | Creates a bootable JAR, and compiles with `-parameters`. Fails if no class is annotated with `@SpringBootApplication`. |
+| `jeka project: test` | Runs the tests in a forked process, or in the one of JeKa with `@project.test.fork=false`. | Always runs them in a forked process. |
+| `jeka project: scaffold` | Creates a plain Java project. | Creates a Spring Boot project. |
+| `jeka docker: build` | Exposes no port, by default. | Exposes the ports of `exposedPorts` (`8080` by default). |
+| `jeka native: compile` | Doesn't run the Spring Boot AOT processing. | Runs it before creating the native executable. |
+
+Without a project (`jekasrc` KBean), it applies to `jekasrc: pack` and `jekasrc: scaffold` in the same way.
+
 ## Configuration example
 
 ```properties
@@ -87,10 +105,7 @@ jeka.classpath=dev.jeka:springboot-plugin
 @springboot.createWarFile=true
 ```
 
-`@springboot=on` [initializes the
-plugin](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) automatically, on every
-run of `jeka`: the project gets a bootable JAR, the `-parameters` compiler option, the exposed ports of its Docker images
-and the AOT processing of its native executables.
+`@springboot=on` is required: see [Initialization](#initialization).
 
 With `createWarFile=true`, `project: pack` creates both the bootable JAR and the WAR file. 
 For now, it also runs the tests, and may display a harmless `jeka-war... is empty or does not exists` warning.
