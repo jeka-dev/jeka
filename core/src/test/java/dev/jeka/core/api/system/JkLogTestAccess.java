@@ -12,13 +12,15 @@ public final class JkLogTestAccess {
     }
 
     /**
-     * Runs the specified action with its logs written to the specified stream, then restores the state of JkLog.
+     * Runs the specified action with its logs, not verbose, written to the specified stream, then restores the state
+     * of JkLog.
      */
     public static void withOutput(PrintStream stream, Runnable action) {
         PrintStream out = System.out;
         PrintStream err = System.err;
         JkLog.JkState.save();
         try {
+            JkLog.setVerbosity(JkLog.Verbosity.INFO);  // the CI runs the tests with --verbose
             JkLog.setDecorator(new JkIndentLogDecorator());
             JkLog.redirect(stream, stream);
             action.run();
