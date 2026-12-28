@@ -65,6 +65,9 @@ public final class JkKotlinCompiler {
 
     private static final String KOTLIN_HOME = "KOTLIN_HOME";
 
+    // Exit code of kotlinc when the sources have errors. The others, as 2, tell that the compiler failed.
+    private static final int COMPILATION_ERROR = 1;
+
     /**
      * Coordinates of the <i>all-open</i> compiler plugin, without version.
      */
@@ -397,7 +400,9 @@ public final class JkKotlinCompiler {
         JkLog.verboseEndTask();
         if (!result.success) {
             if (failOnError) {
-                throw new IllegalStateException("Kotlin compiler failed " + result.params);
+                throw new IllegalStateException(result.exitCode == COMPILATION_ERROR
+                        ? "Kotlin compilation failed: see the errors above. --verbose shows the command."
+                        : "Kotlin compiler failed with exit code " + result.exitCode + ".");
             }
             return false;
         }
@@ -451,7 +456,7 @@ public final class JkKotlinCompiler {
         }
         if (sourcePaths.isEmpty()) {
             JkLog.warn("No Kotlin source found in " + compileSpec.getSources());
-            return new Result(true, Collections.emptyList());
+            return new Result(0);
         }
         JkLog.verbose("%s files to compile.", sourcePaths.size());
         JkLog.verbose("Kotlin version : %s, Target JVM : %s", getVersion() ,compileSpec.getTargetVersion() );
@@ -481,22 +486,42 @@ public final class JkKotlinCompiler {
                     .addParams(toWindowsArgs(effectiveSpec.getOptions()))
                     .addParams(toWindowsArgs(options))
                     .addParams(toWindowsArgs(sourcePaths))
-                    .setFailOnError(this.failOnError)
+                    .setFailOnError(false)  // see logFailure
                     .setLogCommand(this.logCommand)
                     .setCollectStdout(!this.logOutput)
                     .setCollectStderr(!this.logOutput)
                     .setLogWithJekaDecorator(this.logOutput);
         final JkProcResult result = kotlincProcess.exec();
-        return new Result(result.isSuccess(), kotlincProcess.getParams());
+        if (!result.isSuccess() && failOnError) {
+            logFailure(result, kotlincProcess.getParams());
+        }
+        return new Result(result.getExitCode());
+    }
+
+    // An error in the sources: the messages of the compiler only. Its command holds the whole classpath, one line per
+    // jar, which would hide them. It is shown when the compiler itself fails, as for a wrong option or a crash.
+    private void logFailure(JkProcResult result, List<String> params) {
+        if (result.getExitCode() != COMPILATION_ERROR && !logCommand) {
+            JkLog.error("Command of the Kotlin compiler: %s", String.join(" ", params));
+        }
+        if (logOutput) {
+            return;  // already shown
+        }
+        for (String output : List.of(result.getStdoutAsString(), result.getStderrAsString())) {
+            if (!output.isBlank()) {
+                JkLog.getOutPrintStream().println(output.stripTrailing());
+            }
+        }
+        JkLog.getOutPrintStream().flush();
     }
 
     private static class Result {
         final boolean success;
-        final List<String> params;
+        final int exitCode;
 
-        public Result(boolean success, List<String> params) {
-            this.success = success;
-            this.params = params;
+        Result(int exitCode) {
+            this.success = exitCode == 0;
+            this.exitCode = exitCode;
         }
     }
 
