@@ -66,31 +66,9 @@ Some extra properties can be specified:
 @centralportal.timeout=900
 ```
 
-## Programmatic Usage
+## Properties
 
-You can use directly `CentralportalKBean`, `JkCentralPortalBundler` and `JkCentralPortalPublisher` classes 
-for lower-level access.
-
-Source Code: [Visit here](src/dev/jeka/plugins/centralportal/CentralportalKBean.java)
-
-## Generated Documentation
-
-Plugin for publishing artifacts to Maven Central.
-
-Run `jeka centralportal: publish` to publish artifacts, or `jeka centralportal: publishAll` to publish all the modules of a
-multi-module build together.
-
-
-**This KBean post-initializes the following KBeans:**
-
-|Post-initialised KBean   |Description  |
-|-------|-------------|
-|MavenKBean | |
-
-
-**This KBean exposes the following fields:**
-
-|Field  |Description  |
+|Property |Description  |
 |-------|-------------|
 |username [String] |The token user name to connect to Central Portal. |
 |password [String] |The token password to connect to Central Portal. |
@@ -99,10 +77,16 @@ multi-module build together.
 |automatic [boolean] |If true, the bundle will be automatically deployed to Maven Central without manual intervention. |
 |timeout [int] |Wait time in seconds for successful publication. |
 
+## Commands
 
-**This KBean exposes the following methods:**
-
-|Method  |Description  |
+|Command |Description  |
 |--------|-------------|
 |publish |Publishes artifacts to Maven Central. |
 |publishAll |In a multi-module build, publishes the artifacts of all the modules to Maven Central in a single deployment: all of them are published, or none. |
+
+## Programmatic Usage
+
+You can use directly `CentralportalKBean`, `JkCentralPortalBundler` and `JkCentralPortalPublisher` classes
+for lower-level access.
+
+Source Code: [Visit here](src/dev/jeka/plugins/centralportal/CentralportalKBean.java)

@@ -54,7 +54,7 @@ Setting its properties, as `@jacoco.htmlReport=true`, doesn't initialize it. See
 | `jacoco` | Required | Runs the tests with the JaCoCo agent, and writes the coverage reports. |
 | `springboot` | Required | Creates bootable jars, compiles with `-parameters`, adapts tests, scaffolding, Docker images and native executables. |
 | `kotlin` | Required | Compiles the Kotlin sources of the project. They are ignored without it. |
-| `nodejs` | Required, with `@nodejs.configureProject=true` | Builds and tests the JS application with the project. |
+| `nodejs` | Required | Builds and tests the JS application with the project. |
 | `protobuf` | Required | Generates Java sources from the `.proto` files before each compilation. |
 | `osgi` | Required | Adds the OSGi headers to the jar of the project. |
 | `javafx` | Required | Adds the JavaFX libraries of your platform, and runs the application with the JavaFX modules. |
@@ -66,7 +66,7 @@ Setting its properties, as `@jacoco.htmlReport=true`, doesn't initialize it. See
 | `checkstyle` | Optional | Adds the check to `project: checkQuality` and `project: build`. Without it, run `checkstyle: check`. |
 | `pmd` | Optional | Adds the check to `project: checkQuality` and `project: build`. Without it, run `pmd: check`. |
 | `spotbugs` | Optional | Runs SpotBugs after each compilation. Without it, run `spotbugs: run`. |
-| `nexus` | Optional | Closes and releases the staging repositories after `maven: publish`. Without it, run `maven: nexus: closeAndRelease`. |
+| `nexus` | Optional | Closes and releases the staging repositories after `maven: publish`. Without it, run `nexus: closeAndRelease`. |
 | `centralportal` | Not needed | Nothing: run `centralportal: publish`. |
 | `gradle` | Not needed | Nothing: run `gradle: wrapPackage`. |
 | `jib` | Not needed | Nothing: run `jib: buildToRegistry`. |

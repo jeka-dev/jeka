@@ -5,6 +5,13 @@ run from their Git repository, and JeKa installs a JDK and runs applications fro
 
 ## Improvements
 
+- **nodejs plugin**: `@nodejs=on` builds and tests the JS application with the project as soon as `buildCmd` or `testCmd` is set:
+  `configureProject` is now `true` by default, as in the other plugins. To keep the project unchanged, set
+  `@nodejs.configureProject=false`. A project with only `testCmd` no longer fails on `pack`.
+- JeKa warns when *src/main/kotlin* or *src/test/kotlin* holds sources that nothing compiles, as the `kotlin` plugin is not
+  initialized. They were ignored silently.
+- The README of each plugin has the same plan, and says whether the plugin must be initialized, with its commands with and
+  without it.
 - `jeka <kbean>: --doc` gathers in one section, "On activation", what `@<kbean>=on` does: the `@JkDoc` texts of the `init()`,
   `@JkPreInit` and `@JkPostInit` methods, by KBean they act on. The texts of the plugins are completed.
 - The `gradle` KBean always runs Gradle with `--no-daemon`: its builds are one-off, on the JDK selected by JeKa, and they no
@@ -23,6 +30,7 @@ run from their Git repository, and JeKa installs a JDK and runs applications fro
 
 ## Bug Fixes
 
+- **nexus plugin**: `jeka nexus: closeAndRelease` works on its own. It did nothing unless the command line also named `maven:`.
 - On Windows, Maven and Gradle applications run from their Git repository (`jeka -r <url> -p`) or installed with
   `app: install` now build: JeKa didn't find their wrapper (`mvnw.cmd`, `gradlew.bat`) when launched from another directory.
 - On Windows with PowerShell 7, `jeka.ps1` installs a JDK (it failed with `Cannot move item`), and `jeka -p` runs JAR files

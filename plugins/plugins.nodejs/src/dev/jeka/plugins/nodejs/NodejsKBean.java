@@ -60,7 +60,7 @@ public class NodejsKBean extends KBean {
             "This can be similar to something like 'npx ..., npm ...'")
     public String buildCmd;
 
-    @JkDoc("Comma separated, command-lines to execute for testing when 'configureProject'=true. " +
+    @JkDoc("Comma separated, command-lines to execute for testing the js application. " +
             "They run before 'buildCmd', so they must install the dependencies themselves, e.g. 'npm install, npm test'")
     public String testCmd;
 
@@ -73,8 +73,11 @@ public class NodejsKBean extends KBean {
     @JkDoc("If set, copies the client build output to this directory, relative to the generated class directory (e.g., 'static').")
     public String targetResourceDir;
 
-    @JkDoc("If true, the project wrapped by ProjectKBean will be configured automatically to build the nodeJs project.")
-    public boolean configureProject = false;
+    @JkDoc("If true, and if 'buildCmd' or 'testCmd' is set, the JS application is built and tested along with the project.")
+    public boolean configureProject = true;
+
+    private static final String NOT_CONFIGURED = "No JS application configured: set '@nodejs.buildCmd' or " +
+            "'@nodejs.testCmd', and don't set '@nodejs.configureProject=false'.";
 
     private JkNodeJsProject nodeJsProject;
 
@@ -88,7 +91,7 @@ public class NodejsKBean extends KBean {
             "This usually generates packaged JS resources in the project's build directory.")
     public void build() {
         if (nodeJsProject == null) {
-            throw new JkException("The project has not been configured to build with NodeJs.");
+            throw new JkException(NOT_CONFIGURED);
         }
         nodeJsProject.build();
         JkLog.info("Build generated in %s dir.", getBaseDir().relativize(nodeJsProject.getBuildDir()));
@@ -97,7 +100,7 @@ public class NodejsKBean extends KBean {
     @JkDoc("Runs the test commands configured for the JS project.")
     public void test() {
         if (nodeJsProject == null) {
-            throw new JkException("The project has not been configured to build with NodeJs.");
+            throw new JkException(NOT_CONFIGURED);
         }
         nodeJsProject.test();
     }
@@ -106,7 +109,7 @@ public class NodejsKBean extends KBean {
             "It usually leads to copy the build dir into the static resource dir of the webapp.")
     public void pack() {
         if (nodeJsProject == null) {
-            throw new JkException("The project has not been configured to build with NodeJs.");
+            throw new JkException(NOT_CONFIGURED);
         }
         nodeJsProject.pack();
     }
@@ -145,7 +148,7 @@ public class NodejsKBean extends KBean {
             " appends js tests to `test` actions, and copies the existing js build after each compilation.")
     @JkPostInit(required = true)
     private void postInit(ProjectKBean projectKBean) {
-        if (configureProject) {
+        if (configureProject && (!StringUtils.isBlank(buildCmd) || !StringUtils.isBlank(testCmd))) {
             configureProject(projectKBean.project);
         }
     }

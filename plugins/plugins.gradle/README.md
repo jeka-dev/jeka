@@ -76,16 +76,16 @@ the command line [initializes it](https://jeka-dev.github.io/jeka/concepts/kbean
 | `jeka gradle: wrapPackage` | Runs the Gradle build. | Same. |
 | `jeka project: pack` | Doesn't run Gradle. | Same. |
 
-## KBean Fields
+## Properties
 
-| Field       | Type   | Default | Description                                                                              |
+| Property    | Type   | Default | Description                                                                              |
 |-------------|--------|---------|------------------------------------------------------------------------------------------|
 | `args`      | String | `""`    | Extra arguments forwarded to the `gradle` command. Example: `--info -Pprofile=prod`      |
 | `appModule` | String | (root)  | Sub-module containing the application in multi-module projects.                           |
 
-## Tasks
+## Commands
 
-| Task          | Description                                                                                                                                   |
+| Command       | Description                                                                                                                                   |
 |---------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
 | `wrap`        | Runs Gradle with `--no-daemon` and the arguments defined in `args`.                                                                                            |
 | `wrapPackage` | Runs `--no-daemon clean build -x test`, empties `jeka-output/`, and copies produced artifacts from `build/libs/` (or `<appModule>/build/libs/`) there. |

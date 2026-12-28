@@ -100,11 +100,11 @@ provide them:
 `buildToDocker` and `buildToTar` accept one platform only: on an ARM machine, use `@jib.platforms=linux/arm64` to run
 the image natively.
 
-## KBean Fields
+## Properties
 
 All fields are optional, except `imageName` for `buildToRegistry`. Each `labels` entry needs both its `name` and `value`.
 
-| Field                     | Default                         | Description                                                                                       |
+| Property                  | Default                         | Description                                                                                       |
 |---------------------------|---------------------------------|---------------------------------------------------------------------------------------------------|
 | `imageName`               | inferred from the project       | Required by `buildToRegistry`. Full name of the image, as `ghcr.io/acme/my-app:1.0`. Placeholders: `$groupId`, `$artifactId`, `$version`. |
 | `tags`                    |                                 | Space-separated additional tags, as `latest 1.0`.                                                  |
@@ -167,6 +167,6 @@ String digest = JkJib.of()
 
 Source code: [JibKBean](src/dev/jeka/plugins/jib/JibKBean.java)
 
-## Example
+## Examples
 
 [`samples/basic`](samples/basic) is a complete project using this plugin, run by the build of JeKa (`SamplesTest`).

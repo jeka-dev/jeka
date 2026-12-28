@@ -1,6 +1,6 @@
 <img src="../../docs/images/plugins/springboot.png" alt="Spring-Boot + JeKa" width="360">
 
-# Spring-Boot Plugin for JeKa
+# Spring Boot Plugin for JeKa
 
 Adapt `project` or `jekasrc` KBean for Spring-Boot:
 
@@ -19,42 +19,6 @@ jeka.classpath=dev.jeka:springboot-plugin dev.jeka:jib-plugin
 @jib.ports=8080
 ```
 
-**This KBean pre-initializes the following KBeans:**
-
-| Pre-initialized KBean |Description  |
-|-----------------------|-------------|
-| ProjectKBean          |Sets test progress style to STEP in order to display JVM messages gracefully. |
-
-
-**This KBean post-initializes the following KBeans:**
-
-| Post-initialised KBean | Description                                                                                                                                               |
-|------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| JekasrcKBean           | Without a project: creates a bootable JAR on `#pack`, detects the main class annotated with `@SpringBootApplication`, and makes `jekasrc: scaffold` create a Spring Boot application. |
-| DockerKBean            | Adds exposed ports to the built images.                                                                                                                   |
-| NativeKBean            | Adds Springboot AOT step when building native executable, and applies the reachability metadata repository of the Native Build Tools version managed by Spring Boot, as Maven and Gradle do. |
-| ProjectKBean           | Creates a bootable JAR on `#pack`, detects the main class annotated with `@SpringBootApplication`, compiles with `-parameters`, runs tests in a separate process, adds the Spring repository set by `springRepo`, and makes `project: scaffold` create a Spring Boot application. |
-
-
-**This KBean exposes the following fields:**
-
-| Field                          | Description                                                                                      |
-|--------------------------------|--------------------------------------------------------------------------------------------------|
-| createBootJar [boolean]        | If true, create a bootable jar artifact.                                                         |
-| createOriginalJar [boolean]    | If true, create original jar artifact for publication (jar without embedded dependencies).       |
-| createWarFile [boolean]        | If true, create a .war file.                                                                     |
-| springRepo [enum:JkSpringRepo] | Specific Spring repo where to download spring artifacts. Not needed if you use official release. |
-| aotProfiles [String]           | The springboot profiles that should be activated while processing AOT.                           |
-| exposedPorts [String]          | Space separated string of ports to expose. This is likely to be used by external tool as Docker. |
-
-
-**This KBean exposes the following methods:**
-
-| Method    | Description                                    |
-|-----------|------------------------------------------------|
-| info      | Provides info about this plugin configuration. |
-
-
 Resources:
 
 - Command-line documentation: `jeka springboot: --doc`.
@@ -71,8 +35,6 @@ jeka -cp=dev.jeka:springboot-plugin project: scaffold springboot:
 This command downloads the plugin, in the same version as JeKa, and initializes a Spring Boot project in the current working directory.
 The scaffolded project contains workable code and configuration based on the latest Spring-Boot version. Add
 `scaffold.kind=EMPTY` to get the configuration only, without sample code.
-
-
 
 ## Initialization
 
@@ -92,7 +54,7 @@ properties, is not enough. Either:
 
 Without a project (`jekasrc` KBean), it applies to `jekasrc: pack` and `jekasrc: scaffold` in the same way.
 
-## Configuration example
+## Configuration
 
 ```properties
 jeka.classpath=dev.jeka:springboot-plugin
@@ -109,6 +71,23 @@ jeka.classpath=dev.jeka:springboot-plugin
 
 With `createWarFile=true`, `project: pack` creates both the bootable JAR and the WAR file. 
 For now, it also runs the tests, and may display a harmless `jeka-war... is empty or does not exists` warning.
+
+## Properties
+
+| Property                       | Description                                                                                      |
+|--------------------------------|--------------------------------------------------------------------------------------------------|
+| createBootJar [boolean]        | If true, create a bootable jar artifact.                                                         |
+| createOriginalJar [boolean]    | If true, create original jar artifact for publication (jar without embedded dependencies).       |
+| createWarFile [boolean]        | If true, create a .war file.                                                                     |
+| springRepo [enum:JkSpringRepo] | Specific Spring repo where to download spring artifacts. Not needed if you use official release. |
+| aotProfiles [String]           | The springboot profiles that should be activated while processing AOT.                           |
+| exposedPorts [String]          | Space separated string of ports to expose. This is likely to be used by external tool as Docker. |
+
+## Commands
+
+| Command   | Description                                    |
+|-----------|------------------------------------------------|
+| info      | Provides info about this plugin configuration. |
 
 ## Programmatic Usage
 
@@ -136,6 +115,6 @@ class Custom extends KBean {
 ```
 With this configuration, `@springboot=on` is not needed.
 
-## Example
+## Examples
 
 [`samples/basic`](samples/basic) is a complete project using this plugin, run by the build of JeKa (`SamplesTest`).

@@ -71,6 +71,17 @@ class JkNodeJsProjectTest {
         assertTrue(Files.exists(project.compilation.layout.resolveClassDir().resolve("app/Main.class")));
     }
 
+    // With test commands only, 'pack' has nothing to build
+    @Test
+    void projectPack_noBuildCommand_jarCreated() {
+        JkProject project = JkProject.of().setBaseDir(baseDir);
+        JkNodeJsProject.of(JkNodeJs.ofVersion("22.12.0"), baseDir.resolve("front"), "dist").registerIn(project);
+
+        project.pack.run();
+
+        assertTrue(Files.exists(project.artifactLocator.getMainArtifactPath()));
+    }
+
     @Test
     void compile_jsNotBuilt_compilationSucceeds() {
         Path jsDir = baseDir.resolve("front");

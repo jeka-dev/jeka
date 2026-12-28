@@ -1,6 +1,6 @@
 <img src="../../docs/images/plugins/kotlin.png" alt="Kotlin JVM + JeKa" width="360">
 
-# Kotlin JVM Plugin for JeKa
+# Kotlin Plugin for JeKa
 
 Add Kotlin compilation capability to `project` KBean.
 
@@ -20,11 +20,11 @@ properties, is not enough. Either:
 
 | Command | Without initialization | With initialization |
 |---|---|---|
-| `jeka project: compile` | Compiles the Java sources only. The Kotlin sources are ignored, without any warning. | Compiles the Kotlin sources, then the Java ones. Adds the Kotlin standard library to the dependencies. |
+| `jeka project: compile` | Compiles the Java sources only. The Kotlin sources of *src/main/kotlin* are ignored, with a warning (without any with JeKa 0.12.4 or older). | Compiles the Kotlin sources, then the Java ones. Adds the Kotlin standard library to the dependencies. |
 | `jeka project: test` | Ignores the tests written in Kotlin. | Compiles and runs them. |
 | `jeka intellij: sync` | Doesn't configure Kotlin. | Also writes *.idea/kotlinc.xml*, with the Kotlin version and compiler options. |
 
-## Configuration Example
+## Configuration
 
 ```properties
 jeka.classpath=dev.jeka:kotlin-plugin
@@ -47,7 +47,7 @@ jeka.classpath=dev.jeka:kotlin-plugin
 
 `@kotlin=on` is required: see [Initialization](#initialization).
 
-### Configuring for Spring-Boot
+### Spring Boot
 
 To configure a Spring-Boot project compiled with Kotlin, You just need to set the `jeka.properties`file as following:
 
@@ -65,6 +65,28 @@ jeka.kbean.default=project
 @kotlin.preset.0=SPRING
 ```
 
+## Properties
+
+|Property |Description  |
+|-------|-------------|
+|kotlinVersion [String] |Overrides the Kotlin version for compiling and running defined in 'jeka.kotlin.version' property. |
+|sourceDir [String] |Location of Kotlin sources. |
+|testSourceDir [String] |Location of Kotlin sources for tests. |
+|includeStdlib [boolean] |If true, includes standard lib for compiling. |
+|kotlinApiVersion [String] |The Kotlin api version. If null, this will be deduced from Kotlin version. |
+|configureProject [boolean] |If true, the project KBean will be automatically configured to use Kotlin. |
+|preset.[key] [enum:KotlinKBean$Preset] |Suggest preconfigured settings. |
+|pluginOption.[key].pluginId [String] |The compiler plugin id we want to setup. |
+|pluginOption.[key].key [String] |Property key to setup. |
+|pluginOption.[key].value [String] |Property value to setup. |
+|plugin.[key] [String] |Compiler plugins. Can be a Maven coordinate or a JAR path. Version is optional if it's a coordinate. |
+
+## Commands
+
+|Command |Description  |
+|--------|-------------|
+|info |Displays info about Kotlin configuration. |
+
 ## Programmatic Usage
 Some settings need to be configured programmatically. Below is an example using Kotlin for consistency:
 
@@ -80,36 +102,3 @@ class Build : KBean() {
     }
 }
 ```
-
-## Generated Doc
-
-**This KBean post-initializes the following KBeans:**
-
-|Post-initialised KBean   |Description  |
-|-------|-------------|
-|ProjectKBean |Adds Kotlin source compilation and Kotlin standard library to dependencies. |
-|IntellijKBean |Generates specific .idea/kotlinc.xml with relevant values. |
-
-
-**This KBean exposes the following fields:**
-
-|Field  |Description  |
-|-------|-------------|
-|kotlinVersion [String] |Overrides the Kotlin version for compiling and running defined in 'jeka.kotlin.version' property. |
-|sourceDir [String] |Location of Kotlin sources. |
-|testSourceDir [String] |Location of Kotlin sources for tests. |
-|includeStdlib [boolean] |If true, includes standard lib for compiling. |
-|kotlinApiVersion [String] |The Kotlin api version. If null, this will be deduced from Kotlin version. |
-|configureProject [boolean] |If true, the project KBean will be automatically configured to use Kotlin. |
-|preset.[key] [enum:KotlinKBean$Preset] |Suggest preconfigured settings. |
-|pluginOption.[key].pluginId [String] |The compiler plugin id we want to setup. |
-|pluginOption.[key].key [String] |Property key to setup. |
-|pluginOption.[key].value [String] |Property value to setup. |
-|plugin.[key] [String] |Compiler plugins. Can be a Maven coordinate or a JAR path. Version is optional if it's a coordinate. |
-
-
-**This KBean exposes the following methods:**
-
-|Method  |Description  |
-|--------|-------------|
-|info |Displays info about Kotlin configuration. |

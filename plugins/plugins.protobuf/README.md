@@ -13,23 +13,6 @@ Compiles Protocol Buffers (`.proto`) files to Java sources, with the official `p
 Supported platforms are those Maven Central publishes `protoc` for: Linux (`x86_64`, `aarch_64`, `x86_32`,
 `ppcle_64`, `s390_64`), macOS (`x86_64`, `aarch_64`) and Windows (`x86_64`, `x86_32`).
 
-**This KBean post-initializes the following KBeans:**
-
-| Post-initialised KBean | Description                     |
-|------------------------|---------------------------------|
-| ProjectKBean           | Generates Java sources from the `.proto` files before each compilation of the project, and adds `protobuf-java` to its compile dependencies. |
-
-
-**This KBean exposes the following fields:**
-
-| Field                       | Description                                                                                                                                                                                                                 |
-|-----------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| protoPath [String]          | The path (relative to project root) of directory containing the proto files. Default: `src/main/proto`.                                                                                                                     |
-| protobufVersion [String]    | The version of `com.google.protobuf:protobuf-java` to include in compile-time dependencies. If empty, this dependency won't be included automatically. Default: `4.36.2`.                                                   |
-| protocVersion [String]      | The version of `com.google.protobuf:protoc` (e.g. `4.36.2`; a protoc release version as `36.2` is accepted too). If empty (the default), it is the same as `protobufVersion`, or `4.36.2` if that one is empty too.          |
-| extraProtocOptions [String] | Extra options to pass to protoc (see `protoc --help`), e.g. `--experimental_allow_proto3_optional`. `--include_std_types` adds the well-known types (`google/protobuf/*.proto`, taken from `protobuf-java`) to the proto path. |
-
-
 Resources:
   - Source Code: [Visit here](src/dev/jeka/plugins/protobuf/ProtobufKBean.java).
   - How to use Protocol Buffers: [Visit here](https://protobuf.dev/)
@@ -47,7 +30,7 @@ properties, is not enough. Either:
 |---|---|---|
 | `jeka project: compile` | Ignores the `.proto` files: code using the generated classes doesn't compile. | Generates the Java sources from the `.proto` files, then compiles them. Adds `protobuf-java` to the compile dependencies. |
 
-## Configure Example
+## Configuration
 
 ```properties
 jeka.classpath=dev.jeka:protobuf-plugin
@@ -64,6 +47,15 @@ jeka.classpath=dev.jeka:protobuf-plugin
 
 Then `jeka project: compile` generates the Java sources in `jeka-output/generated-sources/java/protobuf`, and
 compiles them with the project.
+
+## Properties
+
+| Property                    | Description                                                                                                                                                                                                                 |
+|-----------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| protoPath [String]          | The path (relative to project root) of directory containing the proto files. Default: `src/main/proto`.                                                                                                                     |
+| protobufVersion [String]    | The version of `com.google.protobuf:protobuf-java` to include in compile-time dependencies. If empty, this dependency won't be included automatically. Default: `4.36.2`.                                                   |
+| protocVersion [String]      | The version of `com.google.protobuf:protoc` (e.g. `4.36.2`; a protoc release version as `36.2` is accepted too). If empty (the default), it is the same as `protobufVersion`, or `4.36.2` if that one is empty too.          |
+| extraProtocOptions [String] | Extra options to pass to protoc (see `protoc --help`), e.g. `--experimental_allow_proto3_optional`. `--include_std_types` adds the well-known types (`google/protobuf/*.proto`, taken from `protobuf-java`) to the proto path. |
 
 ## Programmatic Usage
 
@@ -101,6 +93,6 @@ which is no longer maintained:
 - A failure of protoc now fails the build with protoc's output. Before, protoc-jar could exit with 0 without
   generating anything when it had no protoc for the platform.
 
-## Example
+## Examples
 
 [`samples/basic`](samples/basic) is a complete project using this plugin, run by the build of JeKa (`SamplesTest`).

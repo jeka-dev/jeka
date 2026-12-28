@@ -18,7 +18,6 @@ package dev.jeka.plugins.nexus;
 
 import dev.jeka.core.api.depmanagement.publication.JkMavenPublication;
 import dev.jeka.core.api.function.JkConsumers;
-import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.tool.JkDoc;
 import dev.jeka.core.tool.JkDocUrl;
@@ -55,11 +54,7 @@ public class NexusKBean extends KBean {
 
     @JkDoc("Closes and releases the nexus repositories used by project KBean to publish artifacts.")
     public void closeAndRelease() {
-        MavenKBean mavenKBean = getRunbase().find(MavenKBean.class).orElse(null);
-        if (mavenKBean == null) {
-            JkLog.error("No MavenKBean found in runbase %s.", getBaseDir());
-            return;
-        }
+        MavenKBean mavenKBean = load(MavenKBean.class);
         JkNexusRepos nexusRepos  = getJkNexusRepos(mavenKBean.getPublication());
         if (nexusRepos == null) {
             return;
