@@ -58,26 +58,45 @@ final class GradleModuleMetadata {
      * @param all         'groupId:artifactId' of all the modules it points to, for all platforms.
      * @param constraints The versions required by the dependency constraints of the runtime variant, and by the root
      *                    module that the module of a Kotlin platform belongs to, keyed by 'groupId:artifactId'.
+     * @param preferred   'groupId:artifactId' of all the modules it points to for the platform of the selected one.
+     * @param root        The root module that the module of a Kotlin platform belongs to, or null.
      */
-    record Content(ArtifactRef selected, Set<String> all, Map<String, String> constraints) {
+    record Content(ArtifactRef selected, Set<String> all, Map<String, String> constraints, Set<String> preferred,
+                   ArtifactRef root) {
     }
 
     static Content read(String json, List<String> platforms) {
         Object root = new JsonParser(json).parse();
-        Set<String> all = new LinkedHashSet<>();
+        Set<String> all = modules(root, null);
+        Map<String, String> constraints = constraints(root);
+        ArtifactRef rootComponent = rootComponent(root);
+        if (rootComponent != null) {
+            constraints.putIfAbsent(rootComponent.groupId() + ":" + rootComponent.artifactId(),
+                    rootComponent.version());
+        }
+        Set<String> preferred = platforms.stream()
+                .map(platform -> modules(root, platform))
+                .filter(modules -> !modules.isEmpty())
+                .findFirst().orElse(Set.of());
+        return new Content(platformModule(root, platforms), all, constraints, preferred, rootComponent);
+    }
+
+    // 'groupId:artifactId' of the modules that the variants point to, for the specified platform, or all if null
+    private static Set<String> modules(Object root, String platform) {
+        Set<String> result = new LinkedHashSet<>();
         if (root instanceof Map<?, ?> rootMap && rootMap.get(VARIANTS) instanceof List<?> variants) {
             for (Object variant : variants) {
                 if (variant instanceof Map<?, ?> variantMap
                         && variantMap.get(AVAILABLE_AT) instanceof Map<?, ?> availableAt
                         && availableAt.get(GROUP) instanceof String group
-                        && availableAt.get(MODULE) instanceof String module) {
-                    all.add(group + ":" + module);
+                        && availableAt.get(MODULE) instanceof String module
+                        && (platform == null || variantMap.get("attributes") instanceof Map<?, ?> attributes
+                                && platform.equals(attributes.get(PLATFORM_ATTRIBUTE)))) {
+                    result.add(group + ":" + module);
                 }
             }
         }
-        Map<String, String> constraints = constraints(root);
-        addRootComponent(root, constraints);
-        return new Content(platformModule(root, platforms), all, constraints);
+        return result;
     }
 
     /*
@@ -86,7 +105,7 @@ final class GradleModuleMetadata {
      * raised to it, as androidx.annotation:annotation:1.1.0 by annotation-jvm:1.9.1. Without it, the code of both
      * versions ends in the classpath.
      */
-    private static void addRootComponent(Object root, Map<String, String> constraints) {
+    private static ArtifactRef rootComponent(Object root) {
         if (root instanceof Map<?, ?> rootMap
                 && rootMap.get("component") instanceof Map<?, ?> component
                 && component.get("url") instanceof String
@@ -94,8 +113,9 @@ final class GradleModuleMetadata {
                 && component.get(MODULE) instanceof String module
                 && component.get(VERSION) instanceof String version
                 && !version.isBlank()) {
-            constraints.putIfAbsent(group + ":" + module, version.trim());
+            return ArtifactRef.pom(group, module, version.trim());
         }
+        return null;
     }
 
     /**
