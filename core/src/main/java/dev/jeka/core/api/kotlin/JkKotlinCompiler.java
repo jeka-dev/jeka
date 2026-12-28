@@ -30,8 +30,12 @@ import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.internal.utils.SystemUtils;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -164,7 +168,7 @@ public final class JkKotlinCompiler {
                     .assertNoError()
                     .getFiles();
             JkLog.endTask();
-            kotlincDir.importFiles(kotlincFiles.toList());
+            install(kotlincFiles.toList(), kotlincDir.getRoot());
         }
         return new JkKotlinCompiler(null,
                 new JarsVersionAndTarget(kotlincFiles, kotlinVersion, target));
@@ -445,6 +449,43 @@ public final class JkKotlinCompiler {
             @JkDepSuggest(versionOnly = true, hint = KOTLIN_COMPILER_COORDINATES) String version) {
 
         return JkLocator.getCacheDir().resolve("kotlinc").resolve(version);
+    }
+
+    /**
+     * Copies the files to a directory that appears at once, with all of them: several JeKa processes may do it at the
+     * same time, as a build and 'android: emulator' on the first use. The first one wins, the others use its files.
+     */
+    static void install(List<Path> files, Path dir) {
+        try {
+            // Not a temp directory: only its owner could read it
+            Path staging = Files.createDirectories(dir.resolveSibling(".installing-" + UUID.randomUUID()));
+            try {
+                for (Path file : files) {
+                    Files.copy(file, staging.resolve(file.getFileName().toString()), StandardCopyOption.REPLACE_EXISTING);
+                }
+                moveUnlessInstalled(staging, dir);
+            } finally {
+                JkPathTree.of(staging).deleteRoot();
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static void moveUnlessInstalled(Path staging, Path dir) throws IOException {
+        try {
+            Files.move(staging, dir);
+        } catch (IOException e) {
+            // The exception depends on the platform. All is well when another process has just installed the files.
+            JkPathTree installed = JkPathTree.of(dir);
+            if (installed.exists() && installed.containFiles()) {
+                return;
+            }
+            if (!Files.deleteIfExists(dir)) {  // an empty one, left by an interrupted run
+                throw e;
+            }
+            Files.move(staging, dir);
+        }
     }
 
     private Result run(JkKotlinJvmCompileSpec compileSpec) {
