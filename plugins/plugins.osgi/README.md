@@ -12,6 +12,18 @@ instructions.
   of the `project` KBean), it is neither created nor processed again.
 - The compile dependencies are given to bnd, which reads their manifests to put version ranges on the imported packages.
 
+## Initialization
+
+**Required.** The plugin has no effect on the build until it is initialized. Having it in `jeka.classpath`, or setting its
+properties, is not enough. Either:
+
+- add `@osgi=on` to *jeka.properties*, to [initialize it](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) on every run of `jeka`;
+- or name it on the command line, to initialize it for that run only: `jeka project: pack osgi:`.
+
+| Command | Without initialization | With initialization |
+|---|---|---|
+| `jeka project: pack` | Creates a plain jar. | Creates the jar, then adds the OSGi headers to its manifest. |
+
 ## Configure
 
 In `jeka.properties`:
@@ -29,9 +41,7 @@ jeka.classpath=dev.jeka:osgi-plugin
 @osgi.instructions.Bundle-Name=Acme library
 ```
 
-`@osgi=on` [initializes the
-plugin](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) automatically, on every
-run of `jeka`: the OSGi headers are added to the manifest each time the jar of the project is created.
+`@osgi=on` is required: see [Initialization](#initialization).
 
 Then `jeka project: pack` creates `jeka-output/com.acme.acme-lib.jar` with a manifest holding:
 

@@ -21,6 +21,19 @@ The key is free: request it with your email address, and activate it with the li
 `NVD_API_KEY` environment variable (a secret in CI), or with `@owasp.nvdApiKey` in your user's `global.properties`.
 Don't commit it in the `jeka.properties` of a project.
 
+## Initialization
+
+**Optional.** Its own methods work without it. Initialize the plugin to run it as part of the project build. Either:
+
+- add `@owasp=on` to *jeka.properties*, to [initialize it](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) on every run of `jeka`;
+- or name it on the command line, to initialize it for that run only: `jeka project: build owasp:`.
+
+| Command | Without initialization | With initialization |
+|---|---|---|
+| `jeka owasp: check` | Runs the analysis. | Same. |
+| `jeka project: checkQuality` | Doesn't run the analysis. | Runs the analysis. |
+| `jeka project: build` | Doesn't run the analysis. | Runs the analysis, after the tests and the packaging. |
+
 ## Configure
 
 In `jeka.properties`:
@@ -33,10 +46,7 @@ jeka.classpath=dev.jeka:owasp-plugin
 @owasp.failOnCvss=7
 ```
 
-`@owasp=on` [initializes the
-plugin](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) automatically, on every
-run of `jeka`: `owasp: check` also runs with the quality checks of the project, in `jeka project: checkQuality` and
-`jeka project: build`.
+`@owasp=on` is optional: see [Initialization](#initialization).
 
 Then:
 

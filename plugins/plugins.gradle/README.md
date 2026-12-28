@@ -66,6 +66,16 @@ jeka.program.build.native=gradle: wrapNative appModule=app -Djeka.java.distrib=g
 
 See [sample/](sample/) for a complete working example.
 
+## Initialization
+
+**Not needed.** `@gradle=on` changes nothing in the build. With the plugin in `jeka.classpath`, call its methods: naming it on
+the command line [initializes it](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized).
+
+| Command | Without initialization | With initialization |
+|---|---|---|
+| `jeka gradle: wrapPackage` | Runs the Gradle build. | Same. |
+| `jeka project: pack` | Doesn't run Gradle. | Same. |
+
 ## KBean Fields
 
 | Field       | Type   | Default | Description                                                                              |

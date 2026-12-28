@@ -14,6 +14,20 @@ as the Spotless Maven and Gradle plugins do:
 It covers the Java files of the main and test sources. spotless-lib and the formatter are downloaded at first use, and
 run isolated from the build classpath.
 
+## Initialization
+
+**Optional.** Its own methods work without it. Initialize the plugin to run it as part of the project build. Either:
+
+- add `@spotless=on` to *jeka.properties*, to [initialize it](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) on every run of `jeka`;
+- or name it on the command line, to initialize it for that run only: `jeka project: build spotless:`.
+
+| Command | Without initialization | With initialization |
+|---|---|---|
+| `jeka spotless: check` | Runs the check. | Same. |
+| `jeka project: checkQuality` | Doesn't run the check. | Runs the check. |
+| `jeka project: build` | Doesn't run the check. | Runs the check, after the tests and the packaging. |
+| `jeka spotless: apply` | Formats the sources. | Same. `project: build` never formats them, it only checks. |
+
 ## Configure
 
 In `jeka.properties`:
@@ -23,10 +37,7 @@ jeka.classpath=dev.jeka:spotless-plugin
 @spotless=on
 ```
 
-`@spotless=on` [initializes the
-plugin](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) automatically, on every
-run of `jeka`: `spotless: check` also runs with the quality checks of the project, so that `jeka project: checkQuality`
-and `jeka project: build` fail on an unformatted source.
+`@spotless=on` is optional: see [Initialization](#initialization).
 
 Then:
 

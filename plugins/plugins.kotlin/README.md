@@ -10,6 +10,20 @@ Add Kotlin compilation capability to `project` KBean.
 - Source code: [View Source](src/dev/jeka/plugins/kotlin/KotlinKBean.java).
 - Example project: [SpringBoot Kotlin ReactJS Example](https://github.com/jeka-dev/working-examples/tree/master/springboot-kotlin-reactjs).
 
+## Initialization
+
+**Required.** The plugin has no effect on the build until it is initialized. Having it in `jeka.classpath`, or setting its
+properties, is not enough. Either:
+
+- add `@kotlin=on` to *jeka.properties*, to [initialize it](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) on every run of `jeka`;
+- or name it on the command line, to initialize it for that run only: `jeka project: compile kotlin:`.
+
+| Command | Without initialization | With initialization |
+|---|---|---|
+| `jeka project: compile` | Compiles the Java sources only. The Kotlin sources are ignored, without any warning. | Compiles the Kotlin sources, then the Java ones. Adds the Kotlin standard library to the dependencies. |
+| `jeka project: test` | Ignores the tests written in Kotlin. | Compiles and runs them. |
+| `jeka intellij: sync` | Doesn't configure Kotlin. | Also writes *.idea/kotlinc.xml*, with the Kotlin version and compiler options. |
+
 ## Configuration Example
 
 ```properties
@@ -31,9 +45,7 @@ jeka.classpath=dev.jeka:kotlin-plugin
 @kotlin.preset.0=SPRING
 ```
 
-`@kotlin=on` [initializes the
-plugin](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) automatically, on every
-run of `jeka`: the Kotlin sources of the project, main and test, are compiled along with the Java ones.
+`@kotlin=on` is required: see [Initialization](#initialization).
 
 ### Configuring for Spring-Boot
 

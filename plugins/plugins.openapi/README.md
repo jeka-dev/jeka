@@ -20,6 +20,22 @@ Resources:
   - OpenAPI Generator: [Visit here](https://openapi-generator.tech/docs/usage).
   - OpenAPI Generator documentation: [Visit here](https://openapi-generator.tech/docs/usage/#generate).
 
+## Initialization
+
+**Optional.** Its own methods work without it. Initialize the plugin to run it as part of the project build. Either:
+
+- add `@openapi=on` to *jeka.properties*, to [initialize it](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) on every run of `jeka`;
+- or name it on the command line, to initialize it for that run only: `jeka project: compile openapi:`.
+
+| Command | Without initialization | With initialization |
+|---|---|---|
+| `jeka project: compile` | Generates nothing. | Generates the code from the OpenAPI definitions, then compiles it with the project. |
+| `jeka openapi: generate` | Generates the code, without compiling it. | Same. |
+| `jeka openapi: exec`, `helpGenerate`... | Runs the OpenAPI generator. | Same. |
+
+Initialize it if your project compiles the generated code: otherwise `project: compile` doesn't generate it. With
+`@openapi.configureProject=false`, `@openapi=on` leaves the build unchanged.
+
 ## Configuration
 
 You can append openapi source generator to your working project, just declaring properties in your *jeka.properties* file, 
@@ -63,9 +79,7 @@ jeka.classpath=dev.jeka:openapi-plugin
   --additional-properties useJakartaEe=true
 ```
 
-`@openapi=on` [initializes the
-plugin](https://jeka-dev.github.io/jeka/concepts/kbean-lifecycle/#which-kbeans-are-initialized) automatically, on every
-run of `jeka`: the code is generated from the OpenAPI definitions before each compilation of the project.
+`@openapi=on` is optional: see [Initialization](#initialization).
 
 !!! Note:
     Intellij JeKa plugin provides auto-completion to suggest options and values.
