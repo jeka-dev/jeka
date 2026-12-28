@@ -14,7 +14,7 @@
 | `jeka maven: publish` | Publishes the artifacts. The staging repositories stay open: close and release them yourself. | Publishes the artifacts, then closes the staging repositories, waits until it is done, and releases them. |
 | `jeka nexus: closeAndRelease` | Closes and releases the repositories left open by a previous run. | Same. |
 
-With JeKa 0.12.5 or older, add `maven:` to the command, as `jeka maven: nexus: closeAndRelease`: it does nothing otherwise.
+With JeKa 0.12.4 or older, add `maven:` to the command, as `jeka maven: nexus: closeAndRelease`: it does nothing otherwise.
 
 ## Configuration
 

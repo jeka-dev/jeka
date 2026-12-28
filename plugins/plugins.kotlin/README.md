@@ -20,7 +20,7 @@ properties, is not enough. Either:
 
 | Command | Without initialization | With initialization |
 |---|---|---|
-| `jeka project: compile` | Compiles the Java sources only. The Kotlin sources of *src/main/kotlin* are ignored, with a warning (without any with JeKa 0.12.5 or older). | Compiles the Kotlin sources, then the Java ones. Adds the Kotlin standard library to the dependencies. |
+| `jeka project: compile` | Compiles the Java sources only. The Kotlin sources of *src/main/kotlin* are ignored, with a warning (without any with JeKa 0.12.4 or older). | Compiles the Kotlin sources, then the Java ones. Adds the Kotlin standard library to the dependencies. |
 | `jeka project: test` | Ignores the tests written in Kotlin. | Compiles and runs them. |
 | `jeka intellij: sync` | Doesn't configure Kotlin. | Also writes *.idea/kotlinc.xml*, with the Kotlin version and compiler options. |
 

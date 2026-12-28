@@ -29,7 +29,7 @@ properties, is not enough. Either:
 
 `@nodejs.configureProject=false` leaves the project unchanged: only `nodejs: exec` works.
 
-With JeKa 0.12.5 or older, `configureProject` is `false` by default: also set `@nodejs.configureProject=true`.
+With JeKa 0.12.4 or older, `configureProject` is `false` by default: also set `@nodejs.configureProject=true`.
 
 ## Configuration
 
