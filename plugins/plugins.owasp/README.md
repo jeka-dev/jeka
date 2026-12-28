@@ -34,7 +34,7 @@ Don't commit it in the `jeka.properties` of a project.
 | `jeka project: checkQuality` | Doesn't run the analysis. | Runs the analysis. |
 | `jeka project: build` | Doesn't run the analysis. | Runs the analysis, after the tests and the packaging. |
 
-## Configure
+## Configuration
 
 In `jeka.properties`:
 
@@ -76,7 +76,7 @@ It lists the vulnerabilities found, writes the reports in `jeka-output/owasp`, a
 The analyzers that need tools a Java build doesn't have (.NET assembly, npm, yarn and pnpm audits) are turned off; turn
 one on with `settings.<key>=true`. Run `jeka owasp: --doc` to list the properties.
 
-## Programmatic use
+## Programmatic Usage
 
 ```java
 @JkPostInit
@@ -96,6 +96,6 @@ private void postInit(ProjectKBean projectKBean) {
 }
 ```
 
-## Sample
+## Examples
 
 [samples/basic](samples/basic): a project depending on a vulnerable library on purpose.

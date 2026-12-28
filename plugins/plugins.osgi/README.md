@@ -24,7 +24,7 @@ properties, is not enough. Either:
 |---|---|---|
 | `jeka project: pack` | Creates a plain jar. | Creates the jar, then adds the OSGi headers to its manifest. |
 
-## Configure
+## Configuration
 
 In `jeka.properties`:
 
@@ -74,7 +74,7 @@ Unless the instructions set them:
 
 Run `jeka osgi: --doc` to list them.
 
-## Programmatic use
+## Programmatic Usage
 
 ```java
 @JkPostInit

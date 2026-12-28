@@ -203,7 +203,7 @@ public class JkNodeJsProject {
 
     /**
      * Registers this Node.js project in the specified project: the tests run after the Java tests, and the build
-     * then the pack action run before the jar is created.
+     * then the pack action run before the jar is created. Without build command, only the pack action runs.
      * <p>
      * As the compilation empties the class directory, the pack action also runs after it when the build directory
      * exists, without building again: so a compilation not followed by <code>pack</code> (e.g. for a native
@@ -217,7 +217,9 @@ public class JkNodeJsProject {
          project.test.postActions.append(TEST_TASK_NAME, this::test);
          project.compilation.postCompileActions.append(COPY_TASK_NAME, this::packIfBuilt);
          project.pack.actions.insertBefore(PACK_TASK_NAME, JkProjectPackaging.CREATE_JAR_ACTION, () -> {
-             this.build();
+             if (!buildCommands.isEmpty()) {
+                 this.build();
+             }
              this.pack();
          });
          return this;

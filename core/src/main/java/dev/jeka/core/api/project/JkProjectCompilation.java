@@ -508,6 +508,7 @@ public class JkProjectCompilation {
             JkLog.verbose("Java compilation skipped.");
             return;
         }
+        warnIfKotlinSourcesIgnored();
         PathUtils.createDirectories(getGeneratedSourcesForAnnoProcessors());
         JkJavaVersion javaVersion = project.getJvmTargetVersion() == null ? JkJavaVersion.ofCurrent()
                 : project.getJvmTargetVersion();
@@ -519,6 +520,16 @@ public class JkProjectCompilation {
         }
         if (status == JkJavaCompilerToolChain.Status.FAILED) {
             throw new IllegalStateException("Compilation of Java sources failed.");
+        }
+    }
+
+    // The 'kotlin' plugin compiles them in a pre-compile action: without any, nothing does.
+    private void warnIfKotlinSourcesIgnored() {
+        Path kotlinDir = project.getBaseDir().resolve("src").resolve("production".equals(purpose()) ? "main" : "test").resolve("kotlin");
+        if (hasOnlyDefaultPreCompileActions() && Files.isDirectory(kotlinDir)
+                && JkPathTree.of(kotlinDir).andMatching("**/*.kt", "*.kt").containFiles()) {
+            JkLog.warn("The Kotlin sources of %s are not compiled. Add 'dev.jeka:kotlin-plugin' to 'jeka.classpath', "
+                    + "and '@kotlin=on' to jeka.properties.", project.getBaseDir().relativize(kotlinDir));
         }
     }
 

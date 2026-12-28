@@ -28,7 +28,7 @@ run isolated from the build classpath.
 | `jeka project: build` | Doesn't run the check. | Runs the check, after the tests and the packaging. |
 | `jeka spotless: apply` | Formats the sources. | Same. `project: build` never formats them, it only checks. |
 
-## Configure
+## Configuration
 
 In `jeka.properties`:
 
@@ -74,7 +74,7 @@ To choose the steps:
 The encoding is the source encoding of the project (`UTF-8` by default). Run `jeka spotless: --doc` to list the
 properties.
 
-## Programmatic use
+## Programmatic Usage
 
 ```java
 @JkPostInit
@@ -93,6 +93,6 @@ private void postInit(ProjectKBean projectKBean) {
 `JkSpotless.check(files)` returns the files that are not formatted, `JkSpotless.apply(files)` formats them and
 returns those that changed.
 
-## Sample
+## Examples
 
 [samples/basic](samples/basic): a project checked with google-java-format, an import order and a license header.

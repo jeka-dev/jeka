@@ -1,3 +1,21 @@
+# 0.12.6
+
+The plugins follow the same rules: `@<kbean>=on` is enough to plug one into the build, and its own methods work without it.
+
+## Improvements
+
+- **nodejs plugin**: `@nodejs=on` builds and tests the JS application with the project as soon as `buildCmd` or `testCmd` is set:
+  `configureProject` is now `true` by default, as in the other plugins. To keep the project unchanged, set
+  `@nodejs.configureProject=false`. A project with only `testCmd` no longer fails on `pack`.
+- JeKa warns when *src/main/kotlin* or *src/test/kotlin* holds sources that nothing compiles, as the `kotlin` plugin is not
+  initialized. They were ignored silently.
+- The README of each plugin has the same plan, and says whether the plugin must be initialized, with its commands with and
+  without it.
+
+## Bug Fixes
+
+- **nexus plugin**: `jeka nexus: closeAndRelease` works on its own. It did nothing unless the command line also named `maven:`.
+
 # 0.12.5
 
 Maven and Gradle applications compile to native executables without any native configuration in their build. On Windows, they

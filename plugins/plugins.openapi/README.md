@@ -84,7 +84,6 @@ jeka.classpath=dev.jeka:openapi-plugin
 !!! Note:
     Intellij JeKa plugin provides auto-completion to suggest options and values.
 
-
 See project example [here](sample-props/jeka.properties).
 
 ### Generated tests
@@ -120,6 +119,29 @@ jeka project: compile openapi: useCache=false
 ```
 
 With a `JkOpenApiSourceGenerator`, call `setUseCache(false)`. `--clean-work` deletes the cache.
+
+## Properties
+
+| Property | Description | Default |
+|---|---|---|
+| `gen.config.<key>.<option>` | A generation, given option by option. See [Configuration](#configuration). | |
+| `gen.cmdLine.<key>` | A generation, given as a command line of openapi-generator-cli. | |
+| `configureProject` | Generates the code before each compilation of the project, when the plugin is initialized. | `true` |
+| `useCache` | Doesn't launch a generator whose spec and options are unchanged. | `true` |
+| `cliVersion` | Version of openapi-generator-cli. | chosen by the plugin |
+| `cmdLine` | Command line run by `openapi: exec`. | |
+| `generatorName` | Generator described by `openapi: helpGenerator`. | `java` |
+
+## Commands
+
+| Command | Description |
+|---|---|
+| `generate` | Runs all the generations of `gen`. |
+| `exec` | Runs openapi-generator-cli with `cmdLine`. |
+| `helpCli` | Displays the help of openapi-generator-cli. |
+| `helpGenerate` | Displays the options of its `generate` command. |
+| `helpListGenerators` | Lists the generators. |
+| `helpGenerator` | Displays the options of the generator `generatorName`. |
 
 ## Display openapi help
 
@@ -175,4 +197,3 @@ private void postInit(ProjectKBean projectKBean) {
 ```
 
 See project example [here](sample-prog/jeka-src/SampleProgBuild.java).
-

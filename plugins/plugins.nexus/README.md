@@ -1,6 +1,6 @@
 <img src="../../docs/images/plugins/nexus.png" alt="Nexus (repo) + JeKa" width="360">
 
-# Nexus (repo) Plugin for JeKa
+# Nexus Plugin for JeKa
 
 ## Initialization
 
@@ -12,10 +12,9 @@
 | Command | Without initialization | With initialization |
 |---|---|---|
 | `jeka maven: publish` | Publishes the artifacts. The staging repositories stay open: close and release them yourself. | Publishes the artifacts, then closes the staging repositories, waits until it is done, and releases them. |
-| `jeka maven: nexus: closeAndRelease` | Closes and releases the repositories left open by a previous run. | Same. |
+| `jeka nexus: closeAndRelease` | Closes and releases the repositories left open by a previous run. | Same. |
 
-`closeAndRelease` needs the `maven` KBean, which knows the repository: without `maven:` on the command line or `@maven=on`,
-it logs `No MavenKBean found` and does nothing.
+With JeKa 0.12.5 or older, add `maven:` to the command, as `jeka maven: nexus: closeAndRelease`: it does nothing otherwise.
 
 ## Configuration
 
@@ -31,42 +30,22 @@ jeka.classpath=dev.jeka:nexus-plugin
 @nexus.readTimeout=90000
 ```
 
-## Programmatic Usage
+## Properties
 
-You can use directly `JkNexusRepos` class for lower-level access.
-
-Source Code: [Visit here](src/dev/jeka/plugins/nexus/NexusKBean.java)
-
-
-_____________________________
-**Auto-Generated Documentation**
-_____________________________
-
-
-**This KBean post-initializes the following KBeans:**
-
-|Post-initialised KBean   |Description  |
-|-------|-------------|
-|MavenKBean |Closes and releases the Nexus staging repositories once the artifacts are published. |
-
-
-**This KBean exposes the following fields:**
-
-|Field  |Description  |
+|Property |Description  |
 |-------|-------------|
 |profileNamesFilter [String] |Comma separated filters for taking in account only repositories with specified profile names. |
 |closeTimeout [int] |Timeout in seconds, before the 'close' operation times out. |
 |readTimeout [int] |Read timeout in millis, when querying the Nexus repo via http. 0 means no timeout. |
 
+## Commands
 
-**This KBean exposes the following methods:**
-
-|Method  |Description  |
+|Command |Description  |
 |--------|-------------|
 |closeAndRelease |Closes and releases the nexus repositories used by project KBean to publish artifacts. |
 
+## Programmatic Usage
 
+You can use directly `JkNexusRepos` class for lower-level access.
 
-
-
-
+Source Code: [Visit here](src/dev/jeka/plugins/nexus/NexusKBean.java)
