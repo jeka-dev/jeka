@@ -73,7 +73,7 @@ class JkPropertiesTest {
         assertEquals("https://example.com:8080/value", props.get("c"));
         assertEquals("[]", props.get("d"));   // defined, though empty
         Exception e = assertThrows(IllegalArgumentException.class, () -> props.get("e"));
-        assertEquals("Property 'e' has a reference in the default value of '${jk.test.zzz}': only a plain text is supported.",
+        assertEquals("The default value of '${jk.test.zzz}' has a reference: only a plain text is supported.",
                 e.getMessage());
     }
 

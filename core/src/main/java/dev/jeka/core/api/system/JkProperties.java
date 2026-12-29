@@ -376,18 +376,7 @@ public final class JkProperties {
 
     private String interpolate(String propertyName, String string, Set<String> resolving) {
         return StringUtils.interpolate(string, token -> {
-            String value = get(token, resolving);
-            int separator = token.indexOf(':');
-            if (value == null && separator > 0) {   // ${name:default}
-                String defaultValue = token.substring(separator + 1);
-                if (defaultValue.contains("${")) {
-                    throw new IllegalArgumentException(String.format("Property '%s' has a reference in the default "
-                            + "value of '${%s}': only a plain text is supported.", propertyName,
-                            token.substring(0, separator)));
-                }
-                value = get(token.substring(0, separator), resolving);
-                return value == null ? defaultValue : value;
-            }
+            String value = StringUtils.resolveReference(token, name -> get(name, resolving));
             if (value == null) {
                 throw new IllegalArgumentException(String.format(
                         "Property '%s' references '${%s}' which is not defined.", propertyName, token));

@@ -141,7 +141,7 @@ class PropertiesHandler {
                 .withFallback(globalProperties());
         Map<String, String> result = new HashMap<>();
         rawProps.forEach((key, value) -> result.put(key, StringUtils.interpolate(value, token -> {
-            String tokenValue = context.get(token);
+            String tokenValue = StringUtils.resolveReference(token, context::get);
             if (tokenValue == null) {
                 throw new IllegalArgumentException(String.format(
                         "Property '%s' references '${%s}' which is not defined (from %s).", key, token, source));

@@ -203,7 +203,8 @@ public class DependenciesTxt {
         String currentSection;
 
         for (String rawLine : PathUtils.readAllLines(path)) {
-           String line = StringUtils.interpolate(rawLine, properties::get).trim();
+           String line = StringUtils.interpolate(rawLine,
+                   token -> StringUtils.resolveReference(token, properties::get)).trim();
 
             if (line.isEmpty() || line.startsWith("#")) {
                 continue;
