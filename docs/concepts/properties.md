@@ -63,8 +63,8 @@ jeka.repos.publish.password=my-secret
 ```
 
 A value can also reference an environment variable, as `jeka.repos.publish.password=${MY_REPO_PASSWORD}`. In this
-file, the variable must then be defined, or every JeKa run fails, `jeka --inspect` included: see
-[Interpolation](#interpolation).
+file, the variable must then be defined, or every JeKa run fails, `jeka --inspect` included, unless the reference has a
+default value: see [Interpolation](#interpolation).
 
 - **One file per build**, next to the root `jeka.properties`: the root is the topmost directory of the chain of
   `jeka.properties` files (see [Inheritance](#inheritance-between-directories)). Its values apply to every module of the
