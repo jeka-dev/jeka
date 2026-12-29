@@ -31,6 +31,8 @@ run from their Git repository, and JeKa installs a JDK and runs applications fro
   one line per jar of the classpath. `--verbose` still shows it.
 - `Resolving dependencies...` is no longer printed when the output isn't a terminal, as in a file or for an AI agent: this line
   is erased once done, which only a terminal does. `--verbose` still shows it.
+- `${my.prop:default}` in a property gives a default value to a reference, which can be empty: `${release.password:}`. The
+  builds that don't need the password no longer fail when its environment variable is not set.
 
 ## Bug Fixes
 

@@ -135,6 +135,16 @@ my.repo=https://repo.example.com
 jeka.repos.download=${my.repo}/maven
 ```
 
+Add a default value after a `:`, for when the property is not defined. It is a plain text, which can be empty:
+
+```properties title="jeka.properties"
+my.url=${my.host:localhost}/api
+# The builds that don't sign run without the RELEASE_PASSWORD environment variable
+@android.release.storePassword=${release.password:}
+```
+
+JeKa 0.12.4 and older don't know this syntax: they fail on it as on an undefined property.
+
 Where JeKa looks for the referenced property depends on the file that holds the reference:
 
 | Reference in | Resolved from |
@@ -147,7 +157,7 @@ A `jeka.properties` doesn't see the values of its child directories: a child `je
 referenced key doesn't change it. With `my.ref=${my.prop}-ref` in a parent file, a child setting `my.prop=mid` still
 sees the parent's value of `my.prop` in `my.ref`: redefine `my.ref` in the child too.
 
-In `jeka.properties` and `jeka.local.properties`, a reference to an undefined property makes every run fail, except
+In `jeka.properties` and `jeka.local.properties`, a reference to an undefined property, without default value, makes every run fail, except
 the admin commands (`jeka app: list`...), even when nothing reads the property that holds it. `jeka --inspect` reads
 every property, so it fails too: its error message names the property.
 
