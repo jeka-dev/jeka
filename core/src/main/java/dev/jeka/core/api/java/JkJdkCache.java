@@ -27,11 +27,14 @@ import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.internal.utils.SystemUtils;
 import dev.jeka.core.internal.utils.ZipUtils;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Locale;
+import java.util.UUID;
 import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -60,8 +63,7 @@ public final class JkJdkCache {
      */
     public static Path getJdk(String distrib, String majorVersion) {
         Path jdkDir = jdkPath(distrib, majorVersion);
-        String javaExec = SystemUtils.IS_WINDOWS ? "java.exe" : "java";
-        if (Files.exists(jdkDir.resolve("bin/" + javaExec))) {
+        if (hasJava(jdkDir)) {
             return jdkDir;
         }
         JkLog.info("Downloading JDK " + distrib + " " + majorVersion
@@ -93,12 +95,38 @@ public final class JkJdkCache {
         Path jdkHome = JkPathTree.of(expandDir).streamBreadthFirst()
                 .filter(path -> "bin".equals(path.getFileName().toString()))
                 .findFirst().get().getParent();
-        PathUtils.createDirectories(jdkDir);
-        JkPathTree.of(jdkDir).deleteRoot();
-        PathUtils.moveDir(jdkHome, jdkDir);
+        install(jdkHome, jdkDir);
         PathUtils.deleteFile(tempArchive);
         JkPathTree.of(expandDir).deleteRoot();
         return jdkDir;
+    }
+
+    // Several JeKa processes can install the same JDK at the same time: it appears complete or not at all in the cache, and
+    // a JDK that is already there, maybe in use, is kept.
+    // Visible for testing
+    static void install(Path jdkHome, Path jdkDir) {
+        Path staged = jdkDir.resolveSibling("." + jdkDir.getFileName() + "-" + UUID.randomUUID());
+        PathUtils.createDirectories(staged);
+        JkPathTree.of(staged).deleteRoot();
+        PathUtils.moveDir(jdkHome, staged);
+        try {
+            if (Files.exists(jdkDir) && !hasJava(jdkDir)) {  // left by an interrupted installation of a former version
+                JkPathTree.of(jdkDir).deleteRoot();
+            }
+            Files.move(staged, jdkDir);
+        } catch (IOException e) {
+            if (!hasJava(jdkDir)) {
+                throw new UncheckedIOException("Cannot install the JDK in " + jdkDir, e);
+            }
+        } finally {
+            if (Files.exists(staged)) {
+                JkPathTree.of(staged).deleteRoot();
+            }
+        }
+    }
+
+    private static boolean hasJava(Path jdkDir) {
+        return Files.exists(jdkDir.resolve("bin").resolve(SystemUtils.IS_WINDOWS ? "java.exe" : "java"));
     }
 
     // Deletes the file and fails if it has not the checksum of the package.

@@ -630,7 +630,7 @@ public class JkProjectCompilation {
     }
 
     private Path getGeneratedSourcesForAnnoProcessors() {
-        return project.getBaseDir().resolve(JkLocator.OUTPUT_PATH + "/" + JkCompileLayout.GENERATED_SOURCE_PATH
+        return project.getOutputDir().resolve(JkCompileLayout.GENERATED_SOURCE_PATH
                 + "/annotation-processors");
     }
 
