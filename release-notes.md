@@ -1,3 +1,22 @@
+# 0.12.6
+
+Mostly for Android applications built with the `android` plugin: Kotlin Multiplatform dependencies no longer bring the same
+classes twice. Builds with Kotlin are also easier to read, for people and AI agents.
+
+## Improvements
+
+- An error in the Kotlin sources shows the messages of the compiler only. They came after the whole command of the compiler, with
+  one line per jar of the classpath. `--verbose` still shows it.
+- `Resolving dependencies...` is no longer printed when the output isn't a terminal, as in a file or for an AI agent: this line
+  is erased once done, which only a terminal does. `--verbose` still shows it.
+
+## Bug Fixes
+
+- An Android application no longer gets both the Android module and the JVM one of a Kotlin Multiplatform library, as with
+  `androidx.datastore:datastore-preferences` 1.1.7 and 1.2.1: D8 failed with `Type ... is defined multiple times`.
+- Two JeKa commands run at the same time can download the Kotlin compiler: on its first use, one of them failed with
+  `FileAlreadyExistsException`.
+
 # 0.12.5
 
 Maven and Gradle applications compile to native executables without any native configuration in their build. On Windows, they
