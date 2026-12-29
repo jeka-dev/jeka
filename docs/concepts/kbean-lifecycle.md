@@ -14,7 +14,8 @@ When a command starts, JeKa initializes:
 
 - the [default KBean](index.md#default-kbean);
 - the KBeans named on the command line, such as `docker` in `jeka project: pack docker: build`;
-- the KBeans activated with `@<kbean>=on` in the properties, such as `@project=on`.
+- the KBeans named with `@<kbean>=on` in the properties, such as `@project=on`. Prefer it in `jeka.properties`, for every run;
+  on the command line, name the KBean instead: `jacoco:` does the same as `-D@jacoco=on`.
 
 Then it inspects these KBean classes to find the KBeans they need, and initializes them too:
 
@@ -59,7 +60,7 @@ Each KBean goes through these steps, in this order:
 1. **Instantiation**: JeKa calls its no-argument constructor. Fields have their declared value.
 2. **Pre-initialization**: the `@JkPreInit` methods that other KBeans declare for it run. They are `static`, as the
    KBean declaring them may not exist yet. Only those of KBeans that are going to be initialized apply: the default
-   KBean, those named on the command line, those activated with `@<kbean>=on`, and those required.
+   KBean, those named on the command line, those named with `@<kbean>=on`, and those required.
 3. **Injection**: the fields annotated with `@JkInject` receive the other KBeans they ask for.
 4. **Properties**: the `@<kbean>.<field>=` properties set its fields.
 5. **Command line**: the `<field>=<value>` arguments of the command line set its fields.

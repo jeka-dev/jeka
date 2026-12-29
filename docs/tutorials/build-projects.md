@@ -53,7 +53,7 @@ jeka.kbean.default=project
   you call runs the pinned version; to run the installed one instead, use `jeka -Djeka.version=. <command>`.
 - `jeka.kbean.default=project` makes `project` the default KBean: `jeka build` means `jeka project: build`. This
   tutorial still writes `project:`, so that commands work everywhere.
-- `@custom=on` activates the build code of `jeka-src/Custom.java`. It does nothing yet: delete the class and this line
+- `@custom=on` initializes the KBean of `jeka-src/Custom.java`, the build code, on every run. It does nothing yet: delete the class and this line
   if you don't need it.
 - `@project.pack.*` makes a fat JAR, including the dependencies, with the main class found in the code.
 

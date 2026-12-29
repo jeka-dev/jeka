@@ -44,7 +44,8 @@ declaration.
 Adding a plugin to the classpath makes its methods available. It changes the build only once it is *initialized*, by either:
 
 - `@<kbean>=on` in `jeka.properties`, as `@jacoco=on`: on every run;
-- its name on the command line, as `jeka project: test jacoco:`: for this run only.
+- its name on the command line, as `jeka project: test jacoco:`: for this run only. Calling one of its methods, as
+  `jeka spotless: check`, names it too. `-D@jacoco=on` is equivalent, but longer.
 
 Setting its properties, as `@jacoco.htmlReport=true`, doesn't initialize it. See
 [Which KBeans Are Initialized](../concepts/kbean-lifecycle.md#which-kbeans-are-initialized).

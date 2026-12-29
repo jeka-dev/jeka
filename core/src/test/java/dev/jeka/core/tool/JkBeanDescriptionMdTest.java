@@ -10,7 +10,7 @@ class JkBeanDescriptionMdTest {
     @Test
     void toMdContent_preInitializer_listsPreInitializedKBeans() {
         String body = JkBeanDescription.of(PicocliHelpTest.PreInitKBean.class, false).toMdContent().body;
-        assertTrue(body.contains("On activation"), body);
+        assertTrue(body.contains("On initialization"), body);
         assertTrue(body.contains("|AVeryLongNameForATargetedKBean |"), body);
         assertTrue(body.contains("|-------|-------------|"), body);
     }

@@ -12,7 +12,7 @@ run from their Git repository, and JeKa installs a JDK and runs applications fro
   initialized. They were ignored silently.
 - The README of each plugin has the same plan, and says whether the plugin must be initialized, with its commands with and
   without it.
-- `jeka <kbean>: --doc` gathers in one section, "On activation", what `@<kbean>=on` does: the `@JkDoc` texts of the `init()`,
+- `jeka <kbean>: --doc` gathers in one section, "On initialization", what `@<kbean>=on` does: the `@JkDoc` texts of the `init()`,
   `@JkPreInit` and `@JkPostInit` methods, by KBean they act on. The texts of the plugins are completed.
 - The `gradle` KBean always runs Gradle with `--no-daemon`: its builds are one-off, on the JDK selected by JeKa, and they no
   longer leave a daemon in memory. `args=--daemon` brings it back.

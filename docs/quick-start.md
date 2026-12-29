@@ -139,7 +139,7 @@ jeka project: scaffold
 └── .jeka-work/              <- JeKa working files, git-ignored
 ```
 
-`jeka-src/Custom.java` is enabled by `@custom=on` in `jeka.properties`: delete both if you don't need build code.
+`@custom=on` in `jeka.properties` initializes the KBean of `jeka-src/Custom.java`: delete both if you don't need build code.
 
 The dependencies start with JUnit:
 
@@ -182,6 +182,30 @@ Hello World!
 Dependencies go in `jeka.project.deps`, settings in `jeka.properties`. Follow
 [Build a Java Project](tutorials/build-projects.md) to learn them, or [Build in jeka-src Mode](tutorials/build-jekasrc.md)
 for a lighter layout, with all the code in `jeka-src`.
+
+## Add a Plugin
+
+Plugins add KBeans. The `jacoco` one measures the test coverage. Add to `jeka.properties`:
+
+```properties title="jeka.properties"
+# Make the 'jacoco' KBean available
+jeka.classpath=dev.jeka:jacoco-plugin
+# Initialize it on every run: it plugs itself into the build
+@jacoco=on
+# Set one of its fields
+@jacoco.htmlReport=true
+```
+
+`@` refers to a KBean. `jeka project: build` now also writes the coverage report, in `jeka-output/jacoco`.
+
+A KBean plugs itself into the build when it is initialized, which happens in two ways:
+
+- **On every run**, with `@jacoco=on` in `jeka.properties`.
+- **For this run only**, when the command line names it: `jeka project: build jacoco:`, or `jacoco:` followed by one of its
+  methods.
+
+`jeka jacoco: --doc` tells what its initialization does, under *On initialization*. [Plugins](reference/plugins.md) lists the
+official plugins, and which ones need `@<kbean>=on`.
 
 ## Run an Application from Git
 

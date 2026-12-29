@@ -22,7 +22,7 @@ mkdir myweb && cd myweb
 jeka -cp=dev.jeka:springboot-plugin project: scaffold springboot:
 ```
 
-`-cp` adds the plugin to the classpath for this command, and `springboot:` activates it, so that `project: scaffold`
+`-cp` adds the plugin to the classpath for this command, and `springboot:` initializes it, so that `project: scaffold`
 generates a Spring Boot application. Without a version, the plugin takes the one of JeKa. If `jeka --version` prints
 a `-SNAPSHOT` version (a build from source), the plugin can't be resolved, and JeKa fails with
 `Artifact dev.jeka:springboot-plugin:...-SNAPSHOT ... not found`. Give the latest released version instead, listed on
@@ -61,7 +61,7 @@ jeka.kbean.default=project
 ```
 
 `jeka.version` pins the JeKa version that builds the project: `jeka`, or `./jeka` which needs no install, downloads it
-on first use. `jeka.classpath` keeps the plugin on the classpath for every command, and `@springboot=on` activates it:
+on first use. `jeka.classpath` keeps the plugin on the classpath for every command, and `@springboot=on` initializes it on every run:
 it makes `project: pack` create a bootable JAR, and compiles the Java code with `-parameters`, as the Spring Boot plugins of
 Maven and Gradle do. Spring reads parameter names by reflection: `@PathVariable long id` works without repeating the
 name, and without setting `@project.compilation.compilerOptions` (needed before JeKa 0.12.1).

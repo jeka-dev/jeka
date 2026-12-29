@@ -356,7 +356,7 @@ public final class JkExternalToolApi {
     }
 
     /**
-     * Returns the KBeans activated in the properties of the specified base directory, i.e. those declared
+     * Returns the KBeans initialized by the properties of the specified base directory, i.e. those declared
      * with an <code>@kbeanName=</code> property whose value is not <code>off</code>.
      */
     public static List<String> getKbeansDeclaredInJekaProperties(Path baseDir) {

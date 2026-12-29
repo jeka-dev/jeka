@@ -191,7 +191,7 @@ public final class JkBeanDescription {
     }
 
     /**
-     * Generates Markdown content describing the KBean: its synopsis as header, then tables for what its activation
+     * Generates Markdown content describing the KBean: its synopsis as header, then tables for what its initialization
      * does, its fields and its methods.
      *
      * @return The Markdown content, split into a header and a body.
@@ -202,10 +202,10 @@ public final class JkBeanDescription {
         header.append(this.synopsisDetail);
 
         StringBuilder body = new StringBuilder();
-        List<ActivationEffect> effects = activationEffects();
+        List<InitEffect> effects = initEffects();
         if (!effects.isEmpty()) {
             body.append("\n\n");
-            body.append("**On activation, as with `@").append(KBean.name(kbeanClass)).append("=on`, this KBean acts on:**\n\n");
+            body.append("**On initialization, as with `@").append(KBean.name(kbeanClass)).append("=on`, this KBean acts on:**\n\n");
             body.append("|KBean  |Description  |\n");
             body.append(TABLE_HEADER_SEPARATOR);
             effects.forEach(effect -> body.append(String.format("|%s |%s |%n",
@@ -408,10 +408,10 @@ public final class JkBeanDescription {
     }
 
     /**
-     * What the activation of the KBean does, gathered from the {@link JkDoc} of its <code>init()</code>,
+     * What the initialization of the KBean does, gathered from the {@link JkDoc} of its <code>init()</code>,
      * {@link JkPreInit} and {@link JkPostInit} methods: first on itself, then on each other KBean, by name.
      */
-    List<ActivationEffect> activationEffects() {
+    List<InitEffect> initEffects() {
         Map<Class<?>, List<String>> byKBean = new TreeMap<>(Comparator
                 .comparing((Class<?> clazz) -> !clazz.equals(kbeanClass))
                 .thenComparing(Class::getSimpleName)
@@ -428,14 +428,14 @@ public final class JkBeanDescription {
                     }
                 });
         return byKBean.entrySet().stream()
-                .map(entry -> new ActivationEffect(entry.getKey(), entry.getValue()))
+                .map(entry -> new InitEffect(entry.getKey(), entry.getValue()))
                 .toList();
     }
 
     /**
-     * What the activation of a KBean does on a given KBean. No description when the methods have no {@link JkDoc}.
+     * What the initialization of a KBean does on a given KBean. No description when the methods have no {@link JkDoc}.
      */
-    record ActivationEffect(Class<?> kbeanClass, List<String> descriptions) {
+    record InitEffect(Class<?> kbeanClass, List<String> descriptions) {
     }
 
     private static String getInitDescription(Class<?> clazz) {
