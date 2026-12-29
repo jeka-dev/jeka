@@ -58,6 +58,26 @@ class JkPropertiesTest {
     }
 
     @Test
+    void get_referenceWithDefault() {
+        Map<String, String> map = new HashMap<>();
+        map.put("jk.test.defined", "value");
+        map.put("jk.test.blank", "");
+        map.put("a", "${jk.test.defined:other}");
+        map.put("b", "[${jk.test.zzz:}]");
+        map.put("c", "${jk.test.zzz:https://example.com:8080}/${jk.test.defined}");
+        map.put("d", "[${jk.test.blank:other}]");
+        map.put("e", "${jk.test.zzz:${jk.test.defined}}");
+        JkProperties props = JkProperties.ofMap("", map);
+        assertEquals("value", props.get("a"));
+        assertEquals("[]", props.get("b"));
+        assertEquals("https://example.com:8080/value", props.get("c"));
+        assertEquals("[]", props.get("d"));   // defined, though empty
+        Exception e = assertThrows(IllegalArgumentException.class, () -> props.get("e"));
+        assertEquals("The default value of '${jk.test.zzz}' has a reference: only a plain text is supported.",
+                e.getMessage());
+    }
+
+    @Test
     void get_selfReference_failsWithClearMessage() {
         Map<String, String> map = new HashMap<>();
         map.put("jk.test.foo", "${jk.test.foo}");

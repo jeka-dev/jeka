@@ -48,6 +48,10 @@ import java.util.stream.Collectors;
  *     then <code>foo2=barbar</code>
  *
  * <p>
+ *     A reference can hold a default value, used when the property is not defined: <code>${foo:none}</code>, or
+ *     <code>${foo:}</code> for an empty one.
+ *
+ * <p>
  *     <code>JkProperties</code> objects can be chained: a property not found in one is looked up in its fallback.
  */
 public final class JkProperties {
@@ -372,7 +376,7 @@ public final class JkProperties {
 
     private String interpolate(String propertyName, String string, Set<String> resolving) {
         return StringUtils.interpolate(string, token -> {
-            String value = get(token, resolving);
+            String value = StringUtils.resolveReference(token, name -> get(name, resolving));
             if (value == null) {
                 throw new IllegalArgumentException(String.format(
                         "Property '%s' references '${%s}' which is not defined.", propertyName, token));

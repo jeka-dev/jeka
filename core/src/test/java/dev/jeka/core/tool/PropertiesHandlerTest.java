@@ -76,6 +76,15 @@ class PropertiesHandlerTest {
     }
 
     @Test
+    void interpolation_undefinedWithDefault_givesTheDefault() throws IOException {
+        write(baseDir, "foo=[${undefined.zzz:}]\nbar=${my.a:b:c}\nbaz=${foo:other}\n");
+        JkProperties props = PropertiesHandler.constructRunbaseProperties(baseDir);
+        assertEquals("[]", props.get("foo"));
+        assertEquals("b:c", props.get("bar"));
+        assertEquals("[]", props.get("baz"));
+    }
+
+    @Test
     void localProperties_overrideJekaPropertiesAndAreReferenced() throws IOException {
         write(baseDir, "a=committed\nb=committed\nref=${a}\nfromLocal=${secret.only}\n");
         writeLocal(baseDir, "a=local\nsecret.only=s3\nown=${a}-${user.name}\n_rootOnly=r\njeka.repos.publish.password=p4ss\n");

@@ -290,6 +290,27 @@ public final class StringUtils {
     }
 
     /**
+     * Returns the value of a reference, written <code>${name}</code> or <code>${name:default}</code>: the one given by the
+     * lookup function or, if it is <code>null</code>, the default value of the reference.
+     *
+     * @param token The reference, without its <code>${}</code>. A name can contain ':', if the lookup function knows it.
+     * @return <code>null</code> if there is no value, and no default one.
+     */
+    public static String resolveReference(String token, Function<String, String> lookup) {
+        String value = lookup.apply(token);
+        int separator = token.indexOf(':');
+        if (value != null || separator <= 0) {
+            return value;
+        }
+        String name = token.substring(0, separator);
+        String defaultValue = token.substring(separator + 1);
+        AssertUtils.argument(!defaultValue.contains("${"),
+                "The default value of '${%s}' has a reference: only a plain text is supported.", name);
+        value = lookup.apply(name);
+        return value == null ? defaultValue : value;
+    }
+
+    /**
      * Returns the specified string truncated to the specified max length and ending with <i>...</i>, if it is
      * longer than this max length. Otherwise, or if max is negative, the string is returned as is.
      */

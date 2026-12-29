@@ -17,18 +17,23 @@
 package dev.jeka.core.api.java;
 
 import dev.jeka.core.internal.utils.PathUtils;
+import dev.jeka.core.internal.utils.SystemUtils;
 import dev.jeka.core.api.system.JkLog;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import com.sun.net.httpserver.HttpServer;
 
+import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Stream;
 
 class JkJdkCacheTest {
 
@@ -41,6 +46,27 @@ class JkJdkCacheTest {
         PathUtils.deleteQuietly(path, false);
         JkJdkCache.getJdk("graalvm", "22");
         Assertions.assertTrue(Files.exists(path.resolve("bin")));
+    }
+
+    @Test
+    void install_severalTimes_keepsTheFirstOneAndReplacesABrokenOne(@TempDir Path tempDir) throws IOException {
+        Path jdkDir = tempDir.resolve("jdks/temurin-17");
+        Files.createDirectories(jdkDir.resolve("bin"));  // no java: interrupted installation
+        JkJdkCache.install(fakeJdk(tempDir.resolve("a"), "first"), jdkDir);
+        Path java = jdkDir.resolve("bin").resolve(SystemUtils.IS_WINDOWS ? "java.exe" : "java");
+        Assertions.assertEquals("first", Files.readString(java));
+
+        JkJdkCache.install(fakeJdk(tempDir.resolve("b"), "second"), jdkDir);
+        Assertions.assertEquals("first", Files.readString(java));
+        try (Stream<Path> children = Files.list(jdkDir.getParent())) {
+            Assertions.assertEquals(List.of(jdkDir), children.toList());
+        }
+    }
+
+    private static Path fakeJdk(Path dir, String content) throws IOException {
+        Files.createDirectories(dir.resolve("bin"));
+        Files.writeString(dir.resolve("bin").resolve(SystemUtils.IS_WINDOWS ? "java.exe" : "java"), content);
+        return dir;
     }
 
     @Test
