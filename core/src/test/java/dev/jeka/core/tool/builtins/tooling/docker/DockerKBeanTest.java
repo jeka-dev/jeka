@@ -20,8 +20,8 @@ class DockerKBeanTest {
     void imageNameFromProperties_placeHoldersAreResolved(@TempDir Path tempDir) throws Exception {
         Path baseDir = tempDir.toRealPath();
         Files.write(baseDir.resolve("jeka.properties"), ("@project=on\n@project.moduleId=my.group:app\n"
-                + "@project.version=1.0\n@docker=on\n@docker.jvmImageName=reg/$artifactId:$version\n"
-                + "@docker.nativeImageName=native-$artifactId:$version\n").getBytes());
+                + "@project.version=1.0\n@docker=on\n@docker.jvmImage.name=reg/$artifactId:$version\n"
+                + "@docker.nativeImage.name=native-$artifactId:$version\n").getBytes());
         DockerKBean dockerKBean = KBeanTestLoader.load(baseDir, DockerKBean.class);
         assertEquals("reg/app:1.0", dockerKBean.resolveJvmImageName());
         assertEquals("native-app:1.0", dockerKBean.resolveNativeImageName());
@@ -31,7 +31,7 @@ class DockerKBeanTest {
     void jvmDockerBuild_jvmBaseImageSet_isUsed(@TempDir Path tempDir) throws Exception {
         Path baseDir = tempDir.toRealPath();
         Files.write(baseDir.resolve("jeka.properties"), ("@project=on\n@project.pack.mainClass=app.Main\n"
-                + "@docker=on\n@docker.jvmBaseImage=eclipse-temurin:21-jre\n").getBytes());
+                + "@docker=on\n@docker.jvmImage.base=eclipse-temurin:21-jre\n").getBytes());
         Path srcDir = Files.createDirectories(baseDir.resolve("src/main/java/app"));
         Files.writeString(srcDir.resolve("Main.java"),
                 "package app; public class Main { public static void main(String[] args) {} }");

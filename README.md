@@ -94,7 +94,7 @@ jeka.classpath=dev.jeka:springboot-plugin dev.jeka:jacoco-plugin
 # configure the different aspects of the build
 @project.gitVersioning.enable=true
 @jacoco.htmlReport=false
-@docker.jvmBaseImage=amazoncorretto:25
+@native.staticLink=MUSL
 ```
 
 **Declare dependencies in `jeka.project.deps`.** `[version]` pins versions: `*` covers a whole group and `@pom`

@@ -53,7 +53,7 @@ class SamplesTest {
             // A name of our own, so that the test can't replace an image of the user, and can remove it
             String imageName = "jk-test-samples-baseapp";
             try {
-                run("samples.baseapp", "-Djeka.java.version=25 docker: build jvmImageName=" + imageName + " -c");
+                run("samples.baseapp", "-Djeka.java.version=25 docker: build jvmImage.name=" + imageName + " -c");
             } finally {
                 JkDocker.of().removeImage(imageName);
             }

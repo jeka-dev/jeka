@@ -36,13 +36,13 @@ jeka.classpath=dev.jeka:kotlin-plugin
 @kotlin.includeStdlib=false
 
 # Add Compiler plugin passing some options
-@kotlin.plugin.0=org.jetbrains.kotlin:kotlin-allopen-compiler-plugin
-@kotlin.pluginOption.0.pluginId=org.jetbrains.kotlin.allopen
-@kotlin.pluginOption.0.key=preset
-@kotlin.pluginOption.0.value=spring
+@kotlin.plugins.0=org.jetbrains.kotlin:kotlin-allopen-compiler-plugin
+@kotlin.pluginOptions.0.pluginId=org.jetbrains.kotlin.allopen
+@kotlin.pluginOptions.0.key=preset
+@kotlin.pluginOptions.0.value=spring
 
-# Or add the equivalent shorthand using predefined 'preset'
-@kotlin.preset.0=SPRING
+# Or add the equivalent shorthand using predefined 'presets'
+@kotlin.presets.0=SPRING
 ```
 
 `@kotlin=on` is required: see [Initialization](#initialization).
@@ -62,7 +62,7 @@ jeka.kbean.default=project
 @springboot=on
 
 @kotlin=on
-@kotlin.preset.0=SPRING
+@kotlin.presets.0=SPRING
 ```
 
 ## Properties
@@ -75,11 +75,11 @@ jeka.kbean.default=project
 |includeStdlib [boolean] |If true, includes standard lib for compiling. |
 |kotlinApiVersion [String] |The Kotlin api version. If null, this will be deduced from Kotlin version. |
 |configureProject [boolean] |If true, the project KBean will be automatically configured to use Kotlin. |
-|preset.[key] [enum:KotlinKBean$Preset] |Suggest preconfigured settings. |
-|pluginOption.[key].pluginId [String] |The compiler plugin id we want to setup. |
-|pluginOption.[key].key [String] |Property key to setup. |
-|pluginOption.[key].value [String] |Property value to setup. |
-|plugin.[key] [String] |Compiler plugins. Can be a Maven coordinate or a JAR path. Version is optional if it's a coordinate. |
+|presets.[key] [enum:KotlinKBean$Preset] |Suggest preconfigured settings. |
+|pluginOptions.[key].pluginId [String] |The compiler plugin id we want to setup. |
+|pluginOptions.[key].key [String] |Property key to setup. |
+|pluginOptions.[key].value [String] |Property value to setup. |
+|plugins.[key] [String] |Compiler plugins. Can be a Maven coordinate or a JAR path. Version is optional if it's a coordinate. |
 
 ## Commands
 

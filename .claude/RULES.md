@@ -67,7 +67,7 @@ failure to investigate): then list their paths.
   5 GB free.
 - **Docker:** check `docker info` first. Images built by earlier runs piled up by the hundreds, so:
   - **Name** every image you build `jk-agent-<agent>-<what>`, e.g. `jk-agent-sample-maintainer-cowsay-native`. When JeKa
-    derives the name, pass it: `docker: build jvmImageName=<name>`, `docker: buildNative nativeImageName=<name>`. A command
+    derives the name, pass it: `docker: build jvmImage.name=<name>`, `docker: buildNative nativeImage.name=<name>`. A command
     that can't take a name: run `docker images` before; if it would replace an image the user has, don't run it.
   - **Run** containers with `--rm`, and stop those you started in the background.
   - **Remove** your images before reporting: `docker rmi` each name you built, then check that

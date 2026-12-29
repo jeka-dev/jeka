@@ -15,7 +15,7 @@ Bugs found but not fixed yet. Last updated on 2026-12-27; `git log -- KNOWN_BUGS
   springdoc 3.x as `latest`, registers logback's `BasicConfigurator` only under a `typeReached` condition, so its
   reflective instantiation at startup fails. `native: compile` applies the same folders as the GraalVM Maven and
   Gradle plugins (#495), which fail the same way. Where: the repository folder, not JeKa. Workaround:
-  `@native.metadataRepoExcludedModules=org.springdoc:springdoc-openapi-starter-webmvc-ui`. Evidence: *reproduced*
+  `@native.metadataRepo.excludedModules=org.springdoc:springdoc-openapi-starter-webmvc-ui`. Evidence: *reproduced*
   with Maven and Gradle in the build benchmark (#495), and with JeKa (`native: compile` of a scaffolded Spring Boot
   4.2.0 app with springdoc 3.2.1, macOS arm64, repository 1.1.18).
 

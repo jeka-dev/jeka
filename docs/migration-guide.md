@@ -45,6 +45,32 @@ Most builds have nothing to change. Check these names in `jeka.properties`, your
 | `--duration`, `--animations`, `--stderr` | `--log-duration`, `--log-animations`, `--log-stderr` | Still works: the former names are kept as hidden aliases. |
 | `jeka-output/j2e-war` (exploded WAR) | `jeka-output/exploded-war` | A script or `Dockerfile` reading the folder doesn't find it. |
 
+### Properties Renamed in 0.12.5
+
+The options of the KBeans follow the same rules before 1.0: options on the same subject are grouped, a list has a plural name,
+and the version of a tool is `xxxVersion`. A former name is reported by a warning, then ignored:
+
+| Before | Since 0.12.5 |
+|---|---|
+| `@docker.jvmImageName`, `jvmBaseImage`, `jvmOptions`, `jvmNonRootUser`, `jvmAgents` | `@docker.jvmImage.name`, `jvmImage.base`, `jvmImage.jvmOptions`, `jvmImage.nonRootUser`, `jvmImage.agents` |
+| `@docker.nativeImageName`, `nativeBaseImage`, `nativeNonRootUser` | `@docker.nativeImage.name`, `nativeImage.base`, `nativeImage.nonRootUser` |
+| `@native.useMetadataRepo`, `metadataRepoVersion`, `metadataRepoExcludedModules`, `metadataRepoModuleVersions` | `@native.metadataRepo.enable`, `metadataRepo.version`, `metadataRepo.excludedModules`, `metadataRepo.moduleVersions` |
+| `@jib.registryUsername`, `registryPassword`, `allowInsecureRegistries` | `@jib.registry.username`, `registry.password`, `registry.allowInsecure`; the environment variables are unchanged |
+| `@kotlin.plugin.N`, `pluginOption.N`, `preset.N` | `@kotlin.plugins.N`, `pluginOptions.N`, `presets.N` |
+| `@owasp.version` | `@owasp.owaspVersion` |
+
+On the command line, a former name is an error: `jeka docker: build jvmImageName=my-app` becomes
+`jeka docker: build jvmImage.name=my-app`. In `jeka-src`, the fields of the KBeans follow the same names:
+`dockerKBean.jvmImage.base`.
+
+The next releases of the external plugins do the same:
+
+| Plugin | Before | After |
+|---|---|---|
+| `checkstyle`, `pmd`, `javafx` | `version` | `checkstyleVersion`, `pmdVersion`, `javafxVersion` |
+| `pitest` | `outputFormats` | `formats` |
+| `spotbugs` | `spotbugs: run`, `failOnBugs` (`false` by default) | `spotbugs: check`, `failOnViolation` (`true` by default). It runs with `project: checkQuality` and `project: build`, no longer after each compilation |
+
 ### If Your Build Has Java Code in `jeka-src`
 
 Run your usual command with `--clean`, so that `jeka-src` is compiled again. For each compile error, find the class or method in the tables of
@@ -271,7 +297,7 @@ A lookup that may find nothing is named `find…` and returns an `Optional`, as 
 | `JkBaseScaffold`, `BaseKBean.BaseScaffoldOptions`, `BaseKBean.getBaseScaffold()` | `JkJekasrcScaffold`, `JekasrcKBean.JekasrcScaffoldOptions`, `JekasrcKBean.getJekasrcScaffold()` | Same. |
 | `NodeJsKBean` (KBean `nodeJs`) | `NodejsKBean` (KBean `nodejs`); `nodeJs` still works, with a warning | The only KBean name in camelCase; the artifact and package are `nodejs`. |
 | `@openapi.helpGenerator` (property) | `@openapi.generatorName` | The property had the name of the `helpGenerator` command. |
-| `DockerKBean.JvmConfig` | `@docker.jvmImageName`, `jvmBaseImage`, `jvmOptions`, `jvmAgents` | Unused class duplicating these properties. |
+| `DockerKBean.JvmConfig` | `@docker.jvmImage.name`, `jvmImage.base`, `jvmImage.jvmOptions`, `jvmImage.agents` | Unused class duplicating these properties. |
 | `jeka eclipse: all` | `jeka eclipse: syncAll` | Same name as `intellij: syncAll`. |
 | Option classes of the KBeans with a `Jk` prefix: `ProjectKBean.JkPackOptions`, `JkTestOptions`, `JkLayoutOptions`, `JkCompilationOptions`, `JkRunOptions`, `JkProjectScaffoldOptions`, `JkPublishOptions`, `MavenKBean.JkPublicationOptions`, `JkScaffoldOptions`, `JkGitVersioning` | The same names without `Jk` (`ProjectKBean.PackOptions`, `ScaffoldOptions`, `GitVersioning`…); `jeka.properties` is unchanged | Engine classes have no `Jk` prefix, as `JekasrcKBean.JekasrcScaffoldOptions` or `BundleKBean.JlinkOptions`. |
 | `--duration`, `--animations`, `--stderr` | `--log-duration`, `--log-animations`, `--log-stderr` (short options `-ld` and `-la` unchanged); the former names still work, hidden from the help | All log options start with `--log-`, as `--log-style`. |

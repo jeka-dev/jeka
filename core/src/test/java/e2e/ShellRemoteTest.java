@@ -126,7 +126,7 @@ class ShellRemoteTest  {
         // A name of our own, so that the test can't replace an image of the user, and can remove it
         String imageName = "jk-test-cowsay";
         try {
-            prepareJeka("-ru %s -Djeka.java.version=21 docker: build jvmImageName=%s", COW_SAY_URL, imageName).exec();
+            prepareJeka("-ru %s -Djeka.java.version=21 docker: build jvmImage.name=%s", COW_SAY_URL, imageName).exec();
 
             // Run image
             JkDocker.of().addParams("run", "--rm", imageName, "toto")
@@ -146,7 +146,7 @@ class ShellRemoteTest  {
         }
         String imageName = "jk-test-cowsay-native";
         try {
-            prepareJeka("-v -ru %s -Djeka.java.version=21 docker: buildNative nativeImageName=%s", COW_SAY_URL, imageName)
+            prepareJeka("-v -ru %s -Djeka.java.version=21 docker: buildNative nativeImage.name=%s", COW_SAY_URL, imageName)
                     .exec();
         } finally {
             JkDocker.of().removeImage(imageName);

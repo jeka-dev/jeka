@@ -65,16 +65,16 @@ public class KotlinKBean extends KBean {
     public boolean configureProject = true;
 
     @JkDoc("Suggest preconfigured settings.")
-    public JkMultiValue<Preset> preset = JkMultiValue.of(Preset.class);
+    public JkMultiValue<Preset> presets = JkMultiValue.of(Preset.class);
 
     @JkDoc("Kotlin compiler plugin setups")
     @JkSuggest({"0", "1", "2"})
-    public final JkMultiValue<PluginOption> pluginOption = JkMultiValue.of(PluginOption.class);
+    public final JkMultiValue<PluginOption> pluginOptions = JkMultiValue.of(PluginOption.class);
 
     @JkDoc("Compiler plugins. Can be a Maven coordinate or a JAR path. Version is optional if it's a coordinate.")
     @JkDepSuggest(hint = "org.jetbrains.kotlin:")
     @JkSuggest({"0", "1", "2"})
-    public final JkMultiValue<String> plugin = JkMultiValue.of(String.class);
+    public final JkMultiValue<String> plugins = JkMultiValue.of(String.class);
 
     private JkKotlinJvm kotlinJvmProject;
 
@@ -147,7 +147,7 @@ public class KotlinKBean extends KBean {
     }
 
     private void handlePresets() {
-        if (preset.getValues().contains(Preset.SPRING)) {
+        if (presets.getValues().contains(Preset.SPRING)) {
             getKotlinJvm().getKotlinCompiler()
                     .addPlugin(JkKotlinCompiler.ALLOPEN_PLUGIN_COORDINATES)
                     .addPluginOption(JkKotlinCompiler.ALLOPEN_PLUGIN_ID, "preset", "spring");
@@ -155,7 +155,7 @@ public class KotlinKBean extends KBean {
     }
 
     private void handlePlugins() {
-        for (String plugin : plugin.getValues()) {
+        for (String plugin : plugins.getValues()) {
             if (JkCoordinate.isCoordinateDescription(plugin)) {
                 getKotlinJvm().getKotlinCompiler().addPlugin(plugin.trim());
             } else {
@@ -170,7 +170,7 @@ public class KotlinKBean extends KBean {
     }
 
     private void handlePluginOptions() {
-        for (PluginOption pluginOption : pluginOption.getValues()) {
+        for (PluginOption pluginOption : pluginOptions.getValues()) {
             getKotlinJvm().getKotlinCompiler().addPluginOption(pluginOption.pluginId,
                     pluginOption.key, pluginOption.value);
         }

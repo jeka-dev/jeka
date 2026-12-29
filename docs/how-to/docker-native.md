@@ -31,7 +31,7 @@ By default, the image is named after the module id (`org.example:my-app` gives `
 directory when there is none. The tag is the version, or `latest` for a snapshot. To choose the name:
 
 ```properties title="jeka.properties"
-@docker.jvmImageName=registry.example.com/my-app:1.0.0
+@docker.jvmImage.name=registry.example.com/my-app:1.0.0
 ```
 
 ## Compile a Native Executable
@@ -67,7 +67,7 @@ executable statically.
 
 ```properties title="jeka.properties"
 @native.staticLink=MUSL
-@docker.nativeBaseImage=gcr.io/distroless/static-debian12:nonroot
+@docker.nativeImage.base=gcr.io/distroless/static-debian12:nonroot
 ```
 
 ## Build an Image from a Remote Repository

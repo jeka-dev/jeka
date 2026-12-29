@@ -47,36 +47,11 @@ public final class DockerKBean extends KBean {
 
     private static final String DOCKER_BUILD_PREFIX = "docker-build-";
 
-    @JkDoc("Explicit full name of the JVM image to build. It may include the placeholders '$groupId', '$artifactId', and '$version'.\n"
-            + "If not specified, the image name will be inferred from the project information.")
-    public String jvmImageName;
+    @JkDoc("Options of the JVM image, as '@docker.jvmImage.base=eclipse-temurin:25-jre'.")
+    public final JvmImageOptions jvmImage = new JvmImageOptions();
 
-    @JkDoc("Explicit full name of the native image to build. It may include the placeholders '$groupId', '$artifactId', and '$version'.\n"
-            + "If not specified, the image name will be inferred from the project information.")
-    public String nativeImageName;
-
-    @JkDoc("Base image to construct the Docker image.")
-    public String jvmBaseImage = JkDockerJvmBuild.DEFAULT_BASE_IMAGE;
-
-    @JkDoc("Space-separated list of additional JVM options to use when running the container's Java process.")
-    @JkDepSuggest(versionOnly = true, hint = "-Xms512m,-Xmx2g,-Xmn128m,-Xss1m,-Xlog:gc,-XX:+UseG1GC," +
-            "-XX:+PrintGCDetails,-XX:+HeapDumpOnOutOfMemoryError,-Xdiag,-XshowSettings,-Xlog:exceptions")
-    public String jvmOptions;
-
-
-
-    @JkDoc("Base image for the native Docker image to build. " +
-            "It can be replaced by a distro-less image as 'gcr.io/distroless/static-debian12:nonroot'")
-    public String nativeBaseImage = JkDockerNativeBuild.DEFAULT_BASE_IMAGE;
-
-    @JkDoc("Specifies the policy for creating a non-root user in the native Docker image.")
-    public JkDockerBuild.NonRootMode nativeNonRootUser = JkDockerBuild.NonRootMode.AUTO;
-
-    @JkDoc("Specifies the policy for creating a non-root user in the JVM Docker image.")
-    public JkDockerBuild.NonRootMode jvmNonRootUser = JkDockerBuild.NonRootMode.AUTO;
-
-    @JkDoc("Agents to bind to the JVM")
-    public JkMultiValue<JvmAgentOptions> jvmAgents = JkMultiValue.of(JvmAgentOptions.class);
+    @JkDoc("Options of the native image, as '@docker.nativeImage.base=ubuntu:24.04'.")
+    public final NativeImageOptions nativeImage = new NativeImageOptions();
 
     /*
      * Handler on the Docker build configuration for customizing built images.
@@ -87,7 +62,7 @@ public final class DockerKBean extends KBean {
 
     @Override
     protected void init() {
-        jvmAgents.getValues().forEach(jvmAgentOptions -> {
+        jvmImage.agents.getValues().forEach(jvmAgentOptions -> {
             jvmImageCustomizer.append(dockerJvmBuild -> {
                 String optionLine = Objects.requireNonNullElse(jvmAgentOptions.optionLine, "");
                 dockerJvmBuild.addAgent(jvmAgentOptions.coordinate, optionLine);
@@ -176,9 +151,9 @@ public final class DockerKBean extends KBean {
      */
     public String resolveJvmImageName() {
         JkBuildable buildable = getBuildable(false);
-        return StringUtils.isBlank(jvmImageName)
+        return StringUtils.isBlank(jvmImage.name)
                 ? computeImageName(buildable)
-                : resolvePlaceHolder(jvmImageName, buildable);
+                : resolvePlaceHolder(jvmImage.name, buildable);
     }
 
     /**
@@ -187,9 +162,9 @@ public final class DockerKBean extends KBean {
      */
     public String resolveNativeImageName() {
         JkBuildable buildable = getBuildable(false);
-        return StringUtils.isBlank(nativeImageName)
+        return StringUtils.isBlank(nativeImage.name)
                 ? "native-" + computeImageName(buildable)
-                : resolvePlaceHolder(nativeImageName, buildable);
+                : resolvePlaceHolder(nativeImage.name, buildable);
     }
 
     /**
@@ -225,6 +200,53 @@ public final class DockerKBean extends KBean {
     }
 
     /**
+     * Options of the JVM image, built by <code>docker: build</code>.
+     */
+    public static class JvmImageOptions {
+
+        @JkDoc("Explicit full name of the JVM image to build. It may include the placeholders '$groupId', '$artifactId', and '$version'.\n"
+                + "If not specified, the image name will be inferred from the project information.")
+        public String name;
+
+        @JkDoc("Base image to construct the Docker image.")
+        public String base = JkDockerJvmBuild.DEFAULT_BASE_IMAGE;
+
+        @JkDoc("Space-separated list of additional JVM options to use when running the container's Java process.")
+        @JkDepSuggest(versionOnly = true, hint = "-Xms512m,-Xmx2g,-Xmn128m,-Xss1m,-Xlog:gc,-XX:+UseG1GC," +
+                "-XX:+PrintGCDetails,-XX:+HeapDumpOnOutOfMemoryError,-Xdiag,-XshowSettings,-Xlog:exceptions")
+        public String jvmOptions;
+
+        @JkDoc("Specifies the policy for creating a non-root user in the JVM Docker image.")
+        public JkDockerBuild.NonRootMode nonRootUser = JkDockerBuild.NonRootMode.AUTO;
+
+        @JkDoc("Agents to bind to the JVM")
+        public JkMultiValue<JvmAgentOptions> agents = JkMultiValue.of(JvmAgentOptions.class);
+
+        private JvmImageOptions() {
+        }
+    }
+
+    /**
+     * Options of the native image, built by <code>docker: buildNative</code>.
+     */
+    public static class NativeImageOptions {
+
+        @JkDoc("Explicit full name of the native image to build. It may include the placeholders '$groupId', '$artifactId', and '$version'.\n"
+                + "If not specified, the image name will be inferred from the project information.")
+        public String name;
+
+        @JkDoc("Base image for the native Docker image to build. " +
+                "It can be replaced by a distro-less image as 'gcr.io/distroless/static-debian12:nonroot'")
+        public String base = JkDockerNativeBuild.DEFAULT_BASE_IMAGE;
+
+        @JkDoc("Specifies the policy for creating a non-root user in the native Docker image.")
+        public JkDockerBuild.NonRootMode nonRootUser = JkDockerBuild.NonRootMode.AUTO;
+
+        private NativeImageOptions() {
+        }
+    }
+
+    /**
      * A Java agent to bind to the JVM running in the container.
      */
     public static final class JvmAgentOptions {
@@ -249,10 +271,10 @@ public final class DockerKBean extends KBean {
 
     JkDockerJvmBuild jvmDockerBuild(JkBuildable buildable) {  // non-private for testing
         JkDockerJvmBuild dockerBuild = JkDockerJvmBuild.of();
-        dockerBuild.setBaseImage(jvmBaseImage);
-        dockerBuild.setNonRootUserCreationMode(jvmNonRootUser);
+        dockerBuild.setBaseImage(jvmImage.base);
+        dockerBuild.setNonRootUserCreationMode(jvmImage.nonRootUser);
         JkLog.verbose("Configure JVM Docker image for %s", buildable);
-        dockerBuild.addJvmOptions(StringUtils.splitWhiteSpaces(jvmOptions));
+        dockerBuild.addJvmOptions(StringUtils.splitWhiteSpaces(jvmImage.jvmOptions));
         dockerBuild.adaptTo(buildable);
         jvmImageCustomizer.accept(dockerBuild);
         return dockerBuild;
@@ -261,10 +283,10 @@ public final class DockerKBean extends KBean {
     private JkDockerNativeBuild nativeDockerBuild(JkBuildable buildable) {
         NativeKBean nativeKBean = this.load(NativeKBean.class);
         JkLog.verbose("Configure native Docker image for %s", buildable);
-        JkNativeCompilation nativeImage =  nativeKBean.createNativeCompilation(buildable);
-        JkDockerNativeBuild dockerBuild = JkDockerNativeBuild.of(nativeImage);
-        dockerBuild.setBaseImage(nativeBaseImage);
-        dockerBuild.setNonRootUserCreationMode(nativeNonRootUser);
+        JkNativeCompilation nativeCompilation = nativeKBean.createNativeCompilation(buildable);
+        JkDockerNativeBuild dockerBuild = JkDockerNativeBuild.of(nativeCompilation);
+        dockerBuild.setBaseImage(nativeImage.base);
+        dockerBuild.setNonRootUserCreationMode(nativeImage.nonRootUser);
         nativeImageCustomizer.accept(dockerBuild);
         return dockerBuild;
     }

@@ -91,15 +91,15 @@ class NativeMetadataTest {
 
     @Test
     void info_explicitVersion_wins() {
-        assertTrue(jeka(appDir, "native: info metadataRepoVersion=1.1.20")
+        assertTrue(jeka(appDir, "native: info metadataRepo.version=1.1.20")
                 .contains("Reachability metadata repository: 1.1.20"));
-        assertTrue(jeka(appDir, "native: info -D@native.metadataRepoVersion=1.1.20")
+        assertTrue(jeka(appDir, "native: info -D@native.metadataRepo.version=1.1.20")
                 .contains("Reachability metadata repository: 1.1.20"));
     }
 
     @Test
     void info_excludedModule_hasNoFolder() {
-        String output = jeka(appDir, "native: info metadataRepoExcludedModules=" + SPRINGDOC);
+        String output = jeka(appDir, "native: info metadataRepo.excludedModules=" + SPRINGDOC);
 
         assertFalse(output.contains("org.springdoc/"), output);
     }
@@ -124,7 +124,7 @@ class NativeMetadataTest {
     @Test
     @EnabledIfEnvironmentVariable(named = "JEKA_RUN_NATIVE_TEST", matches = "true")
     void compile_executableServesSpringdocEndpoints() throws Exception {
-        String output = jeka(appDir, "native: compile metadataRepoExcludedModules=" + SPRINGDOC + " --verbose");
+        String output = jeka(appDir, "native: compile metadataRepo.excludedModules=" + SPRINGDOC + " --verbose");
         assertTrue(output.contains("Use GraalVM reachability metadata repository 1.1.18."), output);
         assertTrue(output.contains("Reachability metadata of " + SPRINGDOC + " is excluded"), output);
 

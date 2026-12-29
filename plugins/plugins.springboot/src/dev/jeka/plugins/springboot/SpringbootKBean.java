@@ -144,7 +144,7 @@ public final class SpringbootKBean extends KBean {
         nativeKBean.includeMainClassArg = false;
 
         // As the GraalVM Maven and Gradle plugins, apply the reachability metadata of the Native Build Tools
-        // version that Spring Boot manages. An explicit native.metadataRepoVersion wins.
+        // version that Spring Boot manages. An explicit native.metadataRepo.version wins.
         nativeKBean.setDefaultMetadataRepoVersion(() -> NativeBuildToolsVersion.of(getRunbase().getBuildable()));
         nativeKBean.setAotAssetDirs(() -> {
             JkBuildable buildable = getRunbase().getBuildable();

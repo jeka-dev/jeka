@@ -116,8 +116,8 @@ class NativeKBeanWrappedJarTest {
         Path repoDir = baseDir.resolve("repo");
         NativeKBeanMetadataRepoVersionTest.writeMetadataRepoZip(repoDir, "9.9.19");
         NativeKBean nativeKBean = nativeKBean().setWrappedOutputDir(outputDir);
-        nativeKBean.useMetadataRepo = true;
-        nativeKBean.metadataRepoVersion = "9.9.19";
+        nativeKBean.metadataRepo.enable = true;
+        nativeKBean.metadataRepo.version = "9.9.19";
         nativeKBean.getRunbase().getBuildable().getDependencyResolver().setRepos(JkRepo.of(repoDir).toSet());
 
         assertDoesNotThrow(nativeKBean::info);
@@ -125,7 +125,7 @@ class NativeKBeanWrappedJarTest {
 
     private NativeKBean nativeKBean() {
         NativeKBean nativeKBean = KBeanTestLoader.load(baseDir, NativeKBean.class);
-        nativeKBean.useMetadataRepo = false;
+        nativeKBean.metadataRepo.enable = false;
         return nativeKBean;
     }
 
