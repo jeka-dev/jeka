@@ -143,7 +143,7 @@ io.micrometer:micrometer-core:1.12.0 optional  # not fetched by the projects dep
 
 [compile-only]
 jakarta.servlet:jakarta.servlet-api:6.1.0
-org.openjfx:javafx-base:${jeka.platform.os}:21.0.2  # properties are interpolated
+org.openjfx:javafx-base:${jeka.platform.os}:21.0.2  # properties are interpolated; ${my.prop:default} gives a default value
 com.github.tjake:jlama-native:${maven.classifier.os}-${maven.classifier.arch}:: # specify a classifier without specifying the version
 
 [runtime]

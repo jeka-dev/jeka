@@ -131,8 +131,8 @@ jeka.repos.download.password=myPassword
 Don't commit credentials: put them in `global.properties`, or in the
 [`jeka.local.properties`](../concepts/properties.md#local-values-jekalocalproperties) of the build, either as is or
 as a reference to an environment variable, as `${MY_REPO_PASSWORD}`. The two files differ when the variable is not
-defined: in `jeka.local.properties` (or `jeka.properties`), every command fails; in `global.properties`, the
-username and the password of the repository are both ignored, with a warning. See
+defined and the reference has no default value: in `jeka.local.properties` (or `jeka.properties`), every command fails; in
+`global.properties`, the username and the password of the repository are both ignored, with a warning. See
 [Interpolation](../concepts/properties.md#interpolation).
 
 A reference in `global.properties` can be defined in `jeka.local.properties`, as `jeka setup: importMavenSettings`
