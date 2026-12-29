@@ -27,6 +27,10 @@ run from their Git repository, and JeKa installs a JDK and runs applications fro
   applications still need the GraalVM plugin of their build.
 - `centralportal: publishAll` publishes all the modules of a multi-module build to Maven Central in a single deployment: all of
   them, or none. It counts once in the monthly limits of Maven Central, instead of once per module.
+- An error in the Kotlin sources shows the messages of the compiler only. They came after the whole command of the compiler, with
+  one line per jar of the classpath. `--verbose` still shows it.
+- `Resolving dependencies...` is no longer printed when the output isn't a terminal, as in a file or for an AI agent: this line
+  is erased once done, which only a terminal does. `--verbose` still shows it.
 
 ## Bug Fixes
 
@@ -45,6 +49,10 @@ run from their Git repository, and JeKa installs a JDK and runs applications fro
   `deleteContent()` delete read-only files.
 - `intellij: sync` writes the same files on every machine: `modules.xml` no longer gets paths with `\` on Windows, which also
   listed a module twice, and `.iml` files no longer contain absolute paths to the jars of other modules or of the user home.
+- An Android application no longer gets both the Android module and the JVM one of a Kotlin Multiplatform library, as with
+  `androidx.datastore:datastore-preferences` 1.1.7 and 1.2.1: D8 failed with `Type ... is defined multiple times`.
+- Two JeKa commands run at the same time can download the Kotlin compiler: on its first use, one of them failed with
+  `FileAlreadyExistsException`.
 
 # 0.12.4
 
