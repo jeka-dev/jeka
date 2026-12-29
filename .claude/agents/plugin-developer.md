@@ -42,7 +42,7 @@ mention the difference in the report. What they share today:
   shown by `jeka --doc`) and `@JkDocUrl("https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.<name>")`.
   Public fields and methods documented with `@JkDoc`. So is each initialization method that does something
   (`init()`, `@JkPreInit`, `@JkPostInit`), saying in one sentence what it changes in the build: `--doc` gathers
-  them under "On activation", and the README says the same. The text covers everything the method does, not only what it changes in the KBean it
+  them under "On initialization", and the README says the same. The text covers everything the method does, not only what it changes in the KBean it
   receives: `--doc` shows that KBean's name next to it. No configuration in a constructor: the fields aren't set yet,
   and `@JkDoc` doesn't apply there. Move it to `init()`. A `Jk<Name>` class for programmatic use when it makes sense.
 - `jeka-src/<Name>Custom.java`: adds the JeKa jar (`JkLocator.getJekaJarPath()`) to compile dependencies, replaces it by
@@ -50,7 +50,7 @@ mention the difference in the report. What they share today:
 - `jeka.properties`: `@project.moduleId=dev.jeka:<name>-plugin` and the `@maven.pub.metadata.*` it needs.
 - `README.md`: the plugin's banner first (see below), then what it does, how to add it (`jeka.classpath`, `@<name>=on`), its
   properties and commands, an example.
-  When it is activated with `@<name>=on`, say right under the example that this line initializes the plugin automatically,
+  When it is initialized with `@<name>=on`, say right under the example that this line initializes the plugin automatically,
   on every run, and what this changes in the build (read its `@JkPostInit` methods). Same sentence as the other READMEs.
 - `docs/images/plugins/<name>.png`: the banner, the technology's logo + JeKa's, made with `.github/plugin-banners/banner.py`
   (its header tells how; `--text "Name"` when the technology has no logo). Internal plugins open their README with

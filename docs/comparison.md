@@ -46,7 +46,7 @@ The files, commands and concepts you know from Maven or Gradle, and their JeKa e
 | `mvn help:describe` | `gradle help`                | `jeka --doc` or `jeka project: --doc` |
 
 `jeka project: build` is the command to build a project before pushing or in CI: it cleans, compiles, tests and packs,
-then runs the quality checkers (e.g. SonarQube, when its plugin is activated) and the end-to-end tests, if any.
+then runs the quality checkers (e.g. SonarQube, when its plugin is initialized) and the end-to-end tests, if any.
 See [Build the Project](tutorials/build-projects.md#build-it).
 
 ## Key Differences

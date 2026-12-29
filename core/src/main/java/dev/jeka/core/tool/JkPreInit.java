@@ -29,7 +29,7 @@ import java.lang.annotation.Target;
  * and command-line arguments are injected into it, so it can set default values that users can still override.
  * <p>
  * To be detected, the method must be declared in a KBean class involved in the initialization phase
- * (a KBean activated with an <code>@myKBean=</code> property, present on the command line, or the default KBean).
+ * (a KBean named with an <code>@myKBean=</code> property, present on the command line, or the default KBean).
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ ElementType.METHOD })

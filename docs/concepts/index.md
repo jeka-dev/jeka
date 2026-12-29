@@ -179,4 +179,8 @@ jeka.classpath=dev.jeka:jacoco-plugin
 @jacoco=on
 ```
 
+`jeka.classpath` makes the `jacoco` KBean available. `@jacoco=on` initializes it on every run: the KBean then plugs itself
+into the build, here to measure the coverage of the tests. Without this line, name it on the command line to initialize it
+for one run: `jeka project: test jacoco:`.
+
 Plugins released with JeKa need no version: they take the one of JeKa. See [Plugins](../reference/plugins.md).

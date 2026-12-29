@@ -5,7 +5,7 @@ description: "Customize a build with Java code in jeka-src: configure the projec
 # Customize a Build in Java
 
 When properties are not enough, write a KBean in `jeka-src` that configures the others. The scaffolds create one,
-`Custom.java`, activated by `@custom=on` in `jeka.properties`. Another KBean of `jeka-src` runs its `@JkPreInit` and
+`Custom.java`, initialized by `@custom=on` in `jeka.properties`. Another KBean of `jeka-src` runs its `@JkPreInit` and
 `@JkPostInit` methods only when it is initialized: add `@<name>=on` to `jeka.properties` (as `@build=on`), or name it on
 the command line (`jeka build: ...`). [KBean Lifecycle](../concepts/kbean-lifecycle.md) explains when each hook runs.
 
@@ -38,7 +38,7 @@ The `JkProject` API is described in the [Project API](../reference/api-project.m
 ## Add a Custom Task to the Build
 
 To run your own code as part of the build, insert an action in the compilation. This one embeds generated resources in
-the jar: the Markdown files of `src/main/help`, and an index of their names. `@custom=on` in `jeka.properties` activates
+the jar: the Markdown files of `src/main/help`, and an index of their names. `@custom=on` in `jeka.properties` initializes
 it, and no extra command is needed.
 
 Only `postInit`, which plugs the action in, depends on JeKa. The action is plain Java: use the JDK or any library

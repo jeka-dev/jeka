@@ -243,11 +243,11 @@ class PicocliHelp {
 
         // What init(), @JkPreInit and @JkPostInit methods do
         main.usageMessage().autoWidth(true);
-        List<JkBeanDescription.ActivationEffect> effects = beanDescription.activationEffects();
+        List<JkBeanDescription.InitEffect> effects = beanDescription.initEffects();
         if (!effects.isEmpty()) {
-            synopsis.add("\n" + JkAnsi.colorize(JkAnsi.Color.MAGENTA, "On activation")
+            synopsis.add("\n" + JkAnsi.colorize(JkAnsi.Color.MAGENTA, "On initialization")
                     + " (@" + shortName + "=on)");
-            synopsis.addAll(activationLines(effects, main.usageMessage().width()));
+            synopsis.addAll(initLines(effects, main.usageMessage().width()));
         }
 
         // Fields
@@ -262,7 +262,7 @@ class PicocliHelp {
 
     // One block per KBean: its name, then the descriptions in a column of their own. The lines are wrapped here, as
     // picocli would continue them at the start of the line.
-    private static List<String> activationLines(List<JkBeanDescription.ActivationEffect> effects, int width) {
+    private static List<String> initLines(List<JkBeanDescription.InitEffect> effects, int width) {
         int nameWidth = effects.stream()
                 .mapToInt(effect -> effect.kbeanClass().getSimpleName().length())
                 .filter(length -> length <= MAX_KBEAN_NAME_WIDTH)
@@ -270,7 +270,7 @@ class PicocliHelp {
         String margin = " ".repeat(6);
         int descriptionWidth = Math.max(20, width - margin.length() - nameWidth - 3);
         List<String> result = new LinkedList<>();
-        for (JkBeanDescription.ActivationEffect effect : effects) {
+        for (JkBeanDescription.InitEffect effect : effects) {
             String name = effect.kbeanClass().getSimpleName();
             List<String> lines = new LinkedList<>();
             effect.descriptions().forEach(description ->

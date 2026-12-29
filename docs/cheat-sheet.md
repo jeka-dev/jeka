@@ -49,7 +49,7 @@ The commands, files and properties you use every day. Each line links to the det
 | `jeka.java.version=25` | The JDK | [JDK Selection](concepts/properties.md#jdk-selection) |
 | `jeka.kbean.default=project` | The default KBean | [Default KBean](reference/kbeans.md#default-kbean) |
 | `jeka.classpath=dev.jeka:jacoco-plugin` | Plugins | [Plugins](reference/plugins.md) |
-| `@project=on` | Activates a KBean | [KBean Properties](concepts/properties.md#properties-that-configure-kbeans) |
+| `@project=on` | Initializes a KBean on every run | [KBean Properties](concepts/properties.md#properties-that-configure-kbeans) |
 | `@project.pack.jarType=FAT` | A KBean field | [KBean Properties](concepts/properties.md#properties-that-configure-kbeans) |
 | `jeka.repos.download=...` | Repositories | [Repositories](reference/properties.md#repositories) |
 | `jeka.test.skip=true` | Skips the tests | [Tests](how-to/tests.md#skip-the-tests) |

@@ -86,7 +86,7 @@ Properties for the usual, plain Java for the rest. That's the whole model.
 jeka.version=0.12.4
 jeka.java.version=25
 
-# import plugins by their coordinates, and activate their KBeans
+# import plugins by their coordinates, and initialize their KBeans on every run
 jeka.classpath=dev.jeka:springboot-plugin dev.jeka:jacoco-plugin
 @springboot=on
 @jacoco=on

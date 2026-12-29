@@ -37,7 +37,7 @@ jeka.classpath=dev.jeka:jacoco-plugin
 `@jacoco=on` is required: see [Initialization](#initialization).
 
 The agent is added to the tests of `jeka project: test` and of the full build `jeka project: build`. 
-With the SonarQube plugin activated, `project: build` then sends the coverage report to SonarQube.
+With the SonarQube plugin initialized, `project: build` then sends the coverage report to SonarQube.
 
 Refer to `jeka jacoco: --doc` for additional details.
 

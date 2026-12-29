@@ -192,7 +192,7 @@ class PicocliHelpTest {
                 .getUsageMessage(CommandLine.Help.Ansi.OFF)
                 .replaceAll("\u001B\\[[;\\d]*m", "");
 
-        assertTrue(help.contains("On activation (@"), help);
+        assertTrue(help.contains("On initialization (@"), help);
         assertTrue(help.contains("AVeryLongNameForATargetedKBean"), help);
         assertFalse(help.contains("Undocumented."), help);  // A hook without @JkDoc shows no description
     }
@@ -212,13 +212,13 @@ class PicocliHelpTest {
                 .replaceAll("\u001B\\[[;\\d]*m", "")
                 .replace("\r\n", "\n");
 
-        String activation = help.substring(help.indexOf("On activation"));
-        assertTrue(activation.contains("      HooksKBean    Registers ${foo}.\n"
+        String initialization = help.substring(help.indexOf("On initialization"));
+        assertTrue(initialization.contains("      HooksKBean    Registers ${foo}.\n"
                 + "                    Second line.\n"
                 + "      ATargetKBean  Before.\n"
                 + "                    After, "), help);
-        assertTrue(activation.lines().allMatch(line -> line.length() <= 80), help);
-        assertEquals(activation.indexOf("ATargetKBean"), activation.lastIndexOf("ATargetKBean"), help);
+        assertTrue(initialization.lines().allMatch(line -> line.length() <= 80), help);
+        assertEquals(initialization.indexOf("ATargetKBean"), initialization.lastIndexOf("ATargetKBean"), help);
     }
 
     @Test
@@ -226,7 +226,7 @@ class PicocliHelpTest {
         String help = PicocliHelp.kbeanHelp(JkBeanDescription.of(UndocumentedInitKBean.class, false))
                 .getUsageMessage(CommandLine.Help.Ansi.OFF);
 
-        assertFalse(help.contains("On activation"), help);
+        assertFalse(help.contains("On initialization"), help);
     }
 
     public static class HooksKBean extends KBean {

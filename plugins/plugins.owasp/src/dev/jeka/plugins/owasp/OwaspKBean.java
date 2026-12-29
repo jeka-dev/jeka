@@ -41,7 +41,7 @@ import java.util.Set;
         "'owasp: check' fails when a vulnerability reaches 'failOnCvss'.\n" +
         "The vulnerability data is downloaded from the NVD into the JeKa cache, and updated when older than 4 " +
         "hours: set an NVD API key ('nvdApiKey' or the NVD_API_KEY environment variable) to make it much faster.\n" +
-        "When activated, the check also runs with 'project: checkQuality' and 'project: build'.")
+        "When initialized, the check also runs with 'project: checkQuality' and 'project: build'.")
 @JkDocUrl("https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.owasp")
 public class OwaspKBean extends KBean {
 

@@ -39,7 +39,7 @@ import java.util.List;
         "(google-java-format or palantir-java-format), unused imports, import order, license header, trailing " +
         "whitespace and final newline.\n" +
         "'spotless: check' fails on unformatted files, 'spotless: apply' formats them.\n" +
-        "When activated, the check also runs with 'project: checkQuality' and 'project: build'.")
+        "When initialized, the check also runs with 'project: checkQuality' and 'project: build'.")
 @JkDocUrl("https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.spotless")
 public class SpotlessKBean extends KBean {
 
