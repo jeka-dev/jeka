@@ -132,20 +132,41 @@ class JkKotlinIncrementalIT {
         assertEquals(Set.of(), compile());
     }
 
-    // As an agent which tries a change in a copy of the project, with its output directory
+    // As an agent which runs the tests in a copy of the project, with its output directory, after a change. A build has
+    // relative paths, the same in the copy, but the compiler remembers the absolute path of the classes: it would leave
+    // the outdated ones of the copy, and delete those of the original.
     @Test
-    void copyOfTheProject_compilesEverythingOnce() throws IOException {
-        write("Top.kt", "fun top() = A()");
-        write("UseTop.kt", "class UseTop { fun use() = top() }");
-        compile();
-        Path copy = Files.createDirectories(dir.resolve("copy"));
-        for (String name : List.of("src", "cache", "classes")) {
-            JkPathTree.of(dir.resolve(name)).copyTo(copy.resolve(name));
+    void copyOfTheProject_compilesEverything() throws Exception {
+        Path original = Files.createDirectories(dir.resolve("original"));
+        Files.writeString(Files.createDirectories(original.resolve("src")).resolve("Top.kt"), "fun top() = 1");
+        Files.writeString(original.resolve("src/UseTop.kt"), "fun useTop() = top()");
+        assertEquals(0, buildIn(original));
+        Path copy = dir.resolve("copy");
+        JkPathTree.of(original).copyTo(copy);
+        Files.writeString(copy.resolve("src/Top.kt"), "fun top() = 1\nfun other() = 2");
+
+        assertEquals(0, buildIn(copy));
+        assertTrue(Files.exists(original.resolve("cache/classes/TopKt.class")));
+    }
+
+    private static int buildIn(Path project) throws Exception {
+        return new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-cp", System.getProperty("java.class.path"), Build.class.getName())
+                .directory(project.toFile()).inheritIO().start().waitFor();
+    }
+
+    /** Compiles the project of the current directory. */
+    static class Build {
+
+        public static void main(String[] args) {
+            JkKotlinCompiler compiler = JkKotlinCompiler.ofJvm(JkRepoSet.of(JkRepo.ofMavenCentral()), KOTLIN)
+                    .setLogCommand(false);
+            compiler.compile(JkKotlinJvmCompileSpec.of()
+                    .setSources(JkPathTreeSet.ofRoots(Path.of("src")))
+                    .setClasspath(List.of(compiler.getStdLib()))
+                    .setOutputDir(Path.of("classes"))
+                    .setCacheDir(Path.of("cache")));
         }
-        dir = copy;
-        assertEquals(5, compile().size());
-        write("Top.kt", "fun top() = B()");
-        assertEquals(Set.of("TopKt.class", "UseTop.class"), compile());
     }
 
     @Test
