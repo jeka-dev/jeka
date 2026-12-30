@@ -594,7 +594,9 @@ public final class JkKotlinCompiler {
             // The state is the one of these classes, compiled with these options. The classpath may differ: the compiler
             // finds what changed there.
             JkKotlinJvmCompileSpec withoutClasspath = compileSpec.copy().setOption("-cp", "").setOption("-d", "");
-            String configuration = getVersion() + withoutClasspath.getOptions() + options + getPlugins() + "\n";
+            // Its paths are absolute: it is useless in a copy of the project, or once the project is moved.
+            String configuration = classes.toAbsolutePath().normalize() + "\n" + getVersion()
+                    + withoutClasspath.getOptions() + options + getPlugins() + "\n";
             String state = Files.isRegularFile(stateFile) ? Files.readString(stateFile) : "";
             boolean usable = Files.isDirectory(classes)
                     && state.equals(configuration + JkPathTree.of(classes).checksum(DIGEST));

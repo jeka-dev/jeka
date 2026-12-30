@@ -132,6 +132,22 @@ class JkKotlinIncrementalIT {
         assertEquals(Set.of(), compile());
     }
 
+    // As an agent which tries a change in a copy of the project, with its output directory
+    @Test
+    void copyOfTheProject_compilesEverythingOnce() throws IOException {
+        write("Top.kt", "fun top() = A()");
+        write("UseTop.kt", "class UseTop { fun use() = top() }");
+        compile();
+        Path copy = Files.createDirectories(dir.resolve("copy"));
+        for (String name : List.of("src", "cache", "classes")) {
+            JkPathTree.of(dir.resolve(name)).copyTo(copy.resolve(name));
+        }
+        dir = copy;
+        assertEquals(5, compile().size());
+        write("Top.kt", "fun top() = B()");
+        assertEquals(Set.of("TopKt.class", "UseTop.class"), compile());
+    }
+
     @Test
     void severalPlugins_areSupported() throws IOException {
         plugins.add("org.jetbrains.kotlin:kotlin-allopen-compiler-plugin");
