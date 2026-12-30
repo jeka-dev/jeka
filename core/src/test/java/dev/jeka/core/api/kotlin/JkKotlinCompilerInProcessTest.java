@@ -61,6 +61,7 @@ class JkKotlinCompilerInProcessTest {
                         List<String> all = Arrays.asList(args);
                         String source = Files.readString(Paths.get(all.get(all.size() - 1)));
                         if (source.equals("crash")) throw new IllegalStateException("crashed");
+                        if (source.equals("internal")) return ExitCode.INTERNAL_ERROR;
                         if (source.equals("error")) { err.println("A.kt:1:1: error"); return ExitCode.COMPILATION_ERROR; }
                         Path out = Files.createDirectories(Paths.get(all.get(all.indexOf("-d") + 1)));
                         Files.writeString(out.resolve("A.class"), "" + ++runs);
@@ -94,6 +95,20 @@ class JkKotlinCompilerInProcessTest {
         Files.writeString(source, "crash");
         IllegalStateException e = assertThrows(IllegalStateException.class, () -> compile(compiler));
         assertEquals("crashed", e.getCause().getMessage());
+    }
+
+    @Test
+    void internalError_fails() throws IOException {
+        Files.writeString(source, "internal");
+        assertThrows(IllegalStateException.class, () -> compile(compiler));
+    }
+
+    @Test
+    void jarsWithoutCompiler_tellsTheVersion() throws IOException {
+        Path empty = Files.createDirectories(dir.resolve("empty"));
+        JkKotlinCompiler broken = JkKotlinCompiler.ofJars(JkPathSequence.of(empty), "2.5.0").setLogCommand(false);
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> compile(broken));
+        assertEquals("Cannot run the Kotlin compiler 2.5.0", e.getMessage());
     }
 
     private JkKotlinCompiler newCompiler() {
