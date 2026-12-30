@@ -750,26 +750,26 @@ public final class JkKotlinCompiler {
     // The compiler is loaded once in the JVM of JeKa: compiling the main sources warms it up for the test ones, and for
     // the other modules.
     private static boolean inProcess() {
-        return !"false".equals(System.getProperty(IN_PROCESS_OPTION)) && hasEnoughCodeCache();
+        return !"false".equals(System.getProperty(IN_PROCESS_OPTION)) && isEnoughCodeCache(reservedCodeCache());
     }
 
     // Without -XX:ReservedCodeCacheSize, a JVM limited to C1 reserves 48 MB for the compiled code. The compiler, with others
     // as D8, may fill it: the JVM then stops compiling, or fails.
     static boolean isEnoughCodeCache(long bytes) {
-        return bytes >= MIN_CODE_CACHE;
+        if (bytes >= MIN_CODE_CACHE) {
+            return true;
+        }
+        JkLog.verbose("The Kotlin compiler runs in its own JVM: the one of JeKa has too little room for compiled code. "
+                + "Update the JeKa wrapper, or add -XX:ReservedCodeCacheSize=240m to JEKA_OPTS.");
+        return false;
     }
 
-    private static boolean hasEnoughCodeCache() {
+    private static long reservedCodeCache() {
         try {
-            HotSpotDiagnosticMXBean bean = ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean.class);
-            boolean result = isEnoughCodeCache(Long.parseLong(bean.getVMOption("ReservedCodeCacheSize").getValue()));
-            if (!result) {
-                JkLog.verbose("The Kotlin compiler runs in its own JVM: the one of JeKa has too little room for compiled code. "
-                        + "Update the JeKa wrapper, or add -XX:ReservedCodeCacheSize=240m to JEKA_OPTS.");
-            }
-            return result;
+            return Long.parseLong(ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean.class)
+                    .getVMOption("ReservedCodeCacheSize").getValue());
         } catch (RuntimeException e) {
-            return true;  // another JVM than HotSpot
+            return Long.MAX_VALUE;  // another JVM than HotSpot
         }
     }
 
