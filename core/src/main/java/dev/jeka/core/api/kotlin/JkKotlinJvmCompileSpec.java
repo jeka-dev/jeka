@@ -65,6 +65,8 @@ public final class JkKotlinJvmCompileSpec {
 
     private JkPathTreeSet sources = JkPathTreeSet.of();
 
+    private Path cacheDir;
+
     private JkKotlinJvmCompileSpec() {
     }
 
@@ -144,6 +146,25 @@ public final class JkKotlinJvmCompileSpec {
             return this;
         }
         return setOption(ENCODING_OPTS, encoding);
+    }
+
+    // ----------------- cache -----------------------------------------
+
+    /**
+     * Returns the directory keeping the result of the compilation, or <code>null</code> if not set.
+     */
+    public Path getCacheDir() {
+        return cacheDir;
+    }
+
+    /**
+     * Sets a directory where the result of the compilation is kept, for this compilation only. The next one takes the
+     * classes from there, without running the compiler, if nothing changed: sources, classpath, options, plugins and
+     * version of the compiler. Default is <code>null</code>: the compiler always runs.
+     */
+    public JkKotlinJvmCompileSpec setCacheDir(Path cacheDir) {
+        this.cacheDir = cacheDir;
+        return this;
     }
 
     // ----------------- source files -----------------------------------------

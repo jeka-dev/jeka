@@ -18,6 +18,7 @@ package dev.jeka.core.api.kotlin;
 
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.resolution.JkDependencyResolver;
+import dev.jeka.core.api.file.JkPathFile;
 import dev.jeka.core.api.file.JkPathMatcher;
 import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.file.JkPathTree;
@@ -32,10 +33,13 @@ import dev.jeka.core.internal.utils.SystemUtils;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -68,6 +72,8 @@ public final class JkKotlinCompiler {
     public static final JkPathMatcher KOTLIN_SOURCE_MATCHER = JkPathMatcher.of("**/*.kt", "*.kt");
 
     private static final String KOTLIN_HOME = "KOTLIN_HOME";
+
+    private static final String DIGEST = "SHA-256";
 
     // Exit code of kotlinc when the sources have errors. The others, as 2, tell that the compiler failed.
     private static final int COMPILATION_ERROR = 1;
@@ -400,7 +406,7 @@ public final class JkKotlinCompiler {
             JkLog.verbose("Options: " + StringUtils.formatOptions(effectiveOptions));
 
         }
-        final Result result = run(compileSpec);
+        final Result result = compileSpec.getCacheDir() == null ? run(compileSpec) : runWithCache(compileSpec);
         JkLog.verboseEndTask();
         if (!result.success) {
             if (failOnError) {
@@ -485,6 +491,66 @@ public final class JkKotlinCompiler {
                 throw e;
             }
             Files.move(staging, dir);
+        }
+    }
+
+    // The compiler writes in the cache, whose classes are then copied to the output directory: it can hold other files,
+    // as resources, and be emptied by each build.
+    private Result runWithCache(JkKotlinJvmCompileSpec compileSpec) {
+        Path classes = compileSpec.getCacheDir().resolve("classes");
+        Path fingerprintFile = compileSpec.getCacheDir().resolve("fingerprint.txt");
+        try {
+            String fingerprint = fingerprint(compileSpec);  // before compiling: a source may change meanwhile
+            String expected = Files.isRegularFile(fingerprintFile) ? Files.readString(fingerprintFile) : "";
+            if (Files.isDirectory(classes) && expected.equals(fingerprint + JkPathTree.of(classes).checksum(DIGEST))) {
+                JkLog.verbose("Kotlin sources, classpath and options unchanged: classes taken from %s", classes);
+                JkPathTree.of(classes).copyTo(compileSpec.getOutputDir(), StandardCopyOption.REPLACE_EXISTING);
+                return new Result(0);
+            }
+            Files.deleteIfExists(fingerprintFile);
+            JkPathTree.of(classes).createIfNotExists().deleteContent();
+            Result result = run(compileSpec.copy().setOption("-d", classes.toString()));
+            if (result.success) {
+                JkPathTree.of(classes).copyTo(compileSpec.getOutputDir(), StandardCopyOption.REPLACE_EXISTING);
+                Files.writeString(fingerprintFile, fingerprint + JkPathTree.of(classes).checksum(DIGEST));
+            }
+            return result;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    // Of all that the compiler reads. Jars are identified by their size and date, as for the Java compilation.
+    private String fingerprint(JkKotlinJvmCompileSpec compileSpec) throws IOException {
+        StringBuilder parts = new StringBuilder();
+        parts.append(command).append('\n').append(getVersion()).append('\n').append(jvmOptions).append('\n')
+                .append(options).append('\n').append(compileSpec.getOptions()).append('\n');
+        List<Path> read = new LinkedList<>();
+        compileSpec.getClasspath().forEach(read::add);
+        for (String plugin : getPlugins()) {
+            parts.append(plugin).append('\n');
+            read.add(Paths.get(plugin.substring(plugin.indexOf('=') + 1)));
+        }
+        for (Path entry : read) {
+            parts.append(entry.toAbsolutePath().normalize());
+            if (Files.isDirectory(entry)) {
+                parts.append(' ').append(JkPathTree.of(entry).checksum(DIGEST));
+            } else if (Files.exists(entry)) {
+                parts.append(' ').append(Files.size(entry)).append(' ')
+                        .append(Files.getLastModifiedTime(entry).toMillis());
+            }
+            parts.append('\n');
+        }
+        JkPathMatcher filter = KOTLIN_SOURCE_MATCHER.or(JkJavaCompilerToolChain.JAVA_SOURCE_MATCHER);
+        for (Path source : compileSpec.getSources().andMatcher(filter).getFiles()) {
+            parts.append(source.toAbsolutePath().normalize()).append(' ')
+                    .append(JkPathFile.of(source).checksum(DIGEST)).append('\n');
+        }
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance(DIGEST)
+                    .digest(parts.toString().getBytes(StandardCharsets.UTF_8))) + "\n";
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
         }
     }
 
