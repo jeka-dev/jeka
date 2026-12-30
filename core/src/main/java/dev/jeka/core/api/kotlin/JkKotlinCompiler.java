@@ -30,9 +30,15 @@ import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.internal.utils.SystemUtils;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.PrintStream;
 import java.io.UncheckedIOException;
+import java.lang.reflect.InvocationTargetException;
+import java.net.MalformedURLException;
+import java.net.URL;
+import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -41,6 +47,7 @@ import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
@@ -74,6 +81,11 @@ public final class JkKotlinCompiler {
     private static final String KOTLIN_HOME = "KOTLIN_HOME";
 
     private static final String DIGEST = "SHA-256";
+
+    // 'false' runs the compiler in its own JVM, as with JVM options
+    private static final String IN_PROCESS_OPTION = "jeka.kotlin.compiler.inProcess";
+
+    private static final Map<String, ClassLoader> CLASS_LOADERS = new ConcurrentHashMap<>();
 
     // Exit code of kotlinc when the sources have errors. The others, as 2, tell that the compiler failed.
     private static final int COMPILATION_ERROR = 1;
@@ -122,6 +134,11 @@ public final class JkKotlinCompiler {
         super();
         this.command = command;
         this.jarsVersionAndTarget = jarsVersionAndTarget;
+    }
+
+    // For the tests
+    static JkKotlinCompiler ofJars(JkPathSequence jars, String version) {
+        return new JkKotlinCompiler(null, new JarsVersionAndTarget(jars, version, Target.JAVA));
     }
 
     /**
@@ -567,13 +584,20 @@ public final class JkKotlinCompiler {
         }
         JkLog.verbose("%s files to compile.", sourcePaths.size());
         JkLog.verbose("Kotlin version : %s, Target JVM : %s", getVersion() ,compileSpec.getTargetVersion() );
-        JkAbstractProcess<?> kotlincProcess;
         List<String> loggedOptions = new LinkedList<>(this.options);
         JkKotlinJvmCompileSpec effectiveSpec = compileSpec.copy();
         for (Plugin plugin : this.plugins) {
             effectiveSpec.addOptions(plugin.toOption());
             loggedOptions.add(plugin.toOption());
         }
+        if (command == null && jvmOptions.isEmpty() && !logCommand && inProcess()) {
+            List<String> args = new LinkedList<>(List.of("-no-stdlib", "-no-reflect"));
+            args.addAll(effectiveSpec.getOptions());
+            args.addAll(options);
+            args.addAll(sourcePaths);
+            return runInProcess(args);
+        }
+        JkAbstractProcess<?> kotlincProcess;
         if (command != null) {
             JkLog.verbose("Use kotlinc compiler : %s with options %s", command, StringUtils.formatOptions(loggedOptions));
             kotlincProcess = JkProcess.of(command)
@@ -603,6 +627,58 @@ public final class JkKotlinCompiler {
             logFailure(result, kotlincProcess.getParams());
         }
         return new Result(result.getExitCode());
+    }
+
+    // The compiler is loaded once in the JVM of JeKa: compiling the main sources warms it up for the test ones, and for
+    // the other modules.
+    private boolean inProcess() {
+        return !"false".equals(System.getProperty(IN_PROCESS_OPTION));
+    }
+
+    private Result runInProcess(List<String> args) {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        Thread thread = Thread.currentThread();
+        ClassLoader previous = thread.getContextClassLoader();
+        int exitCode;
+        try {
+            ClassLoader classLoader = CLASS_LOADERS.computeIfAbsent(jarsVersionAndTarget.jars.toPath(),
+                    key -> new URLClassLoader(toUrls(jarsVersionAndTarget.jars), ClassLoader.getPlatformClassLoader()));
+            thread.setContextClassLoader(classLoader);
+            Class<?> compilerClass = classLoader.loadClass("org.jetbrains.kotlin.cli.jvm.K2JVMCompiler");
+            Object compiler = compilerClass.getConstructor().newInstance();
+            Object result = compilerClass.getMethod("exec", PrintStream.class, String[].class).invoke(compiler,
+                    new PrintStream(output, true, StandardCharsets.UTF_8), args.toArray(new String[0]));
+            exitCode = (int) result.getClass().getMethod("getCode").invoke(result);
+        } catch (InvocationTargetException e) {
+            throw new IllegalStateException("The Kotlin compiler crashed", e.getCause());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot run the Kotlin compiler " + jarsVersionAndTarget.version, e);
+        } finally {
+            thread.setContextClassLoader(previous);
+        }
+        String messages = output.toString(StandardCharsets.UTF_8);
+        if (exitCode != 0 && failOnError) {
+            if (exitCode != COMPILATION_ERROR) {
+                JkLog.error("Arguments of the Kotlin compiler: %s", String.join(" ", args));
+            }
+        }
+        if (!messages.isBlank() && (logOutput || exitCode != 0 && failOnError)) {
+            JkLog.getOutPrintStream().println(messages.stripTrailing());
+            JkLog.getOutPrintStream().flush();
+        }
+        return new Result(exitCode);
+    }
+
+    private static URL[] toUrls(JkPathSequence jars) {
+        List<URL> result = new LinkedList<>();
+        for (Path jar : jars) {
+            try {
+                result.add(jar.toUri().toURL());
+            } catch (MalformedURLException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+        return result.toArray(new URL[0]);
     }
 
     // An error in the sources: the messages of the compiler only. Its command holds the whole classpath, one line per
