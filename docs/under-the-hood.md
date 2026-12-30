@@ -30,7 +30,8 @@ On each run, the script:
 The versions after 0.12.2 start this JVM with `-XX:TieredStopAtLevel=1`: it compiles bytecode with C1, its fast JIT
 compiler, and never with C2, which optimizes more but takes longer. Most commands end before C2 pays off. This applies to
 what runs inside the JeKa JVM, such as in-process Java compilation, but not to programs run with `-p` nor to forked test
-JVMs. To use C2 again, see [Speed Up Very Large Builds](how-to/network-ci.md#speed-up-very-large-builds).
+JVMs. From 0.12.5, `-XX:ReservedCodeCacheSize=240m` gives this JVM as much room for the compiled code as with C2: by default, it
+would get 48 MB, too little to compile a big Kotlin project. To use C2 again, see [Speed Up Very Large Builds](how-to/network-ci.md#speed-up-very-large-builds).
 
 ## Inside the JeKa Jar
 

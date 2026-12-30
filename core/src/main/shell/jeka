@@ -1699,10 +1699,11 @@ compute_JEKA_DIST_DIR() {
 ## (quotes group words, e.g. JEKA_OPTS='-Xmx1g "-Dfoo=a b"').
 ## JeKa runs with the C1 compiler only, as most commands are too short for C2 to pay off. The option comes first, so that
 ## JEKA_OPTS can override it: the JVM keeps the last value.
+## With C1 only, the JVM reserves 48 MB for the compiled code instead of 240 MB: too little for the compilers of a big project.
 ## Returns value in JEKA_OPTS_ARGS
 compute_JEKA_OPTS_ARGS() {
   split_words "${JEKA_OPTS:-}"
-  JEKA_OPTS_ARGS=("-XX:TieredStopAtLevel=1" "${SPLIT_WORDS[@]}")
+  JEKA_OPTS_ARGS=("-XX:TieredStopAtLevel=1" "-XX:ReservedCodeCacheSize=240m" "${SPLIT_WORDS[@]}")
 }
 
 ## Execute Jeka. Call `exec_jeka $base_dir`.

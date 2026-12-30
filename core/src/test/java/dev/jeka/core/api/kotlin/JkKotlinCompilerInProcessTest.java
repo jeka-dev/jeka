@@ -111,6 +111,12 @@ class JkKotlinCompilerInProcessTest {
         assertEquals("Cannot run the Kotlin compiler 2.5.0", e.getMessage());
     }
 
+    @Test
+    void codeCacheOfJvmLimitedToC1_isNotEnough() {
+        assertFalse(JkKotlinCompiler.isEnoughCodeCache(48L * 1024 * 1024));
+        assertTrue(JkKotlinCompiler.isEnoughCodeCache(240L * 1024 * 1024));
+    }
+
     private JkKotlinCompiler newCompiler() {
         return JkKotlinCompiler.ofJars(JkPathSequence.of(dir.resolve("compiler")), "2.5.0").setLogOutput(true).setLogCommand(false);
     }
