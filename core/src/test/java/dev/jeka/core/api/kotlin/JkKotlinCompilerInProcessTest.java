@@ -111,6 +111,24 @@ class JkKotlinCompilerInProcessTest {
         assertEquals("Cannot run the Kotlin compiler 2.5.0", e.getMessage());
     }
 
+    @Test
+    void codeCacheOfJvmLimitedToC1_isNotEnough() {
+        assertFalse(JkKotlinCompiler.isEnoughCodeCache(48L * 1024 * 1024));
+        assertTrue(JkKotlinCompiler.isEnoughCodeCache(240L * 1024 * 1024));
+        assertTrue(JkKotlinCompiler.isEnoughCodeCache(JkKotlinCompiler.jvmOption("OptionOfAnotherJvm")));
+    }
+
+    // The class standing for the compiler has no main method
+    @Test
+    void turnedOff_runsAnotherJvm() {
+        System.setProperty("jeka.kotlin.compiler.inProcess", "false");
+        try {
+            assertThrows(IllegalStateException.class, () -> compile(compiler));
+        } finally {
+            System.clearProperty("jeka.kotlin.compiler.inProcess");
+        }
+    }
+
     private JkKotlinCompiler newCompiler() {
         return JkKotlinCompiler.ofJars(JkPathSequence.of(dir.resolve("compiler")), "2.5.0").setLogOutput(true).setLogCommand(false);
     }

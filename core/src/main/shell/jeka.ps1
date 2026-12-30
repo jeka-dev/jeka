@@ -1143,7 +1143,8 @@ function ExecJekaEngine {
 
   # JeKa runs with the C1 compiler only, as most commands are too short for C2 to pay off. The option comes first, so that
   # JEKA_OPTS can override it: the JVM keeps the last value.
-  $jekaOpts = @("-XX:TieredStopAtLevel=1")
+  # With C1 only, the JVM reserves 48 MB for the compiled code instead of 240 MB: too little for the compilers of a big project.
+  $jekaOpts = @("-XX:TieredStopAtLevel=1", "-XX:ReservedCodeCacheSize=240m")
   if ($Env:JEKA_OPTS) {
     $jekaOpts += [Props]::ParseCommandLine($Env:JEKA_OPTS)
   }

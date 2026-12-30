@@ -30,11 +30,14 @@ import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.internal.utils.SystemUtils;
 
+import com.sun.management.HotSpotDiagnosticMXBean;
+
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
+import java.lang.management.ManagementFactory;
 import java.lang.reflect.InvocationTargetException;
 import java.net.MalformedURLException;
 import java.net.URL;
@@ -93,6 +96,8 @@ public final class JkKotlinCompiler {
 
     // The first one tested with the incremental compilation of JeKa
     private static final JkVersion INCREMENTAL_MIN_VERSION = JkVersion.of("2.4.0");
+
+    private static final long MIN_CODE_CACHE = 128L * 1024 * 1024;
 
     // The libraries are in the classpath
     private static final List<String> NO_LIBS = List.of("-no-stdlib", "-no-reflect");
@@ -744,8 +749,28 @@ public final class JkKotlinCompiler {
 
     // The compiler is loaded once in the JVM of JeKa: compiling the main sources warms it up for the test ones, and for
     // the other modules.
-    private boolean inProcess() {
-        return !"false".equals(System.getProperty(IN_PROCESS_OPTION));
+    private static boolean inProcess() {
+        return !"false".equals(System.getProperty(IN_PROCESS_OPTION)) && isEnoughCodeCache(jvmOption("ReservedCodeCacheSize"));
+    }
+
+    // Without -XX:ReservedCodeCacheSize, a JVM limited to C1 reserves 48 MB for the compiled code. The compiler, with others
+    // as D8, may fill it: the JVM then stops compiling, or fails.
+    static boolean isEnoughCodeCache(long bytes) {
+        if (bytes >= MIN_CODE_CACHE) {
+            return true;
+        }
+        JkLog.verbose("The Kotlin compiler runs in its own JVM: the one of JeKa has too little room for compiled code. "
+                + "Update the JeKa wrapper, or add -XX:ReservedCodeCacheSize=240m to JEKA_OPTS.");
+        return false;
+    }
+
+    static long jvmOption(String name) {
+        try {
+            return Long.parseLong(ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean.class)
+                    .getVMOption(name).getValue());
+        } catch (RuntimeException e) {
+            return Long.MAX_VALUE;  // another JVM than HotSpot
+        }
     }
 
     private Result runInProcess(List<String> args) {
