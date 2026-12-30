@@ -115,6 +115,18 @@ class JkKotlinCompilerInProcessTest {
     void codeCacheOfJvmLimitedToC1_isNotEnough() {
         assertFalse(JkKotlinCompiler.isEnoughCodeCache(48L * 1024 * 1024));
         assertTrue(JkKotlinCompiler.isEnoughCodeCache(240L * 1024 * 1024));
+        assertTrue(JkKotlinCompiler.isEnoughCodeCache(JkKotlinCompiler.jvmOption("OptionOfAnotherJvm")));
+    }
+
+    // The class standing for the compiler has no main method
+    @Test
+    void turnedOff_runsAnotherJvm() {
+        System.setProperty("jeka.kotlin.compiler.inProcess", "false");
+        try {
+            assertThrows(IllegalStateException.class, () -> compile(compiler));
+        } finally {
+            System.clearProperty("jeka.kotlin.compiler.inProcess");
+        }
     }
 
     private JkKotlinCompiler newCompiler() {

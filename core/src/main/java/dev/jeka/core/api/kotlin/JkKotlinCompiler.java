@@ -750,7 +750,7 @@ public final class JkKotlinCompiler {
     // The compiler is loaded once in the JVM of JeKa: compiling the main sources warms it up for the test ones, and for
     // the other modules.
     private static boolean inProcess() {
-        return !"false".equals(System.getProperty(IN_PROCESS_OPTION)) && isEnoughCodeCache(reservedCodeCache());
+        return !"false".equals(System.getProperty(IN_PROCESS_OPTION)) && isEnoughCodeCache(jvmOption("ReservedCodeCacheSize"));
     }
 
     // Without -XX:ReservedCodeCacheSize, a JVM limited to C1 reserves 48 MB for the compiled code. The compiler, with others
@@ -764,10 +764,10 @@ public final class JkKotlinCompiler {
         return false;
     }
 
-    private static long reservedCodeCache() {
+    static long jvmOption(String name) {
         try {
             return Long.parseLong(ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean.class)
-                    .getVMOption("ReservedCodeCacheSize").getValue());
+                    .getVMOption(name).getValue());
         } catch (RuntimeException e) {
             return Long.MAX_VALUE;  // another JVM than HotSpot
         }
