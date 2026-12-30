@@ -94,6 +94,9 @@ public final class JkKotlinCompiler {
     // The first one tested with the incremental compilation of JeKa
     private static final JkVersion INCREMENTAL_MIN_VERSION = JkVersion.of("2.4.0");
 
+    // The libraries are in the classpath
+    private static final List<String> NO_LIBS = List.of("-no-stdlib", "-no-reflect");
+
     private static final Map<String, KotlinIncrementalCompiler> INCREMENTAL_COMPILERS = new ConcurrentHashMap<>();
 
     private static final Map<String, ClassLoader> CLASS_LOADERS = new ConcurrentHashMap<>();
@@ -573,7 +576,7 @@ public final class JkKotlinCompiler {
         Thread thread = Thread.currentThread();
         ClassLoader previous = thread.getContextClassLoader();
         try {
-            List<String> args = new LinkedList<>(List.of("-no-stdlib", "-no-reflect"));
+            List<String> args = new LinkedList<>(NO_LIBS);
             args.addAll(compileSpec.copy().setOption("-d", "").getOptions());
             int outputDir = args.lastIndexOf("-d");
             args.subList(outputDir, outputDir + 2).clear();
@@ -619,7 +622,7 @@ public final class JkKotlinCompiler {
     }
 
     private boolean supportsIncremental(JkKotlinJvmCompileSpec compileSpec) {
-        if (command != null || jarsVersionAndTarget.repos == null || jarsVersionAndTarget.target != Target.JAVA
+        if (jarsVersionAndTarget == null || jarsVersionAndTarget.repos == null || jarsVersionAndTarget.target != Target.JAVA
                 || !jvmOptions.isEmpty() || logCommand || !inProcess()
                 || "false".equals(JkProperties.ofStandardProperties().get(INCREMENTAL_OPTION))) {
             return false;
@@ -701,7 +704,7 @@ public final class JkKotlinCompiler {
             loggedOptions.add(plugin.toOption());
         }
         if (command == null && jvmOptions.isEmpty() && !logCommand && inProcess()) {
-            List<String> args = new LinkedList<>(List.of("-no-stdlib", "-no-reflect"));
+            List<String> args = new LinkedList<>(NO_LIBS);
             args.addAll(effectiveSpec.getOptions());
             args.addAll(options);
             args.addAll(sourcePaths);
@@ -721,7 +724,7 @@ public final class JkKotlinCompiler {
             kotlincProcess = JkJavaProcess.ofJava( "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler")
                     .setClasspath(kotlincClasspath)
                     .addJavaOptions(this.jvmOptions)
-                    .addParams("-no-stdlib", "-no-reflect");
+                    .addParams(NO_LIBS);
         }
         kotlincProcess
                     .addParams(toWindowsArgs(effectiveSpec.getOptions()))
