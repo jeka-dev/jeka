@@ -34,7 +34,11 @@ run from their Git repository, and JeKa installs a JDK and runs applications fro
 - `${my.prop:default}` in a property gives a default value to a reference, which can be empty: `${release.password:}`. The
   builds that don't need the password no longer fail when its environment variable is not set.
 - Kotlin sources are no longer compiled again when nothing changed since the last build: sources, classpath, options and version
-  of the compiler. As for Java, a change compiles them all.
+  of the compiler.
+- A change in the Kotlin sources compiles only the files it affects, from Kotlin 2.4.0, without any daemon: with 400 files, a
+  change in one of them compiles in 4 s instead of 30 s. It uses the Build Tools API of Kotlin, still experimental: if it fails,
+  JeKa compiles everything. So it does with a compiler plugin that Kotlin doesn't publish itself, with JVM options and with
+  `--verbose`. `jeka.kotlin.compiler.incremental=false` turns it off.
 - The Kotlin compiler is loaded once in the JVM of JeKa, instead of starting a JVM for the main sources, then for the test ones:
   the builds of a small Android application take half the time after a change. It still has its own JVM with JVM options, with
   `--verbose`, or with `-Djeka.kotlin.compiler.inProcess=false`.
