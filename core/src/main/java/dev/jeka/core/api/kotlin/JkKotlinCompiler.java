@@ -136,6 +136,11 @@ public final class JkKotlinCompiler {
         this.jarsVersionAndTarget = jarsVersionAndTarget;
     }
 
+    // For the tests
+    static JkKotlinCompiler ofJars(JkPathSequence jars, String version) {
+        return new JkKotlinCompiler(null, new JarsVersionAndTarget(jars, version, Target.JAVA));
+    }
+
     /**
      * Creates a {@link JkKotlinCompiler} running the specified command. The command must be reachable from the
      * working directory, or from the PATH. Examples of command are "kotlinc", "kotlinc-native",
