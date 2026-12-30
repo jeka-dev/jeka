@@ -47,6 +47,17 @@ jeka.classpath=dev.jeka:kotlin-plugin
 
 `@kotlin=on` is required: see [Initialization](#initialization).
 
+### Incremental compilation
+
+From Kotlin 2.4.0, a change in the sources compiles only the files it affects, without any daemon. JeKa compiles everything on the
+first build, and also with JVM options, with `--verbose`, or with a compiler plugin that Kotlin doesn't publish itself.
+
+To turn it off:
+
+```properties
+jeka.kotlin.compiler.incremental=false
+```
+
 ### Spring Boot
 
 To configure a Spring-Boot project compiled with Kotlin, You just need to set the `jeka.properties`file as following:
