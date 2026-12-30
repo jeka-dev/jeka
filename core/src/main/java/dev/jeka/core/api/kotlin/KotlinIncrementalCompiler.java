@@ -63,9 +63,9 @@ final class KotlinIncrementalCompiler {
 
     private static final String BUILD = "build";
 
-    private static final String TOOLCHAINS = "KotlinToolchains";
+    private static final String TOOLCHAINS_TYPE = "KotlinToolchains";
 
-    private static final String JVM_TOOLCHAIN = "jvm.JvmPlatformToolchain";
+    private static final String JVM_TOOLCHAIN_TYPE = "jvm.JvmPlatformToolchain";
 
     private final ClassLoader classLoader;
 
@@ -87,9 +87,9 @@ final class KotlinIncrementalCompiler {
     KotlinIncrementalCompiler(ClassLoader classLoader, String version) throws ReflectiveOperationException {
         this.classLoader = classLoader;
         this.version = version;
-        this.toolchains = type(TOOLCHAINS).getMethod("loadImplementation", ClassLoader.class)
+        this.toolchains = type(TOOLCHAINS_TYPE).getMethod("loadImplementation", ClassLoader.class)
                 .invoke(null, classLoader);
-        this.jvmToolchain = call(type(TOOLCHAINS), toolchains, "getToolchain", type(JVM_TOOLCHAIN));
+        this.jvmToolchain = call(type(TOOLCHAINS_TYPE), toolchains, "getToolchain", type(JVM_TOOLCHAIN_TYPE));
     }
 
     ClassLoader classLoader() {
@@ -105,9 +105,9 @@ final class KotlinIncrementalCompiler {
     Outcome compile(List<String> options, List<Path> sources, JkPathSequence classpath, Path classDir, Path workDir)
             throws ReflectiveOperationException, IOException {
         Class<?> builderType = classLoader.loadClass(COMPILATION + BUILDER);
-        try (AutoCloseable session = (AutoCloseable) call(type(TOOLCHAINS), toolchains, "createBuildSession")) {
+        try (AutoCloseable session = (AutoCloseable) call(type(TOOLCHAINS_TYPE), toolchains, "createBuildSession")) {
             List<Path> snapshots = snapshots(session, classpath, workDir.resolve("snapshots"));
-            Object builder = call(type(JVM_TOOLCHAIN), jvmToolchain, "jvmCompilationOperationBuilder",
+            Object builder = call(type(JVM_TOOLCHAIN_TYPE), jvmToolchain, "jvmCompilationOperationBuilder",
                     sources, classDir);
             Object arguments = call(builderType, builder, "getCompilerArguments");
             call(type("arguments.CommonToolArguments" + BUILDER), arguments, "applyArgumentStrings", options);
@@ -125,9 +125,9 @@ final class KotlinIncrementalCompiler {
             set(builderType, builder, API + "BaseCompilationOperation", "COMPILER_MESSAGE_RENDERER",
                     proxy("CompilerMessageRenderer", (proxy, method, args) -> render(args)));
 
-            Object result = call(type(TOOLCHAINS + "$BuildSession"), session, "executeOperation",
+            Object result = call(type(TOOLCHAINS_TYPE + "$BuildSession"), session, "executeOperation",
                     call(builderType, builder, BUILD),
-                    call(type(TOOLCHAINS), toolchains, "createInProcessExecutionPolicy"),
+                    call(type(TOOLCHAINS_TYPE), toolchains, "createInProcessExecutionPolicy"),
                     proxy("KotlinLogger", (proxy, method, args) -> log(method, args)));
             return switch (((Enum<?>) result).name()) {
                 case "COMPILATION_SUCCESS" -> new Outcome(true, takeMessages());
@@ -174,12 +174,12 @@ final class KotlinIncrementalCompiler {
     private void createSnapshot(Object session, Path entry, String granularity, Path target)
             throws ReflectiveOperationException, IOException {
         Class<?> builderType = classLoader.loadClass(SNAPSHOTTING + BUILDER);
-        Object builder = call(type(JVM_TOOLCHAIN), jvmToolchain, "classpathSnapshottingOperationBuilder", entry);
+        Object builder = call(type(JVM_TOOLCHAIN_TYPE), jvmToolchain, "classpathSnapshottingOperationBuilder", entry);
         Object level = Arrays.stream(type("jvm.ClassSnapshotGranularity").getEnumConstants())
                 .filter(constant -> ((Enum<?>) constant).name().equals(granularity))
                 .findFirst().orElseThrow();
         set(builderType, builder, SNAPSHOTTING, "GRANULARITY", level);
-        Object snapshot = call(type(TOOLCHAINS + "$BuildSession"), session, "executeOperation",
+        Object snapshot = call(type(TOOLCHAINS_TYPE + "$BuildSession"), session, "executeOperation",
                 call(builderType, builder, BUILD));
         // Another build may write the same one
         Path temp = Files.createTempFile(target.getParent(), "snapshot", ".tmp");

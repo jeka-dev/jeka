@@ -627,7 +627,7 @@ public final class JkKotlinCompiler {
                 || "false".equals(JkProperties.ofStandardProperties().get(INCREMENTAL_OPTION))) {
             return false;
         }
-        if (INCREMENTAL_MIN_VERSION.isGreaterThan(JkVersion.of(getVersion()))) {
+        if (INCREMENTAL_MIN_VERSION.isGreaterThan(JkVersion.of(jarsVersionAndTarget.version))) {
             return false;
         }
         // Plugins given as jars are made for the regular compiler
@@ -637,7 +637,7 @@ public final class JkKotlinCompiler {
     }
 
     private KotlinIncrementalCompiler incrementalCompiler() throws ReflectiveOperationException {
-        String version = getVersion();
+        String version = jarsVersionAndTarget.version;
         KotlinIncrementalCompiler result = INCREMENTAL_COMPILERS.get(version);
         if (result == null) {
             JkPathSequence jars = fetch(jarsVersionAndTarget.repos, KotlinIncrementalCompiler.COORDINATES + version,
