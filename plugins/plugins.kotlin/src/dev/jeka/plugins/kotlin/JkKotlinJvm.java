@@ -252,7 +252,8 @@ public class JkKotlinJvm {
                 .setClasspath(compilation.resolveDependenciesAsFiles())
                 .setOutputDir(targetClassDir)
                 .setTargetVersion(targetVersion)
-                .setSources(sources);
+                .setSources(sources)
+                .setCacheDir(targetClassDir.resolveSibling(targetClassDir.getFileName() + "-kotlin"));
         return kotlinCompiler.compile(compileSpec);
     }
 
