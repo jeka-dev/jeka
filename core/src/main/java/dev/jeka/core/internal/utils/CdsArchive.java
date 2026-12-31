@@ -90,10 +90,11 @@ public final class CdsArchive {
         }
         Path archive = Paths.get(path).toAbsolutePath();
         try {
-            if (!isUsableByNextRuns()) {
+            Path jar = Paths.get(CdsArchive.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            if (!isUsableByNextRuns(jar, jvmStart(), System.getenv("JEKA_OPTS"))) {
                 return "the JeKa jar or the memory settings of this run differ from those of the next runs";
             }
-        } catch (IOException | RuntimeException | LinkageError e) {
+        } catch (IOException | URISyntaxException | RuntimeException | LinkageError e) {
             return e.toString();
         }
         return create(archive, !compiledInProcess);
@@ -117,23 +118,19 @@ public final class CdsArchive {
 
     // The JVM ignores an archive created from another jar, as when JeKa builds itself, or without compressed oops, as
     // with JEKA_OPTS=-Xmx40g
-    private static boolean isUsableByNextRuns() throws IOException {
-        long jvmStart = ManagementFactory.getRuntimeMXBean().getStartTime();
-        Path jar;
-        try {
-            jar = Paths.get(CdsArchive.class.getProtectionDomain().getCodeSource().getLocation().toURI());
-        } catch (URISyntaxException e) {
-            throw new IOException(e);
-        }
+    static boolean isUsableByNextRuns(Path jar, long jvmStart, String jekaOpts) throws IOException {
         if (!Files.isRegularFile(jar) || Files.getLastModifiedTime(jar).toMillis() >= jvmStart) {
             return false;
         }
-        String jekaOpts = System.getenv("JEKA_OPTS");
         if (jekaOpts == null || jekaOpts.isBlank()) {
             return true;
         }
         HotSpotDiagnosticMXBean hotSpot = ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean.class);
         return Boolean.parseBoolean(hotSpot.getVMOption("UseCompressedOops").getValue());
+    }
+
+    private static long jvmStart() {
+        return ManagementFactory.getRuntimeMXBean().getStartTime();
     }
 
     // Same as 'jcmd <pid> VM.cds dynamic_dump <file>', from inside the JVM.
@@ -145,18 +142,22 @@ public final class CdsArchive {
             if (!Files.exists(temp)) {
                 throw new IOException(result);
             }
-            temp.toFile().setWritable(true);  // NOSONAR: Windows neither replaces nor deletes a read-only file
-            try {
-                Files.move(temp, archive, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (IOException e) {
-
-                // Windows doesn't replace the archive that another JeKa has just created, once it is in use
-                if (archive.toFile().lastModified() < ManagementFactory.getRuntimeMXBean().getStartTime()) {
-                    throw e;
-                }
-            }
+            install(temp, archive, jvmStart());
         } finally {
             Files.deleteIfExists(temp);
+        }
+    }
+
+    static void install(Path temp, Path archive, long jvmStart) throws IOException {
+        temp.toFile().setWritable(true);  // NOSONAR: Windows neither replaces nor deletes a read-only file
+        try {
+            Files.move(temp, archive, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+
+            // Windows doesn't replace the archive that another JeKa has just created, once it is in use
+            if (archive.toFile().lastModified() < jvmStart) {
+                throw e;
+            }
         }
     }
 

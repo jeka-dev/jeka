@@ -1,10 +1,12 @@
 package dev.jeka.core.internal.utils;
 
+import com.sun.management.HotSpotDiagnosticMXBean;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.io.PrintStream;
+import java.lang.management.ManagementFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
@@ -12,11 +14,13 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CdsArchiveTest {
@@ -79,6 +83,46 @@ class CdsArchiveTest {
             System.clearProperty(CdsArchive.PATH_PROPERTY);
         }
         assertFalse(Files.exists(dir.resolve("jdk.jsa")));
+    }
+
+    @Test
+    void isUsableByNextRuns_jarOlderThanJvm(@TempDir Path dir) throws Exception {
+        Path jar = Files.createFile(dir.resolve("jeka.jar"));
+        long jarTime = 1_000_000_000_000L;
+        Files.setLastModifiedTime(jar, FileTime.fromMillis(jarTime));
+        assertTrue(CdsArchive.isUsableByNextRuns(jar, jarTime + 1000, null));
+        assertTrue(CdsArchive.isUsableByNextRuns(jar, jarTime + 1000, " "));
+        assertFalse(CdsArchive.isUsableByNextRuns(jar, jarTime - 1000, null));  // jar replaced during the run
+        assertFalse(CdsArchive.isUsableByNextRuns(dir, jarTime + 1000, null));  // class directory
+    }
+
+    @Test
+    void isUsableByNextRuns_jekaOpts_dependsOnCompressedOops(@TempDir Path dir) throws Exception {
+        Path jar = Files.createFile(dir.resolve("jeka.jar"));
+        boolean compressedOops = Boolean.parseBoolean(ManagementFactory
+                .getPlatformMXBean(HotSpotDiagnosticMXBean.class).getVMOption("UseCompressedOops").getValue());
+        assertEquals(compressedOops, CdsArchive.isUsableByNextRuns(jar, Long.MAX_VALUE, "-Xmx1g"));
+    }
+
+    @Test
+    void install_readOnlyFile_replacesArchive(@TempDir Path dir) throws Exception {
+        Path archive = Files.writeString(dir.resolve("jdk.jsa"), "old");
+        Path temp = Files.writeString(dir.resolve("jdk.jsa.tmp"), "new");
+        assertTrue(temp.toFile().setReadOnly());  // as the JVM creates it
+        CdsArchive.install(temp, archive, 0);
+        assertEquals("new", Files.readString(archive));
+        assertTrue(Files.isWritable(archive));
+        assertEquals(List.of("jdk.jsa"), fileNames(dir));
+    }
+
+    // A directory with content can't be replaced, as an archive in use on Windows
+    @Test
+    void install_archiveCannotBeReplaced_failsOnlyIfOutdated(@TempDir Path dir) throws Exception {
+        Path archive = Files.createDirectory(dir.resolve("jdk.jsa"));
+        Files.createFile(archive.resolve("content"));
+        Path temp = Files.createFile(dir.resolve("jdk.jsa.tmp"));
+        assertDoesNotThrow(() -> CdsArchive.install(temp, archive, 0));
+        assertThrows(IOException.class, () -> CdsArchive.install(temp, archive, Long.MAX_VALUE));
     }
 
     private static List<String> fileNames(Path dir) throws IOException {
