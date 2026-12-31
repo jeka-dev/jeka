@@ -222,3 +222,16 @@ jeka project: build -Djeka.dep.offline=true
 ```
 
 See [Offline Mode](../concepts/dependency-resolution.md#offline-mode).
+
+## Keep the CDS Archive on CI
+
+From 0.12.5, JeKa starts faster from its [CDS archive](../under-the-hood.md#cds-archive). It doesn't create this archive when
+the `CI` environment variable is set, as on GitHub runners: on a machine used only once, creating it costs more than it
+saves. On a runner that keeps `~/.jeka/cache` between builds, or restores it as above, set `JEKA_CDS=on`:
+
+```bash
+export JEKA_CDS=on
+./jeka project: build
+```
+
+The archive is in the folder of the JeKa distribution, so in this cache when `jeka.version` is set.

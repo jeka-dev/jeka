@@ -33,6 +33,23 @@ what runs inside the JeKa JVM, such as in-process Java compilation, but not to p
 JVMs. From 0.12.5, `-XX:ReservedCodeCacheSize=240m` gives this JVM as much room for the compiled code as with C2: by default, it
 would get 48 MB, too little to compile a big Kotlin project. To use C2 again, see [Speed Up Very Large Builds](how-to/network-ci.md#speed-up-very-large-builds).
 
+### CDS Archive
+
+From 0.12.5, this JVM starts from a CDS archive (Class Data Sharing), which holds the classes of JeKa and of `javac` already
+parsed. There is no daemon: the archive is a file of about 20 MB, that the JVM maps in memory.
+
+- JeKa creates it at the end of the first successful command that compiles Java, which takes about half a second longer.
+  `jeka --help` never creates it.
+- There is one archive per JDK build, in the `cds` folder next to the JeKa jar. The last 4 are kept. They disappear with the
+  distribution, and are created again when the jar changes.
+- When the `CI` environment variable is set, JeKa uses an existing archive, but doesn't create one: see
+  [Keep the CDS Archive on CI](how-to/network-ci.md#keep-the-cds-archive-on-ci).
+- JeKa starts without it, as before, when the distribution is read-only, when the project has a `jeka-boot` folder, when
+  `JEKA_OPTS` has an agent or a CDS option, and on JVMs other than HotSpot.
+
+`JEKA_CDS=off` in the environment turns it off. The launcher script chooses the archive: update the `jeka` and `jeka.ps1`
+wrappers of a project to benefit from it.
+
 ## Inside the JeKa Jar
 
 The jar has three groups of packages:

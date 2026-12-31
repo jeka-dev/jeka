@@ -20,6 +20,7 @@ import dev.jeka.core.api.file.JkPathMatcher;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
 import dev.jeka.core.api.system.JkProperties;
+import dev.jeka.core.internal.utils.CdsArchive;
 import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.internal.utils.SystemUtils;
@@ -378,7 +379,11 @@ public final class JkJavaCompilerToolChain {
                 JkLog.verbose("Compile options: %s", StringUtils.formatOptions(options));
             }
         }
-        return task.call();
+        boolean success = task.call();
+        if (success) {
+            CdsArchive.notifyCompilation(true);
+        }
+        return success;
     }
 
     private static boolean runOnProcess(JkJavaCompileSpec compileSpec, JkProcess process) {
@@ -390,7 +395,11 @@ public final class JkJavaCompilerToolChain {
         List<String> params = new LinkedList<>(compileSpec.getOptions());
         params.addAll(sourcePaths);
         process.setPrintDetailsOnError(!JkLog.isVerbose()); // When verbose details are already printed
-        return process.execWith(params).isSuccess();  // the process is reused: don't add params to it
+        boolean success = process.execWith(params).isSuccess();  // the process is reused: don't add params to it
+        if (success) {
+            CdsArchive.notifyCompilation(false);
+        }
+        return success;
     }
 
     @SuppressWarnings("rawtypes")
