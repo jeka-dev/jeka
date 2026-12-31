@@ -17,6 +17,7 @@
 package dev.jeka.core.api.project;
 
 import dev.jeka.core.api.file.JkPathTree;
+import dev.jeka.core.api.system.JkLog;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -286,11 +287,14 @@ class IncrementalJavaCompilationTest {
     }
 
     private boolean compile(String name) {
+        JkLog.JkState.save();  // a failure leaves the task level of the logs higher, for the next tests too
         try {
             project(name).compilation.run();
             return true;
         } catch (IllegalStateException e) {
             return false;
+        } finally {
+            JkLog.JkState.restore();
         }
     }
 
