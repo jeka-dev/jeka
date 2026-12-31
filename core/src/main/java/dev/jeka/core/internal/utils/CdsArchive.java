@@ -93,11 +93,20 @@ public final class CdsArchive {
             if (!isUsableByNextRuns()) {
                 return "the JeKa jar or the memory settings of this run differ from those of the next runs";
             }
+        } catch (IOException | RuntimeException | LinkageError e) {
+            return e.toString();
+        }
+        return create(archive, !compiledInProcess);
+    }
+
+    // Returns the reason of the failure, or null
+    static String create(Path archive, boolean loadCompiler) {
+        try {
             Files.createDirectories(archive.getParent());
-            if (!compiledInProcess) {
-                loadCompilerClasses();
+            if (loadCompiler) {
+                loadCompilerClasses(archive.getParent());
             }
-            create(archive);
+            dumpTo(archive);
             deleteOldest(archive.getParent());
             return null;
         } catch (IOException | JMException | RuntimeException | LinkageError e) {
@@ -129,7 +138,7 @@ public final class CdsArchive {
 
     // Same as 'jcmd <pid> VM.cds dynamic_dump <file>', from inside the JVM.
     // Written aside, then moved: another JeKa may start, or create the same archive, at the same time.
-    private static void create(Path archive) throws IOException, JMException {
+    private static void dumpTo(Path archive) throws IOException, JMException {
         Path temp = archive.resolveSibling(archive.getFileName() + "." + ProcessHandle.current().pid() + ".tmp");
         try {
             String result = dump(temp);
@@ -153,7 +162,7 @@ public final class CdsArchive {
 
     // The JDK prints a message on the standard output, whatever the logging options
     private static String dump(Path file) throws JMException {
-        PrintStream stdout = System.out;
+        PrintStream stdout = System.out;  // NOSONAR: put back below, nothing is printed
         System.setOut(new PrintStream(OutputStream.nullOutputStream()));
         try {
             Object result = ManagementFactory.getPlatformMBeanServer().invoke(
@@ -169,7 +178,7 @@ public final class CdsArchive {
 
     // When the build only compiled with the javac of another JDK, the archive would miss the compiler for all the
     // projects using this JeKa.
-    private static void loadCompilerClasses() throws IOException {
+    static void loadCompilerClasses(Path workDir) throws IOException {
         JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
         if (compiler == null) {
             return;
@@ -185,14 +194,18 @@ public final class CdsArchive {
                 return code;
             }
         };
-        Path classDir = Files.createTempDirectory("jeka-cds");
+        Path classDir = Files.createTempDirectory(workDir, "javac");
         try {
             compiler.getTask(new StringWriter(), null, diagnostic -> { },
                     List.of("-proc:none", "-d", classDir.toString()), null, List.of(source)).call();
         } finally {
-            try (Stream<Path> files = Files.walk(classDir)) {
-                files.sorted(Comparator.reverseOrder()).forEach(file -> file.toFile().delete());  // NOSONAR: temp files
-            }
+            deleteDir(classDir);
+        }
+    }
+
+    private static void deleteDir(Path dir) throws IOException {
+        try (Stream<Path> files = Files.walk(dir)) {
+            files.sorted(Comparator.reverseOrder()).forEach(file -> file.toFile().delete());  // NOSONAR: temp files
         }
     }
 
