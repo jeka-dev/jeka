@@ -694,6 +694,9 @@ class JekaDistrib {
   [Props]$props
   [String]$cacheDir
 
+  # Set by GetBinDir: true if the distribution was there before this run, and not set by hand
+  [bool]$kept = $false
+
   JekaDistrib([Props]$props, [string]$cacheDir) {
     $this.props = $props
     $this.cacheDir = $cacheDir
@@ -717,11 +720,13 @@ class JekaDistrib {
         Write-ErrorLine "Specify one the mentionned above properties or invoke 'jeka' if JeKa is installed on host machine."
         exit 1
       }
+      $this.kept = $true
       return $dir
     }
 
     $distDir = $this.cacheDir + "\distributions\" + $jekaVersion
     if ( [System.IO.Directory]::Exists($distDir)) {
+      $this.kept = $true
       return "$distDir\bin"
     }
 
@@ -1131,10 +1136,11 @@ function Set-Utf8Console {
 # doesn't exist yet, the options let JeKa create it, at the end of the first build compiling Java.
 # There is one archive per JDK build, next to the JeKa jar: it disappears with the distribution.
 # Without a usable archive, JeKa just starts slower.
-# JEKA_CDS=off uses no archive. JEKA_CDS=on creates it on CI too, where it would usually be thrown away.
+# The archive is created only if $distribKept: a distribution just downloaded means a new machine, or no cache, so the
+# archive would probably be thrown away with it. JEKA_CDS=on creates it anyway. JEKA_CDS=off uses no archive.
 # Keep in sync with 'compute_CDS_ARGS' of the jeka bash script
-function Get-CdsOpts([string]$javaCmd, [string]$jekaJar) {
-  if (($Env:JEKA_CDS -eq 'off') -or -not [System.IO.File]::Exists($jekaJar)) {
+function Get-CdsOpts([string]$javaCmd, [string]$jekaJar, [bool]$distribKept) {
+  if (($Env:JEKA_CDS -in @('off', 'false')) -or -not [System.IO.File]::Exists($jekaJar)) {
     return @()
   }
 
@@ -1167,7 +1173,7 @@ function Get-CdsOpts([string]$javaCmd, [string]$jekaJar) {
   # The time of a missing file is in 1601
   if ([System.IO.File]::GetLastWriteTimeUtc($archive) -gt $jarTime) {
     $opts = @("-XX:SharedArchiveFile=$archive")
-  } elseif (($Env:CI -and ($Env:JEKA_CDS -ne 'on')) -or
+  } elseif ((-not $distribKept -and ($Env:JEKA_CDS -notin @('on', 'true'))) -or
       ([System.IO.File]::GetLastWriteTimeUtc("$archive.failed") -gt $jarTime)) {
     return @()
   } else {
@@ -1200,7 +1206,7 @@ function ExecJekaEngine {
     $classpath = "$baseDir\jeka-boot\*;$jekaJar"
   } else {
     # The archive only suits a classpath starting with the JeKa jar
-    $cdsOpts = @(Get-CdsOpts $javaCmd $jekaJar)
+    $cdsOpts = @(Get-CdsOpts $javaCmd $jekaJar $jekaDistrib.kept)
   }
 
   # JeKa runs with the C1 compiler only, as most commands are too short for C2 to pay off. The option comes first, so that

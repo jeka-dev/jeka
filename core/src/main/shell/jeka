@@ -1632,6 +1632,7 @@ snapshot_file_version() {
 # used for the current BASE DIR. This may implies to download the distribution.
 # Global Vars:
 #   JEKA_DIST_DIR (write)
+#   JEKA_DIST_KEPT (write) : 'true' if the distribution was there before this run, and not set by hand
 # Arguments:
 #   $1 : the base directory
 # Outputs:
@@ -1654,12 +1655,13 @@ compute_JEKA_DIST_DIR() {
     jeka_version="$PROP_VALUE"
     if [[ -z "$jeka_version" || "$jeka_version" == "." ]]; then
       JEKA_DIST_DIR="$CURRENT_SCRIPT_DIR"  # if no version and distrib location specified, use the current script dir
+      JEKA_DIST_KEPT="true"
     else
       local distrib_cache_dir
       distrib_cache_dir=$(get_cache_dir)/distributions/$jeka_version
       if [ -d "$distrib_cache_dir" ]; then
         JEKA_DIST_DIR="$distrib_cache_dir"
-
+        JEKA_DIST_KEPT="true"
       else
         # select download repo
         local jeka_repo
@@ -1716,15 +1718,18 @@ compute_JEKA_OPTS_ARGS() {
 #   JAVA_CMD (read)
 #   JEKA_CLASSPATH (read)
 #   JEKA_OPTS (read)
-#   JEKA_CDS (read)   : 'off' to use no archive, 'on' to create it on CI too
-#   CI (read)         : when set, the archive is not created, as it would be thrown away
+#   JEKA_CDS (read)       : 'off' to use no archive, 'on' to create it whatever JEKA_DIST_KEPT
+#   JEKA_DIST_KEPT (read) : unless 'true', the archive is not created: a distribution just downloaded means a new machine,
+#                           or no cache, so the archive would probably be thrown away with it
 #   CDS_ARGS (write)
 #######################################
 compute_CDS_ARGS() {
   CDS_ARGS=()
-  if [ "$JEKA_CDS" == "off" ]; then
-    return 0
-  fi
+  local create="$JEKA_DIST_KEPT"
+  case "$JEKA_CDS" in
+    off|false) return 0 ;;
+    on|true) create="true" ;;
+  esac
 
   # The archive only suits a classpath starting with the JeKa jar: not the one of a 'jeka-boot' directory
   if [[ "$JEKA_CLASSPATH" == *:* ]] || [ ! -f "$JEKA_CLASSPATH" ]; then
@@ -1762,7 +1767,7 @@ compute_CDS_ARGS() {
 
   if [ -f "$archive" ] && [ "$archive" -nt "$JEKA_CLASSPATH" ]; then
     CDS_ARGS=("-XX:SharedArchiveFile=$archive")
-  elif [[ -n "$CI" && "$JEKA_CDS" != "on" ]] || [ ! -w "$jar_dir" ] || [ "$archive.failed" -nt "$JEKA_CLASSPATH" ]; then
+  elif [ "$create" != "true" ] || [ ! -w "$jar_dir" ] || [ "$archive.failed" -nt "$JEKA_CLASSPATH" ]; then
     return 0
   else
     CDS_ARGS=("-XX:+RecordDynamicDumpInfo" "-Djeka.internal.cds.archive=$archive")

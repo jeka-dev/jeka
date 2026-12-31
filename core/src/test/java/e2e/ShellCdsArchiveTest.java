@@ -1,6 +1,8 @@
 package e2e;
 
+import com.sun.net.httpserver.HttpServer;
 import dev.jeka.core.api.file.JkPathTree;
+import dev.jeka.core.api.system.JkLocator;
 import dev.jeka.core.api.system.JkProcResult;
 import dev.jeka.core.api.system.JkProcess;
 import org.junit.jupiter.api.AfterEach;
@@ -8,7 +10,9 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.net.InetSocketAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -16,6 +20,8 @@ import java.nio.file.attribute.FileTime;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 /**
  * The CDS archive from which the shell scripts start JeKa. Each test uses its own copy of the distribution, as the archive
@@ -94,11 +100,51 @@ class ShellCdsArchiveTest {
         Assertions.assertTrue(Files.getLastModifiedTime(archive).toMillis() > 0);
     }
 
+    // The distribution may be in a container thrown away after the build
     @Test
-    void ci_archiveNotCreated() throws Exception {
+    void distribLocationSetByHand_archiveNotCreated() throws Exception {
         String output = run(PRINT_JVM_ARGS, "", "");
         Assertions.assertFalse(output.contains("RecordDynamicDumpInfo"), output);
         Assertions.assertEquals(List.of(), archives());
+    }
+
+    @Test
+    void distribDownloaded_archiveCreatedByTheNextBuild() throws Exception {
+        String version = "0.0.1-cds-test-" + System.nanoTime();
+        Path distribCacheDir = JkLocator.getCacheDir().resolve("distributions").resolve(version);
+        Path downloadedBinDir = distribCacheDir.resolve("bin");
+        ByteArrayOutputStream zip = new ByteArrayOutputStream();
+        try (ZipOutputStream zipOut = new ZipOutputStream(zip)) {
+            zipOut.putNextEntry(new ZipEntry("bin/" + JAR_NAME));
+            zipOut.write(Files.readAllBytes(binDir.resolve(JAR_NAME)));
+            zipOut.closeEntry();
+        }
+        byte[] zipBytes = zip.toByteArray();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/repo/", exchange -> {
+            exchange.sendResponseHeaders(200, zipBytes.length);
+            exchange.getResponseBody().write(zipBytes);
+            exchange.close();
+        });
+        server.start();
+        try {
+            Files.writeString(baseDir.resolve("jeka.properties"), "jeka.version=" + version + "\n"
+                    + "jeka.distrib.repo=http://127.0.0.1:" + server.getAddress().getPort() + "/repo\n");
+
+            String output = run("", PRINT_JVM_ARGS, "", "");  // new machine
+            Assertions.assertFalse(output.contains("RecordDynamicDumpInfo"), output);
+            Assertions.assertEquals(List.of(), archives(downloadedBinDir));
+
+            output = run("", "-cw " + PRINT_JVM_ARGS, "", "");  // the distribution has been kept
+            Assertions.assertTrue(output.contains("-XX:+RecordDynamicDumpInfo"), output);
+            Assertions.assertEquals(1, archives(downloadedBinDir).size(), output);
+
+            output = run("", PRINT_JVM_ARGS, "", "");
+            Assertions.assertTrue(output.contains("-XX:SharedArchiveFile="), output);
+        } finally {
+            server.stop(0);
+            JkPathTree.of(distribCacheDir).deleteRootIfExists();
+        }
     }
 
     @Test
@@ -126,6 +172,10 @@ class ShellCdsArchiveTest {
     }
 
     private List<Path> archives() throws IOException {
+        return archives(binDir);
+    }
+
+    private static List<Path> archives(Path binDir) throws IOException {
         Path dir = binDir.resolve("cds");
         if (!Files.exists(dir)) {
             return List.of();
@@ -135,11 +185,14 @@ class ShellCdsArchiveTest {
         }
     }
 
-    // Always as on CI. Setting JEKA_OPTS replaces the jacoco agent that JekaCmdLineExecutor may set.
     private String run(String cmdLine, String jekaCds, String jekaOpts) {
+        return run(binDir.toString(), cmdLine, jekaCds, jekaOpts);
+    }
+
+    // Setting JEKA_OPTS replaces the jacoco agent that JekaCmdLineExecutor may set.
+    private String run(String distribLocation, String cmdLine, String jekaCds, String jekaOpts) {
         JkProcess process = executor.prepareJeka(false, baseDir, cmdLine)
-                .addEnv("jeka.distrib.location", binDir.toString())
-                .addEnv("CI", "true")
+                .addEnv("jeka.distrib.location", distribLocation)
                 .addEnv("JEKA_CDS", jekaCds)
                 .addEnv("JEKA_OPTS", jekaOpts)
                 .setFailOnError(false)
