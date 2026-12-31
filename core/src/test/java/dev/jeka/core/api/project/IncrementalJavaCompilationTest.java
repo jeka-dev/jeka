@@ -189,13 +189,82 @@ class IncrementalJavaCompilationTest {
         project.test.compilation.run();
         assertEquals(Set.of("CTest"), recentClasses(classes));
 
-        // The tests see the change: they are all compiled
+        write("test", "DTest", "class DTest { D tested; }");
+        write("test", "ETest", "class ETest { E tested; }");
+        write("test", "FTest", "class FTest { F tested; }");
+        write("test", "GTest", "class GTest { G tested; }");
+        assertTestsCompiled(Set.of("ATest", "BTest", "CTest", "DTest", "ETest", "FTest", "GTest"));  // sources added
+        write("E", "public class E { public int e; }");
+        assertTestsCompiled(Set.of("ETest"));
+        write("H", "public class H { public int h; }");
+        assertTestsCompiled(Set.of());  // no test uses it
         write("A", "public class A { public static final int X = 1; public int a() { return 1; } public int b; }");
-        mark(classes);
-        project = project("incremental");
-        project.compilation.run();
-        project.test.compilation.run();
-        assertEquals(Set.of("ATest", "BTest", "CTest"), recentClasses(classes));
+        assertTestsCompiled(Set.of("ATest", "BTest", "CTest"));  // C gives access to B, which gives access to A; D doesn't
+        write("I", "public class I { }");
+        assertTestsCompiled(Set.of("ATest", "BTest", "CTest", "DTest", "ETest", "FTest", "GTest"));
+    }
+
+    private void assertTestsCompiled(Set<String> expected) {
+        for (String name : List.of("full", "incremental")) {
+            JkProject project = project(name);
+            Path classes = project.test.compilation.layout.resolveClassDir();
+            mark(classes);
+            project.compilation.run();
+            project.test.compilation.run();
+            if (name.equals("incremental")) {
+                assertEquals(expected, recentClasses(classes));
+            }
+        }
+        assertEquals(testClasses("full"), testClasses("incremental"));
+    }
+
+    private String testClasses(String name) {
+        return JkPathTree.of(project(name).test.compilation.layout.resolveClassDir()).checksum("SHA-256");
+    }
+
+    // The test holds the return type of 'a' in its class file, though it doesn't name A
+    @Test
+    void testUsingClassThroughAnotherOne_isCompiled() {
+        for (String name : List.of("E", "F", "G")) {
+            write("test", name + "Test", "class " + name + "Test { " + name + " tested; }");
+        }
+        write("test", "BTest", "class BTest { Object o = new B().get().a(); }");
+        assertTestsCompiled(Set.of("BTest", "ETest", "FTest", "GTest"));
+        write("A", "public class A { public static final int X = 1; public long a() { return 1; } }");
+        assertTestsCompiled(Set.of("BTest"));
+    }
+
+    // Tests reach the production classes through several others. Changes can break them.
+    @Test
+    void randomChanges_sameTestClassesAsFullCompilation() {
+        Random random = new Random(11);
+        int count = 12;
+        String[] sources = new String[count];
+        for (int i = 0; i < count; i++) {
+            sources[i] = "public class R" + i + " { public static final int X = 1; public int m() { return 1; } "
+                    + "public R" + i / 2 + " next() { return null; } }";
+            write("R" + i, sources[i]);
+            write("test", "R" + i + "Test", "class R" + i + "Test { Object a = R" + i + ".X; "
+                    + "Object b = new R" + i + "().next().next().m(); }");
+        }
+        assertTrue(compileTests("full") && compileTests("incremental"));
+        int successes = 0;
+        for (int round = 0; round < 60; round++) {
+            int i = random.nextInt(count);
+            String source = randomClass(i, random);
+            write("R" + i, source);
+            boolean success = compileTests("full");
+            assertEquals(success, compileTests("incremental"), "round " + round);
+            if (success) {
+                successes++;
+                sources[i] = source;
+                assertEquals(testClasses("full"), testClasses("incremental"), "round " + round);
+            } else {
+                write("R" + i, sources[i]);
+                assertTrue(compileTests("full") && compileTests("incremental"));
+            }
+        }
+        assertTrue(successes > 20, "Only " + successes);
     }
 
     // Each class uses some of the previous ones, in several ways. Changes can break the others.
@@ -287,9 +356,21 @@ class IncrementalJavaCompilationTest {
     }
 
     private boolean compile(String name) {
+        return succeeds(() -> project(name).compilation.run());
+    }
+
+    private boolean compileTests(String name) {
+        return succeeds(() -> {
+            JkProject project = project(name);
+            project.compilation.run();
+            project.test.compilation.run();
+        });
+    }
+
+    private static boolean succeeds(Runnable compilation) {
         JkLog.JkState.save();  // a failure leaves the task level of the logs higher, for the next tests too
         try {
-            project(name).compilation.run();
+            compilation.run();
             return true;
         } catch (IllegalStateException e) {
             return false;
@@ -302,7 +383,7 @@ class IncrementalJavaCompilationTest {
         JkProject project = JkProject.of().setBaseDir(dir.resolve(name));
         boolean incremental = name.equals("incremental");
         project.compilation.setIncremental(incremental).setSkipIfUpToDate(incremental);
-        project.test.compilation.setIncremental(incremental);
+        project.test.compilation.setIncremental(incremental).setSkipIfUpToDate(incremental);
         config.accept(project);
         return project;
     }

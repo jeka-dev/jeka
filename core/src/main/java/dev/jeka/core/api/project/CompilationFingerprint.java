@@ -98,26 +98,6 @@ final class CompilationFingerprint {
     }
 
     /**
-     * Same as {@link #addClasspath(String, Iterable)}, but the class files of the directories are digested on their
-     * {@link ClassAbi ABI}. The other files are ignored, except Java sources: javac also looks for them there.
-     */
-    CompilationFingerprint addClasspathAbi(String label, Iterable<Path> entries) {
-        update(label);
-        for (Path entry : entries) {
-            Path path = entry.toAbsolutePath().normalize();
-            if (!Files.isDirectory(path)) {
-                addClasspath("file", List.of(path));
-                continue;
-            }
-            update(path.toString());
-            for (Path relPath : sortedRelativeFiles(JkPathTree.of(path))) {
-                addAbi(path, relPath);
-            }
-        }
-        return this;
-    }
-
-    /**
      * Adds the relative paths, sizes and last-modified times of the files of the specified dir.
      */
     CompilationFingerprint addTreeAttributes(String label, Path dir) {
@@ -187,24 +167,6 @@ final class CompilationFingerprint {
 
     private static List<Path> sortedRelativeFiles(JkPathTree tree) {
         return tree.getFiles().stream().map(tree.getRoot()::relativize).sorted().collect(Collectors.toList());
-    }
-
-    private void addAbi(Path dir, Path relPath) {
-        String name = relPath.toString();
-        if (!name.endsWith(".class") && !name.endsWith(".java")) {
-            return;
-        }
-        byte[] content;
-        try {
-            content = Files.readAllBytes(dir.resolve(relPath));
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-        byte[] abi = name.endsWith(".class") ? ClassAbi.read(content).orElse(content) : content;
-        if (abi.length > 0) {  // empty for a local class: it can come and go
-            update(name);
-            update(checksum(abi));
-        }
     }
 
     private static MessageDigest newDigest() {

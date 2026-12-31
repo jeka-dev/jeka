@@ -29,6 +29,7 @@ import java.nio.file.Path;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Stream;
 
@@ -151,6 +152,23 @@ class ClassAbiTest {
         }
     }
 
+    @Test
+    void names_holdTheClassesReferredTo() throws IOException {
+        Path classes = compile("A", """
+                import java.util.*;
+                class LA { } class P1 { static class In { } } class P2 { } class P3 { } class P4 extends Exception { }
+                class P5 { } class P6 { } @interface P7 { Class<?> value(); } class P8 { } interface P9 { }
+                class A<T extends P9> extends P1 {
+                    long a(int i, LA la) { return 1; }
+                    P1.In[] b; Map<String, List<P2>> c; void d(P3... p) throws P4 { }
+                    @P7(P5.class) void e() { P6 body; new P8(); }
+                }
+                """, "names");
+        Set<String> names = ClassAbi.read(Files.readAllBytes(classes.resolve("A.class"))).orElseThrow().names();
+        assertTrue(names.containsAll(List.of("LA", "P1", "P2", "P3", "P4", "P5", "P7", "P9")), names.toString());
+        assertFalse(names.contains("P6") || names.contains("P8"), names.toString());
+    }
+
     private void assertSame(String target, String replacement) throws IOException {
         assertEquals(abi(BASE), abi(replace(target, replacement)), replacement);
     }
@@ -169,7 +187,7 @@ class ClassAbiTest {
         Map<String, String> result = new TreeMap<>();
         try (Stream<Path> files = Files.list(classes)) {
             for (Path file : files.toList()) {
-                byte[] abi = ClassAbi.read(Files.readAllBytes(file)).orElseThrow();
+                byte[] abi = ClassAbi.read(Files.readAllBytes(file)).orElseThrow().bytes();
                 if (abi.length > 0) {
                     result.put(file.getFileName().toString(), HexFormat.of().formatHex(abi));
                 }
