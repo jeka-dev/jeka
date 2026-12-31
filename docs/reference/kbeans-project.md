@@ -72,6 +72,7 @@ These properties can be set via command line (e.g., `project: javaVersion=21`) o
 | `layout.extraSources` | Extra source folders, comma-separated (see [Extra Source Folders](../how-to/layout.md#add-source-folders)). Also `extraResources`, `extraTestSources` and `extraTestResources`. | Not set |
 | `compilation.fork` | If `true`, javac always runs in a separate process. If `false`, it runs in the JeKa process when the target Java version is the one running JeKa, and the compiler options allow it: JVM options (`-J...`) and compiler plugins (`-Xplugin:...`, as ErrorProne) need a separate process, started automatically. A JVM start per module slows down multi-module builds. | `false` |
 | `compilation.skipIfUpToDate` | If `true`, Java compilation is skipped when nothing changed since the previous one. | `true` |
+| `compilation.incremental` | If `true`, a change compiles only the sources it affects (see [Incremental Compilation](#incremental-compilation)). Experimental. | `false` |
 | `compilation.modulePathIfModular` | If `true`, dependencies go on the module path when the sources hold a `module-info.java` (see [Modular Sources](#modular-sources)). | `true` |
 | `compilation.debugInfo` | If `true`, `-g` is passed to javac, so classes hold local variable names, as with Maven and Gradle. Not passed when `compilation.compilerOptions` holds a `-g` variant (`-g:none`, `-g:lines`...). If `false`, javac uses its default, `-g:source,lines`. | `true` |
 
@@ -103,6 +104,25 @@ Use `--clean` or `pack.skipJarIfUpToDate=false` to force the JAR creation.
 
 See [Run Tests](../tutorials/build-projects.md#add-tests) to run a single test class, and
 [Run Tests in Parallel](../how-to/tests.md#run-tests-in-several-jvms) to speed up large test suites.
+
+### Incremental Compilation
+
+With `@project.compilation.incremental=true`, a change in some sources compiles only these sources and the ones depending
+on them, directly or not. It runs in the JVM of JeKa, without any daemon. It is experimental, and off by default.
+
+Everything is compiled, as without it:
+
+- after `--clean`, or a failed compilation;
+- when a source is added or deleted, a top-level class is added or removed, or something else than the sources changed:
+  resources, dependencies, options;
+- when more than half of the sources are affected;
+- for the test sources, when the tests can see the change of the main ones;
+- with annotation processors (given, or found in the classpath), compiler plugins, a compiler set by the build, a
+  `module-info.java`, or actions added before, in or after the compilation, as by the `kotlin` plugin;
+- with a compiler option that JeKa doesn't know to be compatible.
+
+`--verbose` tells how many sources are compiled, or why all of them are. The compiler shows the warnings of the compiled
+sources only.
 
 ### Modular Sources
 

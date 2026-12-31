@@ -80,6 +80,44 @@ final class ClassAbi {
         return Optional.of(abi.local ? new byte[0] : abi.bytes.toByteArray());
     }
 
+    /**
+     * Returns the name of the source file of the specified class file, without its folder.
+     *
+     * @return empty if the class file doesn't tell it.
+     */
+    static Optional<String> readSourceName(byte[] classFile) {
+        ClassAbi abi = new ClassAbi(classFile);
+        try {
+            return Optional.ofNullable(abi.findSourceName());
+        } catch (IOException | RuntimeException e) {  // not a valid class file
+            return Optional.empty();
+        }
+    }
+
+    private String findSourceName() throws IOException {
+        in.skipNBytes(8);  // magic number and version
+        readConstants();
+        in.skipNBytes(6);  // access, class and superclass
+        in.skipNBytes(2L * in.readUnsignedShort());  // interfaces
+        for (int kind = 0; kind < 2; kind++) {       // fields, then methods
+            int count = in.readUnsignedShort();
+            for (int i = 0; i < count; i++) {
+                in.skipNBytes(6);
+                skipAttributes();
+            }
+        }
+        int count = in.readUnsignedShort();
+        for (int i = 0; i < count; i++) {
+            String name = constant();
+            int length = in.readInt();
+            if (name.equals("SourceFile")) {
+                return constant();
+            }
+            in.skipNBytes(length);
+        }
+        return null;
+    }
+
     private void readClass() throws IOException {
         if (in.readInt() != 0xCAFEBABE) {
             throw new IOException("Not a class file");
