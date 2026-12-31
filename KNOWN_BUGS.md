@@ -1,6 +1,6 @@
 # Known Bugs
 
-Bugs found but not fixed yet. Last updated on 2026-12-27; `git log -- KNOWN_BUGS.md` gives the history.
+Bugs found but not fixed yet. Last updated on 2026-12-31; `git log -- KNOWN_BUGS.md` gives the history.
 
 - Read this before diagnosing a failure or documenting a feature: the problem may already be known.
 - Don't fix an entry as a side effect of another task. Report it instead.
@@ -23,6 +23,13 @@ Bugs found but not fixed yet. Last updated on 2026-12-27; `git log -- KNOWN_BUGS
   the extra files given by `withExtraFiles`, unlike `makeJar`. Where: `JarPacker.makeFatJar`. Workaround: add the files with
   a `JarPostProcessor`. Evidence: *reproduced* with a unit test (`setJarType(FAT)`, a file added by
   `customizeFatJarContent`, missing in the jar).
+
+- **`--parallel` can fail when modules import the same BOM and their dependencies are not resolved yet**
+  (`Cannot read field "fLength" because "this.fNodeListCache" is null`). Several threads read the same XML document of
+  the BOM, and the DOM of the JDK is not thread-safe, even to read. Where: `Pom.toVersionProvider`, called by
+  `JkVersionProvider.withResolvedBoms`. Workaround: run it again, or run once without `--parallel`: the resolved classpaths are
+  then cached in `.jeka-work`. Evidence: *reproduced* on 4 modules importing `spring-boot-dependencies:4.2.0@pom`, after
+  deleting `.jeka-work` (17 failures out of 25 runs before #758, 21 out of 25 after #768; Linux, 2 CPUs).
 
 ## Not bugs, but to plan
 
