@@ -30,10 +30,12 @@ import dev.jeka.core.api.java.JkJavaVersion;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.internal.utils.PathUtils;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedList;
@@ -58,6 +60,9 @@ public class JkProjectCompilation {
     public static final String RESOURCES_PROCESS_ACTION = "process-resources";
 
     private static final String MODULE_INFO_FILE = "module-info.java";
+
+    // Those written by JkJavaCompileSpec and compileSpec()
+    private static final Set<String> PATH_OPTIONS = Set.of("-d", "-s", "-cp", "-processorpath", "--module-path");
 
     private static final String PROCESSOR_SERVICE_FILE = "META-INF/services/javax.annotation.processing.Processor";
 
@@ -741,11 +746,24 @@ public class JkProjectCompilation {
                 .addText("java-distrib", project.compilerToolChain.getJavaDistrib())
                 .addText("forked", project.compilerToolChain.isCompilationForked(javaVersion, compileSpec))
                 .addText("running-jdk", System.getProperty("java.home"))
-                .addText("options", String.join(" ", options))
+                .addText("options", String.join(" ", withAbsolutePaths(options)))
                 .addText("skip-java-compilation", skipJavaCompilation)
                 .addTreeContents("sources", withSources ? compileSpec.getSources() : JkPathTreeSet.of())
                 .addTreeContents("resources", layout.resolveResources())
                 .addClasspath("processor-path", compileSpec.getProcessorPath());
+    }
+
+    // The paths are relative to the current directory: those of a module differ from the root of the build and from the module
+    private static List<String> withAbsolutePaths(List<String> options) {
+        List<String> result = new ArrayList<>(options);
+        for (int i = 1; i < result.size(); i++) {
+            if (PATH_OPTIONS.contains(result.get(i - 1))) {
+                result.set(i, Arrays.stream(result.get(i).split(File.pathSeparator))
+                        .map(path -> path.isEmpty() ? path : Path.of(path).toAbsolutePath().normalize().toString())
+                        .collect(Collectors.joining(File.pathSeparator)));
+            }
+        }
+        return result;
     }
 
     private static String outputDigest(Path classDir) {

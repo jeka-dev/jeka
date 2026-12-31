@@ -40,6 +40,37 @@ class JkProjectCompilationTest {
         assertTrue(Files.exists(classDir(project).resolve("res.txt")));
     }
 
+    // A module is built from its own directory, or from the root of the build: its paths are relative to the current directory
+    @Test
+    void run_fromAnotherCurrentDir_skipsCompilation() throws Exception {
+        writeSources();
+        assertEquals(0, buildFrom(baseDir, ""));
+        Path aClass = classDir(project()).resolve("A.class");
+        Path aTestClass = testClassDir(project()).resolve("ATest.class");
+        FileTime aTime = Files.getLastModifiedTime(aClass);
+        FileTime aTestTime = Files.getLastModifiedTime(aTestClass);
+
+        assertEquals(0, buildFrom(baseDir.getParent(), baseDir.getFileName().toString()));
+        assertEquals(aTime, Files.getLastModifiedTime(aClass));
+        assertEquals(aTestTime, Files.getLastModifiedTime(aTestClass));
+    }
+
+    private static int buildFrom(Path currentDir, String project) throws Exception {
+        return new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-cp", System.getProperty("java.class.path"), Build.class.getName(), project)
+                .directory(currentDir.toFile()).inheritIO().start().waitFor();
+    }
+
+    /** Compiles the project of the specified directory, relative to the current one. */
+    static class Build {
+
+        public static void main(String[] args) {
+            JkProject project = JkProject.of().setBaseDir(Path.of(args[0]));
+            project.compilation.run();
+            project.test.compilation.run();
+        }
+    }
+
     @Test
     void run_sourceChanged_recompilesMainAndTests() throws Exception {
         writeSources();
