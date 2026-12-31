@@ -64,20 +64,26 @@ class PomResolver {
         this.repos = repoSet;
     }
 
-    // Returns the cached effective POM of the specified coordinate, fetching and resolving it if needed.
+    // Returns the effective POM of the specified coordinate, from the cache if possible. This is a copy of the cached one:
+    // modules built in parallel use the same BOMs, and a DOM is not thread-safe, even to read.
     Document effectivePom(JkCoordinate coordinate) {
-        Document resolvedPom = RESOLVED_POMS.get(coordinate);
-        if (resolvedPom != null) {
-            return resolvedPom;
+        Document cachedPom = RESOLVED_POMS.get(coordinate);
+        if (cachedPom != null) {
+            return copy(cachedPom);
         }
         Path pomFile = JkCoordinateFileProxy.of(repos, coordinate.withClassifierAndType("", "pom")).get();
         Document document = DomDocument.parse(pomFile).getW3cDocument();
         resolve(document);
         if (!coordinate.getVersion().isSnapshot()) {
-            RESOLVED_POMS.put(coordinate, document);
+            RESOLVED_POMS.put(coordinate, copy(document));
         }
-
         return document;
+    }
+
+    private static Document copy(Document document) {
+        synchronized (document) {  // NOSONAR: the cached document is only read here
+            return (Document) document.cloneNode(true);
+        }
     }
 
     // resolve to effective pom
