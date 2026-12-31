@@ -110,19 +110,25 @@ See [Run Tests](../tutorials/build-projects.md#add-tests) to run a single test c
 With `@project.compilation.incremental=true`, a change in some sources compiles only these sources and the ones depending
 on them, directly or not. It runs in the JVM of JeKa, without any daemon. It is experimental, and off by default.
 
+The test sources are compiled when they can see a change of the main ones: those using a class whose signatures changed,
+directly or through another class. So it is for a module depending on the class folder of another one.
+
 Everything is compiled, as without it:
 
 - after `--clean`, or a failed compilation;
 - when a source is added or deleted, a top-level class is added or removed, or something else than the sources changed:
   resources, dependencies, options;
 - when more than half of the sources are affected;
-- for the test sources, when the tests can see the change of the main ones;
+- for the test sources, when a main top-level class is added or removed;
 - with annotation processors (given, or found in the classpath), compiler plugins, a compiler set by the build, a
   `module-info.java`, or actions added before, in or after the compilation, as by the `kotlin` plugin;
 - with a compiler option that JeKa doesn't know to be compatible.
 
 `--verbose` tells how many sources are compiled, or why all of them are. The compiler shows the warnings of the compiled
 sources only.
+
+A jar whose API refers to a class of the project is not followed: after a change of this class, use `--clean` if a test
+only reaches it through the jar.
 
 ### Modular Sources
 

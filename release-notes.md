@@ -47,8 +47,8 @@ run from their Git repository, and JeKa installs a JDK and runs applications fro
   ones ([#758](https://github.com/jeka-dev/jeka/issues/758)). Tests still run again. With an annotation processor, a
   compiler plugin or a compiler set by the build, they are compiled as before.
 - **Incremental Java compilation**, experimental and off by default: with `@project.compilation.incremental=true`, a change
-  compiles only the sources it affects, without any daemon ([#759](https://github.com/jeka-dev/jeka/issues/759)). JeKa
-  compiles everything when it can't tell, as with annotation processors.
+  compiles only the sources it affects, without any daemon ([#759](https://github.com/jeka-dev/jeka/issues/759)), and only
+  the tests which can see it ([#766](https://github.com/jeka-dev/jeka/issues/766)). JeKa compiles everything when it can't tell, as with annotation processors.
 - Commands start faster: JeKa starts from an archive of its classes (CDS), without any daemon. On a small project, `project: info`
   and an up-to-date `project: compile` take about 30 % less time, and compiling 50 classes 20 % less. JeKa creates the archive
   at the end of the first build compiling Java, which takes about half a second longer, but not in the run that downloads JeKa:

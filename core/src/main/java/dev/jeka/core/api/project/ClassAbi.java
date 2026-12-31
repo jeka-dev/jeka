@@ -21,6 +21,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
+import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
@@ -56,6 +57,9 @@ final class ClassAbi {
     // Constants by index: String for text, Integer, Long, Float or Double for numbers, Ref to another constant
     private Object[] constants;
 
+    // Simple names of the classes found in the ABI, among other words
+    private final Set<String> names = new HashSet<>();
+
     private String className;
 
     private boolean local;
@@ -65,19 +69,19 @@ final class ClassAbi {
     }
 
     /**
-     * Returns the ABI of the specified class file, as bytes to compare or to digest. They are empty for a local or
-     * anonymous class, which no other source file can use.
+     * Returns the ABI of the specified class file. It is empty for a local or anonymous class, which no other source file
+     * can use.
      *
      * @return empty if the ABI can't be told from the content.
      */
-    static Optional<byte[]> read(byte[] classFile) {
+    static Optional<Abi> read(byte[] classFile) {
         ClassAbi abi = new ClassAbi(classFile);
         try {
             abi.readClass();
         } catch (IOException | RuntimeException e) {  // unknown attribute, or not a valid class file
             return Optional.empty();
         }
-        return Optional.of(abi.local ? new byte[0] : abi.bytes.toByteArray());
+        return Optional.of(abi.local ? new Abi(new byte[0], Set.of()) : new Abi(abi.bytes.toByteArray(), abi.names));
     }
 
     /**
@@ -127,9 +131,9 @@ final class ClassAbi {
         int access = in.readUnsignedShort();
         out.writeShort(access);
         className = constant();
-        out.writeUTF(className);
+        write(className);
         String superName = constant();
-        out.writeUTF(superName);
+        write(superName);
         int interfaceCount = copyShort();
         for (int i = 0; i < interfaceCount; i++) {
             copyConstant();
@@ -173,19 +177,19 @@ final class ClassAbi {
             boolean isPrivate = (access & ACC_PRIVATE) != 0;
             if (synthetic || name.equals("<clinit>") || isPrivate) {
                 if (isPrivate && !synthetic && keepPrivate) {
-                    out.writeUTF("private");
-                    out.writeUTF(name);
+                    write("private");
+                    write(name);
                 }
                 skipAttributes();
                 continue;
             }
-            out.writeUTF("member");
+            write("member");
             out.writeShort(access);
-            out.writeUTF(name);
-            out.writeUTF(descriptor);
+            write(name);
+            write(descriptor);
             readAttributes();
         }
-        out.writeUTF("end");
+        write("end");
     }
 
     private void skipAttributes() throws IOException {
@@ -209,11 +213,11 @@ final class ClassAbi {
             } else if (name.equals("InnerClasses")) {
                 readInnerClasses();
             } else {
-                out.writeUTF(name);
+                write(name);
                 readAttribute(name);
             }
         }
-        out.writeUTF("end");
+        write("end");
     }
 
     private void readAttribute(String name) throws IOException {
@@ -258,8 +262,8 @@ final class ClassAbi {
             }
         });
         for (String member : members) {
-            out.writeUTF("nested");
-            out.writeUTF(member);
+            write("nested");
+            write(member);
         }
     }
 
@@ -312,8 +316,8 @@ final class ClassAbi {
 
     private void copyConstant() throws IOException {
         Object value = resolve(in.readUnsignedShort());
-        out.writeUTF(value.getClass().getSimpleName());
-        out.writeUTF(value.toString());
+        write(value.getClass().getSimpleName());
+        write(value.toString());
     }
 
     private String constant() throws IOException {
@@ -342,6 +346,28 @@ final class ClassAbi {
         return constants[index];
     }
 
+    private void write(String text) throws IOException {
+        out.writeUTF(text);
+        addNames(text);
+    }
+
+    // The text can be a class name as 'p/A$B', or a descriptor or a signature as '(ILp/A<TT;>.B;)V'. In the default package,
+    // nothing tells where the name starts in 'ILA': each 'L' may be the start.
+    private void addNames(String text) {
+        for (String word : text.split("[^\\p{javaJavaIdentifierPart}/]+")) {
+            int slash = word.lastIndexOf('/');
+            addName(word.substring(slash + 1));
+            for (int i = word.indexOf('L'); slash < 0 && i >= 0; i = word.indexOf('L', i + 1)) {
+                addName(word.substring(i + 1));
+            }
+        }
+    }
+
+    private void addName(String name) {
+        names.add(name);
+        names.addAll(JavaNames.prefixes(name));
+    }
+
     private static void repeat(int count, Step step) throws IOException {
         for (int i = 0; i < count; i++) {
             step.run();
@@ -350,6 +376,17 @@ final class ClassAbi {
 
     private interface Step {
         void run() throws IOException;
+    }
+
+    /**
+     * @param bytes to compare or to digest.
+     * @param names holds the simple names of the classes that the ABI refers to, and other words.
+     */
+    record Abi(byte[] bytes, Set<String> names) {  // NOSONAR: never compared as a record
+
+        boolean isEmpty() {
+            return bytes.length == 0;
+        }
     }
 
     private record Ref(int index) {

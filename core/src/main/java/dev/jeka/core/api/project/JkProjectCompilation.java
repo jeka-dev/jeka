@@ -39,6 +39,7 @@ import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -126,8 +127,8 @@ public class JkProjectCompilation {
     // Spec computed by the up-to-date check, reused by the compilation of the same run
     private JkJavaCompileSpec runCompileSpec;
 
-    // Digest of the ABI of the classpath of this spec, once computed
-    private String runClasspathAbi;
+    // ABI of the classpath of this spec, once computed
+    private ClasspathAbi runClasspathAbi;
 
     JkProjectCompilation(JkProject project) {
         this.project = project;
@@ -319,18 +320,20 @@ public class JkProjectCompilation {
             return;
         }
         String environment = inputFingerprint(fullSpec, false)
-                .addText("classpath", classpathAbi(fullSpec))
+                .addText("classpath", classpathAbi(fullSpec).structureDigest())
                 .get();
         IncrementalJavaCompilation compilation =
-                new IncrementalJavaCompilation(incrementalStateFile(), fullSpec, environment);
+                new IncrementalJavaCompilation(incrementalStateFile(), fullSpec, environment, classpathAbi(fullSpec));
         Map<Path, String> checksums = compilation.checksums();
-        Set<Path> toCompile = compilation.findSourcesToCompile();
-        if (!toCompile.isEmpty()) {
-            runCompileSpec = compilation.prepare(toCompile);
+        Optional<Set<Path>> toCompile = compilation.findSourcesToCompile();
+        if (toCompile.isPresent()) {
+            runCompileSpec = compilation.prepare(toCompile.get());
             preCompileActions.run();
-            compileActions.run();
+            if (!toCompile.get().isEmpty()) {
+                compileActions.run();
+            }
             runCompileSpec = fullSpec;
-            if (compilation.complete(toCompile, checksums)) {
+            if (compilation.complete(toCompile.get(), checksums)) {
                 return;
             }
         }
@@ -415,6 +418,9 @@ public class JkProjectCompilation {
      * Sets whether a change in some sources compiles only these sources, and the ones depending on them, directly or not.
      * The up-to-date check must be on (see {@link #setSkipIfUpToDate(boolean)}). Default is <code>false</code>, as this is
      * experimental.
+     * <p>
+     * The sources using a class of a directory of the classpath, as the tests do with the production ones, are compiled when
+     * its signatures changed.
      * <p>
      * Everything is compiled when more than half of the sources are affected, when a source is added or deleted, when
      * something else than the sources changed, and after a failure. So it is with annotation processors, compiler
@@ -659,16 +665,13 @@ public class JkProjectCompilation {
         }
         return inputFingerprint(compileSpec, true)
                 .addText("written-by-actions", writtenByActions)
-                .addText("classpath", classpathAbi(compileSpec))
+                .addText("classpath", classpathAbi(compileSpec).digest())
                 .get();
     }
 
-    private String classpathAbi(JkJavaCompileSpec compileSpec) {
+    private ClasspathAbi classpathAbi(JkJavaCompileSpec compileSpec) {
         if (runClasspathAbi == null) {
-            runClasspathAbi = CompilationFingerprint.of()
-                    .addClasspathAbi("classpath", compileSpec.getClasspath())
-                    .addClasspathAbi("module-path", compileSpec.getModulePath())
-                    .get();
+            runClasspathAbi = ClasspathAbi.read(compileSpec.getClasspath(), compileSpec.getModulePath());
         }
         return runClasspathAbi;
     }

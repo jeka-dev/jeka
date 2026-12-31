@@ -38,6 +38,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -51,13 +52,16 @@ import java.util.stream.Collectors;
  * inlines, nor of the unused imports, which must still compile. A source can also use a class that it doesn't
  * name, as the type of an expression, but only through a source that names it: hence all the indirect dependents.
  * <p>
- * The state of the previous compilation is stored in a file: for each source, its checksum, its class files, the top-level
+ * The classes of the directories of the classpath, as the production ones for the tests, are followed the same way, by
+ * their {@link ClasspathAbi ABI}. Not followed: a jar whose API refers to a class of these directories.
+ * <p>
+ * The state of the previous compilation is stored in a file: the ABI of the classpath and, for each source, its checksum, its class files, the top-level
  * classes it declares and the ones it names. Without a valid state, or in a case which is not handled, everything must be
  * compiled.
  */
 final class IncrementalJavaCompilation {
 
-    private static final String FORMAT = "1";
+    private static final String FORMAT = "2";
 
     private static final String CLASS_EXT = ".class";
 
@@ -73,16 +77,22 @@ final class IncrementalJavaCompilation {
 
     private final JkJavaCompileSpec spec;
 
-    // What the compilation depends on, sources excepted
     private final String environment;
+
+    private final ClasspathAbi classpath;
 
     private final Map<Path, Source> sources = new TreeMap<>();
 
-    IncrementalJavaCompilation(Path stateFile, JkJavaCompileSpec spec, String environment) {
+    /**
+     * @param environment what the compilation depends on, except the sources and the content of the classes of the classpath
+     */
+    IncrementalJavaCompilation(Path stateFile, JkJavaCompileSpec spec, String environment,
+                               ClasspathAbi classpath) {
         this.stateFile = stateFile;
         this.classDir = spec.getOutputDir();
         this.spec = spec;
         this.environment = environment;
+        this.classpath = classpath;
     }
 
     /**
@@ -103,10 +113,13 @@ final class IncrementalJavaCompilation {
     }
 
     /**
-     * Returns the sources to compile, or an empty set if all of them must be.
+     * Returns the sources to compile. The set is empty when no source is affected by the changes.
+     *
+     * @return empty if all the sources must be compiled.
      */
-    Set<Path> findSourcesToCompile() {
-        Map<Path, Source> previous = readState();
+    Optional<Set<Path>> findSourcesToCompile() {
+        Map<String, String> previousGroups = new HashMap<>();
+        Map<Path, Source> previous = readState(previousGroups);
         if (previous.isEmpty()) {
             return all("no usable state of the previous compilation");
         }
@@ -126,13 +139,29 @@ final class IncrementalJavaCompilation {
             }
             sources.put(file, source);
         }
+        int changedCount = changed.size();
+        Set<String> changedGroups = new TreeSet<>();
+        classpath.groups().forEach((name, digest) -> {
+            if (!digest.equals(previousGroups.get(name))) {
+                changedGroups.add(name);
+            }
+        });
+        if (changedCount == 0 && changedGroups.isEmpty()) {
+            return all("the change is unknown");
+        }
+        Set<String> affectedGroups = classpath.withDependents(changedGroups);
+        sources.forEach((file, source) -> {
+            if (source.used.stream().anyMatch(affectedGroups::contains)) {
+                changed.add(file);
+            }
+        });
         Set<Path> result = withDependents(changed);
         if (result.size() * 2 > files.size()) {
             return all("more than half of the sources are affected");
         }
-        JkLog.verbose("Incremental compilation: %s sources changed, %s to compile out of %s.", changed.size(),
-                result.size(), files.size());
-        return result;
+        JkLog.verbose("Incremental compilation: %s sources and %s classes of the classpath changed, "
+                + "%s sources to compile out of %s.", changedCount, changedGroups.size(), result.size(), files.size());
+        return Optional.of(result);
     }
 
     /**
@@ -205,9 +234,9 @@ final class IncrementalJavaCompilation {
         PathUtils.deleteIfExists(stateFile);
     }
 
-    private static Set<Path> all(String reason) {
+    private static Optional<Set<Path>> all(String reason) {
         JkLog.verbose("Incremental compilation: everything is compiled, as %s.", reason);
-        return Set.of();
+        return Optional.empty();
     }
 
     private Set<Path> withDependents(Set<Path> changed) {
@@ -292,7 +321,7 @@ final class IncrementalJavaCompilation {
         return !name.equals("package-info.java") && !name.equals("module-info.java");
     }
 
-    private Map<Path, Source> readState() {
+    private Map<Path, Source> readState(Map<String, String> groups) {
         if (!Files.isRegularFile(stateFile)) {
             return Map.of();
         }
@@ -305,6 +334,10 @@ final class IncrementalJavaCompilation {
             Map<Path, Source> result = new TreeMap<>();
             for (String line : lines.subList(3, lines.size())) {
                 String[] items = line.split("\t", -1);
+                if (items.length == 2) {
+                    groups.put(items[0], items[1]);
+                    continue;
+                }
                 result.put(Path.of(items[0]), new Source(items[1], toSet(items[2]), toSet(items[3]), toSet(items[4])));
             }
             return result;
@@ -316,12 +349,14 @@ final class IncrementalJavaCompilation {
 
     private boolean writeState(Map<Path, String> checksums) {
         // Only these names can make a dependency
-        Set<String> declared = new HashSet<>();
-        sources.values().forEach(source -> declared.addAll(source.declared));
+        Map<String, String> groups = classpath.groups();
+        Set<String> names = new HashSet<>(groups.keySet());
+        sources.values().forEach(source -> names.addAll(source.declared));
         List<String> lines = new ArrayList<>(List.of(FORMAT, environment, classDirDigest()));
+        groups.forEach((name, digest) -> lines.add(name + "\t" + digest));
         for (Map.Entry<Path, Source> entry : sources.entrySet()) {
             Source source = entry.getValue();
-            source.used.retainAll(declared);
+            source.used.retainAll(names);
             lines.add(String.join("\t", entry.getKey().toString(), checksums.get(entry.getKey()),
                     String.join("|", source.classes), String.join("|", source.declared), String.join("|", source.used)));
         }
