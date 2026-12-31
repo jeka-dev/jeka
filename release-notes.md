@@ -67,6 +67,8 @@ run from their Git repository, and JeKa installs a JDK and runs applications fro
 - **The test reports of a module run from the root of a multi-module build are in the *jeka-output/test-report* of this module.**
   They were in the one of the root, where each module overwrote those of the previous one. The report folder set with
   `JkProjectTesting#setReportDir` is also used.
+- **A download that stops in the middle of a file no longer blocks the build forever:** when a repository sends nothing for 60
+  seconds, JeKa tries again. Only the start of the response had a timeout.
 - **A module built from another directory is no longer compiled again:** `jeka project: test` at the root of a multi-module build,
   then `jeka project: pack` in one of its modules, compiled this module and the ones it depends on again, with nothing changed.
 - **nexus plugin**: `jeka nexus: closeAndRelease` works on its own. It did nothing unless the command line also named `maven:`.
