@@ -134,6 +134,22 @@ final class CompilationFingerprint {
         return this;
     }
 
+    /**
+     * Adds the paths, sizes and last-modified times of the specified files.
+     */
+    CompilationFingerprint addFileAttributes(String label, Iterable<Path> files) {
+        update(label);
+        for (Path file : files) {
+            update(file.toString());
+            updateAttributes(file);
+        }
+        return this;
+    }
+
+    static String checksum(byte[] content) {
+        return HexFormat.of().formatHex(newDigest().digest(content));
+    }
+
     String get() {
         MessageDigest digest = newDigest();
         for (String part : parts) {
@@ -187,7 +203,7 @@ final class CompilationFingerprint {
         byte[] abi = name.endsWith(".class") ? ClassAbi.read(content).orElse(content) : content;
         if (abi.length > 0) {  // empty for a local class: it can come and go
             update(name);
-            update(HexFormat.of().formatHex(newDigest().digest(abi)));
+            update(checksum(abi));
         }
     }
 

@@ -38,6 +38,8 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -115,12 +117,17 @@ public class JkProjectCompilation {
 
     private boolean skipIfUpToDate = true;
 
+    private boolean incremental;
+
     private boolean modulePathIfModular = true;
 
     private boolean debugInfo;
 
     // Spec computed by the up-to-date check, reused by the compilation of the same run
     private JkJavaCompileSpec runCompileSpec;
+
+    // Digest of the ABI of the classpath of this spec, once computed
+    private String runClasspathAbi;
 
     JkProjectCompilation(JkProject project) {
         this.project = project;
@@ -200,11 +207,12 @@ public class JkProjectCompilation {
                 preCompileActions.run();
                 logNothingToCompile();
             } else {
-                cleanAndCompile();
+                compileWhatChanged();
             }
             CompilationFingerprint.write(fingerprintFile, inputDigest, outputDigest(layout.resolveClassDir()), abiDigest);
         } finally {
             runCompileSpec = null;
+            runClasspathAbi = null;
         }
         done = true;
     }
@@ -221,6 +229,7 @@ public class JkProjectCompilation {
 
         // Deleted first, so a failure leaves no fingerprint
         CompilationFingerprint.delete(fingerprintFile);
+        PathUtils.deleteIfExists(incrementalStateFile());
         generateSources();
         JkPathTree.of(previousClassDir).deleteRoot();   // left by an interrupted build
         try {
@@ -267,6 +276,7 @@ public class JkProjectCompilation {
             }
         } finally {
             runCompileSpec = null;
+            runClasspathAbi = null;
             JkPathTree.of(previousClassDir).deleteRoot();
         }
         done = true;
@@ -294,9 +304,55 @@ public class JkProjectCompilation {
 
     private void fullRun() {
         CompilationFingerprint.delete(fingerprintFile());
+        PathUtils.deleteIfExists(incrementalStateFile());
         generateSources();
         cleanAndCompile();
         done = true;
+    }
+
+    // Compiles only the sources affected by the changes when it is possible, otherwise all of them
+    private void compileWhatChanged() {
+        JkJavaCompileSpec fullSpec = runCompileSpec;
+        if (!isIncrementalApplicable(fullSpec)) {
+            PathUtils.deleteIfExists(incrementalStateFile());
+            cleanAndCompile();
+            return;
+        }
+        String environment = inputFingerprint(fullSpec, false)
+                .addText("classpath", classpathAbi(fullSpec))
+                .get();
+        IncrementalJavaCompilation compilation =
+                new IncrementalJavaCompilation(incrementalStateFile(), fullSpec, environment);
+        Map<Path, String> checksums = compilation.checksums();
+        Set<Path> toCompile = compilation.findSourcesToCompile();
+        if (!toCompile.isEmpty()) {
+            runCompileSpec = compilation.prepare(toCompile);
+            preCompileActions.run();
+            compileActions.run();
+            runCompileSpec = fullSpec;
+            if (compilation.complete(toCompile, checksums)) {
+                return;
+            }
+        }
+        compilation.deleteState();
+        cleanAndCompile();
+        compilation.completeFull(checksums);
+    }
+
+    private boolean isIncrementalApplicable(JkJavaCompileSpec compileSpec) {
+        Path classDir = layout.resolveClassDir();
+        return incremental
+                && !skipJavaCompilation
+                && !isModular()
+                && !readsMoreThanAbi(compileSpec)
+                && !declaresProcessor(classDir)  // these classes will be in the classpath
+                && IncrementalJavaCompilation.isApplicable(compileSpec)
+                && !JkPathTree.of(classDir).andMatching("**/*.java", "*.java").containFiles();
+    }
+
+    private Path incrementalStateFile() {
+        return project.getBaseDir().resolve(JkLocator.JEKA_WORK_PATH)
+                .resolve("compile-incremental-" + purpose() + ".txt");
     }
 
     private void cleanAndCompile() {
@@ -344,6 +400,31 @@ public class JkProjectCompilation {
      */
     public JkProjectCompilation setSkipIfUpToDate(boolean skipIfUpToDate) {
         this.skipIfUpToDate = skipIfUpToDate;
+        return this;
+    }
+
+    /**
+     * Returns <code>true</code> if only the sources affected by a change are compiled.
+     * @see #setIncremental(boolean)
+     */
+    public boolean isIncremental() {
+        return incremental;
+    }
+
+    /**
+     * Sets whether a change in some sources compiles only these sources, and the ones depending on them, directly or not.
+     * The up-to-date check must be on (see {@link #setSkipIfUpToDate(boolean)}). Default is <code>false</code>, as this is
+     * experimental.
+     * <p>
+     * Everything is compiled when more than half of the sources are affected, when a source is added or deleted, when
+     * something else than the sources changed, and after a failure. So it is with annotation processors, compiler
+     * plugins, a compiler set explicitly, a <code>module-info.java</code>, actions added to {@link #preCompileActions},
+     * {@link #compileActions} or {@link #postCompileActions}, or compiler options which are not known to be compatible.
+     * <p>
+     * The warnings of the compiler are only those of the compiled sources.
+     */
+    public JkProjectCompilation setIncremental(boolean incremental) {
+        this.incremental = incremental;
         return this;
     }
 
@@ -576,11 +657,20 @@ public class JkProjectCompilation {
         if (!hasClassDir || readsMoreThanAbi(compileSpec)) {
             return "";
         }
-        return inputFingerprint(compileSpec)
+        return inputFingerprint(compileSpec, true)
                 .addText("written-by-actions", writtenByActions)
-                .addClasspathAbi("classpath", compileSpec.getClasspath())
-                .addClasspathAbi("module-path", compileSpec.getModulePath())
+                .addText("classpath", classpathAbi(compileSpec))
                 .get();
+    }
+
+    private String classpathAbi(JkJavaCompileSpec compileSpec) {
+        if (runClasspathAbi == null) {
+            runClasspathAbi = CompilationFingerprint.of()
+                    .addClasspathAbi("classpath", compileSpec.getClasspath())
+                    .addClasspathAbi("module-path", compileSpec.getModulePath())
+                    .get();
+        }
+        return runClasspathAbi;
     }
 
     // Annotation processors and compiler plugins can see private members, and a custom compiler anything
@@ -612,14 +702,14 @@ public class JkProjectCompilation {
     }
 
     private String inputDigest(JkJavaCompileSpec compileSpec) {
-        return inputFingerprint(compileSpec)
+        return inputFingerprint(compileSpec, true)
                 .addClasspath("classpath", compileSpec.getClasspath())
                 .addClasspath("module-path", compileSpec.getModulePath())
                 .get();
     }
 
     // All the inputs but the classpath and the module path
-    private CompilationFingerprint inputFingerprint(JkJavaCompileSpec compileSpec) {
+    private CompilationFingerprint inputFingerprint(JkJavaCompileSpec compileSpec, boolean withSources) {
         JkJavaVersion javaVersion = project.getJvmTargetVersion() == null ? JkJavaVersion.ofCurrent()
                 : project.getJvmTargetVersion();
         List<String> options = compileSpec.getOptions().stream()
@@ -633,7 +723,7 @@ public class JkProjectCompilation {
                 .addText("running-jdk", System.getProperty("java.home"))
                 .addText("options", String.join(" ", options))
                 .addText("skip-java-compilation", skipJavaCompilation)
-                .addTreeContents("sources", compileSpec.getSources())
+                .addTreeContents("sources", withSources ? compileSpec.getSources() : JkPathTreeSet.of())
                 .addTreeContents("resources", layout.resolveResources())
                 .addClasspath("processor-path", compileSpec.getProcessorPath());
     }
