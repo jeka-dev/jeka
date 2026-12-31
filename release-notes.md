@@ -64,6 +64,8 @@ run from their Git repository, and JeKa installs a JDK and runs applications fro
 
 ## Bug Fixes
 
+- **A module built from another directory is no longer compiled again:** `jeka project: test` at the root of a multi-module build,
+  then `jeka project: pack` in one of its modules, compiled this module and the ones it depends on again, with nothing changed.
 - **nexus plugin**: `jeka nexus: closeAndRelease` works on its own. It did nothing unless the command line also named `maven:`.
 - On Windows, Maven and Gradle applications run from their Git repository (`jeka -r <url> -p`) or installed with
   `app: install` now build: JeKa didn't find their wrapper (`mvnw.cmd`, `gradlew.bat`) when launched from another directory.
