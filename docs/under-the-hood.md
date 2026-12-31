@@ -42,13 +42,16 @@ parsed. There is no daemon: the archive is a file of about 20 MB, that the JVM m
   `jeka --help` never creates it.
 - There is one archive per JDK build, in the `cds` folder next to the JeKa jar. The last 4 are kept. They disappear with the
   distribution, and are created again when the jar changes.
-- When the `CI` environment variable is set, JeKa uses an existing archive, but doesn't create one: see
-  [Keep the CDS Archive on CI](how-to/network-ci.md#keep-the-cds-archive-on-ci).
+- A run that downloads the JeKa distribution doesn't create it: this is a new machine, or one without cache, where the
+  archive would probably be thrown away. The next build finds the distribution, and creates the archive. The one after starts
+  faster.
+- When `jeka.distrib.location` is set, JeKa uses an existing archive, but doesn't create one, unless `JEKA_CDS=on`.
 - JeKa starts without it, as before, when the distribution is read-only, when the project has a `jeka-boot` folder, when
   `JEKA_OPTS` has an agent or a CDS option, and on JVMs other than HotSpot.
 
-`JEKA_CDS=off` in the environment turns it off. The launcher script chooses the archive: update the `jeka` and `jeka.ps1`
-wrappers of a project to benefit from it.
+In the environment, `JEKA_CDS=off` turns it off, and `JEKA_CDS=on` creates it from the first build: see
+[Keep the CDS Archive on CI](how-to/network-ci.md#keep-the-cds-archive-on-ci). The launcher
+script chooses the archive: update the `jeka` and `jeka.ps1` wrappers of a project to benefit from it.
 
 ## Inside the JeKa Jar
 

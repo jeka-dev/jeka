@@ -61,7 +61,8 @@ JeKa, as in `JEKA_OPTS="-Xmx2g -Dmy.prop=value"`. Quotes group words. The versio
 standard JIT compilation of the JVM: see [Speed Up Very Large Builds](../how-to/network-ci.md#speed-up-very-large-builds).
 
 The `JEKA_CDS` environment variable, from 0.12.5, is read by the launcher too. `off` starts JeKa without its
-[CDS archive](../under-the-hood.md#cds-archive), and `on` creates this archive on CI too.
+[CDS archive](../under-the-hood.md#cds-archive), and `on` creates this archive even when the
+distribution has just been downloaded, or is set with `jeka.distrib.location`.
 
 JeKa also provides these properties, to use in other values (`${jeka.platform.os}`):
 
