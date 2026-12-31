@@ -60,6 +60,9 @@ JeKa, as in `JEKA_OPTS="-Xmx2g -Dmy.prop=value"`. Quotes group words. The versio
 `-XX:TieredStopAtLevel=1` before these options, for a faster startup, and from 0.12.5 `-XX:ReservedCodeCacheSize=240m`. `JEKA_OPTS="-XX:TieredStopAtLevel=4"` restores the
 standard JIT compilation of the JVM: see [Speed Up Very Large Builds](../how-to/network-ci.md#speed-up-very-large-builds).
 
+The `JEKA_CDS` environment variable, from 0.12.5, is read by the launcher too. `off` starts JeKa without its
+[CDS archive](../under-the-hood.md#cds-archive), and `on` creates this archive on CI too.
+
 JeKa also provides these properties, to use in other values (`${jeka.platform.os}`):
 
 | Property | Values |

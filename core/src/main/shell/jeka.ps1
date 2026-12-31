@@ -1127,6 +1127,61 @@ function Set-Utf8Console {
   return $current
 }
 
+# Returns the JVM options to start JeKa from its CDS archive, which holds its classes already parsed. If the archive
+# doesn't exist yet, the options let JeKa create it, at the end of the first build compiling Java.
+# There is one archive per JDK build, next to the JeKa jar: it disappears with the distribution.
+# Without a usable archive, JeKa just starts slower.
+# JEKA_CDS=off uses no archive. JEKA_CDS=on creates it on CI too, where it would usually be thrown away.
+# Keep in sync with 'compute_CDS_ARGS' of the jeka bash script
+function Get-CdsOpts([string]$javaCmd, [string]$jekaJar) {
+  if (($Env:JEKA_CDS -eq 'off') -or -not [System.IO.File]::Exists($jekaJar)) {
+    return @()
+  }
+
+  # Options that conflict with ours, or agents, which change the classes
+  if ($Env:JEKA_OPTS -cmatch '-Xshare|SharedArchive|ArchiveClasses|DynamicDump|AOT|-javaagent|-agent') {
+    return @()
+  }
+
+  # Only HotSpot has this default archive, on top of which ours is created
+  $jdkHome = Split-Path (Split-Path $javaCmd)
+  $releaseFile = "$jdkHome\release"
+  if (-not [System.IO.File]::Exists($releaseFile) -or -not [System.IO.File]::Exists("$jdkHome\bin\server\classes.jsa")) {
+    return @()
+  }
+
+  $release = @{}
+  foreach ($line in [System.IO.File]::ReadAllLines($releaseFile)) {
+    $key, $value = $line -split '=', 2
+    $release[$key] = "$value".Trim().Trim('"')
+  }
+  $runtimeVersion = [string]$release['JAVA_RUNTIME_VERSION']
+  if ($runtimeVersion -notmatch '^(\d+)') {
+    return @()
+  }
+  $major = [int]$Matches[1]
+  $archiveName = "$($release['IMPLEMENTOR'])-$runtimeVersion-$($release['OS_ARCH'])" -replace '[^a-zA-Z0-9._-]', '_'
+  $archive = "$(Split-Path $jekaJar)\cds\$archiveName.jsa"
+  $jarTime = [System.IO.File]::GetLastWriteTimeUtc($jekaJar)
+
+  # The time of a missing file is in 1601
+  if ([System.IO.File]::GetLastWriteTimeUtc($archive) -gt $jarTime) {
+    $opts = @("-XX:SharedArchiveFile=$archive")
+  } elseif (($Env:CI -and ($Env:JEKA_CDS -ne 'on')) -or
+      ([System.IO.File]::GetLastWriteTimeUtc("$archive.failed") -gt $jarTime)) {
+    return @()
+  } else {
+    $opts = @("-XX:+RecordDynamicDumpInfo", "-Djeka.internal.cds.archive=$archive")
+  }
+
+  # The JVM would warn on the output of JeKa when it can't use the archive, and for each class it can't archive
+  $opts += "-Xlog:cds*=off"
+  if ($major -ge 25) {
+    $opts += "-Xlog:aot*=off"
+  }
+  return $opts
+}
+
 function ExecJekaEngine {
   param(
     [string]$baseDir,
@@ -1139,7 +1194,14 @@ function ExecJekaEngine {
 
   $jekaDistrib = [JekaDistrib]::new($props, $cacheDir)
   $jekaJar = $jekaDistrib.GetJar()
-  $classpath = "$baseDir\jeka-boot\*;$jekaJar"
+  $classpath = $jekaJar
+  $cdsOpts = @()
+  if ([System.IO.Directory]::Exists("$baseDir\jeka-boot")) {
+    $classpath = "$baseDir\jeka-boot\*;$jekaJar"
+  } else {
+    # The archive only suits a classpath starting with the JeKa jar
+    $cdsOpts = @(Get-CdsOpts $javaCmd $jekaJar)
+  }
 
   # JeKa runs with the C1 compiler only, as most commands are too short for C2 to pay off. The option comes first, so that
   # JEKA_OPTS can override it: the JVM keeps the last value.
@@ -1152,7 +1214,7 @@ function ExecJekaEngine {
   # JeKa writes in UTF-8. The programs run with '-p' don't always: they get the encoding of the console back.
   $consoleEncoding = Set-Utf8Console
   try {
-    & "$javaCmd" @jekaOpts "$baseDirProp" -cp "$classpath" "dev.jeka.core.tool.Main" $cmdLineArgs
+    & "$javaCmd" @cdsOpts @jekaOpts "$baseDirProp" -cp "$classpath" "dev.jeka.core.tool.Main" $cmdLineArgs
   } finally {
     if ($null -ne $consoleEncoding) {
       Set-ConsoleEncoding $consoleEncoding
