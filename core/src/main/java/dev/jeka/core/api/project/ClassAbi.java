@@ -107,19 +107,21 @@ final class ClassAbi {
 
     private void readConstants() throws IOException {
         constants = new Object[in.readUnsignedShort()];
-        for (int i = 1; i < constants.length; i++) {
+        int i = 1;
+        while (i < constants.length) {
             int tag = in.readUnsignedByte();
             switch (tag) {
                 case 1 -> constants[i] = in.readUTF();
                 case 3 -> constants[i] = in.readInt();
                 case 4 -> constants[i] = in.readFloat();
-                case 5 -> constants[i++] = in.readLong();     // takes two entries
-                case 6 -> constants[i++] = in.readDouble();   // takes two entries
+                case 5 -> constants[i] = in.readLong();
+                case 6 -> constants[i] = in.readDouble();
                 case 7, 8, 16, 19, 20 -> constants[i] = new Ref(in.readUnsignedShort());
                 case 9, 10, 11, 12, 17, 18 -> in.readInt();   // used by the code only
                 case 15 -> in.skipNBytes(3);                  // used by the code only
                 default -> throw new IOException("Unknown constant " + tag);
             }
+            i += tag == 5 || tag == 6 ? 2 : 1;  // long and double take two entries
         }
     }
 
@@ -163,26 +165,24 @@ final class ClassAbi {
             int length = in.readInt();
             if (IGNORED_ATTRIBUTES.contains(name)) {
                 in.skipNBytes(length);
-                continue;
-            }
-            if (name.equals("EnclosingMethod")) {
+            } else if (name.equals("EnclosingMethod")) {
                 local = true;
                 in.skipNBytes(length);
-                continue;
-            }
-            if (name.equals("InnerClasses")) {
+            } else if (name.equals("InnerClasses")) {
                 readInnerClasses();
-                continue;
+            } else {
+                out.writeUTF(name);
+                readAttribute(name);
             }
-            out.writeUTF(name);
-            readAttribute(name);
         }
         out.writeUTF("end");
     }
 
     private void readAttribute(String name) throws IOException {
         switch (name) {
-            case "Deprecated" -> { }
+            case "Deprecated" -> {
+                // its name says it all
+            }
             case "Signature", "ConstantValue" -> copyConstant();
             case "Exceptions", "PermittedSubclasses" -> repeat(copyShort(), this::copyConstant);
             case "MethodParameters" -> repeat(copyByte(), () -> {
@@ -251,7 +251,9 @@ final class ClassAbi {
         switch (target) {
             case 0x00, 0x01, 0x16 -> copyByte();
             case 0x10, 0x11, 0x12, 0x17 -> copyShort();
-            case 0x13, 0x14, 0x15 -> { }
+            case 0x13, 0x14, 0x15 -> {
+                // no more information
+            }
             default -> throw new IOException("Unexpected target of type annotation " + target);
         }
         repeat(copyByte(), this::copyShort);  // path in the type
@@ -285,14 +287,21 @@ final class ClassAbi {
         if (index == 0) {
             return "";
         }
-        Object constant = constants[index];
+        Object constant = constantAt(index);
         if (constant instanceof Ref ref) {
-            constant = constants[ref.index];
+            constant = constantAt(ref.index);
         }
         if (constant == null || constant instanceof Ref) {
             throw new IOException("Unexpected constant at " + index);
         }
         return constant;
+    }
+
+    private Object constantAt(int index) throws IOException {
+        if (index >= constants.length) {
+            throw new IOException("No constant at " + index);
+        }
+        return constants[index];
     }
 
     private static void repeat(int count, Step step) throws IOException {
