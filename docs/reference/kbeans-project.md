@@ -81,7 +81,8 @@ These properties can be set via command line (e.g., `project: javaVersion=21`) o
 
 `compile` and `test` skip Java compilation when sources, resources, classpath, compiler options, Java version and
 compiled classes are unchanged since the previous run. When one of them changed, all sources are compiled again.
-A change that the tests can't see, as in the body of a method, compiles the main sources but not the test ones, except when
+A change that the tests can't see, as in the body of a method, compiles the main sources but not the test ones, nor the
+modules depending on this one, except when
 an annotation processor or a compiler plugin is used, or found in the test classpath.
 Actions added to `preCompileActions` by the build or a plugin run on each build. Then, the compilation is skipped if they
 changed neither these inputs nor the files they write in the class directory. The check is not applied when the build or a
@@ -111,7 +112,7 @@ With `@project.compilation.incremental=true`, a change in some sources compiles 
 on them, directly or not. It runs in the JVM of JeKa, without any daemon. It is experimental, and off by default.
 
 The test sources are compiled when they can see a change of the main ones: those using a class whose signatures changed,
-directly or through another class. So it is for a module depending on the class folder of another one.
+directly or through another class. So it is for the sources of a module depending on [another one](../how-to/multi-module.md).
 
 Everything is compiled, as without it:
 

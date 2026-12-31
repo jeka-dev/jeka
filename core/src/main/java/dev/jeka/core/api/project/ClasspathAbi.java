@@ -23,6 +23,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -32,10 +33,14 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
+import java.util.jar.Manifest;
 
 /**
  * What javac sees of a classpath: the {@link ClassAbi ABI} of the classes of its directories, and the attributes of its jars.
- * The other files of the directories are ignored, except Java sources: javac also looks for them there.
+ * The other files of the directories are ignored, except Java sources: javac also looks for them there. The jars of the
+ * other projects of the build are read as directories.
  * <p>
  * The classes are grouped by simple name of top-level class, whatever their package: sources are linked to them by the names
  * they hold.
@@ -50,11 +55,17 @@ final class ClasspathAbi {
 
     private final Map<String, Set<String>> words = new HashMap<>();
 
-    private ClasspathAbi() {
+    private final Set<Path> projectJars;
+
+    private ClasspathAbi(Set<Path> projectJars) {
+        this.projectJars = projectJars;
     }
 
-    static ClasspathAbi read(Iterable<Path> classpath, Iterable<Path> modulePath) {
-        ClasspathAbi result = new ClasspathAbi();
+    /**
+     * @param projectJars the jars to read, as absolute paths. The others only change when their version does.
+     */
+    static ClasspathAbi read(Iterable<Path> classpath, Iterable<Path> modulePath, Set<Path> projectJars) {
+        ClasspathAbi result = new ClasspathAbi(projectJars);
         result.structure.addText("path", "class");
         classpath.forEach(result::addEntry);
         result.structure.addText("path", "module");
@@ -110,6 +121,10 @@ final class ClasspathAbi {
 
     private void addEntry(Path entry) {
         Path path = entry.toAbsolutePath().normalize();
+        if (projectJars.contains(path) && path.toString().endsWith(".jar") && Files.isRegularFile(path)) {
+            addJar(path);
+            return;
+        }
         if (!Files.isDirectory(path)) {
             structure.addClasspath("file", List.of(path));
             return;
@@ -125,6 +140,33 @@ final class ClasspathAbi {
             }
         }
         classFiles.forEach((name, file) -> addClass(name, content(file), classFiles.keySet()));
+    }
+
+    private void addJar(Path path) {
+        structure.addText("jar", path);
+        Map<String, byte[]> classFiles = new TreeMap<>();
+        try (JarFile jar = new JarFile(path.toFile(), false)) {
+            Manifest manifest = jar.getManifest();
+            if (manifest != null) {  // what javac reads of it
+                for (String name : List.of("Class-Path", "Automatic-Module-Name", "Multi-Release")) {
+                    structure.addText(name, manifest.getMainAttributes().getValue(name));
+                }
+            }
+            for (JarEntry entry : Collections.list(jar.entries())) {
+                String name = entry.getName();
+                if (name.endsWith(CLASS_EXT) || name.endsWith(".java")) {
+                    byte[] content = jar.getInputStream(entry).readAllBytes();
+                    if (name.endsWith(CLASS_EXT)) {
+                        classFiles.put(name.substring(0, name.length() - CLASS_EXT.length()), content);
+                    } else {
+                        structure.addText(name, CompilationFingerprint.checksum(content));
+                    }
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        classFiles.forEach((name, content) -> addClass(name, content, classFiles.keySet()));
     }
 
     private void addClass(String name, byte[] content, Set<String> allNames) {

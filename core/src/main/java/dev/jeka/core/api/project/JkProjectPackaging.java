@@ -139,6 +139,11 @@ public class JkProjectPackaging {
 
     private String mainArtifactExt = "jar";
 
+    private final Object dependencyLock = new Object();
+
+    // Count of compilations when the artifact used by the other projects was last brought up to date
+    private int dependencyCompilationCount = -1;
+
     private final List<JarPostProcessor> jarPostProcessors = new ArrayList<>();
 
     private JkPathTreeSet fatJarExtraContent = JkPathTreeSet.of();
@@ -403,6 +408,54 @@ public class JkProjectPackaging {
 
     // Creates the main artifact with the jar maker: package-private, for the dependencies on this project
     void createMainJar(Path target) {
+        createMainJar(target, true);
+        if (Files.isRegularFile(target)) {
+            CompilationFingerprint.write(dependencyFingerprintFile(), classesDigest());
+        }
+    }
+
+    /**
+     * Brings the artifact used by the other projects up to date with the classes of this one. The file is left as is when
+     * they didn't change, so that the other projects have nothing to do.
+     *
+     * @param maker makes the artifact when it differs from the one of the jar maker: a fat jar, for instance, is not made
+     *              only to compile the other projects. The one made by a pack is kept until the classes change.
+     */
+    void updateDependencyArtifact(Path target, Runnable maker) {
+        synchronized (dependencyLock) {  // child bases running in parallel can share a dependency
+            project.compilation.runIfNeeded();
+            int compilationCount = project.compilation.getRunCount();
+            if (compilationCount == dependencyCompilationCount && Files.exists(target)) {
+                return;
+            }
+            if (jarType == JarType.REGULAR && "jar".equals(mainArtifactExt)) {
+                if (Files.exists(project.compilation.layout.resolveClassDir())) {
+                    createMainJar(target, false);
+                }
+            } else {
+                Path fingerprintFile = dependencyFingerprintFile();
+                String digest = classesDigest();
+                if (!Files.exists(target) || !CompilationFingerprint.read(fingerprintFile).equals(List.of(digest))) {
+                    CompilationFingerprint.delete(fingerprintFile);
+                    maker.run();
+                    CompilationFingerprint.write(fingerprintFile, digest);
+                }
+            }
+            dependencyCompilationCount = compilationCount;
+        }
+    }
+
+    private Path dependencyFingerprintFile() {
+        return project.getBaseDir().resolve(JkLocator.JEKA_WORK_PATH).resolve("dependency-fingerprint.txt");
+    }
+
+    private String classesDigest() {
+        return CompilationFingerprint.of()
+                .addTreeContents("classes", JkPathTreeSet.ofRoots(project.compilation.layout.resolveClassDir()))
+                .get();
+    }
+
+    private void createMainJar(Path target, boolean logUpToDate) {
         Path fingerprintFile = jarFingerprintFile();
         if (jarType == null || !skipJarIfUpToDate) {
             CompilationFingerprint.delete(fingerprintFile);
@@ -420,7 +473,9 @@ public class JkProjectPackaging {
         // Deleted first, so a failure leaves no fingerprint
         CompilationFingerprint.delete(fingerprintFile);
         if (upToDate) {
-            JkLog.info("Jar is up to date: " + friendlyPath(target));
+            if (logUpToDate) {
+                JkLog.info("Jar is up to date: " + friendlyPath(target));
+            }
         } else {
             makeAndPostProcessJar(target);
         }
@@ -565,6 +620,7 @@ public class JkProjectPackaging {
         if (cachedJkResolveResult != null) {
             return cachedJkResolveResult;
         }
+        JkProject.updateLocalProjects(runtimeDependencies.get());
         cachedJkResolveResult = project.dependencyResolver.resolve("runtime", runtimeDependencies.get()
                 .normalized(project.getDuplicateConflictStrategy()));
         return cachedJkResolveResult;
@@ -574,7 +630,9 @@ public class JkProjectPackaging {
      * Resolves the runtime dependencies and returns their files.
      */
     public List<Path> resolveRuntimeDependenciesAsFiles() {
-        return project.dependencyResolver.resolveFiles("runtime", runtimeDependencies.get());
+        JkDependencySet dependencies = runtimeDependencies.get();
+        JkProject.updateLocalProjects(dependencies);
+        return project.dependencyResolver.resolveFiles("runtime", dependencies);
     }
 
     /**

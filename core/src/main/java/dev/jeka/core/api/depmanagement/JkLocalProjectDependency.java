@@ -40,6 +40,8 @@ public class JkLocalProjectDependency extends JkComputedDependency
     // coordinate under which the artifact is published, to be referenced by published dependers
     private final Supplier<JkCoordinate> coordinateSupplier;
 
+    private final Runnable updater;
+
     /**
      * Constructs a {@link JkLocalProjectDependency} from an artifact producer and the artifact file id
      * one is interested on.
@@ -47,7 +49,8 @@ public class JkLocalProjectDependency extends JkComputedDependency
     private JkLocalProjectDependency(Runnable producer, Path file, Path ideProjectDir,
                                      JkDependencySet exportedDependencies,
                                      JkTransitivity transitivity,
-                                     Supplier<JkCoordinate> coordinateSupplier) {
+                                     Supplier<JkCoordinate> coordinateSupplier,
+                                     Runnable updater) {
         super(producer, ideProjectDir, Collections.singleton(file));
         List<JkDependency> relocatedDependencies = exportedDependencies.getEntries().stream()
                 //.map(dep -> dep.withIdeProjectDir(ideProjectDir))
@@ -57,6 +60,7 @@ public class JkLocalProjectDependency extends JkComputedDependency
                 .withVersionProvider(exportedDependencies.getVersionProvider());
         this.transitivity = transitivity;
         this.coordinateSupplier = coordinateSupplier;
+        this.updater = updater;
     }
 
     /**
@@ -70,7 +74,7 @@ public class JkLocalProjectDependency extends JkComputedDependency
      */
     public static JkLocalProjectDependency of(Runnable producer, Path file, Path basedir,
                                               JkDependencySet dependencies) {
-        return new JkLocalProjectDependency(producer, file, basedir, dependencies, null, null);
+        return new JkLocalProjectDependency(producer, file, basedir, dependencies, null, null, null);
     }
 
     /**
@@ -106,7 +110,7 @@ public class JkLocalProjectDependency extends JkComputedDependency
     @Override
     public JkLocalProjectDependency withIdeProjectDir(Path path) {
         return new JkLocalProjectDependency(runnable, files.iterator().next(), path, exportedDependencies,
-                transitivity, coordinateSupplier);
+                transitivity, coordinateSupplier, updater);
     }
 
     /**
@@ -114,7 +118,7 @@ public class JkLocalProjectDependency extends JkComputedDependency
      */
     public JkLocalProjectDependency withTransitivity(JkTransitivity transitivity) {
         return new JkLocalProjectDependency(runnable, files.iterator().next(), getIdeProjectDir(),
-                exportedDependencies, transitivity, coordinateSupplier);
+                exportedDependencies, transitivity, coordinateSupplier, updater);
     }
 
     /**
@@ -122,7 +126,7 @@ public class JkLocalProjectDependency extends JkComputedDependency
      */
     public JkLocalProjectDependency withoutExportedDependencies() {
         return new JkLocalProjectDependency(runnable, files.iterator().next(), getIdeProjectDir(),
-                JkDependencySet.of(), transitivity, coordinateSupplier);
+                JkDependencySet.of(), transitivity, coordinateSupplier, updater);
     }
 
     /**
@@ -133,7 +137,7 @@ public class JkLocalProjectDependency extends JkComputedDependency
      */
     public JkLocalProjectDependency withCoordinate(Supplier<JkCoordinate> coordinateSupplier) {
         return new JkLocalProjectDependency(runnable, files.iterator().next(), getIdeProjectDir(),
-                exportedDependencies, transitivity, coordinateSupplier);
+                exportedDependencies, transitivity, coordinateSupplier, updater);
     }
 
     /**
@@ -142,6 +146,26 @@ public class JkLocalProjectDependency extends JkComputedDependency
      */
     public JkCoordinate getCoordinate() {
         return coordinateSupplier == null ? null : coordinateSupplier.get();
+    }
+
+    /**
+     * Returns a copy of this dependency, whose files are brought up to date by the specified runnable.
+     * @see #update()
+     */
+    public JkLocalProjectDependency withUpdater(Runnable updater) {
+        return new JkLocalProjectDependency(runnable, files.iterator().next(), getIdeProjectDir(),
+                exportedDependencies, transitivity, coordinateSupplier, updater);
+    }
+
+    /**
+     * Brings the files of this dependency up to date with the sources of the project producing them, as
+     * {@link #getFiles()} produces them only when they are missing. To call before compiling or running with them. Does
+     * nothing if this dependency has no updater.
+     */
+    public void update() {
+        if (updater != null) {
+            updater.run();
+        }
     }
 
     @Override

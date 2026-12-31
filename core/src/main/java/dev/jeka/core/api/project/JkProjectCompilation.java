@@ -116,6 +116,8 @@ public class JkProjectCompilation {
 
     private boolean done;
 
+    private int runCount;
+
     private boolean skipIfUpToDate = true;
 
     private boolean incremental;
@@ -182,6 +184,9 @@ public class JkProjectCompilation {
      * @see #setSkipIfUpToDate(boolean)
      */
     public void run() {
+        // Not when resolving the classpath: this is also done to display information
+        JkProject.updateLocalProjects(dependencies.get());
+        JkProject.updateLocalProjects(procDependencies.get());
         if (!isUpToDateCheckApplicable()) {
             fullRun();
             return;
@@ -215,7 +220,7 @@ public class JkProjectCompilation {
             runCompileSpec = null;
             runClasspathAbi = null;
         }
-        done = true;
+        markDone();
     }
 
     // What the added actions read is unknown, so they always run, in an empty class dir as for a full compilation.
@@ -280,7 +285,7 @@ public class JkProjectCompilation {
             runClasspathAbi = null;
             JkPathTree.of(previousClassDir).deleteRoot();
         }
-        done = true;
+        markDone();
     }
 
     // Returns false if the directory can't be moved, e.g. when another process uses it on Windows
@@ -308,7 +313,7 @@ public class JkProjectCompilation {
         PathUtils.deleteIfExists(incrementalStateFile());
         generateSources();
         cleanAndCompile();
-        done = true;
+        markDone();
     }
 
     // Compiles only the sources affected by the changes when it is possible, otherwise all of them
@@ -366,6 +371,15 @@ public class JkProjectCompilation {
         postCompileActions.run();
     }
 
+    private void markDone() {
+        done = true;
+        runCount++;
+    }
+
+    int getRunCount() {
+        return runCount;
+    }
+
     /**
      * Same as {@link #run()}, but does nothing if the compilation has already been run.
      */
@@ -390,7 +404,7 @@ public class JkProjectCompilation {
      * sources, resources, classpath, processor path, compiler options, Java version and compiled classes.
      * When something changed, all sources are compiled again.
      * <p>
-     * The class directories of the classpath count for what the compiler sees of them: a change in the body of a
+     * The class directories of the classpath, and the jars of the other projects of the build, count for what the compiler sees of them: a change in the body of a
      * production method doesn't compile the tests again. They count for their whole content with annotation processors,
      * compiler plugins, or a compiler set explicitly.
      * <p>
@@ -657,10 +671,12 @@ public class JkProjectCompilation {
         if (stored.size() == 3 && stored.get(0).equals(inputDigest)) {
             return stored.get(2);
         }
-        // Without class directory, as for the production sources of most projects, it says nothing more
-        boolean hasClassDir = compileSpec.getClasspath().and(compileSpec.getModulePath()).toList().stream()
-                .anyMatch(Files::isDirectory);
-        if (!hasClassDir || readsMoreThanAbi(compileSpec)) {
+        // Without class directory nor jar of another project, as for the production sources of most projects, it says nothing
+        // more
+        boolean hasProjectClasses = compileSpec.getClasspath().and(compileSpec.getModulePath()).toList().stream()
+                .anyMatch(Files::isDirectory)
+                || !JkProject.localProjectArtifacts(dependencies.get()).isEmpty();
+        if (!hasProjectClasses || readsMoreThanAbi(compileSpec)) {
             return "";
         }
         return inputFingerprint(compileSpec, true)
@@ -671,7 +687,8 @@ public class JkProjectCompilation {
 
     private ClasspathAbi classpathAbi(JkJavaCompileSpec compileSpec) {
         if (runClasspathAbi == null) {
-            runClasspathAbi = ClasspathAbi.read(compileSpec.getClasspath(), compileSpec.getModulePath());
+            runClasspathAbi = ClasspathAbi.read(compileSpec.getClasspath(), compileSpec.getModulePath(),
+                    JkProject.localProjectArtifacts(dependencies.get()));
         }
         return runClasspathAbi;
     }
