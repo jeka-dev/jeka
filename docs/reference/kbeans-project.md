@@ -80,6 +80,8 @@ These properties can be set via command line (e.g., `project: javaVersion=21`) o
 
 `compile` and `test` skip Java compilation when sources, resources, classpath, compiler options, Java version and
 compiled classes are unchanged since the previous run. When one of them changed, all sources are compiled again.
+A change that the tests can't see, as in the body of a method, compiles the main sources but not the test ones, except when
+an annotation processor or a compiler plugin is used, or found in the test classpath.
 Actions added to `preCompileActions` by the build or a plugin run on each build. Then, the compilation is skipped if they
 changed neither these inputs nor the files they write in the class directory. The check is not applied when the build or a
 plugin adds a compile or post-compile action, as it may change the classes.

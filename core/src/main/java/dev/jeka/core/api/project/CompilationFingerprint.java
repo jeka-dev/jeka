@@ -98,6 +98,26 @@ final class CompilationFingerprint {
     }
 
     /**
+     * Same as {@link #addClasspath(String, Iterable)}, but the class files of the directories are digested on their
+     * {@link ClassAbi ABI}. The other files are ignored, except Java sources: javac also looks for them there.
+     */
+    CompilationFingerprint addClasspathAbi(String label, Iterable<Path> entries) {
+        update(label);
+        for (Path entry : entries) {
+            Path path = entry.toAbsolutePath().normalize();
+            if (!Files.isDirectory(path)) {
+                addClasspath("file", List.of(path));
+                continue;
+            }
+            update(path.toString());
+            for (Path relPath : sortedRelativeFiles(JkPathTree.of(path))) {
+                addAbi(path, relPath);
+            }
+        }
+        return this;
+    }
+
+    /**
      * Adds the relative paths, sizes and last-modified times of the files of the specified dir.
      */
     CompilationFingerprint addTreeAttributes(String label, Path dir) {
@@ -115,12 +135,7 @@ final class CompilationFingerprint {
     }
 
     String get() {
-        MessageDigest digest;
-        try {
-            digest = MessageDigest.getInstance(ALGORITHM);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        MessageDigest digest = newDigest();
         for (String part : parts) {
             digest.update(part.getBytes(StandardCharsets.UTF_8));
             digest.update((byte) 0);
@@ -128,7 +143,8 @@ final class CompilationFingerprint {
         return HexFormat.of().formatHex(digest.digest());
     }
 
-    // The first line holds the input digest, the second the output one.
+    // The first line holds the input digest, the second the output one. A third one can hold the input digest based on
+    // the ABI of the classpath.
     static List<String> read(Path file) {
         if (!Files.isRegularFile(file)) {
             return List.of();
@@ -140,10 +156,10 @@ final class CompilationFingerprint {
         }
     }
 
-    static void write(Path file, String inputDigest, String outputDigest) {
+    static void write(Path file, String... digests) {
         PathUtils.createDirectories(file.getParent());
         try {
-            Files.write(file, Arrays.asList(inputDigest, outputDigest), StandardCharsets.UTF_8);
+            Files.write(file, Arrays.asList(digests), StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -155,6 +171,32 @@ final class CompilationFingerprint {
 
     private static List<Path> sortedRelativeFiles(JkPathTree tree) {
         return tree.getFiles().stream().map(tree.getRoot()::relativize).sorted().collect(Collectors.toList());
+    }
+
+    private void addAbi(Path dir, Path relPath) {
+        String name = relPath.toString();
+        if (!name.endsWith(".class") && !name.endsWith(".java")) {
+            return;
+        }
+        byte[] content;
+        try {
+            content = Files.readAllBytes(dir.resolve(relPath));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        byte[] abi = name.endsWith(".class") ? ClassAbi.read(content).orElse(content) : content;
+        if (abi.length > 0) {  // empty for a local class: it can come and go
+            update(name);
+            update(HexFormat.of().formatHex(newDigest().digest(abi)));
+        }
+    }
+
+    private static MessageDigest newDigest() {
+        try {
+            return MessageDigest.getInstance(ALGORITHM);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private void update(String text) {

@@ -41,6 +41,7 @@ import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
+import java.util.zip.ZipFile;
 
 /**
  * Handles the compilation phase of a project: source generation, resource processing, dependency resolution
@@ -54,6 +55,8 @@ public class JkProjectCompilation {
     public static final String RESOURCES_PROCESS_ACTION = "process-resources";
 
     private static final String MODULE_INFO_FILE = "module-info.java";
+
+    private static final String PROCESSOR_SERVICE_FILE = "META-INF/services/javax.annotation.processing.Processor";
 
     /**
      * Name of the action of {@link #compileActions} compiling the Java sources.
@@ -185,8 +188,8 @@ public class JkProjectCompilation {
             runCompileSpec = compileSpec();
             String inputDigest = inputDigest(runCompileSpec);
             List<String> stored = CompilationFingerprint.read(fingerprintFile);
-            boolean upToDate = stored.size() == 2
-                    && stored.get(0).equals(inputDigest)
+            String abiDigest = abiDigest(runCompileSpec, stored, inputDigest, "");
+            boolean upToDate = isUnchanged(stored, inputDigest, abiDigest)
                     && stored.get(1).equals(outputDigest(layout.resolveClassDir()))
                     && JkPathTree.of(layout.resolveClassDir()).containFiles();
 
@@ -199,7 +202,7 @@ public class JkProjectCompilation {
             } else {
                 cleanAndCompile();
             }
-            CompilationFingerprint.write(fingerprintFile, inputDigest, outputDigest(layout.resolveClassDir()));
+            CompilationFingerprint.write(fingerprintFile, inputDigest, outputDigest(layout.resolveClassDir()), abiDigest);
         } finally {
             runCompileSpec = null;
         }
@@ -221,7 +224,7 @@ public class JkProjectCompilation {
         generateSources();
         JkPathTree.of(previousClassDir).deleteRoot();   // left by an interrupted build
         try {
-            boolean setAside = stored.size() == 2 && moveDir(classDir, previousClassDir);
+            boolean setAside = stored.size() >= 2 && moveDir(classDir, previousClassDir);
             if (setAside) {
                 JkPathTree.of(classDir).createIfNotExists();
             } else {
@@ -231,16 +234,18 @@ public class JkProjectCompilation {
 
             // Computed before compiling: a source modified while the compiler runs is compiled by the next build
             runCompileSpec = compileSpec();
+            String writtenByActions = JkPathTree.of(classDir).checksum("SHA-256");
             String inputDigest = CompilationFingerprint.of()
                     .addText("inputs", inputDigest(runCompileSpec))
-                    .addText("written-by-actions", JkPathTree.of(classDir).checksum("SHA-256"))
+                    .addText("written-by-actions", writtenByActions)
                     .get();
+            String abiDigest = abiDigest(runCompileSpec, stored, inputDigest, writtenByActions);
 
             // An action may have added compile or post-compile actions, which may change the classes
             boolean checkApplicable = isUpToDateCheckApplicable();
             boolean upToDate = checkApplicable
                     && setAside
-                    && stored.get(0).equals(inputDigest)
+                    && isUnchanged(stored, inputDigest, abiDigest)
                     && stored.get(1).equals(outputDigest(previousClassDir))
                     && JkPathTree.of(previousClassDir).containFiles();
             if (upToDate) {
@@ -258,7 +263,7 @@ public class JkProjectCompilation {
                 postCompileActions.run();
             }
             if (checkApplicable) {
-                CompilationFingerprint.write(fingerprintFile, inputDigest, outputDigest(classDir));
+                CompilationFingerprint.write(fingerprintFile, inputDigest, outputDigest(classDir), abiDigest);
             }
         } finally {
             runCompileSpec = null;
@@ -325,6 +330,10 @@ public class JkProjectCompilation {
      * Sets whether {@link #run()} skips Java compilation when nothing changed since the previous one: the
      * sources, resources, classpath, processor path, compiler options, Java version and compiled classes.
      * When something changed, all sources are compiled again.
+     * <p>
+     * The class directories of the classpath count for what the compiler sees of them: a change in the body of a
+     * production method doesn't compile the tests again. They count for their whole content with annotation processors,
+     * compiler plugins, or a compiler set explicitly.
      * <p>
      * Actions added to {@link #preCompileActions} run on each build, in an empty class directory, as their inputs
      * are unknown. Java compilation is then skipped if they changed nothing for the compiler: neither the items
@@ -548,7 +557,69 @@ public class JkProjectCompilation {
                 .resolve("compile-fingerprint-" + purpose() + ".txt");
     }
 
+    private static boolean isUnchanged(List<String> stored, String inputDigest, String abiDigest) {
+        return stored.size() >= 2 && (stored.get(0).equals(inputDigest)
+                || !abiDigest.isEmpty() && stored.size() == 3 && stored.get(2).equals(abiDigest));
+    }
+
+    // Same as the input digest, with the ABI of the classes of the classpath instead of their content: a change in the
+    // body of a production method doesn't compile the tests again. Empty when the compilation may read more than that.
+    // It is computed only when something changed.
+    private String abiDigest(JkJavaCompileSpec compileSpec, List<String> stored, String inputDigest,
+                             String writtenByActions) {
+        if (stored.size() == 3 && stored.get(0).equals(inputDigest)) {
+            return stored.get(2);
+        }
+        // Without class directory, as for the production sources of most projects, it says nothing more
+        boolean hasClassDir = compileSpec.getClasspath().and(compileSpec.getModulePath()).toList().stream()
+                .anyMatch(Files::isDirectory);
+        if (!hasClassDir || readsMoreThanAbi(compileSpec)) {
+            return "";
+        }
+        return inputFingerprint(compileSpec)
+                .addText("written-by-actions", writtenByActions)
+                .addClasspathAbi("classpath", compileSpec.getClasspath())
+                .addClasspathAbi("module-path", compileSpec.getModulePath())
+                .get();
+    }
+
+    // Annotation processors and compiler plugins can see private members, and a custom compiler anything
+    private boolean readsMoreThanAbi(JkJavaCompileSpec compileSpec) {
+        List<String> options = compileSpec.getOptions();
+        if (project.compilerToolChain.isToolOrProcessSpecified() || options.stream().anyMatch(option ->
+                option.startsWith("-Xplugin") || option.startsWith("-J") || option.startsWith("@"))) {
+            return true;
+        }
+        if (options.contains("-proc:none")) {
+            return false;
+        }
+        return options.stream().anyMatch(option -> option.startsWith("-processor") || option.startsWith("--processor"))
+                || compileSpec.getClasspath().toList().stream().anyMatch(JkProjectCompilation::declaresProcessor);
+    }
+
+    private static boolean declaresProcessor(Path classpathEntry) {
+        if (Files.isDirectory(classpathEntry)) {
+            return Files.exists(classpathEntry.resolve(PROCESSOR_SERVICE_FILE));
+        }
+        if (!Files.isRegularFile(classpathEntry)) {
+            return false;
+        }
+        try (ZipFile jar = new ZipFile(classpathEntry.toFile())) {
+            return jar.getEntry(PROCESSOR_SERVICE_FILE) != null;
+        } catch (IOException e) {
+            return true;  // can't tell
+        }
+    }
+
     private String inputDigest(JkJavaCompileSpec compileSpec) {
+        return inputFingerprint(compileSpec)
+                .addClasspath("classpath", compileSpec.getClasspath())
+                .addClasspath("module-path", compileSpec.getModulePath())
+                .get();
+    }
+
+    // All the inputs but the classpath and the module path
+    private CompilationFingerprint inputFingerprint(JkJavaCompileSpec compileSpec) {
         JkJavaVersion javaVersion = project.getJvmTargetVersion() == null ? JkJavaVersion.ofCurrent()
                 : project.getJvmTargetVersion();
         List<String> options = compileSpec.getOptions().stream()
@@ -564,10 +635,7 @@ public class JkProjectCompilation {
                 .addText("skip-java-compilation", skipJavaCompilation)
                 .addTreeContents("sources", compileSpec.getSources())
                 .addTreeContents("resources", layout.resolveResources())
-                .addClasspath("classpath", compileSpec.getClasspath())
-                .addClasspath("module-path", compileSpec.getModulePath())
-                .addClasspath("processor-path", compileSpec.getProcessorPath())
-                .get();
+                .addClasspath("processor-path", compileSpec.getProcessorPath());
     }
 
     private static String outputDigest(Path classDir) {
@@ -616,7 +684,7 @@ public class JkProjectCompilation {
         // Without processor path, javac looks for processors in the classpath: it would find the one that this
         // project declares, before compiling it.
         boolean declaresProcessor = Files.exists(
-                classDir.resolve("META-INF/services/javax.annotation.processing.Processor"));
+                classDir.resolve(PROCESSOR_SERVICE_FILE));
         if (declaresProcessor && processorPath.toList().isEmpty()) {
             compileSpec.setProcessorPath(classpath.toList().isEmpty()
                     ? List.of(getGeneratedSourcesForAnnoProcessors()) : classpath);
