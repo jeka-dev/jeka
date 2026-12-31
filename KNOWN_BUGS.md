@@ -19,11 +19,6 @@ Bugs found but not fixed yet. Last updated on 2026-12-31; `git log -- KNOWN_BUGS
   with Maven and Gradle in the build benchmark (#495), and with JeKa (`native: compile` of a scaffolded Spring Boot
   4.2.0 app with springdoc 3.2.1, macOS arm64, repository 1.1.18).
 
-- **`JkProjectPackaging.customizeFatJarContent(...)` has no effect on a fat jar.** `JarPacker.makeFatJar` doesn't write
-  the extra files given by `withExtraFiles`, unlike `makeJar`. Where: `JarPacker.makeFatJar`. Workaround: add the files with
-  a `JarPostProcessor`. Evidence: *reproduced* with a unit test (`setJarType(FAT)`, a file added by
-  `customizeFatJarContent`, missing in the jar).
-
 ## Not bugs, but to plan
 
 - To plan: with a single test JVM, the XML report is per test engine (`TEST-junit-jupiter.xml`), not per test class

@@ -1,14 +1,17 @@
 package dev.jeka.core.api.project;
 
+import dev.jeka.core.api.file.JkPathTree;
 import dev.jeka.core.api.java.JkManifest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.jar.JarFile;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -205,6 +208,44 @@ class JkProjectPackagingTest {
         Path file = baseDir.resolve(relPath);
         Files.createDirectories(file.getParent());
         Files.writeString(file, content);
+    }
+
+    // The extra files prevail over those of the dependencies, and don't replace the manifest
+    @Test
+    void customizeFatJarContent_filesInFatJar(@TempDir Path dir) throws Exception {
+        Path libraryDir = Files.createDirectories(dir.resolve("library"));
+        Files.writeString(libraryDir.resolve("shared.txt"), "library");
+        Files.writeString(libraryDir.resolve("library.txt"), "library");
+        Path library = dir.resolve("library.jar");
+        JkPathTree.of(libraryDir).zipTo(library);
+        Path extra = Files.createDirectories(dir.resolve("extra"));
+        Files.createDirectories(extra.resolve("META-INF"));
+        Files.writeString(extra.resolve("META-INF/MANIFEST.MF"), "Manifest-Version: 1.0\nFrom-Extra: true\n");
+        Files.createDirectories(extra.resolve("sub"));
+        Files.writeString(extra.resolve("sub/extra.txt"), "extra");
+        Files.writeString(extra.resolve("shared.txt"), "extra");
+        Path source = dir.resolve("project/src/main/java/A.java");
+        Files.createDirectories(source.getParent());
+        Files.writeString(source, "public class A { }");
+        JkProject project = JkProject.of().setBaseDir(dir.resolve("project"));
+        project.compilation.dependencies.add(library);
+        project.pack.setJarType(JkProjectPackaging.JarType.FAT)
+                .customizeFatJarContent(content -> content.and(JkPathTree.of(extra)));
+
+        project.pack.run();
+
+        try (JarFile jar = new JarFile(project.artifactLocator.getMainArtifactPath().toFile())) {
+            assertNotNull(jar.getEntry("A.class"));
+            assertEquals("extra", text(jar, "sub/extra.txt"));
+            assertEquals("extra", text(jar, "shared.txt"));
+            assertEquals("library", text(jar, "library.txt"));
+            assertNull(jar.getManifest().getMainAttributes().getValue("From-Extra"));
+        }
+    }
+
+    private static String text(JarFile jar, String entry) throws IOException {
+        assertNotNull(jar.getEntry(entry), entry);
+        return new String(jar.getInputStream(jar.getEntry(entry)).readAllBytes(), StandardCharsets.UTF_8);
     }
 
 }
