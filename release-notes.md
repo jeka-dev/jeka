@@ -69,6 +69,9 @@ run from their Git repository, and JeKa installs a JDK and runs applications fro
 - **The test reports of a module run from the root of a multi-module build are in the *jeka-output/test-report* of this module.**
   They were in the one of the root, where each module overwrote those of the previous one. The report folder set with
   `JkProjectTesting#setReportDir` is also used.
+- **A repository that asks to wait for a long time no longer freezes the build:** on HTTP 429 (too many requests), JeKa waited for as
+  long as the `Retry-After` header said, without a message. Above 2 minutes, the build now fails at once with the reason, and
+  a wait of more than 5 seconds is displayed.
 - **A download that stops in the middle of a file no longer blocks the build forever:** when a repository sends nothing for 60
   seconds, JeKa tries again. Only the start of the response had a timeout.
 - **A module built from another directory is no longer compiled again:** `jeka project: test` at the root of a multi-module build,
