@@ -79,7 +79,7 @@ See [jeka.project.deps](../reference/api-project.md#jeka.project.deps) for the c
 Replace the content of *jeka.properties*, keeping the generated `jeka.version`:
 
 ```properties title="jeka.properties"
-jeka.version=0.12.4
+jeka.version=0.12.5
 jeka.java.version=21
 jeka.kbean.default=project
 
