@@ -9,6 +9,17 @@ web(){ local l="$1" d="$2" p="$3"; shift 3; (cd $d && exec setsid bash -c "$*") 
  if [ "$c" != 000 ] && [ "$c" -lt 500 ]; then echo "RESULT PASS [http $c] $l | $(head -c 80 /tmp/body | tr '\n' ' ')"; else F=1; echo "RESULT FAIL [http $c] $l"; tail -40 /tmp/web.log | cut -c1-300; fi; kill -TERM -- -$pid 2>/dev/null; docker ps -q | xargs -r docker stop > /dev/null 2>&1; sleep 3; }
 new(){ sed -i 's/@kotlin\.preset\./@kotlin.presets./; s/@kotlin\.plugin\./@kotlin.plugins./; s/@kotlin\.pluginOption\./@kotlin.pluginOptions./' $1/jeka.properties; }
 case $1 in
+again)
+ git clone -q https://github.com/djeang/Calculator-jeka Calculator-jeka; git clone -q https://github.com/djeang/devtools devtools
+ sudo apt-get install -y -qq fakeroot xvfb > /dev/null 2>&1
+ t "calculator test+bundle" Calculator-jeka - 'xvfb-run ./jeka project: test pack && ./jeka bundle: pack'
+ t "devtools" devtools - 'jeka project: test pack'
+ c demo-zero-conf; c demo-springboot-simple
+ t "springboot-simple native" demo-springboot-simple - 'jeka native: compile'; ls -l demo-springboot-simple/jeka-output
+ web "springboot-simple native run" demo-springboot-simple / 'F=$(ls -d jeka-output/* | grep -v "\.jar$" | while read f; do [ -f $f ] && [ -x $f ] && echo $f; done | head -1); echo "file $F"; $F'; tail -5 /tmp/web.log
+ O="-Djeka.distrib.location= -Djeka.version=0.12.4"
+ t "zero-conf native, 0.12.4" demo-zero-conf - "jeka --version $O; jeka docker: buildNative nativeImageName=zo $O && docker run --rm zo Hi"; head -5 /tmp/l.log
+ t "zero-conf native, candidate" demo-zero-conf - "jeka docker: buildNative nativeImage.name=zn --clean && docker run --rm zn Hi";;
 docker)
  c demo-zero-conf; c demo-springboot-simple; c demo-base-application; c demo-project-springboot-headless
  t "zero-conf docker build+run" demo-zero-conf "Hello Docker" 'jeka docker: build jvmImage.name=z && docker run --rm z "Hello Docker"'
