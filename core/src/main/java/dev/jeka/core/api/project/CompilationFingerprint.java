@@ -114,13 +114,24 @@ final class CompilationFingerprint {
         return this;
     }
 
-    String get() {
-        MessageDigest digest;
-        try {
-            digest = MessageDigest.getInstance(ALGORITHM);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
+    /**
+     * Adds the paths, sizes and last-modified times of the specified files.
+     */
+    CompilationFingerprint addFileAttributes(String label, Iterable<Path> files) {
+        update(label);
+        for (Path file : files) {
+            update(file.toString());
+            updateAttributes(file);
         }
+        return this;
+    }
+
+    static String checksum(byte[] content) {
+        return HexFormat.of().formatHex(newDigest().digest(content));
+    }
+
+    String get() {
+        MessageDigest digest = newDigest();
         for (String part : parts) {
             digest.update(part.getBytes(StandardCharsets.UTF_8));
             digest.update((byte) 0);
@@ -128,7 +139,8 @@ final class CompilationFingerprint {
         return HexFormat.of().formatHex(digest.digest());
     }
 
-    // The first line holds the input digest, the second the output one.
+    // The first line holds the input digest, the second the output one. A third one can hold the input digest based on
+    // the ABI of the classpath.
     static List<String> read(Path file) {
         if (!Files.isRegularFile(file)) {
             return List.of();
@@ -140,10 +152,10 @@ final class CompilationFingerprint {
         }
     }
 
-    static void write(Path file, String inputDigest, String outputDigest) {
+    static void write(Path file, String... digests) {
         PathUtils.createDirectories(file.getParent());
         try {
-            Files.write(file, Arrays.asList(inputDigest, outputDigest), StandardCharsets.UTF_8);
+            Files.write(file, Arrays.asList(digests), StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -155,6 +167,14 @@ final class CompilationFingerprint {
 
     private static List<Path> sortedRelativeFiles(JkPathTree tree) {
         return tree.getFiles().stream().map(tree.getRoot()::relativize).sorted().collect(Collectors.toList());
+    }
+
+    private static MessageDigest newDigest() {
+        try {
+            return MessageDigest.getInstance(ALGORITHM);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private void update(String text) {

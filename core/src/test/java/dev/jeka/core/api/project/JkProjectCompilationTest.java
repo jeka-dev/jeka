@@ -40,6 +40,37 @@ class JkProjectCompilationTest {
         assertTrue(Files.exists(classDir(project).resolve("res.txt")));
     }
 
+    // A module is built from its own directory, or from the root of the build: its paths are relative to the current directory
+    @Test
+    void run_fromAnotherCurrentDir_skipsCompilation() throws Exception {
+        writeSources();
+        assertEquals(0, buildFrom(baseDir, ""));
+        Path aClass = classDir(project()).resolve("A.class");
+        Path aTestClass = testClassDir(project()).resolve("ATest.class");
+        FileTime aTime = Files.getLastModifiedTime(aClass);
+        FileTime aTestTime = Files.getLastModifiedTime(aTestClass);
+
+        assertEquals(0, buildFrom(baseDir.getParent(), baseDir.getFileName().toString()));
+        assertEquals(aTime, Files.getLastModifiedTime(aClass));
+        assertEquals(aTestTime, Files.getLastModifiedTime(aTestClass));
+    }
+
+    private static int buildFrom(Path currentDir, String project) throws Exception {
+        return new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-cp", System.getProperty("java.class.path"), Build.class.getName(), project)
+                .directory(currentDir.toFile()).inheritIO().start().waitFor();
+    }
+
+    /** Compiles the project of the specified directory, relative to the current one. */
+    static class Build {
+
+        public static void main(String[] args) {
+            JkProject project = JkProject.of().setBaseDir(Path.of(args[0]));
+            project.compilation.run();
+            project.test.compilation.run();
+        }
+    }
+
     @Test
     void run_sourceChanged_recompilesMainAndTests() throws Exception {
         writeSources();
@@ -55,6 +86,79 @@ class JkProjectCompilationTest {
         project.test.compilation.run();
         assertNotEquals(aTime, Files.getLastModifiedTime(aClass));
         assertNotEquals(aTestTime, Files.getLastModifiedTime(aTestClass));
+    }
+
+    @Test
+    void run_methodBodyChanged_recompilesMainOnly() throws Exception {
+        writeSources();
+        write("src/main/java/B.java", "public class B { public int b() { return 1; } }");
+        compile();
+        String body2 = "public class B { public int b() { Runnable r = () -> { }; return 2; } }";
+        write("src/main/java/B.java", body2);
+        assertRecompiled(true, false, project -> { });
+        assertRecompiled(false, false, project -> { });
+
+        write("src/main/java/B.java", body2.replace("int b()", "long b()"));
+        assertRecompiled(true, true, project -> { });
+        assertRecompiled(false, false, project -> { });
+    }
+
+    @Test
+    void run_methodBodyChangedAndTestPreCompileAction_recompilesMainOnly() throws Exception {
+        writeSources();
+        write("src/main/java/B.java", "public class B { public int b() { return 1; } }");
+        Consumer<JkProject> config = project -> project.test.compilation.preCompileActions.append("custom", () -> { });
+        assertRecompiled(true, true, config);
+        write("src/main/java/B.java", "public class B { public int b() { return 2; } }");
+        assertRecompiled(true, false, config);
+        write("src/main/java/B.java", "public class B { public int c() { return 2; } }");
+        assertRecompiled(true, true, config);
+    }
+
+    @Test
+    void run_methodBodyChangedAndTestClassDeleted_recompilesTests() throws Exception {
+        writeSources();
+        write("src/main/java/B.java", "public class B { public int b() { return 1; } }");
+        compile();
+        write("src/main/java/B.java", "public class B { public int b() { return 2; } }");
+        Files.delete(testClassDir(project()).resolve("ATest.class"));
+        assertRecompiled(true, true, project -> { });
+    }
+
+    @Test
+    void run_methodBodyChangedAndProcessorInClasspath_recompilesTests() throws Exception {
+        writeSources();
+        write("src/main/java/B.java", "public class B { public int b() { return 1; } }");
+        Path lib = baseDir.resolve("processor-lib");
+        write(lib.resolve("META-INF/services/javax.annotation.processing.Processor"), "# none");
+        Path jar = baseDir.resolve("processor-lib.jar");
+        JkPathTree.of(lib).zipTo(jar);
+        Consumer<JkProject> config = project -> project.test.compilation.dependencies.add(jar);
+        assertRecompiled(true, true, config);
+        assertRecompiled(false, false, config);
+        write("src/main/java/B.java", "public class B { public int b() { return 2; } }");
+        assertRecompiled(true, true, config);
+
+        // Processors are off
+        Consumer<JkProject> noProc = config.andThen(project ->
+                project.test.compilation.addJavaCompilerOptions("-proc:none"));
+        assertRecompiled(false, true, noProc);
+        write("src/main/java/B.java", "public class B { public int b() { return 3; } }");
+        assertRecompiled(true, false, noProc);
+    }
+
+    private void assertRecompiled(boolean main, boolean tests, Consumer<JkProject> config) throws IOException {
+        JkProject project = project();
+        config.accept(project);
+        Path mainMarker = classDir(project).resolve("A.class");
+        Path testMarker = testClassDir(project).resolve("ATest.class");
+        FileTime old = FileTime.fromMillis(0);
+        FileTime mainTime = Files.exists(mainMarker) ? Files.getLastModifiedTime(mainMarker) : old;
+        FileTime testTime = Files.exists(testMarker) ? Files.getLastModifiedTime(testMarker) : old;
+        project.compilation.run();
+        project.test.compilation.run();
+        assertEquals(main, !mainTime.equals(Files.getLastModifiedTime(mainMarker)), "main");
+        assertEquals(tests, !testTime.equals(Files.getLastModifiedTime(testMarker)), "tests");
     }
 
     @Test

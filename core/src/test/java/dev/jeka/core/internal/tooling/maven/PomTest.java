@@ -28,6 +28,14 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -100,6 +108,39 @@ class PomTest {
 
         assertEquals(JkVersion.of("2.0.17"), versionProvider.findVersionOf("org.slf4j:slf4j-api").orElse(null));
         assertEquals(JkVersion.of("31.0-jre"), versionProvider.findVersionOf("com.google.guava:guava").orElse(null));
+        JkPathTree.of(repoDir).deleteRoot();
+    }
+
+    // Modules built in parallel import the same BOM: its effective POM is cached, but a DOM can't be shared by threads
+    @Test
+    void toVersionProvider_sameBomInSeveralThreads_ok() throws Exception {
+        Path repoDir = Files.createTempDirectory("jk-pom-repo");
+        String group = "org.example.threads" + System.nanoTime();
+        int count = 300;
+        String managed = IntStream.range(0, count)
+                .mapToObj(i -> managed("org.acme", "lib" + i, "1." + i))
+                .collect(Collectors.joining());
+        writeRawPom(repoDir, group, "bom", managed);
+        JkRepoSet repos = JkRepoSet.of(JkRepo.of(repoDir));
+        JkCoordinate bom = JkCoordinate.of(group + ":bom:1.0@pom");
+        int threads = 8;
+        CyclicBarrier start = new CyclicBarrier(threads);
+        List<Future<Integer>> results = new ArrayList<>();
+        try (ExecutorService executor = Executors.newFixedThreadPool(threads)) {
+            for (int thread = 0; thread < threads; thread++) {
+                results.add(executor.submit(() -> {
+                    start.await();
+                    int min = count;
+                    for (int i = 0; i < 20; i++) {
+                        min = Math.min(min, Pom.ofEffectivePom(bom, repos).toVersionProvider(repos).toList().size());
+                    }
+                    return min;
+                }));
+            }
+            for (Future<Integer> result : results) {
+                assertEquals(count, result.get());  // some could be missed without error
+            }
+        }
         JkPathTree.of(repoDir).deleteRoot();
     }
 

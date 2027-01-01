@@ -73,10 +73,13 @@ public class JkProjectTesting {
 
     private boolean skipIfUpToDate = true;
 
+    private final Path defaultReportDir;
+
     JkProjectTesting(JkProject project) {
         this.project = project;
         compilation = new JkProjectTestCompilation();
         processor = createDefaultProcessor();
+        defaultReportDir = processor.engineBehavior.getLegacyReportDir();
         selection = JkTestSelection.of();
     }
 
@@ -277,6 +280,11 @@ public class JkProjectTesting {
 
     private JkTestResult executeWithTestProcessor() {
         setDefaultWorkingDir();
+        // The default processor is created before the base folder of the project is set: its report folder is the one of the
+        // current directory, shared by all the modules of a build run from its root
+        if (defaultReportDir.equals(processor.engineBehavior.getLegacyReportDir())) {
+            processor.engineBehavior.setLegacyReportDir(getReportDir());
+        }
         JkTestResult result = processor.run(selection);
         if (breakOnFailures) {
             result.assertSuccess();

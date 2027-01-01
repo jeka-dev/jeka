@@ -1632,6 +1632,7 @@ snapshot_file_version() {
 # used for the current BASE DIR. This may implies to download the distribution.
 # Global Vars:
 #   JEKA_DIST_DIR (write)
+#   JEKA_DIST_KEPT (write) : 'true' if the distribution was there before this run, and not set by hand
 # Arguments:
 #   $1 : the base directory
 # Outputs:
@@ -1654,12 +1655,13 @@ compute_JEKA_DIST_DIR() {
     jeka_version="$PROP_VALUE"
     if [[ -z "$jeka_version" || "$jeka_version" == "." ]]; then
       JEKA_DIST_DIR="$CURRENT_SCRIPT_DIR"  # if no version and distrib location specified, use the current script dir
+      JEKA_DIST_KEPT="true"
     else
       local distrib_cache_dir
       distrib_cache_dir=$(get_cache_dir)/distributions/$jeka_version
       if [ -d "$distrib_cache_dir" ]; then
         JEKA_DIST_DIR="$distrib_cache_dir"
-
+        JEKA_DIST_KEPT="true"
       else
         # select download repo
         local jeka_repo
@@ -1699,10 +1701,84 @@ compute_JEKA_DIST_DIR() {
 ## (quotes group words, e.g. JEKA_OPTS='-Xmx1g "-Dfoo=a b"').
 ## JeKa runs with the C1 compiler only, as most commands are too short for C2 to pay off. The option comes first, so that
 ## JEKA_OPTS can override it: the JVM keeps the last value.
+## With C1 only, the JVM reserves 48 MB for the compiled code instead of 240 MB: too little for the compilers of a big project.
 ## Returns value in JEKA_OPTS_ARGS
 compute_JEKA_OPTS_ARGS() {
   split_words "${JEKA_OPTS:-}"
-  JEKA_OPTS_ARGS=("-XX:TieredStopAtLevel=1" "${SPLIT_WORDS[@]}")
+  JEKA_OPTS_ARGS=("-XX:TieredStopAtLevel=1" "-XX:ReservedCodeCacheSize=240m" "${SPLIT_WORDS[@]}")
+}
+
+#######################################
+# Computes the JVM options to start JeKa from its CDS archive, which holds its classes already parsed. If the archive
+# doesn't exist yet, the options let JeKa create it, at the end of the first build compiling Java.
+# There is one archive per JDK build, next to the JeKa jar: it disappears with the distribution.
+# Starts no process, to keep the startup fast. Without a usable archive, JeKa just starts slower.
+# Keep in sync with 'Get-CdsOpts' of jeka.ps1
+# Globals:
+#   JAVA_CMD (read)
+#   JEKA_CLASSPATH (read)
+#   JEKA_OPTS (read)
+#   JEKA_CDS (read)       : 'off' to use no archive, 'on' to create it whatever JEKA_DIST_KEPT
+#   JEKA_DIST_KEPT (read) : unless 'true', the archive is not created: a distribution just downloaded means a new machine,
+#                           or no cache, so the archive would probably be thrown away with it
+#   CDS_ARGS (write)
+#######################################
+compute_CDS_ARGS() {
+  CDS_ARGS=()
+  local create="$JEKA_DIST_KEPT"
+  case "$JEKA_CDS" in
+    off|false) return 0 ;;
+    on|true) create="true" ;;
+  esac
+
+  # The archive only suits a classpath starting with the JeKa jar: not the one of a 'jeka-boot' directory
+  if [[ "$JEKA_CLASSPATH" == *:* ]] || [ ! -f "$JEKA_CLASSPATH" ]; then
+    return 0
+  fi
+
+  # Options that conflict with ours, or agents, which change the classes
+  case "$JEKA_OPTS" in
+    *-Xshare*|*SharedArchive*|*ArchiveClasses*|*DynamicDump*|*AOT*|*-javaagent*|*-agent*) return 0 ;;
+  esac
+
+  # Only HotSpot has this default archive, on top of which ours is created
+  local jdk_home="${JAVA_CMD%/bin/java}"
+  if [ ! -f "$jdk_home/release" ] || [ ! -f "$jdk_home/lib/server/classes.jsa" ]; then
+    return 0
+  fi
+
+  local key value implementor runtime_version arch
+  while IFS='=' read -r key value || [ -n "$key" ]; do
+    value="${value%$'\r'}"
+    value="${value//\"/}"
+    case "$key" in
+      IMPLEMENTOR) implementor="$value" ;;
+      JAVA_RUNTIME_VERSION) runtime_version="$value" ;;
+      OS_ARCH) arch="$value" ;;
+    esac
+  done < "$jdk_home/release"
+  if [ -z "$runtime_version" ]; then
+    return 0
+  fi
+  local archive_name="$implementor-$runtime_version-$arch"
+  archive_name="${archive_name//[^a-zA-Z0-9._-]/_}"
+  local jar_dir="${JEKA_CLASSPATH%/*}"
+  local archive="$jar_dir/cds/$archive_name.jsa"
+
+  if [ -f "$archive" ] && [ "$archive" -nt "$JEKA_CLASSPATH" ]; then
+    CDS_ARGS=("-XX:SharedArchiveFile=$archive")
+  elif [ "$create" != "true" ] || [ ! -w "$jar_dir" ] || [ "$archive.failed" -nt "$JEKA_CLASSPATH" ]; then
+    return 0
+  else
+    CDS_ARGS=("-XX:+RecordDynamicDumpInfo" "-Djeka.internal.cds.archive=$archive")
+  fi
+
+  # The JVM would warn on the output of JeKa when it can't use the archive, and for each class it can't archive
+  CDS_ARGS+=("-Xlog:cds*=off")
+  local -i major="${runtime_version%%[!0-9]*}"
+  if [ "$major" -ge 25 ]; then
+    CDS_ARGS+=("-Xlog:aot*=off")
+  fi
 }
 
 ## Execute Jeka. Call `exec_jeka $base_dir`.
@@ -2043,11 +2119,12 @@ execute_program_if_requested() {
   fi
 
   compute_JEKA_OPTS_ARGS
+  compute_CDS_ARGS
   split_words "$build_cmd"
   local -a build_args=("${SPLIT_WORDS[@]}")
   # shellcheck disable=SC2145
   info "Launch build with command : ${heading_args[@]} ${build_args[@]}"
-  "$JAVA_CMD" "${JEKA_OPTS_ARGS[@]}" "-Djeka.current.basedir=$BASE_DIR" -cp "$JEKA_CLASSPATH" "dev.jeka.core.tool.Main" "${heading_args[@]}" "${build_args[@]}"
+  "$JAVA_CMD" "${CDS_ARGS[@]}" "${JEKA_OPTS_ARGS[@]}" "-Djeka.current.basedir=$BASE_DIR" -cp "$JEKA_CLASSPATH" "dev.jeka.core.tool.Main" "${heading_args[@]}" "${build_args[@]}"
   RETRY_AFTER_BUILD="true"
   execute_program_if_requested
 
@@ -2261,6 +2338,7 @@ if [ -z "$DRY_RUN" ]; then
   compute_JEKA_DIST_DIR "$BASE_DIR"
   compute_JEKA_CLASSPATH "$JEKA_DIST_DIR"
   compute_JEKA_OPTS_ARGS
+  compute_CDS_ARGS
 
-  exec "$JAVA_CMD" "${JEKA_OPTS_ARGS[@]}" "-Djeka.current.basedir=$BASE_DIR" -cp "$JEKA_CLASSPATH" "dev.jeka.core.tool.Main" "$@"
+  exec "$JAVA_CMD" "${CDS_ARGS[@]}" "${JEKA_OPTS_ARGS[@]}" "-Djeka.current.basedir=$BASE_DIR" -cp "$JEKA_CLASSPATH" "dev.jeka.core.tool.Main" "$@"
 fi

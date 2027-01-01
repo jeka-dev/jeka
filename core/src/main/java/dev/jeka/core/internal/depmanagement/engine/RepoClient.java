@@ -23,6 +23,7 @@ import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProperties;
 import org.w3c.dom.Element;
 
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -33,6 +34,7 @@ import java.net.UnknownHostException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.channels.ClosedByInterruptException;
 import java.nio.channels.ClosedChannelException;
 import java.nio.channels.FileChannel;
@@ -50,6 +52,8 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
@@ -117,8 +121,18 @@ final class RepoClient {
     // retry, 8 attempts wait about a minute in all; uploads use it too.
     static final int MAX_THROTTLED_ATTEMPTS = 8;
 
+    // A server may ask to wait for an hour: failing, with the reason, is better than a build that seems frozen
+    static final Duration MAX_RETRY_AFTER = Duration.ofMinutes(2);
+
+    // Waiting longer than this is told on the console
+    private static final Duration SILENT_WAIT = Duration.ofSeconds(5);
+
     // Delay before the first retry, doubled at each retry. Not final, so that tests can shorten it.
     Duration retryDelay = Duration.ofMillis(500);
+
+    // The timeout of a request ends with the headers of its response. This one applies to its body: how long the server may
+    // send nothing. Not final, so that tests can shorten it.
+    Duration idleTimeout = REQUEST_TIMEOUT;
 
     private final List<JkRepo> fileRepos = new ArrayList<>();
 
@@ -493,8 +507,12 @@ final class RepoClient {
                     }
                     Duration sleep = (outcome.retryAfter() != null && outcome.retryAfter().compareTo(delay) > 0)
                             ? outcome.retryAfter() : delay;
-                    JkLog.verbose("Downloading %s failed: %s. Retrying in %s ms.", url, outcome.message(),
-                            sleep.toMillis());
+                    if (sleep.compareTo(SILENT_WAIT) > 0) {
+                        JkLog.info("%s: %s. Retrying in %s s.", url, outcome.message(), sleep.toSeconds());
+                    } else {
+                        JkLog.verbose("Downloading %s failed: %s. Retrying in %s ms.", url, outcome.message(),
+                                sleep.toMillis());
+                    }
                     if (!sleep(sleep)) {
                         failures.add("  " + url + " : interrupted");
                         return false;
@@ -514,7 +532,8 @@ final class RepoClient {
         if (throttled) {
             maxAttempts = hostThrottled ? 1 : MAX_THROTTLED_ATTEMPTS;
         }
-        if (attempt < maxAttempts) {
+        boolean waitTooLong = outcome.retryAfter() != null && outcome.retryAfter().compareTo(MAX_RETRY_AFTER) > 0;
+        if (attempt < maxAttempts && !waitTooLong) {
             return null;
         }
         String failMsg = outcome.message() + " (" + attempt + (attempt == 1 ? " attempt" : " attempts") + ")";
@@ -522,6 +541,10 @@ final class RepoClient {
             return failMsg;
         }
         THROTTLED_HOSTS.add(host);
+        if (waitTooLong) {
+            return failMsg + "; the server is rate-limiting requests and asks to wait for "
+                    + outcome.retryAfter().toSeconds() + " s, re-run the build later";
+        }
         return failMsg + (hostThrottled ? "; the server has been rate-limiting requests in this run, "
                 + "not retried, re-run the build to retry"
                 : "; the server is rate-limiting requests, re-run the build to retry");
@@ -577,7 +600,7 @@ final class RepoClient {
                     HttpResponse.BodyHandlers.ofInputStream());
             MessageDigest sha1Digest = checksumDigest(SHA_1);
             MessageDigest md5Digest = checksumDigest("MD5");
-            try (InputStream body = response.body()) {
+            try (InputStream body = new IdleTimeoutInputStream(response.body(), idleTimeout)) {
                 Outcome statusOutcome = outcomeOfStatus(response);
                 if (statusOutcome != null) {
                     return statusOutcome;
@@ -607,6 +630,81 @@ final class RepoClient {
                 sha1.cancel(true);
             }
             deleteQuietly(temp);
+        }
+    }
+
+    /**
+     * The body of a response, whose read fails when nothing comes for a given time. Otherwise, a connection lost without being
+     * closed, or a server that stops in the middle of a file, would block the build forever.
+     */
+    private static final class IdleTimeoutInputStream extends FilterInputStream {
+
+        private final Duration timeout;
+
+        private volatile long lastRead = System.nanoTime();
+
+        private volatile boolean closed;
+
+        private volatile boolean timedOut;
+
+        IdleTimeoutInputStream(InputStream body, Duration timeout) {
+            super(body);
+            this.timeout = timeout;
+            watch(timeout);
+        }
+
+        private void watch(Duration delay) {
+            CompletableFuture.delayedExecutor(delay.toMillis() + 1, TimeUnit.MILLISECONDS).execute(this::check);
+        }
+
+        // Closing the body, from this other thread, ends the pending read
+        private void check() {
+            if (closed) {
+                return;
+            }
+            Duration left = timeout.minusNanos(System.nanoTime() - lastRead);
+            if (left.isPositive()) {
+                watch(left);
+                return;
+            }
+            timedOut = true;
+            try {
+                in.close();
+            } catch (IOException e) {
+                JkLog.verbose("Cannot close a response: %s", e.getMessage());
+            }
+        }
+
+        @Override
+        public int read() throws IOException {
+            byte[] single = new byte[1];
+            return read(single, 0, 1) == -1 ? -1 : single[0] & 0xFF;
+        }
+
+        @Override
+        public int read(byte[] bytes, int offset, int length) throws IOException {
+            int count;
+            try {
+                count = in.read(bytes, offset, length);
+            } catch (IOException e) {
+                failIfTimedOut();
+                throw e;
+            }
+            failIfTimedOut();
+            lastRead = System.nanoTime();
+            return count;
+        }
+
+        private void failIfTimedOut() throws HttpTimeoutException {
+            if (timedOut) {
+                throw new HttpTimeoutException("nothing received for " + timeout.toSeconds() + " s");
+            }
+        }
+
+        @Override
+        public void close() throws IOException {
+            closed = true;
+            super.close();
         }
     }
 
@@ -642,10 +740,10 @@ final class RepoClient {
 
     private Outcome verifyChecksum(JkRepo repo, String url, CompletableFuture<Checksum> sha1Request,
                                    MessageDigest sha1Digest, MessageDigest md5Digest) throws InterruptedException {
-        Checksum checksum = join(sha1Request);
+        Checksum checksum = join(sha1Request, REQUEST_TIMEOUT.plus(idleTimeout));
         MessageDigest digest = sha1Digest;
         if (checksum.isAbsent()) {
-            checksum = join(requestChecksum(repo, url, "MD5"));
+            checksum = join(requestChecksum(repo, url, "MD5"), REQUEST_TIMEOUT.plus(idleTimeout));
             digest = md5Digest;
         }
         if (checksum.error() != null) {
@@ -700,9 +798,12 @@ final class RepoClient {
                 .exceptionally(e -> new Checksum(null, String.valueOf(e.getCause() == null ? e : e.getCause())));
     }
 
-    private static Checksum join(CompletableFuture<Checksum> future) throws InterruptedException {
+    private static Checksum join(CompletableFuture<Checksum> future, Duration timeout) throws InterruptedException {
         try {
-            return future.get();
+            return future.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (TimeoutException e) {
+            future.cancel(true);
+            return new Checksum(null, "timeout");
         } catch (ExecutionException | CancellationException e) {
             return new Checksum(null, e.toString());
         }

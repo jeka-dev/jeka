@@ -228,6 +228,9 @@ org.junit.jupiter:junit-jupiter
 org.junit.platform:junit-platform-launcher
 ```
 
+A command on a module first compiles the modules it depends on, and updates their jar, when their sources changed. For the
+modules producing a fat jar, or a Spring Boot one, this jar is a regular one until the next `project: pack`.
+
 ## Share Build Code between Modules
 
 You may need to share build code between multiple modules.  

@@ -222,3 +222,27 @@ jeka project: build -Djeka.dep.offline=true
 ```
 
 See [Offline Mode](../concepts/dependency-resolution.md#offline-mode).
+
+## Keep the CDS Archive on CI
+
+From 0.12.5, JeKa starts faster from its [CDS archive](../under-the-hood.md#cds-archive), a file in the folder of the JeKa
+distribution: in `~/.jeka/cache` when `jeka.version` is set. What to do depends on this cache:
+
+| `~/.jeka/cache` | What to do |
+|---|---|
+| Not kept: each build downloads JeKa | Nothing: JeKa doesn't create the archive |
+| Kept on the runner, or saved after each build | Nothing: the second build creates the archive |
+| Restored by the GitHub cache action, as above | Set `JEKA_CDS=on` |
+| Part of a Docker image, with JeKa | Set `JEKA_CDS=on` in the build of the image |
+
+The GitHub cache action never overwrites an entry: an archive created by the second build would be lost, and created again by
+each build, which takes about half a second. With `JEKA_CDS=on`, the first build creates it, before the entry is saved:
+
+```yaml
+    - name: Build
+      run: ./jeka project: build
+      env:
+        JEKA_CDS: "on"  # quoted: YAML may read on as true
+```
+
+In a Docker image, run a command that compiles Java, for example `RUN JEKA_CDS=on ./jeka project: compile`.

@@ -134,7 +134,7 @@ public final class JarPacker {
 
     /**
      * Creates a fat jar: a jar where the content of other jars and class dirs is merged with the content of
-     * the class trees (the other jars are not nested as entries). Signature files and KBean declarations
+     * the class trees and the extra files (the other jars are not nested as entries). Signature files and KBean declarations
      * ({@value #KBEAN_DECLARATION_ENTRY}) of the merged jars are excluded.
      * If a merged jar is multi-release, the fat jar is declared multi-release too.
      * @param resultFile Result file
@@ -144,9 +144,12 @@ public final class JarPacker {
     public void makeFatJar(Path resultFile, Iterable<Path> extraEntries, PathMatcher filter) {
         Path originalJar = PathUtils.createTempFile("jk-jar-original", ".jar");
         PathUtils.deleteFile(originalJar);
-        classtrees.andMatcher(filter).andMatcher(EXCLUDE_SIGNATURE_MATCHER)
-                .andMatcher(JkPathMatcher.of(false, JkManifest.STANDARD_LOCATION))
-                .zipTo(originalJar);
+        JkPathMatcher excludeManifest = JkPathMatcher.of(false, JkManifest.STANDARD_LOCATION);
+        JkPathTreeSet ownFiles = classtrees.andMatcher(filter).andMatcher(EXCLUDE_SIGNATURE_MATCHER);
+        if (extraFiles != null) {
+            ownFiles = ownFiles.and(extraFiles);
+        }
+        ownFiles.andMatcher(excludeManifest).zipTo(originalJar);
         JarWriter jarWriter = JarWriter.of(resultFile);
 
         // Written first, so that the manifests of the dependencies are ignored

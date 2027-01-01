@@ -614,6 +614,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
                     pack.createMainJar(mainArtifact);
                 };
         return toDependency(artifactMaker, mainArtifact, transitivity)
+                .withUpdater(() -> pack.updateDependencyArtifact(mainArtifact, artifactMaker))
                 .withCoordinate(() -> moduleId == null ? null : JkCoordinate.of(moduleId, getVersion()));
     }
 
@@ -636,6 +637,30 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
                .minus(compileOnlyDependencies);
         return JkLocalProjectDependency.of(artifactMaker, artifactPath, this.baseDir, exportedDependencies)
                 .withTransitivity(transitivity);
+    }
+
+    // Brings up to date the artifacts of the projects found in the specified dependencies, before using them
+    static void updateLocalProjects(JkDependencySet dependencies) {
+        localProjects(dependencies).forEach(JkLocalProjectDependency::update);
+    }
+
+    // The artifacts of the projects found in the specified dependencies, once up to date
+    static Set<Path> localProjectArtifacts(JkDependencySet dependencies) {
+        return localProjects(dependencies).stream()
+                .flatMap(dependency -> dependency.getFiles().stream())
+                .map(path -> path.toAbsolutePath().normalize())
+                .collect(Collectors.toSet());
+    }
+
+    private static List<JkLocalProjectDependency> localProjects(JkDependencySet dependencies) {
+        List<JkLocalProjectDependency> result = new LinkedList<>();
+        for (JkDependency dependency : dependencies.getEntries()) {
+            if (dependency instanceof JkLocalProjectDependency localProject) {
+                result.addAll(localProjects(localProject.getExportedDependencies()));
+                result.add(localProject);
+            }
+        }
+        return result;
     }
 
     /**
@@ -797,8 +822,15 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         String msg = "Classpath for " + purpose + " : ";
         JkLog.info(msg);
         JkLog.info("-".repeat(msg.length()));
-        resolveResult.getFiles().toList().forEach(path -> JkLog.info(path.getFileName().toString()));
+        resolveResult.getFiles().toList().forEach(path -> JkLog.info(displayName(path)));
         System.out.println();
+    }
+
+    // The jar of an extracted Android library is always named 'classes.jar': its folder tells the library
+    static String displayName(Path file) {
+        String name = file.getFileName().toString();
+        return "classes.jar".equals(name) && file.getParent() != null && file.getParent().getFileName() != null
+                ? file.getParent().getFileName() + "/" + name : name;
     }
 
     private JkArtifactLocator artifactLocator() {

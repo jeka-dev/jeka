@@ -30,7 +30,28 @@ On each run, the script:
 The versions after 0.12.2 start this JVM with `-XX:TieredStopAtLevel=1`: it compiles bytecode with C1, its fast JIT
 compiler, and never with C2, which optimizes more but takes longer. Most commands end before C2 pays off. This applies to
 what runs inside the JeKa JVM, such as in-process Java compilation, but not to programs run with `-p` nor to forked test
-JVMs. To use C2 again, see [Speed Up Very Large Builds](how-to/network-ci.md#speed-up-very-large-builds).
+JVMs. From 0.12.5, `-XX:ReservedCodeCacheSize=240m` gives this JVM as much room for the compiled code as with C2: by default, it
+would get 48 MB, too little to compile a big Kotlin project. To use C2 again, see [Speed Up Very Large Builds](how-to/network-ci.md#speed-up-very-large-builds).
+
+### CDS Archive
+
+From 0.12.5, this JVM starts from a CDS archive (Class Data Sharing), which holds the classes of JeKa and of `javac` already
+parsed. There is no daemon: the archive is a file of about 20 MB, that the JVM maps in memory.
+
+- JeKa creates it at the end of the first successful command that compiles Java, which takes about half a second longer.
+  `jeka --help` never creates it.
+- There is one archive per JDK build, in the `cds` folder next to the JeKa jar. The last 4 are kept. They disappear with the
+  distribution, and are created again when the jar changes.
+- A run that downloads the JeKa distribution doesn't create it: this is a new machine, or one without cache, where the
+  archive would probably be thrown away. The next build finds the distribution, and creates the archive. The one after starts
+  faster.
+- When `jeka.distrib.location` is set, JeKa uses an existing archive, but doesn't create one, unless `JEKA_CDS=on`.
+- JeKa starts without it, as before, when the distribution is read-only, when the project has a `jeka-boot` folder, when
+  `JEKA_OPTS` has an agent or a CDS option, and on JVMs other than HotSpot.
+
+In the environment, `JEKA_CDS=off` turns it off, and `JEKA_CDS=on` creates it from the first build: see
+[Keep the CDS Archive on CI](how-to/network-ci.md#keep-the-cds-archive-on-ci). The launcher
+script chooses the archive: update the `jeka` and `jeka.ps1` wrappers of a project to benefit from it.
 
 ## Inside the JeKa Jar
 

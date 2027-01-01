@@ -493,6 +493,10 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
                 "Java version and compiled classes did not change since the previous one.")
         public boolean skipIfUpToDate = true;
 
+        @JkDoc("If true, a change in some sources compiles only these sources and the ones depending on them. " +
+                "Everything is compiled when it can't be told, as with annotation processors. Experimental.")
+        public boolean incremental;
+
         @JkDoc("If true and a source folder holds a module-info.java at its root, the dependencies are passed " +
                 "to javac on the module path instead of the classpath, as Maven and Gradle do.")
         public boolean modulePathIfModular = true;
@@ -666,6 +670,8 @@ public final class ProjectKBean extends KBean implements JkIdeSupportSupplier, J
         }
         project.compilation.setSkipIfUpToDate(compilation.skipIfUpToDate);
         project.test.compilation.setSkipIfUpToDate(compilation.skipIfUpToDate);
+        project.compilation.setIncremental(compilation.incremental);
+        project.test.compilation.setIncremental(compilation.incremental);
         project.compilation.setModulePathIfModular(compilation.modulePathIfModular);
         project.test.compilation.setModulePathIfModular(compilation.modulePathIfModular);
         project.compilation.setDebugInfo(compilation.debugInfo);

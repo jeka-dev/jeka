@@ -20,6 +20,8 @@ import dev.jeka.core.api.file.JkPathMatcher;
 import dev.jeka.core.api.system.JkLog;
 import dev.jeka.core.api.system.JkProcess;
 import dev.jeka.core.api.system.JkProperties;
+import dev.jeka.core.internal.java.javac.JavacFileManagers;
+import dev.jeka.core.internal.utils.CdsArchive;
 import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.internal.utils.SystemUtils;
@@ -364,20 +366,30 @@ public final class JkJavaCompilerToolChain {
     }
 
     private static boolean runOnTool(JkJavaCompileSpec compileSpec, JavaCompiler compiler, String[] toolOptions) {
-        StandardJavaFileManager fileManager = compiler.getStandardFileManager(null, null, null);
         List<File> files = PathUtils.toFiles(compileSpec.getSources().andMatcher(JAVA_SOURCE_MATCHER).getFiles());
-        Iterable<? extends JavaFileObject> javaFileObjects = fileManager.getJavaFileObjectsFromFiles(files);
         List<String> options = new LinkedList<>();
         options.addAll(Arrays.asList(toolOptions));
         options.addAll(compileSpec.getOptions());
-        CompilationTask task = compiler.getTask(new PrintWriter(JkLog.getOutPrintStream()),
-                null, new JkDiagnosticListener(), options, null, javaFileObjects);
         if (JkLog.isVerbose()) {
             JkLog.verbose("Compile in-process with %s.", compiler.getClass().getName());
             if (JkLog.isVerbose()) {
                 JkLog.verbose("Compile options: %s", StringUtils.formatOptions(options));
             }
         }
+        boolean success = JavacFileManagers.compile(compiler, options,
+                fileManager -> runTask(compiler, fileManager, options, files));
+        if (success) {
+            CdsArchive.notifyCompilation(true);
+        }
+        return success;
+    }
+
+    private static boolean runTask(JavaCompiler compiler, StandardJavaFileManager fileManager, List<String> options,
+                                   List<File> files) {
+        StandardJavaFileManager sourceManager = fileManager != null ? fileManager
+                : compiler.getStandardFileManager(null, null, null);
+        CompilationTask task = compiler.getTask(new PrintWriter(JkLog.getOutPrintStream()),
+                fileManager, new JkDiagnosticListener(), options, null, sourceManager.getJavaFileObjectsFromFiles(files));
         return task.call();
     }
 
@@ -390,7 +402,11 @@ public final class JkJavaCompilerToolChain {
         List<String> params = new LinkedList<>(compileSpec.getOptions());
         params.addAll(sourcePaths);
         process.setPrintDetailsOnError(!JkLog.isVerbose()); // When verbose details are already printed
-        return process.execWith(params).isSuccess();  // the process is reused: don't add params to it
+        boolean success = process.execWith(params).isSuccess();  // the process is reused: don't add params to it
+        if (success) {
+            CdsArchive.notifyCompilation(false);
+        }
+        return success;
     }
 
     @SuppressWarnings("rawtypes")

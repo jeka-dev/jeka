@@ -22,6 +22,7 @@ import dev.jeka.core.api.file.JkPathTree;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.DisabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 
@@ -69,6 +70,10 @@ class RepoClientTest {
 
     private final ArtifactRef ref = new ArtifactRef(group, "lib", "1.0", null, "jar");
 
+    private static final String STALL = "X-Stall";
+
+    private final CountDownLatch stalled = new CountDownLatch(1);
+
     private record Response(int status, byte[] body, long delayMillis, Map<String, String> headers) {
 
         Response(int status, byte[] body) {
@@ -101,7 +106,14 @@ class RepoClientTest {
             exchange.sendResponseHeaders(response.status(), response.body().length == 0 ? -1
                     : response.body().length);
             try (OutputStream out = exchange.getResponseBody()) {
+                if (response.headers().containsKey(STALL)) {  // Half of the file, then nothing
+                    out.write(response.body(), 0, response.body().length / 2);
+                    out.flush();
+                    stalled.await();
+                }
                 out.write(response.body());
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
             }
         });
         server.setExecutor(Executors.newCachedThreadPool());  // Serves concurrent requests concurrently
@@ -110,6 +122,7 @@ class RepoClientTest {
 
     @AfterEach
     void tearDown() {
+        stalled.countDown();
         server.stop(0);
         RepoClient.forgetJvmChecks();  // The next test may get the same port
         RepoClient.closeCacheLock(cacheDir);
@@ -396,6 +409,21 @@ class RepoClientTest {
     }
 
     @Test
+    @Timeout(20)
+    void fetch_serverStopsInTheMiddleOfTheFile_succeedsOnRetry() throws Exception {
+        serve(path(), new Response(200, CONTENT, 0, Map.of(STALL, "true")), ok(CONTENT));
+        serve(path() + ".sha1", ok(hex("SHA-1", CONTENT)));
+        RepoClient client = client();
+        client.idleTimeout = Duration.ofMillis(300);
+
+        RepoClient.Fetch fetch = client.fetch(ref);
+
+        assertTrue(fetch.found(), fetch.failureReport());
+        assertArrayEquals(CONTENT, Files.readAllBytes(fetch.file()));
+        assertEquals(2, requests(path()));
+    }
+
+    @Test
     void fetch_persistent429_failsAfterMoreRetries() {
         serve(path(), status(429));
 
@@ -450,6 +478,19 @@ class RepoClientTest {
         long elapsed = System.currentTimeMillis() - start;
         assertTrue(elapsed >= 1000, "should have waited at least 1 s for Retry-After, but only waited " + elapsed + " ms");
         assertEquals(2, requests(path()));
+    }
+
+    // Waiting would freeze the build for an hour
+    @Test
+    @Timeout(20)
+    void fetch_throttledWithALongRetryAfter_failsAtOnce() throws Exception {
+        serve(path(), new Response(429, new byte[0], 0, Map.of("Retry-After", "3600")), ok(CONTENT));
+
+        RepoClient.Fetch fetch = client().fetch(ref);
+
+        assertFalse(fetch.found());
+        assertTrue(fetch.failureReport().contains("asks to wait for 3600 s"), fetch.failureReport());
+        assertEquals(1, requests(path()));
     }
 
     @Test

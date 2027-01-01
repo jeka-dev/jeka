@@ -18,7 +18,10 @@ class ShellJekaOptsTest {
     private static final String PRINT_TIERED_STOP_AT_LEVEL =
             "    System.out.println(\"tieredStopAtLevel=[\" + java.lang.management.ManagementFactory"
             + ".getPlatformMXBean(com.sun.management.HotSpotDiagnosticMXBean.class)"
-            + ".getVMOption(\"TieredStopAtLevel\").getValue() + \"]\");\n";
+            + ".getVMOption(\"TieredStopAtLevel\").getValue() + \"]\");\n"
+            + "    System.out.println(\"reservedCodeCacheSize=[\" + java.lang.management.ManagementFactory"
+            + ".getPlatformMXBean(com.sun.management.HotSpotDiagnosticMXBean.class)"
+            + ".getVMOption(\"ReservedCodeCacheSize\").getValue() + \"]\");\n";
 
     private final JekaCmdLineExecutor executor = new JekaCmdLineExecutor();
 
@@ -56,6 +59,7 @@ class ShellJekaOptsTest {
     void noJekaOpts_jvmUsesC1Only() throws Exception {
         String output = runPrintingTieredStopAtLevel("");
         Assertions.assertTrue(output.contains("tieredStopAtLevel=[1]"), output);
+        Assertions.assertTrue(output.contains("reservedCodeCacheSize=[" + 240 * 1024 * 1024 + "]"), output);
     }
 
     @Test

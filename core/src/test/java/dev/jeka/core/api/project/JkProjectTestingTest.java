@@ -37,6 +37,13 @@ class JkProjectTestingTest {
     }
 
     @Test
+    void run_reportIsInTheOutputDirOfTheProject() throws Exception {
+        writeSources();
+        runTests();
+        assertTrue(Files.exists(baseDir.resolve("jeka-output/test-report/TEST-junit-jupiter.xml")));
+    }
+
+    @Test
     void run_unchangedInputs_skipsTheTests() throws Exception {
         writeSources();
         runTests();

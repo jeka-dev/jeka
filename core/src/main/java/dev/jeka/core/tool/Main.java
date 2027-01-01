@@ -29,6 +29,7 @@ import dev.jeka.core.api.file.JkPathSequence;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.api.system.*;
 import dev.jeka.core.internal.text.TwoColumnsText;
+import dev.jeka.core.internal.utils.CdsArchive;
 import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.internal.utils.SystemUtils;
@@ -66,6 +67,10 @@ public class Main {
             baseDir = workingDir.relativize(baseDir);
         }
         run(baseDir, args);
+        String cdsFailure = CdsArchive.createIfRequested();
+        if (cdsFailure != null) {
+            JkLog.verbose("CDS archive not created: %s", cdsFailure);
+        }
     }
 
     /*

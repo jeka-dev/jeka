@@ -121,6 +121,9 @@ jeka project: depTree    # or 'jekasrc: depTree' in jeka-src mode
 
 To find why a module is there, look for it in the tree: each dependency is listed under the one that brings it.
 
+`[JVM variant: okio-jvm]`, or `[Android variant: okhttp-android]`, follows a Kotlin Multiplatform library: this module is used
+instead. See [Kotlin Multiplatform Libraries](../concepts/dependency-resolution.md#kotlin-multiplatform-libraries).
+
 ## Use Another Repository than Maven Central
 
 Set the repositories to download from in `jeka.properties`, or in `~/.jeka/global.properties` for all projects:

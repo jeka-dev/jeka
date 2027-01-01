@@ -54,6 +54,33 @@ private void postInit(ProjectKBean projectKBean) {
 As in Maven, the `dependencyManagement` section of a dependency POM applies only to the dependencies declared in this
 POM.
 
+## Kotlin Multiplatform Libraries
+
+A library such as `com.squareup.okhttp3:okhttp` 5, `androidx.annotation:annotation` or `com.squareup.okio:okio` is published as a root
+module, without code, and one module per platform: `okhttp-jvm`, `okhttp-android`. Declare the root module, as with Gradle:
+JeKa reads its Gradle module metadata (the *.module* file) and uses the module of the platform instead.
+
+| Project | Module used |
+|---|---|
+| Java or Kotlin on the JVM | The JVM one |
+| Android, with the [Android plugin](https://github.com/jeka-dev/android-plugin) | The Android one, or the JVM one if the library has no Android module |
+
+On Android, this also applies to a JVM module that another library brings: `okhttp-urlconnection` depends on `okhttp-jvm`,
+which is replaced by `okhttp-android`. The classpath never gets both, so there is nothing to exclude.
+
+`jeka project: depTree` tells the module used, in brackets:
+
+```text
+com.squareup.okhttp3:okhttp:5.4.0 [Android variant: okhttp-android]
+    com.squareup.okhttp3:okhttp-android:5.4.0
+com.squareup.okhttp3:okhttp-urlconnection:5.4.0
+    com.squareup.okhttp3:okhttp-jvm:5.4.0 [Android variant: okhttp-android]
+```
+
+A module with brackets adds nothing to the classpath by itself. The module of a platform that the project declares itself is
+kept as it is. To prefer another platform in the whole project, call
+`project.dependencyResolver.getDefaultParams().setKotlinPlatforms("jvm")` in `jeka-src`.
+
 ## Cache
 
 Downloaded files are stored in *~/.jeka/cache/maven-repo*, using the Maven repository layout. With the
@@ -71,7 +98,8 @@ Files published without checksum are accepted. Unlike Maven, which only warns by
 
 A download failing on a timeout, a lost connection, an HTTP 5xx response, or a checksum mismatch 
 is retried, up to 5 attempts in all, waiting 0.5 s then twice as long at each retry. A download throttled with an 
-HTTP 429 is retried up to 8 times, about a minute in all, and waits at least what the `Retry-After` header asks. 
+HTTP 429 is retried up to 8 times, about a minute in all, and waits at least what the `Retry-After` header asks. Above 2 minutes, it fails at
+once instead, telling the time asked.
 Once a host has throttled a download through all its attempts, the next downloads from that host are not retried 
 on an HTTP 429, until one of them gets an answer: a build asking for many optional files, like the sources of 
 each dependency, fails fast instead of waiting a minute per file. Missing files, other HTTP errors and unknown hosts fail at once.
