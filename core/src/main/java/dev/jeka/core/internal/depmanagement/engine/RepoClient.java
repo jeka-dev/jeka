@@ -121,6 +121,12 @@ final class RepoClient {
     // retry, 8 attempts wait about a minute in all; uploads use it too.
     static final int MAX_THROTTLED_ATTEMPTS = 8;
 
+    // A server may ask to wait for an hour: failing, with the reason, is better than a build that seems frozen
+    static final Duration MAX_RETRY_AFTER = Duration.ofMinutes(2);
+
+    // Waiting longer than this is told on the console
+    private static final Duration SILENT_WAIT = Duration.ofSeconds(5);
+
     // Delay before the first retry, doubled at each retry. Not final, so that tests can shorten it.
     Duration retryDelay = Duration.ofMillis(500);
 
@@ -501,8 +507,12 @@ final class RepoClient {
                     }
                     Duration sleep = (outcome.retryAfter() != null && outcome.retryAfter().compareTo(delay) > 0)
                             ? outcome.retryAfter() : delay;
-                    JkLog.verbose("Downloading %s failed: %s. Retrying in %s ms.", url, outcome.message(),
-                            sleep.toMillis());
+                    if (sleep.compareTo(SILENT_WAIT) > 0) {
+                        JkLog.info("%s: %s. Retrying in %s s.", url, outcome.message(), sleep.toSeconds());
+                    } else {
+                        JkLog.verbose("Downloading %s failed: %s. Retrying in %s ms.", url, outcome.message(),
+                                sleep.toMillis());
+                    }
                     if (!sleep(sleep)) {
                         failures.add("  " + url + " : interrupted");
                         return false;
@@ -522,7 +532,8 @@ final class RepoClient {
         if (throttled) {
             maxAttempts = hostThrottled ? 1 : MAX_THROTTLED_ATTEMPTS;
         }
-        if (attempt < maxAttempts) {
+        boolean waitTooLong = outcome.retryAfter() != null && outcome.retryAfter().compareTo(MAX_RETRY_AFTER) > 0;
+        if (attempt < maxAttempts && !waitTooLong) {
             return null;
         }
         String failMsg = outcome.message() + " (" + attempt + (attempt == 1 ? " attempt" : " attempts") + ")";
@@ -530,6 +541,10 @@ final class RepoClient {
             return failMsg;
         }
         THROTTLED_HOSTS.add(host);
+        if (waitTooLong) {
+            return failMsg + "; the server is rate-limiting requests and asks to wait for "
+                    + outcome.retryAfter().toSeconds() + " s, re-run the build later";
+        }
         return failMsg + (hostThrottled ? "; the server has been rate-limiting requests in this run, "
                 + "not retried, re-run the build to retry"
                 : "; the server is rate-limiting requests, re-run the build to retry");

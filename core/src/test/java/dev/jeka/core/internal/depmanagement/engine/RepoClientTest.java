@@ -480,6 +480,19 @@ class RepoClientTest {
         assertEquals(2, requests(path()));
     }
 
+    // Waiting would freeze the build for an hour
+    @Test
+    @Timeout(20)
+    void fetch_throttledWithALongRetryAfter_failsAtOnce() throws Exception {
+        serve(path(), new Response(429, new byte[0], 0, Map.of("Retry-After", "3600")), ok(CONTENT));
+
+        RepoClient.Fetch fetch = client().fetch(ref);
+
+        assertFalse(fetch.found());
+        assertTrue(fetch.failureReport().contains("asks to wait for 3600 s"), fetch.failureReport());
+        assertEquals(1, requests(path()));
+    }
+
     @Test
     void fetch_persistentServerError_failsAfterRetries() {
         serve(path(), status(502));
