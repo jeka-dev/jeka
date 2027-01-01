@@ -1,7 +1,19 @@
 # 0.12.5
 
-Maven and Gradle applications compile to native executables without any native configuration in their build. On Windows, they
-run from their Git repository, and JeKa installs a JDK and runs applications from PowerShell 7.
+Builds are faster after a change, without any daemon: Kotlin compiles only the files affected, the tests are not compiled again
+for nothing, and JeKa itself starts faster. Maven and Gradle applications compile to native executables without any native
+configuration in their build. On Windows, they run from their Git repository, and JeKa works from PowerShell 7.
+
+## Upgrade notes
+
+- **Some options of the KBeans are renamed**, for the same rules everywhere before 1.0: `docker` (`jvmImage.*`, `nativeImage.*`),
+  `native` (`metadataRepo.*`), `jib` (`registry.*`), `kotlin` (`plugins`, `pluginOptions`, `presets`) and `owasp`
+  (`owaspVersion`). A former name shows a warning in `jeka.properties`, then is ignored; on the command line, it is an error.
+  See [the migration guide](docs/migration-guide.md#properties-renamed-in-0125) for the table.
+- **nodejs plugin**: with `@nodejs=on`, the JS application is now built with the project as soon as `buildCmd` or `testCmd` is
+  set. To keep the project unchanged, set `@nodejs.configureProject=false`.
+- **Update the wrappers** (`jeka` and `jeka.ps1`) of your projects: the faster start and the Kotlin incremental compilation
+  need them.
 
 ## Breaking Changes
 
@@ -12,9 +24,8 @@ run from their Git repository, and JeKa installs a JDK and runs applications fro
 
 ## Improvements
 
-- **nodejs plugin**: `@nodejs=on` builds and tests the JS application with the project as soon as `buildCmd` or `testCmd` is set:
-  `configureProject` is now `true` by default, as in the other plugins. To keep the project unchanged, set
-  `@nodejs.configureProject=false`. A project with only `testCmd` no longer fails on `pack`.
+- **nodejs plugin**: `@nodejs=on` is enough to build and test the JS application with the project: `configureProject` is now `true`
+  by default, as in the other plugins. A project with only `testCmd` no longer fails on `pack`.
 - JeKa warns when *src/main/kotlin* or *src/test/kotlin* holds sources that nothing compiles, as the `kotlin` plugin is not
   initialized. They were ignored silently.
 - The README of each plugin has the same plan, and says whether the plugin must be initialized, with its commands with and
@@ -53,12 +64,6 @@ run from their Git repository, and JeKa installs a JDK and runs applications fro
 - A change that the tests can't see, as in the body of a method, no longer compiles the test sources again: only the main
   ones ([#758](https://github.com/jeka-dev/jeka/issues/758)). Tests still run again. With an annotation processor, a
   compiler plugin or a compiler set by the build, they are compiled as before.
-- **Fix: in a multi-module build, `project: test` and `project: compile` used the previous jar of a changed module**, so that
-  a build could pass when it should fail ([#768](https://github.com/jeka-dev/jeka/issues/768)). The jar is now updated when
-  the sources of the module changed. A change in the body of a method doesn't compile the modules depending on it.
-- **Fix: `--parallel` often failed on a first build** when several modules import the same BOM, as the Spring Boot one
-  ([#771](https://github.com/jeka-dev/jeka/issues/771)).
-- **Fix: `customizeFatJarContent` had no effect on a fat jar** ([#773](https://github.com/jeka-dev/jeka/issues/773)).
 - **Faster multi-module builds**: the libraries stay opened between the compilations of the modules
   ([#778](https://github.com/jeka-dev/jeka/issues/778)). A `--clean` build of 4 Spring Boot modules is 8% faster.
 - **Incremental Java compilation**, experimental and off by default: with `@project.compilation.incremental=true`, a change
@@ -73,6 +78,12 @@ run from their Git repository, and JeKa installs a JDK and runs applications fro
 
 ## Bug Fixes
 
+- **In a multi-module build, `project: test` and `project: compile` used the previous jar of a changed module**, so that
+  a build could pass when it should fail ([#768](https://github.com/jeka-dev/jeka/issues/768)). The jar is now updated when
+  the sources of the module changed. A change in the body of a method doesn't compile the modules depending on it.
+- **`--parallel` often failed on a first build** when several modules import the same BOM, as the Spring Boot one
+  ([#771](https://github.com/jeka-dev/jeka/issues/771)).
+- **`customizeFatJarContent` had no effect on a fat jar** ([#773](https://github.com/jeka-dev/jeka/issues/773)).
 - **The test reports of a module run from the root of a multi-module build are in the *jeka-output/test-report* of this module.**
   They were in the one of the root, where each module overwrote those of the previous one. The report folder set with
   `JkProjectTesting#setReportDir` is also used.
