@@ -72,6 +72,9 @@ run from their Git repository, and JeKa installs a JDK and runs applications fro
 - **A repository that asks to wait for a long time no longer freezes the build:** on HTTP 429 (too many requests), JeKa waited for as
   long as the `Retry-After` header said, without a message. Above 2 minutes, the build now fails at once with the reason, and
   a wait of more than 5 seconds is displayed.
+- **`depTree` tells which module of a Kotlin Multiplatform library is used**, as `okhttp:5.4.0 [Android variant: okhttp-android]`. The
+  tree showed `okhttp-jvm` as used in an Android project, though it is replaced. In the classpath, the jars of Android libraries, all
+  named `classes.jar`, are displayed with their library. How the module is chosen is now documented.
 - **A download that stops in the middle of a file no longer blocks the build forever:** when a repository sends nothing for 60
   seconds, JeKa tries again. Only the start of the response had a timeout.
 - **A module built from another directory is no longer compiled again:** `jeka project: test` at the root of a multi-module build,

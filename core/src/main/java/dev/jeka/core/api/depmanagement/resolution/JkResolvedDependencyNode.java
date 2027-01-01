@@ -355,6 +355,9 @@ public class JkResolvedDependencyNode {
                 if (moduleNodeInfo.isEvicted()) {
                     element.setAttribute("evicted", "true");
                 }
+                if (moduleNodeInfo.variant != null) {
+                    element.setAttribute("variant", moduleNodeInfo.variant);
+                }
                 element.setAttribute("declaredVersion", moduleNodeInfo.declaredVersion.getValue());
                 element.setAttribute("configurations", String.join(",", moduleNodeInfo.declaredConfigurations));
             }
@@ -422,14 +425,15 @@ public class JkResolvedDependencyNode {
         private final JkVersion resolvedVersion;
         private final List<File> artifacts; // Path is not serializable
         private final boolean treeRoot;
+        private final String variant;
 
         JkModuleNodeInfo(JkModuleId jkModuleId, JkVersion declaredVersion, Set<String> declaredConfigurations,
                          Set<String> rootConfigurations, JkVersion resolvedVersion, List<Path> artifacts) {
-            this(jkModuleId, declaredVersion, declaredConfigurations, rootConfigurations, resolvedVersion, artifacts, false);
+            this(jkModuleId, declaredVersion, declaredConfigurations, rootConfigurations, resolvedVersion, artifacts, false, null);
         }
 
-        JkModuleNodeInfo(JkModuleId jkModuleId, JkVersion declaredVersion, Set<String> declaredConfigurations,
-                         Set<String> rootConfigurations, JkVersion resolvedVersion, List<Path> artifacts, boolean treeRoot) {
+        private JkModuleNodeInfo(JkModuleId jkModuleId, JkVersion declaredVersion, Set<String> declaredConfigurations,
+                         Set<String> rootConfigurations, JkVersion resolvedVersion, List<Path> artifacts, boolean treeRoot, String variant) {
             this.jkModuleId = jkModuleId;
             this.declaredVersion = declaredVersion;
             this.declaredConfigurations = declaredConfigurations;
@@ -437,12 +441,13 @@ public class JkResolvedDependencyNode {
             this.resolvedVersion = resolvedVersion;
             this.artifacts = Collections.unmodifiableList(new LinkedList<>(PathUtils.toFiles(artifacts)));
             this.treeRoot = treeRoot;
+            this.variant = variant;
         }
 
         static JkModuleNodeInfo ofAnonymousRoot() {
             return new JkModuleNodeInfo(JkModuleId.of("anonymousGroup:anonymousName"),
                     JkVersion.UNSPECIFIED,
-                    new HashSet<>(), new HashSet<>(), JkVersion.UNSPECIFIED, new LinkedList<>(), true);
+                    new HashSet<>(), new HashSet<>(), JkVersion.UNSPECIFIED, new LinkedList<>(), true, null);
         }
 
         /**
@@ -450,7 +455,7 @@ public class JkResolvedDependencyNode {
          */
         public static JkModuleNodeInfo ofRoot(JkCoordinate versionedCoordinate) {
             return new JkModuleNodeInfo(versionedCoordinate.getModuleId(), versionedCoordinate.getVersion(),
-                    new HashSet<>(), new HashSet<>(), versionedCoordinate.getVersion(), new LinkedList<>(), true);
+                    new HashSet<>(), new HashSet<>(), versionedCoordinate.getVersion(), new LinkedList<>(), true, null);
         }
 
         /**
@@ -468,6 +473,25 @@ public class JkResolvedDependencyNode {
                                           List<Path> artifacts) {
             return new JkModuleNodeInfo(moduleId, declaredVersion, declaredConfigurations, rootConfigurations,
                     resolvedVersion, artifacts);
+        }
+
+        /**
+         * Returns a copy of this information, for a Kotlin Multiplatform module replaced by the one of a platform.
+         *
+         * @param variant The platform and the module used instead, as <i>Android variant: okhttp-android</i>, or
+         *                <code>null</code> if this module is not replaced.
+         */
+        public JkModuleNodeInfo withVariant(String variant) {
+            return new JkModuleNodeInfo(jkModuleId, declaredVersion, declaredConfigurations, rootConfigurations,
+                    resolvedVersion, getFiles(), treeRoot, variant);
+        }
+
+        /**
+         * Returns the platform and the module used instead of this Kotlin Multiplatform module, as
+         * <i>Android variant: okhttp-android</i>, or <code>null</code> if this module is not replaced.
+         */
+        public String getVariant() {
+            return variant;
         }
 
         /**
@@ -528,6 +552,9 @@ public class JkResolvedDependencyNode {
             String module = jkModuleId + ":" + resolvedVersion;
             if (!declaredConfigurations.equals(Collections.singleton("default"))) {
                 module = module + declaredVersionLabel;
+            }
+            if (variant != null) {
+                module = module + " [" + variant + "]";
             }
             if (isUnselected()) {
                 module = JkAnsi.of().fgBright(JkAnsi.Color.BLACK).a(module).reset().toString();

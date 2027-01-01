@@ -64,9 +64,10 @@ final class GradleModuleMetadata {
      *                    module that the module of a Kotlin platform belongs to, keyed by 'groupId:artifactId'.
      * @param preferred   'groupId:artifactId' of all the modules it points to for the platform of the selected one.
      * @param root        The root module that the module of a Kotlin platform belongs to, or null.
+     * @param platform    The Kotlin platform of the selected module, or null if there is none.
      */
     record Content(ArtifactRef selected, Set<String> all, Map<String, String> constraints, Set<String> preferred,
-                   ArtifactRef root) {
+                   ArtifactRef root, String platform) {
     }
 
     static Content read(String json, List<String> platforms) {
@@ -78,11 +79,11 @@ final class GradleModuleMetadata {
             constraints.putIfAbsent(rootComponent.groupId() + ":" + rootComponent.artifactId(),
                     rootComponent.version());
         }
-        Set<String> preferred = platforms.stream()
-                .map(platform -> modules(root, platform))
-                .filter(modules -> !modules.isEmpty())
-                .findFirst().orElse(Set.of());
-        return new Content(platformModule(root, platforms), all, constraints, preferred, rootComponent);
+        String platform = platforms.stream()
+                .filter(candidate -> !modules(root, candidate).isEmpty())
+                .findFirst().orElse(null);
+        Set<String> preferred = platform == null ? Set.of() : modules(root, platform);
+        return new Content(platformModule(root, platforms), all, constraints, preferred, rootComponent, platform);
     }
 
     // 'groupId:artifactId' of the modules that the variants point to, for the specified platform, or all if null
