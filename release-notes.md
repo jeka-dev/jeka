@@ -15,6 +15,13 @@ configuration in their build. On Windows, they run from their Git repository, an
 - **Update the wrappers** (`jeka` and `jeka.ps1`) of your projects: the faster start and the Kotlin incremental compilation
   need them.
 
+## Breaking Changes
+
+- The options of several KBeans are renamed, for the same rules everywhere before 1.0: `docker` (`jvmImage.*`, `nativeImage.*`),
+  `native` (`metadataRepo.*`), `jib` (`registry.*`), `kotlin` (`plugins`, `pluginOptions`, `presets`) and `owasp`
+  (`owaspVersion`). A former name in `jeka.properties` shows a warning, then is ignored. See
+  [the migration guide](docs/migration-guide.md#properties-renamed-in-0125) for the table.
+
 ## Improvements
 
 - **nodejs plugin**: `@nodejs=on` is enough to build and test the JS application with the project: `configureProject` is now `true`
