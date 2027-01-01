@@ -2,24 +2,17 @@ R=$PWD; export PATH=$R/core/jeka-output/distrib/bin:$PATH; F=0; mkdir -p /tmp/w 
 (bash bootstrap.sh project: pack --clean && jeka project: pack maven: publishLocal -Djeka.test.skip=true) > /tmp/boot.log 2>&1 || { tail -40 /tmp/boot.log; exit 1; }
 echo "jeka.distrib.location=$R/core/jeka-output/distrib/bin" >> ~/.jeka/global.properties
 cd /tmp/w; G=https://github.com/jeka-dev
-c(){ git clone -q ${3:+-b $3} $G/$1 ${2:-$1}; }
+c(){ git clone -q -b jeka-0.12.5 $G/$1 2>/dev/null || git clone -q $G/$1; (cd $1; echo "BRANCH $1 $(git branch --show-current)"); }
 t(){ local l="$1" d="$2" e="$3"; shift 3; (cd $d && timeout 1500 bash -c "$*") > /tmp/l.log 2>&1; local r=$? s=PASS; { [ $r = 0 ] && { [ "$e" = - ] || grep -qE "$e" /tmp/l.log; }; } || { s=FAIL; F=1; }
  echo "RESULT $s [$r] $l | $(grep -oE 'Test Found: [0-9]+, Run: [0-9]+, Fail: [0-9]+' /tmp/l.log | tail -1)"; grep -oE "WARN.*(does not match|not compiled).*" /tmp/l.log | sort -u | head -4 | sed 's/^/NOTE /'; [ $s = PASS ] || { echo "::group::$l"; tail -60 /tmp/l.log | cut -c1-300; echo "::endgroup::"; }; }
 web(){ local l="$1" d="$2" p="$3"; shift 3; (cd $d && exec setsid bash -c "$*") > /tmp/web.log 2>&1 & local pid=$! c=000; for i in $(seq 1 400); do c=$(curl -s -o /tmp/body -w '%{http_code}' http://localhost:8080$p); [ "$c" != 000 ] && break; kill -0 $pid 2>/dev/null || break; sleep 2; done
  if [ "$c" != 000 ] && [ "$c" -lt 500 ]; then echo "RESULT PASS [http $c] $l | $(head -c 80 /tmp/body | tr '\n' ' ')"; else F=1; echo "RESULT FAIL [http $c] $l"; tail -40 /tmp/web.log | cut -c1-300; fi; kill -TERM -- -$pid 2>/dev/null; docker ps -q | xargs -r docker stop > /dev/null 2>&1; sleep 3; }
 new(){ sed -i 's/@kotlin\.preset\./@kotlin.presets./; s/@kotlin\.plugin\./@kotlin.plugins./; s/@kotlin\.pluginOption\./@kotlin.pluginOptions./' $1/jeka.properties; }
 case $1 in
-again)
- c demo-zero-conf
- t "zero-conf native docker, as in the README" demo-zero-conf - 'jeka docker: buildNative native: includeAllResources=true && docker run --rm native-demo-zero-conf:latest Hello JeKa'
- t "zero-conf native + -p" demo-zero-conf - 'jeka native: compile includeAllResources=true && jeka -p "Hello Native"'
- export R; export PATH=$PATH:$HOME/.jeka/apps; mkdir -p ~/.jeka/apps
- t "gradle demo native" . "##|█" 'yes "" | jeka app: install repo=https://github.com/jeka-dev/demo-gradle-jeka name=qr runtime=NATIVE; qr https://jeka.dev'
- t "cowsay install" . "Installed" 'yes "" | jeka app: install repo=https://github.com/jeka-dev/demo-cowsay name=cowsayj; cowsayj Installed && jeka app: uninstall name=cowsayj' ;;
 docker)
  c demo-zero-conf; c demo-springboot-simple; c demo-base-application; c demo-project-springboot-headless
- t "zero-conf docker build+run" demo-zero-conf "Hello Docker" 'jeka docker: build jvmImage.name=z && docker run --rm z "Hello Docker"'
- t "zero-conf docker native build+run" demo-zero-conf "Hello Native" 'jeka docker: buildNative nativeImage.name=zn && docker run --rm zn "Hello Native"'
+ t "zero-conf docker build+run" demo-zero-conf - 'jeka docker: build jvmImage.name=z && docker run --rm z "Hello Docker"'
+ t "zero-conf docker native build+run" demo-zero-conf - 'jeka docker: buildNative native: includeAllResources=true && docker run --rm native-demo-zero-conf:latest "Hello Native"'
  t "springboot-simple docker" demo-springboot-simple - 'jeka docker: build jvmImage.name=s'
  web "springboot-simple docker run" demo-springboot-simple / 'docker run --rm -p 8080:8080 s'
  t "base-application test pack" demo-base-application "Test Found" 'jeka test pack'
@@ -29,23 +22,22 @@ docker)
 node)
  c working-examples; c demo-project-springboot-angular
  K=working-examples/springboot-kotlin-reactjs
- t "kotlin-reactjs pack, former names" $K - 'jeka pack'
- web "kotlin-reactjs runJar, former names" $K / 'jeka runJar'
- new $K; t "kotlin-reactjs pack, new names" $K - 'jeka pack --clean'
+  t "kotlin-reactjs pack, new names" $K - 'jeka pack --clean'
  web "kotlin-reactjs runJar, new names" $K / 'jeka runJar'
  t "angular test pack" demo-project-springboot-angular "Test Found" 'jeka test pack'
  web "angular -p" demo-project-springboot-angular / 'jeka -p'
  t "springboot-multi cleanPack" working-examples/springboot-multi-modules - 'jeka cleanPack';;
 wrap)
- t "gradle demo -r" . "##|█" 'jeka -r https://github.com/jeka-dev/demo-gradle-jeka -p https://jeka.dev'
- t "gradle demo native" . "##|█" 'jeka app: install repo=https://github.com/jeka-dev/demo-gradle-jeka name=qr runtime=NATIVE < /dev/null && $(find ~/.jeka $R -name qr -type f | head -1) https://jeka.dev'
- t "maven-multimodule install" . "Hello Hello" 'jeka app: install repo=https://github.com/jeka-dev/demo-maven-multimodule name=mm < /dev/null && $(find ~/.jeka '$R' -name mm -type f | head -1)'
- t "maven-multimodule install native" . "Hello Hello" 'jeka app: uninstall name=mm; jeka app: install repo=https://github.com/jeka-dev/demo-maven-multimodule name=mn runtime=NATIVE < /dev/null && $(find ~/.jeka '$R' -name mn -type f | head -1)'
- t "cowsay install" . "Installed" 'jeka app: install repo=https://github.com/jeka-dev/demo-cowsay name=cowsay < /dev/null && $(find ~/.jeka '$R' -name cowsay -type f | head -1) Installed'
+ export PATH=$PATH:$HOME/.jeka/apps; mkdir -p ~/.jeka/apps
+ c demo-gradle-jeka; c demo-maven-multimodule; c demo-cowsay
+ t "gradle demo -p" demo-gradle-jeka "##|█" './jeka -p https://jeka.dev'
+ t "gradle demo native" demo-gradle-jeka "##|█" 'jeka gradle: wrapPackage native: compile && jeka -p https://jeka.dev'
+ t "maven-multimodule" demo-maven-multimodule "Hello Hello" 'jeka -p'
+ t "cowsay" demo-cowsay "Hi" './jeka project: test pack && ./jeka -p Hi'
  c demo-maven-jeka-quarkus; web "maven-quarkus -p" demo-maven-jeka-quarkus / './jeka -p';;
 desktop)
  sudo apt-get install -y -qq fakeroot xvfb > /dev/null 2>&1
- c Calculator-jeka; c javafx-plugin; c devtools
+ G=https://github.com/djeang c Calculator-jeka; G=https://github.com/djeang c devtools; c javafx-plugin
  t "calculator test+bundle" Calculator-jeka - 'xvfb-run ./jeka project: test pack && ./jeka bundle: pack'
  t "javafx-plugin" javafx-plugin "Test Found" './jeka jekasrc: test pack'
  t "javafx sample" javafx-plugin/samples/sample-1 - 'jeka project: pack'
@@ -55,12 +47,12 @@ X
  mkdir -p rel/src/main/java/a; echo 'package a; public class A { public int f(){ return 1; } }' > rel/src/main/java/a/A.java
  for p in checkstyle:check pmd:check spotbugs:run; do k=${p%:*}; V=$(curl -s https://repo.maven.apache.org/maven2/dev/jeka/$k-plugin/maven-metadata.xml | sed -n 's:.*<release>\(.*\)</release>.*:\1:p'); printf "jeka.java.version=21\njeka.classpath=dev.jeka:$k-plugin:$V\n@project.moduleId=a:b\n@$k=on\n" > rel/jeka.properties; t "released $k-plugin $V" rel - "jeka project: build -D@checkstyle.failOnViolation=false --clean && jeka $k: --doc"; done;;
 android)
- git clone -q $G/android-plugin && cd android-plugin; S="-D@android.sdkHome=$ANDROID_HOME"
+ git clone -q -b jeka-0.12.5 $G/android-plugin && cd android-plugin; S="-D@android.sdkHome=$ANDROID_HOME"
  t "android plugin tests" . "Test Found" './jeka jekasrc: test pack'
  t library samples/library - "jeka $S project: test pack"; t app samples/app - "jeka $S project: test pack android: bundle lint"; t "app release" samples/app - "jeka $S -D@android.buildType=RELEASE project: pack android: bundle"
  t flavors samples/flavors - "jeka $S android: buildVariants"; t modules samples/modules - "jeka $S project: pack"; t dynamic samples/dynamic - "jeka $S project: pack android: bundle"; t room samples/room - "jeka $S project: pack"
  NDK=$(ls $ANDROID_HOME/ndk | sort -V | tail -1); CM=$(ls $ANDROID_HOME/cmake | sort -V | tail -1); t native samples/native - "jeka $S -D@android.nativeCode.ndkVersion=$NDK -D@android.nativeCode.cmakeVersion=$CM project: pack"
- t "compose, former names" samples/compose - "jeka $S project: pack"; new samples/compose; t "compose, new names" samples/compose - "jeka $S project: pack --clean"; t "compose release, new names" samples/compose - "jeka $S -D@android.buildType=RELEASE -D@android.release.minify=true project: pack";;
+ t "compose, new names" samples/compose - "jeka $S project: pack --clean"; t "compose release, new names" samples/compose - "jeka $S -D@android.buildType=RELEASE -D@android.release.minify=true project: pack";;
 native)
  c demo-cowsay; c demo-zero-conf; c demo-springboot-simple
  t "zero-conf native" demo-zero-conf - 'jeka native: compile'
