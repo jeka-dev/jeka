@@ -71,7 +71,7 @@ It lists the vulnerabilities found, writes the reports in `jeka-output/owasp`, a
 | `dataDirectory` | Directory of the vulnerability database. | `[JeKa cache]/owasp-dependency-check` |
 | `ossIndexUser`, `ossIndexPassword` | Credentials of [Sonatype OSS Index](https://ossindex.sonatype.org/), which completes the NVD data. OSS Index is not queried without them. | |
 | `settings.<key>` | Other [Dependency-Check settings](https://dependency-check.github.io/DependencyCheck/dependency-check-cli/arguments.html), as `@owasp.settings.analyzer.central.enabled=false`. | |
-| `version` | Version of `org.owasp:dependency-check-core`. | `13.1.0` |
+| `owaspVersion` | Version of `org.owasp:dependency-check-core`. | `13.1.0` |
 
 The analyzers that need tools a Java build doesn't have (.NET assembly, npm, yarn and pnpm audits) are turned off; turn
 one on with `settings.<key>=true`. Run `jeka owasp: --doc` to list the properties.

@@ -43,21 +43,21 @@ Native image names are prefixed with `native-`.
 The tag is `latest` when the version is a SNAPSHOT or not specified.
 To use another name:
 ```properties title="jeka.properties"
-@docker.jvmImageName=my-app:$version
-@docker.nativeImageName=my-app-native:$version
+@docker.jvmImage.name=my-app:$version
+@docker.nativeImage.name=my-app-native:$version
 ```
 
 **Example Configuration:**
 
 Specify base image:
 ```properties
-@docker.nativeBaseImage=gcr.io/distroless/static-debian12:nonroot
+@docker.nativeImage.base=gcr.io/distroless/static-debian12:nonroot
 ```
 
 Add JVM agents:
 ```properties
-@docker.jvmAgents.0.coordinate=io.opentelemetry.javaagent:opentelemetry-javaagent:2.16.0
-@docker.jvmAgents.0.optionLine=-Dotel.traces.exporter=otlp,-Dotel.metrics.exporter=otlp
+@docker.jvmImage.agents.0.coordinate=io.opentelemetry.javaagent:opentelemetry-javaagent:2.16.0
+@docker.jvmImage.agents.0.optionLine=-Dotel.traces.exporter=otlp,-Dotel.metrics.exporter=otlp
 ```
 
 **Example for programmatic customization:**

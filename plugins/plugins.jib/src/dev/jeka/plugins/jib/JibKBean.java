@@ -82,20 +82,33 @@ public class JibKBean extends KBean {
             "Defaults to the user of the base image.")
     public String user;
 
-    @JkPropValue("JEKA_JIB_REGISTRY_USERNAME")
-    @JkDoc("Optional. Username to push to the registry of the image. Without it, the Docker configuration " +
-            "(~/.docker/config.json) and the Docker credential helpers are used. " +
-            "Can be set with the JEKA_JIB_REGISTRY_USERNAME environment variable.")
-    public String registryUsername;
+    @JkPropValue // the credentials are prop-injectable
+    @JkDoc("Options of the registry the image is pushed to, as '@jib.registry.allowInsecure=true'.")
+    public final RegistryOptions registry = new RegistryOptions();
 
-    @JkPropValue("JEKA_JIB_REGISTRY_PASSWORD")
-    @JkDoc("Optional, with 'registryUsername'. Password or token to push to the registry of the image. Never logged. Set it with the " +
-            "JEKA_JIB_REGISTRY_PASSWORD environment variable, or in ~/.jeka/global.properties, " +
-            "rather than in the jeka.properties of the project.")
-    public String registryPassword;
+    /**
+     * Options of the registry the image is pushed to.
+     */
+    public static class RegistryOptions {
 
-    @JkDoc("Optional. If true, registries using HTTP or a self-signed certificate are allowed.")
-    public boolean allowInsecureRegistries;
+        @JkPropValue("JEKA_JIB_REGISTRY_USERNAME")
+        @JkDoc("Optional. Username to push to the registry of the image. Without it, the Docker configuration " +
+                "(~/.docker/config.json) and the Docker credential helpers are used. " +
+                "Can be set with the JEKA_JIB_REGISTRY_USERNAME environment variable.")
+        public String username;
+
+        @JkPropValue("JEKA_JIB_REGISTRY_PASSWORD")
+        @JkDoc("Optional, with 'registry.username'. Password or token to push to the registry of the image. Never logged. Set it with the " +
+                "JEKA_JIB_REGISTRY_PASSWORD environment variable, or in ~/.jeka/global.properties, " +
+                "rather than in the jeka.properties of the project.")
+        public String password;
+
+        @JkDoc("Optional. If true, registries using HTTP or a self-signed certificate are allowed.")
+        public boolean allowInsecure;
+
+        private RegistryOptions() {
+        }
+    }
 
     private final List<Consumer<JkJib>> customizers = new LinkedList<>();
 
@@ -166,8 +179,8 @@ public class JibKBean extends KBean {
                 .addPorts(split(ports))
                 .addPlatforms(split(platforms))
                 .setUser(user)
-                .setRegistryCredentials(registryUsername, registryPassword)
-                .setAllowInsecureRegistries(allowInsecureRegistries);
+                .setRegistryCredentials(registry.username, registry.password)
+                .setAllowInsecureRegistries(registry.allowInsecure);
         env.getEntries().forEach(entry -> jib.putEnv(entry.getKey(), entry.getValue()));
         labels.getEntries().forEach(entry -> {
             Label label = entry.getValue();

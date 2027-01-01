@@ -69,7 +69,7 @@ jeka jib: buildToRegistry
 The password is not logged. Note that `jeka jib: --doc` shows the current value of each field, the password included:
 don't run it with the password set in a shared log.
 
-For a registry using HTTP or a self-signed certificate, as a local test registry, set `@jib.allowInsecureRegistries=true`.
+For a registry using HTTP or a self-signed certificate, as a local test registry, set `@jib.registry.allowInsecure=true`.
 Jib then still refuses to send credentials over HTTP, unless you add `-DsendCredentialsOverHttp=true`.
 
 ## Base Image
@@ -116,9 +116,9 @@ All fields are optional, except `imageName` for `buildToRegistry`. Each `labels`
 | `labels.<id>.name/value`  |                                 | Label: see below.                                                                                 |
 | `platforms`               | `linux/amd64`                   | Space-separated platforms, as `linux/amd64 linux/arm64`.                                          |
 | `user`                    | user of the base image          | User running the application, as `1000`, `1000:1000` or `nobody`.                                 |
-| `registryUsername`        | `JEKA_JIB_REGISTRY_USERNAME`    | Username to push to the registry.                                                                 |
-| `registryPassword`        | `JEKA_JIB_REGISTRY_PASSWORD`    | Password or token to push to the registry. Not logged.                                            |
-| `allowInsecureRegistries` | `false`                         | Allows registries using HTTP or a self-signed certificate.                                       |
+| `registry.username`       | `JEKA_JIB_REGISTRY_USERNAME`    | Username to push to the registry.                                                                 |
+| `registry.password`       | `JEKA_JIB_REGISTRY_PASSWORD`    | Password or token to push to the registry. Not logged.                                            |
+| `registry.allowInsecure`  | `false`                         | Allows registries using HTTP or a self-signed certificate.                                       |
 
 Label names often contain dots, which can't be a key of a property: each label is given by an id of your choice.
 

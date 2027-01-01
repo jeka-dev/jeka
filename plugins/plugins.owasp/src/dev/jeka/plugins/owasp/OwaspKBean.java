@@ -85,7 +85,7 @@ public class OwaspKBean extends KBean {
 
     @JkDoc("Version of dependency-check-core to use.")
     @JkDepSuggest(versionOnly = true, hint = JkOwasp.CORE_MODULE)
-    public String version = JkOwasp.DEFAULT_VERSION;
+    public String owaspVersion = JkOwasp.DEFAULT_VERSION;
 
     @JkDoc("Analyzes the dependencies, writes the reports, and fails when a vulnerability reaches 'failOnCvss'.")
     public void check() {
@@ -113,7 +113,7 @@ public class OwaspKBean extends KBean {
      */
     public JkOwasp owasp(JkProject project) {
         JkOwasp owasp = JkOwasp.of(project.dependencyResolver)
-                .setVersion(version)
+                .setVersion(owaspVersion)
                 .setNvdApiKey(effectiveNvdApiKey())
                 .setAutoUpdate(autoUpdate)
                 .setFailOnError(failOnError)

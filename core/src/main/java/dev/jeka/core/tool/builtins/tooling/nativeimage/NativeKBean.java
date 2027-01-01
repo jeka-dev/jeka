@@ -57,25 +57,8 @@ public class NativeKBean extends KBean {
     @JkDoc("Specifies whether the generated executable must be statically linked with native libs")
     public JkNativeCompilation.StaticLink staticLink = JkNativeCompilation.StaticLink.NONE;
 
-    @JkDoc("If true, the GraalVM reachability metadata repository provides the native-image configuration of " +
-            "the libraries, as the GraalVM Maven and Gradle plugins do.")
-    public boolean useMetadataRepo = true;
-
-    @JkDoc("Version of the GraalVM reachability metadata repository: the version of the whole repository zip, " +
-            "applied to all modules (as <metadataRepository><version> in Maven, metadataRepository.version in " +
-            "Gradle). If not set, a KBean may provide it (springboot: the Native Build Tools version of the Spring " +
-            "Boot BOM), otherwise " + JkNativeCompilation.DEFAULT_REPO_VERSION + ".")
-    @JkDepSuggest(versionOnly = true, hint = "org.graalvm.buildtools:graalvm-reachability-metadata")
-    public String metadataRepoVersion;
-
-    @JkDoc("Comma-separated modules (group:artifact) whose metadata of the repository is not applied, " +
-            "e.g. when it breaks the native executable.")
-    public String metadataRepoExcludedModules;
-
-    @JkDoc("Comma-separated metadata versions forced per module, as group:artifact:metadataVersion, instead of " +
-            "the one picked from the version of the library (as <metadataVersion> in Maven, " +
-            "moduleToConfigVersion in Gradle).")
-    public String metadataRepoModuleVersions;
+    @JkDoc("Options of the GraalVM reachability metadata repository, as '@native.metadataRepo.version=1.1.20'.")
+    public final MetadataRepoOptions metadataRepo = new MetadataRepoOptions();
 
     @JkDoc("If false, the main class won't be specified in command line arguments. " +
             "This means that it is expected to be mentioned in aot config files.")
@@ -108,8 +91,8 @@ public class NativeKBean extends KBean {
             "Gradle plugins (--verbose shows the folder picked per dependency).")
     public void info() {
         JkBuildable buildable = getRunbase().getBuildable();
-        if (!useMetadataRepo) {
-            JkLog.info("The reachability metadata repository is not used (useMetadataRepo=false).");
+        if (!metadataRepo.enable) {
+            JkLog.info("The reachability metadata repository is not used (metadataRepo.enable=false).");
             return;
         }
         JkNativeCompilation nativeCompilation;
@@ -147,7 +130,7 @@ public class NativeKBean extends KBean {
     }
 
     /**
-     * Sets the version of the reachability metadata repository used when {@link #metadataRepoVersion} is not set.
+     * Sets the version of the reachability metadata repository used when <code>metadataRepo.version</code> is not set.
      * Lets another KBean provide it. If the supplier returns <code>null</code>,
      * {@value JkNativeCompilation#DEFAULT_REPO_VERSION} is used.
      */
@@ -166,13 +149,13 @@ public class NativeKBean extends KBean {
     }
 
     /**
-     * Returns the version of the reachability metadata repository to use: {@link #metadataRepoVersion} if set,
+     * Returns the version of the reachability metadata repository to use: <code>metadataRepo.version</code> if set,
      * otherwise the one of {@link #setDefaultMetadataRepoVersion(Supplier)}, otherwise
      * {@value JkNativeCompilation#DEFAULT_REPO_VERSION}.
      */
     public String getEffectiveMetadataRepoVersion() {
-        if (!StringUtils.isBlank(metadataRepoVersion)) {
-            return metadataRepoVersion.trim();
+        if (!StringUtils.isBlank(metadataRepo.version)) {
+            return metadataRepo.version.trim();
         }
         String version = defaultMetadataRepoVersion.get();
         return StringUtils.isBlank(version) ? JkNativeCompilation.DEFAULT_REPO_VERSION : version.trim();
@@ -189,7 +172,7 @@ public class NativeKBean extends KBean {
         classpath.add(buildable.getClassDir());
         final List<Path> depsAsFiles;
         final Set<JkCoordinate> depsAsCoordinates;
-        if (this.useMetadataRepo) {
+        if (this.metadataRepo.enable) {
             JkResolveResult resolveResult = buildable.resolveRuntimeDependencies();
             depsAsFiles = resolveResult.getFiles().toList();
             depsAsCoordinates = resolveResult.getDependencyTree().getDescendantModuleCoordinates();
@@ -254,10 +237,10 @@ public class NativeKBean extends KBean {
     private void configureReachabilityMetadata(JkNativeCompilation nativeCompilation, JkBuildable buildable,
                                                Set<JkCoordinate> depsAsCoordinates) {
         nativeCompilation.reachabilityMetadata
-                .setUseRepo(useMetadataRepo)
-                .setRepoVersion(useMetadataRepo ? getEffectiveMetadataRepoVersion() : null)
-                .addExcludedModules(metadataRepoExcludedModules)
-                .addModuleMetadataVersions(metadataRepoModuleVersions)
+                .setUseRepo(metadataRepo.enable)
+                .setRepoVersion(metadataRepo.enable ? getEffectiveMetadataRepoVersion() : null)
+                .addExcludedModules(metadataRepo.excludedModules)
+                .addModuleMetadataVersions(metadataRepo.moduleVersions)
                 .setDependencies(depsAsCoordinates)
                 .setDownloadRepos(buildable.getDependencyResolver().getRepos())
                 .setExtractDir(buildable.getOutputDir().resolve("aot-discovery-metadata-repo"));
@@ -268,6 +251,35 @@ public class NativeKBean extends KBean {
         JkNativeCompilation nativeCompilation = createNativeCompilation(buildable);
         make(nativeCompilation, buildable.getMainJarPath());
         JkLog.endTask();
+    }
+
+    /**
+     * Options of the GraalVM reachability metadata repository.
+     */
+    public static class MetadataRepoOptions {
+
+        @JkDoc("If true, the GraalVM reachability metadata repository provides the native-image configuration of " +
+                "the libraries, as the GraalVM Maven and Gradle plugins do.")
+        public boolean enable = true;
+
+        @JkDoc("Version of the GraalVM reachability metadata repository: the version of the whole repository zip, " +
+                "applied to all modules (as <metadataRepository><version> in Maven, metadataRepository.version in " +
+                "Gradle). If not set, a KBean may provide it (springboot: the Native Build Tools version of the Spring " +
+                "Boot BOM), otherwise " + JkNativeCompilation.DEFAULT_REPO_VERSION + ".")
+        @JkDepSuggest(versionOnly = true, hint = "org.graalvm.buildtools:graalvm-reachability-metadata")
+        public String version;
+
+        @JkDoc("Comma-separated modules (group:artifact) whose metadata of the repository is not applied, " +
+                "e.g. when it breaks the native executable.")
+        public String excludedModules;
+
+        @JkDoc("Comma-separated metadata versions forced per module, as group:artifact:metadataVersion, instead of " +
+                "the one picked from the version of the library (as <metadataVersion> in Maven, " +
+                "moduleToConfigVersion in Gradle).")
+        public String moduleVersions;
+
+        private MetadataRepoOptions() {
+        }
     }
 
 }

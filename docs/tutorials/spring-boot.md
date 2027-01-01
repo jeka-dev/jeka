@@ -168,7 +168,7 @@ docker run --rm -p 8080:8080 myweb:latest
 `curl localhost:8080/` answers `Hello World` again.
 
 With `@project.moduleId=org.example:myweb` and `@project.version=1.0.0` in `jeka.properties`, the image is
-`org.example-myweb:1.0.0`. To choose the name, pass it: `jeka docker: build jvmImageName=myorg/myweb:1.0`.
+`org.example-myweb:1.0.0`. To choose the name, pass it: `jeka docker: build jvmImage.name=myorg/myweb:1.0`.
 
 `jeka docker: buildNative` creates an image of a native executable
 instead, compiled with GraalVM: see [Docker and Native Images](../how-to/docker-native.md).

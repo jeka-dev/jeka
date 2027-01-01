@@ -3,6 +3,13 @@
 Maven and Gradle applications compile to native executables without any native configuration in their build. On Windows, they
 run from their Git repository, and JeKa installs a JDK and runs applications from PowerShell 7.
 
+## Breaking Changes
+
+- The options of several KBeans are renamed, for the same rules everywhere before 1.0: `docker` (`jvmImage.*`, `nativeImage.*`),
+  `native` (`metadataRepo.*`), `jib` (`registry.*`), `kotlin` (`plugins`, `pluginOptions`, `presets`) and `owasp`
+  (`owaspVersion`). A former name in `jeka.properties` shows a warning, then is ignored. See
+  [the migration guide](docs/migration-guide.md#properties-renamed-in-0125) for the table.
+
 ## Improvements
 
 - **nodejs plugin**: `@nodejs=on` builds and tests the JS application with the project as soon as `buildCmd` or `testCmd` is set:
