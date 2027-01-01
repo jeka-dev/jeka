@@ -2864,6 +2864,10 @@ application is then built again.</p>
 <p>You can run a specific version of an application by appending a tag name to the URL:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1">jeka<span class="w"> </span>-r<span class="w"> </span>https://github.com/jeka-dev/demo-cowsay#0.0.6<span class="w"> </span>-p<span class="w"> </span><span class="s2">"Hello JeKa!"</span>
 </span></code></pre></div>
+<p>A tag can be moved to other code. To always run the code you have reviewed, give the full hash of a commit instead
+(40 characters, JeKa 0.12.5 or later):</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1">jeka<span class="w"> </span>-r<span class="w"> </span>https://github.com/jeka-dev/demo-cowsay#COMMIT_HASH<span class="w"> </span>-p<span class="w"> </span><span class="s2">"Hello JeKa!"</span>
+</span></code></pre></div>
 <h2 id="trust-a-repository">Trust a Repository<a class="headerlink" href="#trust-a-repository" title="Permanent link">&para;</a></h2>
 <p>Only run applications from sources you trust, as they execute code on your machine. 
 Repositories from <code>github.com/jeka-dev/</code> are trusted by default.</p>
@@ -2875,7 +2879,7 @@ before cloning it. If you accept, the URL is added to the trusted list.</p>
 <li>Accept it when JeKa asks.</li>
 <li>Add it with <code>jeka app: trustUrl url=github.com/djeang/kill8</code>.</li>
 <li>Edit <em>[JEKA_USER_HOME]/global.properties</em> (<em>~/.jeka/global.properties</em> by default), using a space-separated list:
-  <div class="language-properties highlight"><pre><span></span><code><span id="__span-2-1"><span class="na">jeka.app.url.trusted</span><span class="o">=</span><span class="s">github.com/djeang/kill8 github.com/my-org/</span>
+  <div class="language-properties highlight"><pre><span></span><code><span id="__span-3-1"><span class="na">jeka.app.url.trusted</span><span class="o">=</span><span class="s">github.com/djeang/kill8 github.com/my-org/</span>
 </span></code></pre></div></li>
 <li>Set the <code>JEKA_APP_URL_TRUSTED</code> environment variable, in the same format. It replaces the list of <em>global.properties</em> for <code>jeka -r</code>, but is not used by <code>app: install</code>.</li>
 </ul>
@@ -2886,27 +2890,27 @@ To trust all the repositories of an account, use <code>github.com/my-org/</code>
 </div>
 <h2 id="shorten-the-command">Shorten the Command<a class="headerlink" href="#shorten-the-command" title="Permanent link">&para;</a></h2>
 <p>Typing and remembering full repository URLs can be tedious. You can simplify this by using shortcuts in your <code>~/.jeka/global.properties</code> file:</p>
-<p><div class="language-properties highlight"><pre><span></span><code><span id="__span-3-1"><span class="na">jeka.cmd.cowsay</span><span class="o">=</span><span class="s">-r https://github.com/jeka-dev/demo-cowsay#0.0.9 -p</span>
+<p><div class="language-properties highlight"><pre><span></span><code><span id="__span-4-1"><span class="na">jeka.cmd.cowsay</span><span class="o">=</span><span class="s">-r https://github.com/jeka-dev/demo-cowsay#0.0.9 -p</span>
 </span></code></pre></div>
 Now you can invoke the application using the <code>::</code> prefix:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1">jeka<span class="w"> </span>::cowsay<span class="w"> </span><span class="s2">"Hello World!"</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1">jeka<span class="w"> </span>::cowsay<span class="w"> </span><span class="s2">"Hello World!"</span>
 </span></code></pre></div></p>
 <h2 id="find-applications-in-catalogs">Find Applications in Catalogs<a class="headerlink" href="#find-applications-in-catalogs" title="Permanent link">&para;</a></h2>
 <p>You can see a list of available application catalogs by executing:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1">jeka<span class="w"> </span>app:<span class="w"> </span>catalog
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1">jeka<span class="w"> </span>app:<span class="w"> </span>catalog
 </span></code></pre></div></p>
 <p>To see applications within a specific catalog:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1">jeka<span class="w"> </span>app:<span class="w"> </span>catalog<span class="w"> </span><span class="nv">name</span><span class="o">=</span>demo
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1">jeka<span class="w"> </span>app:<span class="w"> </span>catalog<span class="w"> </span><span class="nv">name</span><span class="o">=</span>demo
 </span></code></pre></div>
 This lists the applications, one line each, with the command to install them. To see the repository of an application
 and the commands to run or install it:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1">jeka<span class="w"> </span>app:<span class="w"> </span>info<span class="w"> </span><span class="nv">repo</span><span class="o">=</span>cowsay@demo
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1">jeka<span class="w"> </span>app:<span class="w"> </span>info<span class="w"> </span><span class="nv">repo</span><span class="o">=</span>cowsay@demo
 </span></code></pre></div></p>
 <h2 id="install-an-application">Install an Application<a class="headerlink" href="#install-an-application" title="Permanent link">&para;</a></h2>
 <p>JeKa lets you install applications for direct execution from your terminal, making them available in your system <code>PATH</code>.</p>
 <p>Add <em>~/.jeka/apps</em> to your <code>PATH</code> first. Otherwise, applications are installed in the JeKa distribution directory, and may be lost when 
 switching versions (e.g. with SDKMAN!).</p>
-<p><div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1">jeka<span class="w"> </span>app:<span class="w"> </span>install<span class="w"> </span><span class="nv">repo</span><span class="o">=</span>https://github.com/djeang/kill8
+<p><div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1">jeka<span class="w"> </span>app:<span class="w"> </span>install<span class="w"> </span><span class="nv">repo</span><span class="o">=</span>https://github.com/djeang/kill8
 </span></code></pre></div>
 JeKa may ask for:</p>
 <ul>
@@ -2914,33 +2918,35 @@ JeKa may ask for:</p>
 <li>The version, if the repository has tags: press <em>Enter</em> for the proposed tag, type another tag, or <code>@</code> for the last commit.</li>
 <li>The name of the application, unless set with <code>name=...</code> or if installed from a catalog.</li>
 </ul>
-<p>These questions need a terminal: without it, the command fails. The <code>#tag</code> suffix is for <code>jeka -r</code> only, not for <code>repo=</code>.</p>
+<p>These questions need a terminal: without it, the command fails.</p>
+<p>To choose the version beforehand, append <code>#</code> and a tag, or the full hash of a commit, to the URL. An application installed from
+a commit stays on it: <code>app: update</code> doesn't change it.</p>
 <p>Or use a shorthand for applications listed in a <a href="#find-applications-in-catalogs">catalog</a>:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1">jeka<span class="w"> </span>app:<span class="w"> </span>install<span class="w"> </span><span class="nv">repo</span><span class="o">=</span>kill8@djeang
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1">jeka<span class="w"> </span>app:<span class="w"> </span>install<span class="w"> </span><span class="nv">repo</span><span class="o">=</span>kill8@djeang
 </span></code></pre></div></p>
 <p>For faster startup, you can install the native version (requires GraalVM):
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1">jeka<span class="w"> </span>app:<span class="w"> </span>install<span class="w"> </span><span class="nv">repo</span><span class="o">=</span>kill8@djeang<span class="w"> </span><span class="nv">runtime</span><span class="o">=</span>NATIVE
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1">jeka<span class="w"> </span>app:<span class="w"> </span>install<span class="w"> </span><span class="nv">repo</span><span class="o">=</span>kill8@djeang<span class="w"> </span><span class="nv">runtime</span><span class="o">=</span>NATIVE
 </span></code></pre></div></p>
 <p>Once installed, you can simply call the application by name:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1">kill8<span class="w"> </span><span class="m">8081</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1">kill8<span class="w"> </span><span class="m">8081</span>
 </span></code></pre></div></p>
 <h3 id="manage-installed-applications">Manage Installed Applications<a class="headerlink" href="#manage-installed-applications" title="Permanent link">&para;</a></h3>
 <p>To list all applications installed on your system via JeKa:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1">jeka<span class="w"> </span>app:<span class="w"> </span>list
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-13-1">jeka<span class="w"> </span>app:<span class="w"> </span>list
 </span></code></pre></div></p>
 <p>To update an application to its latest version (highest semantic tag or latest commit):
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-13-1">jeka<span class="w"> </span>app:<span class="w"> </span>update<span class="w"> </span><span class="nv">name</span><span class="o">=</span>kill8
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-14-1">jeka<span class="w"> </span>app:<span class="w"> </span>update<span class="w"> </span><span class="nv">name</span><span class="o">=</span>kill8
 </span></code></pre></div></p>
 <p>To remove an application from your system:
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-14-1">jeka<span class="w"> </span>app:<span class="w"> </span>uninstall<span class="w"> </span><span class="nv">name</span><span class="o">=</span>kill8
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-15-1">jeka<span class="w"> </span>app:<span class="w"> </span>uninstall<span class="w"> </span><span class="nv">name</span><span class="o">=</span>kill8
 </span></code></pre></div></p>
 <h3 id="run-faster-with-a-native-executable">Run Faster with a Native Executable<a class="headerlink" href="#run-faster-with-a-native-executable" title="Permanent link">&para;</a></h3>
 <p>To improve startup performance, you can compile a remote application to a native executable. Once compiled, all subsequent runs will use the native version.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-15-1">jeka<span class="w"> </span>-r<span class="w"> </span>https://github.com/jeka-dev/demo-cowsay#0.0.9<span class="w"> </span>native:<span class="w"> </span>compile
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-16-1">jeka<span class="w"> </span>-r<span class="w"> </span>https://github.com/jeka-dev/demo-cowsay#0.0.9<span class="w"> </span>native:<span class="w"> </span>compile
 </span></code></pre></div>
 <h3 id="install-a-desktop-application">Install a Desktop Application<a class="headerlink" href="#install-a-desktop-application" title="Permanent link">&para;</a></h3>
 <p>If the application is a GUI, you can install it as a standalone desktop application.
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-16-1">jeka<span class="w"> </span>app:<span class="w"> </span>install<span class="w"> </span><span class="nv">repo</span><span class="o">=</span>kill8@djeang<span class="w"> </span><span class="nv">runtime</span><span class="o">=</span>BUNDLE
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-17-1">jeka<span class="w"> </span>app:<span class="w"> </span>install<span class="w"> </span><span class="nv">repo</span><span class="o">=</span>kill8@djeang<span class="w"> </span><span class="nv">runtime</span><span class="o">=</span>BUNDLE
 </span></code></pre></div>
 This will create a .dmg (macOS) or .exe (Windows) installer that you can use to install the application on your desktop.</p>
 <h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>

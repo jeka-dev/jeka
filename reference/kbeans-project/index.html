@@ -1614,6 +1614,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#incremental-compilation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Incremental Compilation
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#modular-sources" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2760,6 +2771,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#incremental-compilation" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Incremental Compilation
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#modular-sources" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -3091,6 +3113,11 @@ For a faster loop, run single steps, e.g. <code>jeka project: test</code> or <co
 <td style="text-align: left;"><code>true</code></td>
 </tr>
 <tr>
+<td style="text-align: left;"><code>compilation.incremental</code></td>
+<td style="text-align: left;">If <code>true</code>, a change compiles only the sources it affects (see <a href="#incremental-compilation">Incremental Compilation</a>). Experimental.</td>
+<td style="text-align: left;"><code>false</code></td>
+</tr>
+<tr>
 <td style="text-align: left;"><code>compilation.modulePathIfModular</code></td>
 <td style="text-align: left;">If <code>true</code>, dependencies go on the module path when the sources hold a <code>module-info.java</code> (see <a href="#modular-sources">Modular Sources</a>).</td>
 <td style="text-align: left;"><code>true</code></td>
@@ -3108,6 +3135,9 @@ For a faster loop, run single steps, e.g. <code>jeka project: test</code> or <co
 </div>
 <p><code>compile</code> and <code>test</code> skip Java compilation when sources, resources, classpath, compiler options, Java version and
 compiled classes are unchanged since the previous run. When one of them changed, all sources are compiled again.
+A change that the tests can't see, as in the body of a method, compiles the main sources but not the test ones, nor the
+modules depending on this one, except when
+an annotation processor or a compiler plugin is used, or found in the test classpath.
 Actions added to <code>preCompileActions</code> by the build or a plugin run on each build. Then, the compilation is skipped if they
 changed neither these inputs nor the files they write in the class directory. The check is not applied when the build or a
 plugin adds a compile or post-compile action, as it may change the classes.
@@ -3126,6 +3156,26 @@ run on each <code>pack</code>: to skip their work when their inputs are unchange
 Use <code>--clean</code> or <code>pack.skipJarIfUpToDate=false</code> to force the JAR creation.</p>
 <p>See <a href="../../tutorials/build-projects/#add-tests">Run Tests</a> to run a single test class, and
 <a href="../../how-to/tests/#run-tests-in-several-jvms">Run Tests in Parallel</a> to speed up large test suites.</p>
+<h3 id="incremental-compilation">Incremental Compilation<a class="headerlink" href="#incremental-compilation" title="Permanent link">&para;</a></h3>
+<p>With <code>@project.compilation.incremental=true</code>, a change in some sources compiles only these sources and the ones depending
+on them, directly or not. It runs in the JVM of JeKa, without any daemon. It is experimental, and off by default.</p>
+<p>The test sources are compiled when they can see a change of the main ones: those using a class whose signatures changed,
+directly or through another class. So it is for the sources of a module depending on <a href="../../how-to/multi-module/">another one</a>.</p>
+<p>Everything is compiled, as without it:</p>
+<ul>
+<li>after <code>--clean</code>, or a failed compilation;</li>
+<li>when a source is added or deleted, a top-level class is added or removed, or something else than the sources changed:
+  resources, dependencies, options;</li>
+<li>when more than half of the sources are affected;</li>
+<li>for the test sources, when a main top-level class is added or removed;</li>
+<li>with annotation processors (given, or found in the classpath), compiler plugins, a compiler set by the build, a
+  <code>module-info.java</code>, or actions added before, in or after the compilation, as by the <code>kotlin</code> plugin;</li>
+<li>with a compiler option that JeKa doesn't know to be compatible.</li>
+</ul>
+<p><code>--verbose</code> tells how many sources are compiled, or why all of them are. The compiler shows the warnings of the compiled
+sources only.</p>
+<p>A jar whose API refers to a class of the project is not followed: after a change of this class, use <code>--clean</code> if a test
+only reaches it through the jar.</p>
 <h3 id="modular-sources">Modular Sources<a class="headerlink" href="#modular-sources" title="Permanent link">&para;</a></h3>
 <p>When a source folder holds a <code>module-info.java</code> at its root, javac gets the compile dependencies with <code>--module-path</code>
 instead of <code>--class-path</code>, as Maven and Gradle do, so that it finds the modules required by <code>module-info.java</code>:</p>
@@ -3254,14 +3304,17 @@ versions:</p>
 or make the JAR an OSGi bundle (<code>osgi</code>).
 See <a href="../plugins/#official-plugins">Official Plugins</a> for the full list, or run <code>jeka --doc-plugins</code>.</p>
 <h2 id="summary">Summary<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>
+<p><strong>On initialization, as with <code>@project=on</code>, this KBean acts on:</strong></p>
 <table>
 <thead>
 <tr>
-<th>KBean Initialisation</th>
+<th>KBean</th>
+<th>Description</th>
 </tr>
 </thead>
 <tbody>
 <tr>
+<td>ProjectKBean</td>
 <td>Applies the specified configuration to the underlying <code>JkProject</code> instance.</td>
 </tr>
 </tbody>
@@ -3446,6 +3499,10 @@ See <a href="../plugins/#official-plugins">Official Plugins</a> for the full lis
 <tr>
 <td>compilation.skipIfUpToDate [boolean]</td>
 <td>If true, Java compilation is skipped when sources, resources, classpath, compiler options, Java version and compiled classes did not change since the previous one.</td>
+</tr>
+<tr>
+<td>compilation.incremental [boolean]</td>
+<td>If true, a change in some sources compiles only these sources and the ones depending on them. Everything is compiled when it can't be told, as with annotation processors. Experimental.</td>
 </tr>
 <tr>
 <td>compilation.modulePathIfModular [boolean]</td>

@@ -2980,6 +2980,9 @@ available.</p>
 <div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-6-1"><span class="na">jeka.classpath</span><span class="o">=</span><span class="s">dev.jeka:jacoco-plugin</span>
 </span><span id="__span-6-2"><span class="na">@jacoco</span><span class="o">=</span><span class="s">on</span>
 </span></code></pre></div>
+<p><code>jeka.classpath</code> makes the <code>jacoco</code> KBean available. <code>@jacoco=on</code> initializes it on every run: the KBean then plugs itself
+into the build, here to measure the coverage of the tests. Without this line, name it on the command line to initialize it
+for one run: <code>jeka project: test jacoco:</code>.</p>
 <p>Plugins released with JeKa need no version: they take the one of JeKa. See <a href="../reference/plugins/">Plugins</a>.</p>
 
 

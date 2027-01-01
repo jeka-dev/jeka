@@ -2771,8 +2771,8 @@ of your PATH whatever the project pins, add <code>-Djeka.version=.</code> (see
 </span><span id="__span-1-2"><span class="na">@project.test.skip</span><span class="o">=</span><span class="s">true</span>
 </span></code></pre></div>
 <p>A value can also reference an environment variable, as <code>jeka.repos.publish.password=${MY_REPO_PASSWORD}</code>. In this
-file, the variable must then be defined, or every JeKa run fails, <code>jeka --inspect</code> included: see
-<a href="#interpolation">Interpolation</a>.</p>
+file, the variable must then be defined, or every JeKa run fails, <code>jeka --inspect</code> included, unless the reference has a
+default value: see <a href="#interpolation">Interpolation</a>.</p>
 <ul>
 <li><strong>One file per build</strong>, next to the root <code>jeka.properties</code>: the root is the topmost directory of the chain of
   <code>jeka.properties</code> files (see <a href="#inheritance-between-directories">Inheritance</a>). Its values apply to every module of the
@@ -2841,6 +2841,12 @@ directories inherit from it, as usual.</p>
 <div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-4-1"><span class="na">my.repo</span><span class="o">=</span><span class="s">https://repo.example.com</span>
 </span><span id="__span-4-2"><span class="na">jeka.repos.download</span><span class="o">=</span><span class="s">${my.repo}/maven</span>
 </span></code></pre></div>
+<p>Add a default value after a <code>:</code>, for when the property is not defined. It is a plain text, which can be empty:</p>
+<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-5-1"><span class="na">my.url</span><span class="o">=</span><span class="s">${my.host:localhost}/api</span>
+</span><span id="__span-5-2"><span class="c1"># The builds that don't sign run without the RELEASE_PASSWORD environment variable</span>
+</span><span id="__span-5-3"><span class="na">@android.release.storePassword</span><span class="o">=</span><span class="s">${release.password:}</span>
+</span></code></pre></div>
+<p>JeKa 0.12.4 and older don't know this syntax: they fail on it as on an undefined property.</p>
 <p>Where JeKa looks for the referenced property depends on the file that holds the reference:</p>
 <table>
 <thead>
@@ -2867,7 +2873,7 @@ directories inherit from it, as usual.</p>
 <p>A <code>jeka.properties</code> doesn't see the values of its child directories: a child <code>jeka.properties</code> that redefines the
 referenced key doesn't change it. With <code>my.ref=${my.prop}-ref</code> in a parent file, a child setting <code>my.prop=mid</code> still
 sees the parent's value of <code>my.prop</code> in <code>my.ref</code>: redefine <code>my.ref</code> in the child too.</p>
-<p>In <code>jeka.properties</code> and <code>jeka.local.properties</code>, a reference to an undefined property makes every run fail, except
+<p>In <code>jeka.properties</code> and <code>jeka.local.properties</code>, a reference to an undefined property, without default value, makes every run fail, except
 the admin commands (<code>jeka app: list</code>...), even when nothing reads the property that holds it. <code>jeka --inspect</code> reads
 every property, so it fails too: its error message names the property.</p>
 <p>In <code>global.properties</code>, an undefined reference fails only the commands that read that property. Repository
@@ -2875,7 +2881,7 @@ credentials are an exception: they are ignored, with a warning, and the reposito
 <ul>
 <li>In <code>jeka.repos.&lt;name&gt;.username</code> or <code>.password</code>, it ignores both the username and the password of that repository,
   so that a password is never sent without its username:
-  <div class="language-text highlight"><pre><span></span><code><span id="__span-5-1">WARN: Property 'jeka.repos.download.username' references '${MY_REPO_USER}' which is not defined. The username and password of this repository are ignored until it is defined.
+  <div class="language-text highlight"><pre><span></span><code><span id="__span-6-1">WARN: Property 'jeka.repos.download.username' references '${MY_REPO_USER}' which is not defined. The username and password of this repository are ignored until it is defined.
 </span></code></pre></div></li>
 <li>In <code>jeka.repos.&lt;name&gt;.headers.&lt;name&gt;</code>, it ignores that header only, and the warning ends with
   <code>This credential is ignored until it is defined.</code></li>
@@ -2913,7 +2919,7 @@ the others.</p>
 </tbody>
 </table>
 <p>A field set on the command line wins over the property, as it is injected after:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1">jeka<span class="w"> </span>project:<span class="w"> </span>pack<span class="w"> </span>pack.jarType<span class="o">=</span>REGULAR
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1">jeka<span class="w"> </span>project:<span class="w"> </span>pack<span class="w"> </span>pack.jarType<span class="o">=</span>REGULAR
 </span></code></pre></div>
 <p>When a property names a KBean or a field that doesn't exist, JeKa logs a warning, or fails with <code>--strict</code>.</p>
 <h2 id="jdk-selection">JDK Selection<a class="headerlink" href="#jdk-selection" title="Permanent link">&para;</a></h2>
@@ -2944,19 +2950,19 @@ if <code>jeka.java.version</code> differs.</p>
 with <code>jeka setup: importJdks</code>: see <a href="../../reference/kbeans-setup/#import-installed-jdks">Import Installed JDKs</a>.</p>
 <p><code>jeka.java.version</code> must be 21 or higher, as JeKa needs Java 21. With a lower value, the <code>jeka</code> script stops before
 downloading any JDK:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1">Error: jeka.java.version is set to 17, but JeKa needs Java 21 or higher.
-</span><span id="__span-7-2">  Set jeka.java.version=21 (or higher). To compile a project for Java 17, set @project.javaVersion=17.
+<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1">Error: jeka.java.version is set to 17, but JeKa needs Java 21 or higher.
+</span><span id="__span-8-2">  Set jeka.java.version=21 (or higher). To compile a project for Java 17, set @project.javaVersion=17.
 </span></code></pre></div>
 <p>The <code>jeka</code> scripts of JeKa 0.11.81 and older only print a warning, then JeKa fails with
 <code>UnsupportedClassVersionError</code>. To build for an older Java, as with <code>maven.compiler.release=17</code>, keep
 <code>jeka.java.version</code> at 21 or higher and set the target of the project:</p>
-<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-8-1"><span class="na">jeka.java.version</span><span class="o">=</span><span class="s">21</span>
-</span><span id="__span-8-2"><span class="na">@project.javaVersion</span><span class="o">=</span><span class="s">17</span>
+<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-9-1"><span class="na">jeka.java.version</span><span class="o">=</span><span class="s">21</span>
+</span><span id="__span-9-2"><span class="na">@project.javaVersion</span><span class="o">=</span><span class="s">17</span>
 </span></code></pre></div>
 <p>The project is then compiled with a JDK 17: the one of <code>jeka.jdk.17</code> if set, else one of the cache, downloaded first
 if needed. Tests, which run in a separate JVM by default, run on a JDK of the target version when it is 21 or higher.
 Below 21, they run on the JDK running JeKa, because their launcher needs Java 21, and the log says so:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1">Tests run on Java 21, the JDK running JeKa: its test launcher needs Java 21 or higher, and the target is Java 17.
+<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1">Tests run on Java 21, the JDK running JeKa: its test launcher needs Java 21 or higher, and the target is Java 17.
 </span></code></pre></div>
 <p>See <a href="../../tutorials/build-projects/#java-version">Java Version</a>.</p>
 

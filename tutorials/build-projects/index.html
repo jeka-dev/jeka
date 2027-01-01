@@ -2825,7 +2825,7 @@ layout, same steps. You create it, build and run it, add a dependency, a class a
   you call runs the pinned version; to run the installed one instead, use <code>jeka -Djeka.version=. &lt;command&gt;</code>.</li>
 <li><code>jeka.kbean.default=project</code> makes <code>project</code> the default KBean: <code>jeka build</code> means <code>jeka project: build</code>. This
   tutorial still writes <code>project:</code>, so that commands work everywhere.</li>
-<li><code>@custom=on</code> activates the build code of <code>jeka-src/Custom.java</code>. It does nothing yet: delete the class and this line
+<li><code>@custom=on</code> initializes the KBean of <code>jeka-src/Custom.java</code>, the build code, on every run. It does nothing yet: delete the class and this line
   if you don't need it.</li>
 <li><code>@project.pack.*</code> makes a fat JAR, including the dependencies, with the main class found in the code.</li>
 </ul>

@@ -1330,6 +1330,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Launcher Scripts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cds-archive" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        CDS Archive
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2591,6 +2608,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Launcher Scripts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cds-archive" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        CDS Archive
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2656,7 +2690,26 @@ scaffolds, so that the project builds on a machine without JeKa installed.</p>
 <p>The versions after 0.12.2 start this JVM with <code>-XX:TieredStopAtLevel=1</code>: it compiles bytecode with C1, its fast JIT
 compiler, and never with C2, which optimizes more but takes longer. Most commands end before C2 pays off. This applies to
 what runs inside the JeKa JVM, such as in-process Java compilation, but not to programs run with <code>-p</code> nor to forked test
-JVMs. To use C2 again, see <a href="../how-to/network-ci/#speed-up-very-large-builds">Speed Up Very Large Builds</a>.</p>
+JVMs. From 0.12.5, <code>-XX:ReservedCodeCacheSize=240m</code> gives this JVM as much room for the compiled code as with C2: by default, it
+would get 48 MB, too little to compile a big Kotlin project. To use C2 again, see <a href="../how-to/network-ci/#speed-up-very-large-builds">Speed Up Very Large Builds</a>.</p>
+<h3 id="cds-archive">CDS Archive<a class="headerlink" href="#cds-archive" title="Permanent link">&para;</a></h3>
+<p>From 0.12.5, this JVM starts from a CDS archive (Class Data Sharing), which holds the classes of JeKa and of <code>javac</code> already
+parsed. There is no daemon: the archive is a file of about 20 MB, that the JVM maps in memory.</p>
+<ul>
+<li>JeKa creates it at the end of the first successful command that compiles Java, which takes about half a second longer.
+  <code>jeka --help</code> never creates it.</li>
+<li>There is one archive per JDK build, in the <code>cds</code> folder next to the JeKa jar. The last 4 are kept. They disappear with the
+  distribution, and are created again when the jar changes.</li>
+<li>A run that downloads the JeKa distribution doesn't create it: this is a new machine, or one without cache, where the
+  archive would probably be thrown away. The next build finds the distribution, and creates the archive. The one after starts
+  faster.</li>
+<li>When <code>jeka.distrib.location</code> is set, JeKa uses an existing archive, but doesn't create one, unless <code>JEKA_CDS=on</code>.</li>
+<li>JeKa starts without it, as before, when the distribution is read-only, when the project has a <code>jeka-boot</code> folder, when
+  <code>JEKA_OPTS</code> has an agent or a CDS option, and on JVMs other than HotSpot.</li>
+</ul>
+<p>In the environment, <code>JEKA_CDS=off</code> turns it off, and <code>JEKA_CDS=on</code> creates it from the first build: see
+<a href="../how-to/network-ci/#keep-the-cds-archive-on-ci">Keep the CDS Archive on CI</a>. The launcher
+script chooses the archive: update the <code>jeka</code> and <code>jeka.ps1</code> wrappers of a project to benefit from it.</p>
 <h2 id="inside-the-jeka-jar">Inside the JeKa Jar<a class="headerlink" href="#inside-the-jeka-jar" title="Permanent link">&para;</a></h2>
 <p>The jar has three groups of packages:</p>
 <ul>

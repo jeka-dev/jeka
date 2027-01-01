@@ -2707,6 +2707,7 @@ variable, or in the <a href="../../concepts/properties/#local-values-jekalocalpr
 <p>Build with Maven and copy the content of the <em>target</em> directory to <em>jeka-output</em>, so the application can be run or installed by JeKa:
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1">jeka<span class="w"> </span>maven:<span class="w"> </span>wrapPackage
 </span><span id="__span-1-2">jeka<span class="w"> </span>maven:<span class="w"> </span>wrapPackage<span class="w"> </span><span class="nv">appModule</span><span class="o">=</span>app<span class="w"> </span><span class="nv">args</span><span class="o">=</span><span class="s2">"-Pnative"</span>
+</span><span id="__span-1-3">jeka<span class="w"> </span>maven:<span class="w"> </span>wrapPackage<span class="w"> </span>native:<span class="w"> </span>compile<span class="w">   </span><span class="c1"># compiles the produced fat JAR to a native executable</span>
 </span></code></pre></div>
 <code>wrapPackage</code> runs <code>clean package</code> without tests. In multi-module Maven projects, <code>appModule</code> is the module containing the application.
 See <a href="../../how-to/source-runnable/#make-a-maven-project-runnable">Source-Runnable Applications</a>.</p>
@@ -2822,7 +2823,7 @@ See <a href="../../how-to/migrate-from-maven/">Migrate a Maven Project</a> for a
 </tr>
 <tr>
 <td>wrapPackage</td>
-<td>Calls Maven 'clean package' (skipping tests) from Jeka, empties jeka-output, then copies the produced artifacts there, where 'jeka -p' finds the jar to run.</td>
+<td>Calls Maven 'clean package' (skipping tests) from Jeka, empties jeka-output, then copies the produced artifacts there, where 'jeka -p' finds the jar to run. Followed by 'native: compile', makes this jar a native executable.</td>
 </tr>
 </tbody>
 </table>

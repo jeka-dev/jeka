@@ -2648,16 +2648,16 @@ When the image is built, the console displays the command to run it, as <code>do
 Native image names are prefixed with <code>native-</code>. 
 The tag is <code>latest</code> when the version is a SNAPSHOT or not specified.
 To use another name:
-<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-1-1"><span class="na">@docker.jvmImageName</span><span class="o">=</span><span class="s">my-app:$version</span>
-</span><span id="__span-1-2"><span class="na">@docker.nativeImageName</span><span class="o">=</span><span class="s">my-app-native:$version</span>
+<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-1-1"><span class="na">@docker.jvmImage.name</span><span class="o">=</span><span class="s">my-app:$version</span>
+</span><span id="__span-1-2"><span class="na">@docker.nativeImage.name</span><span class="o">=</span><span class="s">my-app-native:$version</span>
 </span></code></pre></div></p>
 <p><strong>Example Configuration:</strong></p>
 <p>Specify base image:
-<div class="language-properties highlight"><pre><span></span><code><span id="__span-2-1"><span class="na">@docker.nativeBaseImage</span><span class="o">=</span><span class="s">gcr.io/distroless/static-debian12:nonroot</span>
+<div class="language-properties highlight"><pre><span></span><code><span id="__span-2-1"><span class="na">@docker.nativeImage.base</span><span class="o">=</span><span class="s">gcr.io/distroless/static-debian12:nonroot</span>
 </span></code></pre></div></p>
 <p>Add JVM agents:
-<div class="language-properties highlight"><pre><span></span><code><span id="__span-3-1"><span class="na">@docker.jvmAgents.0.coordinate</span><span class="o">=</span><span class="s">io.opentelemetry.javaagent:opentelemetry-javaagent:2.16.0</span>
-</span><span id="__span-3-2"><span class="na">@docker.jvmAgents.0.optionLine</span><span class="o">=</span><span class="s">-Dotel.traces.exporter=otlp,-Dotel.metrics.exporter=otlp</span>
+<div class="language-properties highlight"><pre><span></span><code><span id="__span-3-1"><span class="na">@docker.jvmImage.agents.0.coordinate</span><span class="o">=</span><span class="s">io.opentelemetry.javaagent:opentelemetry-javaagent:2.16.0</span>
+</span><span id="__span-3-2"><span class="na">@docker.jvmImage.agents.0.optionLine</span><span class="o">=</span><span class="s">-Dotel.traces.exporter=otlp,-Dotel.metrics.exporter=otlp</span>
 </span></code></pre></div></p>
 <p><strong>Example for programmatic customization:</strong></p>
 <p><div class="language-java highlight"><span class="filename">jeka-src/Custom.java</span><pre><span></span><code><span id="__span-4-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkPostInit</span><span class="p">;</span>
@@ -2698,40 +2698,40 @@ which contains all the Docker context needed to build the image with a Docker cl
 </thead>
 <tbody>
 <tr>
-<td>jvmImageName [String]</td>
+<td>jvmImage.name [String]</td>
 <td>Explicit full name of the JVM image to build. It may include the placeholders '$groupId', '$artifactId', and '$version'.<br/>If not specified, the image name will be inferred from the project information.</td>
 </tr>
 <tr>
-<td>nativeImageName [String]</td>
-<td>Explicit full name of the native image to build. It may include the placeholders '$groupId', '$artifactId', and '$version'.<br/>If not specified, the image name will be inferred from the project information.</td>
-</tr>
-<tr>
-<td>jvmBaseImage [String]</td>
+<td>jvmImage.base [String]</td>
 <td>Base image to construct the Docker image.</td>
 </tr>
 <tr>
-<td>jvmOptions [String]</td>
+<td>jvmImage.jvmOptions [String]</td>
 <td>Space-separated list of additional JVM options to use when running the container's Java process.</td>
 </tr>
 <tr>
-<td>nativeBaseImage [String]</td>
-<td>Base image for the native Docker image to build. It can be replaced by a distro-less image as 'gcr.io/distroless/static-debian12:nonroot'.</td>
-</tr>
-<tr>
-<td>nativeNonRootUser [enum:JkDockerBuild$NonRootMode]</td>
-<td>Specifies the policy for creating a non-root user in the native Docker image.</td>
-</tr>
-<tr>
-<td>jvmNonRootUser [enum:JkDockerBuild$NonRootMode]</td>
+<td>jvmImage.nonRootUser [enum:JkDockerBuild$NonRootMode]</td>
 <td>Specifies the policy for creating a non-root user in the JVM Docker image.</td>
 </tr>
 <tr>
-<td>jvmAgents.[key].coordinate [String]</td>
+<td>jvmImage.agents.[key].coordinate [String]</td>
 <td>Coordinate of the JVM agent, e.g. 'io.opentelemetry.javaagent:opentelemetry-javaagent:1.32.0'.</td>
 </tr>
 <tr>
-<td>jvmAgents.[key].optionLine [String]</td>
+<td>jvmImage.agents.[key].optionLine [String]</td>
 <td>Option line to pass to the agent, e.g. '-Dotel.traces.exporter=otlp,-Dotel.metrics.exporter=otlp'.</td>
+</tr>
+<tr>
+<td>nativeImage.name [String]</td>
+<td>Explicit full name of the native image to build. It may include the placeholders '$groupId', '$artifactId', and '$version'.<br/>If not specified, the image name will be inferred from the project information.</td>
+</tr>
+<tr>
+<td>nativeImage.base [String]</td>
+<td>Base image for the native Docker image to build. It can be replaced by a distro-less image as 'gcr.io/distroless/static-debian12:nonroot'.</td>
+</tr>
+<tr>
+<td>nativeImage.nonRootUser [enum:JkDockerBuild$NonRootMode]</td>
+<td>Specifies the policy for creating a non-root user in the native Docker image.</td>
 </tr>
 </tbody>
 </table>

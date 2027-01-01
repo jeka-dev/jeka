@@ -2974,6 +2974,8 @@ the modules.</p>
 </span><span id="__span-11-12"><span class="na">org.junit.jupiter</span><span class="o">:</span><span class="s">junit-jupiter</span>
 </span><span id="__span-11-13"><span class="na">org.junit.platform</span><span class="o">:</span><span class="s">junit-platform-launcher</span>
 </span></code></pre></div>
+<p>A command on a module first compiles the modules it depends on, and updates their jar, when their sources changed. For the
+modules producing a fat jar, or a Spring Boot one, this jar is a regular one until the next <code>project: pack</code>.</p>
 <h2 id="share-build-code-between-modules">Share Build Code between Modules<a class="headerlink" href="#share-build-code-between-modules" title="Permanent link">&para;</a></h2>
 <p>You may need to share build code between multiple modules.<br />
 This is easy to do using the <code>@JkDep</code> annotation, which lets you import code from another module.</p>

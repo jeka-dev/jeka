@@ -356,7 +356,7 @@ jeka project: scaffold
 └── .jeka-work/              <- JeKa working files, git-ignored
 ```
 
-`jeka-src/Custom.java` is enabled by `@custom=on` in `jeka.properties`: delete both if you don't need build code.
+`@custom=on` in `jeka.properties` initializes the KBean of `jeka-src/Custom.java`: delete both if you don't need build code.
 
 The dependencies start with JUnit:
 
@@ -399,6 +399,30 @@ Hello World!
 Dependencies go in `jeka.project.deps`, settings in `jeka.properties`. Follow
 [Build a Java Project](tutorials/build-projects.md) to learn them, or [Build in jeka-src Mode](tutorials/build-jekasrc.md)
 for a lighter layout, with all the code in `jeka-src`.
+
+## Add a Plugin
+
+Plugins add KBeans. The `jacoco` one measures the test coverage. Add to `jeka.properties`:
+
+```properties title="jeka.properties"
+# Make the 'jacoco' KBean available
+jeka.classpath=dev.jeka:jacoco-plugin
+# Initialize it on every run: it plugs itself into the build
+@jacoco=on
+# Set one of its fields
+@jacoco.htmlReport=true
+```
+
+`@` refers to a KBean. `jeka project: build` now also writes the coverage report, in `jeka-output/jacoco`.
+
+A KBean plugs itself into the build when it is initialized, which happens in two ways:
+
+- **On every run**, with `@jacoco=on` in `jeka.properties`.
+- **For this run only**, when the command line names it: `jeka project: build jacoco:`, or `jacoco:` followed by one of its
+  methods.
+
+`jeka jacoco: --doc` tells what its initialization does, under *On initialization*. [Plugins](reference/plugins.md) lists the
+official plugins, and which ones need `@<kbean>=on`.
 
 ## Run an Application from Git
 
@@ -494,7 +518,7 @@ The files, commands and concepts you know from Maven or Gradle, and their JeKa e
 | `mvn help:describe` | `gradle help`                | `jeka --doc` or `jeka project: --doc` |
 
 `jeka project: build` is the command to build a project before pushing or in CI: it cleans, compiles, tests and packs,
-then runs the quality checkers (e.g. SonarQube, when its plugin is activated) and the end-to-end tests, if any.
+then runs the quality checkers (e.g. SonarQube, when its plugin is initialized) and the end-to-end tests, if any.
 See [Build the Project](tutorials/build-projects.md#build-it).
 
 ## Key Differences
@@ -941,7 +965,7 @@ jeka.kbean.default=project
   you call runs the pinned version; to run the installed one instead, use `jeka -Djeka.version=. <command>`.
 - `jeka.kbean.default=project` makes `project` the default KBean: `jeka build` means `jeka project: build`. This
   tutorial still writes `project:`, so that commands work everywhere.
-- `@custom=on` activates the build code of `jeka-src/Custom.java`. It does nothing yet: delete the class and this line
+- `@custom=on` initializes the KBean of `jeka-src/Custom.java`, the build code, on every run. It does nothing yet: delete the class and this line
   if you don't need it.
 - `@project.pack.*` makes a fat JAR, including the dependencies, with the main class found in the code.
 
@@ -1437,7 +1461,7 @@ mkdir myweb && cd myweb
 jeka -cp=dev.jeka:springboot-plugin project: scaffold springboot:
 ```
 
-`-cp` adds the plugin to the classpath for this command, and `springboot:` activates it, so that `project: scaffold`
+`-cp` adds the plugin to the classpath for this command, and `springboot:` initializes it, so that `project: scaffold`
 generates a Spring Boot application. Without a version, the plugin takes the one of JeKa. If `jeka --version` prints
 a `-SNAPSHOT` version (a build from source), the plugin can't be resolved, and JeKa fails with
 `Artifact dev.jeka:springboot-plugin:...-SNAPSHOT ... not found`. Give the latest released version instead, listed on
@@ -1476,7 +1500,7 @@ jeka.kbean.default=project
 ```
 
 `jeka.version` pins the JeKa version that builds the project: `jeka`, or `./jeka` which needs no install, downloads it
-on first use. `jeka.classpath` keeps the plugin on the classpath for every command, and `@springboot=on` activates it:
+on first use. `jeka.classpath` keeps the plugin on the classpath for every command, and `@springboot=on` initializes it on every run:
 it makes `project: pack` create a bootable JAR, and compiles the Java code with `-parameters`, as the Spring Boot plugins of
 Maven and Gradle do. Spring reads parameter names by reflection: `@PathVariable long id` works without repeating the
 name, and without setting `@project.compilation.compilerOptions` (needed before JeKa 0.12.1).
@@ -1583,7 +1607,7 @@ docker run --rm -p 8080:8080 myweb:latest
 `curl localhost:8080/` answers `Hello World` again.
 
 With `@project.moduleId=org.example:myweb` and `@project.version=1.0.0` in `jeka.properties`, the image is
-`org.example-myweb:1.0.0`. To choose the name, pass it: `jeka docker: build jvmImageName=myorg/myweb:1.0`.
+`org.example-myweb:1.0.0`. To choose the name, pass it: `jeka docker: build jvmImage.name=myorg/myweb:1.0`.
 
 `jeka docker: buildNative` creates an image of a native executable
 instead, compiled with GraalVM: see [Docker and Native Images](../how-to/docker-native.md).
@@ -1649,6 +1673,13 @@ You can run a specific version of an application by appending a tag name to the 
 
 ```bash
 jeka -r https://github.com/jeka-dev/demo-cowsay#0.0.6 -p "Hello JeKa!"
+```
+
+A tag can be moved to other code. To always run the code you have reviewed, give the full hash of a commit instead
+(40 characters, JeKa 0.12.5 or later):
+
+```bash
+jeka -r https://github.com/jeka-dev/demo-cowsay#COMMIT_HASH -p "Hello JeKa!"
 ```
 
 ## Trust a Repository
@@ -1720,7 +1751,10 @@ JeKa may ask for:
 - The version, if the repository has tags: press *Enter* for the proposed tag, type another tag, or `@` for the last commit.
 - The name of the application, unless set with `name=...` or if installed from a catalog.
 
-These questions need a terminal: without it, the command fails. The `#tag` suffix is for `jeka -r` only, not for `repo=`.
+These questions need a terminal: without it, the command fails.
+
+To choose the version beforehand, append `#` and a tag, or the full hash of a commit, to the URL. An application installed from
+a commit stays on it: `app: update` doesn't change it.
 
 Or use a shorthand for applications listed in a [catalog](#find-applications-in-catalogs):
 ```bash
@@ -1939,6 +1973,9 @@ jeka project: depTree    # or 'jekasrc: depTree' in jeka-src mode
 ```
 
 To find why a module is there, look for it in the tree: each dependency is listed under the one that brings it.
+
+`[JVM variant: okio-jvm]`, or `[Android variant: okhttp-android]`, follows a Kotlin Multiplatform library: this module is used
+instead. See [Kotlin Multiplatform Libraries](../concepts/dependency-resolution.md#kotlin-multiplatform-libraries).
 
 ## Use Another Repository than Maven Central
 
@@ -2231,6 +2268,9 @@ jeka.classpath=dev.jeka:centralportal-plugin
 ```shell
 jeka project: pack centralportal: publish
 ```
+In a multi-module build, `centralportal: publishAll` publishes all the modules in a single deployment. It counts once in the
+[monthly limits of Maven Central](https://central.sonatype.org/publish/maven-central-publishing-limits/), instead of once per module.
+
 Credentials and signing key are read from environment variables. See the plugin documentation.
 
 ## Publish a BOM of a Multi-Module Build
@@ -2449,7 +2489,7 @@ By default, the image is named after the module id (`org.example:my-app` gives `
 directory when there is none. The tag is the version, or `latest` for a snapshot. To choose the name:
 
 ```properties title="jeka.properties"
-@docker.jvmImageName=registry.example.com/my-app:1.0.0
+@docker.jvmImage.name=registry.example.com/my-app:1.0.0
 ```
 
 ## Compile a Native Executable
@@ -2485,7 +2525,7 @@ executable statically.
 
 ```properties title="jeka.properties"
 @native.staticLink=MUSL
-@docker.nativeBaseImage=gcr.io/distroless/static-debian12:nonroot
+@docker.nativeImage.base=gcr.io/distroless/static-debian12:nonroot
 ```
 
 ## Build an Image from a Remote Repository
@@ -2725,6 +2765,9 @@ org.junit.jupiter:junit-jupiter
 org.junit.platform:junit-platform-launcher
 ```
 
+A command on a module first compiles the modules it depends on, and updates their jar, when their sources changed. For the
+modules producing a fat jar, or a Spring Boot one, this jar is a regular one until the next `project: pack`.
+
 ## Share Build Code between Modules
 
 You may need to share build code between multiple modules.  
@@ -2860,7 +2903,7 @@ After changing injected modules, run `jeka intellij: sync` or `jeka eclipse: syn
 # Customize a Build in Java
 
 When properties are not enough, write a KBean in `jeka-src` that configures the others. The scaffolds create one,
-`Custom.java`, activated by `@custom=on` in `jeka.properties`. Another KBean of `jeka-src` runs its `@JkPreInit` and
+`Custom.java`, initialized by `@custom=on` in `jeka.properties`. Another KBean of `jeka-src` runs its `@JkPreInit` and
 `@JkPostInit` methods only when it is initialized: add `@<name>=on` to `jeka.properties` (as `@build=on`), or name it on
 the command line (`jeka build: ...`). [KBean Lifecycle](../concepts/kbean-lifecycle.md) explains when each hook runs.
 
@@ -2893,7 +2936,7 @@ The `JkProject` API is described in the [Project API](../reference/api-project.m
 ## Add a Custom Task to the Build
 
 To run your own code as part of the build, insert an action in the compilation. This one embeds generated resources in
-the jar: the Markdown files of `src/main/help`, and an index of their names. `@custom=on` in `jeka.properties` activates
+the jar: the Markdown files of `src/main/help`, and an index of their names. `@custom=on` in `jeka.properties` initializes
 it, and no extra command is needed.
 
 Only `postInit`, which plugs the action in, depends on JeKa. The action is plain Java: use the JDK or any library
@@ -3628,7 +3671,8 @@ When running or installing a remote application, JeKa clones the repository and 
 For native execution (or when `runtime=NATIVE`), JeKa:
 
 1. Tries to execute the command specified in `jeka.program.build.native`.
-2. If missing, it uses `jeka.program.build` followed by `native: compile`.
+2. If missing, it uses `jeka.program.build` followed by `native: compile`. For a Maven or Gradle project, this compiles
+   [the JAR they produced](#compile-a-maven-or-gradle-application-to-native).
 3. If both are missing, it runs `native: compile`.
 
 JeKa then looks in the `jeka-output` directory to run the resulting JAR or native binary.
@@ -3644,8 +3688,6 @@ jeka.java.version=21
 # Delegate build to Maven wrapper
 jeka.program.build=maven: wrapPackage
 
-# Optional: use this for native builds. Set the GraalVM version used to build the native executable.
-jeka.program.build.native=maven: wrapPackage args="-Pnative" -Djeka.java.distrib=graalvm -Djeka.java.version=25
 ```
 
 For multi-module projects, specify which module contains the application:
@@ -3686,7 +3728,6 @@ jeka.program.bundle.dist=target/dist
       </executions>
     </plugin>
     ```
-3. **Native support (optional)**: Add `native-maven-plugin` in a Maven profile.
 
 See a complete example at [demo-maven-multimodule](https://github.com/jeka-dev/demo-maven-multimodule).
 
@@ -3704,7 +3745,7 @@ jeka.classpath=dev.jeka:gradle-plugin
 jeka.program.build=gradle: wrapPackage
 ```
 
-`wrapPackage` runs `gradle clean build -x test`, empties `jeka-output/`, and copies the files of `build/libs/` there, where JeKa runs the JAR.
+`wrapPackage` runs `gradle --no-daemon clean build -x test`, empties `jeka-output/`, and copies the files of `build/libs/` there, where JeKa runs the JAR.
 
 For multi-module projects, specify which sub-module contains the application:
 ```properties
@@ -3714,11 +3755,6 @@ jeka.program.build=gradle: wrapPackage appModule=app
 !!! note
     `wrapPackage` comes with JeKa 0.11.72. With JeKa 0.11.71 or older, use `gradle: wrapBuild`,
     which does the same and no longer exists in recent versions.
-
-For native execution (requires GraalVM), add `jeka.program.build.native`:
-```properties
-jeka.program.build.native=gradle: wrapNative appModule=app -Djeka.java.distrib=graalvm -Djeka.java.version=21
-```
 
 **Requirements:**
 
@@ -3741,15 +3777,37 @@ Make the build produce a single runnable JAR in `build/libs/`: JeKa runs the fir
 `-plain.jar` of a Spring Boot build, and `-sources.jar` or `-javadoc.jar`. With JeKa 0.11.71 or older, which doesn't skip
 `-plain.jar`, disable it with `jar { enabled = false }`.
 
-3. **Native support (optional)**: Add the GraalVM Native Build Tools plugin in the application module:
+See a complete example at [plugins/plugins.gradle/sample](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.gradle/sample).
 
-```groovy
-plugins {
-    id 'org.graalvm.buildtools.native' version '0.10.3'
-}
+## Compile a Maven or Gradle Application to Native
+
+With JeKa 0.12.5 or later, the Maven or Gradle build needs no native configuration: JeKa compiles the fat JAR it produces,
+and downloads GraalVM if needed. The `jeka.program.build` property above is enough to install the application as a native
+executable:
+```shell
+jeka app: install repo=https://github.com/my-org/my-app runtime=NATIVE
 ```
 
-See a complete example at [plugins/plugins.gradle/sample](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.gradle/sample).
+From the project, to try it:
+```shell
+jeka gradle: wrapPackage native: compile
+```
+
+JeKa applies the [GraalVM reachability metadata](../reference/kbeans-native.md) of the libraries merged in the JAR. It finds
+them from their `META-INF/maven/**/pom.properties` files: keep these files in the JAR. A library built without Maven has
+none, so its metadata of the repository isn't applied. Set the options of the compilation in `jeka.properties`, for example
+`@native.includeAllResources=true` if the application reads resources.
+
+An application that needs its framework to prepare the native compilation, such as Spring Boot, can't be compiled from its JAR.
+Use the GraalVM plugin of the build in this case (`native-maven-plugin` in a Maven profile, or
+`org.graalvm.buildtools.native` in Gradle), and tell JeKa how to call it:
+```properties
+# Maven
+jeka.program.build.native=maven: wrapPackage args="-Pnative" -Djeka.java.distrib=graalvm -Djeka.java.version=25
+
+# Gradle
+jeka.program.build.native=gradle: wrapNative appModule=app -Djeka.java.distrib=graalvm -Djeka.java.version=25
+```
 
 ## Use a Custom Build Command
 
@@ -4227,6 +4285,30 @@ jeka project: build -Djeka.dep.offline=true
 
 See [Offline Mode](../concepts/dependency-resolution.md#offline-mode).
 
+## Keep the CDS Archive on CI
+
+From 0.12.5, JeKa starts faster from its [CDS archive](../under-the-hood.md#cds-archive), a file in the folder of the JeKa
+distribution: in `~/.jeka/cache` when `jeka.version` is set. What to do depends on this cache:
+
+| `~/.jeka/cache` | What to do |
+|---|---|
+| Not kept: each build downloads JeKa | Nothing: JeKa doesn't create the archive |
+| Kept on the runner, or saved after each build | Nothing: the second build creates the archive |
+| Restored by the GitHub cache action, as above | Set `JEKA_CDS=on` |
+| Part of a Docker image, with JeKa | Set `JEKA_CDS=on` in the build of the image |
+
+The GitHub cache action never overwrites an entry: an archive created by the second build would be lost, and created again by
+each build, which takes about half a second. With `JEKA_CDS=on`, the first build creates it, before the entry is saved:
+
+```yaml
+    - name: Build
+      run: ./jeka project: build
+      env:
+        JEKA_CDS: "on"  # quoted: YAML may read on as true
+```
+
+In a Docker image, run a command that compiles Java, for example `RUN JEKA_CDS=on ./jeka project: compile`.
+
 <!-- Page: How-to Guides > IDE Setup (https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/how-to/ide.md) -->
 
 # IDE Setup
@@ -4565,6 +4647,10 @@ jeka.classpath=dev.jeka:jacoco-plugin
 @jacoco=on
 ```
 
+`jeka.classpath` makes the `jacoco` KBean available. `@jacoco=on` initializes it on every run: the KBean then plugs itself
+into the build, here to measure the coverage of the tests. Without this line, name it on the command line to initialize it
+for one run: `jeka project: test jacoco:`.
+
 Plugins released with JeKa need no version: they take the one of JeKa. See [Plugins](../reference/plugins.md).
 
 <!-- Page: Concepts > Properties and Their Resolution (https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/concepts/properties.md) -->
@@ -4630,8 +4716,8 @@ jeka.repos.publish.password=my-secret
 ```
 
 A value can also reference an environment variable, as `jeka.repos.publish.password=${MY_REPO_PASSWORD}`. In this
-file, the variable must then be defined, or every JeKa run fails, `jeka --inspect` included: see
-[Interpolation](#interpolation).
+file, the variable must then be defined, or every JeKa run fails, `jeka --inspect` included, unless the reference has a
+default value: see [Interpolation](#interpolation).
 
 - **One file per build**, next to the root `jeka.properties`: the root is the topmost directory of the chain of
   `jeka.properties` files (see [Inheritance](#inheritance-between-directories)). Its values apply to every module of the
@@ -4702,6 +4788,16 @@ my.repo=https://repo.example.com
 jeka.repos.download=${my.repo}/maven
 ```
 
+Add a default value after a `:`, for when the property is not defined. It is a plain text, which can be empty:
+
+```properties title="jeka.properties"
+my.url=${my.host:localhost}/api
+# The builds that don't sign run without the RELEASE_PASSWORD environment variable
+@android.release.storePassword=${release.password:}
+```
+
+JeKa 0.12.4 and older don't know this syntax: they fail on it as on an undefined property.
+
 Where JeKa looks for the referenced property depends on the file that holds the reference:
 
 | Reference in | Resolved from |
@@ -4714,7 +4810,7 @@ A `jeka.properties` doesn't see the values of its child directories: a child `je
 referenced key doesn't change it. With `my.ref=${my.prop}-ref` in a parent file, a child setting `my.prop=mid` still
 sees the parent's value of `my.prop` in `my.ref`: redefine `my.ref` in the child too.
 
-In `jeka.properties` and `jeka.local.properties`, a reference to an undefined property makes every run fail, except
+In `jeka.properties` and `jeka.local.properties`, a reference to an undefined property, without default value, makes every run fail, except
 the admin commands (`jeka app: list`...), even when nothing reads the property that holds it. `jeka --inspect` reads
 every property, so it fails too: its error message names the property.
 
@@ -4819,7 +4915,8 @@ When a command starts, JeKa initializes:
 
 - the [default KBean](index.md#default-kbean);
 - the KBeans named on the command line, such as `docker` in `jeka project: pack docker: build`;
-- the KBeans activated with `@<kbean>=on` in the properties, such as `@project=on`.
+- the KBeans named with `@<kbean>=on` in the properties, such as `@project=on`. Prefer it in `jeka.properties`, for every run;
+  on the command line, name the KBean instead: `jacoco:` does the same as `-D@jacoco=on`.
 
 Then it inspects these KBean classes to find the KBeans they need, and initializes them too:
 
@@ -4864,7 +4961,7 @@ Each KBean goes through these steps, in this order:
 1. **Instantiation**: JeKa calls its no-argument constructor. Fields have their declared value.
 2. **Pre-initialization**: the `@JkPreInit` methods that other KBeans declare for it run. They are `static`, as the
    KBean declaring them may not exist yet. Only those of KBeans that are going to be initialized apply: the default
-   KBean, those named on the command line, those activated with `@<kbean>=on`, and those required.
+   KBean, those named on the command line, those named with `@<kbean>=on`, and those required.
 3. **Injection**: the fields annotated with `@JkInject` receive the other KBeans they ask for.
 4. **Properties**: the `@<kbean>.<field>=` properties set its fields.
 5. **Command line**: the `<field>=<value>` arguments of the command line set its fields.
@@ -5046,6 +5143,33 @@ private void postInit(ProjectKBean projectKBean) {
 As in Maven, the `dependencyManagement` section of a dependency POM applies only to the dependencies declared in this
 POM.
 
+## Kotlin Multiplatform Libraries
+
+A library such as `com.squareup.okhttp3:okhttp` 5, `androidx.annotation:annotation` or `com.squareup.okio:okio` is published as a root
+module, without code, and one module per platform: `okhttp-jvm`, `okhttp-android`. Declare the root module, as with Gradle:
+JeKa reads its Gradle module metadata (the *.module* file) and uses the module of the platform instead.
+
+| Project | Module used |
+|---|---|
+| Java or Kotlin on the JVM | The JVM one |
+| Android, with the [Android plugin](https://github.com/jeka-dev/android-plugin) | The Android one, or the JVM one if the library has no Android module |
+
+On Android, this also applies to a JVM module that another library brings: `okhttp-urlconnection` depends on `okhttp-jvm`,
+which is replaced by `okhttp-android`. The classpath never gets both, so there is nothing to exclude.
+
+`jeka project: depTree` tells the module used, in brackets:
+
+```text
+com.squareup.okhttp3:okhttp:5.4.0 [Android variant: okhttp-android]
+    com.squareup.okhttp3:okhttp-android:5.4.0
+com.squareup.okhttp3:okhttp-urlconnection:5.4.0
+    com.squareup.okhttp3:okhttp-jvm:5.4.0 [Android variant: okhttp-android]
+```
+
+A module with brackets adds nothing to the classpath by itself. The module of a platform that the project declares itself is
+kept as it is. To prefer another platform in the whole project, call
+`project.dependencyResolver.getDefaultParams().setKotlinPlatforms("jvm")` in `jeka-src`.
+
 ## Cache
 
 Downloaded files are stored in *~/.jeka/cache/maven-repo*, using the Maven repository layout. With the
@@ -5063,7 +5187,8 @@ Files published without checksum are accepted. Unlike Maven, which only warns by
 
 A download failing on a timeout, a lost connection, an HTTP 5xx response, or a checksum mismatch 
 is retried, up to 5 attempts in all, waiting 0.5 s then twice as long at each retry. A download throttled with an 
-HTTP 429 is retried up to 8 times, about a minute in all, and waits at least what the `Retry-After` header asks. 
+HTTP 429 is retried up to 8 times, about a minute in all, and waits at least what the `Retry-After` header asks. Above 2 minutes, it fails at
+once instead, telling the time asked.
 Once a host has throttled a download through all its attempts, the next downloads from that host are not retried 
 on an HTTP 429, until one of them gets an answer: a build asking for many optional files, like the sources of 
 each dependency, fails fast instead of waiting a minute per file. Missing files, other HTTP errors and unknown hosts fail at once.
@@ -5139,7 +5264,28 @@ On each run, the script:
 The versions after 0.12.2 start this JVM with `-XX:TieredStopAtLevel=1`: it compiles bytecode with C1, its fast JIT
 compiler, and never with C2, which optimizes more but takes longer. Most commands end before C2 pays off. This applies to
 what runs inside the JeKa JVM, such as in-process Java compilation, but not to programs run with `-p` nor to forked test
-JVMs. To use C2 again, see [Speed Up Very Large Builds](how-to/network-ci.md#speed-up-very-large-builds).
+JVMs. From 0.12.5, `-XX:ReservedCodeCacheSize=240m` gives this JVM as much room for the compiled code as with C2: by default, it
+would get 48 MB, too little to compile a big Kotlin project. To use C2 again, see [Speed Up Very Large Builds](how-to/network-ci.md#speed-up-very-large-builds).
+
+### CDS Archive
+
+From 0.12.5, this JVM starts from a CDS archive (Class Data Sharing), which holds the classes of JeKa and of `javac` already
+parsed. There is no daemon: the archive is a file of about 20 MB, that the JVM maps in memory.
+
+- JeKa creates it at the end of the first successful command that compiles Java, which takes about half a second longer.
+  `jeka --help` never creates it.
+- There is one archive per JDK build, in the `cds` folder next to the JeKa jar. The last 4 are kept. They disappear with the
+  distribution, and are created again when the jar changes.
+- A run that downloads the JeKa distribution doesn't create it: this is a new machine, or one without cache, where the
+  archive would probably be thrown away. The next build finds the distribution, and creates the archive. The one after starts
+  faster.
+- When `jeka.distrib.location` is set, JeKa uses an existing archive, but doesn't create one, unless `JEKA_CDS=on`.
+- JeKa starts without it, as before, when the distribution is read-only, when the project has a `jeka-boot` folder, when
+  `JEKA_OPTS` has an agent or a CDS option, and on JVMs other than HotSpot.
+
+In the environment, `JEKA_CDS=off` turns it off, and `JEKA_CDS=on` creates it from the first build: see
+[Keep the CDS Archive on CI](how-to/network-ci.md#keep-the-cds-archive-on-ci). The launcher
+script chooses the archive: update the `jeka` and `jeka.ps1` wrappers of a project to benefit from it.
 
 ## Inside the JeKa Jar
 
@@ -5316,8 +5462,12 @@ with the JDK selected without it, and projects compile for that JDK.
 
 The `JEKA_OPTS` environment variable is not a property: the launcher reads it, and passes its options to the JVM running
 JeKa, as in `JEKA_OPTS="-Xmx2g -Dmy.prop=value"`. Quotes group words. The versions after 0.12.2 put
-`-XX:TieredStopAtLevel=1` before these options, for a faster startup. `JEKA_OPTS="-XX:TieredStopAtLevel=4"` restores the
+`-XX:TieredStopAtLevel=1` before these options, for a faster startup, and from 0.12.5 `-XX:ReservedCodeCacheSize=240m`. `JEKA_OPTS="-XX:TieredStopAtLevel=4"` restores the
 standard JIT compilation of the JVM: see [Speed Up Very Large Builds](../how-to/network-ci.md#speed-up-very-large-builds).
+
+The `JEKA_CDS` environment variable, from 0.12.5, is read by the launcher too. `off` starts JeKa without its
+[CDS archive](../under-the-hood.md#cds-archive), and `on` creates this archive even when the
+distribution has just been downloaded, or is set with `jeka.distrib.location`.
 
 JeKa also provides these properties, to use in other values (`${jeka.platform.os}`):
 
@@ -5390,8 +5540,8 @@ jeka.repos.download.password=myPassword
 Don't commit credentials: put them in `global.properties`, or in the
 [`jeka.local.properties`](../concepts/properties.md#local-values-jekalocalproperties) of the build, either as is or
 as a reference to an environment variable, as `${MY_REPO_PASSWORD}`. The two files differ when the variable is not
-defined: in `jeka.local.properties` (or `jeka.properties`), every command fails; in `global.properties`, the
-username and the password of the repository are both ignored, with a warning. See
+defined and the reference has no default value: in `jeka.local.properties` (or `jeka.properties`), every command fails; in
+`global.properties`, the username and the password of the repository are both ignored, with a warning. See
 [Interpolation](../concepts/properties.md#interpolation).
 
 A reference in `global.properties` can be defined in `jeka.local.properties`, as `jeka setup: importMavenSettings`
@@ -5697,6 +5847,7 @@ These properties can be set via command line (e.g., `project: javaVersion=21`) o
 | `layout.extraSources` | Extra source folders, comma-separated (see [Extra Source Folders](../how-to/layout.md#add-source-folders)). Also `extraResources`, `extraTestSources` and `extraTestResources`. | Not set |
 | `compilation.fork` | If `true`, javac always runs in a separate process. If `false`, it runs in the JeKa process when the target Java version is the one running JeKa, and the compiler options allow it: JVM options (`-J...`) and compiler plugins (`-Xplugin:...`, as ErrorProne) need a separate process, started automatically. A JVM start per module slows down multi-module builds. | `false` |
 | `compilation.skipIfUpToDate` | If `true`, Java compilation is skipped when nothing changed since the previous one. | `true` |
+| `compilation.incremental` | If `true`, a change compiles only the sources it affects (see [Incremental Compilation](#incremental-compilation)). Experimental. | `false` |
 | `compilation.modulePathIfModular` | If `true`, dependencies go on the module path when the sources hold a `module-info.java` (see [Modular Sources](#modular-sources)). | `true` |
 | `compilation.debugInfo` | If `true`, `-g` is passed to javac, so classes hold local variable names, as with Maven and Gradle. Not passed when `compilation.compilerOptions` holds a `-g` variant (`-g:none`, `-g:lines`...). If `false`, javac uses its default, `-g:source,lines`. | `true` |
 
@@ -5705,6 +5856,9 @@ These properties can be set via command line (e.g., `project: javaVersion=21`) o
 
 `compile` and `test` skip Java compilation when sources, resources, classpath, compiler options, Java version and
 compiled classes are unchanged since the previous run. When one of them changed, all sources are compiled again.
+A change that the tests can't see, as in the body of a method, compiles the main sources but not the test ones, nor the
+modules depending on this one, except when
+an annotation processor or a compiler plugin is used, or found in the test classpath.
 Actions added to `preCompileActions` by the build or a plugin run on each build. Then, the compilation is skipped if they
 changed neither these inputs nor the files they write in the class directory. The check is not applied when the build or a
 plugin adds a compile or post-compile action, as it may change the classes.
@@ -5726,6 +5880,31 @@ Use `--clean` or `pack.skipJarIfUpToDate=false` to force the JAR creation.
 
 See [Run Tests](../tutorials/build-projects.md#add-tests) to run a single test class, and
 [Run Tests in Parallel](../how-to/tests.md#run-tests-in-several-jvms) to speed up large test suites.
+
+### Incremental Compilation
+
+With `@project.compilation.incremental=true`, a change in some sources compiles only these sources and the ones depending
+on them, directly or not. It runs in the JVM of JeKa, without any daemon. It is experimental, and off by default.
+
+The test sources are compiled when they can see a change of the main ones: those using a class whose signatures changed,
+directly or through another class. So it is for the sources of a module depending on [another one](../how-to/multi-module.md).
+
+Everything is compiled, as without it:
+
+- after `--clean`, or a failed compilation;
+- when a source is added or deleted, a top-level class is added or removed, or something else than the sources changed:
+  resources, dependencies, options;
+- when more than half of the sources are affected;
+- for the test sources, when a main top-level class is added or removed;
+- with annotation processors (given, or found in the classpath), compiler plugins, a compiler set by the build, a
+  `module-info.java`, or actions added before, in or after the compilation, as by the `kotlin` plugin;
+- with a compiler option that JeKa doesn't know to be compatible.
+
+`--verbose` tells how many sources are compiled, or why all of them are. The compiler shows the warnings of the compiled
+sources only.
+
+A jar whose API refers to a class of the project is not followed: after a change of this class, use `--clean` if a test
+only reaches it through the jar.
 
 ### Modular Sources
 
@@ -5898,9 +6077,11 @@ See [Official Plugins](plugins.md#official-plugins) for the full list, or run `j
 
 
 
-|KBean Initialisation  |
-|--------|
-|Applies the specified configuration to the underlying `JkProject` instance. |
+**On initialization, as with `@project=on`, this KBean acts on:**
+
+|KBean  |Description  |
+|-------|-------------|
+|ProjectKBean |Applies the specified configuration to the underlying `JkProject` instance. |
 
 
 **This KBean exposes the following fields:**
@@ -5950,6 +6131,7 @@ See [Official Plugins](plugins.md#official-plugins) for the full list, or run `j
 |compilation.compilerOptions [String] |Extra arguments to be passed to the compiler (example -Xlint:unchecked). |
 |compilation.addCompilerModuleExportOptions [boolean] |If true, compiler module export options will be added to the compiler classpath, allowing for better compile plugin compatibility. |
 |compilation.skipIfUpToDate [boolean] |If true, Java compilation is skipped when sources, resources, classpath, compiler options, Java version and compiled classes did not change since the previous one. |
+|compilation.incremental [boolean] |If true, a change in some sources compiles only these sources and the ones depending on them. Everything is compiled when it can't be told, as with annotation processors. Experimental. |
 |compilation.modulePathIfModular [boolean] |If true and a source folder holds a module-info.java at its root, the dependencies are passed to javac on the module path instead of the classpath, as Maven and Gradle do. |
 |compilation.debugInfo [boolean] |If true, '-g' is passed to javac, so that class files hold all debugging information, local variables included, as Maven and Gradle do. Not passed when 'compilerOptions' already holds a '-g' variant (-g:none, -g:lines...). If false, javac uses its default: -g:source,lines. |
 |depUpdates.includeUnstable [boolean] |If true, proposes unstable versions too (alpha, beta, RC, milestone, snapshot...). |
@@ -6165,6 +6347,15 @@ This command:
 2. Creates a native executable from the compiled classes and the runtime dependencies, downloading GraalVM if needed
 3. Places the executable in the output directory (same location as the jar, but without `.jar` extension)
 
+### Maven and Gradle Builds
+
+After `maven: wrapPackage` or `gradle: wrapPackage`, `native: compile` compiles the fat JAR they produced. The Maven or Gradle
+build needs no native configuration:
+```shell
+jeka maven: wrapPackage native: compile
+```
+See [Compile a Maven or Gradle Application to Native](../how-to/source-runnable.md#compile-a-maven-or-gradle-application-to-native).
+
 ### Configuration
 
 Configure the KBean through `jeka.properties` or programmatically in your KBean class.
@@ -6173,7 +6364,7 @@ Configure the KBean through `jeka.properties` or programmatically in your KBean 
 ```properties
 @native.includeAllResources=true
 @native.staticLink=MUSL
-@native.metadataRepoVersion=1.1.20
+@native.metadataRepo.version=1.1.20
 @native.args=--verbose --no-fallback
 ```
 
@@ -6185,13 +6376,13 @@ Configure the KBean through `jeka.properties` or programmatically in your KBean 
     - `NONE` (default): No static linking
     - `MUSL`: Static linking with MUSL libc
     - `GLIBC`: Static linking with GLIBC
-- **`useMetadataRepo`**: Uses the GraalVM reachability metadata repository (default: `true`)
-- **`metadataRepoVersion`**: Version of the GraalVM reachability metadata repository: the version of the whole
+- **`metadataRepo.enable`**: Uses the GraalVM reachability metadata repository (default: `true`)
+- **`metadataRepo.version`**: Version of the GraalVM reachability metadata repository: the version of the whole
   repository zip, applied to all modules. If not set, the [Spring Boot plugin](https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.springboot)
   sets the one of the app's Spring Boot version; otherwise `1.1.20`
-- **`metadataRepoExcludedModules`**: Comma-separated modules (`group:artifact`) whose metadata of the repository is
+- **`metadataRepo.excludedModules`**: Comma-separated modules (`group:artifact`) whose metadata of the repository is
   not applied, whatever their version
-- **`metadataRepoModuleVersions`**: Comma-separated metadata versions forced per module, as
+- **`metadataRepo.moduleVersions`**: Comma-separated metadata versions forced per module, as
   `group:artifact:metadataVersion`, instead of the one picked from the version of the library
 - **`includeMainClassArg`**: Whether to specify the main class in command line arguments (default: `true`)
 - **`includeAllResources`**: Includes all resources of the application classpath (its directories and jars) in the
@@ -6228,7 +6419,7 @@ same folders as the GraalVM Maven and Gradle plugins (Native Build Tools), so th
   one whose `default-for` matches it, otherwise the `latest` one.
 - The modules listed in `requires` get their folder too, and a folder marked `override` replaces the metadata
   embedded in the library jar.
-- Disable it with `@native.useMetadataRepo=false` if you provide your own metadata.
+- Disable it with `@native.metadataRepo.enable=false` if you provide your own metadata.
 
 `jeka native: info` shows the repository version and the folders it provides, without compiling. Add `--verbose`
 to see the folder picked per module, e.g.
@@ -6243,23 +6434,23 @@ As the Maven and Gradle plugins apply the repository of their own version, the v
   Native Build Tools version managed by the app's Spring Boot version (`native-build-tools-plugin.version` of
   `spring-boot-dependencies`, e.g. `1.1.18` for Spring Boot 4.2.0), as with Maven and Gradle.
 - Otherwise, it is `1.1.20`.
-- `@native.metadataRepoVersion` always wins.
+- `@native.metadataRepo.version` always wins.
 
 **Same settings in Maven, Gradle and JeKa**
 
 | Setting                       | Maven (`native-maven-plugin`)                              | Gradle (`org.graalvm.buildtools.native`)        | JeKa                                   |
 |-------------------------------|------------------------------------------------------------|-------------------------------------------------|----------------------------------------|
-| Use the repository            | `<metadataRepository><enabled>`                            | `graalvmNative.metadataRepository.enabled`      | `@native.useMetadataRepo`              |
-| Repository version            | `<metadataRepository><version>`                            | `graalvmNative.metadataRepository.version`      | `@native.metadataRepoVersion`          |
-| Exclude a module              | `<metadataRepository><dependencies><dependency><exclude>`  | `graalvmNative.metadataRepository.excludedModules` | `@native.metadataRepoExcludedModules` |
-| Force the folder of a module  | `<metadataRepository><dependencies><dependency><metadataVersion>` | `graalvmNative.metadataRepository.moduleToConfigVersion` | `@native.metadataRepoModuleVersions` |
+| Use the repository            | `<metadataRepository><enabled>`                            | `graalvmNative.metadataRepository.enabled`      | `@native.metadataRepo.enable`              |
+| Repository version            | `<metadataRepository><version>`                            | `graalvmNative.metadataRepository.version`      | `@native.metadataRepo.version`          |
+| Exclude a module              | `<metadataRepository><dependencies><dependency><exclude>`  | `graalvmNative.metadataRepository.excludedModules` | `@native.metadataRepo.excludedModules` |
+| Force the folder of a module  | `<metadataRepository><dependencies><dependency><metadataVersion>` | `graalvmNative.metadataRepository.moduleToConfigVersion` | `@native.metadataRepo.moduleVersions` |
 
 **When the metadata of a library breaks the executable**
 
 Exclude that library only, as with the GraalVM plugins:
 
 ```properties
-@native.metadataRepoExcludedModules=org.example:some-lib, org.example:other-lib
+@native.metadataRepo.excludedModules=org.example:some-lib, org.example:other-lib
 ```
 
 For example, the `3.0.3` folder of `org.springdoc:springdoc-openapi-starter-webmvc-ui`, applied to springdoc 3.x by
@@ -6267,7 +6458,7 @@ repositories `1.1.18` and `1.1.20`, makes Spring Boot executables built on macOS
 (`NoClassDefFoundError: Could not initialize class org.slf4j.MarkerFactory`), with JeKa as with Maven and Gradle:
 
 ```properties
-@native.metadataRepoExcludedModules=org.springdoc:springdoc-openapi-starter-webmvc-ui
+@native.metadataRepo.excludedModules=org.springdoc:springdoc-openapi-starter-webmvc-ui
 ```
 
 ### Requirements
@@ -6287,10 +6478,10 @@ See [native API](api-native.md) for low-level API details.
 |-------|-------------|
 |args [String] |Extra arguments to pass to native-image compiler. |
 |staticLink [enum:JkNativeCompilation$StaticLink] |Specifies whether the generated executable must be statically linked with native libs. |
-|useMetadataRepo [boolean] |If true, the GraalVM reachability metadata repository provides the native-image configuration of the libraries, as the GraalVM Maven and Gradle plugins do. |
-|metadataRepoVersion [String] |Version of the GraalVM reachability metadata repository: the version of the whole repository zip, applied to all modules (as <metadataRepository><version> in Maven, metadataRepository.version in Gradle). If not set, a KBean may provide it (springboot: the Native Build Tools version of the Spring Boot BOM), otherwise 1.1.20. |
-|metadataRepoExcludedModules [String] |Comma-separated modules (group:artifact) whose metadata of the repository is not applied, e.g. when it breaks the native executable. |
-|metadataRepoModuleVersions [String] |Comma-separated metadata versions forced per module, as group:artifact:metadataVersion, instead of the one picked from the version of the library (as <metadataVersion> in Maven, moduleToConfigVersion in Gradle). |
+|metadataRepo.enable [boolean] |If true, the GraalVM reachability metadata repository provides the native-image configuration of the libraries, as the GraalVM Maven and Gradle plugins do. |
+|metadataRepo.version [String] |Version of the GraalVM reachability metadata repository: the version of the whole repository zip, applied to all modules (as <metadataRepository><version> in Maven, metadataRepository.version in Gradle). If not set, a KBean may provide it (springboot: the Native Build Tools version of the Spring Boot BOM), otherwise 1.1.20. |
+|metadataRepo.excludedModules [String] |Comma-separated modules (group:artifact) whose metadata of the repository is not applied, e.g. when it breaks the native executable. |
+|metadataRepo.moduleVersions [String] |Comma-separated metadata versions forced per module, as group:artifact:metadataVersion, instead of the one picked from the version of the library (as <metadataVersion> in Maven, moduleToConfigVersion in Gradle). |
 |includeMainClassArg [boolean] |If false, the main class won't be specified in command line arguments. This means that it is expected to be mentioned in aot config files. |
 |includeAllResources [boolean] |If true, all resources will be included in the native image. |
 
@@ -6299,7 +6490,7 @@ See [native API](api-native.md) for low-level API details.
 
 |Method  |Description  |
 |--------|-------------|
-|compile |Creates a native image from the project's compiled classes and runtime dependencies.<br/>Compiles the classes first if needed. |
+|compile |Creates a native image from the project's compiled classes and runtime dependencies.<br/>Compiles the classes first if needed.<br/>After 'maven: wrapPackage' or 'gradle: wrapPackage', compiles the jar they produced instead: the Maven or Gradle build needs no native configuration. |
 |info |Displays the version of the GraalVM reachability metadata repository and the folders it provides for the runtime dependencies, as 'compile' applies them. Use it to compare with the GraalVM Maven and Gradle plugins (--verbose shows the folder picked per dependency). |
 
 <!-- Page: Reference > Bundled KBeans > Build > bundle (https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-bundle.md) -->
@@ -6444,9 +6635,9 @@ protected void init() {
 
 
 
-**This KBean post-initializes the following KBeans:**
+**On initialization, as with `@bundle=on`, this KBean acts on:**
 
-|Post-initialised KBean   |Description  |
+|KBean  |Description  |
 |-------|-------------|
 |ProjectKBean |Adds the bundled application to 'project: pack' actions, if 'projectPack=true'. |
 
@@ -6524,21 +6715,21 @@ Native image names are prefixed with `native-`.
 The tag is `latest` when the version is a SNAPSHOT or not specified.
 To use another name:
 ```properties title="jeka.properties"
-@docker.jvmImageName=my-app:$version
-@docker.nativeImageName=my-app-native:$version
+@docker.jvmImage.name=my-app:$version
+@docker.nativeImage.name=my-app-native:$version
 ```
 
 **Example Configuration:**
 
 Specify base image:
 ```properties
-@docker.nativeBaseImage=gcr.io/distroless/static-debian12:nonroot
+@docker.nativeImage.base=gcr.io/distroless/static-debian12:nonroot
 ```
 
 Add JVM agents:
 ```properties
-@docker.jvmAgents.0.coordinate=io.opentelemetry.javaagent:opentelemetry-javaagent:2.16.0
-@docker.jvmAgents.0.optionLine=-Dotel.traces.exporter=otlp,-Dotel.metrics.exporter=otlp
+@docker.jvmImage.agents.0.coordinate=io.opentelemetry.javaagent:opentelemetry-javaagent:2.16.0
+@docker.jvmImage.agents.0.optionLine=-Dotel.traces.exporter=otlp,-Dotel.metrics.exporter=otlp
 ```
 
 **Example for programmatic customization:**
@@ -6581,15 +6772,15 @@ which contains all the Docker context needed to build the image with a Docker cl
 
 |Field  |Description  |
 |-------|-------------|
-|jvmImageName [String] |Explicit full name of the JVM image to build. It may include the placeholders '$groupId', '$artifactId', and '$version'.<br/>If not specified, the image name will be inferred from the project information. |
-|nativeImageName [String] |Explicit full name of the native image to build. It may include the placeholders '$groupId', '$artifactId', and '$version'.<br/>If not specified, the image name will be inferred from the project information. |
-|jvmBaseImage [String] |Base image to construct the Docker image. |
-|jvmOptions [String] |Space-separated list of additional JVM options to use when running the container's Java process. |
-|nativeBaseImage [String] |Base image for the native Docker image to build. It can be replaced by a distro-less image as 'gcr.io/distroless/static-debian12:nonroot'. |
-|nativeNonRootUser [enum:JkDockerBuild$NonRootMode] |Specifies the policy for creating a non-root user in the native Docker image. |
-|jvmNonRootUser [enum:JkDockerBuild$NonRootMode] |Specifies the policy for creating a non-root user in the JVM Docker image. |
-|jvmAgents.[key].coordinate [String] |Coordinate of the JVM agent, e.g. 'io.opentelemetry.javaagent:opentelemetry-javaagent:1.32.0'. |
-|jvmAgents.[key].optionLine [String] |Option line to pass to the agent, e.g. '-Dotel.traces.exporter=otlp,-Dotel.metrics.exporter=otlp'. |
+|jvmImage.name [String] |Explicit full name of the JVM image to build. It may include the placeholders '$groupId', '$artifactId', and '$version'.<br/>If not specified, the image name will be inferred from the project information. |
+|jvmImage.base [String] |Base image to construct the Docker image. |
+|jvmImage.jvmOptions [String] |Space-separated list of additional JVM options to use when running the container's Java process. |
+|jvmImage.nonRootUser [enum:JkDockerBuild$NonRootMode] |Specifies the policy for creating a non-root user in the JVM Docker image. |
+|jvmImage.agents.[key].coordinate [String] |Coordinate of the JVM agent, e.g. 'io.opentelemetry.javaagent:opentelemetry-javaagent:1.32.0'. |
+|jvmImage.agents.[key].optionLine [String] |Option line to pass to the agent, e.g. '-Dotel.traces.exporter=otlp,-Dotel.metrics.exporter=otlp'. |
+|nativeImage.name [String] |Explicit full name of the native image to build. It may include the placeholders '$groupId', '$artifactId', and '$version'.<br/>If not specified, the image name will be inferred from the project information. |
+|nativeImage.base [String] |Base image for the native Docker image to build. It can be replaced by a distro-less image as 'gcr.io/distroless/static-debian12:nonroot'. |
+|nativeImage.nonRootUser [enum:JkDockerBuild$NonRootMode] |Specifies the policy for creating a non-root user in the native Docker image. |
 
 
 **This KBean exposes the following methods:**
@@ -6680,6 +6871,7 @@ Build with Maven and copy the content of the *target* directory to *jeka-output*
 ```shell
 jeka maven: wrapPackage
 jeka maven: wrapPackage appModule=app args="-Pnative"
+jeka maven: wrapPackage native: compile   # compiles the produced fat JAR to a native executable
 ```
 `wrapPackage` runs `clean package` without tests. In multi-module Maven projects, `appModule` is the module containing the application.
 See [Source-Runnable Applications](../how-to/source-runnable.md#make-a-maven-project-runnable).
@@ -6727,7 +6919,7 @@ See [Migrate a Maven Project](../how-to/migrate-from-maven.md) for all the steps
 |publishLocal |Publishes the Maven publication on the local JeKa repository. |
 |publishLocalM2 |Publishes the Maven publication on the local M2 repository. This is the local repository of Maven. |
 |wrap |Runs Maven from Jeka using arguments from 'args' field. |
-|wrapPackage |Calls Maven 'clean package' (skipping tests) from Jeka, empties jeka-output, then copies the produced artifacts there, where 'jeka -p' finds the jar to run. |
+|wrapPackage |Calls Maven 'clean package' (skipping tests) from Jeka, empties jeka-output, then copies the produced artifacts there, where 'jeka -p' finds the jar to run. Followed by 'native: compile', makes this jar a native executable. |
 
 <!-- Page: Reference > Bundled KBeans > IDE Support > intellij (https://raw.githubusercontent.com/jeka-dev/jeka/master/docs/reference/kbeans-intellij.md) -->
 
@@ -7109,7 +7301,7 @@ Example: `jeka.app.url.trusted=github.com/djeang/` will trust URLs formed as:
 |-------|-------------|
 |repo [String] |Git Remote repository URL of the app to install. |
 |name [String] |Specifies the name of the app to install, update or uninstall. |
-|tag [String] |Git tag to install, or '@' for the last commit of the default branch. When set, no version is asked. |
+|tag [String] |Git tag to install, the full hash of a commit, or '@' for the last commit of the default branch. When set, no version is asked. |
 |force [boolean] |If true, 'uninstall' does not fail when no app has the specified name. |
 |description [String] |Short description of the app provided by the application author. |
 |url [String] |Specifies the url to trust. |
@@ -7393,10 +7585,46 @@ declaration.
     KBean name, Maven coordinate and documentation URL. `jeka --doc` only lists the KBeans already on the classpath.
     The list comes from [official-plugins.properties](https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/official-plugins.properties).
 
+## Initialize a Plugin
+
+Adding a plugin to the classpath makes its methods available. It changes the build only once it is *initialized*, by either:
+
+- `@<kbean>=on` in `jeka.properties`, as `@jacoco=on`: on every run;
+- its name on the command line, as `jeka project: test jacoco:`: for this run only. Calling one of its methods, as
+  `jeka spotless: check`, names it too. `-D@jacoco=on` is equivalent, but longer.
+
+Setting its properties, as `@jacoco.htmlReport=true`, doesn't initialize it. See
+[Which KBeans Are Initialized](../concepts/kbean-lifecycle.md#which-kbeans-are-initialized).
+
+| Plugin | `@<kbean>=on` | What initialization does |
+|---|---|---|
+| `jacoco` | Required | Runs the tests with the JaCoCo agent, and writes the coverage reports. |
+| `springboot` | Required | Creates bootable jars, compiles with `-parameters`, adapts tests, scaffolding, Docker images and native executables. |
+| `kotlin` | Required | Compiles the Kotlin sources of the project. They are ignored without it. |
+| `nodejs` | Required | Builds and tests the JS application with the project. |
+| `protobuf` | Required | Generates Java sources from the `.proto` files before each compilation. |
+| `osgi` | Required | Adds the OSGi headers to the jar of the project. |
+| `javafx` | Required | Adds the JavaFX libraries of your platform, and runs the application with the JavaFX modules. |
+| `android` | Required | Compiles against the Android SDK, and creates the AAR or the APK. |
+| `openapi` | Optional | Generates the code before each compilation. Without it, run `openapi: generate`. |
+| `sonarqube` | Optional | Adds the analysis to `project: checkQuality` and `project: build`. Without it, run `sonarqube: run`. |
+| `spotless` | Optional | Adds the format check to `project: checkQuality` and `project: build`. Without it, run `spotless: check`. |
+| `owasp` | Optional | Adds the analysis to `project: checkQuality` and `project: build`. Without it, run `owasp: check`. |
+| `checkstyle` | Optional | Adds the check to `project: checkQuality` and `project: build`. Without it, run `checkstyle: check`. |
+| `pmd` | Optional | Adds the check to `project: checkQuality` and `project: build`. Without it, run `pmd: check`. |
+| `spotbugs` | Optional | Runs SpotBugs after each compilation. Without it, run `spotbugs: run`. |
+| `nexus` | Optional | Closes and releases the staging repositories after `maven: publish`. Without it, run `nexus: closeAndRelease`. |
+| `centralportal` | Not needed | Nothing: run `centralportal: publish`. |
+| `gradle` | Not needed | Nothing: run `gradle: wrapPackage`. |
+| `jib` | Not needed | Nothing: run `jib: buildToRegistry`. |
+| `pitest` | Not needed | Nothing: run `pitest: run`. |
+
+The README of each plugin compares its commands with and without initialization.
+
 ## Official Plugins
 
 Official plugins are KBeans published on Maven Central, under the `dev.jeka` group. Add one to the classpath as shown above,
-then activate its KBean in `jeka.properties` (e.g. `@jacoco=on`) or invoke it from the command line (e.g. `jacoco: --doc`).
+then [initialize it](#initialize-a-plugin) if it needs to be. `jeka jacoco: --doc` shows its documentation.
 
 Plugins released with JeKa take the version of the JeKa running them: no version is needed.
 
@@ -7426,7 +7654,7 @@ Plugins maintained in their own repository need a version, as `dev.jeka:javafx-p
 | [`checkstyle`](https://github.com/jeka-dev/checkstyle-plugin) | `dev.jeka:checkstyle-plugin` | Check Java code style with Checkstyle (XML/HTML reports, violation threshold). |
 | [`pmd`](https://github.com/jeka-dev/pmd-plugin) | `dev.jeka:pmd-plugin` | Find common programming flaws in Java sources with PMD (XML/HTML reports, violation threshold, import of SonarQube rules). |
 | [`pitest`](https://github.com/jeka-dev/pitest-plugin) | `dev.jeka:pitest-plugin` | Mutation testing with PIT (pitest), with mutation score and coverage thresholds. |
-| [`android`](https://github.com/jeka-dev/android-plugin) | `dev.jeka:android-plugin` | Experimental, not released yet: build Android libraries (AAR) and apps (APK, AAB) without Android Studio. |
+| [`android`](https://github.com/jeka-dev/android-plugin) | `dev.jeka:android-plugin` | Experimental, not released yet: build Android libraries (AAR) and apps (APK, AAB) without Android Studio. `jeka android: guide` tells how to create, build and test an app: read it first. |
 
 `jeka --doc-plugins` prints the same list, and marks the plugins already on the classpath.
 
@@ -8203,7 +8431,7 @@ io.micrometer:micrometer-core:1.12.0 optional  # not fetched by the projects dep
 
 [compile-only]
 jakarta.servlet:jakarta.servlet-api:6.1.0
-org.openjfx:javafx-base:${jeka.platform.os}:21.0.2  # properties are interpolated
+org.openjfx:javafx-base:${jeka.platform.os}:21.0.2  # properties are interpolated; ${my.prop:default} gives a default value
 com.github.tjake:jlama-native:${maven.classifier.os}-${maven.classifier.arch}:: # specify a classifier without specifying the version
 
 [runtime]
@@ -8379,7 +8607,7 @@ The commands, files and properties you use every day. Each line links to the det
 | `jeka.java.version=25` | The JDK | [JDK Selection](concepts/properties.md#jdk-selection) |
 | `jeka.kbean.default=project` | The default KBean | [Default KBean](reference/kbeans.md#default-kbean) |
 | `jeka.classpath=dev.jeka:jacoco-plugin` | Plugins | [Plugins](reference/plugins.md) |
-| `@project=on` | Activates a KBean | [KBean Properties](concepts/properties.md#properties-that-configure-kbeans) |
+| `@project=on` | Initializes a KBean on every run | [KBean Properties](concepts/properties.md#properties-that-configure-kbeans) |
 | `@project.pack.jarType=FAT` | A KBean field | [KBean Properties](concepts/properties.md#properties-that-configure-kbeans) |
 | `jeka.repos.download=...` | Repositories | [Repositories](reference/properties.md#repositories) |
 | `jeka.test.skip=true` | Skips the tests | [Tests](how-to/tests.md#skip-the-tests) |
@@ -8496,6 +8724,32 @@ Most builds have nothing to change. Check these names in `jeka.properties`, your
 | `jeka eclipse: all` | `jeka eclipse: syncAll`, as `intellij: syncAll` | Error: `Unmatched argument at index 0: 'all'`. |
 | `--duration`, `--animations`, `--stderr` | `--log-duration`, `--log-animations`, `--log-stderr` | Still works: the former names are kept as hidden aliases. |
 | `jeka-output/j2e-war` (exploded WAR) | `jeka-output/exploded-war` | A script or `Dockerfile` reading the folder doesn't find it. |
+
+### Properties Renamed in 0.12.5
+
+The options of the KBeans follow the same rules before 1.0: options on the same subject are grouped, a list has a plural name,
+and the version of a tool is `xxxVersion`. A former name is reported by a warning, then ignored:
+
+| Before | Since 0.12.5 |
+|---|---|
+| `@docker.jvmImageName`, `jvmBaseImage`, `jvmOptions`, `jvmNonRootUser`, `jvmAgents` | `@docker.jvmImage.name`, `jvmImage.base`, `jvmImage.jvmOptions`, `jvmImage.nonRootUser`, `jvmImage.agents` |
+| `@docker.nativeImageName`, `nativeBaseImage`, `nativeNonRootUser` | `@docker.nativeImage.name`, `nativeImage.base`, `nativeImage.nonRootUser` |
+| `@native.useMetadataRepo`, `metadataRepoVersion`, `metadataRepoExcludedModules`, `metadataRepoModuleVersions` | `@native.metadataRepo.enable`, `metadataRepo.version`, `metadataRepo.excludedModules`, `metadataRepo.moduleVersions` |
+| `@jib.registryUsername`, `registryPassword`, `allowInsecureRegistries` | `@jib.registry.username`, `registry.password`, `registry.allowInsecure`; the environment variables are unchanged |
+| `@kotlin.plugin.N`, `pluginOption.N`, `preset.N` | `@kotlin.plugins.N`, `pluginOptions.N`, `presets.N` |
+| `@owasp.version` | `@owasp.owaspVersion` |
+
+On the command line, a former name is an error: `jeka docker: build jvmImageName=my-app` becomes
+`jeka docker: build jvmImage.name=my-app`. In `jeka-src`, the fields of the KBeans follow the same names:
+`dockerKBean.jvmImage.base`.
+
+The next releases of the external plugins do the same:
+
+| Plugin | Before | After |
+|---|---|---|
+| `checkstyle`, `pmd`, `javafx` | `version` | `checkstyleVersion`, `pmdVersion`, `javafxVersion` |
+| `pitest` | `outputFormats` | `formats` |
+| `spotbugs` | `spotbugs: run`, `failOnBugs` (`false` by default) | `spotbugs: check`, `failOnViolation` (`true` by default). It runs with `project: checkQuality` and `project: build`, no longer after each compilation |
 
 ### If Your Build Has Java Code in `jeka-src`
 
@@ -8723,7 +8977,7 @@ A lookup that may find nothing is named `find…` and returns an `Optional`, as 
 | `JkBaseScaffold`, `BaseKBean.BaseScaffoldOptions`, `BaseKBean.getBaseScaffold()` | `JkJekasrcScaffold`, `JekasrcKBean.JekasrcScaffoldOptions`, `JekasrcKBean.getJekasrcScaffold()` | Same. |
 | `NodeJsKBean` (KBean `nodeJs`) | `NodejsKBean` (KBean `nodejs`); `nodeJs` still works, with a warning | The only KBean name in camelCase; the artifact and package are `nodejs`. |
 | `@openapi.helpGenerator` (property) | `@openapi.generatorName` | The property had the name of the `helpGenerator` command. |
-| `DockerKBean.JvmConfig` | `@docker.jvmImageName`, `jvmBaseImage`, `jvmOptions`, `jvmAgents` | Unused class duplicating these properties. |
+| `DockerKBean.JvmConfig` | `@docker.jvmImage.name`, `jvmImage.base`, `jvmImage.jvmOptions`, `jvmImage.agents` | Unused class duplicating these properties. |
 | `jeka eclipse: all` | `jeka eclipse: syncAll` | Same name as `intellij: syncAll`. |
 | Option classes of the KBeans with a `Jk` prefix: `ProjectKBean.JkPackOptions`, `JkTestOptions`, `JkLayoutOptions`, `JkCompilationOptions`, `JkRunOptions`, `JkProjectScaffoldOptions`, `JkPublishOptions`, `MavenKBean.JkPublicationOptions`, `JkScaffoldOptions`, `JkGitVersioning` | The same names without `Jk` (`ProjectKBean.PackOptions`, `ScaffoldOptions`, `GitVersioning`…); `jeka.properties` is unchanged | Engine classes have no `Jk` prefix, as `JekasrcKBean.JekasrcScaffoldOptions` or `BundleKBean.JlinkOptions`. |
 | `--duration`, `--animations`, `--stderr` | `--log-duration`, `--log-animations`, `--log-stderr` (short options `-ld` and `-la` unchanged); the former names still work, hidden from the help | All log options start with `--log-`, as `--log-style`. |

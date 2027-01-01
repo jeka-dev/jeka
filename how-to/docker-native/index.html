@@ -2736,7 +2736,7 @@ compiles only when there are no compiled classes yet: after changing the code, r
 <h2 id="name-the-image">Name the Image<a class="headerlink" href="#name-the-image" title="Permanent link">&para;</a></h2>
 <p>By default, the image is named after the module id (<code>org.example:my-app</code> gives <code>org.example-my-app</code>), or after the base
 directory when there is none. The tag is the version, or <code>latest</code> for a snapshot. To choose the name:</p>
-<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-2-1"><span class="na">@docker.jvmImageName</span><span class="o">=</span><span class="s">registry.example.com/my-app:1.0.0</span>
+<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-2-1"><span class="na">@docker.jvmImage.name</span><span class="o">=</span><span class="s">registry.example.com/my-app:1.0.0</span>
 </span></code></pre></div>
 <h2 id="compile-a-native-executable">Compile a Native Executable<a class="headerlink" href="#compile-a-native-executable" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1">jeka<span class="w"> </span>native:<span class="w"> </span>compile
@@ -2757,7 +2757,7 @@ files) at runtime, include them:</p>
 <p>To reduce the size of a native image further, use a distroless base image. These images have no libc: link the
 executable statically.</p>
 <div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-6-1"><span class="na">@native.staticLink</span><span class="o">=</span><span class="s">MUSL</span>
-</span><span id="__span-6-2"><span class="na">@docker.nativeBaseImage</span><span class="o">=</span><span class="s">gcr.io/distroless/static-debian12:nonroot</span>
+</span><span id="__span-6-2"><span class="na">@docker.nativeImage.base</span><span class="o">=</span><span class="s">gcr.io/distroless/static-debian12:nonroot</span>
 </span></code></pre></div>
 <h2 id="build-an-image-from-a-remote-repository">Build an Image from a Remote Repository<a class="headerlink" href="#build-an-image-from-a-remote-repository" title="Permanent link">&para;</a></h2>
 <p><code>-r</code> builds the image of an application from its Git repository, without cloning it yourself:</p>

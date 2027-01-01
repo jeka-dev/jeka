@@ -2876,7 +2876,7 @@
 
 <h1 id="customize-a-build-in-java">Customize a Build in Java<a class="headerlink" href="#customize-a-build-in-java" title="Permanent link">&para;</a></h1>
 <p>When properties are not enough, write a KBean in <code>jeka-src</code> that configures the others. The scaffolds create one,
-<code>Custom.java</code>, activated by <code>@custom=on</code> in <code>jeka.properties</code>. Another KBean of <code>jeka-src</code> runs its <code>@JkPreInit</code> and
+<code>Custom.java</code>, initialized by <code>@custom=on</code> in <code>jeka.properties</code>. Another KBean of <code>jeka-src</code> runs its <code>@JkPreInit</code> and
 <code>@JkPostInit</code> methods only when it is initialized: add <code>@&lt;name&gt;=on</code> to <code>jeka.properties</code> (as <code>@build=on</code>), or name it on
 the command line (<code>jeka build: ...</code>). <a href="../../concepts/kbean-lifecycle/">KBean Lifecycle</a> explains when each hook runs.</p>
 <h2 id="configure-the-project">Configure the Project<a class="headerlink" href="#configure-the-project" title="Permanent link">&para;</a></h2>
@@ -2902,7 +2902,7 @@ when <code>@JkPostInit</code> methods run. <code>required = true</code> initiali
 The <code>JkProject</code> API is described in the <a href="../../reference/api-project/">Project API</a>.</p>
 <h2 id="add-a-custom-task-to-the-build">Add a Custom Task to the Build<a class="headerlink" href="#add-a-custom-task-to-the-build" title="Permanent link">&para;</a></h2>
 <p>To run your own code as part of the build, insert an action in the compilation. This one embeds generated resources in
-the jar: the Markdown files of <code>src/main/help</code>, and an index of their names. <code>@custom=on</code> in <code>jeka.properties</code> activates
+the jar: the Markdown files of <code>src/main/help</code>, and an index of their names. <code>@custom=on</code> in <code>jeka.properties</code> initializes
 it, and no extra command is needed.</p>
 <p>Only <code>postInit</code>, which plugs the action in, depends on JeKa. The action is plain Java: use the JDK or any library
 (<a href="../../reference/kbeans/"><code>@JkDep</code></a>) in it, and the <code>Jk*</code> classes only where they save code.</p>

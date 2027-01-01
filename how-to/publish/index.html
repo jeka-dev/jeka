@@ -2882,7 +2882,9 @@ Maven Central requires metadata, provided as follows:
 </span></code></pre></div>
 <div class="language-shell highlight"><pre><span></span><code><span id="__span-8-1">jeka<span class="w"> </span>project:<span class="w"> </span>pack<span class="w"> </span>centralportal:<span class="w"> </span>publish
 </span></code></pre></div>
-Credentials and signing key are read from environment variables. See the plugin documentation.</p>
+In a multi-module build, <code>centralportal: publishAll</code> publishes all the modules in a single deployment. It counts once in the
+<a href="https://central.sonatype.org/publish/maven-central-publishing-limits/">monthly limits of Maven Central</a>, instead of once per module.</p>
+<p>Credentials and signing key are read from environment variables. See the plugin documentation.</p>
 <h2 id="publish-a-bom-of-a-multi-module-build">Publish a BOM of a Multi-Module Build<a class="headerlink" href="#publish-a-bom-of-a-multi-module-build" title="Permanent link">&para;</a></h2>
 <p>In a <a href="../multi-module/">multi-module project</a>, the parent can publish a BOM listing the modules that contain a <code>project</code> KBean:
 <div class="language-properties highlight"><span class="filename">jeka.properties of the parent directory</span><pre><span></span><code><span id="__span-9-1"><span class="na">_jeka.child-bases</span><span class="o">=</span><span class="s">core, plugins/*</span>

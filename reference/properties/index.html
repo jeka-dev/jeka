@@ -2874,8 +2874,11 @@ the upper case form (<code>JEKA_JAVA_VERSION</code>). With the upper case form, 
 with the JDK selected without it, and projects compile for that JDK.</p>
 <p>The <code>JEKA_OPTS</code> environment variable is not a property: the launcher reads it, and passes its options to the JVM running
 JeKa, as in <code>JEKA_OPTS="-Xmx2g -Dmy.prop=value"</code>. Quotes group words. The versions after 0.12.2 put
-<code>-XX:TieredStopAtLevel=1</code> before these options, for a faster startup. <code>JEKA_OPTS="-XX:TieredStopAtLevel=4"</code> restores the
+<code>-XX:TieredStopAtLevel=1</code> before these options, for a faster startup, and from 0.12.5 <code>-XX:ReservedCodeCacheSize=240m</code>. <code>JEKA_OPTS="-XX:TieredStopAtLevel=4"</code> restores the
 standard JIT compilation of the JVM: see <a href="../../how-to/network-ci/#speed-up-very-large-builds">Speed Up Very Large Builds</a>.</p>
+<p>The <code>JEKA_CDS</code> environment variable, from 0.12.5, is read by the launcher too. <code>off</code> starts JeKa without its
+<a href="../../under-the-hood/#cds-archive">CDS archive</a>, and <code>on</code> creates this archive even when the
+distribution has just been downloaded, or is set with <code>jeka.distrib.location</code>.</p>
 <p>JeKa also provides these properties, to use in other values (<code>${jeka.platform.os}</code>):</p>
 <table>
 <thead>
@@ -2957,8 +2960,8 @@ with a relative <code>file:</code> URL, such as <code>file:../repo</code>, JeKa 
 Don't commit credentials: put them in <code>global.properties</code>, or in the
 <a href="../../concepts/properties/#local-values-jekalocalproperties"><code>jeka.local.properties</code></a> of the build, either as is or
 as a reference to an environment variable, as <code>${MY_REPO_PASSWORD}</code>. The two files differ when the variable is not
-defined: in <code>jeka.local.properties</code> (or <code>jeka.properties</code>), every command fails; in <code>global.properties</code>, the
-username and the password of the repository are both ignored, with a warning. See
+defined and the reference has no default value: in <code>jeka.local.properties</code> (or <code>jeka.properties</code>), every command fails; in
+<code>global.properties</code>, the username and the password of the repository are both ignored, with a warning. See
 <a href="../../concepts/properties/#interpolation">Interpolation</a>.</p>
 <p>A reference in <code>global.properties</code> can be defined in <code>jeka.local.properties</code>, as <code>jeka setup: importMavenSettings</code>
 suggests.</p>

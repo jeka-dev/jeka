@@ -2067,6 +2067,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#initialize-a-plugin" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Initialize a Plugin
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#official-plugins" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2594,6 +2605,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#initialize-a-plugin" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Initialize a Plugin
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#official-plugins" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2660,9 +2682,130 @@ declaration.</p>
 KBean name, Maven coordinate and documentation URL. <code>jeka --doc</code> only lists the KBeans already on the classpath.
 The list comes from <a href="https://github.com/jeka-dev/jeka/blob/master/core/src/main/java/dev/jeka/core/tool/official-plugins.properties">official-plugins.properties</a>.</p>
 </div>
+<h2 id="initialize-a-plugin">Initialize a Plugin<a class="headerlink" href="#initialize-a-plugin" title="Permanent link">&para;</a></h2>
+<p>Adding a plugin to the classpath makes its methods available. It changes the build only once it is <em>initialized</em>, by either:</p>
+<ul>
+<li><code>@&lt;kbean&gt;=on</code> in <code>jeka.properties</code>, as <code>@jacoco=on</code>: on every run;</li>
+<li>its name on the command line, as <code>jeka project: test jacoco:</code>: for this run only. Calling one of its methods, as
+  <code>jeka spotless: check</code>, names it too. <code>-D@jacoco=on</code> is equivalent, but longer.</li>
+</ul>
+<p>Setting its properties, as <code>@jacoco.htmlReport=true</code>, doesn't initialize it. See
+<a href="../../concepts/kbean-lifecycle/#which-kbeans-are-initialized">Which KBeans Are Initialized</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Plugin</th>
+<th><code>@&lt;kbean&gt;=on</code></th>
+<th>What initialization does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>jacoco</code></td>
+<td>Required</td>
+<td>Runs the tests with the JaCoCo agent, and writes the coverage reports.</td>
+</tr>
+<tr>
+<td><code>springboot</code></td>
+<td>Required</td>
+<td>Creates bootable jars, compiles with <code>-parameters</code>, adapts tests, scaffolding, Docker images and native executables.</td>
+</tr>
+<tr>
+<td><code>kotlin</code></td>
+<td>Required</td>
+<td>Compiles the Kotlin sources of the project. They are ignored without it.</td>
+</tr>
+<tr>
+<td><code>nodejs</code></td>
+<td>Required</td>
+<td>Builds and tests the JS application with the project.</td>
+</tr>
+<tr>
+<td><code>protobuf</code></td>
+<td>Required</td>
+<td>Generates Java sources from the <code>.proto</code> files before each compilation.</td>
+</tr>
+<tr>
+<td><code>osgi</code></td>
+<td>Required</td>
+<td>Adds the OSGi headers to the jar of the project.</td>
+</tr>
+<tr>
+<td><code>javafx</code></td>
+<td>Required</td>
+<td>Adds the JavaFX libraries of your platform, and runs the application with the JavaFX modules.</td>
+</tr>
+<tr>
+<td><code>android</code></td>
+<td>Required</td>
+<td>Compiles against the Android SDK, and creates the AAR or the APK.</td>
+</tr>
+<tr>
+<td><code>openapi</code></td>
+<td>Optional</td>
+<td>Generates the code before each compilation. Without it, run <code>openapi: generate</code>.</td>
+</tr>
+<tr>
+<td><code>sonarqube</code></td>
+<td>Optional</td>
+<td>Adds the analysis to <code>project: checkQuality</code> and <code>project: build</code>. Without it, run <code>sonarqube: run</code>.</td>
+</tr>
+<tr>
+<td><code>spotless</code></td>
+<td>Optional</td>
+<td>Adds the format check to <code>project: checkQuality</code> and <code>project: build</code>. Without it, run <code>spotless: check</code>.</td>
+</tr>
+<tr>
+<td><code>owasp</code></td>
+<td>Optional</td>
+<td>Adds the analysis to <code>project: checkQuality</code> and <code>project: build</code>. Without it, run <code>owasp: check</code>.</td>
+</tr>
+<tr>
+<td><code>checkstyle</code></td>
+<td>Optional</td>
+<td>Adds the check to <code>project: checkQuality</code> and <code>project: build</code>. Without it, run <code>checkstyle: check</code>.</td>
+</tr>
+<tr>
+<td><code>pmd</code></td>
+<td>Optional</td>
+<td>Adds the check to <code>project: checkQuality</code> and <code>project: build</code>. Without it, run <code>pmd: check</code>.</td>
+</tr>
+<tr>
+<td><code>spotbugs</code></td>
+<td>Optional</td>
+<td>Runs SpotBugs after each compilation. Without it, run <code>spotbugs: run</code>.</td>
+</tr>
+<tr>
+<td><code>nexus</code></td>
+<td>Optional</td>
+<td>Closes and releases the staging repositories after <code>maven: publish</code>. Without it, run <code>nexus: closeAndRelease</code>.</td>
+</tr>
+<tr>
+<td><code>centralportal</code></td>
+<td>Not needed</td>
+<td>Nothing: run <code>centralportal: publish</code>.</td>
+</tr>
+<tr>
+<td><code>gradle</code></td>
+<td>Not needed</td>
+<td>Nothing: run <code>gradle: wrapPackage</code>.</td>
+</tr>
+<tr>
+<td><code>jib</code></td>
+<td>Not needed</td>
+<td>Nothing: run <code>jib: buildToRegistry</code>.</td>
+</tr>
+<tr>
+<td><code>pitest</code></td>
+<td>Not needed</td>
+<td>Nothing: run <code>pitest: run</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>The README of each plugin compares its commands with and without initialization.</p>
 <h2 id="official-plugins">Official Plugins<a class="headerlink" href="#official-plugins" title="Permanent link">&para;</a></h2>
 <p>Official plugins are KBeans published on Maven Central, under the <code>dev.jeka</code> group. Add one to the classpath as shown above,
-then activate its KBean in <code>jeka.properties</code> (e.g. <code>@jacoco=on</code>) or invoke it from the command line (e.g. <code>jacoco: --doc</code>).</p>
+then <a href="#initialize-a-plugin">initialize it</a> if it needs to be. <code>jeka jacoco: --doc</code> shows its documentation.</p>
 <p>Plugins released with JeKa take the version of the JeKa running them: no version is needed.</p>
 <table>
 <thead>
@@ -2783,7 +2926,7 @@ then activate its KBean in <code>jeka.properties</code> (e.g. <code>@jacoco=on</
 <tr>
 <td><a href="https://github.com/jeka-dev/android-plugin"><code>android</code></a></td>
 <td><code>dev.jeka:android-plugin</code></td>
-<td>Experimental, not released yet: build Android libraries (AAR) and apps (APK, AAB) without Android Studio.</td>
+<td>Experimental, not released yet: build Android libraries (AAR) and apps (APK, AAB) without Android Studio. <code>jeka android: guide</code> tells how to create, build and test an app: read it first.</td>
 </tr>
 </tbody>
 </table>

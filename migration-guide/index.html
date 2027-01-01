@@ -2548,6 +2548,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#properties-renamed-in-0125" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Properties Renamed in 0.12.5
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#if-your-build-has-java-code-in-jeka-src" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2967,6 +2978,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         If You Use Only <code>jeka.properties</code> and the Command Line
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#properties-renamed-in-0125" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Properties Renamed in 0.12.5
       </span>
     </span>
   </a>
@@ -3420,6 +3442,73 @@ too. Start with the steps below, then read the part that matches your build.</p>
 <td><code>jeka-output/j2e-war</code> (exploded WAR)</td>
 <td><code>jeka-output/exploded-war</code></td>
 <td>A script or <code>Dockerfile</code> reading the folder doesn't find it.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="properties-renamed-in-0125">Properties Renamed in 0.12.5<a class="headerlink" href="#properties-renamed-in-0125" title="Permanent link">&para;</a></h3>
+<p>The options of the KBeans follow the same rules before 1.0: options on the same subject are grouped, a list has a plural name,
+and the version of a tool is <code>xxxVersion</code>. A former name is reported by a warning, then ignored:</p>
+<table>
+<thead>
+<tr>
+<th>Before</th>
+<th>Since 0.12.5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@docker.jvmImageName</code>, <code>jvmBaseImage</code>, <code>jvmOptions</code>, <code>jvmNonRootUser</code>, <code>jvmAgents</code></td>
+<td><code>@docker.jvmImage.name</code>, <code>jvmImage.base</code>, <code>jvmImage.jvmOptions</code>, <code>jvmImage.nonRootUser</code>, <code>jvmImage.agents</code></td>
+</tr>
+<tr>
+<td><code>@docker.nativeImageName</code>, <code>nativeBaseImage</code>, <code>nativeNonRootUser</code></td>
+<td><code>@docker.nativeImage.name</code>, <code>nativeImage.base</code>, <code>nativeImage.nonRootUser</code></td>
+</tr>
+<tr>
+<td><code>@native.useMetadataRepo</code>, <code>metadataRepoVersion</code>, <code>metadataRepoExcludedModules</code>, <code>metadataRepoModuleVersions</code></td>
+<td><code>@native.metadataRepo.enable</code>, <code>metadataRepo.version</code>, <code>metadataRepo.excludedModules</code>, <code>metadataRepo.moduleVersions</code></td>
+</tr>
+<tr>
+<td><code>@jib.registryUsername</code>, <code>registryPassword</code>, <code>allowInsecureRegistries</code></td>
+<td><code>@jib.registry.username</code>, <code>registry.password</code>, <code>registry.allowInsecure</code>; the environment variables are unchanged</td>
+</tr>
+<tr>
+<td><code>@kotlin.plugin.N</code>, <code>pluginOption.N</code>, <code>preset.N</code></td>
+<td><code>@kotlin.plugins.N</code>, <code>pluginOptions.N</code>, <code>presets.N</code></td>
+</tr>
+<tr>
+<td><code>@owasp.version</code></td>
+<td><code>@owasp.owaspVersion</code></td>
+</tr>
+</tbody>
+</table>
+<p>On the command line, a former name is an error: <code>jeka docker: build jvmImageName=my-app</code> becomes
+<code>jeka docker: build jvmImage.name=my-app</code>. In <code>jeka-src</code>, the fields of the KBeans follow the same names:
+<code>dockerKBean.jvmImage.base</code>.</p>
+<p>The next releases of the external plugins do the same:</p>
+<table>
+<thead>
+<tr>
+<th>Plugin</th>
+<th>Before</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>checkstyle</code>, <code>pmd</code>, <code>javafx</code></td>
+<td><code>version</code></td>
+<td><code>checkstyleVersion</code>, <code>pmdVersion</code>, <code>javafxVersion</code></td>
+</tr>
+<tr>
+<td><code>pitest</code></td>
+<td><code>outputFormats</code></td>
+<td><code>formats</code></td>
+</tr>
+<tr>
+<td><code>spotbugs</code></td>
+<td><code>spotbugs: run</code>, <code>failOnBugs</code> (<code>false</code> by default)</td>
+<td><code>spotbugs: check</code>, <code>failOnViolation</code> (<code>true</code> by default). It runs with <code>project: checkQuality</code> and <code>project: build</code>, no longer after each compilation</td>
 </tr>
 </tbody>
 </table>
@@ -4165,7 +4254,7 @@ release: use the public API instead.</p>
 </tr>
 <tr>
 <td><code>DockerKBean.JvmConfig</code></td>
-<td><code>@docker.jvmImageName</code>, <code>jvmBaseImage</code>, <code>jvmOptions</code>, <code>jvmAgents</code></td>
+<td><code>@docker.jvmImage.name</code>, <code>jvmImage.base</code>, <code>jvmImage.jvmOptions</code>, <code>jvmImage.agents</code></td>
 <td>Unused class duplicating these properties.</td>
 </tr>
 <tr>

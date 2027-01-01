@@ -2745,7 +2745,7 @@ Jib plugin, which needs none (see <a href="#without-a-docker-daemon">Without a D
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1">mkdir<span class="w"> </span>myweb<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>myweb
 </span><span id="__span-0-2">jeka<span class="w"> </span>-cp<span class="o">=</span>dev.jeka:springboot-plugin<span class="w"> </span>project:<span class="w"> </span>scaffold<span class="w"> </span>springboot:
 </span></code></pre></div>
-<p><code>-cp</code> adds the plugin to the classpath for this command, and <code>springboot:</code> activates it, so that <code>project: scaffold</code>
+<p><code>-cp</code> adds the plugin to the classpath for this command, and <code>springboot:</code> initializes it, so that <code>project: scaffold</code>
 generates a Spring Boot application. Without a version, the plugin takes the one of JeKa. If <code>jeka --version</code> prints
 a <code>-SNAPSHOT</code> version (a build from source), the plugin can't be resolved, and JeKa fails with
 <code>Artifact dev.jeka:springboot-plugin:...-SNAPSHOT ... not found</code>. Give the latest released version instead, listed on
@@ -2779,7 +2779,7 @@ a <code>-SNAPSHOT</code> version (a build from source), the plugin can't be reso
 </span><span id="__span-2-8"><span class="na">@springboot</span><span class="o">=</span><span class="s">on</span>
 </span></code></pre></div>
 <p><code>jeka.version</code> pins the JeKa version that builds the project: <code>jeka</code>, or <code>./jeka</code> which needs no install, downloads it
-on first use. <code>jeka.classpath</code> keeps the plugin on the classpath for every command, and <code>@springboot=on</code> activates it:
+on first use. <code>jeka.classpath</code> keeps the plugin on the classpath for every command, and <code>@springboot=on</code> initializes it on every run:
 it makes <code>project: pack</code> create a bootable JAR, and compiles the Java code with <code>-parameters</code>, as the Spring Boot plugins of
 Maven and Gradle do. Spring reads parameter names by reflection: <code>@PathVariable long id</code> works without repeating the
 name, and without setting <code>@project.compilation.compilerOptions</code> (needed before JeKa 0.12.1).</p>
@@ -2850,7 +2850,7 @@ needed. <code>docker: build</code> compiles only when there are no compiled clas
 </span></code></pre></div>
 <p><code>curl localhost:8080/</code> answers <code>Hello World</code> again.</p>
 <p>With <code>@project.moduleId=org.example:myweb</code> and <code>@project.version=1.0.0</code> in <code>jeka.properties</code>, the image is
-<code>org.example-myweb:1.0.0</code>. To choose the name, pass it: <code>jeka docker: build jvmImageName=myorg/myweb:1.0</code>.</p>
+<code>org.example-myweb:1.0.0</code>. To choose the name, pass it: <code>jeka docker: build jvmImage.name=myorg/myweb:1.0</code>.</p>
 <p><code>jeka docker: buildNative</code> creates an image of a native executable
 instead, compiled with GraalVM: see <a href="../../how-to/docker-native/">Docker and Native Images</a>.</p>
 <h3 id="without-a-docker-daemon">Without a Docker Daemon<a class="headerlink" href="#without-a-docker-daemon" title="Permanent link">&para;</a></h3>

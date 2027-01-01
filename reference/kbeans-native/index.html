@@ -1657,6 +1657,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#maven-and-gradle-builds" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Maven and Gradle Builds
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#configuration" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2671,6 +2682,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#maven-and-gradle-builds" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Maven and Gradle Builds
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#configuration" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2781,13 +2803,19 @@ This KBean allows creating native images from executable jars generated from the
 <li>Creates a native executable from the compiled classes and the runtime dependencies, downloading GraalVM if needed</li>
 <li>Places the executable in the output directory (same location as the jar, but without <code>.jar</code> extension)</li>
 </ol>
+<h3 id="maven-and-gradle-builds">Maven and Gradle Builds<a class="headerlink" href="#maven-and-gradle-builds" title="Permanent link">&para;</a></h3>
+<p>After <code>maven: wrapPackage</code> or <code>gradle: wrapPackage</code>, <code>native: compile</code> compiles the fat JAR they produced. The Maven or Gradle
+build needs no native configuration:
+<div class="language-shell highlight"><pre><span></span><code><span id="__span-1-1">jeka<span class="w"> </span>maven:<span class="w"> </span>wrapPackage<span class="w"> </span>native:<span class="w"> </span>compile
+</span></code></pre></div>
+See <a href="../../how-to/source-runnable/#compile-a-maven-or-gradle-application-to-native">Compile a Maven or Gradle Application to Native</a>.</p>
 <h3 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h3>
 <p>Configure the KBean through <code>jeka.properties</code> or programmatically in your KBean class.</p>
 <p><strong>Example configuration in <code>jeka.properties</code>:</strong>
-<div class="language-properties highlight"><pre><span></span><code><span id="__span-1-1"><span class="na">@native.includeAllResources</span><span class="o">=</span><span class="s">true</span>
-</span><span id="__span-1-2"><span class="na">@native.staticLink</span><span class="o">=</span><span class="s">MUSL</span>
-</span><span id="__span-1-3"><span class="na">@native.metadataRepoVersion</span><span class="o">=</span><span class="s">1.1.20</span>
-</span><span id="__span-1-4"><span class="na">@native.args</span><span class="o">=</span><span class="s">--verbose --no-fallback</span>
+<div class="language-properties highlight"><pre><span></span><code><span id="__span-2-1"><span class="na">@native.includeAllResources</span><span class="o">=</span><span class="s">true</span>
+</span><span id="__span-2-2"><span class="na">@native.staticLink</span><span class="o">=</span><span class="s">MUSL</span>
+</span><span id="__span-2-3"><span class="na">@native.metadataRepo.version</span><span class="o">=</span><span class="s">1.1.20</span>
+</span><span id="__span-2-4"><span class="na">@native.args</span><span class="o">=</span><span class="s">--verbose --no-fallback</span>
 </span></code></pre></div></p>
 <p><strong>Available Configuration Options:</strong></p>
 <ul>
@@ -2799,13 +2827,13 @@ This KBean allows creating native images from executable jars generated from the
 <li><code>GLIBC</code>: Static linking with GLIBC</li>
 </ul>
 </li>
-<li><strong><code>useMetadataRepo</code></strong>: Uses the GraalVM reachability metadata repository (default: <code>true</code>)</li>
-<li><strong><code>metadataRepoVersion</code></strong>: Version of the GraalVM reachability metadata repository: the version of the whole
+<li><strong><code>metadataRepo.enable</code></strong>: Uses the GraalVM reachability metadata repository (default: <code>true</code>)</li>
+<li><strong><code>metadataRepo.version</code></strong>: Version of the GraalVM reachability metadata repository: the version of the whole
   repository zip, applied to all modules. If not set, the <a href="https://github.com/jeka-dev/jeka/tree/master/plugins/plugins.springboot">Spring Boot plugin</a>
   sets the one of the app's Spring Boot version; otherwise <code>1.1.20</code></li>
-<li><strong><code>metadataRepoExcludedModules</code></strong>: Comma-separated modules (<code>group:artifact</code>) whose metadata of the repository is
+<li><strong><code>metadataRepo.excludedModules</code></strong>: Comma-separated modules (<code>group:artifact</code>) whose metadata of the repository is
   not applied, whatever their version</li>
-<li><strong><code>metadataRepoModuleVersions</code></strong>: Comma-separated metadata versions forced per module, as
+<li><strong><code>metadataRepo.moduleVersions</code></strong>: Comma-separated metadata versions forced per module, as
   <code>group:artifact:metadataVersion</code>, instead of the one picked from the version of the library</li>
 <li><strong><code>includeMainClassArg</code></strong>: Whether to specify the main class in command line arguments (default: <code>true</code>)</li>
 <li><strong><code>includeAllResources</code></strong>: Includes all resources of the application classpath (its directories and jars) in the
@@ -2813,20 +2841,20 @@ This KBean allows creating native images from executable jars generated from the
 </ul>
 <h3 id="programmatic-configuration">Programmatic Configuration<a class="headerlink" href="#programmatic-configuration" title="Permanent link">&para;</a></h3>
 <p>You can also configure the <code>NativeKBean</code> programmatically:</p>
-<div class="language-java highlight"><pre><span></span><code><span id="__span-2-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.tooling.nativeimage.JkNativeCompilation</span><span class="p">;</span>
-</span><span id="__span-2-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkPostInit</span><span class="p">;</span>
-</span><span id="__span-2-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
-</span><span id="__span-2-4"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.tooling.nativeimage.NativeKBean</span><span class="p">;</span>
-</span><span id="__span-2-5">
-</span><span id="__span-2-6"><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">Build</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-7">
-</span><span id="__span-2-8"><span class="w">    </span><span class="nd">@JkPostInit</span><span class="p">(</span><span class="n">required</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span>
-</span><span id="__span-2-9"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">postInit</span><span class="p">(</span><span class="n">NativeKBean</span><span class="w"> </span><span class="n">nativeKBean</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span id="__span-2-10"><span class="w">        </span><span class="n">nativeKBean</span><span class="p">.</span><span class="na">includeAllResources</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
-</span><span id="__span-2-11"><span class="w">        </span><span class="n">nativeKBean</span><span class="p">.</span><span class="na">staticLink</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JkNativeCompilation</span><span class="p">.</span><span class="na">StaticLink</span><span class="p">.</span><span class="na">MUSL</span><span class="p">;</span>
-</span><span id="__span-2-12"><span class="w">        </span><span class="n">nativeKBean</span><span class="p">.</span><span class="na">args</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"--verbose --no-fallback"</span><span class="p">;</span>
-</span><span id="__span-2-13"><span class="w">    </span><span class="p">}</span>
-</span><span id="__span-2-14"><span class="p">}</span>
+<div class="language-java highlight"><pre><span></span><code><span id="__span-3-1"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.api.tooling.nativeimage.JkNativeCompilation</span><span class="p">;</span>
+</span><span id="__span-3-2"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.JkPostInit</span><span class="p">;</span>
+</span><span id="__span-3-3"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.KBean</span><span class="p">;</span>
+</span><span id="__span-3-4"><span class="kn">import</span><span class="w"> </span><span class="nn">dev.jeka.core.tool.builtins.tooling.nativeimage.NativeKBean</span><span class="p">;</span>
+</span><span id="__span-3-5">
+</span><span id="__span-3-6"><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">Build</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">KBean</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-7">
+</span><span id="__span-3-8"><span class="w">    </span><span class="nd">@JkPostInit</span><span class="p">(</span><span class="n">required</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span>
+</span><span id="__span-3-9"><span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">postInit</span><span class="p">(</span><span class="n">NativeKBean</span><span class="w"> </span><span class="n">nativeKBean</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-10"><span class="w">        </span><span class="n">nativeKBean</span><span class="p">.</span><span class="na">includeAllResources</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+</span><span id="__span-3-11"><span class="w">        </span><span class="n">nativeKBean</span><span class="p">.</span><span class="na">staticLink</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">JkNativeCompilation</span><span class="p">.</span><span class="na">StaticLink</span><span class="p">.</span><span class="na">MUSL</span><span class="p">;</span>
+</span><span id="__span-3-12"><span class="w">        </span><span class="n">nativeKBean</span><span class="p">.</span><span class="na">args</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"--verbose --no-fallback"</span><span class="p">;</span>
+</span><span id="__span-3-13"><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-3-14"><span class="p">}</span>
 </span></code></pre></div>
 <h3 id="reachability-metadata">Reachability Metadata<a class="headerlink" href="#reachability-metadata" title="Permanent link">&para;</a></h3>
 <p>Libraries using reflection, resources or JNI need configuration for <code>native-image</code>. The KBean takes it from the
@@ -2837,7 +2865,7 @@ same folders as the GraalVM Maven and Gradle plugins (Native Build Tools), so th
   one whose <code>default-for</code> matches it, otherwise the <code>latest</code> one.</li>
 <li>The modules listed in <code>requires</code> get their folder too, and a folder marked <code>override</code> replaces the metadata
   embedded in the library jar.</li>
-<li>Disable it with <code>@native.useMetadataRepo=false</code> if you provide your own metadata.</li>
+<li>Disable it with <code>@native.metadataRepo.enable=false</code> if you provide your own metadata.</li>
 </ul>
 <p><code>jeka native: info</code> shows the repository version and the folders it provides, without compiling. Add <code>--verbose</code>
 to see the folder picked per module, e.g.
@@ -2850,7 +2878,7 @@ to see the folder picked per module, e.g.
   Native Build Tools version managed by the app's Spring Boot version (<code>native-build-tools-plugin.version</code> of
   <code>spring-boot-dependencies</code>, e.g. <code>1.1.18</code> for Spring Boot 4.2.0), as with Maven and Gradle.</li>
 <li>Otherwise, it is <code>1.1.20</code>.</li>
-<li><code>@native.metadataRepoVersion</code> always wins.</li>
+<li><code>@native.metadataRepo.version</code> always wins.</li>
 </ul>
 <p><strong>Same settings in Maven, Gradle and JeKa</strong></p>
 <table>
@@ -2867,36 +2895,36 @@ to see the folder picked per module, e.g.
 <td>Use the repository</td>
 <td><code>&lt;metadataRepository&gt;&lt;enabled&gt;</code></td>
 <td><code>graalvmNative.metadataRepository.enabled</code></td>
-<td><code>@native.useMetadataRepo</code></td>
+<td><code>@native.metadataRepo.enable</code></td>
 </tr>
 <tr>
 <td>Repository version</td>
 <td><code>&lt;metadataRepository&gt;&lt;version&gt;</code></td>
 <td><code>graalvmNative.metadataRepository.version</code></td>
-<td><code>@native.metadataRepoVersion</code></td>
+<td><code>@native.metadataRepo.version</code></td>
 </tr>
 <tr>
 <td>Exclude a module</td>
 <td><code>&lt;metadataRepository&gt;&lt;dependencies&gt;&lt;dependency&gt;&lt;exclude&gt;</code></td>
 <td><code>graalvmNative.metadataRepository.excludedModules</code></td>
-<td><code>@native.metadataRepoExcludedModules</code></td>
+<td><code>@native.metadataRepo.excludedModules</code></td>
 </tr>
 <tr>
 <td>Force the folder of a module</td>
 <td><code>&lt;metadataRepository&gt;&lt;dependencies&gt;&lt;dependency&gt;&lt;metadataVersion&gt;</code></td>
 <td><code>graalvmNative.metadataRepository.moduleToConfigVersion</code></td>
-<td><code>@native.metadataRepoModuleVersions</code></td>
+<td><code>@native.metadataRepo.moduleVersions</code></td>
 </tr>
 </tbody>
 </table>
 <p><strong>When the metadata of a library breaks the executable</strong></p>
 <p>Exclude that library only, as with the GraalVM plugins:</p>
-<div class="language-properties highlight"><pre><span></span><code><span id="__span-3-1"><span class="na">@native.metadataRepoExcludedModules</span><span class="o">=</span><span class="s">org.example:some-lib, org.example:other-lib</span>
+<div class="language-properties highlight"><pre><span></span><code><span id="__span-4-1"><span class="na">@native.metadataRepo.excludedModules</span><span class="o">=</span><span class="s">org.example:some-lib, org.example:other-lib</span>
 </span></code></pre></div>
 <p>For example, the <code>3.0.3</code> folder of <code>org.springdoc:springdoc-openapi-starter-webmvc-ui</code>, applied to springdoc 3.x by
 repositories <code>1.1.18</code> and <code>1.1.20</code>, makes Spring Boot executables built on macOS fail at startup
 (<code>NoClassDefFoundError: Could not initialize class org.slf4j.MarkerFactory</code>), with JeKa as with Maven and Gradle:</p>
-<div class="language-properties highlight"><pre><span></span><code><span id="__span-4-1"><span class="na">@native.metadataRepoExcludedModules</span><span class="o">=</span><span class="s">org.springdoc:springdoc-openapi-starter-webmvc-ui</span>
+<div class="language-properties highlight"><pre><span></span><code><span id="__span-5-1"><span class="na">@native.metadataRepo.excludedModules</span><span class="o">=</span><span class="s">org.springdoc:springdoc-openapi-starter-webmvc-ui</span>
 </span></code></pre></div>
 <h3 id="requirements">Requirements<a class="headerlink" href="#requirements" title="Permanent link">&para;</a></h3>
 <ul>
@@ -2923,19 +2951,19 @@ repositories <code>1.1.18</code> and <code>1.1.20</code>, makes Spring Boot exec
 <td>Specifies whether the generated executable must be statically linked with native libs.</td>
 </tr>
 <tr>
-<td>useMetadataRepo [boolean]</td>
+<td>metadataRepo.enable [boolean]</td>
 <td>If true, the GraalVM reachability metadata repository provides the native-image configuration of the libraries, as the GraalVM Maven and Gradle plugins do.</td>
 </tr>
 <tr>
-<td>metadataRepoVersion [String]</td>
+<td>metadataRepo.version [String]</td>
 <td>Version of the GraalVM reachability metadata repository: the version of the whole repository zip, applied to all modules (as <metadataRepository><version> in Maven, metadataRepository.version in Gradle). If not set, a KBean may provide it (springboot: the Native Build Tools version of the Spring Boot BOM), otherwise 1.1.20.</td>
 </tr>
 <tr>
-<td>metadataRepoExcludedModules [String]</td>
+<td>metadataRepo.excludedModules [String]</td>
 <td>Comma-separated modules (group:artifact) whose metadata of the repository is not applied, e.g. when it breaks the native executable.</td>
 </tr>
 <tr>
-<td>metadataRepoModuleVersions [String]</td>
+<td>metadataRepo.moduleVersions [String]</td>
 <td>Comma-separated metadata versions forced per module, as group:artifact:metadataVersion, instead of the one picked from the version of the library (as <metadataVersion> in Maven, moduleToConfigVersion in Gradle).</td>
 </tr>
 <tr>
@@ -2959,7 +2987,7 @@ repositories <code>1.1.18</code> and <code>1.1.20</code>, makes Spring Boot exec
 <tbody>
 <tr>
 <td>compile</td>
-<td>Creates a native image from the project's compiled classes and runtime dependencies.<br/>Compiles the classes first if needed.</td>
+<td>Creates a native image from the project's compiled classes and runtime dependencies.<br/>Compiles the classes first if needed.<br/>After 'maven: wrapPackage' or 'gradle: wrapPackage', compiles the jar they produced instead: the Maven or Gradle build needs no native configuration.</td>
 </tr>
 <tr>
 <td>info</td>

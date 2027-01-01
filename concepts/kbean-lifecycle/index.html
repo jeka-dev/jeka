@@ -2707,7 +2707,8 @@ order of these steps, so that you know which value a field gets and when your co
 <ul>
 <li>the <a href="../#default-kbean">default KBean</a>;</li>
 <li>the KBeans named on the command line, such as <code>docker</code> in <code>jeka project: pack docker: build</code>;</li>
-<li>the KBeans activated with <code>@&lt;kbean&gt;=on</code> in the properties, such as <code>@project=on</code>.</li>
+<li>the KBeans named with <code>@&lt;kbean&gt;=on</code> in the properties, such as <code>@project=on</code>. Prefer it in <code>jeka.properties</code>, for every run;
+  on the command line, name the KBean instead: <code>jacoco:</code> does the same as <code>-D@jacoco=on</code>.</li>
 </ul>
 <p>Then it inspects these KBean classes to find the KBeans they need, and initializes them too:</p>
 <ul>
@@ -2747,7 +2748,7 @@ KBean that builds the runbase, returned by <code>getBuildableKBeanClass()</code>
 <li><strong>Instantiation</strong>: JeKa calls its no-argument constructor. Fields have their declared value.</li>
 <li><strong>Pre-initialization</strong>: the <code>@JkPreInit</code> methods that other KBeans declare for it run. They are <code>static</code>, as the
    KBean declaring them may not exist yet. Only those of KBeans that are going to be initialized apply: the default
-   KBean, those named on the command line, those activated with <code>@&lt;kbean&gt;=on</code>, and those required.</li>
+   KBean, those named on the command line, those named with <code>@&lt;kbean&gt;=on</code>, and those required.</li>
 <li><strong>Injection</strong>: the fields annotated with <code>@JkInject</code> receive the other KBeans they ask for.</li>
 <li><strong>Properties</strong>: the <code>@&lt;kbean&gt;.&lt;field&gt;=</code> properties set its fields.</li>
 <li><strong>Command line</strong>: the <code>&lt;field&gt;=&lt;value&gt;</code> arguments of the command line set its fields.</li>

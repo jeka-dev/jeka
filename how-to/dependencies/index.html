@@ -2862,6 +2862,8 @@ base directory:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1">jeka<span class="w"> </span>project:<span class="w"> </span>depTree<span class="w">    </span><span class="c1"># or 'jekasrc: depTree' in jeka-src mode</span>
 </span></code></pre></div>
 <p>To find why a module is there, look for it in the tree: each dependency is listed under the one that brings it.</p>
+<p><code>[JVM variant: okio-jvm]</code>, or <code>[Android variant: okhttp-android]</code>, follows a Kotlin Multiplatform library: this module is used
+instead. See <a href="../../concepts/dependency-resolution/#kotlin-multiplatform-libraries">Kotlin Multiplatform Libraries</a>.</p>
 <h2 id="use-another-repository-than-maven-central">Use Another Repository than Maven Central<a class="headerlink" href="#use-another-repository-than-maven-central" title="Permanent link">&para;</a></h2>
 <p>Set the repositories to download from in <code>jeka.properties</code>, or in <code>~/.jeka/global.properties</code> for all projects:</p>
 <div class="language-properties highlight"><span class="filename">global.properties</span><pre><span></span><code><span id="__span-9-1"><span class="na">jeka.repos.download</span><span class="o">=</span><span class="s">https://my.company/repo, mavenCentral</span>

@@ -437,6 +437,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#add-a-plugin" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Add a Plugin
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#run-an-application-from-git" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2660,6 +2671,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#add-a-plugin" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Add a Plugin
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#run-an-application-from-git" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2823,7 +2845,7 @@ KBean name, as in <code>jeka intellij: sync</code> below.</p>
 </span><span id="__span-8-11">├── .gitignore
 </span><span id="__span-8-12">└── .jeka-work/              &lt;- JeKa working files, git-ignored
 </span></code></pre></div>
-<p><code>jeka-src/Custom.java</code> is enabled by <code>@custom=on</code> in <code>jeka.properties</code>: delete both if you don't need build code.</p>
+<p><code>@custom=on</code> in <code>jeka.properties</code> initializes the KBean of <code>jeka-src/Custom.java</code>: delete both if you don't need build code.</p>
 <p>The dependencies start with JUnit:</p>
 <div class="language-ini highlight"><span class="filename">jeka.project.deps</span><pre><span></span><code><span id="__span-9-1"><span class="k">[version]</span>
 </span><span id="__span-9-2"><span class="na">org.junit</span><span class="o">:</span><span class="s">junit-bom:6.1.3@pom</span>
@@ -2851,33 +2873,51 @@ KBean name, as in <code>jeka intellij: sync</code> below.</p>
 <p>Dependencies go in <code>jeka.project.deps</code>, settings in <code>jeka.properties</code>. Follow
 <a href="../tutorials/build-projects/">Build a Java Project</a> to learn them, or <a href="../tutorials/build-jekasrc/">Build in jeka-src Mode</a>
 for a lighter layout, with all the code in <code>jeka-src</code>.</p>
+<h2 id="add-a-plugin">Add a Plugin<a class="headerlink" href="#add-a-plugin" title="Permanent link">&para;</a></h2>
+<p>Plugins add KBeans. The <code>jacoco</code> one measures the test coverage. Add to <code>jeka.properties</code>:</p>
+<div class="language-properties highlight"><span class="filename">jeka.properties</span><pre><span></span><code><span id="__span-14-1"><span class="c1"># Make the 'jacoco' KBean available</span>
+</span><span id="__span-14-2"><span class="na">jeka.classpath</span><span class="o">=</span><span class="s">dev.jeka:jacoco-plugin</span>
+</span><span id="__span-14-3"><span class="c1"># Initialize it on every run: it plugs itself into the build</span>
+</span><span id="__span-14-4"><span class="na">@jacoco</span><span class="o">=</span><span class="s">on</span>
+</span><span id="__span-14-5"><span class="c1"># Set one of its fields</span>
+</span><span id="__span-14-6"><span class="na">@jacoco.htmlReport</span><span class="o">=</span><span class="s">true</span>
+</span></code></pre></div>
+<p><code>@</code> refers to a KBean. <code>jeka project: build</code> now also writes the coverage report, in <code>jeka-output/jacoco</code>.</p>
+<p>A KBean plugs itself into the build when it is initialized, which happens in two ways:</p>
+<ul>
+<li><strong>On every run</strong>, with <code>@jacoco=on</code> in <code>jeka.properties</code>.</li>
+<li><strong>For this run only</strong>, when the command line names it: <code>jeka project: build jacoco:</code>, or <code>jacoco:</code> followed by one of its
+  methods.</li>
+</ul>
+<p><code>jeka jacoco: --doc</code> tells what its initialization does, under <em>On initialization</em>. <a href="../reference/plugins/">Plugins</a> lists the
+official plugins, and which ones need <code>@&lt;kbean&gt;=on</code>.</p>
 <h2 id="run-an-application-from-git">Run an Application from Git<a class="headerlink" href="#run-an-application-from-git" title="Permanent link">&para;</a></h2>
 <p>JeKa runs an application from its Git repository: it clones it, builds it with the JeKa and JDK versions the
 repository pins, and runs it.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-14-1">jeka<span class="w"> </span>-r<span class="w"> </span>https://github.com/jeka-dev/demo-cowsay<span class="w"> </span>-p<span class="w"> </span><span class="s2">"Hello JeKa!"</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-15-1">jeka<span class="w"> </span>-r<span class="w"> </span>https://github.com/jeka-dev/demo-cowsay<span class="w"> </span>-p<span class="w"> </span><span class="s2">"Hello JeKa!"</span>
 </span></code></pre></div>
 <p><code>-r</code> gives the repository; <code>-p</code> runs the application, and passes it the arguments that follow.</p>
 <p>The first run clones the repository, downloads the JeKa version it pins, builds the application, then prints:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-15-1">...
-</span><span id="__span-15-2"> _____________
-</span><span id="__span-15-3">&lt; Hello JeKa! &gt;
-</span><span id="__span-15-4"> -------------
-</span><span id="__span-15-5">        \   ^__^
-</span><span id="__span-15-6">         \  (oo)\_______
-</span><span id="__span-15-7">            (__)\       )\/\
-</span><span id="__span-15-8">                ||----w |
-</span><span id="__span-15-9">                ||     ||
+<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1">...
+</span><span id="__span-16-2"> _____________
+</span><span id="__span-16-3">&lt; Hello JeKa! &gt;
+</span><span id="__span-16-4"> -------------
+</span><span id="__span-16-5">        \   ^__^
+</span><span id="__span-16-6">         \  (oo)\_______
+</span><span id="__span-16-7">            (__)\       )\/\
+</span><span id="__span-16-8">                ||----w |
+</span><span id="__span-16-9">                ||     ||
 </span></code></pre></div>
 <p>The next runs skip the build and start at once.</p>
 <p>The clone is cached in <code>~/.jeka/cache/git/</code>, and the next runs reuse it: add <code>-u</code> to delete it and clone the repository again, with its latest commits.
 Repositories under <code>github.com/jeka-dev/</code> are trusted; for other URLs, JeKa asks you to confirm first.
 See <a href="../tutorials/source-runnable-apps/">Run Applications from Git</a>.</p>
 <h2 id="useful-commands">Useful Commands<a class="headerlink" href="#useful-commands" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-16-1">jeka<span class="w"> </span>--help<span class="w">          </span><span class="c1"># Options of the command line</span>
-</span><span id="__span-16-2">jeka<span class="w"> </span>--doc<span class="w">           </span><span class="c1"># KBeans available here, with their methods and fields</span>
-</span><span id="__span-16-3">jeka<span class="w"> </span>project:<span class="w"> </span>--doc<span class="w">  </span><span class="c1"># Methods and fields of the project KBean</span>
-</span><span id="__span-16-4">jeka<span class="w"> </span>--inspect<span class="w">       </span><span class="c1"># JeKa and JDK versions, properties, classpath</span>
-</span><span id="__span-16-5">jeka<span class="w"> </span>--doc-plugins<span class="w">   </span><span class="c1"># Official plugins: coverage, SonarQube, Spring Boot, Kotlin...</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-17-1">jeka<span class="w"> </span>--help<span class="w">          </span><span class="c1"># Options of the command line</span>
+</span><span id="__span-17-2">jeka<span class="w"> </span>--doc<span class="w">           </span><span class="c1"># KBeans available here, with their methods and fields</span>
+</span><span id="__span-17-3">jeka<span class="w"> </span>project:<span class="w"> </span>--doc<span class="w">  </span><span class="c1"># Methods and fields of the project KBean</span>
+</span><span id="__span-17-4">jeka<span class="w"> </span>--inspect<span class="w">       </span><span class="c1"># JeKa and JDK versions, properties, classpath</span>
+</span><span id="__span-17-5">jeka<span class="w"> </span>--doc-plugins<span class="w">   </span><span class="c1"># Official plugins: coverage, SonarQube, Spring Boot, Kotlin...</span>
 </span></code></pre></div>
 <h2 id="next-steps">Next Steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>
 <ul>

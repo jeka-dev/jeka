@@ -1306,6 +1306,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#kotlin-multiplatform-libraries" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Kotlin Multiplatform Libraries
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#cache" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2671,6 +2682,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#kotlin-multiplatform-libraries" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Kotlin Multiplatform Libraries
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#cache" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2853,6 +2875,39 @@ every constraint.</p>
 </span></code></pre></div>
 <p>As in Maven, the <code>dependencyManagement</code> section of a dependency POM applies only to the dependencies declared in this
 POM.</p>
+<h2 id="kotlin-multiplatform-libraries">Kotlin Multiplatform Libraries<a class="headerlink" href="#kotlin-multiplatform-libraries" title="Permanent link">&para;</a></h2>
+<p>A library such as <code>com.squareup.okhttp3:okhttp</code> 5, <code>androidx.annotation:annotation</code> or <code>com.squareup.okio:okio</code> is published as a root
+module, without code, and one module per platform: <code>okhttp-jvm</code>, <code>okhttp-android</code>. Declare the root module, as with Gradle:
+JeKa reads its Gradle module metadata (the <em>.module</em> file) and uses the module of the platform instead.</p>
+<table>
+<thead>
+<tr>
+<th>Project</th>
+<th>Module used</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Java or Kotlin on the JVM</td>
+<td>The JVM one</td>
+</tr>
+<tr>
+<td>Android, with the <a href="https://github.com/jeka-dev/android-plugin">Android plugin</a></td>
+<td>The Android one, or the JVM one if the library has no Android module</td>
+</tr>
+</tbody>
+</table>
+<p>On Android, this also applies to a JVM module that another library brings: <code>okhttp-urlconnection</code> depends on <code>okhttp-jvm</code>,
+which is replaced by <code>okhttp-android</code>. The classpath never gets both, so there is nothing to exclude.</p>
+<p><code>jeka project: depTree</code> tells the module used, in brackets:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1">com.squareup.okhttp3:okhttp:5.4.0 [Android variant: okhttp-android]
+</span><span id="__span-1-2">    com.squareup.okhttp3:okhttp-android:5.4.0
+</span><span id="__span-1-3">com.squareup.okhttp3:okhttp-urlconnection:5.4.0
+</span><span id="__span-1-4">    com.squareup.okhttp3:okhttp-jvm:5.4.0 [Android variant: okhttp-android]
+</span></code></pre></div>
+<p>A module with brackets adds nothing to the classpath by itself. The module of a platform that the project declares itself is
+kept as it is. To prefer another platform in the whole project, call
+<code>project.dependencyResolver.getDefaultParams().setKotlinPlatforms("jvm")</code> in <code>jeka-src</code>.</p>
 <h2 id="cache">Cache<a class="headerlink" href="#cache" title="Permanent link">&para;</a></h2>
 <p>Downloaded files are stored in <em>~/.jeka/cache/maven-repo</em>, using the Maven repository layout. With the
 <code>JEKA_USER_HOME</code> environment variable set, they go to <code>$JEKA_USER_HOME/cache/maven-repo</code>; with <code>JEKA_CACHE_DIR</code> set,
@@ -2865,7 +2920,8 @@ Files published without checksum are accepted. Unlike Maven, which only warns by
 <h2 id="retries">Retries<a class="headerlink" href="#retries" title="Permanent link">&para;</a></h2>
 <p>A download failing on a timeout, a lost connection, an HTTP 5xx response, or a checksum mismatch 
 is retried, up to 5 attempts in all, waiting 0.5 s then twice as long at each retry. A download throttled with an 
-HTTP 429 is retried up to 8 times, about a minute in all, and waits at least what the <code>Retry-After</code> header asks. 
+HTTP 429 is retried up to 8 times, about a minute in all, and waits at least what the <code>Retry-After</code> header asks. Above 2 minutes, it fails at
+once instead, telling the time asked.
 Once a host has throttled a download through all its attempts, the next downloads from that host are not retried 
 on an HTTP 429, until one of them gets an answer: a build asking for many optional files, like the sources of 
 each dependency, fails fast instead of waiting a minute per file. Missing files, other HTTP errors and unknown hosts fail at once.</p>

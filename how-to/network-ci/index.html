@@ -1194,6 +1194,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#keep-the-cds-archive-on-ci" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Keep the CDS Archive on CI
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2792,6 +2803,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#keep-the-cds-archive-on-ci" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Keep the CDS Archive on CI
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2974,6 +2996,43 @@ of the cache step must then be that folder:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-15-1">jeka<span class="w"> </span>project:<span class="w"> </span>build<span class="w"> </span>-Djeka.dep.offline<span class="o">=</span><span class="nb">true</span>
 </span></code></pre></div>
 <p>See <a href="../../concepts/dependency-resolution/#offline-mode">Offline Mode</a>.</p>
+<h2 id="keep-the-cds-archive-on-ci">Keep the CDS Archive on CI<a class="headerlink" href="#keep-the-cds-archive-on-ci" title="Permanent link">&para;</a></h2>
+<p>From 0.12.5, JeKa starts faster from its <a href="../../under-the-hood/#cds-archive">CDS archive</a>, a file in the folder of the JeKa
+distribution: in <code>~/.jeka/cache</code> when <code>jeka.version</code> is set. What to do depends on this cache:</p>
+<table>
+<thead>
+<tr>
+<th><code>~/.jeka/cache</code></th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Not kept: each build downloads JeKa</td>
+<td>Nothing: JeKa doesn't create the archive</td>
+</tr>
+<tr>
+<td>Kept on the runner, or saved after each build</td>
+<td>Nothing: the second build creates the archive</td>
+</tr>
+<tr>
+<td>Restored by the GitHub cache action, as above</td>
+<td>Set <code>JEKA_CDS=on</code></td>
+</tr>
+<tr>
+<td>Part of a Docker image, with JeKa</td>
+<td>Set <code>JEKA_CDS=on</code> in the build of the image</td>
+</tr>
+</tbody>
+</table>
+<p>The GitHub cache action never overwrites an entry: an archive created by the second build would be lost, and created again by
+each build, which takes about half a second. With <code>JEKA_CDS=on</code>, the first build creates it, before the entry is saved:</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-16-1"><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Build</span>
+</span><span id="__span-16-2"><span class="w">      </span><span class="nt">run: ./jeka project</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">build</span>
+</span><span id="__span-16-3"><span class="w">      </span><span class="nt">env</span><span class="p">:</span>
+</span><span id="__span-16-4"><span class="w">        </span><span class="nt">JEKA_CDS</span><span class="p">:</span><span class="w"> </span><span class="s">"on"</span><span class="w">  </span><span class="c1"># quoted: YAML may read on as true</span>
+</span></code></pre></div>
+<p>In a Docker image, run a command that compiles Java, for example <code>RUN JEKA_CDS=on ./jeka project: compile</code>.</p>
 
 
 
