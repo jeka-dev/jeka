@@ -32,6 +32,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class JkProjectTest {
 
     @Test
+    void displayName_jarOfAnExtractedAndroidLibrary_tellsTheLibrary() {
+        assertEquals("okhttp-android-5.4.0-0a1b/classes.jar",
+                JkProject.displayName(Path.of("aars", "okhttp-android-5.4.0-0a1b", "classes.jar")));
+        assertEquals("okio-jvm-3.17.0.jar", JkProject.displayName(Path.of("repo", "okio-jvm-3.17.0.jar")));
+        assertEquals("classes.jar", JkProject.displayName(Path.of("classes.jar")));
+    }
+
+    @Test
     void getTestDependencies_containsCompileDependencies() {
         JkProject javaProject = JkProject.of();
         javaProject.compilation.dependencies.add(("a:a"));

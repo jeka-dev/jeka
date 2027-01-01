@@ -425,15 +425,15 @@ public class JkResolvedDependencyNode {
         private final JkVersion resolvedVersion;
         private final List<File> artifacts; // Path is not serializable
         private final boolean treeRoot;
-        private final String variant;
+        private String variant;  // set by withVariant only
 
         JkModuleNodeInfo(JkModuleId jkModuleId, JkVersion declaredVersion, Set<String> declaredConfigurations,
                          Set<String> rootConfigurations, JkVersion resolvedVersion, List<Path> artifacts) {
-            this(jkModuleId, declaredVersion, declaredConfigurations, rootConfigurations, resolvedVersion, artifacts, false, null);
+            this(jkModuleId, declaredVersion, declaredConfigurations, rootConfigurations, resolvedVersion, artifacts, false);
         }
 
-        private JkModuleNodeInfo(JkModuleId jkModuleId, JkVersion declaredVersion, Set<String> declaredConfigurations,
-                         Set<String> rootConfigurations, JkVersion resolvedVersion, List<Path> artifacts, boolean treeRoot, String variant) {
+        JkModuleNodeInfo(JkModuleId jkModuleId, JkVersion declaredVersion, Set<String> declaredConfigurations,
+                         Set<String> rootConfigurations, JkVersion resolvedVersion, List<Path> artifacts, boolean treeRoot) {
             this.jkModuleId = jkModuleId;
             this.declaredVersion = declaredVersion;
             this.declaredConfigurations = declaredConfigurations;
@@ -441,13 +441,12 @@ public class JkResolvedDependencyNode {
             this.resolvedVersion = resolvedVersion;
             this.artifacts = Collections.unmodifiableList(new LinkedList<>(PathUtils.toFiles(artifacts)));
             this.treeRoot = treeRoot;
-            this.variant = variant;
         }
 
         static JkModuleNodeInfo ofAnonymousRoot() {
             return new JkModuleNodeInfo(JkModuleId.of("anonymousGroup:anonymousName"),
                     JkVersion.UNSPECIFIED,
-                    new HashSet<>(), new HashSet<>(), JkVersion.UNSPECIFIED, new LinkedList<>(), true, null);
+                    new HashSet<>(), new HashSet<>(), JkVersion.UNSPECIFIED, new LinkedList<>(), true);
         }
 
         /**
@@ -455,7 +454,7 @@ public class JkResolvedDependencyNode {
          */
         public static JkModuleNodeInfo ofRoot(JkCoordinate versionedCoordinate) {
             return new JkModuleNodeInfo(versionedCoordinate.getModuleId(), versionedCoordinate.getVersion(),
-                    new HashSet<>(), new HashSet<>(), versionedCoordinate.getVersion(), new LinkedList<>(), true, null);
+                    new HashSet<>(), new HashSet<>(), versionedCoordinate.getVersion(), new LinkedList<>(), true);
         }
 
         /**
@@ -482,8 +481,10 @@ public class JkResolvedDependencyNode {
          *                <code>null</code> if this module is not replaced.
          */
         public JkModuleNodeInfo withVariant(String variant) {
-            return new JkModuleNodeInfo(jkModuleId, declaredVersion, declaredConfigurations, rootConfigurations,
-                    resolvedVersion, getFiles(), treeRoot, variant);
+            JkModuleNodeInfo result = new JkModuleNodeInfo(jkModuleId, declaredVersion, declaredConfigurations,
+                    rootConfigurations, resolvedVersion, getFiles(), treeRoot);
+            result.variant = variant;
+            return result;
         }
 
         /**

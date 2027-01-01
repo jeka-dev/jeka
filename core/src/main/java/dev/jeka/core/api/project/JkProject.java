@@ -827,7 +827,7 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
     }
 
     // The jar of an extracted Android library is always named 'classes.jar': its folder tells the library
-    private static String displayName(Path file) {
+    static String displayName(Path file) {
         String name = file.getFileName().toString();
         return "classes.jar".equals(name) && file.getParent() != null && file.getParent().getFileName() != null
                 ? file.getParent().getFileName() + "/" + name : name;
