@@ -23,6 +23,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
@@ -33,6 +34,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.jar.Manifest;
@@ -48,6 +50,9 @@ import java.util.jar.Manifest;
 final class ClasspathAbi {
 
     private static final String CLASS_EXT = ".class";
+
+    // Each module depending on another one reads its jar
+    private static final Map<Path, JarAbi> JARS = new ConcurrentHashMap<>();
 
     private final CompilationFingerprint structure = CompilationFingerprint.of();
 
@@ -139,17 +144,29 @@ final class ClasspathAbi {
                 structure.addText(name, CompilationFingerprint.checksum(content(file)));
             }
         }
-        classFiles.forEach((name, file) -> addClass(name, content(file), classFiles.keySet()));
+        classFiles.forEach((name, file) ->
+                readClass(name, content(file), classFiles.keySet()).forEach(this::add));
     }
 
     private void addJar(Path path) {
         structure.addText("jar", path);
+        String state = CompilationFingerprint.of().addFileAttributes("jar", List.of(path)).get();
+        JarAbi jarAbi = JARS.get(path);
+        if (jarAbi == null || !jarAbi.state.equals(state)) {
+            jarAbi = new JarAbi(state, readJar(path));
+            JARS.put(path, jarAbi);
+        }
+        jarAbi.items.forEach(this::add);
+    }
+
+    private static List<Item> readJar(Path path) {
+        List<Item> result = new ArrayList<>();
         Map<String, byte[]> classFiles = new TreeMap<>();
         try (JarFile jar = new JarFile(path.toFile(), false)) {
             Manifest manifest = jar.getManifest();
             if (manifest != null) {  // what javac reads of it
                 for (String name : List.of("Class-Path", "Automatic-Module-Name", "Multi-Release")) {
-                    structure.addText(name, manifest.getMainAttributes().getValue(name));
+                    result.add(Item.ofStructure(name, manifest.getMainAttributes().getValue(name)));
                 }
             }
             for (JarEntry entry : Collections.list(jar.entries())) {
@@ -159,33 +176,38 @@ final class ClasspathAbi {
                     if (name.endsWith(CLASS_EXT)) {
                         classFiles.put(name.substring(0, name.length() - CLASS_EXT.length()), content);
                     } else {
-                        structure.addText(name, CompilationFingerprint.checksum(content));
+                        result.add(Item.ofStructure(name, CompilationFingerprint.checksum(content)));
                     }
                 }
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        classFiles.forEach((name, content) -> addClass(name, content, classFiles.keySet()));
+        classFiles.forEach((name, content) -> result.addAll(readClass(name, content, classFiles.keySet())));
+        return result;
     }
 
-    private void addClass(String name, byte[] content, Set<String> allNames) {
+    private static List<Item> readClass(String name, byte[] content, Set<String> allNames) {
         Optional<ClassAbi.Abi> abi = ClassAbi.read(content);
         if (abi.isEmpty() || name.endsWith("package-info")) {  // can affect any source
-            structure.addText(name, CompilationFingerprint.checksum(content));
-            return;
+            return List.of(Item.ofStructure(name, CompilationFingerprint.checksum(content)));
         }
         if (abi.get().isEmpty()) {  // a local class: it can come and go
-            return;
+            return List.of();
         }
         String topLevel = JavaNames.prefixes(name).stream().filter(allNames::contains).findFirst().orElse(name);
-        if (topLevel.equals(name)) {
-            structure.addText("class", name);
-        }
         String group = topLevel.substring(topLevel.lastIndexOf('/') + 1);
-        contents.computeIfAbsent(group, key -> CompilationFingerprint.of())
-                .addText(name, CompilationFingerprint.checksum(abi.get().bytes()));
-        words.computeIfAbsent(group, key -> new HashSet<>()).addAll(abi.get().names());
+        Item item = new Item(group, name, CompilationFingerprint.checksum(abi.get().bytes()), abi.get().names());
+        return topLevel.equals(name) ? List.of(Item.ofStructure("class", name), item) : List.of(item);
+    }
+
+    private void add(Item item) {
+        if (item.group == null) {
+            structure.addText(item.name, item.value);
+            return;
+        }
+        contents.computeIfAbsent(item.group, key -> CompilationFingerprint.of()).addText(item.name, item.value);
+        words.computeIfAbsent(item.group, key -> new HashSet<>()).addAll(item.words);
     }
 
     private static byte[] content(Path file) {
@@ -194,6 +216,21 @@ final class ClasspathAbi {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /**
+     * What a class or another file adds to the ABI.
+     *
+     * @param group <code>null</code> for the structure.
+     */
+    private record Item(String group, String name, String value, Set<String> words) {
+
+        static Item ofStructure(String name, String value) {
+            return new Item(null, name, value, Set.of());
+        }
+    }
+
+    private record JarAbi(String state, List<Item> items) {
     }
 
 }

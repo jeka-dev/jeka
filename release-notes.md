@@ -52,6 +52,8 @@ run from their Git repository, and JeKa installs a JDK and runs applications fro
 - **Fix: `--parallel` often failed on a first build** when several modules import the same BOM, as the Spring Boot one
   ([#771](https://github.com/jeka-dev/jeka/issues/771)).
 - **Fix: `customizeFatJarContent` had no effect on a fat jar** ([#773](https://github.com/jeka-dev/jeka/issues/773)).
+- **Faster multi-module builds**: the libraries stay opened between the compilations of the modules
+  ([#778](https://github.com/jeka-dev/jeka/issues/778)). A `--clean` build of 4 Spring Boot modules is 8% faster.
 - **Incremental Java compilation**, experimental and off by default: with `@project.compilation.incremental=true`, a change
   compiles only the sources it affects, without any daemon ([#759](https://github.com/jeka-dev/jeka/issues/759)), and only
   the tests which can see it ([#766](https://github.com/jeka-dev/jeka/issues/766)). JeKa compiles everything when it can't tell, as with annotation processors.
