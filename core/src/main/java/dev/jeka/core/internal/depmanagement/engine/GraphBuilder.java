@@ -18,6 +18,7 @@ package dev.jeka.core.internal.depmanagement.engine;
 
 import dev.jeka.core.api.depmanagement.*;
 import dev.jeka.core.api.depmanagement.resolution.JkModuleDepProblem;
+import dev.jeka.core.api.depmanagement.resolution.JkResolutionParameters;
 import dev.jeka.core.api.depmanagement.resolution.JkResolutionParameters.JkConflictResolver;
 import dev.jeka.core.api.depmanagement.resolution.JkResolveResult;
 import dev.jeka.core.api.depmanagement.resolution.JkResolvedDependencyNode;
@@ -120,6 +121,7 @@ final class GraphBuilder {
         String packaging;      // the packaging declared in the POM, null if the POM is not read
         boolean gradleMetadata;  // the POM says the module is published with a Gradle module metadata file
         boolean platformRedirected;  // a Kotlin Multiplatform root module, replaced by the module of a platform
+        String variant;        // the module replacing this one and its platform, to display, null if not redirected
         String rootQualifier;  // qualifier of the direct dependency this node comes from, possibly null
         List<PomDependency.Exclusion> exclusions = List.of();
         final List<Node> children = new ArrayList<>();
@@ -343,6 +345,8 @@ final class GraphBuilder {
         node.platformRedirected = true;
         ArtifactRef platformModule = platformModules.selected();
         String selectedKey = platformModule.groupId() + ":" + platformModule.artifactId();
+        node.variant = platformLabel(platformModules.platform()) + " variant: "
+                + (platformModule.groupId().equals(node.groupId) ? platformModule.artifactId() : selectedKey);
         for (PomDependency dep : pom.dependencies()) {
             if (!(dep.groupId() + ":" + dep.artifactId()).equals(selectedKey)) {
                 JkLog.verbose("%s: dependency on %s:%s left out, as only the module of the preferred Kotlin "
@@ -360,6 +364,13 @@ final class GraphBuilder {
                     return List.of(new PomDependency(platformModule.groupId(), platformModule.artifactId(),
                             platformModule.version(), null, null, COMPILE, null, List.of()));
                 });
+    }
+
+    private static String platformLabel(String platform) {
+        if (JkResolutionParameters.KOTLIN_PLATFORM_ANDROID.equals(platform)) {
+            return "Android";
+        }
+        return JkResolutionParameters.KOTLIN_PLATFORM_JVM.equals(platform) ? "JVM" : platform;
     }
 
     // For the module of a Kotlin platform that is not the preferred one, the metadata of its root module: it is then
@@ -844,7 +855,7 @@ final class GraphBuilder {
                 declaredConfigurations(node),
                 Collections.singleton(conf),
                 JkVersion.of(node.version),
-                node.files);
+                node.files).withVariant(node.variant);
         List<JkResolvedDependencyNode> children = node.children.stream().map(GraphBuilder::toTree).toList();
         return JkResolvedDependencyNode.ofModuleDep(info, new ArrayList<>(children));
     }

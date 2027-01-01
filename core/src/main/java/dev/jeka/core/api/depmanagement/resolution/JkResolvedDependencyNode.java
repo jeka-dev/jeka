@@ -355,6 +355,9 @@ public class JkResolvedDependencyNode {
                 if (moduleNodeInfo.isEvicted()) {
                     element.setAttribute("evicted", "true");
                 }
+                if (moduleNodeInfo.variant != null) {
+                    element.setAttribute("variant", moduleNodeInfo.variant);
+                }
                 element.setAttribute("declaredVersion", moduleNodeInfo.declaredVersion.getValue());
                 element.setAttribute("configurations", String.join(",", moduleNodeInfo.declaredConfigurations));
             }
@@ -422,6 +425,7 @@ public class JkResolvedDependencyNode {
         private final JkVersion resolvedVersion;
         private final List<File> artifacts; // Path is not serializable
         private final boolean treeRoot;
+        private String variant;  // set by withVariant only
 
         JkModuleNodeInfo(JkModuleId jkModuleId, JkVersion declaredVersion, Set<String> declaredConfigurations,
                          Set<String> rootConfigurations, JkVersion resolvedVersion, List<Path> artifacts) {
@@ -468,6 +472,27 @@ public class JkResolvedDependencyNode {
                                           List<Path> artifacts) {
             return new JkModuleNodeInfo(moduleId, declaredVersion, declaredConfigurations, rootConfigurations,
                     resolvedVersion, artifacts);
+        }
+
+        /**
+         * Returns a copy of this information, for a Kotlin Multiplatform module replaced by the one of a platform.
+         *
+         * @param variant The platform and the module used instead, as <i>Android variant: okhttp-android</i>, or
+         *                <code>null</code> if this module is not replaced.
+         */
+        public JkModuleNodeInfo withVariant(String variant) {
+            JkModuleNodeInfo result = new JkModuleNodeInfo(jkModuleId, declaredVersion, declaredConfigurations,
+                    rootConfigurations, resolvedVersion, getFiles(), treeRoot);
+            result.variant = variant;
+            return result;
+        }
+
+        /**
+         * Returns the platform and the module used instead of this Kotlin Multiplatform module, as
+         * <i>Android variant: okhttp-android</i>, or <code>null</code> if this module is not replaced.
+         */
+        public String getVariant() {
+            return variant;
         }
 
         /**
@@ -528,6 +553,9 @@ public class JkResolvedDependencyNode {
             String module = jkModuleId + ":" + resolvedVersion;
             if (!declaredConfigurations.equals(Collections.singleton("default"))) {
                 module = module + declaredVersionLabel;
+            }
+            if (variant != null) {
+                module = module + " [" + variant + "]";
             }
             if (isUnselected()) {
                 module = JkAnsi.of().fgBright(JkAnsi.Color.BLACK).a(module).reset().toString();

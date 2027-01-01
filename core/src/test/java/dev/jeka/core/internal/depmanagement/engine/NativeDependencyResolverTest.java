@@ -466,6 +466,11 @@ class NativeDependencyResolverTest {
                         JkResolutionParameters.KOTLIN_PLATFORM_JVM));
         assertFalse(android.getErrorReport().hasErrors(), android.getErrorReport().toString());
         assertEquals(List.of("a-1.0.jar", "kmp-lib-android-1.0.aar"), fileNames(android));
+
+        // The tree tells the module used
+        assertTrue(resolve(deps("a:1.0")).getDependencyTree().toStringTree()
+                .contains(":kmp-lib:1.0 [JVM variant: kmp-lib-jvm]"));
+        assertTrue(android.getDependencyTree().toStringTree().contains(":kmp-lib:1.0 [Android variant: kmp-lib-android]"));
     }
 
     @Test
@@ -564,6 +569,12 @@ class NativeDependencyResolverTest {
                 JkQualifiedDependencySet.of(deps("jvm-lib:1.0")), android)));
         assertEquals(List.of("core-android-1.0.jar", "jvm-lib-1.0.jar", "only-android-1.0.jar", "prefs-1.0.jar"),
                 fileNames(resolver().resolve(null, JkQualifiedDependencySet.of(deps("prefs:1.0")), android)));
+
+        // Else the tree would let think that the JVM module is used, next to the Android one
+        String tree = resolver().resolve(null, JkQualifiedDependencySet.of(deps("prefs:1.0")), android)
+                .getDependencyTree().toStringTree();
+        assertTrue(tree.contains(":core-jvm:1.0 [Android variant: core-android]"), tree);
+        assertFalse(tree.contains(":core-android:1.0 ["), tree);
 
         // On the JVM, nothing changes, and a module declared directly is kept
         assertEquals(List.of("core-jvm-1.0.jar", "jvm-lib-1.0.jar", "only-jvm-1.0.jar"),

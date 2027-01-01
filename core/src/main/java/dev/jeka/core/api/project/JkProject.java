@@ -822,8 +822,15 @@ public final class JkProject implements JkIdeSupportSupplier, JkBuildable.Suppli
         String msg = "Classpath for " + purpose + " : ";
         JkLog.info(msg);
         JkLog.info("-".repeat(msg.length()));
-        resolveResult.getFiles().toList().forEach(path -> JkLog.info(path.getFileName().toString()));
+        resolveResult.getFiles().toList().forEach(path -> JkLog.info(displayName(path)));
         System.out.println();
+    }
+
+    // The jar of an extracted Android library is always named 'classes.jar': its folder tells the library
+    static String displayName(Path file) {
+        String name = file.getFileName().toString();
+        return "classes.jar".equals(name) && file.getParent() != null && file.getParent().getFileName() != null
+                ? file.getParent().getFileName() + "/" + name : name;
     }
 
     private JkArtifactLocator artifactLocator() {
