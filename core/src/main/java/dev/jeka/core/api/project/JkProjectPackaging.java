@@ -30,6 +30,7 @@ import dev.jeka.core.api.function.JkConsumers;
 import dev.jeka.core.api.function.JkRunnables;
 import dev.jeka.core.api.java.JkClassLoader;
 import dev.jeka.core.internal.java.JarPacker;
+import dev.jeka.core.internal.java.javac.JavacFileManagers;
 import dev.jeka.core.internal.java.JarShader;
 import dev.jeka.core.api.java.JkJavadocProcessor;
 import dev.jeka.core.api.java.JkManifest;
@@ -437,6 +438,7 @@ public class JkProjectPackaging {
                 String digest = classesDigest();
                 if (!Files.exists(target) || !CompilationFingerprint.read(fingerprintFile).equals(List.of(digest))) {
                     CompilationFingerprint.delete(fingerprintFile);
+                    JavacFileManagers.release(target);
                     maker.run();
                     CompilationFingerprint.write(fingerprintFile, digest);
                 }
@@ -485,6 +487,7 @@ public class JkProjectPackaging {
     }
 
     private void makeAndPostProcessJar(Path target) {
+        JavacFileManagers.release(target);  // a module depending on this one may have been compiled with it
         jarMaker.accept(target);
         if (Files.isRegularFile(target)) {
             jarPostProcessors.forEach(jarPostProcessor -> jarPostProcessor.process(target));
