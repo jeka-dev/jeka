@@ -23,7 +23,7 @@ New to JeKa? See the demos and an overview on [jeka.dev](https://jeka.dev/).
 A Java project with its tests and a fat JAR is configured by two files:
 
 ```properties title="jeka.properties"
-jeka.version=0.12.4
+jeka.version=0.12.5
 jeka.java.version=25
 
 @project.pack.jarType=FAT

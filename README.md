@@ -31,7 +31,7 @@ The complete build of a Spring Boot microservice: 12 lines. The
 
 ```properties
 # jeka.properties
-jeka.version=0.12.4
+jeka.version=0.12.5
 jeka.java.version=25
 jeka.classpath=dev.jeka:springboot-plugin
 @springboot=on
@@ -83,7 +83,7 @@ Properties for the usual, plain Java for the rest. That's the whole model.
 
 ```properties
 # JeKa and Java versions, installed on the fly if missing
-jeka.version=0.12.4
+jeka.version=0.12.5
 jeka.java.version=25
 
 # import plugins by their coordinates, and initialize their KBeans on every run
