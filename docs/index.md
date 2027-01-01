@@ -10,7 +10,7 @@ repository.
 
 New to JeKa? See the demos and an overview on [jeka.dev](https://jeka.dev/).
 
-- **One small jar.** JeKa is a single zero-dependency jar under 2 MB, plus a `jeka` launcher script.
+- **One small jar.** JeKa is a single zero-dependency jar of about 2 MB, plus a `jeka` launcher script.
 - **No setup.** Each project pins its JeKa and JDK versions; JeKa downloads them on first run.
 - **Plain Java when needed.** Build logic is Java code in `jeka-src`, with full IDE support.
 - **Gradual.** Start with a script, grow into a project with tests, Docker images and native executables.
