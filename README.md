@@ -1,27 +1,45 @@
-![Build Status](https://github.com/jeka-dev/jeka/actions/workflows/push-master.yml/badge.svg)
-[![Maven Central](https://img.shields.io/maven-central/v/dev.jeka/jeka-core)](https://search.maven.org/search?q=g:%22dev.jeka%22%20AND%20a:%22jeka-core%22)
-[![Twitter Follow](https://img.shields.io/twitter/follow/JekaBuildTool.svg?style=social)](https://twitter.com/JekaBuildTool)  
-
-
 <img src="./docs/images/logo-plain-gradient.svg" width="100" align="right" hspace="15"  />
-
-_____
-**⭐ Support the Project ⭐**
-
-If you find this project useful, please consider giving it a ⭐ on GitHub! Your support helps the project grow and reach more developers. 😊
-_____
 
 # JeKa
 
 **The build tool that speaks Java.** Configure with properties. Customize with Java.
 
+![Build Status](https://github.com/jeka-dev/jeka/actions/workflows/push-master.yml/badge.svg)
+[![Maven Central](https://img.shields.io/maven-central/v/dev.jeka/jeka-core)](https://search.maven.org/search?q=g:%22dev.jeka%22%20AND%20a:%22jeka-core%22)
+[![Twitter Follow](https://img.shields.io/twitter/follow/JekaBuildTool.svg?style=social)](https://twitter.com/JekaBuildTool)
+
 JeKa builds Java projects as Maven or Gradle do, runs Java code as scripts, and runs applications straight from their
 Git repository. No XML, no DSL: standard needs go in a properties file, the rest is plain Java in your repo.
 
-- **About 2 MB**: a single zero-dependency JAR, no daemon.
-- **11.0 s**: first test run in a fresh sandbox (Maven 14.9 s, Mill 19.7 s, Gradle 27.7 s).
-- **4.3 s**: warm JAR build with its tests, no daemon (Gradle 4.0 s with its daemon, 11.2 s without; Maven 5.4 s,
-  Mill 7.1 s).
+- **Small**: a single zero-dependency JAR of about 2 MB, no daemon.
+- **Nothing to preinstall**: JeKa downloads the JDK each project pins.
+- **Fast on a fresh machine**: first test run in 11.0 s, against 14.9 s with Maven and 27.7 s with Gradle
+  ([benchmark](#-performance)).
+
+## 🚀 Try It
+
+Install the `jeka` command (no JDK needed: JeKa downloads the one each project pins):
+
+```shell
+# macOS and Linux
+curl -sL https://jeka.dev/install.sh | bash -s - install check
+
+# Windows (PowerShell)
+iex "& { $(iwr -useb https://jeka.dev/install.ps1) } install check"
+
+# SDKMAN!
+sdk install jeka
+```
+
+Then run an application straight from its Git repository. JeKa clones it, builds it, and runs it:
+
+```shell
+jeka -r https://github.com/jeka-dev/demo-cowsay#0.0.6 -p "Hello JeKa!"
+```
+
+Next: the [Quick Start](https://jeka-dev.github.io/jeka/quick-start/), or the
+[JeKa plugin for IntelliJ IDEA](https://plugins.jetbrains.com/plugin/24505-jeka), which creates projects from templates
+without installing the CLI.
 
 ## 👀 What It Looks Like
 
@@ -57,101 +75,42 @@ Build it, the equivalent of `mvn verify`:
 jeka project: build
 ```
 
-## ✨ Why JeKa
-
-**Properties first, Java when you need it.** Start with zero configuration and tune standard needs in a properties
-file. When no plugin does what you need, write it in plain Java in your repo's `jeka-src` folder, or let your coding
-agent write it: no plugin project to set up, nothing to publish.
-
-**Made for fresh machines.** JeKa fetches the exact JDK, GraalVM and Node.js versions a build needs, so a new CI
-runner, a container or an AI agent's sandbox builds with nothing preinstalled. Agents learn it from `jeka --help`, which
-documents the installed version.
-
-**Ship from source, no binaries.** `jeka -r <repo> -p <args>` clones an application from Git and builds it on the
-first run, with the JDK it needs, then reuses the build. `jeka app: install` turns it into a command on your `PATH`, as
-a JVM app or a native executable, and `app: update` keeps it current: a package manager for source code.
-
-**Batteries included, open ecosystem.** Compilation, dependencies, tests, uber JARs, Git versioning, native
-executables and optimized Docker images out of the box. A lean component model, KBeans, makes plugins easy.
-
-## 💻 Show Me the Code
-
-Properties for the usual, plain Java for the rest. That's the whole model.
-
-**Configure the build in `jeka.properties`.** Keys starting with `@` configure a KBean, JeKa's plugin unit:
-`@jacoco.htmlReport=false` sets the `htmlReport` field of the `jacoco` KBean.
-
-```properties
-# JeKa and Java versions, installed on the fly if missing
-jeka.version=0.12.5
-jeka.java.version=25
-
-# import plugins by their coordinates, and initialize their KBeans on every run
-jeka.classpath=dev.jeka:springboot-plugin dev.jeka:jacoco-plugin
-@springboot=on
-@jacoco=on
-
-# configure the different aspects of the build
-@project.gitVersioning.enable=true
-@jacoco.htmlReport=false
-@native.staticLink=MUSL
-```
-
-**Declare dependencies in `jeka.project.deps`.** `[version]` pins versions: `*` covers a whole group and `@pom`
-imports a BOM. An indented `!` line excludes a transitive dependency.
-
-```ini
-[version]
-org.springframework.boot:spring-boot-dependencies:4.2.0@pom
-org.projectlombok:*:1.18.44
-
-[compile]
-org.springframework.boot:spring-boot-starter-webmvc
-com.google.guava:guava:33.5.0-jre
-  !com.google.errorprone:error_prone_annotations
-
-[compile-only]
-org.projectlombok:lombok
-
-[runtime]
-org.postgresql:postgresql
-
-[test]
-org.springframework.boot:spring-boot-starter-test
-
-[processor]
-org.projectlombok:lombok
-```
-
-**Write tasks as plain Java methods in `jeka-src`.** Call any third-party library from your build code, and run the
-method from the command line without compiling it first: `jeka task: deployFtp`.
+When properties are not enough, write a Java method in `jeka-src`, with any third-party library:
 
 ```java
-@JkDep("commons-net:commons-net:3.11.1")
+@JkDep("commons-codec:commons-codec:1.17.1")
 class Task extends KBean {
-
-    @JkPropValue("FTP_PWD")
-    public String ftpPassword;
 
     @JkInject
     private ProjectKBean projectKBean;
 
-    @JkDoc("Deploy Spring-Boot application on remote server")
-    public void deployFtp() throws IOException {
+    @JkDoc("Print the SHA-256 checksum of the application jar")
+    public void checksum() throws IOException {
         Path jar = projectKBean.project.artifactLocator.getMainArtifactPath();
-        FTPClient ftp = new FTPClient();
-        ftp.connect("my.ftp.server", 21);
-        ftp.login("myUser", ftpPassword);
-        try (InputStream input = Files.newInputStream(jar)) {
-            ftp.storeFile("/usr/local/myapp/app.jar", input);
-        }
-        ftp.logout();
-        ftp.disconnect();
+        System.out.println(DigestUtils.sha256Hex(Files.readAllBytes(jar)));
     }
 }
 ```
 
-## ⚡ Fast from the First Command
+Run it from the command line, without compiling it first:
+
+```shell
+jeka project: pack task: checksum
+```
+
+## ✨ Why JeKa
+
+- **Properties first, Java when you need it.** No plugin does what you need? Write it in your repo, or let your coding
+  agent write it: no plugin project to set up, nothing to publish.
+- **Made for fresh machines.** JeKa fetches the exact JDK, GraalVM and Node.js versions a build needs: a CI runner, a
+  container or an AI agent's sandbox builds with nothing preinstalled. Agents learn it from `jeka --help`, which
+  documents the installed version.
+- **Ship from source, no binaries.** `jeka -r` runs an application from Git, and `jeka app: install` turns it into a
+  command on your `PATH`, as a JVM app or a native executable: a package manager for source code.
+- **Batteries included.** Dependencies, tests, uber JARs, Git versioning, native executables and optimized Docker images
+  out of the box.
+
+## ⚡ Performance
 
 No daemon to start, nothing to warm up. An [open benchmark](https://jeka-dev.github.io/benchmark-jeka-maven-gradle/)
 builds the same Spring Boot 4.2 microservice with Maven, JeKa, Gradle and Mill, each with its defaults, except for the
@@ -168,41 +127,47 @@ answers fastest on the shortest commands: both keep a daemon in memory. JeKa run
 nothing is warm yet: a new CI runner, a new sandbox.
 
 **In the hands of an AI agent.** In a [second open benchmark](https://jeka-dev.github.io/benchmark-agent-dev-loop/),
-Claude Code creates a Spring Boot application, then makes it evolve, in 8 steps, starting with empty caches. Median time of
-a whole session, over 5 runs per tool and model:
+Claude Code creates a Spring Boot application, then makes it evolve. Its sessions were the shortest with JeKa (median of
+639 s with Opus 5.6, against 715 s with Gradle and 803 s with Maven), but also used the most tokens, for a similar cost.
+Few runs, with overlapping ranges, on one small application: read it with its limits.
 
-|            | Maven | JeKa      | Gradle |
-|------------|-------|-----------|--------|
-| Opus 5.6   | 803 s | **639 s** | 715 s  |
-| Sonnet 5.6 | 751 s | **608 s** | 789 s  |
+## 🔄 Coming from Maven or Gradle
 
-Read it with its limits: few runs, whose ranges overlap, one small application, and three steps out of eight asking for
-custom build logic, which suits JeKa. JeKa sessions also used the most tokens (2.25M with Opus, against 1.76M
-with Maven and 1.61M with Gradle, mostly cache reads), for a similar cost.
+| Maven                 | Gradle                       | JeKa                                      |
+|-----------------------|------------------------------|-------------------------------------------|
+| `mvn test`            | `gradle test`                | `jeka project: test`                      |
+| `mvn package -DskipTests` | `gradle assemble`        | `jeka project: pack`                      |
+| `mvn verify`          | `gradle build`               | `jeka project: build`                     |
+| `mvn install`         | `gradle publishToMavenLocal` | `jeka project: pack maven: publishLocalM2` |
+| `mvn deploy`          | `gradle publish`             | `jeka project: pack maven: publish`       |
+| `mvn dependency:tree` | `gradle dependencies`        | `jeka project: depTree`                   |
+| `mvn clean`           | `gradle clean`               | `jeka --clean`                            |
 
-## 🚀 Get Started
+Beyond these, `jeka native: compile` builds a native executable and `jeka docker: build` a Docker image. `jeka --help`
+shows the options, `jeka --doc` the KBeans, JeKa's plugin unit, available in the current directory.
 
-Install the `jeka` command (no JDK needed: JeKa downloads the one each project pins):
+See [Coming from Maven or Gradle](https://jeka-dev.github.io/jeka/comparison/) and
+[Migrate a Maven Project](https://jeka-dev.github.io/jeka/how-to/migrate-from-maven/).
 
-```shell
-# macOS and Linux
-curl -sL https://jeka.dev/install.sh | bash -s - install check
+## 🔌 Plugins
 
-# Windows (PowerShell)
-iex "& { $(iwr -useb https://jeka.dev/install.ps1) } install check"
+Plugins are JARs on Maven Central, imported with `jeka.classpath`.
 
-# SDKMAN!
-sdk install jeka
-```
+- **Frameworks and languages:** [Spring Boot](plugins/plugins.springboot), [Kotlin](plugins/plugins.kotlin),
+  [JavaFX](https://github.com/jeka-dev/javafx-plugin), [Node.js](plugins/plugins.nodejs),
+  [Protobuf](plugins/plugins.protobuf), [OpenAPI](plugins/plugins.openapi)
+- **Quality and security:** [JaCoCo](plugins/plugins.jacoco), [SonarQube](plugins/plugins.sonarqube),
+  [Checkstyle](https://github.com/jeka-dev/checkstyle-plugin), [PMD](https://github.com/jeka-dev/pmd-plugin),
+  [SpotBugs](https://github.com/jeka-dev/spotbugs-plugin), [Spotless](plugins/plugins.spotless),
+  [PIT](https://github.com/jeka-dev/pitest-plugin), [OWASP Dependency-Check](plugins/plugins.owasp)
+- **Packaging and publishing:** [Jib](plugins/plugins.jib), [OSGi](plugins/plugins.osgi),
+  [Nexus](plugins/plugins.nexus), [Central Portal](plugins/plugins.centralportal)
+- **Interoperability:** [Gradle](plugins/plugins.gradle)
 
-Then try running an application straight from its Git repository:
+`jeka --doc-plugins` lists them, with their KBean name and Maven coordinate. See
+[Plugins](https://jeka-dev.github.io/jeka/reference/plugins/).
 
-```shell
-jeka -r https://github.com/jeka-dev/demo-cowsay#0.0.6 -p "Hello JeKa!"
-```
-
-In IntelliJ IDEA, the [JeKa plugin](https://plugins.jetbrains.com/plugin/24505-jeka) creates projects from templates
-and runs KBean methods from the editor, without installing the CLI.
+## 📚 Documentation
 
 | You want to…                                           | Read                                                                                                                                                                                  |
 |--------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -219,58 +184,9 @@ and runs KBean methods from the editor, without installing the CLI.
 Working projects: [Examples](https://jeka-dev.github.io/jeka/examples/). Videos:
 [YouTube channel](https://www.youtube.com/@JeKaBuildTool).
 
-## 💡 Common Commands
-
-| Maven                 | Gradle                       | JeKa                                      |
-|-----------------------|------------------------------|-------------------------------------------|
-| `mvn test`            | `gradle test`                | `jeka project: test`                      |
-| `mvn package -DskipTests` | `gradle assemble`        | `jeka project: pack`                      |
-| `mvn verify`          | `gradle build`               | `jeka project: build`                     |
-| `mvn install`         | `gradle publishToMavenLocal` | `jeka project: pack maven: publishLocalM2` |
-| `mvn deploy`          | `gradle publish`             | `jeka project: pack maven: publish`       |
-| `mvn dependency:tree` | `gradle dependencies`        | `jeka project: depTree`                   |
-| `mvn clean`           | `gradle clean`               | `jeka --clean`                            |
-
-Beyond Maven and Gradle: `jeka native: compile` builds a native executable, `jeka docker: build` and
-`jeka docker: buildNative` build JVM and native Docker images. `jeka --help` shows the options, `jeka --doc` the
-KBeans available in the current directory.
-
-## 🔌 Plugins
-
-Plugins are JARs on Maven Central, imported with `jeka.classpath`.
-
-These are part of this repository and released with JeKa, so their version is managed for you:
-- [Spring Boot Plugin](plugins/plugins.springboot)
-- [SonarQube Plugin](plugins/plugins.sonarqube)
-- [JaCoCo Plugin](plugins/plugins.jacoco)
-- [Node.js Plugin](plugins/plugins.nodejs)
-- [Kotlin Plugin](plugins/plugins.kotlin)
-- [Protobuf Plugin](plugins/plugins.protobuf)
-- [Nexus Plugin](plugins/plugins.nexus)
-- [Central Portal Plugin](plugins/plugins.centralportal)
-- [Gradle Plugin](plugins/plugins.gradle)
-- [Jib Plugin](plugins/plugins.jib) (container images without a Docker daemon)
-- [OSGi Plugin](plugins/plugins.osgi) (bundle headers computed with bnd)
-- [OpenAPI Plugin](plugins/plugins.openapi) (code generated from OpenAPI definitions)
-- [Spotless Plugin](plugins/plugins.spotless) (Java source formatting: google-java-format, palantir-java-format)
-- [OWASP Dependency-Check Plugin](plugins/plugins.owasp) (known vulnerabilities of the dependencies)
-
-These are maintained in their own repository:
-- [JavaFX Plugin](https://github.com/jeka-dev/javafx-plugin)
-- [SpotBugs Plugin](https://github.com/jeka-dev/spotbugs-plugin)
-- [Checkstyle Plugin](https://github.com/jeka-dev/checkstyle-plugin)
-- [PMD Plugin](https://github.com/jeka-dev/pmd-plugin)
-- [PIT Plugin](https://github.com/jeka-dev/pitest-plugin) (mutation testing)
-- [Android Plugin](https://github.com/jeka-dev/android-plugin) (experimental: builds Android Studio projects, not yet released)
-
-`jeka --doc-plugins` lists them, with their KBean name, Maven coordinate and description. See
-[Plugins](https://jeka-dev.github.io/jeka/reference/plugins/).
-
-## 🏷️ Versioning
-
-JeKa follows [Semantic Versioning 2.0](https://semver.org/spec/v2.0.0.html).
-
 ## 👥 Community
+
+If you find JeKa useful, a ⭐ on GitHub helps other developers discover it.
 
 - **Contribute:** [Contribution Guide](https://github.com/jeka-dev/jeka/blob/master/CONTRIBUTING.md)
 - **Issues:** [Report or track issues](https://github.com/jeka-dev/jeka/issues)
@@ -284,8 +200,5 @@ This project is supported by the OW2 Consortium.
   <img src="docs/images/ow2.svg" alt="OW2 Logo" width="80" />
 </a>
 
-## 🗺️ Roadmap
-
-- Enhance existing functionality based on user feedback.
-- Develop a dedicated plugin for Kubernetes.
-- Provide examples showcasing JeKa's use for provisioning cloud platforms via their SDKs.
+JeKa follows [Semantic Versioning 2.0](https://semver.org/spec/v2.0.0.html) and is released under the
+[Apache License 2.0](LICENSE).
