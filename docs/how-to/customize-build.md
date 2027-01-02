@@ -1,5 +1,5 @@
 ---
-description: "Customize a build with Java code in jeka-src: configure the project, add a custom task that generates resources or Java sources, or runs once the jar is created, use a library in it, download a file with its checksum, extract files from a zip, add commands and settings, call other KBeans, change the compiler."
+description: "Customize a build with Java code in jeka-src: configure the project, add a custom task that generates resources or Java sources, or runs once the jar is created, use a library in it, download a file with its checksum, extract files from a zip."
 ---
 
 # Customize a Build in Java
@@ -214,32 +214,12 @@ the jar is created, use `project.pack.actions.insertBefore(name, JkProjectPackag
 ## Use a Library in a Custom Task
 
 Declare it with `@JkDep` on the class that uses it, as many times as needed. JeKa downloads it with its transitive
-dependencies to compile and run `jeka-src`. It is neither on the classpath of the application nor in its jar. This action
-converts `CHANGELOG.md` to HTML with commonmark, and embeds the result in the jar:
+dependencies to compile and run `jeka-src`. It is neither on the classpath of the application nor in its jar. This
+method converts a Markdown file with commonmark, to call from an action as [above](#add-a-custom-task-to-the-build):
 
-```java title="jeka-src/Custom.java"
-import dev.jeka.core.api.file.JkPathFile;
-import dev.jeka.core.api.project.JkProjectCompilation;
-import dev.jeka.core.tool.JkDep;
-import dev.jeka.core.tool.JkPostInit;
-import dev.jeka.core.tool.KBean;
-import dev.jeka.core.tool.builtins.project.ProjectKBean;
-import org.commonmark.parser.Parser;
-import org.commonmark.renderer.html.HtmlRenderer;
-
-import java.nio.file.Path;
-
+```java
 @JkDep("org.commonmark:commonmark:0.24.0")
 class Custom extends KBean {
-
-    @JkPostInit(required = true)
-    private void postInit(ProjectKBean projectKBean) {
-        JkProjectCompilation compilation = projectKBean.project.compilation;
-        Path generatedDir = compilation.layout.resolveGeneratedResourceDir().toAbsolutePath();
-        compilation.layout.addResources(generatedDir);
-        compilation.preCompileActions.insertBefore("changelog", JkProjectCompilation.RESOURCES_PROCESS_ACTION,
-                () -> convert(getBaseDir().resolve("CHANGELOG.md"), generatedDir.resolve("changelog.html")));
-    }
 
     private void convert(Path markdown, Path html) {
         String text = JkPathFile.of(markdown).readAsString();
@@ -276,9 +256,26 @@ private Path download(String url, String sha256) {
 }
 ```
 
-`fetchContentFrom` creates the parent directories, follows redirects, and fails on an HTTP error such as 404. The other
-methods of `JkPathFile` are `readAsString()`, `readAsLines()`, `write(String)`, `write(byte[])`, `copyToDir(dir)`,
-`move(target)`, `deleteIfExists()`, `exists()` and `get()`, which returns the `Path`.
+`fetchContentFrom` creates the parent directories, follows redirects, and fails on an HTTP error such as 404. To share
+the file between projects, keep it in `JkLocator.getCacheDir()` (`dev.jeka.core.api.system`), the cache of JeKa in the
+user home, instead of `.jeka-work`. `JkUrlFileProxy` is no longer part of the API.
+
+These are the methods of `JkPathFile` you may need, all from `dev.jeka.core.api.file`:
+
+```java
+static JkPathFile of(Path path)
+Path get()
+boolean exists()
+String readAsString()                      // UTF-8, as the methods below
+List<String> readAsLines()
+JkPathFile write(String content)           // creates the parent directories, replaces the content
+JkPathFile write(byte[] content)
+JkPathFile fetchContentFrom(String url)
+String checksum(String algorithm)          // in hexadecimal
+JkPathFile copyToDir(Path dir, CopyOption... options)
+JkPathFile move(Path to, CopyOption... options)
+JkPathFile deleteIfExists()
+```
 
 ## Extract Files from a Zip
 
@@ -303,176 +300,7 @@ private void extractFonts(Path zipFile, Path targetDir) {
 `copyToDir` creates `targetDir` when it doesn't exist. It copies from a zip since JeKa 0.12.3. To keep
 the directories of the zip, use `zip.andMatching("**/*.ttf").copyTo(targetDir)`.
 
-## Change a Default that Users Can Override
+## Go Further
 
-Set fields of another KBean in a static `@JkPreInit` method. It runs before properties and command-line values are
-injected, so they still override it:
-
-```java title="jeka-src/Custom.java"
-import dev.jeka.core.api.testing.JkTestProcessor;
-import dev.jeka.core.tool.JkPreInit;
-import dev.jeka.core.tool.KBean;
-import dev.jeka.core.tool.builtins.project.ProjectKBean;
-
-class Custom extends KBean {
-
-    @JkPreInit
-    private static void preInit(ProjectKBean projectKBean) {
-        projectKBean.test.progress = JkTestProcessor.JkProgressStyle.PLAIN;
-    }
-}
-```
-
-`jeka project: test test.progress=BAR` still shows the bar.
-
-## Add a Command and a Setting
-
-Public void methods are commands, public fields are settings, of your KBean as of any other:
-
-```java title="jeka-src/Custom.java"
-import dev.jeka.core.api.project.JkProject;
-import dev.jeka.core.tool.JkDoc;
-import dev.jeka.core.tool.JkPostInit;
-import dev.jeka.core.tool.KBean;
-import dev.jeka.core.tool.builtins.project.ProjectKBean;
-
-class Custom extends KBean {
-
-    @JkDoc("If true, tests whose class name ends with 'IT' are skipped")
-    public boolean skipIT;
-
-    @JkPostInit(required = true)
-    private void postInit(ProjectKBean projectKBean) {
-        projectKBean.project.flatFacade.addTestExcludeSuffixIf(skipIT, "IT");
-    }
-
-    @JkDoc("Prints the version of the project")
-    public void showVersion() {
-        System.out.println(load(ProjectKBean.class).project.getVersion());
-    }
-}
-```
-
-```bash
-jeka project: test custom: skipIT=true
-jeka custom: showVersion
-```
-
-`@JkDoc` texts appear in `jeka custom: --doc`.
-
-## Call Other KBeans from a Command
-
-Inject the KBeans you need with `@JkInject`, then call their methods:
-
-```java title="jeka-src/Build.java"
-import dev.jeka.core.tool.JkDoc;
-import dev.jeka.core.tool.JkInject;
-import dev.jeka.core.tool.KBean;
-import dev.jeka.core.tool.builtins.project.ProjectKBean;
-import dev.jeka.core.tool.builtins.tooling.maven.MavenKBean;
-
-@JkDoc("A simple example to illustrate KBean concept.")
-class Build extends KBean {
-
-    @JkInject
-    private ProjectKBean projectKBean;
-    
-    @JkInject
-    private MavenKBean mavenKBean;
-
-    @JkDoc("Clean, compile, test, create jar files, and publish them.")
-    public void packPublish() {
-        projectKBean.clean();
-        projectKBean.test();
-        projectKBean.pack();
-        mavenKBean.publishLocal();
-    }
-
-}
-```
-
-Both KBeans are created and initialized with `Build`. `jeka build: packPublish` then runs them in sequence. The
-publication needs a module id and a version:
-
-```properties title="jeka.properties"
-@project.moduleId=org.acme:my-lib
-@project.version=1.0.0-SNAPSHOT
-```
-
-A version without `-SNAPSHOT` can be published only once: the next publication fails with
-`The main artifact already exist`.
-
-To get a KBean only when a command needs it, call `load(Class)`. It initializes the KBean if it is not yet:
-
-```java
-import dev.jeka.core.tool.JkDoc;
-import dev.jeka.core.tool.builtins.tooling.nativeimage.NativeKBean;
-
-@JkDoc("Compiles application to native executable")
-public void createNativeExec() {
-    load(NativeKBean.class).compile();
-}
-
-```
-
-`find(Class)` returns the KBean only if it is already initialized, as an `Optional`:
-
-```java
-import dev.jeka.core.tool.builtins.tooling.docker.DockerKBean;
-
-public void cleanup() {
-    find(DockerKBean.class).ifPresent(dockerKBean -> {
-        // Do something
-    });
-}
-```
-
-## Customize the Published POM
-
-See [Customize the Published POM in Java](publish.md#customize-the-published-pom-in-java).
-
-## Use the Eclipse Compiler
-
-JeKa compiles with any JSR 199 compiler. Set the compiler of the project:
-
-```java title="jeka-src/Custom.java"
-import dev.jeka.core.api.project.JkProject;
-import dev.jeka.core.tool.JkDep;
-import dev.jeka.core.tool.JkPostInit;
-import dev.jeka.core.tool.KBean;
-import dev.jeka.core.tool.builtins.project.ProjectKBean;
-import org.eclipse.jdt.internal.compiler.tool.EclipseCompiler;
-
-@JkDep("org.eclipse.jdt:ecj:3.42.0")
-class Custom extends KBean {
-
-    @JkPostInit(required = true)
-    private void postInit(ProjectKBean projectKBean) {
-        JkProject project = projectKBean.project;
-        project.compilerToolChain.setCompileTool(new EclipseCompiler());
-        
-        // You may pass additional options to the compiler
-        project.compilation.addJavaCompilerOptions("-nowarn");
-    }
-}
-```
-
-Check that it is used with `jeka project: compile --verbose`: the compilation of the project logs
-`Compile in-process with org.eclipse.jdt.internal.compiler.tool.EclipseCompiler.` (`jeka-src` is still compiled
-with `javac`).
-
-Lombok doesn't work with the Eclipse compiler as a plain annotation processor: it needs a Java agent there.
-
-## Pass Options to the jeka-src Compiler
-
-JeKa compiles `jeka-src` before running. Pass options to the Java compiler with `@JkCompileOption`, on any class of
-`jeka-src`:
-
-```java title="jeka-src/Script.java"
-import dev.jeka.core.tool.JkCompileOption;
-import dev.jeka.core.tool.KBean;
-
-@JkCompileOption("-Xlint:-options")
-class Script extends KBean {
-}
-```
+[Add Commands and Change Defaults in Java](custom-commands.md): commands and settings of your own, defaults that users
+can override, calls to other KBeans, published POM, compilers.

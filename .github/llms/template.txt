@@ -34,6 +34,9 @@ org.postgresql:postgresql
 org.springframework.boot:spring-boot-starter-webmvc-test
 ```
 
+Annotation processors go in a `[processor]` section. For MapStruct: `org.mapstruct:mapstruct:1.6.3` in `[compile]`, and
+`org.mapstruct:mapstruct-processor:1.6.3` in `[processor]`.
+
 `scaffold.kind=EMPTY` also works without Spring Boot: then add `@project.pack.jarType=FAT` and
 `@project.pack.detectMainClass=true` to `jeka.properties` for a runnable jar.
 
@@ -76,7 +79,8 @@ class Custom extends KBean {
 ```
 
 They run on each build, also when the classes and the jar are up to date, and an exception fails the build.
-`jeka --llms how-to/customize-build` has complete examples, and tells when each hook runs: no need to read the sources.
+`jeka --llms how-to/customize-build` has complete examples (resources, Java sources, download with its checksum, zip) and the
+methods they use, and tells when each hook runs: no need to read the sources.
 
 ## Key facts
 

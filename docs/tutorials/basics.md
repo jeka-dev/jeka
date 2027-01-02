@@ -324,4 +324,5 @@ See [Plugins](../reference/plugins.md).
 - [Build in jeka-src Mode](build-jekasrc.md): turn `jeka-src` into an application or a library, with tests and a JAR.
 - [Build a Java Project](build-projects.md): a project with the layout of Maven and Gradle.
 - [Customize a Build in Java](../how-to/customize-build.md): more on KBeans configuring each other.
+- [Add Commands and Change Defaults in Java](../how-to/custom-commands.md): commands calling other KBeans.
 - [Core Concepts](../concepts/index.md): what you just used, explained.
