@@ -2,7 +2,7 @@
 
 > JeKa is a Java build tool configured with properties or plain Java, with no XML and no DSL. It builds projects
 > (as Maven or Gradle do), runs Java code as scripts, and runs or installs applications directly from their Git
-> repository. It is a single zero-dependency jar under 2 MB, plus `jeka` launcher scripts, and downloads the JDK each
+> repository. It is a single zero-dependency jar of about 2 MB, plus `jeka` launcher scripts, and downloads the JDK each
 > project needs.
 
 ## Start here

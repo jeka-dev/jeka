@@ -18,7 +18,7 @@ _____
 JeKa builds Java projects as Maven or Gradle do, runs Java code as scripts, and runs applications straight from their
 Git repository. No XML, no DSL: standard needs go in a properties file, the rest is plain Java in your repo.
 
-- **< 2 MB**: a single zero-dependency JAR, no daemon.
+- **About 2 MB**: a single zero-dependency JAR, no daemon.
 - **11.0 s**: first test run in a fresh sandbox (Maven 14.9 s, Mill 19.7 s, Gradle 27.7 s).
 - **4.3 s**: warm JAR build with its tests, no daemon (Gradle 4.0 s with its daemon, 11.2 s without; Maven 5.4 s,
   Mill 7.1 s).
