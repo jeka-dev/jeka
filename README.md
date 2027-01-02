@@ -13,8 +13,9 @@ Git repository. No XML, no DSL: standard needs go in a properties file, the rest
 
 - **Small**: a single zero-dependency JAR of about 2 MB, no daemon.
 - **Nothing to preinstall**: JeKa downloads the JDK each project pins.
-- **Fast on a fresh machine**: first test run in 11.0 s, against 14.9 s with Maven and 27.7 s with Gradle
-  ([benchmark](#-performance)).
+- **Fast, even from a fresh machine**: first test run in 11.0 s, against 27.7 s with Gradle and 14.9 s with Maven. Once
+  warm, JeKa competes with Gradle's daemon without having one: JAR build in 4.3 s against 4.0 s on macOS, 16.6 s against
+  19.3 s on Windows ([benchmark](#-performance)).
 
 ## 🚀 Try It
 
@@ -120,11 +121,13 @@ Docker image: all of them build it with Jib, to compare the same thing.
 |-----------------------------------------------------------|--------|-----------|--------|--------|
 | Cold start: first test run in a fresh sandbox             | 14.9 s | **11.0 s** | 27.7 s | 19.7 s |
 | JVM Docker image with Jib: GitHub Actions, no cache       | 21 s   | **16 s**  | 34 s   | 33 s   |
-| JAR build, warm: workstation, caches and daemons warm     | 5.4 s  | 4.3 s     | **4.0 s** | 7.1 s |
+| JAR build, warm: macOS workstation, daemons running       | 5.4 s  | 4.3 s     | **4.0 s** | 7.1 s |
+| JAR build, warm: Windows laptop, daemons running          | 20.1 s | **16.6 s** | 19.3 s | 30.2 s |
 
-No tool wins everywhere. Once warm, Gradle is fastest to compile, build the JAR and rerun tests after an edit, and Mill
-answers fastest on the shortest commands: both keep a daemon in memory. JeKa runs without one, and leads whenever
-nothing is warm yet: a new CI runner, a new sandbox.
+No tool wins everywhere. Once warm, Gradle is fastest to compile and to rerun tests after an edit, and Mill answers
+fastest on most of the shortest commands: both keep a daemon in memory. JeKa runs without one, stays close to Gradle once
+warm, and leads when nothing is warm yet: a new CI runner, a new sandbox. Without its daemon, Gradle takes 11.2 s for the
+same JAR on macOS, and 31.7 s on Windows.
 
 **In the hands of an AI agent.** In a [second open benchmark](https://jeka-dev.github.io/benchmark-agent-dev-loop/),
 Claude Code creates a Spring Boot application, then makes it evolve. Its sessions were the shortest with JeKa (median of
