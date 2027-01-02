@@ -108,6 +108,6 @@ Plugins maintained in their own repository need a version, as `dev.jeka:javafx-p
 | [`checkstyle`](https://github.com/jeka-dev/checkstyle-plugin) | `dev.jeka:checkstyle-plugin` | Check Java code style with Checkstyle (XML/HTML reports, violation threshold). |
 | [`pmd`](https://github.com/jeka-dev/pmd-plugin) | `dev.jeka:pmd-plugin` | Find common programming flaws in Java sources with PMD (XML/HTML reports, violation threshold, import of SonarQube rules). |
 | [`pitest`](https://github.com/jeka-dev/pitest-plugin) | `dev.jeka:pitest-plugin` | Mutation testing with PIT (pitest), with mutation score and coverage thresholds. |
-| [`android`](https://github.com/jeka-dev/android-plugin) | `dev.jeka:android-plugin` | Experimental, not released yet: build Android libraries (AAR) and apps (APK, AAB) without Android Studio. `jeka android: guide` tells how to create, build and test an app: read it first. |
+| [`android`](https://github.com/jeka-dev/android-plugin) | `dev.jeka:android-plugin` | Experimental: build Android libraries (AAR) and apps (APK, AAB) without Android Studio. `jeka android: guide` tells how to create, build and test an app: read it first. |
 
 `jeka --doc-plugins` prints the same list, and marks the plugins already on the classpath.
