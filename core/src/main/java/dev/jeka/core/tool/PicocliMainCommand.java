@@ -54,7 +54,8 @@ import java.util.stream.Collectors;
         },
         header = {
             "Build and execute Java applications from source code.",
-            "AI agents: start with @|yellow jeka --llms|@, which tells how to create, build and customize a project."
+            "AI agents: run @|yellow jeka --llms|@ before any search: a short guide, enough to create (Spring Boot or not), build and " +
+            "customize a project."
         },
         description = {
             "",

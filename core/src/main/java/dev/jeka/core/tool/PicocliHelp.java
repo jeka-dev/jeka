@@ -70,7 +70,7 @@ class PicocliHelp {
 
     // On stderr: scripts read the version on stdout
     static void printVersionHint(PrintStream printStream) {
-        printStream.println("AI agents: run 'jeka --llms', which tells how to create, build and customize a project.");
+        printStream.println("AI agents: run 'jeka --llms' before any search: a short guide, enough to create (Spring Boot or not), build and customize a project.");
     }
 
     static void printCmdHelp(JkPathSequence classpath,

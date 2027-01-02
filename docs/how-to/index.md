@@ -21,7 +21,8 @@ To create a project: `jeka project: scaffold` (see [Build a Java Project](../tut
 
 **Extend**
 
-- [Customize a Build in Java](customize-build.md): configure the project and other KBeans from `jeka-src`, add a custom task to the build.
+- [Customize a Build in Java](customize-build.md): configure the project from `jeka-src`, add a custom task to the build.
+- [Add Commands and Change Defaults in Java](custom-commands.md): commands and settings of your own, calls to other KBeans, compilers.
 - [Write a KBean or a Plugin](write-kbean.md): write, debug and package KBeans.
 - [Make an Application Source-Runnable](source-runnable.md): let users run your application from its Git repository.
 

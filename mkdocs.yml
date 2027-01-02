@@ -73,6 +73,7 @@ nav:
         - Docker and Native Images: how-to/docker-native.md
         - Multi-Module Builds: how-to/multi-module.md
         - Customize a Build in Java: how-to/customize-build.md
+        - Add Commands and Change Defaults in Java: how-to/custom-commands.md
         - Write a KBean or a Plugin: how-to/write-kbean.md
         - Make an Application Source-Runnable: how-to/source-runnable.md
         - Migrate a Maven Project: how-to/migrate-from-maven.md
