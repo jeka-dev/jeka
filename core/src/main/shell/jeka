@@ -1711,10 +1711,13 @@ compute_JEKA_OPTS_ARGS() {
 #######################################
 # Computes the JVM options to start JeKa from its CDS archive, which holds its classes already parsed. If the archive
 # doesn't exist yet, the options let JeKa create it, at the end of the first build compiling Java.
-# There is one archive per JDK build, next to the JeKa jar: it disappears with the distribution.
+# There is one archive per JDK build, next to the JeKa jar: it disappears with the distribution. The projects which compile
+# Kotlin have another one, with the classes of their compiler: '<name>+kotlin-<version>.jsa'. JeKa writes this end of the
+# name in '.jeka-work/cds-profile'. Any archive is better than none.
 # Starts no process, to keep the startup fast. Without a usable archive, JeKa just starts slower.
 # Keep in sync with 'Get-CdsOpts' of jeka.ps1
 # Globals:
+#   BASE_DIR (read)
 #   JAVA_CMD (read)
 #   JEKA_CLASSPATH (read)
 #   JEKA_OPTS (read)
@@ -1763,11 +1766,30 @@ compute_CDS_ARGS() {
   local archive_name="$implementor-$runtime_version-$arch"
   archive_name="${archive_name//[^a-zA-Z0-9._-]/_}"
   local jar_dir="${JEKA_CLASSPATH%/*}"
-  local archive="$jar_dir/cds/$archive_name.jsa"
+  local profile=""
+  if [ -f "$BASE_DIR/.jeka-work/cds-profile" ]; then
+    IFS= read -r profile < "$BASE_DIR/.jeka-work/cds-profile" || true
+    case "$profile" in
+      *[!a-zA-Z0-9._+-]*) profile="" ;;
+    esac
+  fi
+  local archive="$jar_dir/cds/$archive_name$profile.jsa"
 
-  if [ -f "$archive" ] && [ "$archive" -nt "$JEKA_CLASSPATH" ]; then
-    CDS_ARGS=("-XX:SharedArchiveFile=$archive")
-  elif [ "$create" != "true" ] || [ ! -w "$jar_dir" ] || [ "$archive.failed" -nt "$JEKA_CLASSPATH" ]; then
+  local usable="" file
+  for file in "$archive" "$jar_dir/cds/$archive_name.jsa" "$jar_dir/cds/$archive_name+"*.jsa; do
+    if [ -f "$file" ] && [ "$file" -nt "$JEKA_CLASSPATH" ]; then
+      usable="$file"
+      break
+    fi
+  done
+  if [ "$create" != "true" ] || [ ! -w "$jar_dir" ] || [ "$archive.failed" -nt "$JEKA_CLASSPATH" ]; then
+    create="false"
+  fi
+
+  # Without profile, nothing tells that a better one is needed
+  if [ -n "$usable" ] && { [ "$usable" = "$archive" ] || [ -z "$profile" ] || [ "$create" = "false" ]; }; then
+    CDS_ARGS=("-XX:SharedArchiveFile=$usable")
+  elif [ "$create" = "false" ]; then
     return 0
   else
     CDS_ARGS=("-XX:+RecordDynamicDumpInfo" "-Djeka.internal.cds.archive=$archive")

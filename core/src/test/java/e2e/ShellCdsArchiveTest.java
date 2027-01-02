@@ -157,6 +157,35 @@ class ShellCdsArchiveTest {
         Assertions.assertFalse(output.contains("SharedArchiveFile"), output);
     }
 
+    // The profile is written by a build which compiles Kotlin
+    @Test
+    void kotlinProfile_usesItsArchive_elseAnother() throws Exception {
+        run(PRINT_JVM_ARGS, "on", "");
+        Path javaArchive = archives().get(0);
+        String name = javaArchive.getFileName().toString();
+        String kotlinName = name.substring(0, name.length() - ".jsa".length()) + "+kotlin-0.0.1.jsa";
+        Path profile = baseDir.resolve(".jeka-work/cds-profile");
+        Files.writeString(profile, "+kotlin-0.0.1");
+
+        String output = run(PRINT_JVM_ARGS, "", "");  // can't create the one of Kotlin
+        Assertions.assertTrue(output.contains(name), output);
+
+        output = run(PRINT_JVM_ARGS, "on", "");
+        Assertions.assertTrue(output.contains("-XX:+RecordDynamicDumpInfo"), output);
+        Assertions.assertTrue(output.contains(kotlinName), output);
+        Assertions.assertEquals(List.of(javaArchive), archives(), output);  // no Kotlin compiled
+
+        Files.move(javaArchive, javaArchive.resolveSibling(kotlinName));
+        output = run(PRINT_JVM_ARGS, "on", "");
+        Assertions.assertTrue(output.contains("-XX:SharedArchiveFile="), output);
+        Assertions.assertTrue(output.contains(kotlinName), output);
+
+        Files.delete(profile);  // as in a new clone
+        output = run(PRINT_JVM_ARGS, "on", "");
+        Assertions.assertTrue(output.contains("-XX:SharedArchiveFile="), output);
+        Assertions.assertTrue(output.contains(kotlinName), output);
+    }
+
     @Test
     void jekaBootDir_noArchive() throws Exception {
         Files.createDirectories(baseDir.resolve("jeka-boot"));

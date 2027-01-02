@@ -26,6 +26,7 @@ import dev.jeka.core.api.java.JkJavaCompilerToolChain;
 import dev.jeka.core.api.java.JkJavaProcess;
 import dev.jeka.core.api.system.*;
 import dev.jeka.core.internal.utils.AssertUtils;
+import dev.jeka.core.internal.utils.CdsArchive;
 import dev.jeka.core.internal.utils.PathUtils;
 import dev.jeka.core.internal.utils.StringUtils;
 import dev.jeka.core.internal.utils.SystemUtils;
@@ -612,6 +613,7 @@ public final class JkKotlinCompiler {
             KotlinIncrementalCompiler.Outcome outcome = compiler.compile(unquoted, sources, compileSpec.getClasspath(),
                     classes, workDir);
             if (outcome.success()) {
+                CdsArchive.notifyKotlinCompilation("kotlin-" + jarsVersionAndTarget.version);
                 Files.writeString(stateFile, configuration + JkPathTree.of(classes).checksum(DIGEST));
             } else if (usable) {
                 Files.writeString(stateFile, state);  // the classes are restored
@@ -795,6 +797,9 @@ public final class JkKotlinCompiler {
             throw new IllegalStateException("Cannot run the Kotlin compiler " + jarsVersionAndTarget.version, e);
         } finally {
             thread.setContextClassLoader(previous);
+        }
+        if (exitCode == 0) {
+            CdsArchive.notifyKotlinCompilation("kotlinc-" + jarsVersionAndTarget.version);  // not the same classes
         }
         if (exitCode != 0 && failOnError && exitCode != COMPILATION_ERROR) {
             JkLog.error("Arguments of the Kotlin compiler: %s", String.join(" ", args));
