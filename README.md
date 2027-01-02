@@ -18,6 +18,13 @@
 
 Far ahead of Gradle on a fresh machine, neck and neck once warm. See the [benchmark](#-performance).
 
+**🤝 Made for humans, and for AI agents.**
+
+- **Humans**: a properties file, plain Java when you need more, one command to build.
+- **Agents**: `jeka --llms` prints a guide for the installed version, offline. Claude Code created five Android apps and
+  made them evolve in 15 to 25 min each with JeKa, against 20 to 38 min with Gradle, at a lower cost
+  ([benchmark](#in-the-hands-of-an-ai-agent)).
+
 JeKa builds Java projects as Maven or Gradle do, runs Java code as scripts, and runs applications straight from their
 Git repository. No XML, no DSL: standard needs go in a properties file, the rest is plain Java in your repo. Nothing to
 preinstall: JeKa downloads the JDK each project pins.
@@ -134,10 +141,28 @@ fastest on most of the shortest commands: both keep a daemon in memory. JeKa run
 warm, and leads when nothing is warm yet: a new CI runner, a new sandbox. Without its daemon, Gradle takes 11.2 s for the
 same JAR on macOS, and 31.7 s on Windows.
 
-**In the hands of an AI agent.** In a [second open benchmark](https://jeka-dev.github.io/benchmark-agent-dev-loop/),
-Claude Code creates a Spring Boot application, then makes it evolve. Its sessions were the shortest with JeKa (median of
-639 s with Opus 5.6, against 715 s with Gradle and 803 s with Maven), but also used the most tokens, for a similar cost.
-Few runs, with overlapping ranges, on one small application: read it with its limits.
+### In the hands of an AI agent
+
+Claude Code creates an application, then makes it evolve, in one session. Medians with Opus 5.6.
+
+**Android**, with the experimental [Android plugin](https://github.com/jeka-dev/android-plugin)
+([open benchmark](https://github.com/jeka-dev/benchmark-agent-dev-loop/blob/master/android/README.md)):
+
+| Application | Time, JeKa / Gradle | Cost, JeKa / Gradle | Tokens, JeKa / Gradle |
+|-------------|---------------------|---------------------|-----------------------|
+| Notes       | **21** / 27 min     | **$1.75** / $2.21   | **1.61 M** / 2.22 M   |
+| Weather     | **15** / 20 min     | **$1.47** / $1.60   | 1.33 M / 1.34 M       |
+| Expenses    | **20** / 38 min     | **$1.89** / $2.49   | **1.53 M** / 2.54 M   |
+| Bookmarks   | 25 / 26 min         | **$2.14** / $2.45   | **1.76 M** / 2.18 M   |
+| Flashcards  | **22** / 26 min     | **$1.79** / $2.09   | **1.40 M** / 1.91 M   |
+
+On a large existing application, AntennaPod, JeKa takes less time (14.1 min against 17.1) but costs about 10 % more.
+
+**Spring Boot** ([open benchmark](https://jeka-dev.github.io/benchmark-agent-dev-loop/)): 639 s with JeKa, 715 s with
+Gradle and 803 s with Maven. JeKa uses the most tokens there, for a similar cost.
+
+Read them with their limits: five to ten runs per tool, whose ranges overlap, and a JeKa improved with some of these
+applications in view. In Expenses, only the Gradle agents wrote device tests, which takes time.
 
 ## 🔄 Coming from Maven or Gradle
 
