@@ -27,13 +27,13 @@ class CdsArchiveTest {
 
     @Test
     void deleteOldest_keepsLatestArchives(@TempDir Path dir) throws Exception {
-        for (int i = 1; i <= 6; i++) {
+        for (int i = 1; i <= 8; i++) {
             Path archive = Files.createFile(dir.resolve("jdk" + i + ".jsa"));
             Files.setLastModifiedTime(archive, FileTime.fromMillis(i * 10_000L));
         }
         Files.createFile(dir.resolve("other.txt"));
         CdsArchive.deleteOldest(dir);
-        for (int i = 1; i <= 6; i++) {
+        for (int i = 1; i <= 8; i++) {
             assertEquals(i > 2, Files.exists(dir.resolve("jdk" + i + ".jsa")), "jdk" + i);
         }
         assertTrue(Files.exists(dir.resolve("other.txt")));
@@ -66,10 +66,10 @@ class CdsArchiveTest {
     }
 
     @Test
-    void createIfRequested_notRequested_doesNothing() {
+    void createIfRequested_notRequested_doesNothing(@TempDir Path dir) {
         CdsArchive.notifyCompilation(true);
         assertNull(System.getProperty(CdsArchive.PATH_PROPERTY));
-        assertNull(CdsArchive.createIfRequested());
+        assertNull(CdsArchive.createIfRequested(dir));
     }
 
     // The tests run from a class directory
@@ -78,7 +78,7 @@ class CdsArchiveTest {
         CdsArchive.notifyCompilation(false);
         System.setProperty(CdsArchive.PATH_PROPERTY, dir.resolve("jdk.jsa").toString());
         try {
-            assertNotNull(CdsArchive.createIfRequested());
+            assertNotNull(CdsArchive.createIfRequested(dir));
         } finally {
             System.clearProperty(CdsArchive.PATH_PROPERTY);
         }
@@ -123,6 +123,34 @@ class CdsArchiveTest {
         Path temp = Files.createFile(dir.resolve("jdk.jsa.tmp"));
         assertDoesNotThrow(() -> CdsArchive.install(temp, archive, 0));
         assertThrows(IOException.class, () -> CdsArchive.install(temp, archive, Long.MAX_VALUE));
+    }
+
+    @Test
+    void archiveToCreate_kotlinCompiled_hasItsOwnArchive(@TempDir Path dir) {
+        Path java = dir.resolve("jdk-21.0.1-amd64.jsa");
+        Path kotlin = dir.resolve("jdk-21.0.1-amd64+kotlin-2.5.0.jsa");
+        Path otherKotlin = dir.resolve("jdk-21.0.1-amd64+kotlin-2.4.0.jsa");
+
+        assertEquals(java, CdsArchive.archiveToCreate(java, null));
+        assertEquals(kotlin, CdsArchive.archiveToCreate(java, "+kotlin-2.5.0"));
+        assertEquals(kotlin, CdsArchive.archiveToCreate(kotlin, "+kotlin-2.5.0"));
+        assertEquals(kotlin, CdsArchive.archiveToCreate(otherKotlin, "+kotlin-2.5.0"));
+        assertNull(CdsArchive.archiveToCreate(kotlin, null));  // it would miss the compiler
+    }
+
+    @Test
+    void writeProfile_replacesPreviousOne(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve(CdsArchive.PROFILE_FILE);
+        CdsArchive.writeProfile(dir, "+kotlin-2.4.0");
+        assertEquals("+kotlin-2.4.0", Files.readString(file));
+        CdsArchive.writeProfile(dir, "+kotlin-2.5.0");
+        assertEquals("+kotlin-2.5.0", Files.readString(file));
+    }
+
+    @Test
+    void writeProfile_dirCannotBeCreated_doesNothing(@TempDir Path dir) throws Exception {
+        Path file = Files.createFile(dir.resolve("file"));
+        assertDoesNotThrow(() -> CdsArchive.writeProfile(file, "+kotlin-2.5.0"));
     }
 
     private static List<String> fileNames(Path dir) throws IOException {

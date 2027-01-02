@@ -57,11 +57,20 @@ public final class CdsArchive {
 
     private static final String ARCHIVE_SUFFIX = ".jsa";
 
-    private static final int MAX_ARCHIVES = 4;
+    // Two JDKs, each with two versions of Kotlin
+    private static final int MAX_ARCHIVES = 6;
+
+    // In the base directory. The launchers read it: it holds the end of the name of the archive that suits this project
+    static final String PROFILE_FILE = ".jeka-work/cds-profile";
+
+    // Not in the name given by the launchers, which have no such character
+    private static final String PROFILE_SEPARATOR = "+";
 
     private static volatile boolean compiled;
 
     private static volatile boolean compiledInProcess;
+
+    private static volatile String profile;
 
     private CdsArchive() {
     }
@@ -78,17 +87,35 @@ public final class CdsArchive {
     }
 
     /**
-     * Creates the archive if the launcher asked for it and if this run compiled Java sources. Never fails: JeKa works
-     * without the archive.
+     * Notifies that Kotlin sources have been compiled successfully in this JVM, by the specified compiler. Its thousands of
+     * classes go in an archive of their own, which the projects using the same compiler share.
+     *
+     * @param compiler Name and version of the compiler.
+     */
+    public static synchronized void notifyKotlinCompilation(String compiler) {
+        if (profile == null) {
+            profile = PROFILE_SEPARATOR + compiler.replaceAll("[^a-zA-Z0-9._-]", "_");
+        }
+    }
+
+    /**
+     * Creates the archive if the launcher asked for it and if this run compiled Java or Kotlin sources. Tells the launcher
+     * which archive suits the project. Never fails: JeKa works without the archive.
      *
      * @return The reason why the archive couldn't be created, or <code>null</code>.
      */
-    public static String createIfRequested() {
+    public static String createIfRequested(Path baseDir) {
+        if (profile != null) {
+            writeProfile(baseDir, profile);
+        }
         String path = System.getProperty(PATH_PROPERTY);
-        if (path == null || path.isEmpty() || !compiled) {
+        if (path == null || path.isEmpty() || !compiled && profile == null) {
             return null;
         }
-        Path archive = Paths.get(path).toAbsolutePath();
+        Path archive = archiveToCreate(Paths.get(path).toAbsolutePath(), profile);
+        if (archive == null) {
+            return null;
+        }
         try {
             Path jar = Paths.get(CdsArchive.class.getProtectionDomain().getCodeSource().getLocation().toURI());
             if (!isUsableByNextRuns(jar, jvmStart(), System.getenv("JEKA_OPTS"))) {
@@ -98,6 +125,43 @@ public final class CdsArchive {
             return e.toString();
         }
         return create(archive, !compiledInProcess);
+    }
+
+    // The launcher asks for the archive of the last build of the project: this one may have compiled nothing in Kotlin, or
+    // with another version.
+    static Path archiveToCreate(Path requested, String profile) {
+        String name = requested.getFileName().toString();
+        int separator = name.indexOf(PROFILE_SEPARATOR);
+        if (profile == null) {
+            return separator < 0 ? requested : null;
+        }
+        String prefix = separator < 0 ? name.substring(0, name.length() - ARCHIVE_SUFFIX.length())
+                : name.substring(0, separator);
+        Path archive = requested.resolveSibling(prefix + profile + ARCHIVE_SUFFIX);
+
+        // The launcher has found the requested one missing or outdated, not this one
+        return archive.equals(requested) || !isUpToDate(archive) ? archive : null;
+    }
+
+    private static boolean isUpToDate(Path archive) {
+        try {
+            Path jar = Paths.get(CdsArchive.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+            return archive.toFile().lastModified() > jar.toFile().lastModified();
+        } catch (URISyntaxException e) {
+            return false;
+        }
+    }
+
+    static void writeProfile(Path baseDir, String profile) {
+        Path file = baseDir.resolve(PROFILE_FILE);
+        try {
+            if (!Files.exists(file) || !Files.readString(file).equals(profile)) {
+                Files.createDirectories(file.getParent());
+                Files.writeString(file, profile);
+            }
+        } catch (IOException e) {  // NOSONAR: read-only project, its next builds are just slower
+
+        }
     }
 
     // Returns the reason of the failure, or null

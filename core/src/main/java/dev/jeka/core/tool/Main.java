@@ -67,7 +67,7 @@ public class Main {
             baseDir = workingDir.relativize(baseDir);
         }
         run(baseDir, args);
-        String cdsFailure = CdsArchive.createIfRequested();
+        String cdsFailure = CdsArchive.createIfRequested(baseDir);
         if (cdsFailure != null) {
             JkLog.verbose("CDS archive not created: %s", cdsFailure);
         }

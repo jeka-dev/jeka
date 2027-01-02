@@ -245,4 +245,5 @@ each build, which takes about half a second. With `JEKA_CDS=on`, the first build
         JEKA_CDS: "on"  # quoted: YAML may read on as true
 ```
 
-In a Docker image, run a command that compiles Java, for example `RUN JEKA_CDS=on ./jeka project: compile`.
+In a Docker image, run a command that compiles Java, or Kotlin if the project has some, for example
+`RUN JEKA_CDS=on ./jeka project: compile`.

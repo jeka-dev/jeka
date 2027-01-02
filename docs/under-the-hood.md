@@ -40,7 +40,11 @@ parsed. There is no daemon: the archive is a file of about 20 MB, that the JVM m
 
 - JeKa creates it at the end of the first successful command that compiles Java, which takes about half a second longer.
   `jeka --help` never creates it.
-- There is one archive per JDK build, in the `cds` folder next to the JeKa jar. The last 4 are kept. They disappear with the
+- The projects which compile Kotlin have another archive, from 0.12.6, with the classes of the Kotlin compiler too: about one
+  second less for each build which compiles Kotlin. There is one per version of Kotlin, of about 120 MB, which takes about three
+  seconds to create. When it doesn't exist yet, the first build which compiles Kotlin creates it, or the second one if JeKa
+  already has an archive without Kotlin.
+- There is one archive per JDK build, in the `cds` folder next to the JeKa jar. The last 6 are kept, those of Kotlin included. They disappear with the
   distribution, and are created again when the jar changes.
 - A run that downloads the JeKa distribution doesn't create it: this is a new machine, or one without cache, where the
   archive would probably be thrown away. The next build finds the distribution, and creates the archive. The one after starts

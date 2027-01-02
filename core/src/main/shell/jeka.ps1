@@ -1134,12 +1134,14 @@ function Set-Utf8Console {
 
 # Returns the JVM options to start JeKa from its CDS archive, which holds its classes already parsed. If the archive
 # doesn't exist yet, the options let JeKa create it, at the end of the first build compiling Java.
-# There is one archive per JDK build, next to the JeKa jar: it disappears with the distribution.
+# There is one archive per JDK build, next to the JeKa jar: it disappears with the distribution. The projects which compile
+# Kotlin have another one, with the classes of their compiler: '<name>+kotlin-<version>.jsa'. JeKa writes this end of the
+# name in '.jeka-work/cds-profile'. Any archive is better than none.
 # Without a usable archive, JeKa just starts slower.
 # The archive is created only if $distribKept: a distribution just downloaded means a new machine, or no cache, so the
 # archive would probably be thrown away with it. JEKA_CDS=on creates it anyway. JEKA_CDS=off uses no archive.
 # Keep in sync with 'compute_CDS_ARGS' of the jeka bash script
-function Get-CdsOpts([string]$javaCmd, [string]$jekaJar, [bool]$distribKept) {
+function Get-CdsOpts([string]$javaCmd, [string]$jekaJar, [bool]$distribKept, [string]$baseDir) {
   if (($Env:JEKA_CDS -in @('off', 'false')) -or -not [System.IO.File]::Exists($jekaJar)) {
     return @()
   }
@@ -1167,14 +1169,31 @@ function Get-CdsOpts([string]$javaCmd, [string]$jekaJar, [bool]$distribKept) {
   }
   $major = [int]$Matches[1]
   $archiveName = "$($release['IMPLEMENTOR'])-$runtimeVersion-$($release['OS_ARCH'])" -replace '[^a-zA-Z0-9._-]', '_'
-  $archive = "$(Split-Path $jekaJar)\cds\$archiveName.jsa"
+  $cdsDir = "$(Split-Path $jekaJar)\cds"
+  $cdsProfile = ''
+  $profileFile = [System.IO.Path]::Combine((Get-Location).Path, $baseDir, '.jeka-work\cds-profile')
+  if ([System.IO.File]::Exists($profileFile)) {
+    $cdsProfile = [System.IO.File]::ReadAllText($profileFile).Trim()
+    if ($cdsProfile -match '[^a-zA-Z0-9._+-]') {
+      $cdsProfile = ''
+    }
+  }
+  $archive = "$cdsDir\$archiveName$cdsProfile.jsa"
   $jarTime = [System.IO.File]::GetLastWriteTimeUtc($jekaJar)
 
   # The time of a missing file is in 1601
-  if ([System.IO.File]::GetLastWriteTimeUtc($archive) -gt $jarTime) {
-    $opts = @("-XX:SharedArchiveFile=$archive")
-  } elseif ((-not $distribKept -and ($Env:JEKA_CDS -notin @('on', 'true'))) -or
-      ([System.IO.File]::GetLastWriteTimeUtc("$archive.failed") -gt $jarTime)) {
+  $candidates = @($archive, "$cdsDir\$archiveName.jsa")
+  if ([System.IO.Directory]::Exists($cdsDir)) {
+    $candidates += [System.IO.Directory]::GetFiles($cdsDir, "$archiveName+*.jsa")
+  }
+  $usable = $candidates | Where-Object { [System.IO.File]::GetLastWriteTimeUtc($_) -gt $jarTime } | Select-Object -First 1
+  $create = ($distribKept -or ($Env:JEKA_CDS -in @('on', 'true'))) -and
+      -not ([System.IO.File]::GetLastWriteTimeUtc("$archive.failed") -gt $jarTime)
+
+  # Without profile, nothing tells that a better one is needed
+  if ($usable -and (($usable -eq $archive) -or -not $cdsProfile -or -not $create)) {
+    $opts = @("-XX:SharedArchiveFile=$usable")
+  } elseif (-not $create) {
     return @()
   } else {
     $opts = @("-XX:+RecordDynamicDumpInfo", "-Djeka.internal.cds.archive=$archive")
@@ -1206,7 +1225,7 @@ function ExecJekaEngine {
     $classpath = "$baseDir\jeka-boot\*;$jekaJar"
   } else {
     # The archive only suits a classpath starting with the JeKa jar
-    $cdsOpts = @(Get-CdsOpts $javaCmd $jekaJar $jekaDistrib.kept)
+    $cdsOpts = @(Get-CdsOpts $javaCmd $jekaJar $jekaDistrib.kept $baseDir)
   }
 
   # JeKa runs with the C1 compiler only, as most commands are too short for C2 to pay off. The option comes first, so that

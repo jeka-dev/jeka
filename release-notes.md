@@ -1,3 +1,11 @@
+# 0.12.6
+
+## Improvements
+
+- Kotlin: the compiler starts from the [CDS archive](docs/under-the-hood.md#cds-archive) of JeKa, still without any daemon: about
+  one second less for each build which compiles Kotlin. Update the wrappers (`jeka` and `jeka.ps1`) of your projects to benefit
+  from it.
+
 # 0.12.5
 
 Builds are faster after a change, without any daemon: Kotlin compiles only the files affected, the tests are not compiled again
