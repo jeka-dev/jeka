@@ -8,14 +8,19 @@
 [![Maven Central](https://img.shields.io/maven-central/v/dev.jeka/jeka-core)](https://search.maven.org/search?q=g:%22dev.jeka%22%20AND%20a:%22jeka-core%22)
 [![Twitter Follow](https://img.shields.io/twitter/follow/JekaBuildTool.svg?style=social)](https://twitter.com/JekaBuildTool)
 
-JeKa builds Java projects as Maven or Gradle do, runs Java code as scripts, and runs applications straight from their
-Git repository. No XML, no DSL: standard needs go in a properties file, the rest is plain Java in your repo.
+**⚡ Fast and light: one JAR of about 2 MB, no daemon, no dependency.**
 
-- **Small**: a single zero-dependency JAR of about 2 MB, no daemon.
-- **Nothing to preinstall**: JeKa downloads the JDK each project pins.
-- **Fast, even from a fresh machine**: first test run in 11.0 s, against 27.7 s with Gradle and 14.9 s with Maven. Once
-  warm, JeKa competes with Gradle's daemon without having one: JAR build in 4.3 s against 4.0 s on macOS, 16.6 s against
-  19.3 s on Windows ([benchmark](#-performance)).
+|                                   | JeKa (no daemon) | Gradle (with daemon) | Maven  |
+|-----------------------------------|------------------|----------------------|--------|
+| Fresh machine: first test run     | **11.0 s**       | 27.7 s               | 14.9 s |
+| Warm machine: JAR build, macOS    | 4.3 s            | **4.0 s**            | 5.4 s  |
+| Warm machine: JAR build, Windows  | **16.6 s**       | 19.3 s               | 20.1 s |
+
+Far ahead of Gradle on a fresh machine, neck and neck once warm. See the [benchmark](#-performance).
+
+JeKa builds Java projects as Maven or Gradle do, runs Java code as scripts, and runs applications straight from their
+Git repository. No XML, no DSL: standard needs go in a properties file, the rest is plain Java in your repo. Nothing to
+preinstall: JeKa downloads the JDK each project pins.
 
 ## 🚀 Try It
 
