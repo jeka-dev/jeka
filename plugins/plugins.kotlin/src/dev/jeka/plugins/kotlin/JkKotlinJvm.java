@@ -233,12 +233,18 @@ public class JkKotlinJvm {
                 .setAlternativeMassage("Compiling Kotlin sources. It may take a while...")
                 .run(() -> success.set(this.compileKotlin(targetVersion, compilation, sources, targetClassDir)));
         if (success.get()) {
-            JkLog.info("%s Kotlin source files compiled successfully.",
-                    sources.count(Integer.MAX_VALUE, false));
+            JkLog.info("%s Kotlin source files compiled successfully.", countKotlinFiles(sources));
         } else {
             JkLog.error("Kotlin compilation failed.");
         }
 
+    }
+
+    // The same directory may be there twice, and the Java files are only read by the Kotlin compiler
+    static int countKotlinFiles(JkPathTreeSet sources) {
+        return sources.mergeDuplicateRoots()
+                .andMatcher(JkKotlinCompiler.KOTLIN_SOURCE_MATCHER)
+                .count(Integer.MAX_VALUE, false);
     }
 
     private boolean compileKotlin(JkJavaVersion targetVersion,

@@ -1,5 +1,6 @@
 package dev.jeka.plugins.kotlin;
 
+import dev.jeka.core.api.file.JkPathTreeSet;
 import dev.jeka.core.api.project.JkProject;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -45,6 +46,15 @@ class JkKotlinJvmTest {
         assertEquals(1, javaCompilations.get());
         assertEquals(java.util.List.of(JAVA_SOURCES_COMPILE_ACTION),
                 project.compilation.compileActions.getRunnableNames());
+    }
+
+    @Test
+    void countKotlinFiles_countsEachKotlinFileOnce(@TempDir Path baseDir) {
+        Path kotlinDir = baseDir.resolve("src/main/kotlin");
+        write(kotlinDir.resolve("a/A.kt"), "package a");
+        write(kotlinDir.resolve("B.kt"), "");
+        write(kotlinDir.resolve("a/C.java"), "package a; class C {}");
+        assertEquals(2, JkKotlinJvm.countKotlinFiles(JkPathTreeSet.ofRoots(kotlinDir, kotlinDir)));
     }
 
     private static void write(Path file, String content) {
